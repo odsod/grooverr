@@ -71,6 +71,9 @@ Proposed
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
   folders, umask and log level. All else has a resource of its own, such as a user, projection or indexer. So
   there is no page of settings.
+- The folders: `GROOVERR_DATA_DIR` and `GROOVERR_CONFIG_DIR`. `GROOVERR_PROJECTIONS_DIR`, `GROOVERR_COURSES_DIR`,
+  `GROOVERR_PLAYLISTS_DIR` and `GROOVERR_PROFILES_DIR` move one of them out of `/data`. Others are `GROOVERR_UMASK` and
+  `GROOVERR_LOG`.
 - **The default port is 9481.** `GROOVERR_PORT` changes it. The number comes from the name:
   1024 + SHA-256(`grooverr`) mod 31744. This range is below the ports that Linux gives to
   outgoing connections. IANA lists 9481 as unassigned, and no app of the arr stack uses it.

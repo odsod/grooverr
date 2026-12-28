@@ -30,3 +30,17 @@ Read first:
 - A new convention for the API goes into an ADR, and into a rule of
   [`buf-plugin-grooverr`](tools/buf-plugin-grooverr/README.md) if a machine can check it. Do not turn a rule
   off to get past it: correct the schema, or change the convention.
+
+## Code
+
+- **Plain code wins over clever code.** Few generics, few macros of our own, no trait with one implementation, short functions with
+  clear names.
+- **No mirror types.** The types generated from the schema are the types of the program.
+- **One place for each fact.** The schema says what a call takes and who can make it. The code reads that, and does not say it again.
+- **The same everywhere.** A new module looks like its model ([ADR-0027](docs/adr/0027-from-call-to-answer.md#the-model-to-copy)). A
+  better way replaces all of them at once.
+- **Something special is a sign of a wrong shape.** First look for the shape in which the special case goes away.
+- **Invent as little as possible.** First look for a standard, then for what DeadSync, Sonarr or crates.io do.
+- Unknown is not the same as empty, zero or missing. Say which one it is.
+- No test, lint or limit is turned off or made weaker to get something through.
+- Backwards compatibility does not matter yet. Old ways are removed, not kept beside the new one.

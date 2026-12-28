@@ -54,6 +54,14 @@ in the list of known ones.**
 - **It never gets the only copy of a library.** The guide says to use a copy or a snapshot, although grooverr only reads.
 - The report has names of songs and folders of a person, so it stays outside the repo.
 
+### Tests that read the schema
+
+They hold for each method, also for one that is added later:
+
+- A caller without a login, with a role that is too low, or with an unknown field gets the right error.
+- Each write makes an `Activity`.
+- Each example of a filter in the comments of the schema works.
+
 ### Done means proved
 
 - **Each acceptance criterion of a PRD names how it is checked,** and each test names its criterion.

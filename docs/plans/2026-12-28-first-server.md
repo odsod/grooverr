@@ -1,6 +1,6 @@
 # Plan: First server
 
-- Status: Draft. Starts when the maintainer says so
+- Status: Active
 - Design: [ADR-0016](../adr/0016-code-structure.md), [ADR-0027](../adr/0027-from-call-to-answer.md),
   [ADR-0028](../adr/0028-background-work.md), [ADR-0029](../adr/0029-validation.md)
 
@@ -12,19 +12,21 @@
 
 - **In:** the server, its tests, the commands, the container image.
 - **Out:** the web page, a release, and calls to real indexer sites.
+- **Methods that are not built yet** answer with the error `UNIMPLEMENTED` of Connect, and are in the report.
 - All work is on one branch with one draft pull request. Nobody pushes to `main`.
 
 ## Order
 
-**One agent builds the foundation. The others start when it has passed its gate,** because they copy its patterns.
+**One agent builds the foundation and the models. The others start when it has passed its gate,** because they copy its patterns.
 
-| Phase          | Parts                                                                                                                                                              | Agents            |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| 1. Foundation  | Workspace, generated code, lints, the four commands. Start, database, the step before all methods, errors, pages, filters, workers. Test server, test songs, judge | 1                 |
-| 2. Models      | User and Session, to log in. Series, Pack, Song, Chart, Library with its refresh. Player and Playlist. These are the models of ADR-0027. `mise run validate`       | 1                 |
-| 3. In parallel | **A:** previews, courses, corrections and deletes, health. **B:** favorites, scores, player stats. **C:** user access, API keys, activity                          | 3                 |
-| 4. In parallel | **D:** projections, sync, stats. **E:** downloads from links and uploads, then indexers against fake sites                                                         | 2                 |
-| 5. Whole       | Container image, the saved database, `mise run validate` with a complete library, the list of criteria, a last review                                              | 1, and a reviewer |
+| Phase          | Parts                                                                                                                                                      | Agents            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 1. Foundation  | Workspace, generated code, lints, commands. All tables. The step before all methods, errors, pages, filters, workers, test server, judge. User and Session | 1                 |
+| 2. Models      | Library with its refresh, Series, Pack, Song, Chart. Player, Playlist. `mise run validate`                                                                 | 1                 |
+| 3. In parallel | **A:** previews, media, corrections and deletes, health. **B:** favorites, scores, player stats. **C:** user access, API keys, activity                    | 3                 |
+| 4. In parallel | **D:** projections, sync, stats. **E:** downloads from links and uploads. **F:** courses, only read                                                        | 3                 |
+| 5. If time     | Indexers against fake sites, writing of courses, container image, saved old databases                                                                      | Up to 3           |
+| 6. Whole       | `mise run validate` with a complete library, the list of criteria, a last review                                                                           | 1, and a reviewer |
 
 ### Gates
 
@@ -90,4 +92,5 @@ come first.
 
 Newest first.
 
+- 2026-12-29: Phase 1 started.
 - 2026-12-28: Draft.
