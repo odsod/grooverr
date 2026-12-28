@@ -36,10 +36,16 @@ message Steps {
       message: "a `HOLD` or `ROLL` must have an `end_offset_seconds` that is not before its start, and no other note has one"
       expression: "has(this.end_offset_seconds) == (this.kind in [2, 3]) && (!has(this.end_offset_seconds) || this.end_offset_seconds >= this.start_offset_seconds)"
     };
-    // When, from the start of the music. Below 0 for a note that comes before the music.
-    double start_offset_seconds = 1 [(buf.validate.field).double.finite = true];
+    // When, from the start of the music. 0 if the simfile has it a few milliseconds before the music.
+    double start_offset_seconds = 1 [(buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }];
     // The end of a `HOLD` or `ROLL`, from the start of the music. Not set for the others.
-    double end_offset_seconds = 2 [(buf.validate.field).double.finite = true];
+    double end_offset_seconds = 2 [(buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }];
     // The column, from the left. The first is 0.
     int32 column = 3 [(buf.validate.field).int32.gte = 0];
     // The kind.
