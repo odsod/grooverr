@@ -32,11 +32,11 @@ Proposed
 | `song`            | A song folder                        | `pack`, `song`                | Title, subtitle and artist, each also in Latin letters, length, tempo, offset, sample, simfile, music, date added, error, `copies` |
 | `chart`           | One set of steps                     | `chart` (its hash)            | Steps type, tempo, length, counts of steps                                                                                         |
 | `steps`           | A chart in a song                    | `pack`, `song`, `position`    | Chart, difficulty, level, step artist                                                                                              |
-| `course`          | A `.crs` file                        | `course` (its path)           | Name, maker, kind, lives, error                                                                                                    |
+| `course`          | A `.crs` file                        | `course` (its path)           | Name, maker, type, lives, error                                                                                                    |
 | `course_entry`    | A line of a course                   | `course`, `position`          | Pack and song, or the rule that picks one, slot, levels                                                                            |
 | `projection_song` | A song in the folder of a projection | `projection`, `pack`, `song`  | Sync that was written                                                                                                              |
 | `player`          | A profile                            | `player` (the `Guid`)         | Name, folder                                                                                                                       |
-| `favorite`        | A heart                              | `player`, `kind`, `target`    | Kind is chart, pack or series. The target is its hash or name                                                                      |
+| `favorite`        | A heart                              | `player`, `type`, `target`    | Type is chart, pack or series. The target is its hash or name                                                                      |
 | `playlist`        | A playlist                           | `owner`, `name`               | The owner is a player or everybody                                                                                                 |
 | `playlist_entry`  | A line of a playlist                 | `owner`, `name`, `position`   | Section, or pack and song                                                                                                          |
 | `score`           | A play                               | `player`, `hash`, `played_at` | Hash of the chart or course, score, EX score, grade, passed or failed, rate, judgments                                             |
@@ -67,7 +67,7 @@ Proposed
 | `projection`  | A projection                                | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-projections.md)) |
 | `sync_choice` | A choice by a person                        | Pack, song, sync, name of the user, time                                                               |
 | `pack_edit`   | A correction by a person                    | Pack, name, series, year, name of the user, time                                                       |
-| `player_edit` | A heart or name that the game may overwrite | Player, kind, target or name, set or clear, time ([ADR-0005](0005-player-data.md))                     |
+| `player_edit` | A heart or name that the game may overwrite | Player, type, target or name, set or clear, time ([ADR-0005](0005-player-data.md))                     |
 
 - **Upgrades** are numbered steps, forward only. A copy is made first
   ([ADR-0018](0018-deployment.md#upgrades)).

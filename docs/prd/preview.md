@@ -38,7 +38,7 @@
 ## Acceptance criteria
 
 1. **AC-1** The notes of a preview are the same as DeadSync's own code gives for the song in the game, in time,
-   column and kind. _Check: system test._
+   column and type. _Check: system test._
 2. **AC-2** Arrows reach their target within 20 ms of the beat in the sound, on a
    computer and on a phone (target; bench confirms). _Check: bench._
 3. **AC-3** A preview from the library starts within 1 s on a home network (target; bench
