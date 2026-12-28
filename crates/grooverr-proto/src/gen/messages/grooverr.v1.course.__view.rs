@@ -28,7 +28,7 @@ pub struct CourseView<'a> {
     pub update_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
-    /// The name in the game.
+    /// The name in the game. Not set if the file cannot be read. A new course must have one.
     ///
     /// Field 4: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
@@ -701,7 +701,7 @@ impl CourseOwnedView {
     > {
         &self.0.reborrow().update_time
     }
-    /// The name in the game.
+    /// The name in the game. Not set if the file cannot be read. A new course must have one.
     ///
     /// Field 4: `display_name`
     #[must_use]

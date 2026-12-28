@@ -220,7 +220,7 @@ pub struct ListHealthIssuesRequest {
     /// Which health issues to list, as a CEL expression.
     ///
     /// Supported:
-    /// - Path: `resource`. With `==`, `!=` and `startsWith()`. `null` finds those of the server itself.
+    /// - Path: `resource`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those of the server itself.
     /// - Names of values: `problem.reason`. With `==`, `!=` and `in`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is

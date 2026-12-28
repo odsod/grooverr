@@ -43,7 +43,7 @@ pub struct Course {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
-    /// The name in the game.
+    /// The name in the game. Not set if the file cannot be read. A new course must have one.
     ///
     /// Field 4: `display_name`
     #[serde(

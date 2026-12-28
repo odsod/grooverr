@@ -362,9 +362,9 @@ pub mod problem {
         /// A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
         /// it: `folder` says which.
         STORAGE_FAILED = 4i32,
-        /// A site does not answer, or asks to wait. Grooverr leaves it alone for some time: try again after the
-        /// `retry_time` of the indexer, or use another indexer.
-        INDEXER_DOWN = 5i32,
+        /// A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
+        /// use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
+        SITE_DOWN = 5i32,
         /// A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
         /// for UpdateIndexer.
         INDEXER_NEEDS_COOKIE = 6i32,
@@ -396,9 +396,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::STORAGE_FAILED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const StorageFailed: Self = Self::STORAGE_FAILED;
-        ///Idiomatic alias for [`Self::INDEXER_DOWN`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::SITE_DOWN`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const IndexerDown: Self = Self::INDEXER_DOWN;
+        pub const SiteDown: Self = Self::SITE_DOWN;
         ///Idiomatic alias for [`Self::INDEXER_NEEDS_COOKIE`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const IndexerNeedsCookie: Self = Self::INDEXER_NEEDS_COOKIE;
@@ -514,7 +514,7 @@ pub mod problem {
                 2i32 => ::core::option::Option::Some(Self::UNRESOLVED_FILTER),
                 3i32 => ::core::option::Option::Some(Self::ORIGINAL_MISSING),
                 4i32 => ::core::option::Option::Some(Self::STORAGE_FAILED),
-                5i32 => ::core::option::Option::Some(Self::INDEXER_DOWN),
+                5i32 => ::core::option::Option::Some(Self::SITE_DOWN),
                 6i32 => ::core::option::Option::Some(Self::INDEXER_NEEDS_COOKIE),
                 7i32 => ::core::option::Option::Some(Self::INDEXER_CHANGED),
                 8i32 => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
@@ -533,7 +533,7 @@ pub mod problem {
                 Self::UNRESOLVED_FILTER => "UNRESOLVED_FILTER",
                 Self::ORIGINAL_MISSING => "ORIGINAL_MISSING",
                 Self::STORAGE_FAILED => "STORAGE_FAILED",
-                Self::INDEXER_DOWN => "INDEXER_DOWN",
+                Self::SITE_DOWN => "SITE_DOWN",
                 Self::INDEXER_NEEDS_COOKIE => "INDEXER_NEEDS_COOKIE",
                 Self::INDEXER_CHANGED => "INDEXER_CHANGED",
                 Self::ARCHIVE_REFUSED => "ARCHIVE_REFUSED",
@@ -554,7 +554,7 @@ pub mod problem {
                     ::core::option::Option::Some(Self::ORIGINAL_MISSING)
                 }
                 "STORAGE_FAILED" => ::core::option::Option::Some(Self::STORAGE_FAILED),
-                "INDEXER_DOWN" => ::core::option::Option::Some(Self::INDEXER_DOWN),
+                "SITE_DOWN" => ::core::option::Option::Some(Self::SITE_DOWN),
                 "INDEXER_NEEDS_COOKIE" => {
                     ::core::option::Option::Some(Self::INDEXER_NEEDS_COOKIE)
                 }
@@ -572,7 +572,7 @@ pub mod problem {
                 Self::UNRESOLVED_FILTER,
                 Self::ORIGINAL_MISSING,
                 Self::STORAGE_FAILED,
-                Self::INDEXER_DOWN,
+                Self::SITE_DOWN,
                 Self::INDEXER_NEEDS_COOKIE,
                 Self::INDEXER_CHANGED,
                 Self::ARCHIVE_REFUSED,

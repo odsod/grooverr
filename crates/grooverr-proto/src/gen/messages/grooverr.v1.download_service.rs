@@ -224,7 +224,7 @@ pub struct ListDownloadsRequest {
     ///   count.
     /// - Names of values: `type`, `state`. With `==`, `!=` and `in`.
     /// - Time: `create_time`. With `==`, `!=`, `<`, `<=`, `>`, `>=` and `timestamp("2026-12-01T00:00:00Z")`.
-    /// - Paths: `release`, `user`, `song`. With `==`, `!=` and `in`.
+    /// - Paths: `release`, `user`, `song`. With `==`, `!=`, `in` and `startsWith()`.
     /// - List of paths: `packs`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is

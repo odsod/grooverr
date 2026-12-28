@@ -228,7 +228,7 @@ pub struct ListPacksRequest {
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Names of values: `published_sync`, `sync_choice`. With `==`, `!=` and `in`, such as
     ///   `published_sync == "ITG_SYNC"`. `null` finds those that are not set.
-    /// - Path: `series`. With `==`, `!=` and `in`. `series == null` finds packs with none.
+    /// - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     /// - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
     ///   player.

@@ -275,7 +275,7 @@ pub struct ListPlaylistsRequestView<'a> {
     /// Supported:
     /// - Text: `display_name`. With `==`, `!=`, `contains()`, `startsWith()` and `in`. Capitals count.
     /// - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-    /// - Path: `player`. With `==`, `!=` and `in`. `null` finds those for everybody.
+    /// - Path: `player`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those for everybody.
     /// - `has_song("packs/...")`: the song or a copy of it is on the playlist.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -578,7 +578,7 @@ impl ListPlaylistsRequestOwnedView {
     /// Supported:
     /// - Text: `display_name`. With `==`, `!=`, `contains()`, `startsWith()` and `in`. Capitals count.
     /// - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-    /// - Path: `player`. With `==`, `!=` and `in`. `null` finds those for everybody.
+    /// - Path: `player`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those for everybody.
     /// - `has_song("packs/...")`: the song or a copy of it is on the playlist.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
