@@ -112,7 +112,8 @@ its songs are copies in a projection.
 - A song on a playlist brings its copies in other packs too, because lists and hearts count for all
   copies ([ADR-0020](0020-duplicates.md)).
 - After the database is lost, the projections still work, but each needs its filter again.
-- An original can be deleted only as a clear, separate action.
+- An original can be deleted only as a clear, separate action. It takes the song out of all projections first, and then deletes the
+  original in each library that has it.
 - Hardlinks do not survive sync to another machine. That is fine, because the
   game gets only the projection.
 - A filesystem without hardlinks needs a fallback to copies.

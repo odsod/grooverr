@@ -82,5 +82,6 @@ The first answer wins:
 ## Consequences
 
 - A corrected simfile is a copy, not a hardlink. It is small.
+- DeadSync's own function changes the offset, and rounds it to 1 ms.
 - A person who set the global offset by ITG songs must set it again once.
 - Many packs do not state their sync, so many songs are unknown until somebody chooses.

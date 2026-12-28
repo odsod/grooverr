@@ -78,6 +78,13 @@ come first.
 - **Statistics of charts and `problems` are JSON in the database** (ADR-0026).
 - **Three more crates of DeadSync,** for profiles and the length of the music (ADR-0007), and `rustix` (ADR-0011).
 - **A chart without steps makes no copies** (ADR-0020).
+- **A heart that the player takes back in the game stays away,** if it is the only difference in the file (ADR-0005). Before, it came back
+  after each write of the game.
+- **An explicit delete takes the song out of all projections first,** so the rule that protects the last copy needs no exception (ADR-0004).
+- **Unfinished downloads are in the library,** in `._grooverr`, because a move to another disk is not complete or not at all (ADR-0024).
+- **A preview plays in the true sync,** and not in the one of a projection (ADR-0014).
+- **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).
+- **The name of a course is not set if its file cannot be read,** as for a song (schema).
 
 ## When something does not work
 

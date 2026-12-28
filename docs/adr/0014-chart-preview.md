@@ -24,7 +24,8 @@ Proposed
   seconds, its column and its type. Tempo changes and stops are already in the times.
 - The browser plays the music and draws arrows on a canvas with our own small viewer.
   The clock of the audio decides the position, not a timer.
-- The preview uses the sync that the song will have in the game
+- The preview plays each song in its true sync, also if its files have ITG sync, so notes and music fit in the browser. If nobody
+  knows the sync, it stays as published
   ([ADR-0010](0010-sync-correction.md)).
 - The scroll speed is constant. Effects and backgrounds of the game are not drawn.
 

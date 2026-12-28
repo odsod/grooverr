@@ -92,6 +92,10 @@ Proposed
   saved in small parts, so that others can write in between.
 - Tables are `STRICT`, and foreign keys are on inside each group. Times are UTC in RFC 3339.
 - Releases of indexers are kept in memory.
+- **What is wrong with the server itself,** such as a folder of players that cannot be read, is in the index table `server_problem`. It is
+  empty after a start, and is filled again.
+- **An activity has the user who alone may see it** (`owner`), if it changed one of their keys or logins. Else all can see it.
+  It is worked out once, when it is written, from the access of the Get method.
 
 ### Access from the code
 
