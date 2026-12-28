@@ -103,9 +103,9 @@ message Song {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double.finite = true
   ];
-  // It has effects written in Lua (`BGCHANGES` or `FGCHANGES` with a script): a small program in the folder of the song
-  // that runs while it is played. It can show pictures and text, and move, turn or hide the arrows, so the song can be
-  // much harder to read than its level says. DeadSync can show only some of these effects.
+  // It has effects written in Lua: a small program in the folder of the song that runs while it is played. The simfile
+  // names it in `BGCHANGES`, `FGCHANGES` or `BACKGROUND`. It can show pictures and text, and move, turn or hide the
+  // arrows, so the song can be much harder to read than its level says. DeadSync can show only some of these effects.
   bool has_lua = 22 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The same song in other packs: songs that share at least one chart.
   repeated string copy_songs = 23 [
