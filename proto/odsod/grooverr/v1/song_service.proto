@@ -60,7 +60,7 @@ message ListSongsRequest {
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
-  //   `sync == "SYNC_ITG"`.
+  //   `sync == "SYNC_ITG"`. `sync_choice == null` finds songs without a choice.
   // - Questions about what uses the song, each with a path. `-` in it means any:
   //   - `in_view("views/arcade")`: the view shows it.
   //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
@@ -76,10 +76,11 @@ message ListSongsRequest {
   //
   // Examples:
   // - Not yet played by a player, at level 5 to 8:
-  //   `charts.exists(c, c.steps_type == "dance-single" && c.level >= 5 && c.level <= 8) && !played_by("players/me")`
+  //   `charts.exists(c, c.steps_type == "STEPS_TYPE_DANCE_SINGLE" && c.level >= 5 && c.level <= 8) && !played_by("players/me")`
   // - In the game, but on no playlist of a player and without a heart:
   //   `in_view("views/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
   // - Songs that cannot be read: `problem != ""`
+  // - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-create_time`. Supported: `display_name`, `artist`, `pack_display_name`, `length_seconds`,

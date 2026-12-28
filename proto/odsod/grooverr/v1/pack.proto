@@ -5,6 +5,7 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/steps_type.proto";
 import "odsod/grooverr/v1/sync.proto";
 
 // A folder of songs, as its maker published it.
@@ -31,16 +32,15 @@ message Pack {
   ];
   // The year in `Pack.ini`.
   int32 year = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sync that `Pack.ini` states.
+  // The sync that `Pack.ini` states. Not set if it does not.
   Sync published_sync = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sync that a user chose for all songs of the pack. A choice for a single song goes before
-  // it.
+  // The sync that a user chose for all songs of the pack: `SYNC_NULL` or `SYNC_ITG`. Not set if
+  // nobody has. A choice for a single song goes before it.
   Sync sync_choice = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How many songs it has.
   int32 song_count = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The steps types of its charts, such as `dance-single`. The values are those of `steps_type` in
-  // Chart.
-  repeated string steps_types = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The steps types of its charts.
+  repeated StepsType steps_types = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Some songs of the published pack are missing.
   bool incomplete = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

@@ -5,6 +5,7 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/steps_type.proto";
 
 // A person who dances: a profile of the game.
 message Player {
@@ -35,8 +36,8 @@ message Player {
 
     // The plays at one level.
     message Level {
-      // The steps type, such as `dance-single`.
-      string steps_type = 1;
+      // The game and the pads of the steps.
+      StepsType steps_type = 1;
       // The level.
       int32 level = 2;
       // How many plays.

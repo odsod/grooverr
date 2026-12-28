@@ -1,0 +1,95 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.EnumValueOptions {
+  // The exact text of the value in a simfile.
+  string simfile_value = 50001;
+}
+
+// The game and the pads that steps are for: `StepsType` upstream, and `#STEPSTYPE` in a simfile. It has
+// all types of StepMania, ITGmania and DeadSync. New ones can come.
+enum StepsType {
+  // Never used.
+  STEPS_TYPE_UNSPECIFIED = 0;
+  // The simfile has a type that is in none of the lists.
+  STEPS_TYPE_UNKNOWN = 1;
+  // `dance-single`. One pad with four arrows. DeadSync plays it.
+  STEPS_TYPE_DANCE_SINGLE = 2 [(simfile_value) = "dance-single"];
+  // `dance-double`. One player on two pads. DeadSync plays it.
+  STEPS_TYPE_DANCE_DOUBLE = 3 [(simfile_value) = "dance-double"];
+  // `dance-couple`. Two players, each with their own steps. DeadSync plays it.
+  STEPS_TYPE_DANCE_COUPLE = 4 [(simfile_value) = "dance-couple"];
+  // `dance-routine`. Two players who share the steps. DeadSync plays it.
+  STEPS_TYPE_DANCE_ROUTINE = 5 [(simfile_value) = "dance-routine"];
+  // `dance-solo`. One pad with six arrows.
+  STEPS_TYPE_DANCE_SOLO = 6 [(simfile_value) = "dance-solo"];
+  // `dance-threepanel`. One pad with three arrows.
+  STEPS_TYPE_DANCE_THREEPANEL = 7 [(simfile_value) = "dance-threepanel"];
+  // `pump-single`. Pump It Up: one pad with five arrows. DeadSync plays it.
+  STEPS_TYPE_PUMP_SINGLE = 8 [(simfile_value) = "pump-single"];
+  // `pump-double`. Pump It Up: one player on two pads. DeadSync plays it.
+  STEPS_TYPE_PUMP_DOUBLE = 9 [(simfile_value) = "pump-double"];
+  // `pump-couple`. Pump It Up: two players, each with their own steps. DeadSync plays it.
+  STEPS_TYPE_PUMP_COUPLE = 10 [(simfile_value) = "pump-couple"];
+  // `pump-routine`. Pump It Up: two players who share the steps. DeadSync plays it.
+  STEPS_TYPE_PUMP_ROUTINE = 11 [(simfile_value) = "pump-routine"];
+  // `pump-halfdouble`. Pump It Up: the six arrows in the middle of two pads.
+  STEPS_TYPE_PUMP_HALFDOUBLE = 12 [(simfile_value) = "pump-halfdouble"];
+  // `techno-single4`. TechnoMotion: one pad, four arrows.
+  STEPS_TYPE_TECHNO_SINGLE4 = 13 [(simfile_value) = "techno-single4"];
+  // `techno-single5`. TechnoMotion: one pad, five arrows.
+  STEPS_TYPE_TECHNO_SINGLE5 = 14 [(simfile_value) = "techno-single5"];
+  // `techno-single8`. TechnoMotion: one pad, eight arrows.
+  STEPS_TYPE_TECHNO_SINGLE8 = 15 [(simfile_value) = "techno-single8"];
+  // `techno-double4`. TechnoMotion: two pads, four arrows each.
+  STEPS_TYPE_TECHNO_DOUBLE4 = 16 [(simfile_value) = "techno-double4"];
+  // `techno-double5`. TechnoMotion: two pads, five arrows each.
+  STEPS_TYPE_TECHNO_DOUBLE5 = 17 [(simfile_value) = "techno-double5"];
+  // `techno-double8`. TechnoMotion: two pads, eight arrows each.
+  STEPS_TYPE_TECHNO_DOUBLE8 = 18 [(simfile_value) = "techno-double8"];
+  // `lights-cabinet`. The lights of the machine. Not for a player.
+  STEPS_TYPE_LIGHTS_CABINET = 19 [(simfile_value) = "lights-cabinet"];
+  // `kb7-single`. A keyboard with seven keys.
+  STEPS_TYPE_KB7_SINGLE = 20 [(simfile_value) = "kb7-single"];
+  // `ez2-single`. EZ2Dancer: one pad with five inputs.
+  STEPS_TYPE_EZ2_SINGLE = 21 [(simfile_value) = "ez2-single"];
+  // `ez2-double`. EZ2Dancer: two pads.
+  STEPS_TYPE_EZ2_DOUBLE = 22 [(simfile_value) = "ez2-double"];
+  // `ez2-real`. EZ2Dancer: one pad with seven inputs.
+  STEPS_TYPE_EZ2_REAL = 23 [(simfile_value) = "ez2-real"];
+  // `para-single`. ParaParaParadise: five inputs.
+  STEPS_TYPE_PARA_SINGLE = 24 [(simfile_value) = "para-single"];
+  // `ds3ddx-single`. Dance Station 3DDX: eight inputs.
+  STEPS_TYPE_DS3DDX_SINGLE = 25 [(simfile_value) = "ds3ddx-single"];
+  // `bm-single5`. beatmania: one player, five keys and a turntable.
+  STEPS_TYPE_BM_SINGLE5 = 26 [(simfile_value) = "bm-single5"];
+  // `bm-versus5`. beatmania: two players, five keys and a turntable each.
+  STEPS_TYPE_BM_VERSUS5 = 27 [(simfile_value) = "bm-versus5"];
+  // `bm-double5`. beatmania: one player on both sides, five keys and a turntable each.
+  STEPS_TYPE_BM_DOUBLE5 = 28 [(simfile_value) = "bm-double5"];
+  // `bm-single7`. beatmania: one player, seven keys and a turntable.
+  STEPS_TYPE_BM_SINGLE7 = 29 [(simfile_value) = "bm-single7"];
+  // `bm-versus7`. beatmania: two players, seven keys and a turntable each.
+  STEPS_TYPE_BM_VERSUS7 = 30 [(simfile_value) = "bm-versus7"];
+  // `bm-double7`. beatmania: one player on both sides, seven keys and a turntable each.
+  STEPS_TYPE_BM_DOUBLE7 = 31 [(simfile_value) = "bm-double7"];
+  // `maniax-single`. Dance Maniax: four inputs.
+  STEPS_TYPE_MANIAX_SINGLE = 32 [(simfile_value) = "maniax-single"];
+  // `maniax-double`. Dance Maniax: eight inputs.
+  STEPS_TYPE_MANIAX_DOUBLE = 33 [(simfile_value) = "maniax-double"];
+  // `pnm-five`. pop'n music: five buttons.
+  STEPS_TYPE_PNM_FIVE = 34 [(simfile_value) = "pnm-five"];
+  // `pnm-nine`. pop'n music: nine buttons.
+  STEPS_TYPE_PNM_NINE = 35 [(simfile_value) = "pnm-nine"];
+  // `kickbox-human`. Kickbox Mania: four inputs.
+  STEPS_TYPE_KICKBOX_HUMAN = 36 [(simfile_value) = "kickbox-human"];
+  // `kickbox-quadarm`. Kickbox Mania: four inputs.
+  STEPS_TYPE_KICKBOX_QUADARM = 37 [(simfile_value) = "kickbox-quadarm"];
+  // `kickbox-insect`. Kickbox Mania: six inputs.
+  STEPS_TYPE_KICKBOX_INSECT = 38 [(simfile_value) = "kickbox-insect"];
+  // `kickbox-arachnid`. Kickbox Mania: eight inputs.
+  STEPS_TYPE_KICKBOX_ARACHNID = 39 [(simfile_value) = "kickbox-arachnid"];
+}

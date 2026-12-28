@@ -125,8 +125,9 @@
 
 Newest first.
 
-- 2026-12-28: Decided: `steps_type` is text, with the name and values of upstream
-  ([research](../research/steps-type.md)).
+- 2026-12-28: Decided: `StepsType` is an enum with all types of upstream
+  ([research](../research/steps-type.md)), enum values have a
+  prefix, and `UNSPECIFIED` is never used.
 - 2026-12-28: Decided: resources have an order and refer only to those before them.
 - 2026-12-28: Decided: standard fields come first in each message.
 - 2026-12-28: Decided: `force` to delete what has other resources in it, and a full description at

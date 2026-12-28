@@ -6,7 +6,7 @@ package odsod.grooverr.v1;
 // error, and in each field of a `google.rpc.BadRequest`. The comment says how to recover. New values
 // can be added.
 enum ErrorReason {
-  // Not used.
+  // Never used.
   ERROR_REASON_UNSPECIFIED = 0;
   // The request has a field that the schema does not have. Correct the name: `suggestion` has the
   // nearest one.

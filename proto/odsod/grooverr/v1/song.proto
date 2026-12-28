@@ -5,6 +5,7 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/steps_type.proto";
 import "odsod/grooverr/v1/sync.proto";
 
 // A folder in a pack, with a simfile, music and images.
@@ -56,7 +57,7 @@ message Song {
   Sync sync = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
   SyncReason sync_reason = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sync that a user chose for this song.
+  // The sync that a user chose for this song: `SYNC_NULL` or `SYNC_ITG`. Not set if nobody has.
   Sync sync_choice = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Why the simfile cannot be read. Empty if all is well.
   string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -66,11 +67,8 @@ message Song {
     // The chart hash of GrooveStats and DeadSync, 16 digits. The same steps have the same hash in
     // each song and pack, so hearts and scores use it.
     string hash = 1;
-    // The `StepsType` of the simfile: the game and the pads that the steps are for. Always in lower
-    // case with `-`. The common ones are `dance-single` (one pad), `dance-double` (one player on two
-    // pads), `dance-couple` and `dance-routine` (two players), and `pump-single`, `pump-double`,
-    // `pump-couple` and `pump-routine`. A simfile can have others.
-    string steps_type = 2;
+    // The game and the pads that the steps are for.
+    StepsType steps_type = 2;
     // The slot in the game.
     Difficulty difficulty = 3;
     // The level, such as 7. Higher is harder.
@@ -100,7 +98,7 @@ message Song {
 
     // The slot of a chart in the game.
     enum Difficulty {
-      // Not known.
+      // Never used.
       DIFFICULTY_UNSPECIFIED = 0;
       // Also called Novice.
       DIFFICULTY_BEGINNER = 1;
@@ -129,13 +127,15 @@ message Song {
 
   // How we know the sync.
   enum SyncReason {
-    // Nobody has said.
+    // Never used.
     SYNC_REASON_UNSPECIFIED = 0;
+    // Nobody has said, so the sync is `SYNC_UNKNOWN`.
+    SYNC_REASON_UNKNOWN = 1;
     // A user chose it, for the song or the pack.
-    SYNC_REASON_USER = 1;
+    SYNC_REASON_USER = 2;
     // `Pack.ini` says it.
-    SYNC_REASON_PACK = 2;
+    SYNC_REASON_PACK = 3;
     // The source says it.
-    SYNC_REASON_SOURCE = 3;
+    SYNC_REASON_SOURCE = 4;
   }
 }

@@ -50,7 +50,7 @@ message SongPreview {
 
   // The kind of a note.
   enum Kind {
-    // Not known.
+    // Never used.
     KIND_UNSPECIFIED = 0;
     // Step once.
     KIND_TAP = 1;

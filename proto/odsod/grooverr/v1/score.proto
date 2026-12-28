@@ -5,6 +5,7 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/steps_type.proto";
 
 // One play of a chart or a course.
 message Score {
@@ -29,8 +30,8 @@ message Score {
   }
   // A song with that chart. Empty if the library has none.
   string song = 5 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
-  // The steps type, such as `dance-single`.
-  string steps_type = 6;
+  // The game and the pads of the steps.
+  StepsType steps_type = 6;
   // The level.
   int32 level = 7;
   // The score, in percent.

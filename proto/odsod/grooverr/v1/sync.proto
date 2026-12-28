@@ -4,10 +4,12 @@ package odsod.grooverr.v1;
 
 // How the notes of a song line up with its music.
 enum Sync {
-  // Not known.
+  // Never used.
   SYNC_UNSPECIFIED = 0;
+  // Nobody has said. The song stays as it is.
+  SYNC_UNKNOWN = 1;
   // Exact, as in StepMania.
-  SYNC_NULL = 1;
+  SYNC_NULL = 2;
   // 9 ms late, as in In The Groove.
-  SYNC_ITG = 2;
+  SYNC_ITG = 3;
 }
