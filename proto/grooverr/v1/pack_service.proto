@@ -8,7 +8,7 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "grooverr/v1/pack.proto";
 
-// The packs of the library, as their makers published them.
+// The packs of the catalog, as their makers published them.
 service PackService {
   // Gets a pack.
   rpc GetPack(GetPackRequest) returns (Pack) {

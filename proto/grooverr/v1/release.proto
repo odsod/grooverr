@@ -11,17 +11,17 @@ import "grooverr/v1/rules.proto";
 import "grooverr/v1/steps_type.proto";
 import "grooverr/v1/sync.proto";
 
-// A pack or a song that a source offers, to preview or download. A Pack or Song is what the library has. The
-// same pack in two sources is two releases. It is kept only for a short time: a search makes it.
+// A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the catalog has. The
+// same pack in two indexers is two releases. It is kept only for a short time: a search makes it.
 message Release {
   option (aep.api.resource) = {
     type: "grooverr.dance/release"
     singular: "release"
     plural: "releases"
-    pattern: "sources/{source_id}/releases/{release_id}"
-    parent: "grooverr.dance/source"
+    pattern: "indexers/{indexer_id}/releases/{release_id}"
+    parent: "grooverr.dance/indexer"
   };
-  // The ID is that of the source, such as `pack-1234`.
+  // The ID is that of the indexer, such as `pack-1234`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the pack, or the title of the song.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -38,41 +38,41 @@ message Release {
     SONG = 2;
   }
 
-  // The size of the download. Not set if the source does not say.
+  // The size of the download. Not set if the indexer does not say.
   int64 size_bytes = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int64.gte = 0
   ];
-  // The steps types of its charts. Empty if the source does not say.
+  // The steps types of its charts. Empty if the indexer does not say.
   repeated StepsType steps_types = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
-  // The sync that the source states. Not set if it does not.
+  // The sync that the indexer states. Not set if it does not.
   Sync published_sync = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).enum.(known_sync) = true
   ];
-  // When it was published at the source. Not set if the source does not say.
+  // When it was published on the site. Not set if the indexer does not say.
   google.protobuf.Timestamp publish_time = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The page about it at the source, for a person.
+  // The page about it on the site, for a person.
   string page_url = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
-  // The pack of the library that it is, or that the song is in. Not set if the library has no such pack.
+  // The pack of the catalog that it is, or that the song is in. Not set if the catalog has no such pack.
   // The pack can be incomplete.
   string pack = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack"
   ];
-  // The same pack or song in other sources, if they were asked too.
+  // The same pack or song in other indexers, if they were asked too.
   repeated string copy_releases = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/release",
     (buf.validate.field).repeated.unique = true
   ];
-  // For `PACK`: how many songs it has. Not set if the source does not say.
+  // For `PACK`: how many songs it has. Not set if the indexer does not say.
   int32 song_count = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
@@ -82,7 +82,7 @@ message Release {
     message: "`song_count` is only for a release of the type `PACK`"
     expression: "this.type == 1 || !has(this.song_count)"
   };
-  // For `SONG`: the pack that it is in at the source. Not set if the source does not say. For all songs of a pack, use
+  // For `SONG`: the pack that it is in on the site. Not set if the indexer does not say. For all songs of a pack, use
   // this in the filter of ListReleases.
   string pack_release = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -90,7 +90,7 @@ message Release {
   ];
   // For `SONG`: the artist.
   string artist = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // For `SONG`: its steps, if the source says.
+  // For `SONG`: its steps, if the indexer says.
   repeated Steps steps = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // A chart as this song has it.
@@ -105,7 +105,7 @@ message Release {
 
   // For `SONG`: GetReleasePreview works for it.
   bool has_preview = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // For `SONG`: the song of the library that it is. Not set if the library does not have it.
+  // For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
   string song = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song"

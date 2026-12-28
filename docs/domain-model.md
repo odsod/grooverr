@@ -13,25 +13,25 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    source["Source"] ~~~ release["Release"] ~~~ download["Download"] ~~~ origin["Origin"]
+    indexer["Indexer"] ~~~ release["Release"] ~~~ download["Download"] ~~~ origin["Origin"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
     player["Player"] ~~~ favorite["Favorite"] ~~~ playlist["Playlist"] ~~~ score["Score"]
   end
-  subgraph library["LIBRARY: what we have, and what the game shows"]
+  subgraph catalog["CATALOG: what we have, and what the game shows"]
     direction LR
-    root["Root folder"] ~~~ series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ projection["Projection"] ~~~ sync["Sync choice"]
+    library["Library"] ~~~ series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ projection["Projection"] ~~~ sync["Sync choice"]
   end
   access -- "a user can be a player" --> players
-  players -- "likes and plays" --> library
-  discovery -- "brings songs" --> library
+  players -- "likes and plays" --> catalog
+  discovery -- "brings songs" --> catalog
   discovery -- "asked for by a user" --> access
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class series,pack,song,steps,chart,course,projection,player,favorite,playlist,score files
-  class root,sync,source,download,origin,user,apikey,session,activity db
+  class library,sync,indexer,download,origin,user,apikey,session,activity db
   class release memory
 ```
 
@@ -42,14 +42,14 @@ An arrow means "knows about". A suggestion is a playlist
 
 One diagram for each subdomain. A name with a subdomain in brackets belongs to that one.
 
-## Library
+## Catalog
 
 What we have, and what the game shows.
 
 ```mermaid
 erDiagram
   direction LR
-  ROOT["Root folder"]
+  LIBRARY["Library"]
   SERIES["Series"]
   PACK["Pack"]
   SONG["Song"]
@@ -58,7 +58,7 @@ erDiagram
   CHART["Chart"]
   COURSE["Course"]
   SYNC["Sync choice"]
-  ROOT }|--o{ PACK : "has the files of"
+  LIBRARY }|--o{ PACK : "has the files of"
   SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   PROJECTION }o--o{ SONG : shows
@@ -71,7 +71,7 @@ erDiagram
 
 | Entity          | Is                                                                                                                                                                                       | Identity                             | Home                                 |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------ |
-| **Root folder** | A folder on the server with original packs. All together are one library                                                                                                                 | Its full path                        | Database                             |
+| **Library**     | A folder on the server with original packs. All together are the catalog                                                                                                                 | Its full path                        | Database                             |
 | **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder                                                                | Its name                             | Files                                |
 | **Pack**        | A folder of songs, as published                                                                                                                                                          | Folder name                          | Files                                |
 | **Song**        | A folder in one pack                                                                                                                                                                     | Pack and song folder                 | Files                                |
@@ -92,10 +92,10 @@ erDiagram
   FAVORITE["Favorite"]
   PLAYLIST["Playlist"]
   SCORE["Score"]
-  CHART["Chart (Library)"]
-  PACK["Pack or series (Library)"]
-  COURSE["Course (Library)"]
-  SONG["Song (Library)"]
+  CHART["Chart (Catalog)"]
+  PACK["Pack or series (Catalog)"]
+  COURSE["Course (Catalog)"]
+  SONG["Song (Catalog)"]
   PLAYER ||--o{ FAVORITE : has
   PLAYER |o--o{ PLAYLIST : has
   PLAYER ||--o{ SCORE : has
@@ -115,17 +115,17 @@ erDiagram
 
 ## Discovery
 
-How songs get here ([ADR-0009](adr/0009-sources.md)).
+How songs get here ([ADR-0009](adr/0009-indexers.md)).
 
 ```mermaid
 erDiagram
   direction LR
-  SOURCE["Source"]
+  INDEXER["Indexer"]
   RELEASE["Release"]
   DOWNLOAD["Download"]
-  PACK["Pack (Library)"]
+  PACK["Pack (Catalog)"]
   ORIGIN["Origin"]
-  SOURCE ||--o{ RELEASE : offers
+  INDEXER ||--o{ RELEASE : offers
   RELEASE |o--o{ DOWNLOAD : "is fetched by"
   DOWNLOAD }o--o{ PACK : fills
   USER["User (Access)"]
@@ -133,12 +133,12 @@ erDiagram
   ORIGIN |o--|| PACK : "tells where from"
 ```
 
-| Entity       | Is                                                                        | Identity                | Home     |
-| ------------ | ------------------------------------------------------------------------- | ----------------------- | -------- |
-| **Source**   | A site that offers songs, on or off                                       | ID                      | Database |
-| **Release**  | A pack or song that a source offers                                       | Source and its ID there | Memory   |
-| **Download** | A release, link or uploaded file on its way into the library              | Number                  | Database |
-| **Origin**   | The page on the web that a pack or song came from, and if it is all there | Pack or song            | Database |
+| Entity       | Is                                                                        | Identity                 | Home     |
+| ------------ | ------------------------------------------------------------------------- | ------------------------ | -------- |
+| **Indexer**  | A site that offers songs, on or off                                       | ID                       | Database |
+| **Release**  | A pack or song that an indexer offers                                     | Indexer and its ID there | Memory   |
+| **Download** | A release, link or uploaded file on its way into the catalog              | Number                   | Database |
+| **Origin**   | The page on the web that a pack or song came from, and if it is all there | Pack or song             | Database |
 
 ## Access
 

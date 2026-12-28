@@ -23,7 +23,7 @@ Proposed
 crates/
 ├── grooverr/            the program: API, database, files, background work
 ├── grooverr-proto/      generated from the schema
-├── grooverr-sources/    one module per website
+├── grooverr-indexers/    one module per website
 ├── grooverr-deadsync/   the adapter to DeadSync's crates
 └── grooverr-core/       terms and rules
 proto/                   the schema of the API
@@ -35,7 +35,7 @@ web/                     the web page
 | `grooverr-core`     | No other crate of ours | Files, network, database, clock, async code |
 | `grooverr-proto`    | No other crate of ours | Code written by hand                        |
 | `grooverr-deadsync` | `core`                 | Network, database                           |
-| `grooverr-sources`  | `core`                 | Database, our folders, DeadSync             |
+| `grooverr-indexers` | `core`                 | Database, our folders, DeadSync             |
 | `grooverr`          | All                    | Rules that belong in `core`                 |
 
 - A test reads the dependencies from Cargo and fails if one breaks this table.

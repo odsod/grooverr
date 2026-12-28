@@ -33,38 +33,38 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Subdomain | Resource        | Path                                 | Standard methods                                | Custom methods                                                               |
-| --------- | --------------- | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Library   | Series          | `series/{id}`                        | Get, List                                       |                                                                              |
-|           | Pack            | `packs/{id}`                         | Get, List, Update, Delete                       |                                                                              |
-|           | Song            | `packs/{id}/songs/{id}`              | Get, List, Update, Delete                       |                                                                              |
-|           | SongPreview     | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                              |
-|           | Course          | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                              |
-|           | Chart           | `charts/{id}`                        | Get, List                                       |                                                                              |
-|           | Projection      | `projections/{id}`                   | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
-|           | RootFolder      | `root-folders/{id}`                  | Get, List, Create, Delete                       | RefreshRootFolder                                                            |
-|           | ProjectionStats | `projections/{id}/stats`             | Get                                             |                                                                              |
-| Players   | Player          | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                              |
-|           | Favorite        | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                              |
-|           | Playlist        | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
-|           | Score           | `players/{id}/scores/{id}`           | Get, List                                       |                                                                              |
-|           | PlayerStats     | `players/{id}/stats`                 | Get                                             |                                                                              |
-| Discovery | Source          | `sources/{id}`                       | Get, List, Update                               | TestSource                                                                   |
-|           | Release         | `sources/{id}/releases/{id}`         | Get, List                                       |                                                                              |
-|           | ReleasePreview  | `sources/{id}/releases/{id}/preview` | Get                                             |                                                                              |
-|           | Download        | `downloads/{id}`                     | Get, List, Create, Delete                       | RetryDownload                                                                |
-| Access    | User            | `users/{id}`, `users/me`             | Get, List, Create, Update, Delete               |                                                                              |
-|           | ApiKey          | `users/{id}/api-keys/{id}`           | Get, List, Create, Delete                       |                                                                              |
-|           | Session         | `sessions/{id}`, `sessions/current`  | Get, List, Create, Delete                       |                                                                              |
-|           | HealthIssue     | `health-issues/{id}`                 | Get, List                                       |                                                                              |
-|           | Activity        | `activities/{id}`                    | Get, List                                       |                                                                              |
+| Subdomain | Resource        | Path                                  | Standard methods                                | Custom methods                                                               |
+| --------- | --------------- | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Catalog   | Series          | `series/{id}`                         | Get, List                                       |                                                                              |
+|           | Pack            | `packs/{id}`                          | Get, List, Update, Delete                       |                                                                              |
+|           | Song            | `packs/{id}/songs/{id}`               | Get, List, Update, Delete                       |                                                                              |
+|           | SongPreview     | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                              |
+|           | Course          | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                              |
+|           | Chart           | `charts/{id}`                         | Get, List                                       |                                                                              |
+|           | Projection      | `projections/{id}`                    | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
+|           | Library         | `libraries/{id}`                      | Get, List, Create, Delete                       | RefreshLibrary                                                               |
+|           | ProjectionStats | `projections/{id}/stats`              | Get                                             |                                                                              |
+| Players   | Player          | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                              |
+|           | Favorite        | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                              |
+|           | Playlist        | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+|           | Score           | `players/{id}/scores/{id}`            | Get, List                                       |                                                                              |
+|           | PlayerStats     | `players/{id}/stats`                  | Get                                             |                                                                              |
+| Discovery | Indexer         | `indexers/{id}`                       | Get, List, Update                               | TestIndexer                                                                  |
+|           | Release         | `indexers/{id}/releases/{id}`         | Get, List                                       |                                                                              |
+|           | ReleasePreview  | `indexers/{id}/releases/{id}/preview` | Get                                             |                                                                              |
+|           | Download        | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload                                                                |
+| Access    | User            | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                              |
+|           | ApiKey          | `users/{id}/api-keys/{id}`            | Get, List, Create, Delete                       |                                                                              |
+|           | Session         | `sessions/{id}`, `sessions/current`   | Get, List, Create, Delete                       |                                                                              |
+|           | HealthIssue     | `health-issues/{id}`                  | Get, List                                       |                                                                              |
+|           | Activity        | `activities/{id}`                     | Get, List                                       |                                                                              |
 
 ### Order
 
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Projection → ProjectionStats → Player → Favorite → Playlist → Score → PlayerStats → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → ProjectionStats → Player → Favorite → Playlist → Score → PlayerStats → User → ApiKey → Session → Indexer → Release → ReleasePreview → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
@@ -78,7 +78,7 @@ understood, built and tested without what comes later.
 | Question                                           | Call                                                    |
 | -------------------------------------------------- | ------------------------------------------------------- |
 | Which charts does this song have?                  | ListCharts, with the filter `in_song()`                 |
-| Which songs are in a root folder?                  | ListSongs, with the filter `in_root_folder()`           |
+| Which songs are in a library?                      | ListSongs, with the filter `in_library()`               |
 | Which songs of a pack are in a projection?         | ListSongs, with the filter `in_projection()`            |
 | Who has a heart on this song?                      | ListFavorites for `players/-`, with a filter on `chart` |
 | Which playlists have this song?                    | ListPlaylists, with the filter `has_song()`             |
@@ -118,23 +118,23 @@ guess or look up where a call is.
 
 **An ID is readable, in lower-kebab-case, and never changes while the thing keeps its name.**
 
-| Resource                    | ID                                               | Example                      |
-| --------------------------- | ------------------------------------------------ | ---------------------------- |
-| Pack, Song                  | Name of the folder, and hash                     | `get-lucky-c86adc`           |
-| Series, Playlist            | Name, and hash                                   | `not-for-me-d81123`          |
-| Course                      | Name of the file, and hash of its path           | `weekend-25014b`             |
-| Score                       | Date in UTC, and hash of what and when           | `2026-12-28-c86adc`          |
-| Favorite                    | `chart-`, `pack-` or `series-`, and its ID       | `chart-4084bc61acb512d3`     |
-| Chart                       | The chart hash of GrooveStats                    | `4084bc61acb512d3`           |
-| Projection                  | Name of the folder                               | `arcade`                     |
-| Player                      | The `Guid` of the game                           |                              |
-| ApiKey                      | Name, and hash                                   | `laptop-agent-3f2a91`        |
-| User                        | Chosen. It is the name to log in with            | `alice`                      |
-| Source                      | Fixed, the name of the site                      | `stepmania-online`           |
-| RootFolder                  | Name of the folder, and hash of its full path    | `packs-4f1c22`               |
-| HealthIssue                 | Reason, and hash of the problem and its resource | `source-needs-cookie-7d1e0c` |
-| Release                     | Its ID at the source                             | `pack-1234`                  |
-| Download, Session, Activity | A number                                         | `42`                         |
+| Resource                    | ID                                               | Example                       |
+| --------------------------- | ------------------------------------------------ | ----------------------------- |
+| Pack, Song                  | Name of the folder, and hash                     | `get-lucky-c86adc`            |
+| Series, Playlist            | Name, and hash                                   | `not-for-me-d81123`           |
+| Course                      | Name of the file, and hash of its path           | `weekend-25014b`              |
+| Score                       | Date in UTC, and hash of what and when           | `2026-12-28-c86adc`           |
+| Favorite                    | `chart-`, `pack-` or `series-`, and its ID       | `chart-4084bc61acb512d3`      |
+| Chart                       | The chart hash of GrooveStats                    | `4084bc61acb512d3`            |
+| Projection                  | Name of the folder                               | `arcade`                      |
+| Player                      | The `Guid` of the game                           |                               |
+| ApiKey                      | Name, and hash                                   | `laptop-agent-3f2a91`         |
+| User                        | Chosen. It is the name to log in with            | `alice`                       |
+| Indexer                     | Fixed, the name of the site                      | `stepmania-online`            |
+| Library                     | Name of the folder, and hash of its full path    | `packs-4f1c22`                |
+| HealthIssue                 | Reason, and hash of the problem and its resource | `indexer-needs-cookie-7d1e0c` |
+| Release                     | Its ID at the indexer                            | `pack-1234`                   |
+| Download, Session, Activity | A number                                         | `42`                          |
 
 How an ID is made from a name:
 
@@ -174,7 +174,7 @@ How an ID is made from a name:
 
 ### What can be changed
 
-**An agent can manage the whole library with the API.** The API checks what it gets, and a file does not. So what
+**An agent can manage the whole catalog with the API.** The API checks what it gets, and a file does not. So what
 has no method here has a reason:
 
 | Not possible            | Because                                                                   |
@@ -205,7 +205,7 @@ DeadSync uses both, and so do we:
   played, at level 5 to 8" cannot be asked about songs: a song with one played chart would be left out.
 - **A chart is its content.** The path has the hash of the steps, so the same steps are one chart, with the
   same path on each server. A heart or score points at it with a path, or is unresolved if
-  the library does not have it.
+  the catalog does not have it.
 - **A song is a folder,** and its path is its place. It has no identity from its content: of 856 pairs of
   copies, 347 do not have the same charts, and 95 differ in sync
   ([research](../research/chart-hash.md#duplicates-in-a-real-library)). The game names songs by folder too.
@@ -228,7 +228,7 @@ DeadSync uses both, and so do we:
   the filter `has_step_artist("name")` looks in all of them. There is no resource for it: upstream has no ID or list,
   and to tell who is meant would be a guess.
 - **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
-  song, which are not in the hash. A song that a source offers often has no chart in the library, and has a preview.
+  song, which are not in the hash. A song that an indexer offers often has no chart in the catalog, and has a preview.
 - A chart has the title and artist of its first song: a list of charts can be read by itself, and sorted by them.
 - **DeadSync has no hash for steps that it cannot play.** Such a chart gets a hash from grooverr, with
   `grooverr-` before it.
@@ -256,19 +256,19 @@ DeadSync uses both, and so do we:
   because it is calculated from scores and hearts, and changes with each play.
 - **If a projection fits its players:** ProjectionStats has the number of songs at each level, in the same shape as the
   levels in PlayerStats. It has nothing about hearts and plays, because players come later in the order.
-- **Search in sources** is ListReleases with the parent `sources/-`. The same in several sources is one result,
-  with the others in `copy_releases`. The answer names sources that failed in `unreachable` (AEP-217), and
-  GetSource says why. The ID of a release is that of the source, so it can be looked up later.
-- **The songs of a pack in a source** are releases of their own, with the pack in `pack_release`. So a person can
+- **Search in indexers** is ListReleases with the parent `indexers/-`. The same in several indexers is one result,
+  with the others in `copy_releases`. The answer names indexers that failed in `unreachable` (AEP-217), and
+  GetIndexer says why. The ID of a release is that of the indexer, so it can be looked up later.
+- **The songs of a pack in an indexer** are releases of their own, with the pack in `pack_release`. So a person can
   hear and get one of them.
 - **A preview** has the same fields for a song and a release, so one player on the page shows both.
 - **Links and uploads** become a download at once, in the same queue as releases. An upload is a normal
   HTTP call, `POST /uploads/{file_name}`, and answers with the download.
 - **A download** has a state. To create it again while it is at work gives the one that exists. To delete it
   also stops it. It says which packs it filled.
-- **Where a pack came from** is an address on the web in the pack, and not a link to its source, which comes
+- **Where a pack came from** is an address on the web in the pack, and not a link to its indexer, which comes
   later in the order.
-- **Health issues** are read from the `problems` of root folders, projections, sources, downloads, players and users when somebody
+- **Health issues** are read from the `problems` of libraries, projections, indexers, downloads, players and users when somebody
   asks, and from checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
@@ -280,21 +280,21 @@ DeadSync uses both, and so do we:
 - **Live data:** a client asks again, every 2 s while something runs, and when its window comes to
   the front. The server sends nothing by itself.
 
-### Root folders
+### Libraries
 
-**The originals can be in several folders, and all together are one library.** Each is a RootFolder, a name from Sonarr. A
-library in Jellyfin has several paths in the same way.
+**The originals can be in several folders. Each is a Library, and all together are the catalog.** Songs come from
+libraries and go to projections: grooverr reads the one and writes the other.
 
 - **It says where the files are.** A Pack or Song says what is in it. Which songs are in one
-  is a question to ListSongs, with the filter `in_root_folder()`.
-- **The same pack in two folders is one pack,** because it is known by its name. Capitals do not count. If both have the same song, that of
+  is a question to ListSongs, with the filter `in_library()`.
+- **The same pack in two libraries is one pack,** because it is known by its name. Capitals do not count. If both have the same song, that of
   the folder that was added last is used. DeadSync does the same
   ([research](../research/deadsync-songs.md#several-song-folders)).
 - **Each has its own state, progress and problems,** so a disk that is not connected does not stop the others, and a
-  user sees which folder has the problem. RefreshRootFolder reads one again.
+  user sees which folder has the problem. RefreshLibrary reads one again.
 - **Courses, playlists and players** have one folder each, and it is no resource. These are small, so grooverr looks
   through them every 30 s, and there is no refresh for them. If one cannot be read, it is a health issue of the server.
-- **To delete one is to take it out of the library.** No file is deleted. Its songs leave the projections, but only
+- **To delete one is to take it out of the catalog.** No file is deleted. Its songs leave the projections, but only
   if the folder can be read at that time, because a projection never loses the last copy
   ([ADR-0004](0004-packs-and-projections.md)).
 - **A download** goes to the folder that has the pack, or else to the first one that can be written.
@@ -310,19 +310,27 @@ library in Jellyfin has several paths in the same way.
   does not have, and no simple call for all that the game shows a player. A list can exist without a player, so the
   player is a field, as in User.
 
-### The library as a resource
+### RootFolder and Source as names
 
-- One call for all totals, and one refresh for all folders. But it had nothing of its own: lists have a `total_size`,
-  and state, progress and problems belong to a root folder. So it was not clear what it was for.
+- `RootFolder` is the word of Sonarr for a library. But the folder is only a property of it, "root" does not say what is
+  in it, and the name hides that a projection is the opposite.
+- `Source` for a site that offers songs, or for a folder with originals. It can mean both, so it is clear for neither.
+  `Indexer` is the word of the arr apps, as Release is. The page can say "sites".
+- In Jellyfin, libraries are kept apart. Here they are not, so the comment of the resource says it.
+
+### The catalog as a resource
+
+- One call for all totals, and one refresh for all libraries. But it had nothing of its own: lists have a `total_size`,
+  and state, progress and problems belong to a library. So it was not clear what it was for.
 
 ### A resource for settings
 
 - Other servers have one. But the port and most folders are needed before the server starts, and all else is
   a resource already. If a real setting comes, it gets one.
 
-### Origin as a resource, or a source in each pack
+### Origin as a resource, or an indexer in each pack
 
-- A pack would know about sources, against the order. A list of downloads can answer it.
+- A pack would know about indexers, against the order. A list of downloads can answer it.
 
 ### One service for each subdomain
 
@@ -331,7 +339,7 @@ library in Jellyfin has several paths in the same way.
 
 ### Packs that are not downloaded yet, in place of releases
 
-- One type less. But the path of a pack is its folder, which nobody knows before the download. Two sources can offer the
+- One type less. But the path of a pack is its folder, which nobody knows before the download. Two indexers can offer the
   same pack with other facts, and each use of a pack would need an exception for one that is not there.
 - `Release` is the word of the arr apps for what an indexer offers ([ADR-0008](0008-benchmark-with-the-arr-stack.md)).
 
@@ -342,7 +350,7 @@ library in Jellyfin has several paths in the same way.
 
 ### Links in both directions
 
-- One call for a song shows its hearts, playlists and projections. But then the library knows about players,
+- One call for a song shows its hearts, playlists and projections. But then the catalog knows about players,
   each new resource changes the old ones, and a song is out of date when somebody else sets a heart.
 
 ### Charts as a list in each song
@@ -353,7 +361,7 @@ library in Jellyfin has several paths in the same way.
 ### Notes in the chart, with a view that leaves them out
 
 - A list of charts stays short, and an agent gets the notes of one chart (AEP-157). But the times need a song, and a
-  song that a source offers has no chart to read. Notes in beats can be added to the chart if somebody needs them.
+  song that an indexer offers has no chart to read. Notes in beats can be added to the chart if somebody needs them.
 
 ### A chart as a child of its song
 

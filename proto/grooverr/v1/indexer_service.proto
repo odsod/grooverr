@@ -5,42 +5,42 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
-import "grooverr/v1/source.proto";
+import "grooverr/v1/indexer.proto";
 
 // The sites where grooverr searches. To search them, use ReleaseService.
-service SourceService {
-  // Gets a source.
-  rpc GetSource(GetSourceRequest) returns (Source) {
+service IndexerService {
+  // Gets an indexer.
+  rpc GetIndexer(GetIndexerRequest) returns (Indexer) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists sources, by name.
-  rpc ListSources(ListSourcesRequest) returns (ListSourcesResponse) {
+  // Lists indexers, by name.
+  rpc ListIndexers(ListIndexersRequest) returns (ListIndexersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Turns a source on or off, or sets its cookie. A cookie for a source without `accepts_cookie` is an error.
+  // Turns an indexer on or off, or sets its cookie. A cookie for an indexer without `accepts_cookie` is an error.
   // Needs Admin.
-  rpc UpdateSource(UpdateSourceRequest) returns (Source) {
+  rpc UpdateIndexer(UpdateIndexerRequest) returns (Indexer) {
     option idempotency_level = IDEMPOTENT;
   }
   // Asks the site one time now, also if it is off or suspended, and answers when it is done: `state`
   // says if it works. Use it after a new cookie. Needs Admin.
-  rpc TestSource(TestSourceRequest) returns (Source) {
+  rpc TestIndexer(TestIndexerRequest) returns (Indexer) {
     option idempotency_level = IDEMPOTENT;
   }
 }
 
-// The request of GetSource.
-message GetSourceRequest {
-  // The source.
+// The request of GetIndexer.
+message GetIndexerRequest {
+  // The indexer.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.dance/source",
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
     (buf.validate.field).required = true
   ];
 }
 
-// The request of ListSources.
-message ListSourcesRequest {
+// The request of ListIndexers.
+message ListIndexersRequest {
   // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
   int32 max_page_size = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -50,31 +50,31 @@ message ListSourcesRequest {
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
-// The answer of ListSources.
-message ListSourcesResponse {
+// The answer of ListIndexers.
+message ListIndexersResponse {
   // One page of results.
-  repeated Source results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  repeated Indexer results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
 }
 
-// The request of UpdateSource.
-message UpdateSourceRequest {
-  // The source.
+// The request of UpdateIndexer.
+message UpdateIndexerRequest {
+  // The indexer.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.dance/source",
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
     (buf.validate.field).required = true
   ];
   // The new values.
-  Source source = 2 [
+  Indexer indexer = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write: `enabled` or `cookie`. If not set, those that `source` has. To delete the
-  // cookie, name it here and leave it out of `source`.
+  // The fields to write: `enabled` or `cookie`. If not set, those that `indexer` has. To delete the
+  // cookie, name it here and leave it out of `indexer`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
@@ -86,12 +86,12 @@ message UpdateSourceRequest {
   ];
 }
 
-// The request of TestSource.
-message TestSourceRequest {
-  // The source.
+// The request of TestIndexer.
+message TestIndexerRequest {
+  // The indexer.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.dance/source",
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
     (buf.validate.field).required = true
   ];
 }

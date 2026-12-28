@@ -26,8 +26,8 @@ projections/arcade/<Pack>/<Song>/    a projection: selected songs, read by the g
 
 - Each folder in `projections/` is a projection. The originals can also be the song folder of a game, where it is
   ([ADR-0024](0024-inside-or-outside-the-game.md)).
-- **A filter defines a projection.** It is a search in the library, such as "all that somebody likes or has on a
-  list". Grooverr keeps the folder the same as the filter, also when a list, a heart or the library
+- **A filter defines a projection.** It is a search in the catalog, such as "all that somebody likes or has on a
+  list". Grooverr keeps the folder the same as the filter, also when a list, a heart or the catalog
   changes ([ADR-0025](0025-building-projections.md)).
 - **To choose by hand is to use a playlist.** The filter can ask for the songs on a list, or for all songs
   that are not on it. So a projection needs no list of its own and no exceptions.
@@ -60,9 +60,9 @@ A projection must not lose songs because of a mistake somewhere else. The rules:
 
 ### Deployment rule
 
-The root folders and the projections are on one filesystem, under one container mount
+The libraries and the projections are on one filesystem, under one container mount
 ([ADR-0018](0018-deployment.md)). Hardlinks and
-renames fail across mounts. The arr apps have the same rule. A root folder on another disk works too, but
+renames fail across mounts. The arr apps have the same rule. A library on another disk works too, but
 its songs are copies in a projection.
 
 ## Alternatives considered

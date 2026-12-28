@@ -53,8 +53,8 @@ Proposed
 
 - `/data` is one mount, so that hardlinks work. Both paths are settings, and so are the folders for
   projections, courses, playlists and profiles.
-- **The song folders are root folders**, a resource of the API, so that an Admin can add one on the page
-  ([ADR-0022](0022-api-schema.md#root-folders)). There can be several. A new database gets one for `/data/packs`.
+- **The song folders are libraries**, a resource of the API, so that an Admin can add one on the page
+  ([ADR-0022](0022-api-schema.md#libraries)). There can be several. A new database gets one for `/data/packs`.
 - `/config` must be on a local disk. SQLite is not safe on a network disk
   ([research](../research/sqlite.md#network-disks)).
 
@@ -69,7 +69,7 @@ Proposed
 ### Settings
 
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
-  folders, umask and log level. All else has a resource of its own, such as a user, projection or source. So
+  folders, umask and log level. All else has a resource of its own, such as a user, projection or indexer. So
   there is no page of settings.
 - **The default port is 9481.** `GROOVERR_PORT` changes it. The number comes from the name:
   1024 + SHA-256(`grooverr`) mod 31744. This range is below the ports that Linux gives to
@@ -118,4 +118,4 @@ Proposed
 
 - Users of the arr images must use `user:` in place of `PUID`.
 - We test two ways to run it. In CI, the image must start and answer `/ping`.
-- A user without any backup tool can lose users, keys and sources.
+- A user without any backup tool can lose users, keys and indexers.

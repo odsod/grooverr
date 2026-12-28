@@ -1,4 +1,4 @@
-# ADR-0025: Refreshing the library and building projections
+# ADR-0025: Refreshing libraries and building projections
 
 ## Status
 
@@ -15,7 +15,7 @@ Proposed
 - A projection is **defined** by a filter and a sync ([ADR-0004](0004-packs-and-projections.md)). It is **built** as a
   folder with thousands of links and corrected simfiles.
 - To build takes time, and can stop in the middle: the disk is full, a folder is gone, the server
-  restarts. Meanwhile, hearts, lists and the library change.
+  restarts. Meanwhile, hearts, lists and the catalog change.
 - Other tools have the same task. Terraform compares what is written with what is there, and does the
   difference. Kubernetes does so all the time. Google has rules for the API of such resources
   ([AIP-128](https://google.aip.dev/128)).
@@ -31,16 +31,16 @@ filter + sync  --->  what must be there  ---+
 folder on disk --->  what is there       ---+
 ```
 
-The library works in the same way, one step before: the folders of the user say what must be in the index.
+A library works in the same way, one step before: the folders of the user say what must be in the index.
 
 ```
 folders of the user  --- refresh --->  index  --- filter + sync --->  projection  --- file sync --->  game
-     RootFolder: RefreshRootFolder              Projection: RefreshProjection          not grooverr
+     Library: RefreshLibrary                    Projection: RefreshProjection          not grooverr
 ```
 
-### Refreshing the library
+### Refreshing a library
 
-- **Each root folder is refreshed by itself.** A refresh looks through all of it, and reads a song only if its files
+- **Each library is refreshed by itself.** A refresh looks through all of it, and reads a song only if its files
   have another size or time than before.
 - **It starts by itself:**
   1. at the start of the server;
@@ -50,12 +50,12 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
 - **Courses, playlists and profiles** are looked through every 30 s. They are small, and a heart from the game must
   show soon.
 - **A folder that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
-  the index as they were, and the root folder is `FAILED`. The other folders are read.
+  the index as they were, and the library is `FAILED`. The other libraries are read.
 - When it is done, each projection compares again.
 
 ### Building a projection
 
-- **It starts** at the start of the server, after a refresh of the library, and when a filter, sync, heart, list or score
+- **It starts** at the start of the server, after a refresh of a library, and when a filter, sync, heart, list or score
   changes. Changes that come close together are done in one go.
 - **It always compares again.** There is no list of steps to remember. So to resume after a restart, to try
   again after an error, and to follow a new change are all the same thing: compare, and do the difference.
@@ -71,8 +71,8 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
 
 ### The state
 
-A root folder and a projection are resources with a state (AEP-216), and the names are those of the standard. This is a
-projection. A root folder is the same, without `DELETING`:
+A library and a projection are resources with a state (AEP-216), and the names are those of the standard. This is a
+projection. A library is the same, without `DELETING`:
 
 ```mermaid
 stateDiagram-v2
@@ -104,11 +104,11 @@ DeleteProjection works in every state.
 - **Errors that can pass** are tried again after 1 s, and then after longer and longer times, for about
   5 minutes. After that, and at once if only a person can help, such as when a playlist in the filter is
   gone, the projection is `FAILED`.
-- A delete that fails also becomes `FAILED`, and goes on after RefreshProjection or the next refresh of a root folder. The projection does not come back.
+- A delete that fails also becomes `FAILED`, and goes on after RefreshProjection or the next refresh of a library. The projection does not come back.
 - **RefreshProjection starts the work at once**, as a refresh of a library in Jellyfin. It is the same compare, so
   it can be called at any time, and changes nothing if all is right. A user needs it after a correction, such
   as a full disk, or after a change by hand in the folder.
-- RefreshRootFolder does the same for the index of a root folder, and the projections follow. Both answer at once and show their
+- RefreshLibrary does the same for the index of a library, and the projections follow. Both answer at once and show their
   progress.
 - **To see the difference before it is done** is a search ([schema](../../proto/grooverr/v1/projection.proto)),
   and needs no plan of its own.
@@ -121,7 +121,7 @@ DeleteProjection works in every state.
 
 ### A scan as a resource, with a start and an end
 
-- It is an operation with another name. It says what was done, and not if the library is right.
+- It is an operation with another name. It says what was done, and not if the catalog is right.
 
 ### `Operation` of AEP-151
 
@@ -145,7 +145,7 @@ DeleteProjection works in every state.
 ## Consequences
 
 - All of a projection must be compared after each change. The index makes this one query.
-- After a change by hand in a projection, RefreshProjection or the next refresh of the library puts back what grooverr had made. A song that was put there
+- After a change by hand in a projection, RefreshProjection or the next refresh of a library puts back what grooverr had made. A song that was put there
   by hand has no original, so it stays, and is a problem to look at.
 - The game can read a projection while songs come and go. The user sees some of them until the next reload.
 - Tests stop the work at every step, and check that the next run ends with the right folder.

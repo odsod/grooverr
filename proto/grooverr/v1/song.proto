@@ -11,7 +11,7 @@ import "grooverr/v1/rules.proto";
 import "grooverr/v1/sync.proto";
 
 // One piece of music with its steps: a folder in a pack, with a simfile, music and images. It comes and goes with
-// its pack, or alone if a source offers it so.
+// its pack, or alone if an indexer offers it so.
 //
 // Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
 // something at a level, use ListCharts. Playlists, courses and projections are made of songs.
@@ -30,7 +30,7 @@ message Song {
   };
   // The ID is made from the name of the folder, such as `get-lucky-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When it came into the library.
+  // When it came into the catalog.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When its files last changed, or a user chose its sync.
   google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -128,8 +128,8 @@ message Song {
     USER = 2;
     // `Pack.ini` says it.
     PACK = 3;
-    // The source says it.
-    SOURCE = 4;
+    // The indexer that it came from says it.
+    INDEXER = 4;
   }
 
   // The sync that a user chose for this song: `NULL_SYNC` or `ITG_SYNC`. Not set if nobody has.

@@ -45,11 +45,11 @@ message Projection {
     CREATING = 1;
     // The folder is as asked.
     ACTIVE = 2;
-    // Something has changed, such as the filter, a playlist or the library, and songs come or go. The
+    // Something has changed, such as the filter, a playlist or the catalog, and songs come or go. The
     // game can use the folder: each song in it is complete.
     UPDATING = 3;
     // The folder is not as asked, and trying again did not help: `problems` says why. What is there
-    // stays, and the game can use it. Grooverr tries again after the library was refreshed, or a change
+    // stays, and the game can use it. Grooverr tries again after a library was refreshed, or a change
     // of the projection. To try at once after a correction, call RefreshProjection.
     FAILED = 4;
     // The folder is being deleted. Then the projection is gone.

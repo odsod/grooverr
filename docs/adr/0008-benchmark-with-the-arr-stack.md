@@ -25,7 +25,7 @@ convention unless we have a reason not to.
 | Area                                | Look first at  |
 | ----------------------------------- | -------------- |
 | Library, import, hardlinks          | Sonarr, Lidarr |
-| Sources and search                  | Prowlarr       |
+| Indexers and search                 | Prowlarr       |
 | Users and roles                     | Seerr          |
 | Browsing, players, use              | Jellyfin       |
 | API, keys, settings, events, health | Sonarr         |

@@ -7,7 +7,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "grooverr/v1/download.proto";
 
-// How packs and songs come into the library.
+// How packs and songs come into the catalog.
 //
 // A new song is not in a projection by itself, unless the filter of the projection asks for it. If a player wants it in
 // the game, put it on a playlist that the filter asks for.
@@ -25,14 +25,14 @@ service DownloadService {
   }
   // Gets a pack or a song. The answer comes at once, with the state `PENDING`: call GetDownload every 2
   // s for the progress. If the same is on its way already, the answer is that download, and nothing is
-  // made. Songs that the library has already stay as they are.
-  // The new ones go to the root folder that has the pack, or else to the first one that is `writable`. Needs Editor.
+  // made. Songs that the catalog has already stay as they are.
+  // The new ones go to the library that has the pack, or else to the first one that is `writable`. Needs Editor.
   rpc CreateDownload(CreateDownloadRequest) returns (Download);
   // Starts a download again that has `FAILED`. In any other state nothing changes. Needs Editor.
   rpc RetryDownload(RetryDownloadRequest) returns (Download) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes a download from the list, and stops it if it is at work. Songs that are in the library
+  // Deletes a download from the list, and stops it if it is at work. Songs that are in the catalog
   // stay. Needs Editor.
   rpc DeleteDownload(DeleteDownloadRequest) returns (google.protobuf.Empty);
 }

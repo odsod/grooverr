@@ -22,14 +22,14 @@
 
 | Topic            | Documents                                                                                                                                                                   | State     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs  | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-projections.md)                                                                                              | In review |
+| Songs and packs  | [catalog](../prd/catalog.md), [ADR-0004](../adr/0004-packs-and-projections.md)                                                                                              | In review |
 | Existing library | [existing-library](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)                                                                       | In review |
 | Player data      | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                                        | In review |
 | Sync             | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                            | In review |
 | Upstream         | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                                                                             | In review |
 | Rust, code       | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md)                                                        | In review |
 | Arr stack        | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                                                                                     | In review |
-| Discovery        | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                                                                                        | In review |
+| Discovery        | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-indexers.md)                                                                                                       | In review |
 | 9 ms sync        | [ADR-0010](../adr/0010-sync-correction.md)                                                                                                                                  | In review |
 | Users, API       | [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)                                                                                                 | In review |
 | Preview          | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                                                                                      | In review |
@@ -43,7 +43,7 @@
 
 ## Open questions
 
-### Library
+### Catalog
 
 - How does grooverr know that a pack is for keyboard? The catalogue type is
   missing for many packs
@@ -58,7 +58,7 @@
 - How does DeadSync show a playlist whose songs are not in the game, such as `Hidden`?
 - How long does a projection take to follow a filter, with a large library on a slow disk?
 - Should grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
-  with only ITGmania gets the library and no player data.
+  with only ITGmania gets the catalog and no player data.
 - Both games run on Windows, and grooverr does not. Is a container there good enough for a first try?
 - The PRDs say "in the game". With only one projection that is what a player means. Which words does the page
   use with no projection, or with several?
@@ -81,11 +81,11 @@
 
 ### Discovery
 
-- Which sources can give a preview? StepManiaOnline can, by reading parts of the zip.
+- Which indexers can give a preview? StepManiaOnline can, by reading parts of the zip.
   Zenius-I-vanisher shows links to single files, not tested. The others are not
   checked.
 - Do all phones play Ogg Vorbis, or must the server convert some music?
-- How do we know that two sources have the same pack? Proposal: name and number of
+- How do we know that two indexers have the same pack? Proposal: name and number of
   songs, then chart hashes after the download.
 - Does "Download Pack" on Zenius-I-vanisher work without a login?
 - When do we ask the owner of StepManiaOnline about the load?
@@ -113,18 +113,18 @@
 
 ### Research to do
 
-- Jellyfin and Lidarr: users and root folders.
+- Jellyfin and Lidarr: users and libraries.
 - ITGmania: where its formats differ from DeadSync's.
 - ArrowCloud: which API paths give details about packs.
 
 ### Numbers to confirm
 
-- Library AC-2: less than 1 MB of extra space per added song.
-- Library AC-6: 10,000 songs ready within 60 s of the first start.
+- Catalog AC-2: less than 1 MB of extra space per added song.
+- Catalog AC-6: 10,000 songs ready within 60 s of the first start.
 - Players AC-3: a removed favorite is gone within 60 s.
 - Preview AC-2: arrows within 20 ms of the sound.
 - ADR-0017: the time limits of the four commands, with DeadSync's crates included.
-- Preview AC-3: a preview from the library starts within 1 s.
+- Preview AC-3: a preview from the catalog starts within 1 s.
 
 ## Done when
 
@@ -135,6 +135,8 @@
 
 Newest first.
 
+- 2026-12-28: Renamed: a root folder is a `Library`, a source is an `Indexer`, and all songs together are the catalog
+  (ADR-0022).
 - 2026-12-28: Paths have no rules in the schema: the server checks them with the pattern of the resource. Tried in Rust
   (ADR-0013).
 - 2026-12-28: ProjectionStats has the songs of a projection at each level (ADR-0022).
@@ -177,7 +179,7 @@ Newest first.
   new. There is no Settings, because nothing was left to set. The role `Edit` is now `Editor`. Songs have
   their `pack`, and hearts a name ([ADR-0022](../adr/0022-api-schema.md)).
 - 2026-12-28: Decided: the library is a resource with a state, in place of a scan. It is refreshed at the start,
-  on a change and once a day ([ADR-0025](../adr/0025-building-projections.md#refreshing-the-library)).
+  on a change and once a day ([ADR-0025](../adr/0025-building-projections.md#refreshing-a-library)).
 - 2026-12-28: Decided: a projection is a resource with a state, and grooverr compares and corrects its folder until
   it is as asked ([ADR-0025](../adr/0025-building-projections.md)).
 - 2026-12-28: Decided: a filter defines a projection, and a playlist is the way to choose by hand

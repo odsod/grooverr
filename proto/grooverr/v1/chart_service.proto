@@ -6,7 +6,7 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "grooverr/v1/chart.proto";
 
-// The charts of the library. To find something to play, search here and not in SongService: level,
+// The charts of the catalog. To find something to play, search here and not in SongService: level,
 // hearts and scores belong to a chart. All charts are here, also those that DeadSync cannot play.
 service ChartService {
   // Gets a chart.

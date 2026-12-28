@@ -26,28 +26,28 @@ Proposed
 
 ### Index tables
 
-| Table             | One row for                          | Key                           | Main columns                                                                                                                                                                        |
-| ----------------- | ------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pack`            | A folder in a root folder            | `pack`                        | All of `Pack.ini`, such as title, series, year and published sync. The folder of its series. Date added                                                                             |
-| `song`            | A song folder                        | `pack`, `song`                | Title, subtitle and artist, each also in Latin letters, genre, credit, origin, length, shown tempo, tempo, offset, sample, simfile, music, root folder, date added, error, `copies` |
-| `chart`           | One set of steps                     | `chart` (its hash)            | Steps type, tempo, length, counts of steps, techniques, patterns and streams                                                                                                        |
-| `steps`           | A chart in a song                    | `pack`, `song`, `position`    | Chart, difficulty, level, credit, description, chart name, shown tempo, attacks                                                                                                     |
-| `course`          | A `.crs` file                        | `course` (its path)           | Name, also in Latin letters, scripter, description, levels, type, lives, error                                                                                                      |
-| `course_entry`    | A line of a course                   | `course`, `position`          | Pack and song, or the rule that picks one, slot, levels, modifiers, lives and seconds that it gives                                                                                 |
-| `projection_song` | A song in the folder of a projection | `projection`, `pack`, `song`  | Sync that was written                                                                                                                                                               |
-| `player`          | A profile                            | `player` (the `Guid`)         | Name, folder                                                                                                                                                                        |
-| `favorite`        | A heart                              | `player`, `type`, `target`    | Type is chart, pack or series. The target is its hash or name                                                                                                                       |
-| `playlist`        | A playlist                           | `owner`, `name`               | The owner is a player or everybody                                                                                                                                                  |
-| `playlist_entry`  | A line of a playlist                 | `owner`, `name`, `position`   | Section, or pack and song                                                                                                                                                           |
-| `score`           | A play                               | `player`, `hash`, `played_at` | Type, hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                                            |
-| `song_text`       | A song, for full text search         |                               | Titles and artists in both spellings, pack, and the credit, description and chart name of the steps                                                                                 |
+| Table             | One row for                          | Key                           | Main columns                                                                                                                                                                    |
+| ----------------- | ------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pack`            | A folder in a library                | `pack`                        | All of `Pack.ini`, such as title, series, year and published sync. The folder of its series. Date added                                                                         |
+| `song`            | A song folder                        | `pack`, `song`                | Title, subtitle and artist, each also in Latin letters, genre, credit, origin, length, shown tempo, tempo, offset, sample, simfile, music, library, date added, error, `copies` |
+| `chart`           | One set of steps                     | `chart` (its hash)            | Steps type, tempo, length, counts of steps, techniques, patterns and streams                                                                                                    |
+| `steps`           | A chart in a song                    | `pack`, `song`, `position`    | Chart, difficulty, level, credit, description, chart name, shown tempo, attacks                                                                                                 |
+| `course`          | A `.crs` file                        | `course` (its path)           | Name, also in Latin letters, scripter, description, levels, type, lives, error                                                                                                  |
+| `course_entry`    | A line of a course                   | `course`, `position`          | Pack and song, or the rule that picks one, slot, levels, modifiers, lives and seconds that it gives                                                                             |
+| `projection_song` | A song in the folder of a projection | `projection`, `pack`, `song`  | Sync that was written                                                                                                                                                           |
+| `player`          | A profile                            | `player` (the `Guid`)         | Name, folder                                                                                                                                                                    |
+| `favorite`        | A heart                              | `player`, `type`, `target`    | Type is chart, pack or series. The target is its hash or name                                                                                                                   |
+| `playlist`        | A playlist                           | `owner`, `name`               | The owner is a player or everybody                                                                                                                                              |
+| `playlist_entry`  | A line of a playlist                 | `owner`, `name`, `position`   | Section, or pack and song                                                                                                                                                       |
+| `score`           | A play                               | `player`, `hash`, `played_at` | Type, hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                                        |
+| `song_text`       | A song, for full text search         |                               | Titles and artists in both spellings, pack, and the credit, description and chart name of the steps                                                                             |
 
 - A series has no table. It is the `series` of its packs, and its counts are theirs added up.
 - `steps` has an index on `chart`. It connects hearts, scores and copies.
 - The key of `steps` has the position and not the chart, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
 - Each index table with a resource of the API also has its ID ([ADR-0022](0022-api-schema.md#ids)), with an
-  index to find it. `user`, `projection` and `source` have a fixed ID, and `api_key` keeps the one that it got when it was made.
+  index to find it. `user`, `projection` and `indexer` have a fixed ID, and `api_key` keeps the one that it got when it was made.
 - The date added is the time of the folder, or the time of the origin if there is one.
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
 - `song` keeps the size and time of its files, so that only changed songs are read again. `pack`, `course` and `playlist`
@@ -59,13 +59,13 @@ Proposed
 
 | Table             | One row for                                             | Main columns                                                                                           |
 | ----------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `root_folder`     | A folder with originals                                 | ID, full path, time                                                                                    |
+| `library`         | A folder with originals                                 | ID, full path, time                                                                                    |
 | `user`            | A user                                                  | ID, name, password hash, role, `player`, times                                                         |
 | `api_key`         | A key                                                   | User, name, key hash, role, last use                                                                   |
 | `session`         | A login in a browser                                    | User, token hash, browser, start, end                                                                  |
-| `source`          | A source                                                | ID, on or off, cookie, time of the last edit, state, problem, when to try again                        |
+| `indexer`         | An indexer                                              | ID, on or off, cookie, time of the last edit, state, problem, when to try again                        |
 | `download`        | An item in the queue                                    | Type, release, link or file, state, bytes, problem, packs, song, user, times                           |
-| `origin`          | Where a pack or song came from                          | Pack, song, page on the web, time, whole pack or not, sync that the source states                      |
+| `origin`          | Where a pack or song came from                          | Pack, song, page on the web, time, whole pack or not, sync that the indexer states                     |
 | `projection`      | A projection                                            | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-projections.md)) |
 | `sync_choice`     | A choice by a person                                    | Pack, song, sync, name of the user, time                                                               |
 | `pack_edit`       | A correction by a person                                | Pack, name, series, year, name of the user, time                                                       |
@@ -93,7 +93,7 @@ Proposed
 - One connection writes, and several read. Write-ahead logging is on.
 - Tables are `STRICT`, and foreign keys are on inside each group. Times are UTC in RFC 3339.
 - SQL is only in the database module.
-- Releases of sources and the state of short commands are kept in memory.
+- Releases of indexers and the state of short commands are kept in memory.
 
 ## Alternatives considered
 

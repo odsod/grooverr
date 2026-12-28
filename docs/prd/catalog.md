@@ -1,4 +1,4 @@
-# PRD: Library
+# PRD: Catalog
 
 - Status: Draft
 - Updated: 2026-12-28
@@ -17,7 +17,7 @@
 
 ## Behavior
 
-- The library lists every pack, song and chart that the server has, and shows which are in the game.
+- The catalog lists every pack, song and chart that the server has, and shows which are in the game.
 - **A filter decides which songs are in the game**, such as "all that somebody likes or has on a list", or
   "all but those on the list `Hidden`".
 - Change the filter → the page first says how many songs come and go, and shows them.
@@ -27,7 +27,7 @@
   song can be added again with no download.
 - A song is in the game because of a list or a heart → the page says which.
 - Search for something to play → each result is a chart, with its level and if the player has played it.
-- Copy a pack into the packs folder by hand → it shows in the library by itself. If the disk does not
+- Copy a pack into the packs folder by hand → it shows in the catalog by itself. If the disk does not
   report changes, it shows after a refresh, or the next day.
 - A filter can leave out whole packs, such as keyboard packs. Most of them say that they are for a dance
   pad, so the player must name them.
@@ -39,10 +39,10 @@
 - A song that is in several packs → one line in grooverr, with its packs. In the game, it is
   in each of them.
 - Open a song → its copies in other packs show, with what differs.
-- Filter the library, such as by a playlist or by "on no list" → all songs found can be put on a
+- Filter the catalog, such as by a playlist or by "on no list" → all songs found can be put on a
   list at once.
 
-- Read a root folder again, or refresh the folder of the game → it starts at once, and the page shows the
+- Refresh a library, or a projection → it starts at once, and the page shows the
   progress.
 - Many songs come or go → the page shows how many are left. The game can be used meanwhile.
 - Make, change or delete a course → the game shows it after the sync and its next start.
@@ -71,7 +71,7 @@
    are in the game, and stay there until the projection is made again. _Check: system test._
 5. **AC-5** DeadSync and grooverr list the same songs and chart hashes for the
    same folder. _Check: system test with DeadSync's own code._
-6. **AC-6** A library of 10,000 songs is ready within 60 s of the first start
+6. **AC-6** A catalog of 10,000 songs is ready within 60 s of the first start
    (target; bench confirms). _Check: bench._
 7. **AC-7** For a song with ITG sync, every offset in the game folder is exactly
    9 ms lower than in the original, and the chart hashes are the same. _Check:

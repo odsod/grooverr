@@ -40,7 +40,7 @@ The first answer wins:
 
 1. A choice by a user with the Editor role.
 2. `SyncOffset` in the original `Pack.ini`.
-3. A clear statement by the source.
+3. A clear statement by the site that it came from.
 4. Unknown: the song goes into the projection unchanged, and is marked.
 
 - We do not guess. "Not stated" is not ITG.

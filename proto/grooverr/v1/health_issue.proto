@@ -13,8 +13,8 @@ import "grooverr/v1/problem.proto";
 // job. It is the same as the health page of Sonarr. To see only if the server runs, use `/ping`.
 //
 // Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
-// a copy of what a resource with the state `FAILED` has in its `problems`: a root folder, a projection, a
-// download, or a source that is on. So are the `problems` of a player or a user. The others are about the server itself, and are only
+// a copy of what a resource with the state `FAILED` has in its `problems`: a library, a projection, a
+// download, or an indexer that is on. So are the `problems` of a player or a user. The others are about the server itself, and are only
 // here, such as when the folder of the courses, playlists or players cannot be read.
 //
 // A song or course that cannot be read is not here, but in its own `problems`.
@@ -25,19 +25,19 @@ message HealthIssue {
     plural: "health-issues"
     pattern: "health-issues/{health_issue_id}"
   };
-  // The ID is made from the problem and what has it, such as `source-needs-cookie-7d1e0c`. It is the same as long as
+  // The ID is made from the problem and what has it, such as `indexer-needs-cookie-7d1e0c`. It is the same as long as
   // the problem is there.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What has the problem, such as `sources/stepmania-online`. Not set for the server itself, such as when the
+  // What has the problem, such as `indexers/stepmania-online`. Not set for the server itself, such as when the
   // folder of the players cannot be read.
   string resource = 2 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
     resource_reference: [
-      "grooverr.dance/root-folder",
+      "grooverr.dance/library",
       "grooverr.dance/projection",
       "grooverr.dance/player",
       "grooverr.dance/user",
-      "grooverr.dance/source",
+      "grooverr.dance/indexer",
       "grooverr.dance/download"
     ]
   }];

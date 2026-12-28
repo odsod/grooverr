@@ -40,7 +40,7 @@ service PlaylistService {
   // `FAILED` and keeps its songs, until its filter is corrected.
   // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
-  // Deletes a playlist. The songs stay in the library.
+  // Deletes a playlist. The songs stay in the catalog.
   // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);
   // Adds a song at the end of a section. If it is on the list already, nothing changes.
@@ -54,7 +54,7 @@ service PlaylistService {
   rpc BatchAddPlaylistSongs(BatchAddPlaylistSongsRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Removes a song from a playlist. If it is not there, nothing changes. It stays in the library,
+  // Removes a song from a playlist. If it is not there, nothing changes. It stays in the catalog,
   // but can leave a projection.
   // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {

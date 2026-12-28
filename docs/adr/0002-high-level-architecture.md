@@ -31,7 +31,7 @@ Proposed
 ## Decision
 
 ```
-  sources             grooverr                       game
+  indexers             grooverr                       game
  (websites)   ->  API + web page         files     DeadSync
                   packs, projections,  <-------->  reads songs and profiles,
                   player data          file sync   writes scores and favorites
@@ -46,12 +46,14 @@ Proposed
 | **chart**      | Steps known by their hash. The same steps are one chart, in every copy                                       |
 | **steps**      | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to its music |
 | **original**   | A pack as published, in `packs/` or an existing library. Grooverr never edits its files                      |
+| **library**    | A folder with originals, which grooverr reads. There can be several                                          |
+| **catalog**    | All songs of all libraries together                                                                          |
 | **projection** | A folder of songs that a game reads, chosen by a filter. The songs are links to the originals                |
 | **player**     | A person who dances. Has favorites, playlists and scores                                                     |
 | **user**       | A person or agent with a login or key, and a role                                                            |
 | **profile**    | The folder in which DeadSync keeps one player's data                                                         |
-| **release**    | A pack or song that a source offers, before it is in the library                                             |
-| **source**     | A place that offers packs, usually a website                                                                 |
+| **release**    | A pack or song that an indexer offers, before it is in the catalog                                           |
+| **indexer**    | A site that offers packs, which grooverr can search                                                          |
 
 ### Principles
 
@@ -67,7 +69,7 @@ Proposed
 5. **The API comes first.** The web page has no private way in.
 6. **Originals are safe.** No feature edits or deletes one as a side effect
    ([ADR-0004](0004-packs-and-projections.md)).
-7. **Be a good guest.** Sources are run by volunteers. Download only when a
+7. **Be a good guest.** The sites are run by volunteers. Download only when a
    person or an agent asks for it.
 8. **Keep it simple.** Choose the solution that gives most of the value for little of the
    work. Add the rest only when a real need shows.
@@ -76,9 +78,9 @@ Proposed
 
 | Capability | What it does                               |
 | ---------- | ------------------------------------------ |
-| Library    | Keep packs, and choose what the game shows |
+| Catalog    | Keep packs, and choose what the game shows |
 | Players    | Favorites, playlists and scores            |
-| Discovery  | Search sources and download                |
+| Discovery  | Search indexers and download               |
 | Preview    | Hear a song and see its steps move         |
 
 Each capability has one PRD in [`docs/prd/`](../prd/).

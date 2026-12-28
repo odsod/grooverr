@@ -48,7 +48,7 @@ message ListHealthIssuesRequest {
   //
   // Examples:
   // - All but downloads that failed: `resource == null || !resource.startsWith("downloads/")`
-  // - Sites that need a new cookie: `problem.reason == "SOURCE_NEEDS_COOKIE"`
+  // - Sites that need a new cookie: `problem.reason == "INDEXER_NEEDS_COOKIE"`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 

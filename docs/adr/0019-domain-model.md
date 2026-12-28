@@ -21,12 +21,12 @@ shows how the model is now, and changes with it. This ADR has the decisions behi
 
 ### Four subdomains
 
-- **Library:** what we have, and what the game shows.
+- **Catalog:** what we have, and what the game shows.
 - **Players:** what a person likes and plays.
 - **Discovery:** how songs get here.
 - **Access:** who can do what.
 
-The library knows nobody. The one exception is the filter of a projection, which can ask for hearts and lists. Discovery knows the user who asked for a
+The catalog knows nobody. The one exception is the filter of a projection, which can ask for hearts and lists. Discovery knows the user who asked for a
 download. So each part can be understood and tested with only the parts below it.
 
 ### Files and database
@@ -50,7 +50,7 @@ download. So each part can be understood and tested with only the parts below it
   player judges a song by dancing to it.
 - Section titles give the reasons. A player who does not want a song moves it to a playlist such
   as `Not for me`, which agents read first. These names are a habit, not a rule in the code.
-- A song that is not in the library cannot be on a playlist. It is downloaded first, by a user
+- A song that is not in the catalog cannot be on a playlist. It is downloaded first, by a user
   who has the right to do that.
 
 ### Actions are normal calls

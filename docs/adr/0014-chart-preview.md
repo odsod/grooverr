@@ -28,11 +28,11 @@ Proposed
   ([ADR-0010](0010-sync-correction.md)).
 - The scroll speed is constant. Effects and backgrounds of the game are not drawn.
 
-### Songs that are not in the library
+### Songs that are not in the catalog
 
-- If a source can give the simfile and music of one song, the server fetches only
-  those. This is a new ability of a source: `preview`
-  ([ADR-0009](0009-sources.md)).
+- If an indexer can give the simfile and music of one song, the server fetches only
+  those. This is a new ability of an indexer: `preview`
+  ([ADR-0009](0009-indexers.md)).
 - They go into a cache with a size limit, not into `packs/`. A download uses the cache
   where it can.
 - A preview is fetched only when a user opens it. Lists never load previews ahead.

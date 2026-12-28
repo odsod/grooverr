@@ -39,7 +39,7 @@ Grooverr only reads. The game does not notice it.
 | Play something new            | Songs at their level that they have never played                            |
 | Know the state of the library | Songs that cannot be read, copies in several packs, and packs with ITG sync |
 | Get advice                    | An agent that knows their songs, hearts and scores                          |
-| Find new packs                | [Search in sources](discovery.md), which shows what they have already       |
+| Find new packs                | [Search in indexers](discovery.md), which shows what they have already      |
 
 ### Step 2: Lists
 
@@ -54,7 +54,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
   says which setting of the game to change, and how to change it back.
 - The user changes the setting → the game shows the same songs as before. Playlists, hearts and
   scores are there.
-- Now a list such as `Hidden` takes songs out of the game, and a filter can do more, as in the [library](library.md) PRD.
+- Now a list such as `Hidden` takes songs out of the game, and a filter can do more, as in the [catalog](catalog.md) PRD.
 - Copy a pack into the old folder by hand → it is in the game after the next refresh, as before.
 - Songs stay as published until the user chooses a sync. The page explains when to do that.
 - Turn it off → change the setting back. The second folder can go, and nothing is lost.
@@ -100,7 +100,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
 
 ### Covered by other PRDs
 
-- Hide, add and correct songs → the [library](library.md) PRD.
+- Hide, add and correct songs → the [catalog](catalog.md) PRD.
 
 ### Not planned
 

@@ -11,6 +11,6 @@ enum Role {
   MEMBER = 1;
   // Download, choose what a projection has and the sync of songs, and edit the lists of all players.
   EDITOR = 2;
-  // Manage users, sources and projections, and delete originals.
+  // Manage users, indexers and projections, and delete originals.
   ADMIN = 3;
 }

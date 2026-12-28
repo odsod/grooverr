@@ -59,7 +59,7 @@ One per capability in ADR-0002, at most about 120 lines.
 
 - **Problem:** the player's need, not a tool or the current software.
 - **Failure behavior is required:** what the player sees when the game machine, a
-  source or the server is down.
+  site or the server is down.
 - **Acceptance criteria** have a number with a unit, or a yes/no check. No words
   such as "fast", "reliable" or "should". Never renumber an ID. Tests name the
   ID that they check.

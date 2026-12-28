@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Updated: 2026-12-28
-- Design: [ADR-0009](../adr/0009-sources.md),
+- Design: [ADR-0009](../adr/0009-indexers.md),
   [ADR-0004](../adr/0004-packs-and-projections.md)
 
 ## Problem
@@ -13,41 +13,41 @@
 
 ## Behavior
 
-- Search → results from all enabled sources in one list. Each result shows its
-  source, size, number of songs if known, and whether the library has it.
-- The same pack in several sources → one result, with a choice of source.
+- Search → results from all enabled indexers in one list. Each result shows its
+  indexer, size, number of songs if known, and whether the catalog has it.
+- The same pack in several indexers → one result, with a choice of indexer.
 - Download needs the Editor role. Another user sees who can do it.
-- Get a pack → it shows in the queue with its progress, and then in the library.
-- Get one song, where the source offers it → only that song is downloaded. Its
+- Get a pack → it shows in the queue with its progress, and then in the catalog.
+- Get one song, where the indexer offers it → only that song is downloaded. Its
   pack shows as incomplete, and can be completed later.
 - Paste a link or upload an archive → it goes through the same queue.
 - A new pack comes into the game by itself only if the filter of the game asks for it, such as "all but
   hidden". Otherwise the player can put its songs on a list when they get it.
-- Open a pack in the results → its songs with their levels show, where the source offers them. Each can be
+- Open a pack in the results → its songs with their levels show, where the indexer offers them. Each can be
   played as a preview, or downloaded by itself.
 - A download is done → a link goes to its pack, or to its song.
-- Sources page → turn sources on and off, test them, and see their status.
+- Indexers page → turn indexers on and off, test them, and see their status.
 
 ### When something fails
 
-- A source is down → the other results still show, and the source is named with
+- An indexer is down → the other results still show, and the indexer is named with
   the reason.
-- A site needs a login → the source says so, and asks for a cookie.
+- A site needs a login → the indexer says so, and asks for a cookie.
 - A download stops → the queue shows the reason and a way to try again.
 - An archive has no songs, or is not safe to open → it stays in the queue with the
-  reason, and nothing is added to the library.
+  reason, and nothing is added to the catalog.
 - The server restarts during a download → the item is still in the queue.
 
 ## Acceptance criteria
 
-1. **AC-1** With one source down, a search returns the results of all others.
+1. **AC-1** With one indexer down, a search returns the results of all others.
    _Check: system test._
 2. **AC-2** No pack or song is downloaded without a request from a person or an
    agent. _Check: system test._
 3. **AC-3** A download that is stopped at any point leaves no partial song in the
-   library. _Check: system test._
+   catalog. _Check: system test._
 4. **AC-4** An archive with a path outside its folder, or a symlink, adds nothing
-   to the library. _Check: system test._
+   to the catalog. _Check: system test._
 5. **AC-5** Getting one song and then its pack gives the same files as getting the
    pack at once. _Check: system test._
 6. **AC-6** A saved cookie is in no API answer and no log. _Check: system test._
@@ -56,12 +56,12 @@
 
 ### Covered by other PRDs
 
-- Choose which songs the game shows → the [library](library.md) PRD.
+- Choose which songs the game shows → the [catalog](catalog.md) PRD.
 - Hear and see a song before the download → the [preview](preview.md) PRD.
 
 ### Not planned
 
 - A wanted list, or automatic download of new packs
-  ([ADR-0009](../adr/0009-sources.md)).
+  ([ADR-0009](../adr/0009-indexers.md)).
 - Upload packs to a site.
 - Approval of downloads. Only trusted users get the right to download.

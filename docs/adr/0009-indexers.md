@@ -1,4 +1,4 @@
-# ADR-0009: Sources and downloads
+# ADR-0009: Indexers and downloads
 
 ## Status
 
@@ -12,42 +12,42 @@ Proposed
 
 - Packs are spread over many sites. Some have an API, some only web pages, and
   some only a folder of zips.
-- The sites offer different things: a catalogue, details, whole packs or single
+- The sites offer different things: a list of packs, details, whole packs or single
   songs.
 - Prowlarr has solved this for many more sites
   ([research](../research/prowlarr.md)).
 
 ## Decision
 
-### One interface for all sources
+### One interface for all indexers
 
-- **Grooverr has one source for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
+- **Grooverr has one indexer for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
   or off, and can store a cookie.
 - Each has a test, and a state: it works, it waits after a failure, or a person must correct something.
-- What a source can do is not listed, except if it accepts the cookie of a login, so that the page asks for one only there. Each result says if it is a pack or a song, and if it has a preview.
-- All sources return the same kind of result, with an ID that is used to download
+- What an indexer can do is not listed, except if it accepts the cookie of a login, so that the page asks for one only there. Each result says if it is a pack or a song, and if it has a preview.
+- All indexers return the same kind of result, with an ID that is used to download
   it.
-- A source is Rust code behind this interface.
-- Start with three sources. They differ on purpose, so that they prove the interface:
+- An indexer is Rust code behind this interface.
+- Start with three indexers. They differ on purpose, so that they prove the interface:
 
-| Source                                                | Proves                          |
-| ----------------------------------------------------- | ------------------------------- |
-| [StepManiaOnline](../research/stepmaniaonline.md)     | A large catalogue, and previews |
-| [Zenius-I-vanisher](../research/zenius-i-vanisher.md) | Web pages, single songs         |
-| Link or upload                                        | Everything without a source     |
+| Indexer                                               | Proves                        |
+| ----------------------------------------------------- | ----------------------------- |
+| [StepManiaOnline](../research/stepmaniaonline.md)     | Many packs, and previews      |
+| [Zenius-I-vanisher](../research/zenius-i-vanisher.md) | Web pages, single songs       |
+| Link or upload                                        | Everything without an indexer |
 
 - Next: [Etterna Online](../research/etterna-online.md),
   [Simfile Archive](../research/simfile-archive.md), a web folder that lists zips, and
   [ITGdb](../research/itgdb.md) for details.
 
-### From search to library
+### From search to catalog
 
 - **Search, then grab**, as in [Sonarr](../research/sonarr.md). Every download
   starts with a request from a person or an agent.
 - Grooverr downloads by itself. No download client is needed.
-- **The same pack in several sources is one result,** with the others in it. A source that fails is named, and
+- **The same pack in several indexers is one result,** with the others in it. An indexer that fails is named, and
   the others still answer.
-- Each result says if the library has it. A match is the name and the number of songs.
+- Each result says if the catalog has it. A match is the name and the number of songs.
 - A queue shows each download. An import that fails stays there with its reason,
   until a person or an agent fixes or removes it.
 - An archive is untrusted: no path outside its folder, no symlinks, and a size
@@ -59,15 +59,15 @@ Proposed
   in. The pack is marked as incomplete, and can be completed later.
 - A category on Zenius-I-vanisher counts as a pack.
 - A user's own collection there, such as "<name>'s Simfiles", counts as one too.
-- A song with no known pack goes to `packs/Singles/`, whatever its source. The same
+- A song with no known pack goes to `packs/Singles/`, wherever it came from. The same
   loose song can be on several sites, so one pack per site would split and repeat
-  them. The database records the source.
+  them. The database records the indexer.
 
 ### Access and load
 
 As in Prowlarr:
 
-- Wait at least 2 s between requests to a site. Pause a source that fails, for
+- Wait at least 2 s between requests to a site. Pause an indexer that fails, for
   longer each time. Obey `Retry-After`.
 - A user can store a browser cookie for a site that needs a login. The API never
   returns it.
@@ -76,16 +76,16 @@ As in Prowlarr:
 
 ## Alternatives considered
 
-### Sources that a user adds, as indexers in Prowlarr
+### Indexers that a user adds, as in Prowlarr
 
 - Needed when a user can have two of one kind, or gives an address. Our sites are fixed, so a list to turn on
   is simpler. A kind with an address, such as a web folder of zips, can bring Create and Delete later.
 
-### Limits for each source, for each day
+### Limits for each indexer, for each day
 
 - Prowlarr has them. Grooverr waits between requests, and a person asks for each download.
 
-### Use Prowlarr as the source
+### Use Prowlarr
 
 - Its results are torrents and Usenet posts. Simfile sites offer plain zips.
 
@@ -100,12 +100,12 @@ As in Prowlarr:
 
 ### A wanted list, as in Sonarr
 
-- Sonarr waits for episodes that do not exist yet. A pack is either in a source,
+- Sonarr waits for episodes that do not exist yet. A pack is either in an indexer,
   and can be downloaded now, or it is not.
 
 ## Consequences
 
 - A new site needs a new release of grooverr. A link or an upload works
   without one.
-- A web page can change and break a source. Its status shows that.
+- A web page can change and break an indexer. Its status shows that.
 - The game can show a pack with only one song.
