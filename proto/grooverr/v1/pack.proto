@@ -52,8 +52,8 @@ message Pack {
     (aep.api.field_info).resource_reference = "grooverr.dance/series"
   ];
   // The name of the series: the one that a user chose, or else that in `Pack.ini`, or else
-  // `series_folder_name`. Packs with exactly the same
-  // name are one series, and a new name makes a new one. ListSeries gives those that are there.
+  // `series_folder_name`. Packs with exactly the same name are one series, and a new name makes a new one. ListSeries
+  // gives those that are there.
   string series_display_name = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1,
@@ -61,8 +61,9 @@ message Pack {
   ];
   // The series that `Pack.ini` states. Not set if it does not.
   string published_series_display_name = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name of the folder that it is in, if that is not the root folder itself, such as `ITL` for `ITL/ITL Online 2024`.
-  // DeadSync reads packs there too, and can take the series from it (`SelectMusicSeriesSource`).
+  // The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the root folder
+  // itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
+  // (`SelectMusicSeriesSource`).
   string series_folder_name = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The year: the one that a user chose, or else that in `Pack.ini`. Not set if there is none.
   int32 year = 13 [

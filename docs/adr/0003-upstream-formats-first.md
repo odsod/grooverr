@@ -44,7 +44,10 @@ before we invent our own.
   never into the original. By default, the maker's values stay. The one exception is `SyncOffset` in a projection
   ([ADR-0010](0010-sync-correction.md)).
 - A series is the `Series` in `Pack.ini`, or else the folder that a pack is in. DeadSync reads both
-  ([research](../research/deadsync-songs.md#series)).
+  ([research](../research/deadsync-songs.md#series)). A folder with the same name as the pack is no series.
+- What a songs folder can have in it, and what the two games make of it, is in the
+  [research](../research/songs-filesystem.md). A folder with only a `.dwi` or `.sma` is a song with a problem, because
+  DeadSync does not read it.
 - Our own formats are only the database and the API.
 
 ## Alternatives considered

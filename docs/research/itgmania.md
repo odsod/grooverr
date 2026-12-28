@@ -25,7 +25,8 @@
 
 - `AdditionalSongFoldersReadOnly` and `AdditionalSongFoldersWritable` are settings here too. Each folder
   is mounted at `/Songs`, together with the game's own (`src/StepMania.cpp`).
-- Not checked: which one wins if both have the same song.
+- The one that is mounted last wins, file by file: the writable ones, then the read-only ones, then the game's own.
+- All about the folders, for both games: [the songs folder](songs-filesystem.md).
 
 ## StepMania
 

@@ -31,8 +31,11 @@ projections/arcade/<Pack>/<Song>/    a projection: selected songs, read by the g
   changes ([ADR-0025](0025-building-projections.md)).
 - **To choose by hand is to use a playlist.** The filter can ask for the songs on a list, or for all songs
   that are not on it. So a projection needs no list of its own and no exceptions.
-- **Same path.** `projections/arcade/X/Y` always comes from `packs/X/Y`. If the pack is in a folder for its series, that
-  folder is in both.
+- **Always `<Pack>/<Song>/`,** with the names of the originals. If an original pack is in a folder for its series, that
+  folder is not in the projection, and `Pack.ini` has the name of the series. ITGmania does not read such folders, and DeadSync
+  shows no pack that is in two of them ([research](../research/songs-filesystem.md)).
+- **The files of the pack come too:** all in the pack folder that is not a song, such as a banner or a folder of
+  images. One song in five uses such a file. They come before the first song of the pack, and go with the last.
 - **A song comes:** make hardlinks from the original, except for corrected files. **It goes:** delete the links.
 - **Corrections live in the projection.** `Pack.ini` is a real copy there. A
   corrected simfile is a new file ([ADR-0010](0010-sync-correction.md)).
@@ -97,6 +100,9 @@ its songs are copies in a projection.
 
 ## Consequences
 
+- A song that uses a file in the folder of another song misses it if that song is not chosen. That is rare:
+  10 of 7371 such paths in the collection that we counted.
+- If a player sets DeadSync to take series from folders, a projection shows none. The default is `Pack.ini`.
 - A song can leave the game when somebody changes a list. Before a filter is saved, a search shows what
   comes and goes.
 - A song on a playlist brings its copies in other packs too, because lists and hearts count for all

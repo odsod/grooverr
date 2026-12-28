@@ -282,7 +282,7 @@ library in Jellyfin has several paths in the same way.
 
 - **It says where the files are.** The Library says if all is read, and a Pack or Song says what is in it. Which songs are in one
   is a question to ListSongs, with the filter `in_root_folder()`.
-- **The same pack in two folders is one pack,** because it is known by its name. If both have the same song, that of
+- **The same pack in two folders is one pack,** because it is known by its name. Capitals do not count. If both have the same song, that of
   the folder that was added last is used. DeadSync does the same
   ([research](../research/deadsync-songs.md#several-song-folders)).
 - **Each has its own state,** so a disk that is not connected does not make the whole library `FAILED`.

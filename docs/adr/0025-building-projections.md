@@ -62,6 +62,7 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
   ([ADR-0021](0021-database-model.md)). The database keeps only what the user asked for, and the state.
 - **One song at a time, complete or not at all.** A song is built in a hidden folder in `projections/` and
   renamed into place. So a game or a sync tool never sees half a song, and a stop costs one song at most.
+- **The files of a pack that are not songs** are compared in the same way, and come first.
 - **One bad song does not stop the others.** It is tried again at the end.
 - **One at a time for each projection.** A change of the filter in the middle of the work counts from the next song.
 - **The rules that protect songs** ([ADR-0004](0004-packs-and-projections.md#when-a-projection-does-not-follow-its-filter))

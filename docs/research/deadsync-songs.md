@@ -4,6 +4,8 @@ How the game finds, reads and shows songs. Studied 2026-12-28. Overview and vers
 
 ## Song folders
 
+All about the folders, for both games: [the songs folder](songs-filesystem.md).
+
 - Reads `Songs/<Pack>/<Song>/`, and also `Songs/<Series>/<Pack>/<Song>/`.
 - Song roots: its own `songs/`, plus `AdditionalSongFoldersReadOnly` and
   `AdditionalSongFoldersWritable` in `deadsync.ini`.
