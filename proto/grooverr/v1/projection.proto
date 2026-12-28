@@ -58,6 +58,11 @@ message Projection {
 
   // What went wrong in the last try, one for each cause. Empty if nothing did.
   repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "projection.problems"
+    message: "`problems` says why if `state` is `FAILED`"
+    expression: "this.state != 4 || this.problems.size() > 0"
+  };
   // Which songs it has: the filter of ListSongs, but without `in_projection()` and `players/me`. A song comes
   // or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
   // never in it.

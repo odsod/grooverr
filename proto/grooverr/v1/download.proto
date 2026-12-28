@@ -26,8 +26,24 @@ message Download {
   google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the pack, song or file.
   string display_name = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What it gets. The server sets it from the field in `content`.
+  Type type = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // What a download gets.
+  enum Type {
+    // Never used.
+    TYPE_UNSPECIFIED = 0;
+    // A pack or song of a source: `release` says which.
+    RELEASE = 1;
+    // An archive on the web, for what no source has: `url` says where.
+    LINK = 2;
+    // An archive that somebody uploaded: `file_name` is its name. The file is here already, so it is never
+    // `DOWNLOADING`. To upload one, see DownloadService.
+    UPLOAD = 3;
+  }
+
   // How far it is.
-  State state = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  State state = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How far a download is. More values can be added.
   enum State {
@@ -46,49 +62,69 @@ message Download {
     FAILED = 5;
   }
 
-  // Why it failed. Empty if it did not.
-  repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What to get. An uploaded file has only `file_name`.
+  // For `FAILED`: why.
+  repeated Problem problems = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "download.problems"
+    message: "`problems` has something if `state` is `FAILED`, and only then"
+    expression: "(this.state == 5) == (this.problems.size() > 0)"
+  };
+  // What to get: the one field that belongs to `type`.
   oneof content {
-    // A pack or song of a source.
-    string release = 7 [
+    // For `RELEASE`: the pack or song of a source.
+    string release = 8 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.dance/release",
       (buf.validate.field).string.(release_path) = true
     ];
-    // The address of an archive with packs or songs, for what no source has.
-    string url = 8 [
+    // For `LINK`: the address of an archive with packs or songs.
+    string url = 9 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (buf.validate.field).string.(web_url) = true
     ];
-    // The name of the file that was uploaded. Only the server sets it. See DownloadService.
-    string file_name = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    // For `UPLOAD`: the name of the file. Only the server sets it.
+    string file_name = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   }
+  option (buf.validate.message).cel = {
+    id: "download.type"
+    message: "`RELEASE` has a `release`, `LINK` a `url`, and `UPLOAD` a `file_name`"
+    expression: "this.type == 0 || (has(this.release) == (this.type == 1) && has(this.url) == (this.type == 2) && has(this.file_name) == (this.type == 3))"
+  };
   // Who asked for it. Not set if the user is gone.
-  string user = 10 [
+  string user = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/user"
   ];
-  // How much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
-  int64 downloaded_bytes = 11 [
+  // For `RELEASE` and `LINK`: how much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
+  int64 downloaded_bytes = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int64.gte = 0
   ];
-  // How much there is. Not set if the site does not say.
-  int64 size_bytes = 12 [
+  option (buf.validate.message).cel = {
+    id: "download.upload"
+    message: "an `UPLOAD` is never `DOWNLOADING`, and has no `downloaded_bytes`"
+    expression: "this.type != 3 || (this.state != 2 && !has(this.downloaded_bytes))"
+  };
+  // The size of the file. Not set if the site does not say.
+  int64 size_bytes = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int64.gte = 0
   ];
-  // The packs of the library that it filled, without those that are gone. Set when it has succeeded.
-  repeated string packs = 13 [
+  // For `SUCCEEDED`: the packs of the library that it filled, without those that are gone.
+  repeated string packs = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack",
     (buf.validate.field).repeated.unique = true
   ];
-  // The song, if it brought only one, and it is not gone. For a whole pack, use ListSongs with the pack as
-  // the parent.
-  string song = 14 [
+  // For `SUCCEEDED`: the song, if it brought only one, and it is not gone. For a whole pack, use ListSongs
+  // with the pack as the parent.
+  string song = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
+  option (buf.validate.message).cel = {
+    id: "download.result"
+    message: "`packs` and `song` are set only if `state` is `SUCCEEDED`"
+    expression: "this.state == 4 || (this.packs.size() == 0 && !has(this.song))"
+  };
 }

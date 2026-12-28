@@ -33,7 +33,8 @@ message Source {
     STATE_UNSPECIFIED = 0;
     // It works, or was not asked yet.
     ACTIVE = 1;
-    // It failed, and grooverr leaves it alone until `retry_time`. The time gets longer with each failure.
+    // It failed, and grooverr leaves it alone until `retry_time`: `problems` says why. The time gets
+    // longer with each failure.
     SUSPENDED = 2;
     // It cannot work until a person corrects something: `problems` says what.
     FAILED = 3;
@@ -41,6 +42,11 @@ message Source {
 
   // What went wrong in the last call. Empty if nothing did.
   repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "source.problems"
+    message: "`problems` says why if `state` is `SUSPENDED` or `FAILED`"
+    expression: "!(this.state in [2, 3]) || this.problems.size() > 0"
+  };
   // The address of the site.
   string site_url = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

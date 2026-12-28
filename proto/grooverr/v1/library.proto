@@ -41,6 +41,11 @@ message Library {
 
   // What went wrong in the last try, one for each cause. A song that cannot be read is not one of them.
   repeated Problem problems = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "library.problems"
+    message: "`problems` says why if `state` is `FAILED`"
+    expression: "this.state != 4 || this.problems.size() > 0"
+  };
   // How many packs it has.
   int32 pack_count = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
