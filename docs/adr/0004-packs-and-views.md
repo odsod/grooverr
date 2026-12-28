@@ -51,8 +51,8 @@ A view must not lose songs because of a mistake somewhere else. The rules:
 1. **Only a song whose original is there can leave a view.** If the original is gone, the view has the
    last copy. So a disk that is not connected takes nothing out of the game.
 2. **If the filter names a playlist or player that is gone, nothing changes.** The view fails and says why.
-3. **Grooverr changes only folders that it made.** A folder in `views/` that it does not know, also
-   after the database is lost, stays as it is until somebody gives it a filter.
+3. **Grooverr changes only folders that have a view.** It leaves alone any other folder in `views/`, also
+   after the database is lost, until an Admin makes a view with its name.
 
 ### Deployment rule
 

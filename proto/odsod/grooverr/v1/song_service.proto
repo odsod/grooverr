@@ -66,7 +66,8 @@ message ListSongsRequest {
   //   order. Capitals and accents do not count, and Latin letters find other scripts if the
   //   simfile has them.
   // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`, `problem`.
-  //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not set.
+  //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
+  //   set.
   // - Path: `pack`. With `==`, `!=` and `in`.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
@@ -76,7 +77,8 @@ message ListSongsRequest {
   //   - `in_view("views/arcade")`: its folder is in the view.
   //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
   //     the playlist.
-  //   - `favorited_by("players/me")`: the player has a heart on one of its charts.
+  //   - `favorited_by("players/me")`: the player has a heart on one of its charts. A heart on its pack
+  //     does not count.
   //   - `played_by("players/me")`: the player has played one of its charts. ListCharts asks for each.
   // - Charts: `charts.exists(c, ...)`, true if one chart fits all of it. In it: `c.steps_type` and
   //   `c.difficulty` with `==` and `!=`, and `c.level` as a number.

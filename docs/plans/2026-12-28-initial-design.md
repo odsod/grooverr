@@ -94,6 +94,9 @@
 
 ### Users and API
 
+- Should a playlist be `playlists/{id}` with a field for its player, in place of two forms of path? Then one
+  filter finds all playlists. But the path no longer says whose it is, and a view that asks for the lists of
+  one player needs a new function.
 - The check for unknown fields and the filter on charts are designed but not tried in code.
 - Can a user without a login see anything, for example on a screen at a party?
 

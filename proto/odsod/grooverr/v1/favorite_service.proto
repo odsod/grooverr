@@ -63,7 +63,8 @@ message ListFavoritesRequest {
   // Which favorites to list, as a CEL expression.
   //
   // Supported:
-  // - Exact text: `chart_hash`, `pack`, `series`. With `==`, `!=` and `in`. `null` finds those that are not set.
+  // - Exact text: `chart_hash`, `pack`, `series`. With `==`, `!=` and `in`. `null` finds those that are
+  //   not set.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.

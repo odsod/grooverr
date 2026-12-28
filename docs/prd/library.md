@@ -65,7 +65,7 @@
 3. **AC-3** An add that is stopped at any point leaves the song complete in the
    game folder or not there. _Check: system test._
 4. **AC-4** The database is deleted and grooverr starts again → the same songs
-   are in the game, and stay there until a filter is set again. _Check: system test._
+   are in the game, and stay there until the view is made again. _Check: system test._
 5. **AC-5** DeadSync and grooverr list the same songs and chart hashes for the
    same folder. _Check: system test with DeadSync's own code._
 6. **AC-6** A library of 10,000 songs is ready within 60 s of the first start

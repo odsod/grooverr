@@ -15,6 +15,9 @@ import "odsod/grooverr/v1/rules.proto";
 // To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
 // name of the section. First read their playlist `Not for me`, if there is one, and leave out what
 // is on it.
+//
+// To see which songs of a playlist a view does not have, use ListSongs with `include_copies` and the filter
+// `in_playlist("playlists/party-5e1c0b") && !in_view("views/arcade")`.
 service PlaylistService {
   // Gets a playlist with its songs.
   rpc GetPlaylist(GetPlaylistRequest) returns (Playlist) {
@@ -69,8 +72,8 @@ message GetPlaylistRequest {
 
 // The request of ListPlaylists.
 message ListPlaylistsRequest {
-  // Format: `players/{player_id}`, or `players/-` for all players. Leave it out for the playlists for
-  // everybody.
+  // Format: `players/{player_id}`, or `players/-` for all players. Leave it out for all playlists: those
+  // for everybody, and those of all players.
   // buf:lint:ignore AEP_0132_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -91,12 +94,14 @@ message ListPlaylistsRequest {
   // Supported:
   // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
   // - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Path: `path`. With `startsWith()`, such as `path.startsWith("playlists/")` for only those for
+  //   everybody.
   // - `has_song("packs/...")`: the song or a copy of it is on the playlist.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.
   //
-  // Example, before a song is removed:
+  // Example, without `parent`, for all playlists with a song:
   // `has_song("packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc")`
   string filter = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }

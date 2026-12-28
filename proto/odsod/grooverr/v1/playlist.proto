@@ -67,11 +67,6 @@ message Playlist {
       }
       // The artist of the song.
       string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-      // The views that have the song. If empty, no game that reads a view shows it.
-      repeated string views = 5 [
-        (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-        (aep.api.field_info).resource_reference = "grooverr.odsod/view"
-      ];
     }
   }
 

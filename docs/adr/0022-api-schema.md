@@ -73,14 +73,15 @@ understood, built and tested without what comes later.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
   accept it:
 
-| Question                             | Call                                                         |
-| ------------------------------------ | ------------------------------------------------------------ |
-| Which charts does this song have?    | ListCharts, with the song as the parent                      |
-| Which songs of a pack are in a view? | ListSongs, with the filter `in_view()`                       |
-| Who has a heart on this song?        | ListFavorites for `players/-`, with a filter on `chart_hash` |
-| Which playlists have this song?      | ListPlaylists, with the filter `has_song()`                  |
-| Who has played this chart?           | ListScores for `players/-`, with a filter on `chart_hash`    |
-| Which download brought this pack?    | ListDownloads, with the filter `"packs/..." in packs`        |
+| Question                                     | Call                                                         |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| Which charts does this song have?            | ListCharts, with the song as the parent                      |
+| Which songs of a pack are in a view?         | ListSongs, with the filter `in_view()`                       |
+| Who has a heart on this song?                | ListFavorites for `players/-`, with a filter on `chart_hash` |
+| Which playlists have this song?              | ListPlaylists with no parent, and the filter `has_song()`    |
+| Which songs of a playlist are not in a view? | ListSongs, with `in_playlist()` and `!in_view()`             |
+| Who has played this chart?                   | ListScores for `players/-`, with a filter on `chart_hash`    |
+| Which download brought this pack?            | ListDownloads, with the filter `"packs/..." in packs`        |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
@@ -237,6 +238,11 @@ DeadSync uses both, and so do we:
 
 - Four services show the parts of grooverr. But a caller must know that a score belongs to Players, the
   files get long, and health fits nowhere.
+
+### One preview for songs and finds
+
+- They have the same fields. But one resource with two kinds of path, in a service of its own, is not
+  simpler than two that belong to their parents.
 
 ### Links in both directions
 

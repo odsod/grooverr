@@ -33,7 +33,9 @@ message View {
   // or goes when the answer changes, such as when it is put on a playlist. Songs with a `problem` are
   // never in it.
   //
-  // To see first what a new filter does, use it in ListSongs with `include_copies`:
+  // To see first what a new filter does, use it in ListSongs with `include_copies`. `total_size` is the
+  // number of songs:
+  // - All that the view will have: `<new filter>`
   // - What comes: `(<new filter>) && !in_view("views/arcade")`
   // - What goes: `in_view("views/arcade") && !(<new filter>)`
   //
@@ -44,7 +46,7 @@ message View {
   // - All songs with steps for four arrows, but not those on a playlist:
   //   `charts.exists(c, c.steps_type == "DANCE_SINGLE") && !in_playlist("playlists/hidden-0d3f1a")`
   //
-  // Not set for a folder that grooverr did not make. It never changes such a folder, and it is `ACTIVE`.
+  // A heart on a chart counts for `favorited_by()`, and a heart on a pack or series does not.
   string filter = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).cel = {
