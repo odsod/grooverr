@@ -755,6 +755,28 @@ message ListWidgetsRequest {
 		line: 12,
 	},
 	{
+		id: "GROOVERR_LINK_DISPLAY_NAME",
+		good: `
+message Entry {
+  string display_name = 1;
+  oneof pick {
+    string song = 2 [(aep.api.field_info).resource_reference = "grooverr.dance/song"];
+    string rule = 3;
+  }
+}
+`,
+		bad: `
+message Entry {
+  oneof pick {
+    string song = 2 [(aep.api.field_info).resource_reference = "grooverr.dance/song"];
+    string rule = 3;
+  }
+}
+`,
+		want: "add `display_name` to `Entry`, with the name of its `song`",
+		line: 2,
+	},
+	{
 		id: "GROOVERR_ONEOF_REQUIRED",
 		good: `
 message Thing {

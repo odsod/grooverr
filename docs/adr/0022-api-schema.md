@@ -228,7 +228,7 @@ DeadSync uses both, and so do we:
   and to tell who is meant would be a guess.
 - **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
   song, which are not in the hash. A song that a source offers often has no chart in the library, and has a preview.
-- A chart has the title and artist of its first song, so that a list of charts can be read by itself.
+- A chart has the title and artist of its first song: a list of charts can be read by itself, and sorted by them.
 - **DeadSync has no hash for steps that it cannot play.** Such a chart gets a hash from grooverr, with
   `grooverr-` before it.
 - A page with songs and their levels needs two calls: ListSongs, and ListCharts with

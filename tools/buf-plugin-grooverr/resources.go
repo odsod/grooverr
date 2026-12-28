@@ -324,6 +324,22 @@ func onePattern(_ context.Context, w check.ResponseWriter, _ check.Request, m pr
 	return nil
 }
 
+// LINK_DISPLAY_NAME checks that a message that stands for another resource can be read by itself. It stands for one if a
+// oneof has a link, such as the `song` of an entry.
+func linkDisplayName(_ context.Context, w check.ResponseWriter, _ check.Request, one protoreflect.OneofDescriptor) error {
+	m := one.Parent().(protoreflect.MessageDescriptor)
+	if isRequest(m) || m.Fields().ByName("display_name") != nil {
+		return nil
+	}
+	for f := range each(one.Fields()) {
+		if len(info(f).GetResourceReference()) > 0 {
+			w.AddAnnotation(check.WithDescriptor(one), check.WithMessagef("add `display_name` to `%s`, with the name of its `%s`", m.Name(), f.Name()))
+			break
+		}
+	}
+	return nil
+}
+
 // ONEOF_REQUIRED checks that one field of each oneof must be set. In edition 2024 a oneof is never made by the compiler.
 func oneofRequired(_ context.Context, w check.ResponseWriter, _ check.Request, one protoreflect.OneofDescriptor) error {
 	if rules, _ := proto.GetExtension(one.Options(), validate.E_Oneof).(*validate.OneofRules); !rules.GetRequired() {

@@ -32,6 +32,8 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | Links go one way, in the order of ADR-0022                                               | `RESOURCE_ORDER`                                       |
 | A link has the name of its resource at the end, or `resource` if it can be of many types | `LINK_NAME`                                            |
 | A text with the name of a resource has a `resource_reference`                            | `LINK_NAME`                                            |
+| What stands for another resource has its `display_name`                                  | `LINK_DISPLAY_NAME`                                    |
+| Other facts of another resource only if the list can filter or sort by them              | No: if a fact is a copy is a judgment                  |
 | A name from a file that points to nothing is `unresolved_<field>`                        | `UNRESOLVED`                                           |
 | What is wrong is `repeated Problem problems`                                             | `PROBLEMS`                                             |
 | Slow work is a `state`, with the names of AEP-216                                        | AEP 216, and `PROBLEMS` for `FAILED`                   |
