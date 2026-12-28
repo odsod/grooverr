@@ -33,12 +33,22 @@ message Course {
     oneof pick {
       // A song.
       string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
-      // A rule that picks a song when the course starts, as the file says it.
+      // A rule that picks a song when the course starts, as the text in the `.crs` file. One of:
+      // - `*`: any song.
+      // - `In The Groove/*`: any song of that pack.
+      // - `BEST3`: the song with the third most plays. `WORST3`: with the third fewest plays.
+      // - `GRADEBEST3`: the song with the third best grade. `GRADEWORST3`: with the third worst grade.
+      // - `GROUP=In The Groove:METER=8-9`: any song that fits all parts, with `:` between them. These are the
+      //   values of `#SONGSELECT`. Parts are `TITLE`, `GROUP` (the pack), `ARTIST`, `GENRE` and `DIFFICULTY`,
+      //   with `,` between several values; `METER` (the level), `BPMRANGE` and `DURATION` in seconds, as one
+      //   number or a range; and `SORT=MostPlays,3`, which takes the third one in that order.
       string rule = 2;
-      // A song that is not in the library, as the file names it.
+      // A song that is not in the library, as the text in the `.crs` file, such as `In The Groove/Anubis`, or
+      // only `Anubis`.
       string missing_song = 3;
     }
-    // The level or slot, as the file says it.
+    // Which chart of the song, as the text in the `.crs` file: a slot, such as `Challenge`, a level, such as
+    // `9`, or a range of levels, such as `8..10`. Not set for a rule with `DIFFICULTY` or `METER` in it.
     string steps = 4;
   }
 
