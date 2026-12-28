@@ -4,6 +4,7 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/song.proto";
@@ -26,6 +27,10 @@ service SongService {
   rpc UpdateSong(UpdateSongRequest) returns (Song) {
     option idempotency_level = IDEMPOTENT;
   }
+  // Deletes the original files of a song, such as one that cannot be read, and removes it from all views. This
+  // cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of
+  // the view asks for. Needs Admin.
+  rpc DeleteSong(DeleteSongRequest) returns (google.protobuf.Empty);
   // Gets the music and the notes of a song, to show and play it.
   rpc GetSongPreview(GetSongPreviewRequest) returns (SongPreview) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -78,6 +83,7 @@ message ListSongsRequest {
   //   - `in_view("views/arcade")`: its folder is in the view.
   //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
   //     the playlist.
+  //   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
   //   - `favorited_by("players/me")`: the player has a heart on one of its charts. A heart on its pack
   //     does not count.
   //   - `played_by("players/me")`: the player has played one of its charts. ListCharts asks for each.
@@ -142,6 +148,18 @@ message UpdateSongRequest {
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask.in = "sync_choice"
+  ];
+}
+
+// The request of DeleteSong. It has no `force`, because a song has nothing below it but its preview.
+// buf:lint:ignore AEP_0135_FORCE_FIELD
+message DeleteSongRequest {
+  // Format: `packs/{pack_id}/songs/{song_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
   ];
 }
 

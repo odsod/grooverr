@@ -52,6 +52,8 @@
 - Which files of a song go in the view? DeadSync ignores `.dwi` files. A folder
   with several `.ssc` or `.sm` files needs a test, because the game reads only
   one of them.
+- How does a user correct the name, series or year of a pack? Proposal: as a choice in UpdatePack, like the sync.
+  The original stays, and the `Pack.ini` in the view gets it.
 
 ### Existing libraries
 
@@ -68,8 +70,8 @@
 
 - How do we connect a course score to its course? The game uses a hash of the path on its own
   machine ([research](../research/deadsync-profiles.md#courses)).
-- Can a player be created in grooverr, or only in the game? Proposal: only in
-  the game at first.
+- Can a player be created and renamed in grooverr, or only in the game? Proposal: both, but no delete, because
+  the scores and login keys would be gone.
 - Is a favorite pack worth showing? DeadSync has them.
 - What if one player uses two game machines?
 
@@ -140,6 +142,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: an agent can manage the library with the API, and what it cannot change has a reason
+  ([ADR-0022](../adr/0022-api-schema.md#what-can-be-changed)). Added edits of courses, and DeleteSong.
 - 2026-12-28: Decided: an error is about a call, and a problem is about a resource, with a list of reasons for
   each ([ADR-0013](../adr/0013-api.md#errors-and-problems)).
 - 2026-12-28: Decided: a reference from a file to something that the library does not have is "unresolved", in

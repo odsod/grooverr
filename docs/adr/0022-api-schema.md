@@ -37,9 +37,9 @@ custom method only where none fits.** No call stands without a resource.
 | --------- | ----------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
 | Library   | Series      | `series/{id}`                                      | Get, List                                       |                                                                              |
 |           | Pack        | `packs/{id}`                                       | Get, List, Update, Delete                       |                                                                              |
-|           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                               |                                                                              |
+|           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update, Delete                       |                                                                              |
 |           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
-|           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
+|           | Course      | `courses/{id}`                                     | Get, List, Create, Update, Delete               |                                                                              |
 |           | Chart       | `charts/{id}`                                      | Get, List                                       |                                                                              |
 |           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
 |           | Library     | `library`                                          | Get                                             | RefreshLibrary                                                               |
@@ -80,13 +80,14 @@ understood, built and tested without what comes later.
 | Who has a heart on this song?                | ListFavorites for `players/-`, with a filter on `chart`   |
 | Which playlists have this song?              | ListPlaylists with no parent, and the filter `has_song()` |
 | Which songs of a playlist are not in a view? | ListSongs, with `in_playlist()` and `!in_view()`          |
+| Which songs of a course are not in a view?   | ListSongs, with `in_course()` and `!in_view()`            |
 | Who has played this chart?                   | ListScores for `players/-`, with a filter on `chart`      |
 | Which download brought this pack?            | ListDownloads, with the filter `"packs/..." in packs`     |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
   has nothing of it, and the messages stay free of later resources. The filter of a view is one too, and
-  can name players and playlists.
+  can name players, playlists and courses.
 
 AEP-121 forbids circles only for fields that a client writes. We are stricter, because a field that
 only the server writes still ties the two resources together.
@@ -162,6 +163,23 @@ How an ID is made from a name:
 ### Other custom methods
 
 - **Rename**, **Refresh**, **Test** and **Retry** are actions. An update must not have such effects.
+
+### What can be changed
+
+**An agent can manage the whole library with the API.** The API checks what it gets, and a file does not. So what
+has no method here has a reason:
+
+| Only read               | Because                                                                   |
+| ----------------------- | ------------------------------------------------------------------------- |
+| Scores                  | The game writes them. A changed score is not a score                      |
+| Steps, titles and audio | A song stays as published ([ADR-0004](0004-packs-and-views.md))           |
+| Charts                  | They are the content of songs                                             |
+| Folders, port           | They are set where the server is started ([ADR-0018](0018-deployment.md)) |
+
+- **A course is edited like a playlist,** with the `etag` that was read. A new rule is checked before it is saved,
+  because the game ignores mistakes in it ([research](../research/crs.md#mistakes-that-give-no-error)).
+- **A course keeps its file name when its name changes.** Its scores belong to the path of the file.
+- **To replace a bad song** is to delete it and to download it again.
 
 ### Songs and charts
 

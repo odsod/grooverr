@@ -4,10 +4,15 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/course.proto";
 import "odsod/grooverr/v1/rules.proto";
 
 // Songs played in a row.
+//
+// The game skips a song that it does not have. So first look with ListSongs if all songs are in the view of the
+// game, such as with `in_course("courses/weekend-25014b") && !in_view("views/arcade")`.
 service CourseService {
   // Gets a course.
   rpc GetCourse(GetCourseRequest) returns (Course) {
@@ -17,6 +22,16 @@ service CourseService {
   rpc ListCourses(ListCoursesRequest) returns (ListCoursesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name. Needs Editor.
+  rpc CreateCourse(CreateCourseRequest) returns (Course);
+  // Changes a course. What grooverr does not show stays in the file, such as a banner. What belongs to an entry,
+  // such as effects on the arrows, stays with the same `song` or `rule`, also in a new order. The file keeps its
+  // name, so the course keeps its path and its scores. Needs Editor.
+  rpc UpdateCourse(UpdateCourseRequest) returns (Course) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Deletes the file of a course. This cannot be taken back. The songs and the scores stay. Needs Editor.
+  rpc DeleteCourse(DeleteCourseRequest) returns (google.protobuf.Empty);
 }
 
 // The request of GetCourse.
@@ -49,4 +64,71 @@ message ListCoursesResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3;
+}
+
+// The request of CreateCourse. It has no `id`, because the ID is made from the name.
+// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
+message CreateCourseRequest {
+  option (buf.validate.message).cel = {
+    id: "course.display_name"
+    message: "the course must have a `display_name`"
+    expression: "has(this.course.display_name)"
+  };
+  option (buf.validate.message).cel = {
+    id: "course.entries"
+    message: "the course must have at least one of `entries`"
+    expression: "this.course.entries.size() > 0"
+  };
+  // The course.
+  Course course = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of UpdateCourse.
+message UpdateCourseRequest {
+  option (buf.validate.message).cel = {
+    id: "course.etag"
+    message: "the course must have the `etag` that you read. GetCourse gives it"
+    expression: "has(this.course.etag) && this.course.etag != ''"
+  };
+  // Format: `courses/{course_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/course",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(course_path) = true
+  ];
+  // The new values, with the `etag` that you read.
+  Course course = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write: `display_name`, `maker`, `life_count`, `endless` or `entries`. If not set, those that
+  // `course` has. `entries` replaces all of them. To go back to the life bar, name `life_count` here and leave it
+  // out of `course`.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: [
+        "display_name",
+        "maker",
+        "life_count",
+        "endless",
+        "entries"
+      ]
+    }
+  ];
+}
+
+// The request of DeleteCourse.
+message DeleteCourseRequest {
+  // Format: `courses/{course_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/course",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(course_path) = true
+  ];
 }

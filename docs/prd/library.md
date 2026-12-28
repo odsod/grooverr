@@ -45,6 +45,8 @@
 - Read the library again, or refresh the folder of the game → it starts at once, and the page shows the
   progress.
 - Many songs come or go → the page shows how many are left. The game can be used meanwhile.
+- Make, change or delete a course → the game shows it after the sync and its next start.
+- Delete a song or a pack → its original files are gone, after a clear question. It needs the Admin role.
 
 ### When something fails
 
