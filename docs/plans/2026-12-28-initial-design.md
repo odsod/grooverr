@@ -60,6 +60,8 @@
 - Should grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
   with only ITGmania gets the library and no player data.
 - Both games run on Windows, and grooverr does not. Is a container there good enough for a first try?
+- The PRDs say "in the game". With only one view that is what a player means. Which words does the page
+  use with no view, or with several?
 - What does a view do when its original is deleted by hand? The hardlinks still have the files.
 - Does ITGmania prefer the view if its own folder has the same song?
 
@@ -136,8 +138,8 @@
 
 Newest first.
 
-- 2026-12-28: Decided: the same folders inside and outside the tree of the game, with `views/` as the
-  parent of all views ([ADR-0024](../adr/0024-existing-libraries.md#two-setups-one-shape)).
+- 2026-12-28: Decided: no modes for a library inside a game or on a server, and `views/` is the
+  parent of all views ([ADR-0024](../adr/0024-existing-libraries.md#independent-parts-no-modes)).
 - 2026-12-28: Decided: grooverr works beside an existing library, and a view is optional
   ([PRD](../prd/existing-library.md), [ADR-0024](../adr/0024-existing-libraries.md)).
 - 2026-12-28: Decided: rules in the schema with [protovalidate](../research/protovalidate.md).

@@ -21,39 +21,35 @@ Proposed
 
 **Grooverr works beside a library, where it is. It never asks for our layout.**
 
-### Two setups, one shape
+### Independent parts, no modes
 
-Grooverr always has the same folders: one or more for the **originals**, and one, `views/`, that is the
-parent of all views. Only their place differs.
+A library can be inside the folder of a game, or on a server that syncs to it. For grooverr these are
+not two modes. They are other answers to the same independent questions:
+
+| Question                         | Answered by                                   | Grooverr                                                  |
+| -------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| Where are the originals?         | A setting: one or more folders                | Reads them. Expects that others change them too           |
+| Where do views go?               | A setting: one folder, for all views          | Makes a view when a user asks                             |
+| Where are the profiles?          | A setting: one folder                         | Reads and edits. Never opens the login keys               |
+| What can it write and link?      | A test of each folder                         | Turns off only what does not work                         |
+| Which folder does the game read? | The user, in the game                         | Does not know, and does not need to                       |
+| How do files get there?          | The user: the same disk, a mount or file sync | Does not know ([ADR-0006](0006-file-sync-is-external.md)) |
 
 ```
-Inside the game's tree                 Outside the game's tree
+Inside the folder of a game            On a server
 
-<folder of the game>/                  /data/                       on a server
+<folder of the game>/                  /data/
   Songs/          originals              packs/        originals
   views/arcade/   a view                 views/arcade/ a view  --- file sync --->  game machine
   save/profiles/  players                profiles/     players <-- file sync -->
 ```
 
-|                         | Inside the game's tree                     | Outside the game's tree                                               |
-| ----------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
-| For                     | An existing library on the game machine    | A library on a NAS or server                                          |
-| Originals               | The song folder of the game                | `packs/`                                                              |
-| Who writes in originals | The user, the game and grooverr            | The user and grooverr                                                 |
-| With no view            | The game shows all songs                   | The game shows nothing from grooverr                                  |
-| Files reach the game    | They are there                             | With file sync or a mount ([ADR-0006](0006-file-sync-is-external.md)) |
-| Login keys of players   | Are in the tree. Grooverr never opens them | Stay on the game machine                                              |
-
-- **There is no setting for the setup.** It follows from where the folders are, and no feature needs to
-  ask. What a user sees differs only while there is no view.
-- `views/` is beside the originals, never in them: the game would read it as packs.
-- **Inside the tree, a view is optional.** The first one starts with all songs, so that the game looks
-  the same after the change.
-- **Outside the tree, there is a view from the start.** If there are no originals at the first start,
-  grooverr makes the empty view `arcade`. A library that is there already gets its first view from
-  the user, with all songs or none.
-- Without a view, grooverr says that the game shows all songs only if it reads this folder. It cannot
-  see which folders a game reads.
+- **No code asks which setup it is.** A feature that needs to know is designed wrong.
+- **A view is optional, everywhere.** The first one starts with all songs that are there. For a new
+  library, that is none.
+- **Grooverr says "in the view `arcade`", and never "in the game".** Only the user knows what the game
+  reads. With no view, it says nothing about it.
+- `views/` is beside the originals, never in them: a game would read it as packs.
 
 ### What grooverr writes, and where
 
@@ -67,7 +63,7 @@ Inside the game's tree                 Outside the game's tree
 - No marks, metadata or other files of our own beside the songs. To remove grooverr is to delete its
   own folders.
 
-### How the game changes over to the view, inside its tree
+### If the game read the originals before
 
 | The originals are in             | The user                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------ |
