@@ -1,0 +1,178 @@
+//! All changes to files of the user (ADR-0016). A file is written beside the old one and then takes its place, so the game
+//! never reads a half one.
+
+use std::{
+    fs::{self, File},
+    io::{self, Write},
+    path::Path,
+    sync::Arc,
+};
+
+use rustix::fs::{CWD, RenameFlags, renameat_with};
+use tokio::sync::{Mutex, OwnedMutexGuard};
+
+/// Our half files end with this. The next start deletes those that a crash left.
+const HALF_FILE: &str = ".grooverr-part";
+
+/// Changes files. Whoever changes a playlist, a profile or a projection holds the lock from the first read to the last write.
+#[derive(Debug, Clone, Default)]
+pub struct Files {
+    lock: Arc<Mutex<()>>,
+}
+
+/// The right to change files, until it is dropped.
+#[derive(Debug)]
+pub struct FilesLock {
+    _guard: OwnedMutexGuard<()>,
+}
+
+impl Files {
+    /// Waits until nobody else changes files. One lock is enough: a change takes milliseconds.
+    pub async fn lock(&self) -> FilesLock {
+        FilesLock {
+            _guard: Arc::clone(&self.lock).lock_owned().await,
+        }
+    }
+}
+
+impl FilesLock {
+    /// Writes a file, new or in place of the old one. It gets its rights from the umask, also in place of a private file.
+    ///
+    /// # Errors
+    ///
+    /// If the folder cannot be written. Then the old file is as before.
+    pub fn replace(&self, file: &Path, content: &[u8]) -> io::Result<()> {
+        let mut half = file.as_os_str().to_owned();
+        half.push(HALF_FILE);
+        let half = Path::new(&half);
+        let written = write_through(half, content).and_then(|()| fs::rename(half, file));
+        if written.is_err() {
+            // It is of no use, and the error of the write says more than one of this.
+            let _: io::Result<()> = fs::remove_file(half);
+        }
+        written
+    }
+
+    /// Makes a folder, and those above it.
+    ///
+    /// # Errors
+    ///
+    /// If a folder above it cannot be written.
+    pub fn create_dir(&self, folder: &Path) -> io::Result<()> {
+        fs::create_dir_all(folder)
+    }
+
+    /// Gives a file or folder another name on the same disk.
+    ///
+    /// # Errors
+    ///
+    /// If there is something with the new name already.
+    pub fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        // The system would replace a file without a word.
+        renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)?;
+        Ok(())
+    }
+
+    /// Makes a hard link, or a copy if the disk cannot link the two places.
+    ///
+    /// # Errors
+    ///
+    /// If neither works.
+    pub fn link_or_copy(&self, from: &Path, to: &Path) -> io::Result<()> {
+        match fs::hard_link(from, to) {
+            Err(error)
+                if [
+                    io::ErrorKind::CrossesDevices,
+                    io::ErrorKind::Unsupported,
+                    io::ErrorKind::PermissionDenied,
+                ]
+                .contains(&error.kind()) =>
+            {
+                fs::copy(from, to).map(|_| ())
+            }
+            linked => linked,
+        }
+    }
+
+    /// Deletes a folder with all that is in it. It does not follow links.
+    ///
+    /// # Errors
+    ///
+    /// If something in it cannot be deleted. The rest can be gone then.
+    pub fn remove_tree(&self, folder: &Path) -> io::Result<()> {
+        fs::remove_dir_all(folder)
+    }
+
+    /// Deletes a file.
+    ///
+    /// # Errors
+    ///
+    /// If it is not there, or the folder cannot be written.
+    pub fn delete(&self, file: &Path) -> io::Result<()> {
+        fs::remove_file(file)
+    }
+}
+
+/// Waits for the disk. Else a power cut after the rename can leave an empty file.
+fn write_through(file: &Path, content: &[u8]) -> io::Result<()> {
+    let mut file = File::create(file)?;
+    file.write_all(content)?;
+    file.sync_all()
+}
+
+/// Deletes the half files that a crash left in `folder` and below it.
+///
+/// # Errors
+///
+/// If the folder cannot be read.
+pub fn delete_half_files(folder: &Path) -> io::Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            delete_half_files(&entry.path())?;
+        } else if entry.file_name().to_string_lossy().ends_with(HALF_FILE) {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_write_that_fails_leaves_the_old_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("list.txt");
+        let files = Files::default().lock().await;
+        files.replace(&file, b"old").unwrap();
+        fs::create_dir(folder.path().join("list.txt.grooverr-part")).unwrap();
+        files.replace(&file, b"new").unwrap_err();
+        assert_eq!(fs::read(&file).unwrap(), b"old");
+    }
+
+    #[tokio::test]
+    async fn a_new_name_never_replaces_a_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let (old, new) = (folder.path().join("old"), folder.path().join("new"));
+        fs::write(&old, "old").unwrap();
+        let files = Files::default().lock().await;
+        files.link_or_copy(&old, &new).unwrap();
+        files.rename(&old, &new).unwrap_err();
+        files.rename(&old, &folder.path().join("other")).unwrap();
+        assert!(!old.exists() && new.exists());
+    }
+
+    #[test]
+    fn half_files_are_deleted() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::create_dir(folder.path().join("profile")).unwrap();
+        let half = folder.path().join("profile/a.ini.grooverr-part");
+        let whole = folder.path().join("profile/a.ini");
+        fs::write(&half, "").unwrap();
+        fs::write(&whole, "").unwrap();
+        delete_half_files(folder.path()).unwrap();
+        assert!(!half.exists() && whole.exists());
+    }
+}
