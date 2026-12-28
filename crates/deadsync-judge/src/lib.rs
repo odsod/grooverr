@@ -6,13 +6,17 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
 use deadsync_chart::{SongData, SyncPref};
 use deadsync_simfile::{
     app_runtime::{ScanPaths, init_paths, scan_and_load_songs_with_progress_counts},
+    playlist::{PlaylistSongSource, build_playlist_song_lookup, for_each_playlist_section},
     runtime_cache::get_song_cache,
     scan::{SongLoadOptions, SongScanMode},
 };
@@ -58,6 +62,15 @@ pub struct JudgedChart {
     pub difficulty: String,
     /// The level.
     pub level: u32,
+}
+
+/// A section of a playlist, as the game shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JudgedSection {
+    /// The heading. It is the name of the playlist for songs before the first one.
+    pub name: String,
+    /// The simfiles of the songs, in their order. The game leaves out a line that it does not know.
+    pub songs: Vec<PathBuf>,
 }
 
 /// Loads all packs in `songs`. `cache` is an empty folder for the game to write in.
@@ -115,6 +128,28 @@ pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
         songs: pack.songs.iter().map(|song| judged_song(song)).collect(),
     });
     Ok(packs.collect())
+}
+
+/// The text of a playlist, as the game shows it with the songs of [`load`]. `name` is the name of the file.
+#[must_use]
+pub fn playlist(text: &str, name: &str) -> Vec<JudgedSection> {
+    let packs = get_song_cache();
+    let songs = packs.iter().flat_map(|pack| {
+        pack.songs.iter().map(|song| PlaylistSongSource {
+            group_name: Some(pack.group_name.clone()),
+            song: Arc::clone(song),
+            lobby_path: None,
+        })
+    });
+    let lookup = build_playlist_song_lookup(songs);
+    let mut sections = Vec::new();
+    for_each_playlist_section(text, name, &lookup, |name, songs| {
+        sections.push(JudgedSection {
+            name: name.to_owned(),
+            songs: songs.map(|song| song.simfile_path.clone()).collect(),
+        });
+    });
+    sections
 }
 
 fn judged_song(song: &SongData) -> JudgedSong {

@@ -2,17 +2,19 @@
 //!
 //! `mise run validate <folder>`. It only reads the folder. The report has names of songs, so it stays outside the repo.
 //!
-//! So far it reads the simfiles, checks all messages with the rules of the schema, and compares the charts with the judge.
+//! So far it reads the simfiles, checks all messages with the rules of the schema, compares the charts with the judge, and
+//! checks that no file of the folder has changed.
 
 use std::{
     collections::BTreeMap,
+    fs,
     path::{Path, PathBuf},
     sync::{
         Mutex,
         atomic::{AtomicUsize, Ordering},
     },
     thread,
-    time::Instant,
+    time::{Instant, SystemTime},
 };
 
 use anyhow::{Context, bail};
@@ -31,6 +33,10 @@ fn main() -> anyhow::Result<()> {
         .context("name the folder of the library")?;
     let library = PathBuf::from(library).canonicalize()?;
     let mut differences = Vec::new();
+
+    let start = Instant::now();
+    let before = files_of(&library)?;
+    println!("Files: {} in {:?}", before.len(), start.elapsed());
 
     let start = Instant::now();
     let found = scan(std::slice::from_ref(&library));
@@ -64,6 +70,10 @@ fn main() -> anyhow::Result<()> {
     println!("Judge: {} packs in {:?}", judged.len(), start.elapsed());
     compare(&found.packs, &songs, &judged, &mut differences);
 
+    if files_of(&library)? != before {
+        differences.push("A file of the folder has changed".to_owned());
+    }
+
     for difference in differences.iter().take(SHOWN_DIFFERENCES) {
         println!("{difference}");
     }
@@ -72,6 +82,23 @@ fn main() -> anyhow::Result<()> {
     }
     println!("No differences");
     Ok(())
+}
+
+/// All files and folders, with their size and time. A write that keeps both is not something that we do by mistake.
+fn files_of(folder: &Path) -> anyhow::Result<BTreeMap<PathBuf, (u64, SystemTime)>> {
+    let mut files = BTreeMap::new();
+    let mut folders = vec![folder.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder)? {
+            let entry = entry?;
+            let about = entry.metadata()?;
+            if about.is_dir() {
+                folders.push(entry.path());
+            }
+            files.insert(entry.path(), (about.len(), about.modified()?));
+        }
+    }
+    Ok(files)
 }
 
 /// Reads with one thread for each core. The game does not show a simfile that it cannot read, so that is no difference.

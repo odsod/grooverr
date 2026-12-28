@@ -1,0 +1,103 @@
+//! `mise run criteria`: the acceptance criteria of all PRDs, with their tests and if they pass (ADR-0029).
+//!
+//! A test has the name of its criterion: `players_ac9_key_same_as_person` is one for AC-9 of `docs/prd/players.md`.
+
+use std::{collections::BTreeMap, fs, path::Path, process::Command};
+
+use anyhow::Context;
+
+fn main() -> anyhow::Result<()> {
+    let results = run_tests()?;
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/prd");
+    let mut files = fs::read_dir(folder)?
+        .map(|entry| Ok(entry?.path()))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    files.sort();
+    let mut proved = 0;
+    let mut total = 0;
+    for file in files {
+        let prd = file
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .context("a PRD has a name")?;
+        for (number, text) in criteria(&fs::read_to_string(&file)?) {
+            let prefix = format!("{}_ac{number}_", prd.replace('-', "_"));
+            let tests = results
+                .iter()
+                .filter(|(name, _)| name.starts_with(&prefix))
+                .collect::<Vec<_>>();
+            let state = match tests.as_slice() {
+                [] if text.contains("_Check: manual._") => "by a person",
+                [] => "no test",
+                tests if tests.iter().all(|(_, passed)| **passed) => "passed",
+                _ => "FAILED",
+            };
+            total += 1;
+            proved += usize::from(state == "passed");
+            println!("{state:<12} {prd} AC-{number}: {}", first_words(&text));
+            for (name, _) in tests {
+                println!("{:<12}   {name}", "");
+            }
+        }
+    }
+    println!("\n{proved} of {total} are proved by a test.");
+    Ok(())
+}
+
+/// Each test by its name without the module, and if it passed.
+fn run_tests() -> anyhow::Result<BTreeMap<String, bool>> {
+    let output = Command::new(env!("CARGO"))
+        .args([
+            "nextest",
+            "run",
+            "--locked",
+            "--workspace",
+            "--no-fail-fast",
+            "--color=never",
+        ])
+        .args([
+            "--status-level=pass",
+            "--final-status-level=none",
+            "--cargo-quiet",
+        ])
+        .output()?;
+    let lines = String::from_utf8(output.stderr)?;
+    let results = lines.lines().filter_map(|line| {
+        let mut words = line.split_whitespace();
+        let passed = match words.next()? {
+            "PASS" => true,
+            "FAIL" | "ABORT" | "TIMEOUT" => false,
+            _ => return None,
+        };
+        let name = words.last()?.rsplit("::").next()?;
+        Some((name.to_owned(), passed))
+    });
+    let results = results.collect::<BTreeMap<_, _>>();
+    anyhow::ensure!(!results.is_empty(), "no test did run:\n{lines}");
+    Ok(results)
+}
+
+/// The number and the text of each `1. **AC-1** ...`.
+fn criteria(prd: &str) -> Vec<(u32, String)> {
+    prd.split("**AC-")
+        .skip(1)
+        .filter_map(|part| {
+            let (number, text) = part.split_once("**")?;
+            // The last one ends at the next heading.
+            let text = text.split("\n#").next()?;
+            let words = text.split_whitespace().collect::<Vec<_>>();
+            Some((number.parse().ok()?, words.join(" ")))
+        })
+        .collect()
+}
+
+fn first_words(text: &str) -> String {
+    const LENGTH: usize = 90;
+    let text = text.split(" _Check:").next().unwrap_or(text);
+    let short = text.chars().take(LENGTH).collect::<String>();
+    if short.len() < text.len() {
+        short + "..."
+    } else {
+        short
+    }
+}

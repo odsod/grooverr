@@ -45,6 +45,10 @@ description = "Read a real library and compare it with DeadSync: `mise run valid
 run = "cargo run --locked --quiet --release --package grooverr --example validate"
 raw = true
 
+[tasks.criteria]
+description = "The acceptance criteria of the PRDs, with their tests and if they pass"
+run = "cargo run --locked --quiet --package grooverr --example criteria"
+
 [tasks.format]
 description = "Format the code and the schema"
 run = ["buf format -w", "cargo fmt"]
