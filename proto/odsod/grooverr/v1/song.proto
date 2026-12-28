@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/sync.proto";
+
+// A folder in a pack, with a simfile, music and images.
+message Song {
+  // The ID, such as `packs/3f9a1c/songs/d0b722`. It is made from the folder names.
+  string path = 1;
+  // The title, as written by the maker.
+  string title = 2;
+  // The subtitle. It often tells two versions of a song apart.
+  string subtitle = 3;
+  // The artist.
+  string artist = 4;
+  // Title, subtitle and artist in Latin letters, if the simfile has them.
+  Transliteration transliteration = 5;
+  // The title of its pack.
+  string pack_title = 6;
+  // The length of the music.
+  optional int32 length_seconds = 7;
+  // The lowest tempo, in beats per minute.
+  optional double min_bpm = 8;
+  // The highest tempo, in beats per minute.
+  optional double max_bpm = 9;
+  // Its sets of steps.
+  repeated Chart charts = 10;
+  // The views that show it, such as `views/arcade`.
+  repeated string views = 11;
+  // Players with a heart on any of its charts or of its copies.
+  repeated string favorited_by = 12;
+  // Players who have played any of its charts, on any copy.
+  repeated string played_by = 13;
+  // Playlists with this song or a copy of it.
+  repeated string playlists = 14;
+  // The same song in other packs: songs that share at least one chart.
+  repeated string copies = 15;
+  // The sync, and how we know it.
+  SongSync sync = 16;
+  // Why the simfile cannot be read. Empty if all is well.
+  string problem = 17;
+  // When it came into the library.
+  google.protobuf.Timestamp create_time = 18;
+  // Songs with the same title and artist, but other steps. Only in GetSong.
+  repeated string other_versions = 19;
+
+  // Text in Latin letters.
+  message Transliteration {
+    // The title.
+    string title = 1;
+    // The subtitle.
+    string subtitle = 2;
+    // The artist.
+    string artist = 3;
+  }
+}
+
+// One set of steps.
+message Chart {
+  // The chart hash of GrooveStats and DeadSync, 16 digits. Songs that are copies share it.
+  string hash = 1;
+  // The dance style as the simfile names it, such as `dance-single` or `dance-double`.
+  string style = 2;
+  // The slot in the game.
+  Difficulty difficulty = 3;
+  // The level, such as 7. Higher is harder.
+  optional int32 level = 4;
+  // Who made the steps.
+  string step_artist = 5;
+  // Numbers about the steps. Only in GetSong.
+  ChartStats stats = 6;
+}
+
+// Numbers about the steps of a chart.
+message ChartStats {
+  // Moments with at least one arrow.
+  optional int32 steps = 1;
+  // Two arrows at once.
+  optional int32 jumps = 2;
+  // Three or more arrows at once.
+  optional int32 hands = 3;
+  // Arrows to hold.
+  optional int32 holds = 4;
+  // Arrows to tap many times.
+  optional int32 rolls = 5;
+  // Arrows not to touch.
+  optional int32 mines = 6;
+  // The most notes in one second.
+  optional double peak_notes_per_second = 7;
+}
+
+// The sync of a song, and how we know it.
+message SongSync {
+  // The sync of the original.
+  Sync sync = 1;
+  // Where the answer comes from.
+  Reason reason = 2;
+
+  // Where the answer comes from.
+  enum Reason {
+    // Nobody has said.
+    REASON_UNSPECIFIED = 0;
+    // A user chose it.
+    REASON_USER = 1;
+    // `Pack.ini` says it.
+    REASON_PACK = 2;
+    // The source says it.
+    REASON_SOURCE = 3;
+  }
+}
+
+// The slot of a chart in the game.
+enum Difficulty {
+  // Not known.
+  DIFFICULTY_UNSPECIFIED = 0;
+  // Also called Novice.
+  DIFFICULTY_BEGINNER = 1;
+  // Easy.
+  DIFFICULTY_EASY = 2;
+  // Medium.
+  DIFFICULTY_MEDIUM = 3;
+  // Hard.
+  DIFFICULTY_HARD = 4;
+  // Also called Expert.
+  DIFFICULTY_CHALLENGE = 5;
+  // An extra chart. A song can have many.
+  DIFFICULTY_EDIT = 6;
+}

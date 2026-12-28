@@ -19,3 +19,13 @@
 - One rule of buf's `STANDARD` set disagrees with AEP: buf wants `GetSongResponse`, AEP wants the
   song itself.
 - The registry of buf (BSR) is a service. We do not need it.
+
+## Generated code for our first schema, 2026-12-28
+
+- Method: `buf generate` with `protoc-gen-buffa` 0.9.2, `protoc-gen-connect-rust` 0.10.0 and
+  `protoc-gen-es` 2.17.0, on the 884 lines of schema for Library and Players. Then `cargo check`
+  and `tsc`.
+- Rust: 38,500 lines, of which 20,200 are the `views` that read a message without a copy.
+  TypeScript: 2,950 lines. Both compile. `cargo check` of the crate alone takes 0.5 s.
+- `buf convert` ignores an unknown field in JSON, as Connect does.
+- A field named `view` gives a warning in Rust, but works.

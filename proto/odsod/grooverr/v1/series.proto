@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+// Packs that belong together, such as the yearly packs of one maker. It exists as long as a pack
+// names it in `Pack.ini`.
+message Series {
+  // The ID, such as `series/91c0d2`.
+  string path = 1;
+  // The name in `Pack.ini`.
+  string title = 2;
+  // How many packs it has.
+  optional int32 pack_count = 3;
+  // Players with a heart on it, such as `players/7c1e`.
+  repeated string favorited_by = 4;
+}

@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+// Songs played in a row, from a `.crs` file.
+message Course {
+  // The ID, such as `courses/55ab01`. It is made from the path of the file.
+  string path = 1;
+  // The name.
+  string title = 2;
+  // Who made it.
+  string maker = 3;
+  // How many lives a player has. Not there if the course uses the life bar.
+  optional int32 lives = 4;
+  // It starts again after the last song.
+  optional bool endless = 5;
+  // What is played, in order.
+  repeated Entry entries = 6;
+  // Why the file cannot be read. Empty if all is well.
+  string problem = 7;
+
+  // One song of a course.
+  message Entry {
+    // What is played.
+    oneof pick {
+      // A song, such as `packs/3f9a1c/songs/d0b722`.
+      string song = 1;
+      // A rule that picks a song when the course starts, as the file says it.
+      string rule = 2;
+      // A song that is not in the library, as the file names it.
+      string missing_song = 3;
+    }
+    // The level or slot, as the file says it.
+    string steps = 4;
+  }
+}

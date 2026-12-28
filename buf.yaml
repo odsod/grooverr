@@ -1,0 +1,47 @@
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - STANDARD
+    - COMMENTS
+    - AEP
+  except:
+    # AEP answers Get, Create and Update with the resource itself, and buf wants a message for each.
+    - RPC_REQUEST_RESPONSE_UNIQUE
+    - RPC_RESPONSE_STANDARD_NAME
+    # Connect has its own addresses, so we do not describe REST addresses.
+    - AEP_0127_HTTP_ANNOTATION
+    - AEP_0133_HTTP_URI_PARENT
+    # Comments say what a field needs. The annotations would bring in other schemas.
+    - AEP_0004_RESOURCE_ANNOTATION
+    - AEP_0131_METHOD_SIGNATURE
+    - AEP_0131_REQUEST_PATH_BEHAVIOR
+    - AEP_0131_REQUEST_PATH_REFERENCE
+    - AEP_0132_METHOD_SIGNATURE
+    - AEP_0132_REQUEST_PARENT_BEHAVIOR
+    - AEP_0132_REQUEST_PARENT_REFERENCE
+    - AEP_0133_METHOD_SIGNATURE
+    - AEP_0133_REQUEST_PARENT_BEHAVIOR
+    - AEP_0133_REQUEST_RESOURCE_BEHAVIOR
+    - AEP_0134_METHOD_SIGNATURE
+    - AEP_0135_METHOD_SIGNATURE
+    - AEP_0135_REQUEST_PATH_BEHAVIOR
+    - AEP_0135_REQUEST_PATH_REFERENCE
+    # Collections at the top have no parent.
+    - AEP_0132_REQUEST_PARENT_REQUIRED
+    # ListSongs also has `query` and `separate_copies`.
+    - AEP_0132_REQUEST_UNKNOWN_FIELDS
+    # The server makes the ID, from the title.
+    - AEP_0133_REQUEST_ID_FIELD
+    # The path is in the resource.
+    - AEP_0134_REQUEST_PATH_REQUIRED
+    # SetFavorites and SetSongSync change many things at once.
+    - AEP_0134_SYNONYMS
+    # `length_seconds` is a length and not a time, as AEP-142 allows.
+    - AEP_0142_TIME_FIELD_TYPE
+breaking:
+  use:
+    - WIRE_JSON
+plugins:
+  - plugin: buf-plugin-aep

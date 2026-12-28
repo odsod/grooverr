@@ -32,7 +32,7 @@ proto/odsod/grooverr/v1/     the schema: package odsod.grooverr.v1
 ├── player_service.proto
 ├── discovery_service.proto
 └── access_service.proto
-crates/grooverr-api/
+crates/grooverr-proto/
 ├── src/lib.rs               makes the generated code a crate
 └── src/gen/                 generated: messages, services, OpenAPI
 web/src/gen/                 generated: messages and services
@@ -51,7 +51,7 @@ web/src/gen/                 generated: messages and services
 ### Rust
 
 - `connectrpc` for the calls and `buffa` for the messages. They run inside the `axum` server.
-- `grooverr-api` has only generated code. Only the crate `grooverr` uses it, and turns its types
+- `grooverr-proto` has only generated code. Only the crate `grooverr` uses it, and turns its types
   into the types of `grooverr-core` ([ADR-0016](0016-code-structure.md)).
 
 ### TypeScript

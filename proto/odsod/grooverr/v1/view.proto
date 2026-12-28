@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+// The songs that a game shows. A folder of links to the originals.
+message View {
+  // The ID, such as `views/arcade`.
+  string path = 1;
+  // How many songs it shows.
+  optional int32 song_count = 2;
+}

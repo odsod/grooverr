@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/sync.proto";
+
+// A folder of songs, as its maker published it.
+message Pack {
+  // The ID, such as `packs/3f9a1c`. It is made from the folder name.
+  string path = 1;
+  // The name of the folder.
+  string folder = 2;
+  // The title in `Pack.ini`, or else the name of the folder.
+  string title = 3;
+  // The series it belongs to, such as `series/91c0d2`. Empty if none.
+  string series = 4;
+  // The year in `Pack.ini`.
+  optional int32 year = 5;
+  // The sync that `Pack.ini` states.
+  Sync published_sync = 6;
+  // How many songs it has.
+  optional int32 song_count = 7;
+  // How many of its songs each view shows.
+  repeated ViewCount views = 8;
+  // Players with a heart on the whole pack.
+  repeated string favorited_by = 9;
+  // Some songs of the published pack are missing.
+  optional bool incomplete = 10;
+  // When it came into the library.
+  google.protobuf.Timestamp create_time = 11;
+
+  // The number of songs in one view.
+  message ViewCount {
+    // The view, such as `views/arcade`.
+    string view = 1;
+    // How many songs of the pack it shows.
+    optional int32 song_count = 2;
+  }
+}

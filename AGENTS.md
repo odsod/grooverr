@@ -23,4 +23,5 @@ Read first:
   measurements of a private network.
 - Name a third-party tool as an example ("a sync tool, such as Syncthing"),
   unless it is part of a contract, as DeadSync is.
-- Format Markdown with `oxfmt`.
+- Format Markdown with `oxfmt`, and the schema with `mise run format`. `mise run check` checks the
+  schema.

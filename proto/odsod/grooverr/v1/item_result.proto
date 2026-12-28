@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+// What happened to one song or pack in a call for many. With `dry_run`, what would happen.
+message ItemResult {
+  // The song, chart, pack or series, as in the request.
+  string item = 1;
+  // What happened.
+  Outcome outcome = 2;
+  // The reason and what to do, if it failed.
+  string message = 3;
+
+  // What happened.
+  enum Outcome {
+    // Not used.
+    OUTCOME_UNSPECIFIED = 0;
+    // It is changed.
+    OUTCOME_CHANGED = 1;
+    // It was already so.
+    OUTCOME_UNCHANGED = 2;
+    // It failed. The others are not affected.
+    OUTCOME_FAILED = 3;
+  }
+}

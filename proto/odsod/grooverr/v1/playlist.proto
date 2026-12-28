@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+// Songs in order, in sections. The game shows it as a list.
+message Playlist {
+  // The ID, such as `players/7c1e/playlists/a81f`, or `playlists/a81f` for everybody.
+  string path = 1;
+  // The title in the game.
+  string title = 2;
+  // The songs. Not in ListPlaylists.
+  repeated Section sections = 3;
+  // How many songs it has.
+  optional int32 song_count = 4;
+  // Changes with each edit. Send it back in an update, so that no edit of another is lost.
+  string etag = 5;
+
+  // A part of a playlist.
+  message Section {
+    // The title in the game. It can say why the songs are here. Empty for songs before the first
+    // title.
+    string title = 1;
+    // The songs, in order.
+    repeated Entry entries = 2;
+  }
+
+  // One line of a playlist.
+  message Entry {
+    // The song, such as `packs/3f9a1c/songs/d0b722`.
+    string song = 1;
+    // The title of the song. Ignored in a request.
+    string title = 2;
+    // The artist of the song. Ignored in a request.
+    string artist = 3;
+    // The line in the file, if the library does not have the song.
+    string missing_song = 4;
+  }
+}

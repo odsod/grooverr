@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+// How the notes of a song line up with its music.
+enum Sync {
+  // Not known.
+  SYNC_UNSPECIFIED = 0;
+  // Exact, as in StepMania.
+  SYNC_NULL = 1;
+  // 9 ms late, as in In The Groove.
+  SYNC_ITG = 2;
+}

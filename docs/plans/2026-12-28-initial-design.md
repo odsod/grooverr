@@ -20,25 +20,25 @@
 
 ## Steps
 
-| Topic           | Documents                                                                                                                                                       | State     |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                                                                        | In review |
-| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                            | In review |
-| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                | In review |
-| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                                                                 | In review |
-| Rust, code      | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md)                                            | In review |
-| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                                                                         | In review |
-| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                                                                            | In review |
-| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                                                                                      | In review |
-| Users, API      | [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)                                                                                     | In review |
-| Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                                                                          | In review |
-| Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                                                            | In review |
-| Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                                                           | In review |
-| Domain model    | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                              | In review |
-| Database model  | [ADR-0021](../adr/0021-database-model.md)                                                                                                                       | In review |
-| API schema      | [ADR-0013](../adr/0013-api.md), [ADR-0023](../adr/0023-protobuf-schema.md). Next: write the `.proto` files, which replace [ADR-0022](../adr/0022-api-schema.md) | Next      |
-| Main tasks      | Each task first as the calls of an agent, then as a page that uses the same calls. Check both against the domain model and the database                         | Next      |
-| First version   | A plan that orders the work. Only after all steps above are accepted                                                                                            | To do     |
+| Topic           | Documents                                                                                                                                                                                                           | State     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                                                                                                                            | In review |
+| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                                                                                | In review |
+| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                                                                    | In review |
+| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                                                                                                                     | In review |
+| Rust, code      | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md)                                                                                                | In review |
+| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                                                                                                                             | In review |
+| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                                                                                                                                | In review |
+| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                                                                                                                                          | In review |
+| Users, API      | [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)                                                                                                                                         | In review |
+| Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                                                                                                                              | In review |
+| Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                                                                                                                | In review |
+| Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                                                                                                               | In review |
+| Domain model    | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                                                                                  | In review |
+| Database model  | [ADR-0021](../adr/0021-database-model.md)                                                                                                                                                                           | In review |
+| API schema      | [ADR-0013](../adr/0013-api.md), [ADR-0023](../adr/0023-protobuf-schema.md). [ADR-0022](../adr/0022-api-schema.md). The [schema](../../proto/odsod/grooverr/v1/) has Library and Players. Next: Discovery and Access | Next      |
+| Main tasks      | Each task first as the calls of an agent, then as a page that uses the same calls. Check both against the domain model and the database                                                                             | Next      |
+| First version   | A plan that orders the work. Only after all steps above are accepted                                                                                                                                                | To do     |
 
 ## Open questions
 
@@ -82,18 +82,11 @@
 
 ### Users and API
 
-- Found by trying the task "suggest 15 songs to a player" on ADR-0022, not yet decided:
-  - A list of songs with all charts, packs and scores is long, and an agent pays for every word.
-    Proposal: lists are short, and `/song/{id}` has everything.
-  - An agent must leave out songs: already played, or on `Not for me`. Proposal: each filter can
-    also be turned around.
-  - To learn the level of a player, an agent must read all scores. Proposal: a summary for each
-    player, with plays and results by level.
+- Found by trying the task "suggest 15 songs to a player" on ADR-0022, for the schema of Discovery:
   - A find lives for a short time, but an agent can wait hours for an answer from a person.
     Proposal: its ID is made from the source and the ID there, so it can be looked up again.
   - `POST /queue` twice with the same find. Proposal: it answers with the download that exists.
-  - Where does an agent read how to work, such as the habit of `Suggestions` and `Not for me`?
-    Proposal: one short guide that the server gives out, beside the OpenAPI file.
+- The check for unknown fields and the filter on charts are designed but not tried in code.
 - Does Admin need a second step to delete an original?
 - Can a user without a login see anything, for example on a screen at a party?
 
@@ -137,6 +130,7 @@
 
 Newest first.
 
+- 2026-12-28: Wrote the schema of Library and Players, with `mise run check` for it.
 - 2026-12-28: Decided: generated code is in git.
 - 2026-12-28: Wrote ADR-0023 and new API conventions in ADR-0013: AEP, protobuf, buf and Connect.
 - 2026-12-28: Tested protobuf, buf and Connect with Rust. Direction: use them, with AEP.

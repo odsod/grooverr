@@ -1,0 +1,12 @@
+[tools]
+buf = "1.76.0"
+go = "1.27.5"
+"go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep" = "0.1.0"
+
+[tasks.check]
+description = "Check the schema"
+run = ["buf format --diff --exit-code", "buf lint"]
+
+[tasks.format]
+description = "Format the schema"
+run = "buf format -w"

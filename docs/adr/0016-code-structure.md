@@ -22,7 +22,7 @@ Proposed
 ```
 crates/
 ├── grooverr/            the program: API, database, files, background work
-├── grooverr-api/        generated from the schema
+├── grooverr-proto/      generated from the schema
 ├── grooverr-sources/    one module per website
 ├── grooverr-deadsync/   the adapter to DeadSync's crates
 └── grooverr-core/       terms and rules
@@ -33,7 +33,7 @@ web/                     the web page
 | Crate               | May use                | Must not have                               |
 | ------------------- | ---------------------- | ------------------------------------------- |
 | `grooverr-core`     | No other crate of ours | Files, network, database, clock, async code |
-| `grooverr-api`      | No other crate of ours | Code written by hand                        |
+| `grooverr-proto`    | No other crate of ours | Code written by hand                        |
 | `grooverr-deadsync` | `core`                 | Network, database                           |
 | `grooverr-sources`  | `core`                 | Database, our folders, DeadSync             |
 | `grooverr`          | All                    | Rules that belong in `core`                 |

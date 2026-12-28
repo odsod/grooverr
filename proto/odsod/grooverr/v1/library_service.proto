@@ -1,0 +1,286 @@
+syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+import "google/protobuf/empty.proto";
+import "odsod/grooverr/v1/course.proto";
+import "odsod/grooverr/v1/item_result.proto";
+import "odsod/grooverr/v1/pack.proto";
+import "odsod/grooverr/v1/series.proto";
+import "odsod/grooverr/v1/song.proto";
+import "odsod/grooverr/v1/sync.proto";
+import "odsod/grooverr/v1/view.proto";
+
+// What we have, and what the game shows.
+service LibraryService {
+  // Lists series.
+  rpc ListSeries(ListSeriesRequest) returns (ListSeriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists packs.
+  rpc ListPacks(ListPacksRequest) returns (ListPacksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gets a pack.
+  rpc GetPack(GetPackRequest) returns (Pack) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Deletes the original files of a pack. This cannot be taken back. Needs Admin.
+  rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Lists songs. A song that is in several packs is listed once.
+  rpc ListSongs(ListSongsRequest) returns (ListSongsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gets a song with everything we know about it.
+  rpc GetSong(GetSongRequest) returns (Song) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gets the notes of a chart with their times, to show them moving.
+  rpc GetChartNotes(GetChartNotesRequest) returns (ChartNotes) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Says which sync the originals have. Needs Edit.
+  rpc SetSongSync(SetSongSyncRequest) returns (SetSongSyncResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Lists courses.
+  rpc ListCourses(ListCoursesRequest) returns (ListCoursesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists views.
+  rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Adds songs to what a game shows. Needs Edit.
+  rpc AddViewSongs(AddViewSongsRequest) returns (AddViewSongsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes songs from what a game shows. The originals stay. Needs Edit.
+  rpc RemoveViewSongs(RemoveViewSongsRequest) returns (RemoveViewSongsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// The request of ListSeries.
+message ListSeriesRequest {
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 1;
+  // From the last answer, to get the next page.
+  string page_token = 2;
+  // A CEL expression on the fields of Series.
+  string filter = 3;
+}
+
+// The answer of ListSeries.
+message ListSeriesResponse {
+  // The series, by title.
+  repeated Series results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many match the filter.
+  optional int32 total_size = 3;
+}
+
+// The request of ListPacks.
+message ListPacksRequest {
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 1;
+  // From the last answer, to get the next page.
+  string page_token = 2;
+  // A CEL expression on the fields of Pack, such as `series == "series/91c0d2"`.
+  string filter = 3;
+  // Fields to sort by, such as `create_time desc`. By title if not set.
+  string order_by = 4;
+}
+
+// The answer of ListPacks.
+message ListPacksResponse {
+  // The packs.
+  repeated Pack results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many match the filter.
+  optional int32 total_size = 3;
+}
+
+// The request of GetPack.
+message GetPackRequest {
+  // The pack, such as `packs/3f9a1c`.
+  string path = 1;
+}
+
+// The request of DeletePack.
+message DeletePackRequest {
+  // The pack, such as `packs/3f9a1c`.
+  string path = 1;
+}
+
+// The request of ListSongs.
+message ListSongsRequest {
+  // A pack such as `packs/3f9a1c`, or empty for all packs.
+  string parent = 1;
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 2;
+  // From the last answer, to get the next page.
+  string page_token = 3;
+  // Words to find in the title, subtitle, artist, pack or step artist, also in Latin letters.
+  string query = 4;
+  // A CEL expression on the fields of Song. It can use `&&`, `||`, `!`, comparisons, `in`,
+  // `contains()` and `charts.exists()`. Songs at level 5 to 8 that a player has not played:
+  // `charts.exists(c, c.level >= 5 && c.level <= 8) && !("players/7c1e" in played_by)`.
+  string filter = 5;
+  // Fields to sort by, such as `create_time desc`. By title if not set. `random` mixes them, the
+  // same way on all pages.
+  string order_by = 6;
+  // List each copy of a song by itself.
+  bool separate_copies = 7;
+}
+
+// The answer of ListSongs.
+message ListSongsResponse {
+  // The songs.
+  repeated Song results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many match the filter.
+  optional int32 total_size = 3;
+}
+
+// The request of GetSong.
+message GetSongRequest {
+  // The song, such as `packs/3f9a1c/songs/d0b722`.
+  string path = 1;
+}
+
+// The request of GetChartNotes.
+message GetChartNotesRequest {
+  // The song, `charts`, the hash of the chart, and `notes`, such as
+  // `packs/3f9a1c/songs/d0b722/charts/4084bc61acb512d3/notes`.
+  string path = 1;
+}
+
+// The notes of a chart.
+message ChartNotes {
+  // How many columns the style has.
+  int32 column_count = 1;
+  // The notes, in order of time.
+  repeated Note notes = 2;
+
+  // One arrow.
+  message Note {
+    // When, from the start of the music.
+    double start_seconds = 1;
+    // The column, from the left. The first is 0.
+    optional int32 column = 2;
+    // The kind.
+    Kind kind = 3;
+    // The end of a hold or roll.
+    optional double end_seconds = 4;
+    // The part of the beat, such as 4, 8 or 16. It gives the color.
+    int32 quantization = 5;
+  }
+
+  // The kind of a note.
+  enum Kind {
+    // Not known.
+    KIND_UNSPECIFIED = 0;
+    // Step once.
+    KIND_TAP = 1;
+    // Step and hold.
+    KIND_HOLD = 2;
+    // Step many times.
+    KIND_ROLL = 3;
+    // Do not touch.
+    KIND_MINE = 4;
+    // Leave the arrow.
+    KIND_LIFT = 5;
+    // Only to look at.
+    KIND_FAKE = 6;
+  }
+}
+
+// The request of SetSongSync.
+message SetSongSyncRequest {
+  // Songs, or whole packs.
+  repeated string items = 1;
+  // The sync of the originals. SYNC_UNSPECIFIED forgets the choice.
+  Sync sync = 2;
+  // Change nothing, and answer with what would happen.
+  bool dry_run = 3;
+}
+
+// The answer of SetSongSync.
+message SetSongSyncResponse {
+  // One for each item of the request.
+  repeated ItemResult results = 1;
+}
+
+// The request of ListCourses.
+message ListCoursesRequest {
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 1;
+  // From the last answer, to get the next page.
+  string page_token = 2;
+}
+
+// The answer of ListCourses.
+message ListCoursesResponse {
+  // The courses, by title.
+  repeated Course results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are.
+  optional int32 total_size = 3;
+}
+
+// The request of ListViews.
+message ListViewsRequest {
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 1;
+  // From the last answer, to get the next page.
+  string page_token = 2;
+}
+
+// The answer of ListViews.
+message ListViewsResponse {
+  // The views, by name.
+  repeated View results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// The request of AddViewSongs.
+message AddViewSongsRequest {
+  // The view, such as `views/arcade`.
+  string view = 1;
+  // Songs, or whole packs.
+  repeated string items = 2;
+  // Change nothing, and answer with what would happen.
+  bool dry_run = 3;
+}
+
+// The answer of AddViewSongs.
+message AddViewSongsResponse {
+  // One for each item of the request.
+  repeated ItemResult results = 1;
+}
+
+// The request of RemoveViewSongs.
+message RemoveViewSongsRequest {
+  // The view, such as `views/arcade`.
+  string view = 1;
+  // Songs, or whole packs.
+  repeated string items = 2;
+  // Change nothing, and answer with what would happen.
+  bool dry_run = 3;
+}
+
+// The answer of RemoveViewSongs.
+message RemoveViewSongsResponse {
+  // One for each item of the request.
+  repeated ItemResult results = 1;
+  // Playlists that name a song that is now not in the view.
+  repeated string affected_playlists = 2;
+}
