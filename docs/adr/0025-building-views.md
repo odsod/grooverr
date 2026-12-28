@@ -1,4 +1,4 @@
-# ADR-0025: Building views
+# ADR-0025: Refreshing the library and building views
 
 ## Status
 
@@ -10,6 +10,8 @@ Proposed
 
 ## Context
 
+- The index says what is in the folders of the user ([ADR-0021](0021-database-model.md)). The user, the game
+  and sync tools change these folders at any time.
 - A view is **defined** by a filter and a sync ([ADR-0004](0004-packs-and-views.md)). It is **built** as a
   folder with thousands of links and corrected simfiles.
 - To build takes time, and can stop in the middle: the disk is full, a folder is gone, the server
@@ -29,9 +31,30 @@ filter + sync  --->  what must be there  ---+
 folder on disk --->  what is there       ---+
 ```
 
-### How it works
+The library works in the same way, one step before: the folders of the user say what must be in the index.
 
-- **It starts** at the start of the server, after a scan, and when a filter, sync, heart, list or score
+```
+folders of the user  --- refresh --->  index  --- filter + sync --->  view  --- file sync --->  game
+     Library: RefreshLibrary                       View: RefreshView          not grooverr
+```
+
+### Refreshing the library
+
+- **A refresh looks through all folders** of songs, courses, playlists and profiles. It reads a song only if
+  its files have another size or time than before.
+- **It starts by itself:**
+  1. at the start of the server;
+  2. when a file changes, once the folder has been quiet for 10 s, so that a pack is copied to the end first.
+     Only the changed folders are read;
+  3. once a day, in the night, because a network disk often does not report changes.
+- The profiles are looked through every 30 s too. They are small, and a heart from the game must show soon.
+- **A folder that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
+  the index as they were, and the library is `FAILED`. The other folders are read.
+- When it is done, each view compares again.
+
+### Building a view
+
+- **It starts** at the start of the server, after a refresh of the library, and when a filter, sync, heart, list or score
   changes. Changes that come close together are done in one go.
 - **It always compares again.** There is no list of steps to remember. So to resume after a restart, to try
   again after an error, and to follow a new change are all the same thing: compare, and do the difference.
@@ -46,7 +69,8 @@ folder on disk --->  what is there       ---+
 
 ### The state
 
-A view is a resource with a state (AEP-216), and the names are those of the standard:
+A library and a view are resources with a state (AEP-216), and the names are those of the standard. This is a
+view. A library is the same, without `DELETING`:
 
 ```mermaid
 stateDiagram-v2
@@ -57,7 +81,7 @@ stateDiagram-v2
   UPDATING --> ACTIVE: all songs are there
   CREATING --> FAILED: tries used up
   UPDATING --> FAILED: tries used up
-  FAILED --> UPDATING: RefreshView, scan or change
+  FAILED --> UPDATING: RefreshView or change
   ACTIVE --> DELETING: DeleteView
   DELETING --> [*]: folder is gone
 ```
@@ -79,12 +103,12 @@ DeleteView works in every state.
 - **Errors that can pass** are tried again after 1 s, and then after longer and longer times, for about
   5 minutes. After that, and at once if only a person can help, such as when a playlist in the filter is
   gone, the view is `FAILED`.
-- A delete that fails also becomes `FAILED`, and goes on after RefreshView or the next scan. The view does not come back.
+- A delete that fails also becomes `FAILED`, and goes on after RefreshView or the next refresh of the library. The view does not come back.
 - **RefreshView starts the work at once**, as a refresh of a library in Jellyfin. It is the same compare, so
   it can be called at any time, and changes nothing if all is right. A user needs it after a correction, such
   as a full disk, or after a change by hand in the folder.
-- **StartScan reads the library, and RefreshView builds one view.** After a scan, all views follow by
-  themselves. Both answer at once and show their progress.
+- RefreshLibrary does the same for the index, and the views follow. Both answer at once and show their
+  progress.
 - **To see the difference before it is done** is a search ([schema](../../proto/odsod/grooverr/v1/view.proto)),
   and needs no plan of its own.
 
@@ -93,6 +117,10 @@ DeleteView works in every state.
 ### Do the work inside the call
 
 - No states. But a call would take minutes, and a change of a heart in the game has no call at all.
+
+### A scan as a resource, with a start and an end
+
+- It is an operation with another name. It says what was done, and not if the library is right.
 
 ### `Operation` of AEP-151
 
@@ -116,7 +144,7 @@ DeleteView works in every state.
 ## Consequences
 
 - All of a view must be compared after each change. The index makes this one query.
-- After a change by hand in a view, RefreshView or the next scan puts back what grooverr had made. A song that was put there
+- After a change by hand in a view, RefreshView or the next refresh of the library puts back what grooverr had made. A song that was put there
   by hand has no original, so it stays, and is a problem to look at.
 - The game can read a view while songs come and go. The user sees some of them until the next reload.
 - Tests stop the work at every step, and check that the next run ends with the right folder.

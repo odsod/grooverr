@@ -27,7 +27,8 @@
   song can be added again with no download.
 - A song is in the game because of a list or a heart → the page says which.
 - Search for something to play → each result is a chart, with its level and if the player has played it.
-- Copy a pack into the packs folder by hand → it shows in the library.
+- Copy a pack into the packs folder by hand → it shows in the library by itself. If the disk does not
+  report changes, it shows after a refresh, or the next day.
 - A filter can leave out whole packs, such as keyboard packs. Most of them say that they are for a dance
   pad, so the player must name them.
 - A pack that is there only in part is marked as incomplete.
@@ -51,7 +52,7 @@
   added to the game.
 - A list in the filter is gone → the game keeps its songs, and the page says what to correct.
 - The disk is full → the page says so, and how many songs are missing. No half song is in the game.
-  Grooverr goes on by itself after the next scan, or at once when the user presses refresh.
+  Grooverr goes on by itself after the next refresh, or at once when the user presses refresh.
 - The server stops while songs come and go → it goes on after the start.
 - The game machine is off → changes wait, and arrive when it is on again.
 
@@ -86,6 +87,8 @@
     folder becomes the same as without the stop. _Check: system test._
 14. **AC-14** One song cannot be written → all others are in the folder of the game, and the page names that
     song and the cause. _Check: system test._
+15. **AC-15** A pack is copied to a local disk → its songs show within 60 s after the last file. _Check:
+    system test._
 
 ## Boundaries
 

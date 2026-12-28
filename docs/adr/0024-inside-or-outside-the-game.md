@@ -51,7 +51,7 @@ What one setup needs holds for both. So there is no special case:
    changes over to it looks the same.
 3. **Say "in the view `arcade`", never "in the game".** Only the user knows what the game reads.
 4. **Expect other writers.** "Never edited" is a promise about grooverr, not about the game or the user.
-   A changed simfile is read again at the next scan, and its corrected copy in a view is made again.
+   A changed simfile is read again at the next refresh, and its corrected copy in a view is made again.
 5. **Write only for an action of a user,** and whole files only. No marks or files of our own beside
    the songs.
 6. **Never open the login keys** in a profile, also if they are there.
@@ -121,7 +121,7 @@ These differences are in the game and the host, so the user does them, once:
 - Hardlinks need the originals and `views/` on one filesystem **and** in one mount. Linux also lets
   a program link only files that it owns or can write. A library that is connected as read-only must
   be connected in another way before the first view.
-- After the change to a view, a pack that is copied in by hand is in it after the next scan, if the filter
+- After the change to a view, a pack that is copied in by hand is in it after the next refresh, if the filter
   finds it.
 - Players need a DeadSync profile. With only ITGmania, grooverr shows no hearts, lists or scores.
 - Grooverr runs on Linux or in a container ([ADR-0018](0018-deployment.md)). A library on a Windows

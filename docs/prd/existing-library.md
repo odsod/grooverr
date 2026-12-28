@@ -55,7 +55,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
 - The user changes the setting → the game shows the same songs as before. Playlists, hearts and
   scores are there.
 - Now a list such as `Hidden` takes songs out of the game, and a filter can do more, as in the [library](library.md) PRD.
-- Copy a pack into the old folder by hand → it is in the game after the next scan, as before.
+- Copy a pack into the old folder by hand → it is in the game after the next refresh, as before.
 - Songs stay as published until the user chooses a sync. The page explains when to do that.
 - Turn it off → change the setting back. The second folder can go, and nothing is lost.
 
@@ -78,7 +78,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
 
 ## Acceptance criteria
 
-1. **AC-1** After step 1, with a full scan, a search and a preview, the folders of the game have the
+1. **AC-1** After step 1, with a full refresh, a search and a preview, the folders of the game have the
    same files, with the same content, names and times. _Check: system test._
 2. **AC-2** All of step 1 works when grooverr can only read the folders. _Check: system test._
 3. **AC-3** From the first start to a page with songs, the user fills in one form: the name and
@@ -91,7 +91,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
    folder that was there. _Check: system test._
 7. **AC-7** After grooverr and all its own folders are deleted, DeadSync's own code finds the same
    songs, playlists and hearts in the folders of the user. _Check: system test._
-8. **AC-8** A library folder that is empty at a scan removes no song from the second folder and no
+8. **AC-8** A library folder that is empty at a refresh removes no song from the second folder and no
    line from a playlist. _Check: system test._
 9. **AC-9** Playlists and hearts that were there before grooverr are byte-identical until a user
    edits them. _Check: system test._

@@ -27,7 +27,7 @@ custom method only where none fits.** No call stands without a resource.
   the origin of a pack or song.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
-- **What exists once is a singleton:** the preview of a song, the scan, the settings and the health.
+- **What exists once is a singleton:** the preview of a song, the library, the settings and the health.
 - Scores and hearts name a chart by its hash and not by a path, because the same chart is in several
   songs.
 
@@ -42,7 +42,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
 |           | Chart       | `packs/{id}/songs/{id}/charts/{id}`                | Get, List                                       |                                                                              |
 |           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
-|           | Scan        | `scan`                                             | Get                                             | StartScan                                                                    |
+|           | Library     | `library`                                          | Get                                             | RefreshLibrary                                                               |
 | Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
 |           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
 |           | Playlist    | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
@@ -64,7 +64,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → Course → View → Player → Favorite → Playlist → Score`
+`Series → Pack → Song → Chart → Course → Library → View → Player → Favorite → Playlist → Score`
 
 - Discovery and Access come after these. Their order is set with their schema.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which views
@@ -160,7 +160,7 @@ How an ID is made from a name:
 
 ### Other custom methods
 
-- **Rename**, **Start**, **Refresh**, **Test** and **Retry** are actions. An update must not have such effects.
+- **Rename**, **Refresh**, **Test** and **Retry** are actions. An update must not have such effects.
 
 ### Songs and charts
 

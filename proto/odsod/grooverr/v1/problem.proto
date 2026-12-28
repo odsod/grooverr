@@ -1,0 +1,18 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "odsod/grooverr/v1/error_reason.proto";
+
+// One cause why work in the background failed, and the songs it concerns.
+message Problem {
+  // The cause. The comment of the value says how to recover, as for a call that failed.
+  ErrorReason reason = 1;
+  // What happened, for a person, with the name of the folder or playlist.
+  string description = 2;
+  // How many songs it concerns. 0 if it is about the whole.
+  int32 song_count = 3;
+  // Some of these songs, at most 10.
+  repeated string songs = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
+}

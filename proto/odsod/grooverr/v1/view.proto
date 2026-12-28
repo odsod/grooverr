@@ -6,7 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "odsod/grooverr/v1/error_reason.proto";
+import "odsod/grooverr/v1/problem.proto";
 import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/sync.proto";
 
@@ -79,7 +79,7 @@ message View {
     // game can use the folder: each song in it is complete.
     UPDATING = 3;
     // The folder is not as asked, and trying again did not help: `problems` says why. What is there
-    // stays, and the game can use it. Grooverr tries again after the next scan, or a change of the view.
+    // stays, and the game can use it. Grooverr tries again after the library was refreshed, or a change of the view.
     // To try at once after a correction, call RefreshView.
     FAILED = 4;
     // The folder is being deleted. Then the view is gone.
@@ -88,16 +88,4 @@ message View {
 
   // What went wrong in the last try, one for each cause. Empty if nothing did.
   repeated Problem problems = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // One cause, and the songs it concerns.
-  message Problem {
-    // The cause. The comment of the value says how to recover, as for a call that failed.
-    ErrorReason reason = 1;
-    // What happened, for a person, with the name of the playlist or folder.
-    string description = 2;
-    // How many songs it concerns. 0 if it is about the whole view.
-    int32 song_count = 3;
-    // Some of these songs, at most 10.
-    repeated string songs = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
-  }
 }
