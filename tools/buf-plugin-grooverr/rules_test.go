@@ -425,6 +425,34 @@ message Score {
 		line: 3,
 	},
 	{
+		id: "GROOVERR_ONE_PATTERN",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "players/{player_id}/widgets/{widget_id}"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+}
+`,
+		want: "give `Widget` one `pattern` and not 2",
+		line: 1,
+	},
+	{
 		id: "GROOVERR_ONEOF_REQUIRED",
 		good: `
 message Thing {

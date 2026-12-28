@@ -37,11 +37,6 @@ lint:
     # in a recording.
     - AEP_0142_TIME_FIELD_TYPE
   ignore_only:
-    # A playlist for everybody has no player, so the parent is optional.
-    AEP_0132_REQUEST_PARENT_BEHAVIOR:
-      - proto/grooverr/v1/playlist_service.proto
-    AEP_0133_REQUEST_PARENT_BEHAVIOR:
-      - proto/grooverr/v1/playlist_service.proto
     # ListSongs has `include_copies`, which AEP-132 does not know.
     AEP_0132_REQUEST_UNKNOWN_FIELDS:
       - proto/grooverr/v1/song_service.proto

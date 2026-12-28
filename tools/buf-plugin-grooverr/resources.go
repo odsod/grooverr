@@ -315,6 +315,15 @@ func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request,
 	return nil
 }
 
+// ONE_PATTERN checks that a resource has one form of path. If it can be without a parent, the parent is a field and not a
+// part of the path.
+func onePattern(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	if n := len(resourceOpt(m).GetPattern()); n > 1 {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("give `%s` one `pattern` and not %d. If it can belong to different things or to none, make that an optional field, such as `player`", m.Name(), n))
+	}
+	return nil
+}
+
 // ONEOF_REQUIRED checks that one field of each oneof must be set. In edition 2024 a oneof is never made by the compiler.
 func oneofRequired(_ context.Context, w check.ResponseWriter, _ check.Request, one protoreflect.OneofDescriptor) error {
 	if rules, _ := proto.GetExtension(one.Options(), validate.E_Oneof).(*validate.OneofRules); !rules.GetRequired() {
