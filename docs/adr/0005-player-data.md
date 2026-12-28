@@ -23,13 +23,13 @@ Proposed
 Grooverr works directly on a folder of DeadSync profiles. A player is a profile,
 and its `Guid` is the identity.
 
-| Data                                                           | Writer            | Grooverr                              |
-| -------------------------------------------------------------- | ----------------- | ------------------------------------- |
-| `playlists/*.txt`, in a profile or for everybody               | Grooverr          | Edits                                 |
-| `favorites.txt`, `favorited_packs.txt`, `favorited_series.txt` | Grooverr and game | Edits, and repairs lost edits         |
-| `scores/local/`                                                | Game              | Reads                                 |
-| `profile.ini`                                                  | Game              | Reads `Guid` and name                 |
-| `groovestats.ini`, `arrowcloud.ini`                            | Game              | Never gets them: they hold login keys |
+| Data                                                           | Writer            | Grooverr                               |
+| -------------------------------------------------------------- | ----------------- | -------------------------------------- |
+| `playlists/*.txt`, in a profile or for everybody               | Grooverr          | Edits                                  |
+| `favorites.txt`, `favorited_packs.txt`, `favorited_series.txt` | Grooverr and game | Edits, and repairs lost edits          |
+| `scores/local/`                                                | Game              | Reads                                  |
+| `profile.ini`                                                  | Game              | Reads `Guid` and name                  |
+| `groovestats.ini`, `arrowcloud.ini`                            | Game              | Never opens them: they hold login keys |
 
 - A heart is on a chart, a pack or a series, as in the game. In grooverr, the heart on a song sets all its charts, and shows on every
   copy of the song ([ADR-0020](0020-duplicates.md)).

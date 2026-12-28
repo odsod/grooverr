@@ -136,6 +136,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: the same folders inside and outside the tree of the game, with `views/` as the
+  parent of all views ([ADR-0024](../adr/0024-existing-libraries.md#two-setups-one-shape)).
 - 2026-12-28: Decided: grooverr works beside an existing library, and a view is optional
   ([PRD](../prd/existing-library.md), [ADR-0024](../adr/0024-existing-libraries.md)).
 - 2026-12-28: Decided: rules in the schema with [protovalidate](../research/protovalidate.md).

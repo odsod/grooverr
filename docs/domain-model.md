@@ -64,15 +64,15 @@ erDiagram
   PACK ||--o| SYNC : "can have"
 ```
 
-| Entity          | Is                                                                                                                                                                        | Identity                | Home     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- |
-| **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it                                                                      | Name in `Pack.ini`      | Files    |
-| **Pack**        | A folder of songs, as published                                                                                                                                           | Folder name             | Files    |
-| **Song**        | A folder in one pack                                                                                                                                                      | Pack and song folder    | Files    |
-| **Chart**       | One set of steps. Several songs can contain it                                                                                                                            | Chart hash              | Files    |
-| **Course**      | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random                                                           | Path of its `.crs` file | Files    |
-| **View**        | A folder of chosen songs that a game reads. The songs are links to the originals. With no view, the game reads the originals ([ADR-0024](adr/0024-existing-libraries.md)) | Name, such as `arcade`  | Files    |
-| **Sync choice** | What a person says about the sync of a song or a whole pack ([ADR-0010](adr/0010-sync-correction.md))                                                                     | Song or pack            | Database |
+| Entity          | Is                                                                                                                                                                       | Identity                | Home     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- | -------- |
+| **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it                                                                     | Name in `Pack.ini`      | Files    |
+| **Pack**        | A folder of songs, as published                                                                                                                                          | Folder name             | Files    |
+| **Song**        | A folder in one pack                                                                                                                                                     | Pack and song folder    | Files    |
+| **Chart**       | One set of steps. Several songs can contain it                                                                                                                           | Chart hash              | Files    |
+| **Course**      | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random                                                          | Path of its `.crs` file | Files    |
+| **View**        | A folder of chosen songs that a game reads. The songs are links to the originals. A game can also read the originals itself ([ADR-0024](adr/0024-existing-libraries.md)) | Name, such as `arcade`  | Files    |
+| **Sync choice** | What a person says about the sync of a song or a whole pack ([ADR-0010](adr/0010-sync-correction.md))                                                                    | Song or pack            | Database |
 
 ## Players
 

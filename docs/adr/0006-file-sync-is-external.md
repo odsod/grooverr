@@ -32,10 +32,10 @@ interface is normal folders.
 
 ### What the user connects
 
-| Folder             | Direction       | Leave out                           |
-| ------------------ | --------------- | ----------------------------------- |
-| A view (`arcade/`) | Server to game  |                                     |
-| DeadSync profiles  | Both directions | `groovestats.ini`, `arrowcloud.ini` |
+| Folder                   | Direction       | Leave out                           |
+| ------------------------ | --------------- | ----------------------------------- |
+| A view (`views/arcade/`) | Server to game  |                                     |
+| DeadSync profiles        | Both directions | `groovestats.ini`, `arrowcloud.ini` |
 
 - The game reads the view as an extra, read-only song folder
   (`AdditionalSongFoldersReadOnly` in DeadSync). Songs that a player installs in the

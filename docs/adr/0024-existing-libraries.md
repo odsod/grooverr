@@ -21,12 +21,39 @@ Proposed
 
 **Grooverr works beside a library, where it is. It never asks for our layout.**
 
-### A view is optional
+### Two setups, one shape
 
-- `packs/` is a role, not a name. Any song folder can have it, and there can be several.
-- **With no view, the game reads the originals, and all songs are in the game.** This is where every
-  existing library starts.
-- The first view starts with all songs, so that the game looks the same after the change.
+Grooverr always has the same folders: one or more for the **originals**, and one, `views/`, that is the
+parent of all views. Only their place differs.
+
+```
+Inside the game's tree                 Outside the game's tree
+
+<folder of the game>/                  /data/                       on a server
+  Songs/          originals              packs/        originals
+  views/arcade/   a view                 views/arcade/ a view  --- file sync --->  game machine
+  save/profiles/  players                profiles/     players <-- file sync -->
+```
+
+|                         | Inside the game's tree                     | Outside the game's tree                                               |
+| ----------------------- | ------------------------------------------ | --------------------------------------------------------------------- |
+| For                     | An existing library on the game machine    | A library on a NAS or server                                          |
+| Originals               | The song folder of the game                | `packs/`                                                              |
+| Who writes in originals | The user, the game and grooverr            | The user and grooverr                                                 |
+| With no view            | The game shows all songs                   | The game shows nothing from grooverr                                  |
+| Files reach the game    | They are there                             | With file sync or a mount ([ADR-0006](0006-file-sync-is-external.md)) |
+| Login keys of players   | Are in the tree. Grooverr never opens them | Stay on the game machine                                              |
+
+- **There is no setting for the setup.** It follows from where the folders are, and no feature needs to
+  ask. What a user sees differs only while there is no view.
+- `views/` is beside the originals, never in them: the game would read it as packs.
+- **Inside the tree, a view is optional.** The first one starts with all songs, so that the game looks
+  the same after the change.
+- **Outside the tree, there is a view from the start.** If there are no originals at the first start,
+  grooverr makes the empty view `arcade`. A library that is there already gets its first view from
+  the user, with all songs or none.
+- Without a view, grooverr says that the game shows all songs only if it reads this folder. It cannot
+  see which folders a game reads.
 
 ### What grooverr writes, and where
 
@@ -35,21 +62,12 @@ Proposed
 | Look             | Nothing                                                   | Database and preview cache                                       |
 | Lists            | `playlists/*.txt` and the favorites files, in the profile |                                                                  |
 | Choose the songs | Nothing                                                   | A view: hardlinks, a `Pack.ini` per pack, and corrected simfiles |
-| Download         | The new pack, complete. Only if the folder is writable    | The unfinished download                                          |
+| Download         | The new pack, complete. Only if the folder is writable    | The unfinished download, in a hidden folder in `views/`          |
 
 - No marks, metadata or other files of our own beside the songs. To remove grooverr is to delete its
   own folders.
 
-A library of a game, with a view:
-
-```
-dance/                      one mount
-  Songs/                    belongs to the user and the game
-  grooverr/                 ours
-    arcade/<Pack>/<Song>/   a view: the game reads it in place of Songs/
-```
-
-### How the game changes over to the view
+### How the game changes over to the view, inside its tree
 
 | The originals are in             | The user                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------ |

@@ -14,6 +14,9 @@
   everything is not tried at all.
 - They decide in the first minutes if it is worth keeping.
 
+This PRD is about a library on the machine of the game. With a library on a server that syncs to the
+game, steps 1 and 2 are the same, and in step 3 the sync tool gets the second folder.
+
 ## Behavior
 
 The user goes one step at a time. Each step has a value of its own, and nobody must take the next.

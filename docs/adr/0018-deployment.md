@@ -46,10 +46,10 @@ Proposed
 
 ### Folders
 
-| Folder    | Holds                                                                                                                                     |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `/data`   | `songs/` ([ADR-0004](0004-packs-and-views.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
-| `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                      |
+| Folder    | Holds                                                                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/data`   | `packs/` and `views/` ([ADR-0004](0004-packs-and-views.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
+| `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                                   |
 
 - `/data` is one mount, so that hardlinks work. Both paths are settings, and so is each folder in
   `/data`, for [existing libraries](0024-existing-libraries.md). There can be several song folders.

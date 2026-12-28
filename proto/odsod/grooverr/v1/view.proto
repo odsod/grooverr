@@ -5,8 +5,8 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 
-// A folder of chosen songs that a game reads. The songs are links to the originals in the packs. If
-// there is no view, the game reads the packs themselves, and shows all songs.
+// A folder of chosen songs that a game reads. The songs are links to the originals in the packs. A
+// game can also read the originals itself. Then it shows all of them, and needs no view.
 message View {
   option (aep.api.resource) = {
     type: "grooverr.odsod/view"

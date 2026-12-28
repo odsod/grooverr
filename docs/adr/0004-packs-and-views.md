@@ -20,15 +20,15 @@ Proposed
 ## Decision
 
 ```
-songs/packs/<Pack>/<Song>/     originals: as published, never edited
-songs/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
+packs/<Pack>/<Song>/           originals: as published, never edited
+views/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
 ```
 
-- This is the layout of a new library. An existing one stays where it is, and needs no view
+- Each folder in `views/` is a view. The originals can also be the song folder of a game, where it is
   ([ADR-0024](0024-existing-libraries.md)).
 - **Selected means present.** A song is in a view if its folder is there. No
   other file or flag says so.
-- **Same path.** `arcade/X/Y` always comes from `packs/X/Y`.
+- **Same path.** `views/arcade/X/Y` always comes from `packs/X/Y`.
 - **Add:** make hardlinks from the original, except for corrected files. **Remove:** delete the links.
 - **Corrections live in the view.** `Pack.ini` is a real copy there. A
   corrected simfile is a new file ([ADR-0010](0010-sync-correction.md)).
