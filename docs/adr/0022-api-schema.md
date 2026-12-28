@@ -41,7 +41,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
 |           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
 |           | Chart       | `packs/{id}/songs/{id}/charts/{id}`                | Get, List                                       |                                                                              |
-|           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               |                                                                              |
+|           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
 |           | Scan        | `scan`                                             | Get                                             | StartScan                                                                    |
 | Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
 |           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
@@ -160,7 +160,7 @@ How an ID is made from a name:
 
 ### Other custom methods
 
-- **Rename**, **Start**, **Test** and **Retry** are actions. An update must not have such effects.
+- **Rename**, **Start**, **Refresh**, **Test** and **Retry** are actions. An update must not have such effects.
 
 ### Songs and charts
 

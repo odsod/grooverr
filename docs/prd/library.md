@@ -41,6 +41,8 @@
 - Filter the library, such as by a playlist or by "on no list" → all songs found can be put on a
   list at once.
 
+- Read the library again, or refresh the folder of the game → it starts at once, and the page shows the
+  progress.
 - Many songs come or go → the page shows how many are left. The game can be used meanwhile.
 
 ### When something fails
@@ -49,7 +51,7 @@
   added to the game.
 - A list in the filter is gone → the game keeps its songs, and the page says what to correct.
 - The disk is full → the page says so, and how many songs are missing. No half song is in the game.
-  Grooverr goes on by itself when there is space again.
+  Grooverr goes on by itself after the next scan, or at once when the user presses refresh.
 - The server stops while songs come and go → it goes on after the start.
 - The game machine is off → changes wait, and arrive when it is on again.
 

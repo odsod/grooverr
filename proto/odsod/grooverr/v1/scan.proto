@@ -33,8 +33,11 @@ message Scan {
   google.protobuf.Timestamp start_time = 3;
   // When the last run ended. Not there while it runs.
   google.protobuf.Timestamp end_time = 4;
-  // Songs read in the last run.
+  // Songs read so far, or in the last run.
   int32 song_count = 5;
+  // Songs found so far, or in the last run. With `song_count` it is the progress. It is known soon after
+  // the start, because to find a folder is quicker than to read it.
+  int32 total_song_count = 6;
   // Songs that could not be read. ListSongs with the filter `problem != ""` names them.
-  int32 problem_count = 6;
+  int32 problem_count = 7;
 }

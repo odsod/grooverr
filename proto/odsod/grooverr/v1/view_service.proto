@@ -30,6 +30,14 @@ service ViewService {
   rpc UpdateView(UpdateViewRequest) returns (View) {
     option idempotency_level = IDEMPOTENT;
   }
+  // Reads the folder of a view again, compares it with what is asked, and corrects it at once. The answer
+  // comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr does this by
+  // itself when something changes, so it is only needed to try again after a `FAILED` view was corrected, or
+  // after somebody changed the folder by hand. If it is at work already, nothing changes. To read the
+  // library again, use StartScan: the views follow. Needs Edit.
+  rpc RefreshView(RefreshViewRequest) returns (View) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // Deletes a view and its folder. The originals stay. The answer comes at once: the view has the state
   // `DELETING`, and is `NOT_FOUND` when all is gone. Fails with `ORIGINAL_MISSING` if the view has the
   // last copy of a song. Needs Admin.
@@ -113,6 +121,17 @@ message UpdateViewRequest {
         "sync"
       ]
     }
+  ];
+}
+
+// The request of RefreshView.
+message RefreshViewRequest {
+  // Format: `views/{view_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
   ];
 }
 

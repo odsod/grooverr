@@ -80,7 +80,7 @@ message View {
     UPDATING = 3;
     // The folder is not as asked, and trying again did not help: `problems` says why. What is there
     // stays, and the game can use it. Grooverr tries again after the next scan, or a change of the view.
-    // To try at once after a correction, call StartScan.
+    // To try at once after a correction, call RefreshView.
     FAILED = 4;
     // The folder is being deleted. Then the view is gone.
     DELETING = 5;

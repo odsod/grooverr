@@ -53,11 +53,11 @@ stateDiagram-v2
   direction LR
   [*] --> CREATING: CreateView
   CREATING --> ACTIVE: all songs are there
-  ACTIVE --> UPDATING: something changed
+  ACTIVE --> UPDATING: RefreshView or change
   UPDATING --> ACTIVE: all songs are there
   CREATING --> FAILED: tries used up
   UPDATING --> FAILED: tries used up
-  FAILED --> UPDATING: next scan or change
+  FAILED --> UPDATING: RefreshView, scan or change
   ACTIVE --> DELETING: DeleteView
   DELETING --> [*]: folder is gone
 ```
@@ -79,9 +79,12 @@ DeleteView works in every state.
 - **Errors that can pass** are tried again after 1 s, and then after longer and longer times, for about
   5 minutes. After that, and at once if only a person can help, such as when a playlist in the filter is
   gone, the view is `FAILED`.
-- A delete that fails also becomes `FAILED`, and goes on after the next scan. The view does not come back.
-- **There is no method to try again.** A scan does it, and a user who has corrected something wants the
-  library to be read again too.
+- A delete that fails also becomes `FAILED`, and goes on after RefreshView or the next scan. The view does not come back.
+- **RefreshView starts the work at once**, as a refresh of a library in Jellyfin. It is the same compare, so
+  it can be called at any time, and changes nothing if all is right. A user needs it after a correction, such
+  as a full disk, or after a change by hand in the folder.
+- **StartScan reads the library, and RefreshView builds one view.** After a scan, all views follow by
+  themselves. Both answer at once and show their progress.
 - **To see the difference before it is done** is a search ([schema](../../proto/odsod/grooverr/v1/view.proto)),
   and needs no plan of its own.
 
@@ -113,7 +116,7 @@ DeleteView works in every state.
 ## Consequences
 
 - All of a view must be compared after each change. The index makes this one query.
-- After a change by hand in a view, the next scan puts back what grooverr had made. A song that was put there
+- After a change by hand in a view, RefreshView or the next scan puts back what grooverr had made. A song that was put there
   by hand has no original, so it stays, and is a problem to look at.
 - The game can read a view while songs come and go. The user sees some of them until the next reload.
 - Tests stop the work at every step, and check that the next run ends with the right folder.
