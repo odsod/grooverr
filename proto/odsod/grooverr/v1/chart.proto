@@ -34,7 +34,8 @@ message Chart {
   // steps in two slots.
   repeated Steps steps = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // A chart as one song has it. What the maker of that song says about it can differ from other songs.
+  // A chart as one song has it: only what can differ between songs. The steps type and the numbers about the
+  // steps are the same in all of them, so they are in the chart.
   message Steps {
     // The song. Playlists and views work with songs.
     string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
