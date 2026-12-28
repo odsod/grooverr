@@ -5,7 +5,6 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "grooverr/v1/health_issue.proto";
-import "grooverr/v1/rules.proto";
 
 // What a person must correct, on the whole server.
 service HealthIssueService {
@@ -25,8 +24,7 @@ message GetHealthIssueRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/health-issue",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(health_issue_path) = true
+    (buf.validate.field).required = true
   ];
 }
 

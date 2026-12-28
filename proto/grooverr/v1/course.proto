@@ -127,8 +127,7 @@ message Course {
       // A song of the library.
       string song = 2 [
         (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-        (aep.api.field_info).resource_reference = "grooverr.dance/song",
-        (buf.validate.field).string.(song_path) = true
+        (aep.api.field_info).resource_reference = "grooverr.dance/song"
       ];
       // A rule that picks a song when the course starts.
       //

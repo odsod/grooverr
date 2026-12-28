@@ -6,7 +6,6 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "grooverr/v1/release.proto";
 import "grooverr/v1/release_preview.proto";
-import "grooverr/v1/rules.proto";
 
 // Search for packs and songs that the library does not have yet. To get one, use CreateDownload.
 service ReleaseService {
@@ -36,8 +35,7 @@ message GetReleaseRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/release",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(release_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -47,8 +45,7 @@ message ListReleasesRequest {
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/release",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(source_parent) = true
+    (buf.validate.field).required = true
   ];
   // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
   int32 max_page_size = 2 [
@@ -108,7 +105,6 @@ message GetReleasePreviewRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/release-preview",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(release_preview_path) = true
+    (buf.validate.field).required = true
   ];
 }

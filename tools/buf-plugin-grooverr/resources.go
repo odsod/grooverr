@@ -121,7 +121,8 @@ func requiredAgrees(_ context.Context, w check.ResponseWriter, _ check.Request, 
 	return nil
 }
 
-// INPUT_RULES checks that references and enums that a caller writes have the rule that fits them.
+// INPUT_RULES checks that enums that a caller writes have a rule. Paths need none: the server checks them with the
+// pattern of the resource that `resource_reference` names.
 func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {
 	if !isInputField(f) {
 		return nil
@@ -137,24 +138,6 @@ func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f 
 			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add the enum rule `defined_only: true, not_in: [0]` to `%s`, or a named rule such as `known_sync`, because 0 is never allowed", f.Name()))
 		}
 	}
-	var fit []string
-	for _, ref := range info(f).GetResourceReference() {
-		fit = append(fit, fieldName(trimType(ref))+"_path")
-	}
-	for _, child := range info(f).GetResourceReferenceChildType() {
-		for _, parent := range resourceOfType(req, child).GetParent() {
-			fit = append(fit, fieldName(trimType(parent))+"_parent", fieldName(trimType(parent))+"_path")
-		}
-	}
-	if len(fit) == 0 {
-		return nil
-	}
-	for _, name := range ownRules(req, rules.GetString()) {
-		if slices.ContainsFunc(fit, func(s string) bool { return strings.HasSuffix(name, s) }) {
-			return nil
-		}
-	}
-	w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add the rule of `rules.proto` that fits what `%s` refers to: `(%s)`", f.Name(), strings.Join(fit, ")` or `(")))
 	return nil
 }
 

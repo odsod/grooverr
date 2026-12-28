@@ -6,7 +6,6 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "grooverr/v1/root_folder.proto";
-import "grooverr/v1/rules.proto";
 
 // The folders with the original songs, which together are the library.
 service RootFolderService {
@@ -41,8 +40,7 @@ message GetRootFolderRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/root-folder",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(root_folder_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -87,8 +85,7 @@ message RefreshRootFolderRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/root-folder",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(root_folder_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -98,7 +95,6 @@ message DeleteRootFolderRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/root-folder",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(root_folder_path) = true
+    (buf.validate.field).required = true
   ];
 }

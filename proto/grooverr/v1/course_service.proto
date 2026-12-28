@@ -7,7 +7,6 @@ import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "grooverr/v1/course.proto";
-import "grooverr/v1/rules.proto";
 
 // Songs played in a row.
 //
@@ -40,8 +39,7 @@ message GetCourseRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/course",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(course_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -91,8 +89,7 @@ message UpdateCourseRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/course",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(course_path) = true
+    (buf.validate.field).required = true
   ];
   // The new values, with the `etag` that you read.
   Course course = 2 [
@@ -130,7 +127,6 @@ message DeleteCourseRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/course",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(course_path) = true
+    (buf.validate.field).required = true
   ];
 }

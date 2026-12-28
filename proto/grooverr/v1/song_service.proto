@@ -6,7 +6,6 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
-import "grooverr/v1/rules.proto";
 import "grooverr/v1/song.proto";
 import "grooverr/v1/song_preview.proto";
 
@@ -43,8 +42,7 @@ message GetSongRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(song_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -54,8 +52,7 @@ message ListSongsRequest {
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(pack_parent) = true
+    (buf.validate.field).required = true
   ];
   // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
   int32 max_page_size = 2 [
@@ -138,8 +135,7 @@ message UpdateSongRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(song_path) = true
+    (buf.validate.field).required = true
   ];
   // The new values.
   Song song = 2 [
@@ -159,8 +155,7 @@ message DeleteSongRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(song_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -170,7 +165,6 @@ message GetSongPreviewRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/song-preview",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(song_preview_path) = true
+    (buf.validate.field).required = true
   ];
 }

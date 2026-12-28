@@ -60,8 +60,7 @@ message GetProjectionRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/projection",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(projection_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -92,8 +91,7 @@ message GetProjectionStatsRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/projection-stats",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(projection_stats_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -123,8 +121,7 @@ message UpdateProjectionRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/projection",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(projection_path) = true
+    (buf.validate.field).required = true
   ];
   // The new values.
   Projection projection = 2 [
@@ -151,8 +148,7 @@ message RefreshProjectionRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/projection",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(projection_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -162,7 +158,6 @@ message DeleteProjectionRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/projection",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(projection_path) = true
+    (buf.validate.field).required = true
   ];
 }

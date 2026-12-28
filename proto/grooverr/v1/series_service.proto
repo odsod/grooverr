@@ -4,7 +4,6 @@ package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
-import "grooverr/v1/rules.proto";
 import "grooverr/v1/series.proto";
 
 // Packs that belong together.
@@ -25,8 +24,7 @@ message GetSeriesRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/series",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(series_path) = true
+    (buf.validate.field).required = true
   ];
 }
 

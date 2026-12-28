@@ -80,8 +80,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | `REQUIRED` and the rule `required` go together                                                   | `REQUIRED`                                              |
 | What we know about valid values is a rule                                                        | `INPUT_RULES`, `NUMBER_RULES`. Else a judgment          |
 | Each number has a rule for its valid values, and is finite                                       | `NUMBER_RULES`. If the values are right: a judgment     |
-| The rule of a path fits what the field refers to                                                 | `INPUT_RULES`                                           |
-| The rule of a path accepts the pattern of its resource                                           | A test of the plugin                                    |
+| A path is in the pattern of what the field refers to                                             | No: the server, with the schema                         |
 | A comment does not repeat the format of a path                                                   | A judgment                                              |
 | A method that writes says which role it needs                                                    | `ROLE`. If it is the right one: the server              |
 | Errors say all that is wrong, and how to go on                                                   | No: what the server does                                |

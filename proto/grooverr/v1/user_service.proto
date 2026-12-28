@@ -45,8 +45,7 @@ message GetUserRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/user",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(user_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -93,8 +92,7 @@ message UpdateUserRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/user",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(user_path) = true
+    (buf.validate.field).required = true
   ];
   // The new values.
   User user = 2 [
@@ -122,8 +120,7 @@ message DeleteUserRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/user",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(user_path) = true
+    (buf.validate.field).required = true
   ];
   // Also delete the keys and end the sessions of the user. Without this, a user with keys or sessions
   // is not deleted.

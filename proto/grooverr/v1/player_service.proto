@@ -7,7 +7,6 @@ import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
 import "grooverr/v1/player.proto";
 import "grooverr/v1/player_stats.proto";
-import "grooverr/v1/rules.proto";
 
 // The people who dance. A player cannot be deleted here, because their scores and login keys would be gone: do
 // that in the game.
@@ -41,8 +40,7 @@ message GetPlayerRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/player",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(player_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -73,8 +71,7 @@ message GetPlayerStatsRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/player-stats",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(player_stats_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -98,8 +95,7 @@ message UpdatePlayerRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/player",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(player_path) = true
+    (buf.validate.field).required = true
   ];
   // The new values.
   Player player = 2 [

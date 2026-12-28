@@ -73,8 +73,7 @@ message GetPlaylistRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -136,8 +135,7 @@ message UpdatePlaylistRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
   // The playlist, with the `etag` that you read.
   Playlist playlist = 2 [
@@ -162,8 +160,7 @@ message RenamePlaylistRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
   // The new name.
   string display_name = 2 [
@@ -179,8 +176,7 @@ message DeletePlaylistRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -190,15 +186,13 @@ message AddPlaylistSongRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
   // The song.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(song_path) = true
+    (buf.validate.field).required = true
   ];
   // The `display_name` of the section. It is made if it is not there. Empty for the last section.
   string section = 3 [
@@ -213,8 +207,7 @@ message BatchAddPlaylistSongsRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
   // One for each song, with the same path as here. At most 1000.
   repeated AddPlaylistSongRequest requests = 2 [
@@ -235,15 +228,13 @@ message RemovePlaylistSongRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
   // The song.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(song_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -253,8 +244,7 @@ message BatchRemovePlaylistSongsRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(playlist_path) = true
+    (buf.validate.field).required = true
   ];
   // One for each song, with the same path as here. At most 1000.
   repeated RemovePlaylistSongRequest requests = 2 [

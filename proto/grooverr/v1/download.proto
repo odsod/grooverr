@@ -87,8 +87,7 @@ message Download {
     // For `RELEASE`: the pack or song of a source.
     string release = 8 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (aep.api.field_info).resource_reference = "grooverr.dance/release",
-      (buf.validate.field).string.(release_path) = true
+      (aep.api.field_info).resource_reference = "grooverr.dance/release"
     ];
     // For `LINK`: the address of an archive with packs or songs.
     string url = 9 [

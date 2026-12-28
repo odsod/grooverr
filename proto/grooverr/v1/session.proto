@@ -6,7 +6,6 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "grooverr/v1/rules.proto";
 
 // A login in a browser. CreateSession makes it from the ID and password of a user, and sets a cookie that the
 // browser sends with each call.
@@ -36,7 +35,6 @@ message Session {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
     (aep.api.field_info).resource_reference = "grooverr.dance/user",
-    (buf.validate.field).string.(user_path) = true,
     (buf.validate.field).string.not_in = "users/me"
   ];
   // The password of the user. It is never returned.

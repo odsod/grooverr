@@ -5,7 +5,6 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "grooverr/v1/activity.proto";
-import "grooverr/v1/rules.proto";
 
 // What users did, for a page with recent activity, and to see who changed something.
 //
@@ -31,8 +30,7 @@ message GetActivityRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/activity",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(activity_path) = true
+    (buf.validate.field).required = true
   ];
 }
 

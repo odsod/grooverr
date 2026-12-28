@@ -135,6 +135,8 @@
 
 Newest first.
 
+- 2026-12-28: Paths have no rules in the schema: the server checks them with the pattern of the resource. Tried in Rust
+  (ADR-0013).
 - 2026-12-28: ProjectionStats has the songs of a projection at each level (ADR-0022).
 - 2026-12-28: A Problem has no songs: a projection says how many are left (ADR-0013).
 - 2026-12-28: The values of a Problem are fields, and no longer a map (ADR-0013).

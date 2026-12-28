@@ -6,190 +6,22 @@ import "buf/validate/validate.proto";
 
 // Rules for text that more than one message uses.
 extend buf.validate.StringRules {
-  // The path of a series.
-  bool series_path = 50001 [(buf.validate.predefined).cel = {
-    id: "string.series_path"
-    message: "must be `series/{series_id}`, such as `series/itl-59f606`. ListSeries gives it"
-    expression: "!rule || this.matches('^series/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a pack.
-  bool pack_path = 50002 [(buf.validate.predefined).cel = {
-    id: "string.pack_path"
-    message: "must be `packs/{pack_id}`, such as `packs/itl-online-2024-e29c1c`. ListPacks gives it"
-    expression: "!rule || this.matches('^packs/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a pack, or all packs.
-  bool pack_parent = 50003 [(buf.validate.predefined).cel = {
-    id: "string.pack_parent"
-    message: "must be `packs/{pack_id}`, or `packs/-` for all packs. ListPacks gives the paths"
-    expression: "!rule || this.matches('^packs/([a-z0-9][a-z0-9-]*|-)$')"
-  }];
-  // The path of a song.
-  bool song_path = 50004 [(buf.validate.predefined).cel = {
-    id: "string.song_path"
-    message: "must be `packs/{pack_id}/songs/{song_id}`, such as `packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc`. ListSongs gives it"
-    expression: "!rule || this.matches('^packs/[a-z0-9][a-z0-9-]*/songs/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of the preview of a song.
-  bool song_preview_path = 50005 [(buf.validate.predefined).cel = {
-    id: "string.song_preview_path"
-    message: "must be the path of a song and `/preview`. ListSongs gives the path of the song"
-    expression: "!rule || this.matches('^packs/[a-z0-9][a-z0-9-]*/songs/[a-z0-9][a-z0-9-]*/preview$')"
-  }];
-  // The path of a course.
-  bool course_path = 50006 [(buf.validate.predefined).cel = {
-    id: "string.course_path"
-    message: "must be `courses/{course_id}`, such as `courses/weekend-25014b`. ListCourses gives it"
-    expression: "!rule || this.matches('^courses/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a projection.
-  bool projection_path = 50007 [(buf.validate.predefined).cel = {
-    id: "string.projection_path"
-    message: "must be `projections/{projection_id}`, such as `projections/arcade`. ListProjections gives it"
-    expression: "!rule || this.matches('^projections/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a chart.
-  bool chart_path = 50008 [(buf.validate.predefined).cel = {
-    id: "string.chart_path"
-    message: "must be `charts/{chart_id}`, such as `charts/4084bc61acb512d3`. ListCharts gives it"
-    expression: "!rule || this.matches('^charts/(grooverr-)?[0-9a-f]{16}$')"
-  }];
-  // The path of a player.
-  bool player_path = 50009 [(buf.validate.predefined).cel = {
-    id: "string.player_path"
-    message: "must be `players/{player_id}`, or `players/me` for your own player. ListPlayers gives it"
-    expression: "!rule || this.matches('^players/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a player, or all players.
-  bool player_parent = 50010 [(buf.validate.predefined).cel = {
-    id: "string.player_parent"
-    message: "must be `players/{player_id}`, `players/me` for your own player, or `players/-` for all players"
-    expression: "!rule || this.matches('^players/([a-z0-9][a-z0-9-]*|-)$')"
-  }];
-  // The path of a favorite.
-  bool favorite_path = 50011 [(buf.validate.predefined).cel = {
-    id: "string.favorite_path"
-    message: "must be the path of a player, `/favorites/`, and `chart-`, `pack-` or `series-` with the ID of the chart, pack or series. ListFavorites gives it"
-    expression: "!rule || this.matches('^players/[a-z0-9][a-z0-9-]*/favorites/(chart|pack|series)-[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a playlist.
-  bool playlist_path = 50012 [(buf.validate.predefined).cel = {
-    id: "string.playlist_path"
-    message: "must be `playlists/{playlist_id}`, such as `playlists/not-for-me-d81123`. ListPlaylists gives it"
-    expression: "!rule || this.matches('^playlists/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a score.
-  bool score_path = 50013 [(buf.validate.predefined).cel = {
-    id: "string.score_path"
-    message: "must be `players/{player_id}/scores/{score_id}`. ListScores gives it"
-    expression: "!rule || this.matches('^players/[a-z0-9][a-z0-9-]*/scores/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The name of a playlist.
-  bool playlist_name = 50014 [(buf.validate.predefined).cel = {
-    id: "string.playlist_name"
-    message: "must be one line without `/`, and not start with `.`, because it is also the name of a file"
-    expression: "!rule || this.matches('^[^./\\\\r\\\\n][^/\\\\r\\\\n]*$')"
-  }];
   // Text that is one line in a file.
-  bool one_line = 50015 [(buf.validate.predefined).cel = {
+  bool one_line = 50001 [(buf.validate.predefined).cel = {
     id: "string.one_line"
     message: "must be one line"
     expression: "!rule || this.matches('^[^\\\\r\\\\n]*$')"
   }];
-  // An ID that the caller chooses.
-  bool chosen_id = 50016 [(buf.validate.predefined).cel = {
-    id: "string.chosen_id"
-    message: "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`"
-    expression: "!rule || this.matches('^[a-z0-9][a-z0-9-]{0,39}$')"
-  }];
-  // The path of a source.
-  bool source_path = 50017 [(buf.validate.predefined).cel = {
-    id: "string.source_path"
-    message: "must be `sources/{source_id}`, such as `sources/stepmania-online`. ListSources gives it"
-    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a source, or all sources.
-  bool source_parent = 50018 [(buf.validate.predefined).cel = {
-    id: "string.source_parent"
-    message: "must be `sources/{source_id}`, or `sources/-` for all sources that are on. ListSources gives the paths"
-    expression: "!rule || this.matches('^sources/([a-z0-9][a-z0-9-]*|-)$')"
-  }];
-  // The path of a release.
-  bool release_path = 50019 [(buf.validate.predefined).cel = {
-    id: "string.release_path"
-    message: "must be `sources/{source_id}/releases/{release_id}`, such as `sources/stepmania-online/releases/pack-1234`. ListReleases gives it"
-    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/releases/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of the preview of a release.
-  bool release_preview_path = 50020 [(buf.validate.predefined).cel = {
-    id: "string.release_preview_path"
-    message: "must be the path of a release and `/preview`. ListReleases gives the path of the release"
-    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/releases/[a-z0-9][a-z0-9-]*/preview$')"
-  }];
-  // The path of a download.
-  bool download_path = 50021 [(buf.validate.predefined).cel = {
-    id: "string.download_path"
-    message: "must be `downloads/{download_id}`, such as `downloads/42`. ListDownloads gives it"
-    expression: "!rule || this.matches('^downloads/[0-9]+$')"
-  }];
-  // The path of the stats of a player.
-  bool player_stats_path = 50022 [(buf.validate.predefined).cel = {
-    id: "string.player_stats_path"
-    message: "must be the path of a player and `/stats`, such as `players/me/stats`. ListPlayers gives the path of the player"
-    expression: "!rule || this.matches('^players/[a-z0-9][a-z0-9-]*/stats$')"
-  }];
-  // The path of a user.
-  bool user_path = 50023 [(buf.validate.predefined).cel = {
-    id: "string.user_path"
-    message: "must be `users/{user_id}`, or `users/me` for yourself. ListUsers gives it"
-    expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of an API key.
-  bool api_key_path = 50024 [(buf.validate.predefined).cel = {
-    id: "string.api_key_path"
-    message: "must be `users/{user_id}/api-keys/{api_key_id}`, such as `users/me/api-keys/laptop-agent-3f2a91`. ListApiKeys gives it"
-    expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*/api-keys/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a player, without `me`.
-  bool real_player_path = 50025 [(buf.validate.predefined).cel = {
-    id: "string.real_player_path"
-    message: "must be `players/{player_id}`, and not `players/me`. ListPlayers gives it"
-    expression: "!rule || this != 'players/me' && this.matches('^players/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a session.
-  bool session_path = 50026 [(buf.validate.predefined).cel = {
-    id: "string.session_path"
-    message: "must be `sessions/{session_id}`, or `sessions/current` for the session of this call. ListSessions gives it"
-    expression: "!rule || this.matches('^sessions/([0-9]+|current)$')"
-  }];
-  // The path of an activity.
-  bool activity_path = 50027 [(buf.validate.predefined).cel = {
-    id: "string.activity_path"
-    message: "must be `activities/{activity_id}`, such as `activities/42`. ListActivities gives it"
-    expression: "!rule || this.matches('^activities/[0-9]+$')"
-  }];
-  // The path of a health issue.
-  bool health_issue_path = 50028 [(buf.validate.predefined).cel = {
-    id: "string.health_issue_path"
-    message: "must be `health-issues/{health_issue_id}`, such as `health-issues/source-needs-cookie-7d1e0c`. ListHealthIssues gives it"
-    expression: "!rule || this.matches('^health-issues/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of a root folder.
-  bool root_folder_path = 50029 [(buf.validate.predefined).cel = {
-    id: "string.root_folder_path"
-    message: "must be `root-folders/{root_folder_id}`, such as `root-folders/packs-4f1c22`. ListRootFolders gives it"
-    expression: "!rule || this.matches('^root-folders/[a-z0-9][a-z0-9-]*$')"
-  }];
-  // The path of the stats of a projection.
-  bool projection_stats_path = 50031 [(buf.validate.predefined).cel = {
-    id: "string.projection_stats_path"
-    message: "must be the path of a projection and `/stats`, such as `projections/arcade/stats`. ListProjections gives the path of the projection"
-    expression: "!rule || this.matches('^projections/[a-z0-9][a-z0-9-]*/stats$')"
-  }];
   // An address on the web.
-  bool web_url = 50030 [(buf.validate.predefined).cel = {
+  bool web_url = 50002 [(buf.validate.predefined).cel = {
     id: "string.web_url"
     message: "must start with `http://` or `https://`"
     expression: "!rule || this.matches('^https?://[^\\\\s]+$')"
+  }];
+  // An ID that the caller chooses.
+  bool chosen_id = 50003 [(buf.validate.predefined).cel = {
+    id: "string.chosen_id"
+    message: "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`"
+    expression: "!rule || this.matches('^[a-z0-9][a-z0-9-]{0,39}$')"
   }];
 }

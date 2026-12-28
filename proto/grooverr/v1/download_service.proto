@@ -6,7 +6,6 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "grooverr/v1/download.proto";
-import "grooverr/v1/rules.proto";
 
 // How packs and songs come into the library.
 //
@@ -44,8 +43,7 @@ message GetDownloadRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/download",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(download_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -102,8 +100,7 @@ message RetryDownloadRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/download",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(download_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -113,7 +110,6 @@ message DeleteDownloadRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/download",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(download_path) = true
+    (buf.validate.field).required = true
   ];
 }

@@ -6,7 +6,6 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "grooverr/v1/rules.proto";
 
 // A heart that a player gave to a chart, a pack or a series. It is the same heart as in the game: set in one place,
 // it shows in the other.
@@ -57,20 +56,17 @@ message Favorite {
     string chart = 5 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.dance/chart",
-      (buf.validate.field).string.(chart_path) = true,
       (buf.validate.field).string.not_contains = "grooverr-"
     ];
     // A whole pack.
     string pack = 6 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (aep.api.field_info).resource_reference = "grooverr.dance/pack",
-      (buf.validate.field).string.(pack_path) = true
+      (aep.api.field_info).resource_reference = "grooverr.dance/pack"
     ];
     // A whole series.
     string series = 7 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (aep.api.field_info).resource_reference = "grooverr.dance/series",
-      (buf.validate.field).string.(series_path) = true
+      (aep.api.field_info).resource_reference = "grooverr.dance/series"
     ];
     // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
     // `4084bc61acb512d3`. The heart stays, and shows again when a song with the chart comes.

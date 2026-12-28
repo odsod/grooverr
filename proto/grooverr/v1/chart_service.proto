@@ -5,7 +5,6 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "grooverr/v1/chart.proto";
-import "grooverr/v1/rules.proto";
 
 // The charts of the library. To find something to play, search here and not in SongService: level,
 // hearts and scores belong to a chart. All charts are here, also those that DeadSync cannot play.
@@ -26,8 +25,7 @@ message GetChartRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/chart",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(chart_path) = true
+    (buf.validate.field).required = true
   ];
 }
 

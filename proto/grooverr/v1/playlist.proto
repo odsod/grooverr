@@ -56,8 +56,7 @@ message Playlist {
   string player = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-    (aep.api.field_info).resource_reference = "grooverr.dance/player",
-    (buf.validate.field).string.(player_path) = true
+    (aep.api.field_info).resource_reference = "grooverr.dance/player"
   ];
   // How many songs it has.
   int32 song_count = 7 [
@@ -105,8 +104,7 @@ message Playlist {
         // A song.
         string song = 2 [
           (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-          (aep.api.field_info).resource_reference = "grooverr.dance/song",
-          (buf.validate.field).string.(song_path) = true
+          (aep.api.field_info).resource_reference = "grooverr.dance/song"
         ];
         // Set in place of `song` if the library has no such song. The text from the file, such as
         // `In The Groove/Anubis`. Send it back as it is to keep it.
@@ -123,4 +121,14 @@ message Playlist {
       }
     }
   }
+}
+
+// The rule for the name of a playlist.
+extend buf.validate.StringRules {
+  // The name of a playlist.
+  bool playlist_name = 50004 [(buf.validate.predefined).cel = {
+    id: "string.playlist_name"
+    message: "must be one line without `/`, and not start with `.`, because it is also the name of a file"
+    expression: "!rule || this.matches('^[^./\\\\r\\\\n][^/\\\\r\\\\n]*$')"
+  }];
 }

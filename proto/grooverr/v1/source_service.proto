@@ -5,7 +5,6 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
-import "grooverr/v1/rules.proto";
 import "grooverr/v1/source.proto";
 
 // The sites where grooverr searches. To search them, use ReleaseService.
@@ -35,8 +34,7 @@ message GetSourceRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/source",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(source_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -67,8 +65,7 @@ message UpdateSourceRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/source",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(source_path) = true
+    (buf.validate.field).required = true
   ];
   // The new values.
   Source source = 2 [
@@ -94,7 +91,6 @@ message TestSourceRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/source",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(source_path) = true
+    (buf.validate.field).required = true
   ];
 }

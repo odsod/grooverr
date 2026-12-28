@@ -6,7 +6,6 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "grooverr/v1/favorite.proto";
-import "grooverr/v1/rules.proto";
 
 // The hearts of a player.
 service FavoriteService {
@@ -42,8 +41,7 @@ message GetFavoriteRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/favorite",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(favorite_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -53,8 +51,7 @@ message ListFavoritesRequest {
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(player_parent) = true
+    (buf.validate.field).required = true
   ];
   // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
   int32 max_page_size = 2 [
@@ -98,8 +95,7 @@ message CreateFavoriteRequest {
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(player_path) = true
+    (buf.validate.field).required = true
   ];
   // The heart to set: only a `chart`, a `pack` or a `series` of the library.
   Favorite favorite = 2 [
@@ -114,8 +110,7 @@ message BatchCreateFavoritesRequest {
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(player_path) = true
+    (buf.validate.field).required = true
   ];
   // One for each, with the same parent as here. At most 1000.
   repeated CreateFavoriteRequest requests = 2 [
@@ -142,8 +137,7 @@ message DeleteFavoriteRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/favorite",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(favorite_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -153,8 +147,7 @@ message BatchDeleteFavoritesRequest {
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(player_path) = true
+    (buf.validate.field).required = true
   ];
   // The favorites. At most 1000.
   repeated string paths = 2 [
@@ -162,7 +155,6 @@ message BatchDeleteFavoritesRequest {
     (aep.api.field_info).resource_reference = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).repeated.max_items = 1000,
-    (buf.validate.field).repeated.items.string.(favorite_path) = true,
     (buf.validate.field).repeated.unique = true
   ];
   option (buf.validate.message).cel = {

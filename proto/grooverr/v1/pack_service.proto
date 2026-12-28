@@ -7,7 +7,6 @@ import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "grooverr/v1/pack.proto";
-import "grooverr/v1/rules.proto";
 
 // The packs of the library, as their makers published them.
 service PackService {
@@ -35,8 +34,7 @@ message GetPackRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(pack_path) = true
+    (buf.validate.field).required = true
   ];
 }
 
@@ -104,8 +102,7 @@ message UpdatePackRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(pack_path) = true
+    (buf.validate.field).required = true
   ];
   // The new values.
   Pack pack = 2 [
@@ -133,8 +130,7 @@ message DeletePackRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(pack_path) = true
+    (buf.validate.field).required = true
   ];
   // Also delete the songs in it, and remove them from all projections. Without this, a pack with songs is not
   // deleted.
