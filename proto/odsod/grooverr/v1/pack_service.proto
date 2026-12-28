@@ -1,0 +1,82 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "odsod/grooverr/v1/pack.proto";
+
+// The packs of the library, as their makers published them.
+service PackService {
+  // Gets a pack.
+  rpc GetPack(GetPackRequest) returns (Pack) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists packs.
+  rpc ListPacks(ListPacksRequest) returns (ListPacksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Chooses the sync of a pack. Needs Edit.
+  rpc UpdatePack(UpdatePackRequest) returns (Pack) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Deletes the original files of a pack. This cannot be taken back. Needs Admin.
+  rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty);
+}
+
+// The request of GetPack.
+message GetPackRequest {
+  // Format: `packs/{pack_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+  ];
+}
+
+// The request of ListPacks.
+message ListPacksRequest {
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // A CEL expression on the fields of Pack, such as `series == "series/91c0d2"`. `search("words")` finds
+  // words in the title.
+  string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, such as `-create_time`, where `-` means the highest first. By title if not set.
+  string order_by = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListPacks.
+message ListPacksResponse {
+  // One page of results.
+  repeated Pack results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of UpdatePack.
+message UpdatePackRequest {
+  // Format: `packs/{pack_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+  ];
+  // The new values.
+  Pack pack = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // The fields to write. Only `sync_choice` can be written, and it is the default.
+  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The request of DeletePack.
+message DeletePackRequest {
+  // Format: `packs/{pack_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+  ];
+  // Also delete the songs in it. Without this, a pack with songs is not deleted.
+  bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}

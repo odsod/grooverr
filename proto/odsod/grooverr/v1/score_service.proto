@@ -1,0 +1,54 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "odsod/grooverr/v1/score.proto";
+
+// What players have played.
+service ScoreService {
+  // Gets a score.
+  rpc GetScore(GetScoreRequest) returns (Score) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists plays.
+  rpc ListScores(ListScoresRequest) returns (ListScoresResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetScore.
+message GetScoreRequest {
+  // Format: `players/{player_id}/scores/{score_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/score"
+  ];
+}
+
+// The request of ListScores.
+message ListScoresRequest {
+  // Format: `players/{player_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/score"
+  ];
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // A CEL expression on the fields of Score, such as `level >= 7 && passed`.
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, such as `-score_percent`, where `-` means the highest first. The newest first if not set.
+  string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListScores.
+message ListScoresResponse {
+  // One page of results.
+  repeated Score results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}

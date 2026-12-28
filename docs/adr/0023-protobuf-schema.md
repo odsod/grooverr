@@ -28,10 +28,8 @@ buf.gen.yaml                 what is generated, and where
 proto/odsod/grooverr/v1/     the schema: package odsod.grooverr.v1
 ├── song.proto               one file for each resource
 ├── ...
-├── library_service.proto    one service for each subdomain
-├── player_service.proto
-├── discovery_service.proto
-└── access_service.proto
+├── song_service.proto       its calls (ADR-0022)
+└── error_reason.proto       why a call fails (ADR-0013)
 crates/grooverr-proto/
 ├── src/lib.rs               makes the generated code a crate
 └── src/gen/                 generated: messages, services, OpenAPI

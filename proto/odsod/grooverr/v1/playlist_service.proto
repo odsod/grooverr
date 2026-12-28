@@ -1,0 +1,193 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "odsod/grooverr/v1/playlist.proto";
+
+// Lists of songs that the game shows. A user can change the lists of their own player and those for
+// everybody. For all lists it needs Edit.
+//
+// To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
+// title of the section. First read their playlist `Not for me`, if there is one, and leave out what
+// is on it.
+service PlaylistService {
+  // Gets a playlist with its songs.
+  rpc GetPlaylist(GetPlaylistRequest) returns (Playlist) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists playlists, by name.
+  rpc ListPlaylists(ListPlaylistsRequest) returns (ListPlaylistsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a playlist. Fails if there is one with the same name.
+  rpc CreatePlaylist(CreatePlaylistRequest) returns (Playlist);
+  // Writes all sections of a playlist, such as for a new order.
+  rpc UpdatePlaylist(UpdatePlaylistRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Gives a playlist another name, and so another path.
+  rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
+  // Deletes a playlist. The songs stay in the game.
+  rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);
+  // Adds a song at the end of a section. If it is on the list already, nothing changes.
+  // If the game does not show the song, it is added to it too.
+  rpc AddPlaylistSong(AddPlaylistSongRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Adds many songs, in order: all or none.
+  rpc BatchAddPlaylistSongs(BatchAddPlaylistSongsRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes a song from a playlist. If it is not there, nothing changes. It stays in the game.
+  rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes many songs from a playlist: all or none.
+  rpc BatchRemovePlaylistSongs(BatchRemovePlaylistSongsRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// The request of GetPlaylist.
+message GetPlaylistRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+}
+
+// The request of ListPlaylists.
+message ListPlaylistsRequest {
+  // Format: `players/{player_id}`, or empty for the playlists for everybody.
+  // buf:lint:ignore AEP_0132_REQUEST_PARENT_BEHAVIOR
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist"
+  ];
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The fields to return. If not set, all but `sections`.
+  google.protobuf.FieldMask read_mask = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListPlaylists.
+message ListPlaylistsResponse {
+  // One page of results.
+  repeated Playlist results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
+// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
+message CreatePlaylistRequest {
+  // Format: `players/{player_id}`, or empty for the playlists for everybody.
+  // buf:lint:ignore AEP_0133_REQUEST_PARENT_BEHAVIOR
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist"
+  ];
+  // The playlist.
+  Playlist playlist = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+
+// The request of UpdatePlaylist.
+message UpdatePlaylistRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // The playlist, with the `etag` that you read.
+  Playlist playlist = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // The fields to write. Only `sections` can be written, and it is the default.
+  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The request of RenamePlaylist.
+message RenamePlaylistRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // The new name.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+
+// The request of DeletePlaylist.
+message DeletePlaylistRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+}
+
+// The request of AddPlaylistSong.
+message AddPlaylistSongRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // Format: `packs/{pack_id}/songs/{song_id}`.
+  string song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+  // The title of the section. It is made if it is not there. Empty for the last section.
+  string section = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The request of BatchAddPlaylistSongs.
+message BatchAddPlaylistSongsRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // One for each song. Their path can be empty. At most 1000.
+  repeated AddPlaylistSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+
+// The request of RemovePlaylistSong.
+message RemovePlaylistSongRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // Format: `packs/{pack_id}/songs/{song_id}`.
+  string song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+}
+
+// The request of BatchRemovePlaylistSongs.
+message BatchRemovePlaylistSongsRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // One for each song. Their path can be empty. At most 1000.
+  repeated RemovePlaylistSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}

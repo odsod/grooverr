@@ -125,6 +125,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: one service for each resource.
 - 2026-12-28: Decided: single methods with batch methods beside them, all or nothing. No trial run
   (`dry_run`). Errors have a reason and all that a client needs to try again.
 - 2026-12-28: Mapped the domain model to resources (ADR-0022), and wrote the schema of Library and

@@ -33,7 +33,7 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Service   | Resource    | Path                                               | Standard methods                                | Custom methods                                                               |
+| Subdomain | Resource    | Path                                               | Standard methods                                | Custom methods                                                               |
 | --------- | ----------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
 | Library   | Series      | `series/{id}`                                      | Get, List                                       |                                                                              |
 |           | Pack        | `packs/{id}`                                       | Get, List, Update, Delete                       |                                                                              |
@@ -58,6 +58,17 @@ custom method only where none fits.** No call stands without a resource.
 |           | Health      | `health`                                           | Get                                             |                                                                              |
 
 - Library and Players are in the schema. Discovery and Access follow.
+
+### Services
+
+**Each resource has its own service with its name**, such as `Song` and `SongService`. So nobody must
+guess or look up where a call is.
+
+- A resource that is only a part of its parent is in the service of the parent: SongPreview in
+  `SongService`, ViewSong in `ViewService`, and FindPreview in `FindService`.
+- The comment of a service has the habits that belong to it.
+- Subdomains are not in the names of the API. They say what can depend on what in the code
+  ([ADR-0016](0016-code-structure.md)).
 
 ### Paths
 
@@ -102,12 +113,17 @@ custom method only where none fits.** No call stands without a resource.
   delete it also stops it.
 - **Login** creates a session, and logout deletes it.
 - **To delete a pack with songs** needs `force`.
-- **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of the
-  service, where agents read them.
+- **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of
+  `PlaylistService`, where agents read them.
 - **Live data:** a client asks again, every 2 s while something runs, and when its window comes to
   the front. The server sends nothing by itself.
 
 ## Alternatives considered
+
+### One service for each subdomain
+
+- Four services show the parts of grooverr. But a caller must know that a score belongs to Players, the
+  files get long, and settings and health fit nowhere.
 
 ### Charts as resources of their own
 

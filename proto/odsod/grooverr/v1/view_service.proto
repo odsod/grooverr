@@ -1,0 +1,152 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "google/protobuf/empty.proto";
+import "odsod/grooverr/v1/view.proto";
+import "odsod/grooverr/v1/view_song.proto";
+
+// What a game shows.
+service ViewService {
+  // Gets a view.
+  rpc GetView(GetViewRequest) returns (View) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists views, by name.
+  rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gets a song of a view.
+  rpc GetViewSong(GetViewSongRequest) returns (ViewSong) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists the songs of a view. To search in them, use ListSongs with a filter such as
+  // `"views/arcade" in views`.
+  rpc ListViewSongs(ListViewSongsRequest) returns (ListViewSongsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Adds a song to a view, so that the game shows it. If it is there already, nothing changes. Needs Edit.
+  rpc CreateViewSong(CreateViewSongRequest) returns (ViewSong) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Adds many songs to a view, such as a whole pack: all or none. Needs Edit.
+  rpc BatchCreateViewSongs(BatchCreateViewSongsRequest) returns (BatchCreateViewSongsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes a song from a view. The original stays. Needs Edit.
+  rpc DeleteViewSong(DeleteViewSongRequest) returns (google.protobuf.Empty);
+  // Removes many songs from a view: all or none. The originals stay. Needs Edit.
+  rpc BatchDeleteViewSongs(BatchDeleteViewSongsRequest) returns (google.protobuf.Empty);
+}
+
+// The request of GetView.
+message GetViewRequest {
+  // Format: `views/{view_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view"
+  ];
+}
+
+// The request of ListViews.
+message ListViewsRequest {
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListViews.
+message ListViewsResponse {
+  // One page of results.
+  repeated View results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of GetViewSong.
+message GetViewSongRequest {
+  // Format: `views/{view_id}/songs/{view_song_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song"
+  ];
+}
+
+// The request of ListViewSongs.
+message ListViewSongsRequest {
+  // Format: `views/{view_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+  ];
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListViewSongs.
+message ListViewSongsResponse {
+  // One page of results.
+  repeated ViewSong results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of CreateViewSong. It has no `id`, because the ID is made from the song.
+// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
+message CreateViewSongRequest {
+  // Format: `views/{view_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+  ];
+  // The song to add.
+  ViewSong view_song = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+
+// The request of BatchCreateViewSongs.
+message BatchCreateViewSongsRequest {
+  // Format: `views/{view_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+  ];
+  // One for each. Their parent can be empty. At most 1000.
+  repeated CreateViewSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+
+// The answer of BatchCreateViewSongs.
+message BatchCreateViewSongsResponse {
+  // What was made, in the order of the request.
+  repeated ViewSong results = 1;
+}
+
+// The request of DeleteViewSong.
+message DeleteViewSongRequest {
+  // Format: `views/{view_id}/songs/{view_song_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song"
+  ];
+}
+
+// The request of BatchDeleteViewSongs.
+message BatchDeleteViewSongsRequest {
+  // Format: `views/{view_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+  ];
+  // Format: `views/{view_id}/songs/{view_song_id}`. At most 1000.
+  repeated string paths = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song"
+  ];
+}

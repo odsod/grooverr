@@ -1,0 +1,99 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "google/protobuf/field_mask.proto";
+import "odsod/grooverr/v1/song.proto";
+import "odsod/grooverr/v1/song_preview.proto";
+
+// The songs of the library, with their charts.
+service SongService {
+  // Gets a song.
+  rpc GetSong(GetSongRequest) returns (Song) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists songs. Copies of a song in several packs are listed as one.
+  //
+  // Use `packs/-` as the parent to list the songs of all packs.
+  rpc ListSongs(ListSongsRequest) returns (ListSongsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Chooses the sync of a song. Needs Edit.
+  rpc UpdateSong(UpdateSongRequest) returns (Song) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Gets the music and the notes of a song, to show and play it.
+  rpc GetSongPreview(GetSongPreviewRequest) returns (SongPreview) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetSong.
+message GetSongRequest {
+  // Format: `packs/{pack_id}/songs/{song_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+}
+
+// The request of ListSongs.
+message ListSongsRequest {
+  // Format: `packs/{pack_id}`, or `packs/-` for all packs.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/song"
+  ];
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // A CEL expression on the fields of Song. It can use `&&`, `||`, `!`, comparisons, `in` and
+  // `charts.exists()`. `search("words")` finds words in the title, subtitle, artist, pack or step
+  // artist, also in Latin letters.
+  //
+  // Songs at level 5 to 8 that a player has not played:
+  // `charts.exists(c, c.level >= 5 && c.level <= 8) && !("players/7c1e" in played_by)`.
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, such as `-create_time`, where `-` means the highest first. By title if not set. `random` mixes them, the same
+  // way on all pages. It works for all packs too.
+  string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The fields to return, such as `path,title,artist`. If not set, all but `other_versions`.
+  google.protobuf.FieldMask read_mask = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // List each copy of a song by itself.
+  // buf:lint:ignore AEP_0132_REQUEST_UNKNOWN_FIELDS
+  bool include_copies = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListSongs.
+message ListSongsResponse {
+  // One page of results.
+  repeated Song results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of UpdateSong.
+message UpdateSongRequest {
+  // Format: `packs/{pack_id}/songs/{song_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+  // The new values.
+  Song song = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // The fields to write. Only `sync_choice` can be written, and it is the default.
+  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The request of GetSongPreview.
+message GetSongPreviewRequest {
+  // Format: `packs/{pack_id}/songs/{song_id}/preview`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song-preview"
+  ];
+}
