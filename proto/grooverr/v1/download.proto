@@ -9,8 +9,20 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// A pack or song on its way into the library. It stays in the list when it is done, until somebody
-// deletes it.
+// One item in the queue of packs and songs on their way into the library. Nothing is downloaded unless a person or an
+// agent asks for it.
+//
+// There are three ways to start one, and `type` says which:
+// - `RELEASE`: a pack or song that ListReleases found in a source. Call CreateDownload with `release`.
+// - `LINK`: an archive at an address from another place, such as a chat or the page of an artist. Call CreateDownload
+//   with `url`.
+// - `UPLOAD`: an archive that the person has, such as from a site that needs a browser. See DownloadService.
+//
+// It goes from `PENDING` to `DOWNLOADING`, `IMPORTING` and `SUCCEEDED`. An upload has no `DOWNLOADING`. It can become
+// `FAILED` on the way: then `problems` says why and what to do, and RetryDownload starts it again. No part of a song is
+// left in the library if it stops. After a restart of the server it is still in the queue.
+//
+// It stays in the list when it is done, until somebody deletes it. So it also tells who got a pack, and from where.
 message Download {
   option (aep.api.resource) = {
     type: "grooverr.dance/download"
