@@ -103,7 +103,7 @@
 
 - 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
   ADR-0007 and the library and players PRDs as proposals.
-- 2026-12-28: Studied [discovery in Prowlarr and Sonarr](../research/arr-discovery.md)
-  and the [sources of packs](../research/sources.md).
+- 2026-12-28: Studied Prowlarr, Sonarr and the sites that offer packs. See
+  [research](../research/).
 - 2026-12-28: Added ADR-0008: benchmark with the arr stack.
 - 2026-12-28: One web search found no self-hosted server of this kind.

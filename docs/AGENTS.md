@@ -78,6 +78,10 @@ Alternatives considered, Consequences.
 
 ## Research
 
+- **One file per subject:** a product, site, technology or ecosystem, such as
+  `prowlarr.md` or `arr-stack.md`. Never a topic, such as "discovery". Compare
+  subjects in the ADR that uses the research.
+- Extend the file of a subject that has one. Say what was not checked.
 - Name the date, the version or commit, and a method that others can repeat.
 - Do not change old findings. Add a section with a new date.
 
