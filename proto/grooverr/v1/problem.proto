@@ -20,7 +20,7 @@ message Problem {
     // A simfile or a course file cannot be read. Tell the person to correct it, or to get a new copy:
     // `file` says which.
     INVALID_FILE = 1;
-    // The filter names something that is gone, such as a playlist or a player: `path` says what. Change the
+    // The filter names something that is gone, such as a playlist or a player: `missing_resource` says what. Change the
     // filter, or bring it back.
     UNRESOLVED_FILTER = 2;
     // The original of a song is gone, and the projection has the last copy of its files. Do not try again. Tell
@@ -47,12 +47,21 @@ message Problem {
 
   // What is wrong, for a person, with the name of the folder or file.
   string message = 2;
-  // The values that the comment of the reason names, such as `folder`.
-  map<string, string> metadata = 3;
+  // For `INVALID_FILE`: the full path of the file on the server.
+  string file = 3 [(buf.validate.field).string.min_len = 1];
+  // For `ORIGINAL_MISSING` and `STORAGE_FAILED`: the full path of the folder on the server.
+  string folder = 4 [(buf.validate.field).string.min_len = 1];
+  // For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`.
+  string missing_resource = 5 [(buf.validate.field).string.min_len = 1];
+  option (buf.validate.message).cel = {
+    id: "problem.reason"
+    message: "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING` and `STORAGE_FAILED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.folder) == (this.reason in [3, 4]) && has(this.missing_resource) == (this.reason == 2))"
+  };
   // For a projection or download: how many songs it concerns. Not set if it is about the whole.
-  int32 song_count = 4 [(buf.validate.field).int32.gte = 1];
+  int32 song_count = 6 [(buf.validate.field).int32.gte = 1];
   // Some of these songs, at most 10.
-  repeated string songs = 5 [
+  repeated string songs = 7 [
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated = {
       max_items: 10

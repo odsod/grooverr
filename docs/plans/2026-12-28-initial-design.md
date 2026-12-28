@@ -135,6 +135,7 @@
 
 Newest first.
 
+- 2026-12-28: The values of a Problem are fields, and no longer a map (ADR-0013).
 - 2026-12-28: A resource copies from another one only its name, and what its list can filter or sort by (ADR-0013).
 - 2026-12-28: A resource with a `view` says which one it has, above the fields that depend on it (ADR-0013).
 - 2026-12-28: Decided: a playlist is always `playlists/{id}`, with a field for its player (ADR-0022).
