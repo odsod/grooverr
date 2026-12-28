@@ -171,6 +171,25 @@ message Projection {
 	{
 		id: "GROOVERR_STANDARD_FIELDS",
 		good: `
+message Thing {
+  string path = 1;
+  google.protobuf.Timestamp create_time = 2;
+  string display_name = 3;
+}
+`,
+		bad: `
+message Thing {
+  string path = 1;
+  string display_name = 2;
+  google.protobuf.Timestamp create_time = 3;
+}
+`,
+		want: "move `create_time` before `display_name`",
+		line: 4,
+	},
+	{
+		id: "GROOVERR_STANDARD_FIELDS",
+		good: `
 message Steps {
   repeated Note notes = 1;
   message Note {

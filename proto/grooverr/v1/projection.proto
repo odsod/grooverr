@@ -23,16 +23,16 @@ message Projection {
   };
   // Such as `projections/arcade`. The ID is the name of the folder.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it was made.
+  google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When its settings were changed.
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name, such as `Dance pads`. The ID if not set.
-  string display_name = 2 [
+  string display_name = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // When it was made.
-  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When its settings were changed.
-  google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How far the folder is. More values can be added.
   State state = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 

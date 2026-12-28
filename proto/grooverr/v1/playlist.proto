@@ -21,15 +21,15 @@ message Playlist {
   // One for everybody has no player: `playlists/{playlist_id}`. The ID is made from the name, such
   // as `not-for-me-d81123`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When the file last changed.
+  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game. It is also the name of the file, so only
   // RenamePlaylist changes it.
-  string display_name = 2 [
+  string display_name = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
     (buf.validate.field).string.(playlist_name) = true
   ];
-  // When the file last changed.
-  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Changes with each edit. Send it back in an update, so that no edit of another is lost.
   string etag = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
