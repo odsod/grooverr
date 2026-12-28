@@ -31,7 +31,7 @@
 | Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
 | Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
 | Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
-| Domain model    | [ADR-0019](../adr/0019-domain-model.md)                                                                              | In review |
+| Domain model    | [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                       | In review |
 | Database model  | ADR: tables, index and upgrades. Needs the domain model                                                              | Next      |
 | API schema      | ADR: resources, fields and calls. Needs the domain model                                                             | To do     |
 | First version   | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
@@ -128,6 +128,7 @@
 
 Newest first.
 
+- 2026-12-28: Moved duplicates from ADR-0019 to their own ADR-0020.
 - 2026-12-28: Decided: the game shows every copy of a song, and the copies share hearts and
   scores.
 - 2026-12-28: Counted [duplicates](../research/chart-hash.md) and wrote ADR-0019. Decided:

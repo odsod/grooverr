@@ -32,7 +32,7 @@ and its `Guid` is the identity.
 | `groovestats.ini`, `arrowcloud.ini` | Game              | Never gets them: they hold login keys |
 
 - A favorite is a chart hash. The heart on a song sets all its charts, and shows on every
-  copy of the song ([ADR-0019](0019-domain-model.md#duplicates)).
+  copy of the song ([ADR-0020](0020-duplicates.md)).
 - The database holds what DeadSync has no format for: rejected suggestions,
   notes and undo history.
 

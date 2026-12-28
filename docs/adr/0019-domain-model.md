@@ -11,9 +11,6 @@ Proposed
 ## Context
 
 - The database and the API need one set of things, with clear identities.
-- The same chart is often published in several packs
-  ([research](../research/chart-hash.md#duplicates-in-a-real-library)). The game does not
-  help with that.
 - Suggestions, history, undo and `dryRun` all describe something that a user wants to
   change.
 
@@ -50,29 +47,8 @@ The files are the truth. The database has only an index of them.
 These point to songs by folder and to charts by hash, never by a number from the index. So
 the index can be built again without losing them.
 
-### Duplicates
-
-**A chart is one thing, however many songs contain it.** What a player does with a chart
-counts everywhere.
-
-| Two songs are      | When                                       | Grooverr                             |
-| ------------------ | ------------------------------------------ | ------------------------------------ |
-| **Copies**         | They share at least one chart              | Treats them as one song for a player |
-| **Other versions** | Same title and artist, but no shared chart | Shows a link between them. No more   |
-
-- **The game shows every copy**, each in its own pack. Packs stay whole, and the copies
-  share their data. DeadSync does most of this itself, because it stores hearts and scores
-  by chart ([research](../research/chart-hash.md#copies-in-deadsync)).
-- **Favorites:** a song shows a heart if any of its charts has one. A heart sets all charts
-  of the song and of its copies, so that it shows on each of them in the game too. To remove
-  it clears the same charts.
-- **Scores** show on every copy that has the chart.
-- **Rejections** count for every copy. Before a download, the charts can be unknown. Then
-  the rejection counts for that find only, and for the charts when they are known.
-- **Lists in grooverr** show copies as one song, with its packs. A user can open it to see
-  what differs: charts, sync, audio and pack.
-- **Playlists** name one copy, the one that the user chose.
-- Nothing is removed because it is a copy. A user can remove one from a view, as any song.
+A chart is one thing, however many songs contain it. How songs that share charts are
+handled is in [ADR-0020](0020-duplicates.md).
 
 ### Changes
 
@@ -105,23 +81,7 @@ counts everywhere.
 
 - Each has to describe the same actions, and they would come to differ.
 
-### Copies only if all charts are the same
-
-- It misses 40% of the pairs in our test library. Mostly, one release only has a chart
-  more.
-
-### Compare title and artist
-
-- Most songs with the same title and artist have other steps. They are not duplicates.
-
-### Show only one copy in the game
-
-- Shorter lists, but packs would have holes, and grooverr would have to choose a copy,
-  swap copies and correct playlists.
-
 ## Consequences
 
 - A folder that is renamed is a new song. Hearts and scores stay, because they belong to
   charts.
-- A song can connect two others that share no chart. All three are then copies.
-- A song with three copies shows three times in the game's list of favorites.

@@ -35,7 +35,7 @@ songs/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
 - More views are possible, such as `keyboard`. Their names are settings.
 - A pack that we have only in part is marked as incomplete in the database.
 - The same song in two packs stays twice, also in a view: they are two releases. They
-  share hearts and scores ([ADR-0019](0019-domain-model.md#duplicates)).
+  share hearts and scores ([ADR-0020](0020-duplicates.md)).
 
 ### Deployment rule
 

@@ -115,3 +115,26 @@ tests included, so they are rough.
 `write_atomic` in `deadlib-platform` writes a file beside the target, syncs it and renames
 it. A new file gets private permissions, so another user, such as a sync tool, cannot read
 it.
+
+## Songs that share a chart
+
+Read on 2026-12-28 in the source, commit `c0bff877`. Not tried in the game. How often it
+happens: [chart hash](chart-hash.md#duplicates-in-a-real-library).
+
+- The game does not look for duplicates. Each song shows in its own pack.
+- Hearts and scores are stored by chart hash, so songs with the same chart share them
+  without any work.
+
+| Part of the game         | With several songs that have the chart                          |
+| ------------------------ | --------------------------------------------------------------- |
+| Hearts                   | Each of the songs is a favorite                                 |
+| List of favorites        | Shows each of them. One chart with a heart is enough for a song |
+| Scores and grades        | The same for each                                               |
+| Recently played, popular | Shows one of them: the index has one song for each chart        |
+| Playlists                | Name a folder, so one song                                      |
+
+- A heart in the game is set for one chart, not for the whole song. A song without that
+  chart gets no heart.
+- Code: `SongRankingIndex` in `deadsync-score`, `build_favorites_view_entries` in
+  `deadsync-theme-simply-love`, and `runtime_toggle_favorite_for_side` in
+  `deadsync-profile`.
