@@ -22,11 +22,11 @@ Proposed
 
 ### Roles
 
-| Role                 | Can do                                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                                                       |
-| **Editor**           | Also download, choose what the game shows, choose the sync of a song, edit the lists and names of all players, edit courses, correct packs |
-| **Admin**            | Also manage users, indexers, libraries and projections, make players, delete originals, and see all activity                               |
+| Role                 | Can do                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                                                           |
+| **Editor**           | Also download, change what is in a projection, choose the sync of a song, edit the lists and names of all players, edit courses, correct packs |
+| **Admin**            | Also manage users and indexers, add and remove libraries and projections, make players, delete originals, and see all activity                 |
 
 - If the filter of a projection asks for a list, whoever can edit the list also changes what is in the projection. So
   a Member can bring a song of the catalog into the game. It costs no download.
@@ -162,11 +162,6 @@ Proposed
 ### Suggestions that wait for approval
 
 - See [ADR-0019](0019-domain-model.md#suggestions-with-approval-as-in-seerr).
-
-### The role of each method as an annotation in the schema
-
-- A program could read it. But some rights depend on more, such as if it is your own player, and then the
-  annotation is wrong. The comment of a method says all of it.
 
 ### One permission for each action, as in Seerr
 

@@ -43,7 +43,8 @@ the code follows the resources ([ADR-0016](0016-code-structure.md)).
 - **Chart and steps:** a chart is known by its hash, and steps are a chart as one song has it. Upstream calls
   that `Steps` too ([research](../research/itgmania.md)).
 - **Not entities:** a suggestion is a playlist. Copies are songs that share a
-  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. A health issue belongs to the program.
+  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. A health issue is a problem of another
+  thing, or of the server.
 
 ### Suggestions are playlists
 
@@ -87,5 +88,5 @@ the code follows the resources ([ADR-0016](0016-code-structure.md)).
 
 - A folder that is renamed is a new song. Hearts and scores stay, because they belong to
   charts.
-- Nobody can see later who added a song to a list.
+- Who changed a playlist is in the activity. Why a song is on it is only in the title of its section.
 - A song that a player does not want can be suggested again by an agent that does not look.

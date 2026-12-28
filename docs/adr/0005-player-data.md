@@ -31,8 +31,7 @@ and its `Guid` is the identity.
 | `profile.ini`                                                  | Grooverr and game | Reads `Guid` and name, makes a new one, and changes the name |
 | `groovestats.ini`, `arrowcloud.ini`                            | Game              | Never opens them: they hold login keys                       |
 
-- A heart is on a chart, a pack or a series, as in the game. In grooverr, the heart on a song sets all its charts, and shows on every
-  copy of the song ([ADR-0020](0020-duplicates.md)).
+- A heart is on a chart, a pack or a series, as in the game. A heart on a song is one on each chart of it and of its copies ([ADR-0020](0020-duplicates.md)).
 - The database holds no player data, except hearts, names and initials that the game may overwrite.
 - **A new player** is a new folder with a `profile.ini`. The game makes the other files itself when it loads the
   profile, also those with login keys. So grooverr does not touch them.

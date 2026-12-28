@@ -135,6 +135,8 @@
 
 Newest first.
 
+- 2026-12-28: Read all ADRs and PRDs again and corrected what was out of date: types of our own, the role annotation as a
+  rejected idea, a heart on a song and its copies, and subdomains in the table of resources.
 - 2026-12-28: Each method says who can call it, with the option `access`, and one step before all methods checks it
   ([ADR-0012](../adr/0012-users-and-rights.md#who-can-call-a-method)). New `UserAccess` for the role and player of a user.
   Sessions moved below their user.

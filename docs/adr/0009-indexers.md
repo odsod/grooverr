@@ -61,7 +61,7 @@ Proposed
 - A user's own collection there, such as "<name>'s Simfiles", counts as one too.
 - A song with no known pack goes to `packs/Singles/`, wherever it came from. The same
   loose song can be on several sites, so one pack per site would split and repeat
-  them. The database records the indexer.
+  them. The database has the page that each came from.
 
 ### Access and load
 

@@ -29,6 +29,7 @@ proto/grooverr/v1/           the schema: package grooverr.v1
 ├── song.proto               one file for each resource
 ├── ...
 ├── song_service.proto       its calls (ADR-0022)
+├── access.proto             who can call a method (ADR-0012)
 ├── error_reason.proto       why a call fails (ADR-0013)
 └── problem.proto            what is wrong with a resource (ADR-0013)
 crates/grooverr-proto/
@@ -95,7 +96,6 @@ web/src/gen/                 generated: messages and services
 - Such as `grooverr.catalog.v1`. The cut would be clean: the parts share only types such as `StepsType`,
   and the files would be easier to survey. But a caller must then know that songs are in `catalog` and
   scores in `players`. With one package, the address of each call follows from the name of its resource.
-- The table in [ADR-0022](0022-api-schema.md#resources) shows the subdomains.
 
 ### Scripts with `jq` for our conventions
 

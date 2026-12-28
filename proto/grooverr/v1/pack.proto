@@ -18,7 +18,7 @@ import "grooverr/v1/sync.proto";
 // A game that reads the originals shows what the maker wrote.
 //
 // Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
-// library may not have.
+// catalog may not have.
 message Pack {
   option (aep.api.resource) = {
     type: "grooverr.dance/pack"

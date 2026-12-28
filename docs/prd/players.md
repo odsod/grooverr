@@ -61,7 +61,8 @@
    after the player hearts another song in that session. _Check: system test._
 3. **AC-3** A favorite removed in the game is gone in grooverr within 60 s after
    the file arrives. _Check: system test._
-4. **AC-4** Grooverr never changes a score file or `profile.ini`. _Check: system
+4. **AC-4** Grooverr never changes a score file. In `profile.ini` it changes only the name and the initials,
+   and only when a user does. _Check: system
    test._
 5. **AC-5** The database is deleted and grooverr starts again → all favorites,
    playlists and scores are there. _Check: system test._

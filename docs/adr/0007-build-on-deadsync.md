@@ -37,8 +37,8 @@ What we take in other ways:
 
 - `deadsync-online` is not a dependency. It keeps global state, its single-song
   download is private, and it needs the gameplay and input crates.
-- **One adapter.** Only our crate `grooverr-deadsync` imports these crates. The
-  rest of the code sees our own types.
+- **One adapter.** Only our crate `grooverr-deadsync` imports these crates. It turns what they
+  read into the types of our schema ([ADR-0016](0016-code-structure.md#types)).
 - **Pinned.** Each repo is pinned to one commit, and `rssp` to the commit that
   DeadSync uses. An update is a change of its own, with the system tests.
 - **Fixes go upstream.** We do not keep a fork with our own changes.

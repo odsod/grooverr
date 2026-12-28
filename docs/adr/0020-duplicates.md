@@ -23,10 +23,10 @@ Proposed
 
 ### What is a duplicate
 
-| Two songs are      | When                                       | Grooverr                            |
-| ------------------ | ------------------------------------------ | ----------------------------------- |
-| **Copies**         | They share at least one chart              | One song for a player               |
-| **Other versions** | Same title and artist, but no shared chart | Two songs, with a link between them |
+| Two songs are      | When                                       | Grooverr                                |
+| ------------------ | ------------------------------------------ | --------------------------------------- |
+| **Copies**         | They share at least one chart              | One song for a player                   |
+| **Other versions** | Same title and artist, but no shared chart | Two songs. A search by title finds both |
 
 - Copies are found by chart hash, never by name.
 - Copies of copies belong together: if A shares a chart with B, and B with C, all three are
@@ -34,9 +34,9 @@ Proposed
 
 ### What copies share
 
-- **Hearts:** a song has a heart if any chart of it or of its copies has one. A heart in
-  grooverr sets all charts of all copies, so that each copy shows it in the game too. To
-  remove it clears the same charts.
+- **Hearts:** a song has a heart if any chart of it or of its copies has one. To set
+  one is to set it on all charts of all copies, so that each copy shows it in the game too. To
+  remove it is to clear the same charts. Each is a batch call ([ADR-0022](0022-api-schema.md#one-or-many)).
 - **Scores** belong to the chart, and show on every copy that has it.
 
 ### What stays separate
