@@ -11,7 +11,11 @@ import "grooverr/v1/rules.proto";
 // Songs in order, in sections with a heading. The game shows it as a list to choose from. For songs that are played
 // in a row, use a Course.
 //
-// It belongs to one player, or to everybody. It is for:
+// It belongs to one player, or to everybody, because the game has these two places for the files:
+// - `players/{player_id}/playlists/{playlist_id}` is in the profile of a player. The game shows it only to them.
+// - `playlists/{playlist_id}` is in the data folder of the game, and has no parent. The game shows it to everybody.
+//
+// It is for:
 // - Songs for an evening or a goal, that a person or an agent has put together.
 // - Suggestions: an agent adds songs to the list `Suggestions` of a player, with the reason as the heading. The list
 //   `Not for me` says what to leave out. See PlaylistService.
@@ -28,8 +32,8 @@ message Playlist {
     pattern: "playlists/{playlist_id}"
     parent: "grooverr.dance/player"
   };
-  // One for everybody has no player: `playlists/{playlist_id}`. The ID is made from the name, such
-  // as `not-for-me-d81123`.
+  // Such as `players/3f9a1c7e5b2d4860/playlists/not-for-me-d81123`, or `playlists/hidden-0d3f1a` for one for everybody.
+  // The ID is made from the name.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When CreatePlaylist made it. Not set if it was made in another way, such as a file put there by hand.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
