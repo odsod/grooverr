@@ -28,3 +28,13 @@
   is the resource.
 - Something that is there already gives `ALREADY_EXISTS`, and something that is not gives `NOT_FOUND`.
 - If that is too narrow, make the entries resources of their own.
+
+## Resources that are built in the background
+
+Read on 2026-12-28 in [AIP-128](https://google.aip.dev/128). AEP has no copy of it that we found.
+
+- "Declarative": a user says the outcome, and the server or a tool finds the steps from the difference.
+- If this takes more than a few seconds, the resource should have `bool reconciling`. It is true while the
+  server works to make the current state the same as the wanted one, whoever caused the difference.
+- A Get returns the current state, not the wanted one.
+- It also asks for an `etag`, and for no custom methods.

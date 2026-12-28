@@ -2,7 +2,7 @@ edition = "2023";
 
 package odsod.grooverr.v1;
 
-// Why a call failed. The name of the value is the `reason` in the `google.rpc.ErrorInfo` of the
+// Why a call failed, or work in the background, such as that of a view. The name of the value is the `reason` in the `google.rpc.ErrorInfo` of the
 // error, and in each field of a `google.rpc.BadRequest`. The comment says how to recover. New values
 // can be added.
 enum ErrorReason {

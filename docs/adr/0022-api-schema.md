@@ -183,7 +183,8 @@ DeadSync uses both, and so do we:
 
 - **A view is a setting, and its songs are the answer** ([ADR-0004](0004-packs-and-views.md)). So there is
   no call to add a song to a view. A client puts the song on a playlist that the filter asks for.
-- The state of a view says if its folder is up to date. No call waits for the files.
+- To build the folder takes time, so a view has a state, and no call waits for the files
+  ([ADR-0025](0025-building-views.md)).
 
 ### How some things work
 

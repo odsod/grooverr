@@ -137,6 +137,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a view is a resource with a state, and grooverr compares and corrects its folder until
+  it is as asked ([ADR-0025](../adr/0025-building-views.md)).
 - 2026-12-28: Decided: a filter defines a view, and a playlist is the way to choose by hand
   ([ADR-0004](../adr/0004-packs-and-views.md)). A chart is a resource
   ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).

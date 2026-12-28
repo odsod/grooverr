@@ -55,18 +55,18 @@ Proposed
 
 ### Lasting tables
 
-| Table           | One row for                         | Main columns                                                               |
-| --------------- | ----------------------------------- | -------------------------------------------------------------------------- |
-| `user`          | A user                              | Name, password hash, role, `player`                                        |
-| `api_key`       | A key                               | User, name, key hash, role, last use                                       |
-| `session`       | A login in a browser                | User, token hash, end                                                      |
-| `setting`       | A setting from the web page         | Name, value                                                                |
-| `source`        | A source                            | Kind, name, on or off, settings, secrets, state of failures                |
-| `download`      | An item in the queue                | Source, its ID there, pack, song, state, error, name of the user who asked |
-| `origin`        | Where a pack or song came from      | Pack, song, source, its ID there, time, whole pack or not                  |
-| `view`          | A view                              | ID, name, filter, sync, times ([ADR-0004](0004-packs-and-views.md))        |
-| `sync_choice`   | A choice by a person                | Pack, song, sync, name of the user, time                                   |
-| `favorite_edit` | A heart that the game may overwrite | Player, kind, target, set or clear, time ([ADR-0005](0005-player-data.md)) |
+| Table           | One row for                         | Main columns                                                                                     |
+| --------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `user`          | A user                              | Name, password hash, role, `player`                                                              |
+| `api_key`       | A key                               | User, name, key hash, role, last use                                                             |
+| `session`       | A login in a browser                | User, token hash, end                                                                            |
+| `setting`       | A setting from the web page         | Name, value                                                                                      |
+| `source`        | A source                            | Kind, name, on or off, settings, secrets, state of failures                                      |
+| `download`      | An item in the queue                | Source, its ID there, pack, song, state, error, name of the user who asked                       |
+| `origin`        | Where a pack or song came from      | Pack, song, source, its ID there, time, whole pack or not                                        |
+| `view`          | A view                              | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-views.md)) |
+| `sync_choice`   | A choice by a person                | Pack, song, sync, name of the user, time                                                         |
+| `favorite_edit` | A heart that the game may overwrite | Player, kind, target, set or clear, time ([ADR-0005](0005-player-data.md))                       |
 
 - **Upgrades** are numbered steps, forward only. A copy is made first
   ([ADR-0018](0018-deployment.md#upgrades)).

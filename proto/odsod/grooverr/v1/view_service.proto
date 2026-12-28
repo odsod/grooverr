@@ -21,15 +21,17 @@ service ViewService {
   rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a view: a new folder that a game can read. The answer comes at once, and the songs follow:
-  // `state` says when all are there. A person must then add the folder in the settings of the game, as
+  // Makes a view: a new folder that a game can read. The answer comes at once, with the state
+  // `CREATING`. When it is `ACTIVE`, a person must add the folder in the settings of the game, as
   // read-only. Needs Admin.
   rpc CreateView(CreateViewRequest) returns (View);
-  // Changes the name, the filter or the sync. The answer comes at once, and the songs follow. Needs Edit.
+  // Changes the name, the filter or the sync. The answer comes at once, with the state `UPDATING` if songs
+  // must come, go or change. A change while it is still at work is fine: the last one counts. Needs Edit.
   rpc UpdateView(UpdateViewRequest) returns (View) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes a view and its folder. The originals stay. Fails with `ORIGINAL_MISSING` if the view has the
+  // Deletes a view and its folder. The originals stay. The answer comes at once: the view has the state
+  // `DELETING`, and is `NOT_FOUND` when all is gone. Fails with `ORIGINAL_MISSING` if the view has the
   // last copy of a song. Needs Admin.
   rpc DeleteView(DeleteViewRequest) returns (google.protobuf.Empty);
 }

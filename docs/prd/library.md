@@ -41,13 +41,16 @@
 - Filter the library, such as by a playlist or by "on no list" → all songs found can be put on a
   list at once.
 
+- Many songs come or go → the page shows how many are left. The game can be used meanwhile.
+
 ### When something fails
 
 - A simfile cannot be read → the song is listed with the reason, and cannot be
   added to the game.
 - A list in the filter is gone → the game keeps its songs, and the page says what to correct.
-- The disk is full → the add fails with a message, and no half song is in the
-  game.
+- The disk is full → the page says so, and how many songs are missing. No half song is in the game.
+  Grooverr goes on by itself when there is space again.
+- The server stops while songs come and go → it goes on after the start.
 - The game machine is off → changes wait, and arrive when it is on again.
 
 ## Acceptance criteria
@@ -71,13 +74,16 @@
    in the original. _Check: system test._
 9. **AC-9** Three packs that share a song: grooverr lists the song once, and the game
    folder has it in all three. _Check: system test._
-
 10. **AC-10** A song is put on a list that the filter asks for → it is in the folder of the game within
     60 s. The same when it is taken off. _Check: system test._
 11. **AC-11** For a player who has played only the easy chart of a song, a search for charts not played
     finds its other charts. _Check: system test._
 12. **AC-12** The list in the filter is deleted, or the originals cannot be read → no song leaves the
     folder of the game. _Check: system test._
+13. **AC-13** The server is killed at any time while it changes the folder of the game → after the start, the
+    folder becomes the same as without the stop. _Check: system test._
+14. **AC-14** One song cannot be written → all others are in the folder of the game, and the page names that
+    song and the cause. _Check: system test._
 
 ## Boundaries
 

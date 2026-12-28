@@ -30,8 +30,8 @@ service PlaylistService {
   rpc UpdatePlaylist(UpdatePlaylistRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Gives a playlist another name, and so another path. A view with the old path in its filter stops
-  // until its filter is corrected.
+  // Gives a playlist another name, and so another path. A view with the old path in its filter is
+  // `FAILED` and keeps its songs, until its filter is corrected.
   rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
   // Deletes a playlist. The songs stay in the library.
   rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);

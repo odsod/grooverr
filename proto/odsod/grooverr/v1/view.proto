@@ -6,11 +6,13 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/error_reason.proto";
 import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/sync.proto";
 
 // A folder of songs that a game reads, chosen by a filter. The songs are links to the originals in the
-// packs. Grooverr keeps the folder the same as the filter. A game can also read the originals itself.
+// packs. The filter and the sync say what the
+// folder must be, and grooverr works in the background until it is so: `state` says how far it is. A game can also read the originals itself.
 // Then it shows all of them, and needs no view.
 message View {
   option (aep.api.resource) = {
@@ -42,7 +44,7 @@ message View {
   // - All songs with steps for four arrows, but not those on a playlist:
   //   `charts.exists(c, c.steps_type == "DANCE_SINGLE") && !in_playlist("playlists/hidden-0d3f1a")`
   //
-  // Not set for a folder that grooverr did not make. It never changes such a folder.
+  // Not set for a folder that grooverr did not make. It never changes such a folder, and it is `ACTIVE`.
   string filter = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).cel = {
@@ -59,22 +61,43 @@ message View {
   ];
   // How many songs are in the folder now.
   int32 song_count = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // If the folder is the same as the filter.
-  State state = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many songs must still come, go or change, until the folder is as asked. 0 if it is.
+  int32 pending_song_count = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How far the folder is. More values can be added.
+  State state = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // If the folder is the same as the filter.
+  // How far the folder is. In the states that end in `ING`, grooverr works, and tries again by itself
+  // after an error.
   enum State {
     // Never used.
     STATE_UNSPECIFIED = 0;
-    // The folder is the same as the filter.
-    CURRENT = 1;
-    // Songs come or go now.
-    UPDATING = 2;
-    // Grooverr does not change the folder until a person has corrected the `problem`.
-    STOPPED = 3;
+    // The songs come for the first time. Wait until it is `ACTIVE` before the game gets the folder.
+    CREATING = 1;
+    // The folder is as asked.
+    ACTIVE = 2;
+    // Something has changed, such as the filter, a playlist or the library, and songs come or go. The
+    // game can use the folder: each song in it is complete.
+    UPDATING = 3;
+    // The folder is not as asked, and trying again did not help: `problems` says why. What is there
+    // stays, and the game can use it. Grooverr tries again after the next scan, or a change of the view.
+    // To try at once after a correction, call StartScan.
+    FAILED = 4;
+    // The folder is being deleted. Then the view is gone.
+    DELETING = 5;
   }
 
-  // What is wrong, such as a playlist in the filter that is gone, or songs with no original. Empty if
-  // all is well.
-  string problem = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What went wrong in the last try, one for each cause. Empty if nothing did.
+  repeated Problem problems = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // One cause, and the songs it concerns.
+  message Problem {
+    // The cause. The comment of the value says how to recover, as for a call that failed.
+    ErrorReason reason = 1;
+    // What happened, for a person, with the name of the playlist or folder.
+    string description = 2;
+    // How many songs it concerns. 0 if it is about the whole view.
+    int32 song_count = 3;
+    // Some of these songs, at most 10.
+    repeated string songs = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
+  }
 }

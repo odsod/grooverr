@@ -28,7 +28,7 @@ views/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
   ([ADR-0024](0024-inside-or-outside-the-game.md)).
 - **A filter defines a view.** It is a search in the library, such as "all that somebody likes or has on a
   list". Grooverr keeps the folder the same as the filter, also when a list, a heart or the library
-  changes.
+  changes ([ADR-0025](0025-building-views.md)).
 - **To choose by hand is to use a playlist.** The filter can ask for the songs on a list, or for all songs
   that are not on it. So a view needs no list of its own and no exceptions.
 - **Same path.** `views/arcade/X/Y` always comes from `packs/X/Y`.
@@ -50,7 +50,7 @@ A view must not lose songs because of a mistake somewhere else. The rules:
 
 1. **Only a song whose original is there can leave a view.** If the original is gone, the view has the
    last copy. So a disk that is not connected takes nothing out of the game.
-2. **If the filter names a playlist or player that is gone, the view stops.** It stays as it is, and says why.
+2. **If the filter names a playlist or player that is gone, nothing changes.** The view fails and says why.
 3. **Grooverr changes only folders that it made.** A folder in `views/` that it does not know, also
    after the database is lost, stays as it is until somebody gives it a filter.
 
