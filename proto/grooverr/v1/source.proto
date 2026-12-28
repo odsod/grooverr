@@ -18,11 +18,6 @@ message Source {
     plural: "sources"
     pattern: "sources/{source_id}"
   };
-  option (buf.validate.message).cel = {
-    id: "source.retry_time"
-    message: "`retry_time` is set only in the state `SUSPENDED`"
-    expression: "has(this.retry_time) == (this.state == 2)"
-  };
   // Such as `sources/stepmania-online`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When a user last changed it. Not set if nobody has.
@@ -66,4 +61,9 @@ message Source {
   bool has_cookie = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When grooverr asks it again. Only set in the state `SUSPENDED`.
   google.protobuf.Timestamp retry_time = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "source.retry_time"
+    message: "`retry_time` is set only in the state `SUSPENDED`"
+    expression: "has(this.retry_time) == (this.state == 2)"
+  };
 }

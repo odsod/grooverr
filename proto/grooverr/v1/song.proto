@@ -19,11 +19,6 @@ message Song {
     pattern: "packs/{pack_id}/songs/{song_id}"
     parent: "grooverr.dance/pack"
   };
-  option (buf.validate.message).cel = {
-    id: "bpm.range"
-    message: "`max_bpm` must not be lower than `min_bpm`"
-    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
-  };
   // The ID is made from the name of the folder, such as `get-lucky-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it came into the library.
@@ -82,6 +77,11 @@ message Song {
       finite: true
     }
   ];
+  option (buf.validate.message).cel = {
+    id: "bpm.range"
+    message: "`max_bpm` must not be lower than `min_bpm`"
+    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
+  };
   // The same song in other packs: songs that share at least one chart.
   repeated string copy_songs = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

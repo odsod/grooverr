@@ -51,11 +51,6 @@ message Activity {
 
   // What it did to one resource.
   message Change {
-    option (buf.validate.message).cel = {
-      id: "change.fields"
-      message: "`fields` is only for the type `UPDATE`"
-      expression: "this.type == 2 || this.fields.size() == 0"
-    };
     // The name of the resource after the change. For a `DELETE`, its last name.
     string display_name = 1;
     // What was done.
@@ -92,5 +87,10 @@ message Activity {
     }];
     // The names of the fields that are different now, such as `filter`. Not their values, so never a password.
     repeated string fields = 4 [(buf.validate.field).repeated.unique = true];
+    option (buf.validate.message).cel = {
+      id: "change.fields"
+      message: "`fields` is only for the type `UPDATE`"
+      expression: "this.type == 2 || this.fields.size() == 0"
+    };
   }
 }

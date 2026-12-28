@@ -93,11 +93,6 @@ message ListFavoritesResponse {
 
 // The request of CreateFavorite. It has no `id`, because the ID is made from the target.
 message CreateFavoriteRequest {
-  option (buf.validate.message).cel = {
-    id: "favorite.target_required"
-    message: "the favorite must have a `chart`, a `pack` or a `series` of the library. ListCharts, ListPacks and ListSeries give the path"
-    expression: "has(this.favorite.chart) || has(this.favorite.pack) || has(this.favorite.series)"
-  };
   // The player.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -110,15 +105,15 @@ message CreateFavoriteRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "favorite.target_required"
+    message: "the favorite must have a `chart`, a `pack` or a `series` of the library. ListCharts, ListPacks and ListSeries give the path"
+    expression: "has(this.favorite.chart) || has(this.favorite.pack) || has(this.favorite.series)"
+  };
 }
 
 // The request of BatchCreateFavorites.
 message BatchCreateFavoritesRequest {
-  option (buf.validate.message).cel = {
-    id: "requests.parent"
-    message: "each request must have the same `parent` as the batch"
-    expression: "this.requests.all(r, r.parent == this.parent)"
-  };
   // The player.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -132,6 +127,11 @@ message BatchCreateFavoritesRequest {
     (buf.validate.field).required = true,
     (buf.validate.field).repeated.max_items = 1000
   ];
+  option (buf.validate.message).cel = {
+    id: "requests.parent"
+    message: "each request must have the same `parent` as the batch"
+    expression: "this.requests.all(r, r.parent == this.parent)"
+  };
 }
 
 // The answer of BatchCreateFavorites.
@@ -153,11 +153,6 @@ message DeleteFavoriteRequest {
 
 // The request of BatchDeleteFavorites.
 message BatchDeleteFavoritesRequest {
-  option (buf.validate.message).cel = {
-    id: "paths.parent"
-    message: "each path must be of the player in `parent`"
-    expression: "this.parent == 'players/me' || this.paths.all(p, p.startsWith(this.parent + '/'))"
-  };
   // The player.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -174,4 +169,9 @@ message BatchDeleteFavoritesRequest {
     (buf.validate.field).repeated.items.string.(favorite_path) = true,
     (buf.validate.field).repeated.unique = true
   ];
+  option (buf.validate.message).cel = {
+    id: "paths.parent"
+    message: "each path must be of the player in `parent`"
+    expression: "this.parent == 'players/me' || this.paths.all(p, p.startsWith(this.parent + '/'))"
+  };
 }

@@ -86,6 +86,64 @@ message Extra {}
 		line: 5,
 	},
 	{
+		id: "GROOVERR_RULE_BELOW_FIELDS",
+		good: `
+message Thing {
+  int32 min = 1;
+  int32 max = 2;
+  option (buf.validate.message).cel = {
+    id: "thing.range"
+    message: "min is lower than max"
+    expression: "this.min < this.max"
+  };
+  oneof what {
+    string a = 3;
+    string b = 4;
+  }
+  option (buf.validate.message).cel = {
+    id: "thing.a"
+    message: "a has a min"
+    expression: "!has(this.a) || has(this.min)"
+  };
+  int32 other = 5;
+}
+`,
+		bad: `
+message Thing {
+  option (buf.validate.message).cel = {
+    id: "thing.range"
+    message: "min is lower than max"
+    expression: "this.min < this.max"
+  };
+  int32 min = 1;
+  int32 max = 2;
+}
+`,
+		want: "move the rule on `min`, `max` directly below the field `max`",
+		line: 8,
+	},
+	{
+		id: "GROOVERR_RULE_BELOW_FIELDS",
+		good: `
+message Thing {
+  string a = 1;
+  string b = 2;
+  option (buf.validate.message).oneof = {fields: ["a", "b"]};
+  int32 other = 3;
+}
+`,
+		bad: `
+message Thing {
+  string a = 1;
+  string b = 2;
+  int32 other = 3;
+  option (buf.validate.message).oneof = {fields: ["a", "b"]};
+}
+`,
+		want: "move the rule on `a`, `b` directly below the field `b`",
+		line: 3,
+	},
+	{
 		id: "GROOVERR_NESTED_BELOW_USE",
 		good: `
 message Song {

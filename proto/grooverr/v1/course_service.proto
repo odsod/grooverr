@@ -68,6 +68,11 @@ message ListCoursesResponse {
 
 // The request of CreateCourse. It has no `id`, because the ID is made from the name.
 message CreateCourseRequest {
+  // The course.
+  Course course = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
   option (buf.validate.message).cel = {
     id: "course.display_name"
     message: "the course must have a `display_name`"
@@ -78,20 +83,10 @@ message CreateCourseRequest {
     message: "the course must have at least one of `entries`"
     expression: "this.course.entries.size() > 0"
   };
-  // The course.
-  Course course = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (buf.validate.field).required = true
-  ];
 }
 
 // The request of UpdateCourse.
 message UpdateCourseRequest {
-  option (buf.validate.message).cel = {
-    id: "course.etag"
-    message: "the course must have the `etag` that you read. GetCourse gives it"
-    expression: "has(this.course.etag)"
-  };
   // The course.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -104,6 +99,11 @@ message UpdateCourseRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "course.etag"
+    message: "the course must have the `etag` that you read. GetCourse gives it"
+    expression: "has(this.course.etag)"
+  };
   // The fields to write: `display_name`, `maker`, `life_count`, `endless` or `entries`. If not set, those that
   // `course` has. `entries` replaces all of them. To go back to the life bar, name `life_count` here and leave it
   // out of `course`.

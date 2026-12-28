@@ -3,10 +3,14 @@ package main
 import (
 	"context"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 
+	"buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	"buf.build/go/bufplugin/check"
 	"buf.build/go/bufplugin/descriptor"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 )
@@ -136,6 +140,52 @@ func nestedBelowUse(_ context.Context, w check.ResponseWriter, _ check.Request, 
 		if first != nil && first != above {
 			w.AddAnnotation(check.WithDescriptor(t), check.WithMessagef("move `%s` directly below the field `%s`", t.Name(), first.Name()))
 		}
+	}
+	return nil
+}
+
+var thisField = regexp.MustCompile(`\bthis\.(\w+)`)
+
+// RULE_BELOW_FIELDS checks that a rule of a message is directly below the last field that it names. A nested type of
+// that field can be between them.
+func ruleBelowFields(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	rules, _ := proto.GetExtension(m.Options(), validate.E_Message).(*validate.MessageRules)
+	checkPlace := func(names []string, kind, index int32) {
+		var last protoreflect.FieldDescriptor
+		for f := range each(m.Fields()) {
+			if slices.Contains(names, string(f.Name())) && (last == nil || startLine(f) > startLine(last)) {
+				last = f
+			}
+		}
+		if last == nil {
+			return
+		}
+		locations := m.ParentFile().SourceLocations()
+		location := append(slices.Clone(locations.ByDescriptor(m).Path), 7, int32(validate.E_Message.TypeDescriptor().Number()), kind, index)
+		line := locations.ByPath(location).StartLine
+		ok := line > startLine(last)
+		for f := range each(m.Fields()) {
+			// A rule cannot be inside a oneof, so it is below all of it.
+			sameOneof := last.ContainingOneof() != nil && f.ContainingOneof() == last.ContainingOneof()
+			if startLine(f) > startLine(last) && startLine(f) < line && !sameOneof {
+				ok = false
+			}
+		}
+		if !ok {
+			w.AddAnnotation(check.WithDescriptor(last), check.WithMessagef("move the rule on `%s` directly below the field `%s`", strings.Join(names, "`, `"), last.Name()))
+		}
+	}
+	for i, rule := range rules.GetCel() {
+		var names []string
+		for _, match := range thisField.FindAllStringSubmatch(rule.GetExpression(), -1) {
+			if !slices.Contains(names, match[1]) && m.Fields().ByName(protoreflect.Name(match[1])) != nil {
+				names = append(names, match[1])
+			}
+		}
+		checkPlace(names, 3, int32(i))
+	}
+	for i, rule := range rules.GetOneof() {
+		checkPlace(rule.GetFields(), 4, int32(i))
 	}
 	return nil
 }

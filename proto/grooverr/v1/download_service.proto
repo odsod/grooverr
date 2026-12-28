@@ -88,16 +88,16 @@ message ListDownloadsResponse {
 
 // The request of CreateDownload. It has no `id`, because the ID is a number.
 message CreateDownloadRequest {
-  option (buf.validate.message).cel = {
-    id: "download.content_required"
-    message: "the download must have a `release` or a `url`. ListReleases gives the path of a release. To upload a file, see DownloadService"
-    expression: "has(this.download.release) || has(this.download.url)"
-  };
   // What to get: only `release` or `url`.
   Download download = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "download.content_required"
+    message: "the download must have a `release` or a `url`. ListReleases gives the path of a release. To upload a file, see DownloadService"
+    expression: "has(this.download.release) || has(this.download.url)"
+  };
 }
 
 // The request of RetryDownload.

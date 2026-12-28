@@ -63,16 +63,6 @@ message Course {
   // To write one, set `song` or `rule`, and which chart: `difficulty`, or `min_level` and `max_level`. Only a rule
   // of parts has neither. An entry that cannot play is an error, but one that is in the file already can stay.
   message Entry {
-    option (buf.validate.message).cel = {
-      id: "entry.one_chart"
-      message: "an entry must have a `difficulty`, or a `min_level` and `max_level`, and not both"
-      expression: "!has(this.difficulty) || !(has(this.min_level) || has(this.max_level))"
-    };
-    option (buf.validate.message).cel = {
-      id: "entry.levels"
-      message: "`min_level` and `max_level` must both be set, and `max_level` not be the lower. For one level, give both the same"
-      expression: "has(this.min_level) == has(this.max_level) && this.min_level <= this.max_level"
-    };
     // What is played.
     oneof pick {
       option (buf.validate.oneof).required = true;
@@ -141,5 +131,15 @@ message Course {
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
       (buf.validate.field).int32.gte = 0
     ];
+    option (buf.validate.message).cel = {
+      id: "entry.one_chart"
+      message: "an entry must have a `difficulty`, or a `min_level` and `max_level`, and not both"
+      expression: "!has(this.difficulty) || !(has(this.min_level) || has(this.max_level))"
+    };
+    option (buf.validate.message).cel = {
+      id: "entry.levels"
+      message: "`min_level` and `max_level` must both be set, and `max_level` not be the lower. For one level, give both the same"
+      expression: "has(this.min_level) == has(this.max_level) && this.min_level <= this.max_level"
+    };
   }
 }

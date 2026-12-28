@@ -37,11 +37,6 @@ message Player {
 
     // The plays at one level.
     message Level {
-      option (buf.validate.message).cel = {
-        id: "level.passes"
-        message: "`pass_count` must not be higher than `play_count`, and `median_score_percent` is set only if there is a pass"
-        expression: "this.pass_count <= this.play_count && has(this.median_score_percent) == (this.pass_count > 0)"
-      };
       // The game and the pads of the steps.
       StepsType steps_type = 1;
       // The level.
@@ -56,6 +51,11 @@ message Player {
         lte: 100
         finite: true
       }];
+      option (buf.validate.message).cel = {
+        id: "level.passes"
+        message: "`pass_count` must not be higher than `play_count`, and `median_score_percent` is set only if there is a pass"
+        expression: "this.pass_count <= this.play_count && has(this.median_score_percent) == (this.pass_count > 0)"
+      };
       // The last play at this level.
       google.protobuf.Timestamp last_play_time = 6;
     }

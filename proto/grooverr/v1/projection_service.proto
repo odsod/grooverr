@@ -83,16 +83,16 @@ message ListProjectionsResponse {
 
 // The request of CreateProjection.
 message CreateProjectionRequest {
-  option (buf.validate.message).cel = {
-    id: "projection.filter_required"
-    message: "the projection must have a `filter`. Use `true` for all songs"
-    expression: "has(this.projection.filter)"
-  };
   // The projection to make.
   Projection projection = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "projection.filter_required"
+    message: "the projection must have a `filter`. Use `true` for all songs"
+    expression: "has(this.projection.filter)"
+  };
   // The ID, which is also the name of the folder, such as `arcade`.
   string id = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,

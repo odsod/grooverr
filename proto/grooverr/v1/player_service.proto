@@ -74,25 +74,20 @@ message ListPlayersResponse {
 
 // The request of CreatePlayer. It has no `id`, because the ID is a new `Guid`.
 message CreatePlayerRequest {
-  option (buf.validate.message).cel = {
-    id: "player.display_name"
-    message: "the player must have a `display_name`"
-    expression: "has(this.player.display_name)"
-  };
   // The player: only `display_name`.
   Player player = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "player.display_name"
+    message: "the player must have a `display_name`"
+    expression: "has(this.player.display_name)"
+  };
 }
 
 // The request of UpdatePlayer.
 message UpdatePlayerRequest {
-  option (buf.validate.message).cel = {
-    id: "player.display_name"
-    message: "the player must have the new `display_name`"
-    expression: "has(this.player.display_name)"
-  };
   // The player.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -105,6 +100,11 @@ message UpdatePlayerRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "player.display_name"
+    message: "the player must have the new `display_name`"
+    expression: "has(this.player.display_name)"
+  };
   // The fields to write. Only `display_name` can be written, and it is the default.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,

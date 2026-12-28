@@ -46,6 +46,8 @@ web/src/gen/                 generated: messages and services
   type.
 - **A type that only one message uses is nested in it,** directly below the first field that has it. So
   a reader sees a field and its type together.
+- **A rule on several fields,** an `option (buf.validate.message)`, is directly below the last field that it names, and
+  below its nested type. The `aep.api.resource` option is about the whole message, so it is at the top.
 - **Generated code is in git.** The repo builds with only Cargo and Node, an editor works in a
   fresh clone, and a search finds the types.
 - `mise run generate` makes it again, in less than a second. `mise run check` does this too, and

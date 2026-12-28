@@ -10,11 +10,6 @@ import "grooverr/v1/steps_type.proto";
 // A chart as one song has it, with its notes timed to the music of that song. The same chart can be in
 // several songs, with another level and other times in each.
 message Steps {
-  option (buf.validate.message).cel = {
-    id: "steps.columns"
-    message: "the `column` of each note must be lower than `column_count`"
-    expression: "this.notes.all(n, n.column < this.column_count)"
-  };
   // The chart. Not set if the library does not have it, as is usual for a song that is not
   // downloaded yet.
   string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/chart"];
@@ -31,11 +26,6 @@ message Steps {
 
   // One arrow.
   message Note {
-    option (buf.validate.message).cel = {
-      id: "note.end"
-      message: "a `HOLD` or `ROLL` must have an `end_offset_seconds` that is not before its start, and no other note has one"
-      expression: "has(this.end_offset_seconds) == (this.type in [2, 3]) && (!has(this.end_offset_seconds) || this.end_offset_seconds >= this.start_offset_seconds)"
-    };
     // The type: `NoteType` upstream.
     Type type = 1;
 
@@ -67,6 +57,11 @@ message Steps {
       gte: 0
       finite: true
     }];
+    option (buf.validate.message).cel = {
+      id: "note.end"
+      message: "a `HOLD` or `ROLL` must have an `end_offset_seconds` that is not before its start, and no other note has one"
+      expression: "has(this.end_offset_seconds) == (this.type in [2, 3]) && (!has(this.end_offset_seconds) || this.end_offset_seconds >= this.start_offset_seconds)"
+    };
     // The column, from the left. The first is 0.
     int32 column = 4 [(buf.validate.field).int32.gte = 0];
     // The part of the beat: 4 for a quarter note, 8 for an eighth, and so on. It gives the color.
@@ -84,4 +79,9 @@ message Steps {
       ]
     }];
   }
+  option (buf.validate.message).cel = {
+    id: "steps.columns"
+    message: "the `column` of each note must be lower than `column_count`"
+    expression: "this.notes.all(n, n.column < this.column_count)"
+  };
 }

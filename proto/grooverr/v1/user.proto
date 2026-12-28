@@ -17,12 +17,6 @@ message User {
     plural: "users"
     pattern: "users/{user_id}"
   };
-  option (buf.validate.message).oneof = {
-    fields: [
-      "player",
-      "unresolved_player"
-    ]
-  };
   // Such as `users/alice`. The ID is the name to log in with, and never changes. `users/me` is the
   // user who calls.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -54,6 +48,12 @@ message User {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.uuid = true
   ];
+  option (buf.validate.message).oneof = {
+    fields: [
+      "player",
+      "unresolved_player"
+    ]
+  };
   // The password. It is never returned. A user without one cannot log in, and works only with keys, such as
   // an agent.
   string password = 8 [

@@ -132,11 +132,6 @@ message ListPlaylistsResponse {
 
 // The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
 message CreatePlaylistRequest {
-  option (buf.validate.message).cel = {
-    id: "playlist.display_name"
-    message: "the playlist must have a `display_name`"
-    expression: "has(this.playlist.display_name)"
-  };
   // The player. Leave it out for a playlist for everybody.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -148,15 +143,15 @@ message CreatePlaylistRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "playlist.display_name"
+    message: "the playlist must have a `display_name`"
+    expression: "has(this.playlist.display_name)"
+  };
 }
 
 // The request of UpdatePlaylist.
 message UpdatePlaylistRequest {
-  option (buf.validate.message).cel = {
-    id: "playlist.etag"
-    message: "the playlist must have the `etag` that you read. GetPlaylist gives it"
-    expression: "has(this.playlist.etag)"
-  };
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -169,6 +164,11 @@ message UpdatePlaylistRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "playlist.etag"
+    message: "the playlist must have the `etag` that you read. GetPlaylist gives it"
+    expression: "has(this.playlist.etag)"
+  };
   // The fields to write. Only `sections` can be written, and it is the default.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -229,11 +229,6 @@ message AddPlaylistSongRequest {
 
 // The request of BatchAddPlaylistSongs.
 message BatchAddPlaylistSongsRequest {
-  option (buf.validate.message).cel = {
-    id: "requests.path"
-    message: "each request must have the same `path` as the batch"
-    expression: "this.requests.all(r, r.path == this.path)"
-  };
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -247,6 +242,11 @@ message BatchAddPlaylistSongsRequest {
     (buf.validate.field).required = true,
     (buf.validate.field).repeated.max_items = 1000
   ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have the same `path` as the batch"
+    expression: "this.requests.all(r, r.path == this.path)"
+  };
 }
 
 // The request of RemovePlaylistSong.
@@ -269,11 +269,6 @@ message RemovePlaylistSongRequest {
 
 // The request of BatchRemovePlaylistSongs.
 message BatchRemovePlaylistSongsRequest {
-  option (buf.validate.message).cel = {
-    id: "requests.path"
-    message: "each request must have the same `path` as the batch"
-    expression: "this.requests.all(r, r.path == this.path)"
-  };
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -287,4 +282,9 @@ message BatchRemovePlaylistSongsRequest {
     (buf.validate.field).required = true,
     (buf.validate.field).repeated.max_items = 1000
   ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have the same `path` as the batch"
+    expression: "this.requests.all(r, r.path == this.path)"
+  };
 }

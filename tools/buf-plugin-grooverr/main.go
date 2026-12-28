@@ -16,6 +16,7 @@ var spec = func() *check.Spec {
 			rule("GROOVERR_EDITION", "Checks that each file has edition 2024.", checkutil.NewFileRuleHandler(edition, o)),
 			rule("GROOVERR_FILE_LAYOUT", "Checks what each file holds.", checkutil.NewFileRuleHandler(fileLayout, o)),
 			rule("GROOVERR_SHARED_TYPE", "Checks that a type with one user is nested in it.", checkutil.NewFileRuleHandler(sharedType, o)),
+			rule("GROOVERR_RULE_BELOW_FIELDS", "Checks that a rule of a message is directly below the last field that it names.", checkutil.NewMessageRuleHandler(ruleBelowFields, o)),
 			rule("GROOVERR_NESTED_BELOW_USE", "Checks that a nested type is directly below the first field that has it.", checkutil.NewMessageRuleHandler(nestedBelowUse, o)),
 			rule("GROOVERR_RESOURCE_ORDER", "Checks that resources are in order and refer only to those before them.", checkutil.NewMessageRuleHandler(resourceOrder, o)),
 			rule("GROOVERR_STANDARD_FIELDS", "Checks that the standard fields come first, in order.", checkutil.NewMessageRuleHandler(standardFields, o)),

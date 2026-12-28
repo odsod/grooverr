@@ -68,11 +68,6 @@ message ListApiKeysResponse {
 
 // The request of CreateApiKey. It has no `id`, because the ID is made from the name.
 message CreateApiKeyRequest {
-  option (buf.validate.message).cel = {
-    id: "api_key.display_name_required"
-    message: "the API key must have a `display_name` that says what uses it, such as `Laptop agent`"
-    expression: "has(this.api_key.display_name)"
-  };
   // The user, or `users/me` for yourself.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -85,6 +80,11 @@ message CreateApiKeyRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "api_key.display_name_required"
+    message: "the API key must have a `display_name` that says what uses it, such as `Laptop agent`"
+    expression: "has(this.api_key.display_name)"
+  };
 }
 
 // The request of DeleteApiKey.

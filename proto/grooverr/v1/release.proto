@@ -21,16 +21,6 @@ message Release {
     pattern: "sources/{source_id}/releases/{release_id}"
     parent: "grooverr.dance/source"
   };
-  option (buf.validate.message).cel = {
-    id: "release.pack_only"
-    message: "`song_count` is only for a release of the type `PACK`"
-    expression: "this.type == 1 || !has(this.song_count)"
-  };
-  option (buf.validate.message).cel = {
-    id: "release.song_only"
-    message: "`pack_release`, `artist`, `steps`, `has_preview` and `song` are only for a release of the type `SONG`"
-    expression: "this.type == 2 || !(has(this.pack_release) || has(this.artist) || this.steps.size() > 0 || this.has_preview || has(this.song))"
-  };
   // The ID is that of the source, such as `pack-1234`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the pack, or the title of the song.
@@ -73,6 +63,11 @@ message Release {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
+  option (buf.validate.message).cel = {
+    id: "release.pack_only"
+    message: "`song_count` is only for a release of the type `PACK`"
+    expression: "this.type == 1 || !has(this.song_count)"
+  };
   // The size of the download. Not set if the source does not say.
   int64 size_bytes = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -108,6 +103,11 @@ message Release {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
+  option (buf.validate.message).cel = {
+    id: "release.song_only"
+    message: "`pack_release`, `artist`, `steps`, `has_preview` and `song` are only for a release of the type `SONG`"
+    expression: "this.type == 2 || !(has(this.pack_release) || has(this.artist) || this.steps.size() > 0 || this.has_preview || has(this.song))"
+  };
   // The same pack or song in other sources, if they were asked too.
   repeated string copy_releases = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

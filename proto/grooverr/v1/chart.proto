@@ -19,16 +19,6 @@ message Chart {
     plural: "charts"
     pattern: "charts/{chart_id}"
   };
-  option (buf.validate.message).cel = {
-    id: "chart.feet"
-    message: "the counts from `crossover_count` on are only for `DANCE_SINGLE` and `DANCE_DOUBLE`"
-    expression: "this.steps_type in [2, 3] || !has(this.stats.crossover_count)"
-  };
-  option (buf.validate.message).cel = {
-    id: "bpm.range"
-    message: "`max_bpm` must not be lower than `min_bpm`"
-    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
-  };
   // Such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats and DeadSync, 16
   // digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
   // and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
@@ -82,6 +72,11 @@ message Chart {
       finite: true
     }
   ];
+  option (buf.validate.message).cel = {
+    id: "bpm.range"
+    message: "`max_bpm` must not be lower than `min_bpm`"
+    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
+  };
   // Numbers about the steps. Not set if nothing was counted, because DeadSync cannot play the steps type.
   Stats stats = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
@@ -121,4 +116,9 @@ message Chart {
     // Fast steps in a row on different arrows with the same foot.
     int32 doublestep_count = 13 [(buf.validate.field).int32.gte = 0];
   }
+  option (buf.validate.message).cel = {
+    id: "chart.feet"
+    message: "the counts from `crossover_count` on are only for `DANCE_SINGLE` and `DANCE_DOUBLE`"
+    expression: "this.steps_type in [2, 3] || !has(this.stats.crossover_count)"
+  };
 }

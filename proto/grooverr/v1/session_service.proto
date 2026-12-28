@@ -61,16 +61,16 @@ message ListSessionsResponse {
 
 // The request of CreateSession. It has no `id`, because the ID is a number.
 message CreateSessionRequest {
-  option (buf.validate.message).cel = {
-    id: "session.login_required"
-    message: "the session must have a `user`, such as `users/alice`, and a `password`"
-    expression: "has(this.session.user) && has(this.session.password)"
-  };
   // The user and the password.
   Session session = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+  option (buf.validate.message).cel = {
+    id: "session.login_required"
+    message: "the session must have a `user`, such as `users/alice`, and a `password`"
+    expression: "has(this.session.user) && has(this.session.password)"
+  };
 }
 
 // The request of DeleteSession.

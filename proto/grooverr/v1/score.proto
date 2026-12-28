@@ -17,11 +17,6 @@ message Score {
     pattern: "players/{player_id}/scores/{score_id}"
     parent: "grooverr.dance/player"
   };
-  option (buf.validate.message).cel = {
-    id: "score.chart"
-    message: "`song`, `steps_type` and `level` are set if `chart` is, and only then"
-    expression: "[has(this.song), has(this.steps_type), has(this.level)].all(x, x == has(this.chart))"
-  };
   // The ID is the date of the play in UTC and a hash of what was played and when, such as
   // `2026-12-28-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -65,6 +60,11 @@ message Score {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
+  option (buf.validate.message).cel = {
+    id: "score.chart"
+    message: "`song`, `steps_type` and `level` are set if `chart` is, and only then"
+    expression: "[has(this.song), has(this.steps_type), has(this.level)].all(x, x == has(this.chart))"
+  };
   // The score, in percent.
   double score_percent = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
