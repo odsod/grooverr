@@ -1,0 +1,90 @@
+# Docs: Agent Instructions
+
+| Kind     | Path                         | Answers                                        | Lifetime                             |
+| -------- | ---------------------------- | ---------------------------------------------- | ------------------------------------ |
+| PRD      | `prd/<capability>.md`        | What does a player do, see and get? Why?       | Living: edit in place                |
+| ADR      | `adr/NNNN-<slug>.md`         | How is it built, and why this way?             | Fixed when accepted, then superseded |
+| Research | `research/<subject>.md`      | What did we read or measure, when, and how?    | Point in time                        |
+| Plan     | `plans/YYYY-MM-DD-<slug>.md` | What is open, what is next, and what happened? | Deleted 60 days after it is done     |
+
+**PRD or ADR?** If a player can observe it without reading code or files, it is
+PRD. The order of a playlist is PRD. Its file format is ADR.
+
+## All documents
+
+- ASD-STE100 Simplified Technical English: short sentences, active voice, plain
+  verbs. Bullets over prose. No em dashes.
+- Use the terms of [ADR-0002](adr/0002-high-level-architecture.md).
+- State only what an ADR, the maintainer or research supports. Put the rest in
+  the plan as an open question.
+- Say each thing once, and link to it.
+- Only the maintainer accepts a PRD or an ADR.
+- Change a document and the code that implements it in the same commit.
+
+## PRD
+
+One per capability in ADR-0002, at most about 120 lines.
+
+```markdown
+# PRD: <Capability>
+
+- Status: Draft | Accepted
+- Updated: YYYY-MM-DD
+- Design: <ADR links>
+
+## Problem
+
+## Behavior
+
+- <Trigger> → <what the player sees or gets>.
+
+### When something fails
+
+## Acceptance criteria
+
+1. **AC-1** <Measurable statement>. _Check: system test | manual | bench._
+
+## Boundaries
+
+### Covered by other PRDs
+
+### Not planned
+```
+
+- **Problem:** the player's need, not a tool or the current software.
+- **Failure behavior is required:** what the player sees when the game machine, a
+  source or the server is down.
+- **Acceptance criteria** have a number with a unit, or a yes/no check. No words
+  such as "fast", "reliable" or "should". Never renumber an ID. Tests name the
+  ID that they check.
+- **Not planned** stops agents from building the obvious next feature.
+- **No design:** no paths, formats, libraries or protocols. Link the ADR.
+
+## ADR
+
+One decision, about one page. Sections: Status, Date, Context, Decision,
+Alternatives considered, Consequences.
+
+- **Write one for** a decision that is expensive to reverse, a contract (path,
+  format, API, process), a dependency, or a good alternative that we reject.
+  Not for implementation details.
+- **Evergreen:** principles and strategy only. No open questions, progress,
+  measurements or facts about today's setup.
+- **Status:** `Proposed` → `Accepted` → `Superseded by ADR-NNNN` or
+  `Deprecated`. Edit a proposed ADR freely. Change only the status of an accepted
+  one. Never delete one.
+- A change that contradicts an accepted ADR needs a new ADR and the maintainer's
+  approval first.
+
+## Research
+
+- Name the date, the version or commit, and a method that others can repeat.
+- Do not change old findings. Add a section with a new date.
+
+## Plan
+
+- Header: Status (`Draft`, `Active`, `Done YYYY-MM-DD`, `Dropped YYYY-MM-DD`) and
+  Design (PRD and ADR links).
+- Sections: Goal, Scope, Steps, Open questions, Done when, Progress log.
+- When a question is answered, write the answer in its PRD or ADR, remove the
+  question, and add a line to the progress log.
