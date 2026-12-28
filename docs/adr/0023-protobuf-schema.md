@@ -1,0 +1,88 @@
+# ADR-0023: Protobuf schema and generated code
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-28
+
+## Context
+
+- The maintainer reviews interfaces, not every line of code. So the API needs a schema that is
+  short to read and comes before the code.
+- The server is in Rust and the web page in TypeScript. Both need the same types.
+- [buf](../research/buf.md) checks schemas, and [Connect](../research/connectrpc.md) sends their
+  calls as plain JSON over HTTP.
+
+## Decision
+
+**The API is written in protobuf. The code for the server and the web page is generated.**
+
+### Files
+
+```
+buf.yaml                     rules for the schema
+buf.gen.yaml                 what is generated, and where
+proto/odsod/grooverr/v1/     the schema: package odsod.grooverr.v1
+├── song.proto               one file for each resource
+├── ...
+├── library_service.proto    one service for each subdomain
+├── player_service.proto
+├── discovery_service.proto
+└── access_service.proto
+crates/grooverr-api/
+├── src/lib.rs               makes the generated code a crate
+└── src/gen/                 generated: messages, services, OpenAPI
+web/src/gen/                 generated: messages and services
+```
+
+- `buf` needs the folders to match the package name.
+- **Generated code is not in git.** Each command of
+  [ADR-0017](0017-feedback-loop.md) generates it first. It takes less than a second.
+- Nobody edits a file in a `gen/` folder.
+- `mise` pins `buf` and its plugins. The plugins run on our own machine, not on a server of buf.
+
+### Rust
+
+- `connectrpc` for the calls and `buffa` for the messages. They run inside the `axum` server.
+- `grooverr-api` has only generated code. Only the crate `grooverr` uses it, and turns its types
+  into the types of `grooverr-core` ([ADR-0016](0016-code-structure.md)).
+
+### TypeScript
+
+- `protobuf-es`, the library that Connect is built on, with Connect-Query for TanStack Query.
+
+### Checks
+
+- `buf lint` with the `STANDARD` rules and the AEP plugin. A rule that does not fit is turned off
+  in `buf.yaml` with the reason.
+- `buf breaking` compares with the last release.
+
+## Alternatives considered
+
+### OpenAPI generated from the Rust code
+
+- One step less, but the schema comes after the code, and a change that breaks clients is harder
+  to find. An OpenAPI file is still generated, for tools that want one.
+
+### Generated code in git
+
+- The repo builds with only Cargo and Node, and a search finds the types. But the Rust code is
+  many times longer than the schema. It would fill each diff and cause conflicts between agents.
+
+### `protobuf-ts` in the web page
+
+- Another library with a similar name. Connect does not use it.
+
+### Generate in `build.rs`
+
+- Cargo then does it by itself, but only for Rust. The web page would need a second way.
+
+## Consequences
+
+- A developer needs `mise` to build. After a fresh clone, an editor shows errors until the first
+  `mise run check`.
+- `connectrpc` is not yet 1.0. We pin it together with the version of `buffa` that it needs. The
+  schema does not depend on it.

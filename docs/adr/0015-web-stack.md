@@ -22,15 +22,15 @@ Proposed
 **A single-page app in TypeScript and React, built with Vite to static files. The Rust
 program contains the files and serves them.** There is no JavaScript server.
 
-| For                  | Use                                                        |
-| -------------------- | ---------------------------------------------------------- |
-| Pages and addresses  | TanStack Router                                            |
-| Data from the API    | TanStack Query, which also asks again for live data        |
-| Song tables          | TanStack Table, with TanStack Virtual for long lists       |
-| Keyboard             | TanStack Hotkeys                                           |
-| API types            | `openapi-typescript` and `openapi-fetch`, from our OpenAPI |
-| Style and components | Tailwind CSS and shadcn/ui                                 |
-| Chart preview        | Canvas and Web Audio, no library                           |
+| For                  | Use                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| Pages and addresses  | TanStack Router                                                                        |
+| Data from the API    | TanStack Query, which also asks again for live data                                    |
+| Song tables          | TanStack Table, with TanStack Virtual for long lists                                   |
+| Keyboard             | TanStack Hotkeys                                                                       |
+| API calls and types  | Connect-Query and `protobuf-es`, from our schema ([ADR-0023](0023-protobuf-schema.md)) |
+| Style and components | Tailwind CSS and shadcn/ui                                                             |
+| Chart preview        | Canvas and Web Audio, no library                                                       |
 
 ### Rules
 

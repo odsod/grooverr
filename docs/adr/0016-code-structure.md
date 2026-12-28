@@ -17,20 +17,23 @@ Proposed
 
 ## Decision
 
-### Four crates
+### Five crates
 
 ```
 crates/
 ├── grooverr/            the program: API, database, files, background work
+├── grooverr-api/        generated from the schema
 ├── grooverr-sources/    one module per website
 ├── grooverr-deadsync/   the adapter to DeadSync's crates
 └── grooverr-core/       terms and rules
+proto/                   the schema of the API
 web/                     the web page
 ```
 
 | Crate               | May use                | Must not have                               |
 | ------------------- | ---------------------- | ------------------------------------------- |
 | `grooverr-core`     | No other crate of ours | Files, network, database, clock, async code |
+| `grooverr-api`      | No other crate of ours | Code written by hand                        |
 | `grooverr-deadsync` | `core`                 | Network, database                           |
 | `grooverr-sources`  | `core`                 | Database, our folders, DeadSync             |
 | `grooverr`          | All                    | Rules that belong in `core`                 |
@@ -61,7 +64,7 @@ web/                     the web page
 
 ### Rules
 
-- `unsafe` is forbidden in our crates.
+- `unsafe` is forbidden in our crates. The lints do not apply to generated code.
 - Turn off a lint only with `#[expect]` and a reason.
 - Slow work with files or the database runs outside the async threads.
 - One module makes all changes to files in `packs/`, views and profiles. It writes a new
