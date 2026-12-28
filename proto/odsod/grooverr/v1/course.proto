@@ -28,27 +28,53 @@ message Course {
   repeated Entry entries = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // One song of a course.
+  //
+  // `rule`, `steps` and `missing_song` are text from the `.crs` file, in the format of StepMania. The game runs
+  // the rule, and grooverr does not. To search in grooverr, use the `filter` of ListCharts.
+  //
+  // To write an entry in a `.crs` file, use one of these lines:
+  // - `#SONG:<rule>:<steps>:;`, for the short rules
+  // - `#SONGSELECT:<rule>;`, for a rule of parts, such as `GROUP=In The Groove:METER=8-9`
   message Entry {
     // What is played.
     oneof pick {
       // A song.
       string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
-      // A rule that picks a song when the course starts, as the text in the `.crs` file. One of:
-      // - `*`: any song.
-      // - `In The Groove/*`: any song of that pack.
-      // - `BEST3`: the song with the third most plays. `WORST3`: with the third fewest plays.
-      // - `GRADEBEST3`: the song with the third best grade. `GRADEWORST3`: with the third worst grade.
-      // - `GROUP=In The Groove:METER=8-9`: any song that fits all parts, with `:` between them. These are the
-      //   values of `#SONGSELECT`. Parts are `TITLE`, `GROUP` (the pack), `ARTIST`, `GENRE` and `DIFFICULTY`,
-      //   with `,` between several values; `METER` (the level), `BPMRANGE` and `DURATION` in seconds, as one
-      //   number or a range; and `SORT=MostPlays,3`, which takes the third one in that order.
+      // A rule that picks a song when the course starts.
+      //
+      // A short rule, which needs `steps`. In capitals:
+      // - `*`: a random song
+      // - `In The Groove/*`: a random song of the pack with that folder
+      // - `BEST3`, `WORST3`: the third in the order of most plays, or of fewest plays
+      // - `GRADEBEST3`, `GRADEWORST3`: the third in the order of best grades, or of worst grades
+      //
+      // Or parts, `NAME=value`, with `:` between them. A song must fit all, and one is picked at random:
+      // - `TITLE`, `ARTIST`, `GENRE`: exact text. `TITLE` can also be the folder of the song
+      // - `GROUP`: the folder of the pack
+      // - `DIFFICULTY`: `Beginner`, `Easy`, `Medium`, `Hard`, `Challenge` or `Edit`
+      // - `METER`: the level. `BPMRANGE`: the tempo that the game shows. `DURATION`: the length in seconds.
+      //   One number, or a range with `-`, such as `METER=8-9`
+      // - `SORT`: `MostPlays`, `FewestPlays`, `TopGrades` or `LowestGrades`, and a place. `SORT=MostPlays,3`
+      //   takes the third in that order, and not a random one
+      //
+      // All but the ranges and `SORT` can have several values with `,` between them, and one must fit. In a
+      // text, write `\,` `\:` `\=` `\;` and `\#` for these characters.
+      //
+      // Be careful: the game ignores a part with a wrong name, so `LEVEL=9` fits all songs.
+      //
+      // Examples:
+      // - A song of level 8 or 9 from a pack: `GROUP=In The Groove:METER=8-9`
+      // - The song that was played least, from two packs:
+      //   `GROUP=In The Groove,In The Groove 2:DIFFICULTY=Hard:SORT=FewestPlays,1`
+      // - A song with a comma in its title: `TITLE=thank u\, next`
       string rule = 2;
-      // A song that is not in the library, as the text in the `.crs` file, such as `In The Groove/Anubis`, or
-      // only `Anubis`.
+      // A song that is not in the library, such as `In The Groove/Anubis`: the folder of the pack and that of
+      // the song. Or only `Anubis`.
       string missing_song = 3;
     }
-    // Which chart of the song, as the text in the `.crs` file: a slot, such as `Challenge`, a level, such as
-    // `9`, or a range of levels, such as `8..10`. Not set for a rule with `DIFFICULTY` or `METER` in it.
+    // Which chart of the song: a slot, such as `Challenge`, a level, such as `9`, or a range of levels with two
+    // dots, such as `8..10`. Not set for a rule of parts, which has `DIFFICULTY` and `METER`. DeadSync skips a
+    // `#SONG` without it.
     string steps = 4;
   }
 

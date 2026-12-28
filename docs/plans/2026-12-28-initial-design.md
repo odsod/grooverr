@@ -140,6 +140,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: CEL is the only query language that we run. The rules in a course file are shown, and
+  the schema says how to write them ([research](../research/crs.md)).
 - 2026-12-28: Decided: a chart has counts of crossovers, footswitches, sideswitches, jacks, brackets and
   doublesteps, from `rssp` ([research](../research/deadsync-code.md#crossovers-and-other-counts-of-technique)).
 - 2026-12-28: Decided: a chart is known by its content, as `charts/{hash}`, and can be in many songs. A song

@@ -31,7 +31,7 @@ What the game keeps for each player. Studied 2026-12-28. Overview and version: [
 - A course is songs played in a row, with rules such as lives. The game reads `.crs` files from
   `courses/` and has a screen for them.
 - Any folder depth. An entry names a song with or without its pack, or picks one: at random, by
-  most played, or by title, artist, level and more.
+  most played, or by title, artist, level and more ([CRS](crs.md)).
 - A course score is kept with the other scores, under `course-` and a hash of the **path** of the
   file (`course_score_hash`). So the same course on another path has other scores. Not studied:
   which part of the path is used.
