@@ -8,19 +8,18 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 
-// What grooverr knows of the folders of the user: songs, courses, playlists and players. There is exactly one.
+// If all that is in the folders is read, and how much there is. There is exactly one. For which folders there are, see
+// RootFolder, and for what is in them, see resources such as Pack and Song.
 //
-// The files are the truth. Grooverr reads them into an index, and all answers come from it. The Library says if the
-// index is the same as the files. Use it:
+// The files are the truth. Grooverr reads all root folders into one index, together with the courses, playlists and
+// players, and all answers come from it. The Library says if that index is the same as the files. Use it:
 // - After the first start, to see how far the reading is: `pending_song_count` goes down to 0.
-// - When a song is missing: `state` says if grooverr is still reading or cannot read a folder, and
-//   `unreadable_song_count` if songs are broken.
+// - When a song is missing: `state` says if grooverr is still reading, and `unreadable_song_count` if songs are broken.
+//   If a whole folder is missing, see ListRootFolders.
 // - For the size of the library.
 //
 // Grooverr reads the folders again at its start, when a file changes, and once a day, and only what is new or changed.
 // To do it now, call RefreshLibrary. It never changes the files.
-//
-// What is in the library has resources of its own, such as Pack, Song and Playlist.
 message Library {
   option (aep.api.resource) = {
     type: "grooverr.dance/library"
@@ -44,9 +43,9 @@ message Library {
     ACTIVE = 2;
     // Grooverr looks for changes and reads them. Answers have what was read before.
     UPDATING = 3;
-    // A folder cannot be read, or is empty but had songs before: `problems` says which. Its songs stay in
-    // answers as they were. All other folders are read. To try again after a correction, call
-    // RefreshLibrary.
+    // The folder of the courses, playlists or players cannot be read: `problems` says which. What was in it stays in
+    // answers. All else is read. To try again after a correction, call RefreshLibrary. A root folder that cannot be
+    // read is `FAILED` itself, and not the library.
     FAILED = 4;
   }
 
@@ -77,6 +76,6 @@ message Library {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // When all folders were last read to the end. Not set before the first time.
+  // When all folders that can be read were last read to the end. Not set before the first time.
   google.protobuf.Timestamp refresh_time = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

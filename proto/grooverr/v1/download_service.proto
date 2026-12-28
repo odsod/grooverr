@@ -26,7 +26,8 @@ service DownloadService {
   }
   // Gets a pack or a song. The answer comes at once, with the state `PENDING`: call GetDownload every 2
   // s for the progress. If the same is on its way already, the answer is that download, and nothing is
-  // made. Songs that the library has already stay as they are. Needs Editor.
+  // made. Songs that the library has already stay as they are.
+  // The new ones go to the root folder that has the pack, or else to the first one that is `writable`. Needs Editor.
   rpc CreateDownload(CreateDownloadRequest) returns (Download);
   // Starts a download again that has `FAILED`. In any other state nothing changes. Needs Editor.
   rpc RetryDownload(RetryDownloadRequest) returns (Download) {

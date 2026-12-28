@@ -84,6 +84,7 @@ message ListSongsRequest {
   // - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
   // - Questions about what uses the song, each with a path. `-` in it means any:
   //   - `in_projection("projections/arcade")`: its folder is in the projection.
+  //   - `in_root_folder("root-folders/packs-4f1c22")`: its files are in the root folder.
   //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
   //     the playlist.
   //   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.

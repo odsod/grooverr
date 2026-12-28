@@ -26,7 +26,7 @@ Proposed
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                                                       |
 | **Editor**           | Also download, choose what the game shows, choose the sync of a song, edit the lists and names of all players, edit courses, correct packs |
-| **Admin**            | Also manage users, sources and projections, make players, delete originals, and see all activity                                           |
+| **Admin**            | Also manage users, sources, root folders and projections, make players, delete originals, and see all activity                             |
 
 - If the filter of a projection asks for a list, whoever can edit the list also changes what is in the projection. So
   a Member can bring a library song into the game. It costs no download.

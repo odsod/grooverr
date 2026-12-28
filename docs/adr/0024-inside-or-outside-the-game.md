@@ -34,7 +34,7 @@ is designed wrong.
 
 | Question                         | Answered by                                   | Grooverr                                                  |
 | -------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Where are the originals?         | A setting: one or more folders                | Reads them                                                |
+| Where are the originals?         | Root folders: one or more, as resources       | Reads them                                                |
 | Where do projections go?         | A setting: one folder, for all projections    | Makes a projection when a user asks                       |
 | Where are the profiles?          | A setting: one folder                         | Reads and edits them                                      |
 | What can it write and link?      | A test of each folder                         | Turns off only what does not work, and says why           |
@@ -56,7 +56,8 @@ What one setup needs holds for both. So there is no special case:
    the songs.
 6. **Never open the login keys** in a profile, also if they are there.
 7. **Never keep a full path.** A pack and a song are known by their folder names, a chart by its hash and
-   a player by the `Guid`. So a library can move to another disk or machine, and only the settings change.
+   a player by the `Guid`. So a library can move to another disk or machine, and only the root
+   folders and settings change. A root folder is the one place that has a full path.
 
 ### What grooverr writes, and where
 

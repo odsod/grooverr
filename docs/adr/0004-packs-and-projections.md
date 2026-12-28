@@ -56,9 +56,10 @@ A projection must not lose songs because of a mistake somewhere else. The rules:
 
 ### Deployment rule
 
-All folders are on one filesystem, under one container mount
+The root folders and the projections are on one filesystem, under one container mount
 ([ADR-0018](0018-deployment.md)). Hardlinks and
-renames fail across mounts. The arr apps have the same rule.
+renames fail across mounts. The arr apps have the same rule. A root folder on another disk works too, but
+its songs are copies in a projection.
 
 ## Alternatives considered
 

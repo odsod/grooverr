@@ -42,6 +42,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Course         | `courses/{id}`                                     | Get, List, Create, Update, Delete               |                                                                              |
 |           | Chart          | `charts/{id}`                                      | Get, List                                       |                                                                              |
 |           | Projection     | `projections/{id}`                                 | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
+|           | RootFolder     | `root-folders/{id}`                                | Get, List, Create, Delete                       |                                                                              |
 |           | Library        | `library`                                          | Get                                             | RefreshLibrary                                                               |
 | Players   | Player         | `players/{id}`, `players/me`                       | Get, List, Create, Update                       |                                                                              |
 |           | Favorite       | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
@@ -62,7 +63,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Library → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
@@ -77,6 +78,7 @@ understood, built and tested without what comes later.
 | Question                                           | Call                                                      |
 | -------------------------------------------------- | --------------------------------------------------------- |
 | Which charts does this song have?                  | ListCharts, with the filter `in_song()`                   |
+| Which songs are in a root folder?                  | ListSongs, with the filter `in_root_folder()`             |
 | Which songs of a pack are in a projection?         | ListSongs, with the filter `in_projection()`              |
 | Who has a heart on this song?                      | ListFavorites for `players/-`, with a filter on `chart`   |
 | Which playlists have this song?                    | ListPlaylists with no parent, and the filter `has_song()` |
@@ -129,6 +131,7 @@ guess or look up where a call is.
 | ApiKey                      | Name, and hash                                   | `laptop-agent-3f2a91`        |
 | User                        | Chosen. It is the name to log in with            | `alice`                      |
 | Source                      | Fixed, the name of the site                      | `stepmania-online`           |
+| RootFolder                  | Name of the folder, and hash of its full path    | `packs-4f1c22`               |
 | HealthIssue                 | Reason, and hash of the problem and its resource | `source-needs-cookie-7d1e0c` |
 | Release                     | Its ID at the source                             | `pack-1234`                  |
 | Download, Session, Activity | A number                                         | `42`                         |
@@ -272,11 +275,30 @@ DeadSync uses both, and so do we:
 - **Live data:** a client asks again, every 2 s while something runs, and when its window comes to
   the front. The server sends nothing by itself.
 
+### Root folders
+
+**The originals can be in several folders, and all together are one library.** Each is a RootFolder, a name from Sonarr. A
+library in Jellyfin has several paths in the same way.
+
+- **It says where the files are.** The Library says if all is read, and a Pack or Song says what is in it. Which songs are in one
+  is a question to ListSongs, with the filter `in_root_folder()`.
+- **The same pack in two folders is one pack,** because it is known by its name. If both have the same song, that of
+  the folder that was added last is used. DeadSync does the same
+  ([research](../research/deadsync-songs.md#several-song-folders)).
+- **Each has its own state,** so a disk that is not connected does not make the whole library `FAILED`.
+- **To delete one is to take it out of the library.** No file is deleted. Its songs leave the projections, but only
+  if the folder can be read at that time, because a projection never loses the last copy
+  ([ADR-0004](0004-packs-and-projections.md)).
+- **A download** goes to the folder that has the pack, or else to the first one that can be written.
+- **No folder is in another one,** and none has the projections or `/config` in it. Else a song would be read two times.
+- **Only for songs.** The game has additional folders only for them.
+- They are in the database. If it is lost, an Admin adds them again, and until then the projections keep their songs.
+
 ## Alternatives considered
 
 ### A resource for settings
 
-- Other servers have one. But folders and the port are needed before the server starts, and all else is
+- Other servers have one. But the port and most folders are needed before the server starts, and all else is
   a resource already. If a real setting comes, it gets one.
 
 ### Origin as a resource, or a source in each pack

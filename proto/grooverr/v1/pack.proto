@@ -44,7 +44,7 @@ message Pack {
   string transliterated_display_name = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
   string sort_title = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name of its folder in `packs/`, exactly as on disk. Playlists of the game use it.
+  // The name of its folder in a root folder, exactly as on disk. Playlists of the game use it.
   string folder_name = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The series it belongs to, if any. To change it, write `series_display_name`.
   string series = 9 [

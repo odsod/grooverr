@@ -51,8 +51,10 @@ Proposed
 | `/data`   | `packs/` and `projections/` ([ADR-0004](0004-packs-and-projections.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
 | `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                                               |
 
-- `/data` is one mount, so that hardlinks work. Both paths are settings, and so is each folder in
-  `/data`, for [existing libraries](0024-inside-or-outside-the-game.md). There can be several song folders.
+- `/data` is one mount, so that hardlinks work. Both paths are settings, and so are the folders for
+  projections, courses, playlists and profiles.
+- **The song folders are root folders**, a resource of the API, so that an Admin can add one on the page
+  ([ADR-0022](0022-api-schema.md#root-folders)). There can be several. A new database gets one for `/data/packs`.
 - `/config` must be on a local disk. SQLite is not safe on a network disk
   ([research](../research/sqlite.md#network-disks)).
 

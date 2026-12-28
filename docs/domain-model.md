@@ -21,7 +21,7 @@ flowchart TB
   end
   subgraph library["LIBRARY: what we have, and what the game shows"]
     direction LR
-    series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ projection["Projection"] ~~~ sync["Sync choice"]
+    root["Root folder"] ~~~ series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ projection["Projection"] ~~~ sync["Sync choice"]
   end
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
@@ -31,7 +31,7 @@ flowchart TB
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class series,pack,song,steps,chart,course,projection,player,favorite,playlist,score files
-  class sync,source,download,origin,user,apikey,session,activity db
+  class root,sync,source,download,origin,user,apikey,session,activity db
   class release memory
 ```
 
@@ -49,6 +49,7 @@ What we have, and what the game shows.
 ```mermaid
 erDiagram
   direction LR
+  ROOT["Root folder"]
   SERIES["Series"]
   PACK["Pack"]
   SONG["Song"]
@@ -57,6 +58,7 @@ erDiagram
   CHART["Chart"]
   COURSE["Course"]
   SYNC["Sync choice"]
+  ROOT }|--o{ PACK : "has the files of"
   SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   PROJECTION }o--o{ SONG : shows
@@ -69,6 +71,7 @@ erDiagram
 
 | Entity          | Is                                                                                                                                                                                       | Identity                             | Home                                 |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------ |
+| **Root folder** | A folder on the server with original packs. All together are one library                                                                                                                 | Its full path                        | Database                             |
 | **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it                                                                                     | Its name                             | Files                                |
 | **Pack**        | A folder of songs, as published                                                                                                                                                          | Folder name                          | Files                                |
 | **Song**        | A folder in one pack                                                                                                                                                                     | Pack and song folder                 | Files                                |
