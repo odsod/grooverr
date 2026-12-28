@@ -34,7 +34,7 @@ message Steps {
     option (buf.validate.message).cel = {
       id: "note.end"
       message: "a `HOLD` or `ROLL` must have an `end_offset_seconds` that is not before its start, and no other note has one"
-      expression: "has(this.end_offset_seconds) == (this.kind in [2, 3]) && (!has(this.end_offset_seconds) || this.end_offset_seconds >= this.start_offset_seconds)"
+      expression: "has(this.end_offset_seconds) == (this.type in [2, 3]) && (!has(this.end_offset_seconds) || this.end_offset_seconds >= this.start_offset_seconds)"
     };
     // When, from the start of the music. 0 if the simfile has it a few milliseconds before the music.
     double start_offset_seconds = 1 [(buf.validate.field).double = {
@@ -48,13 +48,13 @@ message Steps {
     }];
     // The column, from the left. The first is 0.
     int32 column = 3 [(buf.validate.field).int32.gte = 0];
-    // The kind.
-    Kind kind = 4;
+    // The type: `NoteType` upstream.
+    Type type = 4;
 
-    // The kind of a note.
-    enum Kind {
+    // The type of a note.
+    enum Type {
       // Never used.
-      KIND_UNSPECIFIED = 0;
+      TYPE_UNSPECIFIED = 0;
       // Step once.
       TAP = 1;
       // Step and hold.

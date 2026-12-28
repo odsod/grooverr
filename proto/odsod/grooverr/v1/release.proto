@@ -23,25 +23,25 @@ message Release {
   };
   option (buf.validate.message).cel = {
     id: "release.pack_only"
-    message: "`song_count` is only for a release of the kind `PACK`"
-    expression: "this.kind == 1 || !has(this.song_count)"
+    message: "`song_count` is only for a release of the type `PACK`"
+    expression: "this.type == 1 || !has(this.song_count)"
   };
   option (buf.validate.message).cel = {
     id: "release.song_only"
-    message: "`pack_release`, `artist`, `steps`, `has_preview` and `song` are only for a release of the kind `SONG`"
-    expression: "this.kind == 2 || !(has(this.pack_release) || has(this.artist) || this.steps.size() > 0 || this.has_preview || has(this.song))"
+    message: "`pack_release`, `artist`, `steps`, `has_preview` and `song` are only for a release of the type `SONG`"
+    expression: "this.type == 2 || !(has(this.pack_release) || has(this.artist) || this.steps.size() > 0 || this.has_preview || has(this.song))"
   };
   // The ID is that of the source, such as `pack-1234`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the pack, or the title of the song.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What it is.
-  Kind kind = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Type type = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What a release is.
-  enum Kind {
+  enum Type {
     // Never used.
-    KIND_UNSPECIFIED = 0;
+    TYPE_UNSPECIFIED = 0;
     // A whole pack.
     PACK = 1;
     // One song.

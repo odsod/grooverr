@@ -21,7 +21,7 @@ Proposed
 
 - The server parses the simfile with the game's own parser
   ([ADR-0007](0007-build-on-deadsync.md)). It sends each note with its time in
-  seconds, its column and its kind. Tempo changes and stops are already in the times.
+  seconds, its column and its type. Tempo changes and stops are already in the times.
 - The browser plays the music and draws arrows on a canvas with our own small viewer.
   The clock of the audio decides the position, not a timer.
 - The preview uses the sync that the song will have in the game

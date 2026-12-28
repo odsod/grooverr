@@ -62,7 +62,7 @@ message ListReleasesRequest {
   // Supported:
   // - `search("words")`: what to ask the sources, at most once, and not inside `||` or `!`. They look in
   //   names, titles and artists, each in its own way.
-  // - Names of values: `kind`, `published_sync`. With `==` and `!=`, such as `kind == "PACK"`.
+  // - Names of values: `type`, `published_sync`. With `==` and `!=`, such as `type == "PACK"`.
   // - Numbers: `song_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - List of names of values: `steps_types`. With `in` and `size()`.
@@ -73,7 +73,7 @@ message ListReleasesRequest {
   // supported.
   //
   // Examples:
-  // - Packs that the library does not have: `search("in the groove") && kind == "PACK" && pack == null`
+  // - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
   // - The songs of a pack: `pack_release == "sources/zenius-i-vanisher/releases/pack-1234"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
