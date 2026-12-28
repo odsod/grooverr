@@ -1,0 +1,17 @@
+[package]
+name = "deadsync-judge"
+description = "Loads a folder of songs as DeadSync does, to compare"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+deadlib-audio-decode.workspace = true
+deadsync-chart.workspace = true
+deadsync-simfile.workspace = true

@@ -1,0 +1,122 @@
+//! Finds the packs and songs in libraries, as DeadSync does. It reads `Pack.ini`, and no simfile.
+
+use std::path::{Path, PathBuf};
+
+use deadsync_chart::SyncPref;
+use deadsync_simfile::scan::{PackScan, scan_song_roots};
+use grooverr_proto::v1::{Pack, Sync};
+
+/// What is in the libraries.
+#[derive(Debug, Default)]
+pub struct Scan {
+    /// The packs. One that is in several libraries is there once, with the songs of all.
+    pub packs: Vec<PackFolder>,
+    /// The folders that DeadSync does not take.
+    pub refused: Vec<Refused>,
+}
+
+/// A pack on disk.
+#[derive(Debug)]
+pub struct PackFolder {
+    /// What `Pack.ini` and the folders say. All else is not set.
+    pub pack: Pack,
+    /// The folder. If the pack is in several libraries, that of the last one.
+    pub folder: PathBuf,
+    /// The banner, if there is one.
+    pub banner: Option<PathBuf>,
+    /// The songs.
+    pub songs: Vec<SongFolder>,
+}
+
+/// A song on disk.
+#[derive(Debug)]
+pub struct SongFolder {
+    /// The folder.
+    pub folder: PathBuf,
+    /// The simfile that DeadSync reads.
+    pub simfile: PathBuf,
+}
+
+/// A folder that DeadSync does not take, such as a pack that is in two series.
+#[derive(Debug)]
+pub struct Refused {
+    /// The folder.
+    pub folder: PathBuf,
+    /// Why, for a person.
+    pub reason: String,
+}
+
+/// Looks through all libraries. If two have the same song, that of the later one counts.
+///
+/// The libraries must be there: one that is missing looks as if it had no songs.
+#[must_use]
+pub fn scan(libraries: &[PathBuf]) -> Scan {
+    let (packs, failures) = scan_song_roots(libraries);
+    let refused = failures.into_iter().map(|failure| Refused {
+        folder: failure.path,
+        reason: failure.error,
+    });
+    Scan {
+        packs: packs.into_iter().map(pack_folder).collect(),
+        refused: refused.collect(),
+    }
+}
+
+fn pack_folder(scan: PackScan) -> PackFolder {
+    let folder_name = scan.group_name;
+    let series_folder = not_empty(scan.folder_series);
+    // DeadSync fills a title that `Pack.ini` does not have with another one.
+    let own_title = |title: String| {
+        not_empty(title).filter(|title| *title != scan.display_title && *title != folder_name)
+    };
+    let pack = Pack {
+        translit_title: own_title(scan.translit_title),
+        sort_title: own_title(scan.sort_title),
+        series_display_name: not_empty(scan.series).or_else(|| series_folder.clone()),
+        series_folder_name: series_folder,
+        display_name: Some(scan.display_title),
+        folder_name: Some(folder_name),
+        // DeadSync has 0 or less for a pack without a year.
+        year: (scan.year > 0).then_some(scan.year),
+        published_sync: published_sync(scan.sync_pref).map(Into::into),
+        ..Pack::default()
+    };
+    let songs = scan.songs.into_iter().map(|song| SongFolder {
+        folder: song.dir,
+        simfile: song.simfile,
+    });
+    PackFolder {
+        pack,
+        folder: scan.dir,
+        banner: scan.banner_path,
+        songs: songs.collect(),
+    }
+}
+
+fn published_sync(sync: SyncPref) -> Option<Sync> {
+    match sync {
+        SyncPref::Default => None,
+        SyncPref::Null => Some(Sync::NULL_SYNC),
+        SyncPref::Itg => Some(Sync::ITG_SYNC),
+    }
+}
+
+fn not_empty(text: String) -> Option<String> {
+    (!text.trim().is_empty()).then_some(text)
+}
+
+impl SongFolder {
+    /// The name of the folder, as playlists have it.
+    #[must_use]
+    pub fn name(&self) -> String {
+        file_name(&self.folder)
+    }
+}
+
+/// The last part of a path, as text.
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
+}
