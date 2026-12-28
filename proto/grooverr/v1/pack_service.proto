@@ -6,26 +6,32 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/pack.proto";
 
 // The packs of the catalog, as their makers published them.
 service PackService {
   // Gets a pack.
   rpc GetPack(GetPackRequest) returns (Pack) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists packs.
   rpc ListPacks(ListPacksRequest) returns (ListPacksResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
   // projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The
   // path of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
+    option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
   // Deletes the original files of a pack. This cannot be taken back. Needs Admin.
-  rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty);
+  rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty) {
+    option (access).role = ADMIN;
+  }
 }
 
 // The request of GetPack.

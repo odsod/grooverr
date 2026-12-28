@@ -5,6 +5,7 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/download.proto";
 
 // How packs and songs come into the catalog.
@@ -17,24 +18,31 @@ import "grooverr/v1/download.proto";
 service DownloadService {
   // Gets a download, with its progress.
   rpc GetDownload(GetDownloadRequest) returns (Download) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists downloads, the newest first.
   rpc ListDownloads(ListDownloadsRequest) returns (ListDownloadsResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Gets a pack or a song. The answer comes at once, with the state `PENDING`: call GetDownload every 2
   // s for the progress. If the same is on its way already, the answer is that download, and nothing is
   // made. Songs that the catalog has already stay as they are.
   // The new ones go to the library that has the pack, or else to the first one that is `writable`. Needs Editor.
-  rpc CreateDownload(CreateDownloadRequest) returns (Download);
+  rpc CreateDownload(CreateDownloadRequest) returns (Download) {
+    option (access).role = EDITOR;
+  }
   // Starts a download again that has `FAILED`. In any other state nothing changes. Needs Editor.
   rpc RetryDownload(RetryDownloadRequest) returns (Download) {
+    option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
   // Deletes a download from the list, and stops it if it is at work. Songs that are in the catalog
   // stay. Needs Editor.
-  rpc DeleteDownload(DeleteDownloadRequest) returns (google.protobuf.Empty);
+  rpc DeleteDownload(DeleteDownloadRequest) returns (google.protobuf.Empty) {
+    option (access).role = EDITOR;
+  }
 }
 
 // The request of GetDownload.

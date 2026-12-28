@@ -1,0 +1,44 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/descriptor.proto";
+import "grooverr/v1/role.proto";
+
+extend google.protobuf.MethodOptions {
+  // Who can call the method. Every method has it, and the server refuses a call of one that has not. It is checked before
+  // anything else is done.
+  Access access = 50001;
+}
+
+extend google.protobuf.FieldOptions {
+  // This field of a resource says whose it is. Only for a resource with no user or player in its path.
+  bool owner = 50001;
+}
+
+// Who can call a method.
+message Access {
+  // The rule.
+  oneof rule {
+    option (buf.validate.oneof).required = true;
+    // The role that is needed, whatever the call is about.
+    Role role = 1;
+    // Always `true`: no login is needed.
+    bool public = 2;
+    // The role depends on whose it is.
+    ByOwner by_owner = 3;
+  }
+
+  // The roles for what belongs to somebody.
+  message ByOwner {
+    // The role for your own. Yours are:
+    // - all in your `users/{user_id}`: you, your API keys and your sessions;
+    // - all in the `players/{player_id}` that your user is linked to, such as the favorites;
+    // - what has your player in its field with `owner`, such as a playlist. If the field is not set, it is for everybody,
+    //   and counts as your own.
+    Role own = 1;
+    // The role for what belongs to somebody else, and for more than one owner, such as `users/-`.
+    Role others = 2;
+  }
+}

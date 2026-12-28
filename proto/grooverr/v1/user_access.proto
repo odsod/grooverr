@@ -1,0 +1,42 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/role.proto";
+
+// What a user can do, and whose favorites and playlists are their own. A user has exactly one.
+//
+// It is apart from User, because users can change themselves, but only an Admin can change this. To read it, GetUser is
+// enough: a User has the same `role` and `player`.
+message UserAccess {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/user-access"
+    singular: "user-access"
+    plural: "user-access"
+    pattern: "users/{user_id}/access"
+    parent: "grooverr.dance/user"
+  };
+  // The path of the user and `/access`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it was last changed.
+  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What they can do. `MEMBER` for a new user, but `ADMIN` for the first one.
+  Role role = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
+  ];
+  // The player that they are in the game: `players/me` means this one, so here it must be the real path. Not set for a
+  // user who does not dance, such as an agent for everybody. Also not set while the profile of the player is gone: then
+  // the `problems` of the user say so, and the link works again when the profile is back.
+  string player = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+  ];
+}

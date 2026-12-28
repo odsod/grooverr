@@ -5,26 +5,31 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/indexer.proto";
 
 // The sites where grooverr searches. To search them, use ReleaseService.
 service IndexerService {
   // Gets an indexer.
   rpc GetIndexer(GetIndexerRequest) returns (Indexer) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists indexers, by name.
   rpc ListIndexers(ListIndexersRequest) returns (ListIndexersResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Turns an indexer on or off, or sets its cookie. A cookie for an indexer without `accepts_cookie` is an error.
   // Needs Admin.
   rpc UpdateIndexer(UpdateIndexerRequest) returns (Indexer) {
+    option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
   }
   // Asks the site one time now, also if it is off or suspended, and answers when it is done: `state`
   // says if it works. Use it after a new cookie. Needs Admin.
   rpc TestIndexer(TestIndexerRequest) returns (Indexer) {
+    option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
   }
 }

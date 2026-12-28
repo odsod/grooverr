@@ -161,7 +161,7 @@ erDiagram
 
 | Entity       | Is                                                                 | Identity                | Home     |
 | ------------ | ------------------------------------------------------------------ | ----------------------- | -------- |
-| **User**     | A person or agent, with a role                                     | The name to log in with | Database |
+| **User**     | A person or agent, with a role that only an Admin can change       | The name to log in with | Database |
 | **API key**  | Lets a program act as a user                                       | ID                      | Database |
 | **Session**  | A login in a browser                                               | Number                  | Database |
 | **Activity** | What a user did, when, and all that it changed. Not the old values | Number                  | Database |

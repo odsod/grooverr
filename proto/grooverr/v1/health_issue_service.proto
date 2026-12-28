@@ -4,16 +4,19 @@ package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/health_issue.proto";
 
 // What a person must correct, on the whole server.
 service HealthIssueService {
   // Gets a health issue. Fails with `NOT_FOUND` when it is corrected.
   rpc GetHealthIssue(GetHealthIssueRequest) returns (HealthIssue) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists health issues: those of the server itself first, and then by the path of the resource.
   rpc ListHealthIssues(ListHealthIssuesRequest) returns (ListHealthIssuesResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

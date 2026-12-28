@@ -77,3 +77,14 @@ and after a trip through the binary form.
 
 In CEL (crate `cel` 0.16), a `null` works with `==` and `!=`, but `null < 5` is an error. So the server must
 handle `<` and `>` itself for fields that are not set.
+
+## Access by an option of the method
+
+Tested on 2026-12-28 with `connectrpc` 0.10, `buffa-descriptor` 0.9 and our schema: 28 calls over HTTP with JSON, against
+methods that always answer. Not tested: the binary format, streams, and a real database.
+
+- An `Interceptor` has two steps. `intercept_head` runs before the body is read, and can refuse the call and hand on who
+  calls. `intercept_unary` can read the body.
+- The options of a method are not in the generated code, but in the descriptors of the schema. The server reads them
+  once when it starts.
+- With the descriptor of the request, one function finds the paths in all requests, also in a batch.

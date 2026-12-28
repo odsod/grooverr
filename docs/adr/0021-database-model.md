@@ -105,9 +105,9 @@ Proposed
   of several resources can be put together in one transaction.
 - **A module writes only its own tables.** To change another resource, it calls a function of that module. It can read
   and join the tables of the resources before it.
-- **`db.write` needs to know who writes.** A call gets that from `authorize(role)`, which fails if the role is not enough,
-  so nobody can forget the check. Work in the background says that it is the server. The Activity of a call is saved in
-  the same transaction.
+- **`db.write` needs to know who writes,** as a `Caller`. Only the step that checks the access makes one
+  ([ADR-0012](0012-users-and-rights.md#who-can-call-a-method)), so no call can write without that check. Work in the
+  background says that it is the server. The Activity of a call is saved in the same transaction.
 - **A method without side effects uses only `db.read`.**
 - **No network, long work or files inside of `db.write`,** because all other writes wait for it.
 - **Lists have SQL that is put together** from the filter and the order of the request. Values are always parameters, and

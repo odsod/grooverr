@@ -119,17 +119,3 @@ func batchCall(_ context.Context, w check.ResponseWriter, _ check.Request, m pro
 	}
 	return nil
 }
-
-// ROLE checks that a call that is not Get or List says who can use it.
-func role(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MethodDescriptor) error {
-	name := string(m.Name())
-	if strings.HasPrefix(name, "Get") || strings.HasPrefix(name, "List") {
-		return nil
-	}
-	c := leading(m)
-	if strings.Contains(c, "Member") || strings.Contains(c, "Editor") || strings.Contains(c, "Admin") || strings.Contains(strings.ToLower(c), "no user") {
-		return nil
-	}
-	w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("say who can use `%s`, such as `Needs Editor.`", name))
-	return nil
-}

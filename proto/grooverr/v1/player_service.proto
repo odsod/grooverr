@@ -5,6 +5,7 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/player.proto";
 import "grooverr/v1/player_stats.proto";
 
@@ -13,23 +14,32 @@ import "grooverr/v1/player_stats.proto";
 service PlayerService {
   // Gets a player.
   rpc GetPlayer(GetPlayerRequest) returns (Player) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists players, by name.
   rpc ListPlayers(ListPlayersRequest) returns (ListPlayersResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Gets what a player dances and likes: read it before you choose songs for them.
   rpc GetPlayerStats(GetPlayerStatsRequest) returns (PlayerStats) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name.
-  // To link a user to it, set `player` with UpdateUser. Needs Admin.
-  rpc CreatePlayer(CreatePlayerRequest) returns (Player);
+  // To link a user to it, set `player` with UpdateUserAccess. Needs Admin.
+  rpc CreatePlayer(CreatePlayerRequest) returns (Player) {
+    option (access).role = ADMIN;
+  }
   // Changes the name or the initials of a player. The path and all that the player has stay. A new name does not change
   // the initials. Fails if another player has the name. Two players can have the same initials.
-  // Needs Member for the own player, and Editor for others.
+  // Needs Member for your own, and Editor for others.
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: EDITOR
+    };
     option idempotency_level = IDEMPOTENT;
   }
 }

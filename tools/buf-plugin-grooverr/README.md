@@ -82,7 +82,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | Each number has a rule for its valid values, and is finite                                       | `NUMBER_RULES`. If the values are right: a judgment     |
 | A path is in the pattern of what the field refers to                                             | No: the server, with the schema                         |
 | A comment does not repeat the format of a path                                                   | A judgment                                              |
-| A method that writes says which role it needs                                                    | `ROLE`. If it is the right one: the server              |
+| Each method says who can call it, and its comment says the same                                  | `ACCESS`. If it is the right role: a judgment           |
 | Errors say all that is wrong, and how to go on                                                   | No: what the server does                                |
 | Unknown fields are errors, and both forms of a name work                                         | No: what the server does                                |
 | IDs are readable, and made as in ADR-0022                                                        | No: what the server does                                |

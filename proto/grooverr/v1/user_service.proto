@@ -6,8 +6,10 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/rules.proto";
 import "grooverr/v1/user.proto";
+import "grooverr/v1/user_access.proto";
 
 // The people and agents that use grooverr.
 //
@@ -19,24 +21,45 @@ import "grooverr/v1/user.proto";
 service UserService {
   // Gets a user. `users/me` says who you are.
   rpc GetUser(GetUserRequest) returns (User) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists users, by name.
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a user. The first one must have a password, and is always Admin. Needs no user for the first one, and
-  // Admin for all others.
-  rpc CreateUser(CreateUserRequest) returns (User);
-  // Changes a user. Needs Member for the own name and password, and Admin for all else.
+  // Gets what a user can do. GetUser says it too.
+  rpc GetUserAccess(GetUserAccessRequest) returns (UserAccess) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a user, who is a Member with no player. To change that, call UpdateUserAccess.
+  // Needs Admin. The first user needs no login: it must have a password, and is always Admin.
+  rpc CreateUser(CreateUserRequest) returns (User) {
+    option (access).role = ADMIN;
+  }
+  // Changes the name or the password of a user.
+  // Needs Member for your own, and Admin for others.
   //
-  // A key cannot change a password: log in first. A new password ends all other sessions of the user. The
-  // last Admin must keep the role and a password.
+  // A key cannot change a password: log in first. A new password ends all other sessions of the user. The last Admin
+  // must keep a password.
   rpc UpdateUser(UpdateUserRequest) returns (User) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: ADMIN
+    };
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Changes what a user can do, and which player they are. The last Admin must keep the role. Needs Admin.
+  rpc UpdateUserAccess(UpdateUserAccessRequest) returns (UserAccess) {
+    option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
   }
   // Deletes a user. The player and their lists stay. The last Admin cannot be deleted. Needs Admin.
-  rpc DeleteUser(DeleteUserRequest) returns (google.protobuf.Empty);
+  rpc DeleteUser(DeleteUserRequest) returns (google.protobuf.Empty) {
+    option (access).role = ADMIN;
+  }
 }
 
 // The request of GetUser.
@@ -45,6 +68,16 @@ message GetUserRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/user",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of GetUserAccess.
+message GetUserAccessRequest {
+  // The access of the user, such as `users/me/access`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/user-access",
     (buf.validate.field).required = true
   ];
 }
@@ -99,16 +132,40 @@ message UpdateUserRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write: `display_name`, `role`, `player` or `password`. If not set, those that `user` has.
-  // To take a player or password away, name it here and leave it out of `user`.
+  // The fields to write: `display_name` or `password`. If not set, those that `user` has. To take the password away, name
+  // it here and leave it out of `user`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
       in: [
         "display_name",
-        "role",
-        "player",
         "password"
+      ]
+    }
+  ];
+}
+
+// The request of UpdateUserAccess.
+message UpdateUserAccessRequest {
+  // The access of the user, such as `users/alice/access`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/user-access",
+    (buf.validate.field).required = true
+  ];
+  // The new values.
+  UserAccess user_access = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write: `role` or `player`. If not set, those that `user_access` has. To take the player away, name it
+  // here and leave it out of `user_access`.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: [
+        "role",
+        "player"
       ]
     }
   ];

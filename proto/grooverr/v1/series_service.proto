@@ -4,16 +4,19 @@ package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/series.proto";
 
 // Packs that belong together.
 service SeriesService {
   // Gets a series.
   rpc GetSeries(GetSeriesRequest) returns (Series) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists series, by name.
   rpc ListSeries(ListSeriesRequest) returns (ListSeriesResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

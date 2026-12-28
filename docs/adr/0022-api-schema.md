@@ -54,8 +54,9 @@ custom method only where none fits.** No call stands without a resource.
 |           | ReleasePreview  | `indexers/{id}/releases/{id}/preview` | Get                                             |                                                                              |
 |           | Download        | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload                                                                |
 | Access    | User            | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                              |
+|           | UserAccess      | `users/{id}/access`                   | Get, Update                                     |                                                                              |
 |           | ApiKey          | `users/{id}/api-keys/{id}`            | Get, List, Create, Delete                       |                                                                              |
-|           | Session         | `sessions/{id}`, `sessions/current`   | Get, List, Create, Delete                       |                                                                              |
+|           | Session         | `users/{id}/sessions/{id}`            | Get, List, Create, Delete                       |                                                                              |
 |           | HealthIssue     | `health-issues/{id}`                  | Get, List                                       |                                                                              |
 |           | Activity        | `activities/{id}`                     | Get, List                                       |                                                                              |
 
@@ -64,7 +65,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → ProjectionStats → Player → Favorite → Playlist → Score → PlayerStats → User → ApiKey → Session → Indexer → Release → ReleasePreview → Download → HealthIssue → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → ProjectionStats → Player → Favorite → Playlist → Score → PlayerStats → User → UserAccess → ApiKey → Session → Indexer → Release → ReleasePreview → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
@@ -271,7 +272,7 @@ DeadSync uses both, and so do we:
 - **Health issues** are read from the `problems` of libraries, projections, indexers, downloads, players and users when somebody
   asks, and from checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
-- **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
+- **Login** creates a session in `users/alice`, and logout deletes `users/me/sessions/current`.
 - **The `secret_value` of an API key** is in the answer of CreateApiKey, and never again.
 - **`force`** is needed to delete a pack with songs, and a user with keys or sessions
   ([ADR-0013](0013-api.md)).

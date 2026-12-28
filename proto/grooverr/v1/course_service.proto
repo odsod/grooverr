@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/course.proto";
 
 // Songs played in a row.
@@ -15,22 +16,29 @@ import "grooverr/v1/course.proto";
 service CourseService {
   // Gets a course.
   rpc GetCourse(GetCourseRequest) returns (Course) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists courses, by name.
   rpc ListCourses(ListCoursesRequest) returns (ListCoursesResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name. Needs Editor.
-  rpc CreateCourse(CreateCourseRequest) returns (Course);
+  rpc CreateCourse(CreateCourseRequest) returns (Course) {
+    option (access).role = EDITOR;
+  }
   // Changes a course. What the API cannot write stays in the file, such as its banner. What belongs to an entry,
   // such as `MODS`, stays with the same `song` or `rule`, also in a new order. The file keeps its
   // name, so the course keeps its path and its scores. Needs Editor.
   rpc UpdateCourse(UpdateCourseRequest) returns (Course) {
+    option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
   // Deletes the file of a course. This cannot be taken back. The songs and the scores stay. Needs Editor.
-  rpc DeleteCourse(DeleteCourseRequest) returns (google.protobuf.Empty);
+  rpc DeleteCourse(DeleteCourseRequest) returns (google.protobuf.Empty) {
+    option (access).role = EDITOR;
+  }
 }
 
 // The request of GetCourse.

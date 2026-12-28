@@ -56,7 +56,7 @@ crates/grooverr/src/
 ├── projection/
 │   └── build.rs
 ├── ...              one for each service
-└── server/          what all share: start, login, validation, filters, errors, database, writing of files
+└── server/          what all share: start, login, access, validation, filters, errors, database, writing of files
 ```
 
 - **One service of the schema is one module with its name,** and has all about it. So who knows the schema can find the

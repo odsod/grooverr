@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/song.proto";
 import "grooverr/v1/song_preview.proto";
 
@@ -14,24 +15,30 @@ import "grooverr/v1/song_preview.proto";
 service SongService {
   // Gets a song.
   rpc GetSong(GetSongRequest) returns (Song) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists songs. Copies of a song in several packs are listed as one.
   //
   // Use `packs/-` as the parent to list the songs of all packs.
   rpc ListSongs(ListSongsRequest) returns (ListSongsResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Chooses the sync of a song. Needs Editor.
   rpc UpdateSong(UpdateSongRequest) returns (Song) {
+    option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
   // Deletes the original files of a song, such as one that cannot be read, and removes it from all projections. This
   // cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of
   // the projection asks for. Needs Admin.
-  rpc DeleteSong(DeleteSongRequest) returns (google.protobuf.Empty);
+  rpc DeleteSong(DeleteSongRequest) returns (google.protobuf.Empty) {
+    option (access).role = ADMIN;
+  }
   // Gets the music and the notes of a song, to show and play it.
   rpc GetSongPreview(GetSongPreviewRequest) returns (SongPreview) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

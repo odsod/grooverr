@@ -20,9 +20,10 @@ message Session {
     type: "grooverr.dance/session"
     singular: "session"
     plural: "sessions"
-    pattern: "sessions/{session_id}"
+    pattern: "users/{user_id}/sessions/{session_id}"
+    parent: "grooverr.dance/user"
   };
-  // The ID is a number, such as `42`. `sessions/current` is the session of this call.
+  // The ID is a number, such as `42`. `users/me/sessions/current` is the session of this call.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When the user logged in.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -30,15 +31,8 @@ message Session {
   string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it ends, if it is not used until then. Each use moves this on.
   google.protobuf.Timestamp expire_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The user who logs in, such as `users/alice`.
-  string user = 5 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-    (aep.api.field_info).resource_reference = "grooverr.dance/user",
-    (buf.validate.field).string.not_in = "users/me"
-  ];
   // The password of the user. It is never returned.
-  string password = 6 [
+  string password = 5 [
     debug_redact = true,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,

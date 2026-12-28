@@ -4,6 +4,7 @@ package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/release.proto";
 import "grooverr/v1/release_preview.proto";
 
@@ -11,6 +12,7 @@ import "grooverr/v1/release_preview.proto";
 service ReleaseService {
   // Gets a release. If grooverr has forgotten it, it asks the indexer again.
   rpc GetRelease(GetReleaseRequest) returns (Release) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Searches the indexers. The same pack in several indexers is one result, with the others in
@@ -19,12 +21,14 @@ service ReleaseService {
   // Use `indexers/-` as the parent to search all indexers that are on. If one of them fails, the results of
   // the others are here, and `unreachable` names it.
   rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Gets the music and the notes of a song that an indexer offers, to show and play it before a download.
   // Nothing comes into the catalog. Call it only when a person wants to hear the song, because it costs the
   // site as much as a download.
   rpc GetReleasePreview(GetReleasePreviewRequest) returns (ReleasePreview) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

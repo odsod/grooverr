@@ -40,19 +40,18 @@ message User {
   // What is wrong: `PLAYER_MISSING` if the profile of their player is gone. The user can still log in. Empty if all is
   // well.
   repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What they can do. `MEMBER` if not set in CreateUser.
+  // What they can do. Only UpdateUserAccess changes it.
   Role role = 6 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).enum = {
       defined_only: true
       not_in: [0]
     }
   ];
-  // The player that they are in the game: `players/me` means this one, so here it must be the real path. Not set for a
-  // user who does not dance, such as an agent for everybody. Also not set while the profile of the player is gone: then
-  // `problems` says so, and the link works again when the profile is back.
+  // The player that they are in the game: `players/me` means this one. Only UpdateUserAccess changes it. Not set if there
+  // is none, or while the profile of the player is gone: then `problems` says so.
   string player = 7 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/player"
   ];
   option (buf.validate.message).cel = {

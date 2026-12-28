@@ -42,6 +42,29 @@ Proposed
   ([ADR-0005](0005-player-data.md)). A user without a player is fine, such as an
   agent. So is a player without a user, such as a guest.
 
+### Who can call a method
+
+- **Each method says in the schema who can call it,** with the option `access` of `access.proto`:
+
+  | Option                                    | Means                                                        |
+  | ----------------------------------------- | ------------------------------------------------------------ |
+  | `role = ADMIN`                            | This role or higher, whatever the call is about              |
+  | `by_owner = {own: MEMBER, others: ADMIN}` | One role for your own, and a higher one for what others have |
+  | `public = true`                           | No login. Only for CreateSession                             |
+
+- **Your own is** all in your `users/{id}`, all in the `players/{id}` that your user is linked to, and what has your
+  player in its field with the option `owner`. If that field is not set, it is for everybody and counts as your own. Today
+  only `Playlist.player` is such a field.
+- **One step before all methods checks it,** so no method has a check of its own. First it checks the login and the lowest
+  role, before it reads the request. Then it looks at whose it is: from the paths in the request, or for a
+  playlist from the database. A batch is refused if one of its paths is not allowed.
+- **A method without the option is refused,** and `buf lint` fails for it. `buf lint` also checks that the comment says the
+  same as the option.
+- **The rest is a rule of the method,** and is in its comment: such as that the last Admin must keep the role.
+- **What a user can do is a resource of its own,** `users/{id}/access`, with `role` and `player`. Only an Admin changes it.
+  So a user can change all that can be written in `User`, and no field needs a role of its own. `User` shows both, but only
+  to read.
+
 ### Login and keys
 
 - A person logs in with a name and a password. The name is the ID of the user, such as `alice`, and never
@@ -52,6 +75,7 @@ Proposed
 - A user without a password works only with keys, such as an agent. The last Admin always has a password.
 - **A key cannot change a password,** and cannot make or delete a key with a higher role. Else a key with a
   low role could take over its user.
+- **A user sees and ends only their own logins and keys,** and an Admin those of all.
 - A new password ends all other logins of the user. So it is also the answer to a lost phone.
 - **An API key belongs to a user** and has a name. Its role is the same as that of its
   user or lower. A new key gets Member.
@@ -74,7 +98,7 @@ Proposed
 
 - **CreateSession sets a cookie with a random secret,** and the browser sends it with each call, also for music and
   images. A tag such as `<audio>` cannot send the header of an API key. The database has only the hash.
-- One step before all methods finds the user, from the cookie or the API key. A method does not know which it was.
+- The step before all methods finds the user, from the cookie or the API key.
 - **The settings:** `HttpOnly`, so that no script can read it, `SameSite=Lax`, `Path=/`, and `Secure` if the page is on
   HTTPS. On plain HTTP, as in most home networks, a browser would drop a `Secure` cookie.
 - **A call with a cookie that is not a `GET` must come from our own page:** its `Origin` must be the address of the
@@ -84,6 +108,17 @@ Proposed
   grooverr a host name of its own.
 
 ## Alternatives considered
+
+### Rules in CEL
+
+- An expression for each method, such as `caller.role >= EDITOR || request.parent == caller.player`. It can say all. But we
+  have only three kinds of rules, so 21 methods would repeat the same expression, and nobody could check with a simple rule
+  that it is right. It would also need functions that read the database.
+
+### A role on each field
+
+- `User.role` would say that it needs Admin. Then the rights of a call depend on what is in its mask, and a reader must look
+  at the fields to know who can call the method.
 
 ### A token that the page keeps itself
 

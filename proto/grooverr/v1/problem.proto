@@ -42,7 +42,7 @@ message Problem {
     // get the songs from another place.
     ARCHIVE_REFUSED = 8;
     // The profile of the player of a user is gone from the folder of the players. Bring the profile back, or set another
-    // `player` with UpdateUser.
+    // `player` with UpdateUserAccess.
     PLAYER_MISSING = 9;
     // A fault in grooverr. Tell the person: the log has more.
     UNEXPECTED = 10;

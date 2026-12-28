@@ -5,34 +5,55 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/favorite.proto";
 
 // The hearts of a player.
 service FavoriteService {
   // Gets a favorite.
   rpc GetFavorite(GetFavoriteRequest) returns (Favorite) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists the favorites of a player.
   rpc ListFavorites(ListFavoritesRequest) returns (ListFavoritesResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Sets a heart. If it is set already, nothing changes.
-  // Needs Member for the own player, and Editor for others.
+  // Needs Member for your own, and Editor for others.
   rpc CreateFavorite(CreateFavoriteRequest) returns (Favorite) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: EDITOR
+    };
     option idempotency_level = IDEMPOTENT;
   }
   // Sets many hearts, such as one for each chart of a song: all or none.
-  // Needs Member for the own player, and Editor for others.
+  // Needs Member for your own, and Editor for others.
   rpc BatchCreateFavorites(BatchCreateFavoritesRequest) returns (BatchCreateFavoritesResponse) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: EDITOR
+    };
     option idempotency_level = IDEMPOTENT;
   }
   // Clears a heart.
-  // Needs Member for the own player, and Editor for others.
-  rpc DeleteFavorite(DeleteFavoriteRequest) returns (google.protobuf.Empty);
+  // Needs Member for your own, and Editor for others.
+  rpc DeleteFavorite(DeleteFavoriteRequest) returns (google.protobuf.Empty) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: EDITOR
+    };
+  }
   // Clears many hearts: all or none.
-  // Needs Member for the own player, and Editor for others.
-  rpc BatchDeleteFavorites(BatchDeleteFavoritesRequest) returns (google.protobuf.Empty);
+  // Needs Member for your own, and Editor for others.
+  rpc BatchDeleteFavorites(BatchDeleteFavoritesRequest) returns (google.protobuf.Empty) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: EDITOR
+    };
+  }
 }
 
 // The request of GetFavorite.

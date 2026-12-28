@@ -4,16 +4,19 @@ package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/score.proto";
 
 // What players have played.
 service ScoreService {
   // Gets a score.
   rpc GetScore(GetScoreRequest) returns (Score) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists plays.
   rpc ListScores(ListScoresRequest) returns (ListScoresResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }

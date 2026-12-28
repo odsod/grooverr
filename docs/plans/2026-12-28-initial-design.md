@@ -135,6 +135,9 @@
 
 Newest first.
 
+- 2026-12-28: Each method says who can call it, with the option `access`, and one step before all methods checks it
+  ([ADR-0012](../adr/0012-users-and-rights.md#who-can-call-a-method)). New `UserAccess` for the role and player of a user.
+  Sessions moved below their user.
 - 2026-12-28: Decided: how the database changes between versions, and the tools for it (ADR-0026).
 - 2026-12-28: Decided: how the code uses the database: `db.read` and `db.write`, and SQL by hand in each resource (ADR-0021).
 - 2026-12-28: Decided: one module for each service, with all about it. The code has no subdomains (ADR-0016).

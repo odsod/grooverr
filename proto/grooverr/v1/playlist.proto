@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/rules.proto";
 
 // Songs in order, in sections with a heading. The game shows it as a list to choose from. For songs that are played
@@ -56,7 +57,8 @@ message Playlist {
   string player = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+    (aep.api.field_info).resource_reference = "grooverr.dance/player",
+    (owner) = true
   ];
   // How many songs it has.
   int32 song_count = 7 [

@@ -5,30 +5,48 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/session.proto";
 
-// Login and logout in a browser. A program does not need them: it sends an ApiKey. Each user sees only
-// their own sessions.
+// Login and logout in a browser. A program does not need them: it sends an ApiKey. A user has only
+// their own sessions, and an Admin those of all.
 service SessionService {
   // Gets a session.
+  // Needs Member for your own, and Admin for others.
   rpc GetSession(GetSessionRequest) returns (Session) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: ADMIN
+    };
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists your sessions, the newest first.
+  // Lists the sessions of a user, the newest first.
+  // Needs Member for your own, and Admin for others.
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: ADMIN
+    };
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Logs in. Needs no user before it. The answer sets a cookie, and the browser sends it with each
-  // call. A wrong name or password fails with `WRONG_PASSWORD`.
-  rpc CreateSession(CreateSessionRequest) returns (Session);
-  // Logs out. `sessions/current` is this browser.
-  // Needs Member, only for the own sessions.
-  rpc DeleteSession(DeleteSessionRequest) returns (google.protobuf.Empty);
+  // Logs in. The answer sets a cookie, and the browser sends it with each call. A wrong name or password fails with
+  // `WRONG_PASSWORD`. Needs no login.
+  rpc CreateSession(CreateSessionRequest) returns (Session) {
+    option (access).public = true;
+  }
+  // Logs out. `users/me/sessions/current` is this browser.
+  // Needs Member for your own, and Admin for others.
+  rpc DeleteSession(DeleteSessionRequest) returns (google.protobuf.Empty) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: ADMIN
+    };
+  }
 }
 
 // The request of GetSession.
 message GetSessionRequest {
-  // The session, or `sessions/current` for the session of this call.
+  // The session, or `users/me/sessions/current` for the session of this call.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/session",
@@ -38,13 +56,19 @@ message GetSessionRequest {
 
 // The request of ListSessions.
 message ListSessionsRequest {
+  // The user, or `users/me` for yourself.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/session",
+    (buf.validate.field).required = true
+  ];
   // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
-  int32 max_page_size = 1 [
+  int32 max_page_size = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32.gte = 0
   ];
   // From the last answer, to get the next page.
-  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListSessions.
@@ -59,21 +83,28 @@ message ListSessionsResponse {
 
 // The request of CreateSession. It has no `id`, because the ID is a number.
 message CreateSessionRequest {
-  // The user and the password.
-  Session session = 1 [
+  // The user who logs in, such as `users/alice`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/session",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.not_in = "users/me"
+  ];
+  // The session: only the `password`.
+  Session session = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
   option (buf.validate.message).cel = {
-    id: "session.login_required"
-    message: "the session must have a `user`, such as `users/alice`, and a `password`"
-    expression: "has(this.session.user) && has(this.session.password)"
+    id: "session.password_required"
+    message: "the session must have a `password`"
+    expression: "has(this.session.password)"
   };
 }
 
 // The request of DeleteSession.
 message DeleteSessionRequest {
-  // The session, or `sessions/current` for the session of this call.
+  // The session, or `users/me/sessions/current` for the session of this call.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/session",

@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
 import "grooverr/v1/projection.proto";
 import "grooverr/v1/projection_stats.proto";
 import "grooverr/v1/rules.proto";
@@ -16,14 +17,17 @@ import "grooverr/v1/rules.proto";
 service ProjectionService {
   // Gets a projection.
   rpc GetProjection(GetProjectionRequest) returns (Projection) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists projections, by name.
   rpc ListProjections(ListProjectionsRequest) returns (ListProjectionsResponse) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Gets what is in a projection, in numbers, such as how many songs there are at each level.
   rpc GetProjectionStats(GetProjectionStatsRequest) returns (ProjectionStats) {
+    option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Makes a projection: a new folder that a game can read. Its songs take almost no space, except those of a root
@@ -31,11 +35,14 @@ service ProjectionService {
   // state `CREATING`. When it is `ACTIVE`, a person must add the folder in the settings of the game, as
   // read-only. If the folder is there already, such as after the database was lost, the projection takes it over,
   // and songs in it that have no original stay. Needs Admin.
-  rpc CreateProjection(CreateProjectionRequest) returns (Projection);
+  rpc CreateProjection(CreateProjectionRequest) returns (Projection) {
+    option (access).role = ADMIN;
+  }
   // Changes the name, the filter or the sync. The answer comes at once, with the state `UPDATING` if
   // songs must come, go or change. A change while it is still at work is fine: the last one counts.
   // Needs Editor.
   rpc UpdateProjection(UpdateProjectionRequest) returns (Projection) {
+    option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
   // Reads the folder of a projection again, compares it with what is asked, and corrects it at once. The
@@ -46,12 +53,15 @@ service ProjectionService {
   // RefreshLibrary: the projections follow.
   // Needs Member.
   rpc RefreshProjection(RefreshProjectionRequest) returns (Projection) {
+    option (access).role = MEMBER;
     option idempotency_level = IDEMPOTENT;
   }
   // Deletes a projection and its folder. The originals stay. The answer comes at once: the projection has the state
   // `DELETING`, and is `NOT_FOUND` when all is gone. Fails with the problem `ORIGINAL_MISSING` if the projection has the
   // last copy of a song. Needs Admin.
-  rpc DeleteProjection(DeleteProjectionRequest) returns (google.protobuf.Empty);
+  rpc DeleteProjection(DeleteProjectionRequest) returns (google.protobuf.Empty) {
+    option (access).role = ADMIN;
+  }
 }
 
 // The request of GetProjection.
