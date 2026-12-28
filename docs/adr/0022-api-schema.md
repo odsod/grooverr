@@ -43,7 +43,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Chart       | `charts/{id}`                                      | Get, List                                       |                                                                              |
 |           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
 |           | Library     | `library`                                          | Get                                             | RefreshLibrary                                                               |
-| Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
+| Players   | Player      | `players/{id}`, `players/me`                       | Get, List, Create, Update                       |                                                                              |
 |           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
 |           | Playlist    | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
 |           | Score       | `players/{id}/scores/{id}`                         | Get, List                                       |                                                                              |
@@ -169,16 +169,19 @@ How an ID is made from a name:
 **An agent can manage the whole library with the API.** The API checks what it gets, and a file does not. So what
 has no method here has a reason:
 
-| Only read               | Because                                                                   |
+| Not possible            | Because                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- |
 | Scores                  | The game writes them. A changed score is not a score                      |
 | Steps, titles and audio | A song stays as published ([ADR-0004](0004-packs-and-views.md))           |
 | Charts                  | They are the content of songs                                             |
+| Delete a player         | The scores and login keys would be gone ([ADR-0005](0005-player-data.md)) |
 | Folders, port           | They are set where the server is started ([ADR-0018](0018-deployment.md)) |
 
 - **A course is edited like a playlist,** with the `etag` that was read. A new rule is checked before it is saved,
   because the game ignores mistakes in it ([research](../research/crs.md#mistakes-that-give-no-error)).
 - **A course keeps its file name when its name changes.** Its scores belong to the path of the file.
+- **A correction of a pack is in the database and in the views.** So the original stays as published. The series is
+  written as a name, because it exists only as long as a pack names it.
 - **To replace a bad song** is to delete it and to download it again.
 
 ### Songs and charts

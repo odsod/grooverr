@@ -8,7 +8,8 @@ import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/player.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// The people who dance.
+// The people who dance. A player cannot be deleted here, because their scores and login keys would be gone: do
+// that in the game.
 service PlayerService {
   // Gets a player, with their level and taste.
   rpc GetPlayer(GetPlayerRequest) returns (Player) {
@@ -17,6 +18,14 @@ service PlayerService {
   // Lists players, by name.
   rpc ListPlayers(ListPlayersRequest) returns (ListPlayersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name.
+  // To link a user to it, set `player` with UpdateUser. Needs Admin.
+  rpc CreatePlayer(CreatePlayerRequest) returns (Player);
+  // Gives a player another name. The path and all that the player has stay. Fails if another player has the name.
+  // A user can do this for their own player. For all others it needs Editor.
+  rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
+    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -52,4 +61,45 @@ message ListPlayersResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3;
+}
+
+// The request of CreatePlayer. It has no `id`, because the ID is a new `Guid`.
+// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
+message CreatePlayerRequest {
+  option (buf.validate.message).cel = {
+    id: "player.display_name"
+    message: "the player must have a `display_name`"
+    expression: "has(this.player.display_name)"
+  };
+  // The player: only `display_name`.
+  Player player = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of UpdatePlayer.
+message UpdatePlayerRequest {
+  option (buf.validate.message).cel = {
+    id: "player.display_name"
+    message: "the player must have the new `display_name`"
+    expression: "has(this.player.display_name)"
+  };
+  // Format: `players/{player_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/player",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_path) = true
+  ];
+  // The new values.
+  Player player = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write. Only `display_name` can be written, and it is the default.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask.in = "display_name"
+  ];
 }

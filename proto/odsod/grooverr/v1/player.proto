@@ -4,7 +4,9 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 
 // A person who dances: a profile of the game.
@@ -19,7 +21,11 @@ message Player {
   // the user who calls.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game.
-  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string display_name = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(one_line) = true
+  ];
   // What they play and like, in short. Read it before you choose songs for them. Not in lists.
   Summary summary = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 

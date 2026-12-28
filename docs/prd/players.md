@@ -17,6 +17,7 @@
 ## Behavior
 
 - Each player from the game shows in grooverr, with the same name.
+- Make or rename a player in grooverr → the game shows it after the sync and the next load of the profiles.
 - A user edits the lists of their own player, and the lists for everybody. A user with the Editor
   role can edit all lists.
 - Make, rename, order or delete a playlist → the game shows it after the sync

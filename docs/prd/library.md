@@ -46,6 +46,7 @@
   progress.
 - Many songs come or go → the page shows how many are left. The game can be used meanwhile.
 - Make, change or delete a course → the game shows it after the sync and its next start.
+- Correct the name, series or year of a pack → the game shows it after the sync and its next start. The original stays.
 - Delete a song or a pack → its original files are gone, after a clear question. It needs the Admin role.
 
 ### When something fails

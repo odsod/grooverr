@@ -17,7 +17,7 @@ message Series {
   // Format: `series/{series_id}`. The ID is made from the name, such as
   // `itl-59f606`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name in `Pack.ini`.
+  // The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many packs it has.
   int32 pack_count = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

@@ -19,6 +19,10 @@ What the game keeps for each player. Studied 2026-12-28. Overview and version: [
   replay.
 - **Options:** speed, noteskin and more in `profile.ini`, for each play style.
 - **Login keys:** `groovestats.ini` and `arrowcloud.ini`.
+- **Missing files:** when the game loads a profile, it makes those that are not there. Read in the code
+  (`ensure_local_profile_files_dir`), not tried.
+- **The name** is `DisplayName` in `profile.ini`. While a player is active, the game has it in memory and writes
+  the whole file, so a change from outside can be lost.
 
 ## Profiles from ITGmania
 

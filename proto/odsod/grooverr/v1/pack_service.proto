@@ -19,7 +19,9 @@ service PackService {
   rpc ListPacks(ListPacksRequest) returns (ListPacksResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Chooses the sync of a pack. Needs Editor.
+  // Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
+  // view gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The path
+  // of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -109,10 +111,18 @@ message UpdatePackRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write. Only `sync_choice` can be written, and it is the default.
+  // The fields to write: `display_name`, `series_display_name`, `year` or `sync_choice`. If not set, those that
+  // `pack` has. To go back to what is published, name a field here and leave it out of `pack`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).field_mask.in = "sync_choice"
+    (buf.validate.field).field_mask = {
+      in: [
+        "display_name",
+        "series_display_name",
+        "year",
+        "sync_choice"
+      ]
+    }
   ];
 }
 
