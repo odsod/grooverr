@@ -60,16 +60,19 @@ counts everywhere.
 | **Copies**         | They share at least one chart              | Treats them as one song for a player |
 | **Other versions** | Same title and artist, but no shared chart | Shows a link between them. No more   |
 
+- **The game shows every copy**, each in its own pack. Packs stay whole, and the copies
+  share their data. DeadSync does most of this itself, because it stores hearts and scores
+  by chart ([research](../research/chart-hash.md#copies-in-deadsync)).
 - **Favorites:** a song shows a heart if any of its charts has one. A heart sets all charts
-  of the song. To remove it clears all charts of the song and its copies.
-- **Scores** show on every copy.
+  of the song and of its copies, so that it shows on each of them in the game too. To remove
+  it clears the same charts.
+- **Scores** show on every copy that has the chart.
 - **Rejections** count for every copy. Before a download, the charts can be unknown. Then
   the rejection counts for that find only, and for the charts when they are known.
-- **A view has one copy by default.** To add a song that has a copy in the view adds
-  nothing, and names that copy. A user can still choose to have both, or to swap them.
-- **Playlists** use the copy that is in the view. A swap updates them.
-- To compare copies, grooverr shows what differs: charts, sync, audio and pack.
-- Copies in `packs/` always stay ([ADR-0004](0004-packs-and-views.md)).
+- **Lists in grooverr** show copies as one song, with its packs. A user can open it to see
+  what differs: charts, sync, audio and pack.
+- **Playlists** name one copy, the one that the user chose.
+- Nothing is removed because it is a copy. A user can remove one from a view, as any song.
 
 ### Changes
 
@@ -111,9 +114,14 @@ counts everywhere.
 
 - Most songs with the same title and artist have other steps. They are not duplicates.
 
+### Show only one copy in the game
+
+- Shorter lists, but packs would have holes, and grooverr would have to choose a copy,
+  swap copies and correct playlists.
+
 ## Consequences
 
 - A folder that is renamed is a new song. Hearts and scores stay, because they belong to
   charts.
 - A song can connect two others that share no chart. All three are then copies.
-- A pack in the game can have songs missing, because a copy is there from another pack.
+- A song with three copies shows three times in the game's list of favorites.

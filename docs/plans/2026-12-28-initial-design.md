@@ -128,6 +128,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: the game shows every copy of a song, and the copies share hearts and
+  scores.
 - 2026-12-28: Counted [duplicates](../research/chart-hash.md) and wrote ADR-0019. Decided:
   every action on songs and lists is a change, in a simple form, and a heart counts for
   every copy of a chart.

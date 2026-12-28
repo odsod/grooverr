@@ -33,9 +33,8 @@
   same game settings.
 - The sync of a song is unknown or in doubt → the song is marked, and a user
   with the Edit role can choose.
-- Add a song when the game already has a copy from another pack → nothing is added, and
-  grooverr names the copy. The player can have both, or swap them.
-- Add a pack → the songs with a copy in the game are left out, and listed.
+- A song that is in several packs → one line in grooverr, with its packs. In the game, it is
+  in each of them.
 - Open a song → its copies in other packs show, with what differs.
 - Undo → takes back an add or remove. A song that somebody changed since then is left
   alone, and named.
@@ -67,8 +66,8 @@
    system test._
 8. **AC-8** A song whose sync is unknown is byte-identical in the game folder and
    in the original. _Check: system test._
-9. **AC-9** After adding two packs that share songs, the game has each shared song once.
-   _Check: system test._
+9. **AC-9** Three packs that share a song: grooverr lists the song once, and the game
+   folder has it in all three. _Check: system test._
 
 ## Boundaries
 
