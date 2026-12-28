@@ -21,7 +21,7 @@ Proposed
 
 | Worker        | Goes through        | Is woken by                                                                                     |
 | ------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
-| Refresh       | The libraries       | Start, a change of a file, the night, RefreshLibrary                                            |
+| Refresh       | All libraries       | Start, a change of a file, the night, RefreshLibrary                                            |
 | Projections   | The projections     | Start, a refresh that is done, a change of its filter, sync, lists or hearts, RefreshProjection |
 | Downloads     | The downloads       | Start, CreateDownload, RetryDownload, an upload                                                 |
 | Small folders | Courses to profiles | Every 30 s                                                                                      |

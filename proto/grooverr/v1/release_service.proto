@@ -63,12 +63,12 @@ message ListReleasesRequest {
   // Supported:
   // - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
   //   names, titles and artists, each in its own way.
-  // - Names of values: `type`, `published_sync`. With `==` and `!=`, such as `type == "PACK"`.
+  // - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
   // - Numbers: `song_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - List of names of values: `steps_types`. With `in` and `size()`.
   // - True or false: `has_preview`.
-  // - Paths: `pack_release`, `pack`, `song`. With `==` and `!=`. `null` finds those that are not set.
+  // - Paths: `pack_release`, `pack`, `song`. With `==`, `!=` and `in`. `null` finds those that are not set.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.

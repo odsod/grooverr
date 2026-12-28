@@ -40,12 +40,11 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
 
 ### Refreshing a library
 
-- **Each library is refreshed by itself.** A refresh looks through all of it, and reads a song only if its files
-  have another size or time than before.
+- **A refresh looks through all libraries,** and reads a song only if its files have another size or time than before.
+  Without changes, that takes less than a second on a local disk. So there is no list of what changed.
 - **It starts by itself:**
   1. at the start of the server;
-  2. when a file changes, once the folder has been quiet for 10 s, so that a pack is copied to the end first.
-     Only the changed folders are read;
+  2. when a file changes, once the folder has been quiet for 10 s, so that a pack is copied to the end first;
   3. once a day, in the night, because a network disk often does not report changes.
 - **Courses, playlists and profiles** are looked through every 30 s. They are small, and a heart from the game must
   show soon.

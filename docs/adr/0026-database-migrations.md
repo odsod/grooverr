@@ -129,6 +129,8 @@ The code for this is one function. A migration cannot leave out a step.
 ### A resource as one JSON value in a column
 
 - New fields need no migration. But a rename does, and it does not show in `schema.sql`.
+- Two things are JSON, because they are made again and never kept: the statistics of a chart, and `problems`. If the message changes,
+  a migration of a lasting table empties its `problems`.
 
 ## Consequences
 

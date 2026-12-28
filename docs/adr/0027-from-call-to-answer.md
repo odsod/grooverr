@@ -29,7 +29,8 @@ One interceptor does these steps, for all methods, with what the schema says:
 | 3. Take out the fields that are output only                           | [ADR-0013](0013-api.md#rules-in-the-schema)                |
 | 4. Compare each path with the pattern of its resource                 | [ADR-0013](0013-api.md#paths-in-the-schema)                |
 | 5. Run the rules of the schema                                        | [ADR-0013](0013-api.md#rules-in-the-schema)                |
-| 6. For `by_owner`: check whose it is                                  | [ADR-0012](0012-users-and-rights.md#who-can-call-a-method) |
+| 6. Turn `me` and `current` into what they stand for                   | [ADR-0013](0013-api.md)                                    |
+| 7. For `by_owner`: check whose it is                                  | [ADR-0012](0012-users-and-rights.md#who-can-call-a-method) |
 
 - The mistakes of steps 2, 4 and 5 are in one error.
 - **So a method never checks a role, a name, the form of a path or a rule of the schema again.** It can take a required field
@@ -41,12 +42,11 @@ One interceptor does these steps, for all methods, with what the schema says:
 Each has the same parts, in this order. Most need only some of them:
 
 1. Take the request as the generated type.
-2. Turn `me`, `current` and `-` into what they stand for.
-3. Read what is needed, and check what only the catalog knows: that it exists, the `etag`, and if something would go with it.
-4. Change the files, if the truth is in files.
-5. `db.write`: change the tables, and note each change for the `Activity`.
-6. Wake the work that must follow ([ADR-0028](0028-background-work.md)).
-7. Answer with the resource as Get gives it, read again with the same function.
+2. Read what is needed, and check what only the catalog knows: that it exists, the `etag`, and if something would go with it.
+3. Change the files, if the truth is in files.
+4. `db.write`: change the tables, and note each change for the `Activity`.
+5. Wake the work that must follow ([ADR-0028](0028-background-work.md)).
+6. Answer with the resource as Get gives it, read again with the same function.
 
 ### The module of a resource
 

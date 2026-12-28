@@ -28,7 +28,7 @@ Proposed
 | **Copies**         | They share at least one chart              | One song for a player                   |
 | **Other versions** | Same title and artist, but no shared chart | Two songs. A search by title finds both |
 
-- Copies are found by chart hash, never by name.
+- Copies are found by chart hash, never by name. A chart without steps does not count, because all of them have the same hash.
 - Copies of copies belong together: if A shares a chart with B, and B with C, all three are
   copies.
 

@@ -71,7 +71,13 @@ We expect this. **The design is corrected, and never worked around in the code.*
 One line for each: what we assumed, what was true, what was chosen and why, and the commit. Those that are hardest to take back
 come first.
 
-- None yet.
+- **Filters use the parser of `cel` and one table of ours**, not `cel2sql`: it cannot have functions of our own (ADR-0011).
+- **`me` and `current` are replaced before all methods**, so no method knows them (ADR-0027).
+- **A refresh always compares all libraries.** Without changes it takes less than a second, so no list of changes is needed (ADR-0025).
+- **All text, paths and enums of filters have `in`.** Before, it was different for each list (comments of the schema).
+- **Statistics of charts and `problems` are JSON in the database** (ADR-0026).
+- **Three more crates of DeadSync,** for profiles and the length of the music (ADR-0007), and `rustix` (ADR-0011).
+- **A chart without steps makes no copies** (ADR-0020).
 
 ## When something does not work
 

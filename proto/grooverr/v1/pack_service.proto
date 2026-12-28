@@ -58,13 +58,13 @@ message ListPacksRequest {
   // Supported:
   // - `search("words")`: all words are in the name or the folder name, in any order. Capitals and
   //   accents do not count.
-  // - Text: `display_name`, `folder_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals
+  // - Text: `display_name`, `folder_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals
   //   count.
   // - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-  // - Names of values: `published_sync`, `sync_choice`. With `==` and `!=`, such as
+  // - Names of values: `published_sync`, `sync_choice`. With `==`, `!=` and `in`, such as
   //   `published_sync == "ITG_SYNC"`. `null` finds those that are not set.
-  // - Path: `series`. With `==` and `!=`. `series == null` finds packs with none.
+  // - Path: `series`. With `==`, `!=` and `in`. `series == null` finds packs with none.
   // - List of names of values: `steps_types`. With `in` and `size()`.
   // - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
   //   player.

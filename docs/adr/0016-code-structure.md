@@ -63,7 +63,8 @@ crates/grooverr/src/
 
 - **One service of the schema is one module with its name,** and has all about it. So who knows the schema can find the
   code. [crates.io](../research/crates-io.md) and [Qdrant](../research/qdrant.md) also divide their calls like this.
-- A struct implements the trait that is generated from the service. So a method that is missing does not compile.
+- One struct, `App`, has what each call needs, and implements the traits that are generated from the services. So a method that is
+  missing does not compile.
 - **Work belongs to the resource that starts it,** also if it changes others: RefreshLibrary is in `library/`, and saves
   what it reads with functions of `pack`, `song` and `chart`.
 - **The order of the schema is the order of the code** ([ADR-0022](0022-api-schema.md#order)): a module uses only the
