@@ -83,6 +83,7 @@ message Download {
   };
   // What to get: the one field that belongs to `type`.
   oneof content {
+    option (buf.validate.oneof).required = true;
     // For `RELEASE`: the pack or song of a source.
     string release = 8 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
