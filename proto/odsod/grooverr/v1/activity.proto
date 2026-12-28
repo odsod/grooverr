@@ -23,8 +23,12 @@ message Activity {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it was done.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name of the method that was called, such as `DeletePack`.
-  string method = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The method that was called, such as `DeletePack`. Only its name, because no two services have the same. An upload is
+  // `CreateDownload`.
+  string method = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.pattern = "^[A-Z][A-Za-z]+$"
+  ];
   // Who did it. The user can be deleted since.
   string user = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
