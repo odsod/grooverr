@@ -90,12 +90,35 @@ Proposed
   folders and corrects the index. A download that was running starts again.
 - The index is updated from the files, never from what we meant to write. A long update is
   saved in small parts, so that others can write in between.
-- One connection writes, and several read. Write-ahead logging is on.
 - Tables are `STRICT`, and foreign keys are on inside each group. Times are UTC in RFC 3339.
-- SQL is only in the database module.
 - Releases of indexers and the state of short commands are kept in memory.
 
+### Access from the code
+
+- **SQL is written by hand, in the module of its resource** ([ADR-0016](0016-code-structure.md)). There is no ORM, and no
+  layer of repositories.
+- **Two ways in: `db.read(...)` and `db.write(...)`.** Each runs one function in one transaction, outside the async
+  threads. If the function fails, nothing of it is saved.
+- **One connection writes, and four read.** Write-ahead logging is on, so a read does not wait for a write. The four are
+  opened as read-only, so a write in `db.read` is an error.
+- **A function with SQL gets the connection from its caller,** and never opens one or starts a transaction. So functions
+  of several resources can be put together in one transaction.
+- **No network, long work or files inside of `db.write`,** because all other writes wait for it.
+- **Lists have SQL that is put together** from the filter and the order of the request. Values are always parameters, and
+  names of columns come only from our own list.
+- **The lasting tables** are made by numbered files in `migrations/`, which never change after a release. **The index
+  tables** are in one file, `index.sql`, with a version. It can be edited freely.
+- **Tests use a real database** in a temporary folder. There are no fakes for it.
+
 ## Alternatives considered
+
+### An ORM, such as Diesel or SeaORM
+
+- It makes a type for each table. But our types are the messages of the schema, so that is one more copy of each.
+
+### `sqlx`
+
+- See [ADR-0011](0011-rust.md). It checks fixed SQL when it compiles, but our lists are put together from a filter.
 
 ### Two files, one for each group
 

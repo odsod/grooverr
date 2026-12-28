@@ -135,8 +135,9 @@
 
 Newest first.
 
-- 2026-12-28: Decided: the generated types are the types of the program, and one service is one file in `api/`
-  (ADR-0016).
+- 2026-12-28: Decided: how the code uses the database: `db.read` and `db.write`, and SQL by hand in each resource (ADR-0021).
+- 2026-12-28: Decided: one module for each service, with all about it. The code has no subdomains (ADR-0016).
+- 2026-12-28: Decided: the generated types are the types of the program (ADR-0016).
 - 2026-12-28: Renamed: a root folder is a `Library`, a source is an `Indexer`, and all songs together are the catalog
   (ADR-0022).
 - 2026-12-28: Paths have no rules in the schema: the server checks them with the pattern of the resource. Tried in Rust

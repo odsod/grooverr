@@ -48,29 +48,32 @@ web/                     the web page
 
 ```
 crates/grooverr/src/
-├── api/          one file per service, and what all share: login, validation, paths, filters, errors
-├── catalog/      the work, one folder per subdomain
-├── players/
-├── discovery/
-├── access/
-├── db/           connection and upgrades
-└── files/        all writing of files
+├── song.rs          SongService: its calls, its SQL, and from row to message
+├── library.rs       LibraryService
+├── library/
+│   └── refresh.rs   the long work of a library
+├── projection.rs    ProjectionService
+├── projection/
+│   └── build.rs
+├── ...              one for each service
+└── server/          what all share: start, login, validation, filters, errors, database, writing of files
 ```
 
-- **One service of the schema is one file in `api/`,** such as `SongService` in `api/song.rs`. It has one struct for the
-  trait that is generated from the service. So a method that is missing does not compile.
-  [Qdrant](../research/qdrant.md) does the same.
-- **`api/` is thin:** it checks the request and the role, calls a subdomain, and answers. It has no SQL and opens no
-  files.
-- **The work is by subdomain** ([ADR-0019](0019-domain-model.md)), because it does not follow the services: to refresh a
-  library changes packs, songs, charts and projections. A module uses only the subdomains that its own one knows about.
-- Calls go down only: `api`, then a subdomain, then `db` and `files`.
+- **One service of the schema is one module with its name,** and has all about it. So who knows the schema can find the
+  code. [crates.io](../research/crates-io.md) and [Qdrant](../research/qdrant.md) also divide their calls like this.
+- A struct implements the trait that is generated from the service. So a method that is missing does not compile.
+- **Work belongs to the resource that starts it,** also if it changes others: RefreshLibrary is in `library/`, and saves
+  what it reads with functions of `pack`, `song` and `chart`.
+- **The order of the schema is the order of the code** ([ADR-0022](0022-api-schema.md#order)): a module uses only the
+  resources before it, and `server/`. A test checks it. The one exception is the filter of a projection, which asks for
+  hearts and playlists.
+- To wake a later one is a signal and not a call: after a refresh, the projections compare again.
 
 ### Types
 
 - **The generated types are the types of the program.** A `Song` is the message `Song` of the schema, from the database
   and the files to the answer. No crate has a type of its own that repeats a message.
-- **One function for each resource makes the message from a row.** SQL stays inside the subdomain, and so do columns that
+- **One function for each resource makes the message from a row.** SQL stays inside its module, and so do columns that
   the API does not have, such as the size of a file or the hash of a password.
 - What comes from DeadSync or a website is turned into our messages in its own crate. Their types do not leave it.
 - **A type of our own is only for what the schema does not have:** a value with a rule, such as a chart hash or the parts
@@ -106,6 +109,11 @@ crates/grooverr/src/
 
 - [crates.io](../research/crates-io.md) has 28 beside its main one. Our program is much
   smaller.
+
+### Modules by subdomain, or a layer for the API
+
+- The four parts of the [domain model](../domain-model.md) as folders, below a folder with the calls. But the schema has
+  no subdomains, so everybody must learn a second way to divide the same things, and each resource has two places.
 
 ### A crate or a set of traits for each service
 

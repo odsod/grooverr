@@ -27,7 +27,8 @@ shows how the model is now, and changes with it. This ADR has the decisions behi
 - **Access:** who can do what.
 
 The catalog knows nobody. The one exception is the filter of a projection, which can ask for hearts and lists. Discovery knows the user who asked for a
-download. So each part can be understood and tested with only the parts below it.
+download. So each part can be understood with only the parts below it. They are for the reader:
+the code follows the resources ([ADR-0016](0016-code-structure.md)).
 
 ### Files and database
 

@@ -104,8 +104,8 @@ guess or look up where a call is.
 - A resource that is only a part of its parent is in the service of the parent: SongPreview in
   `SongService`, ReleasePreview in `ReleaseService`, PlayerStats in `PlayerService`, and ProjectionStats in `ProjectionService`.
 - The comment of a service has the habits that belong to it.
-- Subdomains are not in the names of the API. They say what can depend on what in the code
-  ([ADR-0016](0016-code-structure.md)).
+- Subdomains are not in the names of the API or the code. They only help to read the
+  [domain model](../domain-model.md).
 
 ### Paths
 

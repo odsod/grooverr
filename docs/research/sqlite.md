@@ -15,3 +15,16 @@
 
 - File locks are often wrong on network file systems, "NFS in particular". This can
   corrupt a database that two processes use.
+
+## From Rust
+
+Tried on 2026-12-28 with a small program: `rusqlite` 0.43 with its own SQLite, `tokio`, one connection that writes and
+four that read, on a local disk. The rows were much
+smaller than real songs.
+
+- 10,000 rows in one transaction took 37 ms.
+- A read during a write of 500 ms took 1 ms, and gave what was there before the write.
+- 200 reads at the same time took 4 ms together.
+- An error in the middle of a write left nothing behind. A write on a connection that is opened as read-only is an error.
+- `rusqlite_migration` 2.9.0 needs `rusqlite` 0.43. With 0.44, the newest, the build fails, because only one version of
+  SQLite can be in a program.
