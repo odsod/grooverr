@@ -26,8 +26,6 @@ message Course {
   bool endless = 5;
   // What is played, in order.
   repeated Entry entries = 6;
-  // Why the file cannot be read. Empty if all is well.
-  string problem = 7;
 
   // One song of a course.
   message Entry {
@@ -43,4 +41,7 @@ message Course {
     // The level or slot, as the file says it.
     string steps = 4;
   }
+
+  // Why the file cannot be read. Empty if all is well.
+  string problem = 7;
 }

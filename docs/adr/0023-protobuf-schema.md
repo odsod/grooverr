@@ -37,6 +37,12 @@ web/src/gen/                 generated: messages and services
 ```
 
 - `buf` needs the folders to match the package name.
+- **One type at the top of each file,** a message or an enum, and the file has its name. Two things
+  can be beside it:
+  - an annotation that only this file uses, such as `simfile_value` in `steps_type.proto`;
+  - the requests and responses of a service, in the file of the service.
+- **A type that only one message uses is nested in it,** directly below the first field that has it. So
+  a reader sees a field and its type together.
 - **Generated code is in git.** The repo builds with only Cargo and Node, an editor works in a
   fresh clone, and a search finds the types.
 - `mise run generate` makes it again, in less than a second. `mise run check` does this too, and

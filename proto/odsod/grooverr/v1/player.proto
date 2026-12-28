@@ -27,12 +27,6 @@ message Player {
   message Summary {
     // Plays by steps type and level, the easiest first.
     repeated Level levels = 1;
-    // The artists with most hearts and plays, at most ten.
-    repeated string top_artists = 2;
-    // How many songs have a heart.
-    int32 favorite_song_count = 3;
-    // The last play.
-    google.protobuf.Timestamp last_play_time = 4;
 
     // The plays at one level.
     message Level {
@@ -49,5 +43,12 @@ message Player {
       // The last play at this level.
       google.protobuf.Timestamp last_play_time = 6;
     }
+
+    // The artists with most hearts and plays, at most ten.
+    repeated string top_artists = 2;
+    // How many songs have a heart.
+    int32 favorite_song_count = 3;
+    // The last play.
+    google.protobuf.Timestamp last_play_time = 4;
   }
 }

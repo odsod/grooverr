@@ -33,6 +33,17 @@ message Song {
   string artist = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Title, subtitle and artist in Latin letters, if the simfile has them.
   Transliteration transliteration = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // Text in Latin letters.
+  message Transliteration {
+    // The title.
+    string display_name = 1;
+    // The subtitle.
+    string subtitle = 2;
+    // The artist.
+    string artist = 3;
+  }
+
   // The name of its pack.
   string pack_display_name = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The length of the music.
@@ -43,24 +54,6 @@ message Song {
   double max_bpm = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Its charts.
   repeated Chart charts = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The same song in other packs: songs that share at least one chart.
-  repeated string copy_songs = 13 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
-  ];
-  // Songs with the same title and artist, but other steps.
-  repeated string similar_songs = 14 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
-  ];
-  // The sync that grooverr uses.
-  Sync sync = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How we know the sync.
-  SyncReason sync_reason = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
-  Sync sync_choice = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Why the simfile cannot be read. Empty if all is well.
-  string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // One set of steps of a song.
   message Chart {
@@ -71,6 +64,25 @@ message Song {
     StepsType steps_type = 2;
     // The slot in the game.
     Difficulty difficulty = 3;
+
+    // The slot of a chart in the game.
+    enum Difficulty {
+      // Never used.
+      DIFFICULTY_UNSPECIFIED = 0;
+      // Also called Novice.
+      BEGINNER = 1;
+      // Easy.
+      EASY = 2;
+      // Medium.
+      MEDIUM = 3;
+      // Hard.
+      HARD = 4;
+      // Also called Expert.
+      CHALLENGE = 5;
+      // An extra chart. A song can have many.
+      EDIT = 6;
+    }
+
     // The level, such as 7. Higher is harder.
     int32 level = 4;
     // Who made the steps.
@@ -95,35 +107,22 @@ message Song {
       // The most notes in one second.
       double peak_notes_per_second = 7;
     }
-
-    // The slot of a chart in the game.
-    enum Difficulty {
-      // Never used.
-      DIFFICULTY_UNSPECIFIED = 0;
-      // Also called Novice.
-      BEGINNER = 1;
-      // Easy.
-      EASY = 2;
-      // Medium.
-      MEDIUM = 3;
-      // Hard.
-      HARD = 4;
-      // Also called Expert.
-      CHALLENGE = 5;
-      // An extra chart. A song can have many.
-      EDIT = 6;
-    }
   }
 
-  // Text in Latin letters.
-  message Transliteration {
-    // The title.
-    string display_name = 1;
-    // The subtitle.
-    string subtitle = 2;
-    // The artist.
-    string artist = 3;
-  }
+  // The same song in other packs: songs that share at least one chart.
+  repeated string copy_songs = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+  // Songs with the same title and artist, but other steps.
+  repeated string similar_songs = 14 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+  // The sync that grooverr uses.
+  Sync sync = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How we know the sync.
+  SyncReason sync_reason = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How we know the sync.
   enum SyncReason {
@@ -138,4 +137,9 @@ message Song {
     // The source says it.
     SOURCE = 4;
   }
+
+  // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
+  Sync sync_choice = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Why the simfile cannot be read. Empty if all is well.
+  string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

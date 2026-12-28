@@ -125,6 +125,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: one top type for each file, and nested types directly below their field.
 - 2026-12-28: Decided: `StepsType` is an enum with all types of upstream
   ([research](../research/steps-type.md)), enum values have no
   prefix, and `UNSPECIFIED` is never used.

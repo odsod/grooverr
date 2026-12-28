@@ -18,14 +18,6 @@ message Scan {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What it does now.
   State state = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When the last run started.
-  google.protobuf.Timestamp start_time = 3;
-  // When the last run ended. Not there while it runs.
-  google.protobuf.Timestamp end_time = 4;
-  // Songs read in the last run.
-  int32 song_count = 5;
-  // Songs that could not be read. ListSongs with the filter `problem != ""` names them.
-  int32 problem_count = 6;
 
   // What the scan does.
   enum State {
@@ -36,4 +28,13 @@ message Scan {
     // It reads the folders. Songs can be missing in answers.
     RUNNING = 2;
   }
+
+  // When the last run started.
+  google.protobuf.Timestamp start_time = 3;
+  // When the last run ended. Not there while it runs.
+  google.protobuf.Timestamp end_time = 4;
+  // Songs read in the last run.
+  int32 song_count = 5;
+  // Songs that could not be read. ListSongs with the filter `problem != ""` names them.
+  int32 problem_count = 6;
 }
