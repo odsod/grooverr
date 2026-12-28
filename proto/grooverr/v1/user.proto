@@ -44,27 +44,16 @@ message User {
       not_in: [0]
     }
   ];
-  // The player that they are in the game: `players/me` means this one, so here it must be the real path. Not set for a user who does not
-  // dance, such as an agent for everybody.
+  // The player that they are in the game: `players/me` means this one, so here it must be the real path. Not set for a
+  // user who does not dance, such as an agent for everybody. Also not set while the profile of the player is gone: then
+  // there is a HealthIssue with `PLAYER_MISSING`, and the link works again when the profile is back.
   string player = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (aep.api.field_info).resource_reference = "grooverr.dance/player"
   ];
-  // Set in place of `player` if its profile is gone: the `Guid` of the profile. To correct it, set another
-  // `player`, or bring the profile back.
-  string unresolved_player = 7 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).string.uuid = true
-  ];
-  option (buf.validate.message).oneof = {
-    fields: [
-      "player",
-      "unresolved_player"
-    ]
-  };
   // The password. It is never returned. A user without one cannot log in, and works only with keys, such as
   // an agent.
-  string password = 8 [
+  string password = 7 [
     debug_redact = true,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
