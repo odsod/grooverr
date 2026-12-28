@@ -35,6 +35,8 @@
 - 1,356 lines of schema in edition 2023, with the annotations of `buf.build/aep/api`. Rust: about
   50,000 lines. Both languages compile. `protoc-gen-es` needs `include_imports: true` for the
   annotations.
+- Edition 2024 works with all the tools (tested on 2026-12-28): `buf` 1.76, the AEP plugin, `buffa`, `connectrpc`,
+  protobuf-es and `protoc-gen-connect-openapi`. The generated Rust and OpenAPI are the same as with 2023.
 - With edition 2023, `buf convert` keeps a zero that is set, such as `"songCount": 0`.
 - The AEP linter 0.1.0 has two faults for us: it asks for a `parent` on collections without one, and
   for a timestamp in fields such as `length_seconds`. Both rules are off in `buf.yaml`.

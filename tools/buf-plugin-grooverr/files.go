@@ -11,11 +11,11 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
-// EDITION checks that each file has edition 2023.
+// EDITION checks that each file has edition 2024.
 func edition(_ context.Context, w check.ResponseWriter, _ check.Request, d descriptor.FileDescriptor) error {
 	f := d.ProtoreflectFileDescriptor()
-	if d.FileDescriptorProto().GetEdition() != descriptorpb.Edition_EDITION_2023 {
-		w.AddAnnotation(check.WithDescriptor(f), check.WithMessage("set `edition = \"2023\"`, so that a field knows if it is set"))
+	if d.FileDescriptorProto().GetEdition() != descriptorpb.Edition_EDITION_2024 {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessage("set `edition = \"2024\"`, so that a field knows if it is set"))
 	}
 	return nil
 }

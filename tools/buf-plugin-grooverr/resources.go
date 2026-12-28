@@ -313,7 +313,7 @@ func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request,
 // REDACT checks that a secret is not in debug output. INPUT_ONLY is only for secrets.
 func redact(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
 	secret := hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_INPUT_ONLY)
-	for _, name := range []string{"secret", "password", "cookie", "token"} {
+	for _, name := range []string{"secret", "secret_value", "password", "cookie", "token"} {
 		secret = secret || f.Kind() == protoreflect.StringKind && endsIn(f, name) && !endsIn(f, "page_token")
 	}
 	opts, _ := f.Options().(*descriptorpb.FieldOptions)

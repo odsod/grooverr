@@ -13,7 +13,7 @@ var spec = func() *check.Spec {
 	return &check.Spec{
 		Categories: []*check.CategorySpec{{ID: "GROOVERR", Purpose: "The conventions of grooverr."}},
 		Rules: []*check.RuleSpec{
-			rule("GROOVERR_EDITION", "Checks that each file has edition 2023.", checkutil.NewFileRuleHandler(edition, o)),
+			rule("GROOVERR_EDITION", "Checks that each file has edition 2024.", checkutil.NewFileRuleHandler(edition, o)),
 			rule("GROOVERR_FILE_LAYOUT", "Checks what each file holds.", checkutil.NewFileRuleHandler(fileLayout, o)),
 			rule("GROOVERR_SHARED_TYPE", "Checks that a type with one user is nested in it.", checkutil.NewFileRuleHandler(sharedType, o)),
 			rule("GROOVERR_NESTED_BELOW_USE", "Checks that a nested type is directly below the first field that has it.", checkutil.NewMessageRuleHandler(nestedBelowUse, o)),

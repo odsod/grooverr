@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -13,14 +14,11 @@ import (
 	"buf.build/go/bufplugin/check"
 	"buf.build/go/bufplugin/check/checktest"
 	"buf.build/go/bufplugin/descriptor"
-	"github.com/bufbuild/protocompile"
-	"github.com/bufbuild/protocompile/protoutil"
-	"github.com/bufbuild/protocompile/reporter"
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/descriptorpb"
 )
 
-const header = `edition = "2023";
+const header = `edition = "2024";
 
 package grooverr.v1;
 
@@ -53,7 +51,7 @@ package grooverr.v1;
 
 message Test {}
 `,
-		want: "set `edition = \"2023\"`",
+		want: "set `edition = \"2024\"`",
 		line: 1,
 	},
 	{
@@ -321,17 +319,17 @@ message Score {
 		id: "GROOVERR_REDACT",
 		good: `
 message Thing {
-  string secret = 1 [debug_redact = true];
+  string secret_value = 1 [debug_redact = true];
   string next_page_token = 2;
   bool has_cookie = 3;
 }
 `,
 		bad: `
 message Thing {
-  string secret = 1;
+  string secret_value = 1;
 }
 `,
-		want: "add `debug_redact = true` to `secret`",
+		want: "add `debug_redact = true` to `secret_value`",
 		line: 2,
 	},
 	{
@@ -855,6 +853,7 @@ func TestSpec(t *testing.T) {
 func TestRules(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {
+			t.Parallel()
 			anns, _ := runRule(t, tc.id, tc.good)
 			if len(anns) != 0 {
 				t.Fatalf("good snippet gave %d annotations: %v", len(anns), anns)
@@ -967,6 +966,35 @@ func TestPathRulesMatchPatterns(t *testing.T) {
 	}
 }
 
+// build compiles with buf itself, so that the examples can use the same edition and imports as the schema.
+func build(t *testing.T, fileName, src string) *descriptorpb.FileDescriptorSet {
+	t.Helper()
+	dir := t.TempDir()
+	lock, err := os.ReadFile("../../buf.lock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := "version: v2\ndeps:\n  - buf.build/aep/api\n  - buf.build/bufbuild/protovalidate\n"
+	for name, data := range map[string]string{"buf.yaml": config, "buf.lock": string(lock), fileName: src} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var stderr strings.Builder
+	cmd := exec.Command("buf", "build", "-o", "-#format=binpb")
+	cmd.Dir = dir
+	cmd.Stderr = &stderr
+	image, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("buf build: %v\n%s", err, &stderr)
+	}
+	files := &descriptorpb.FileDescriptorSet{}
+	if err := proto.Unmarshal(image, files); err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
 func runRule(t *testing.T, id, snippet string) ([]check.Annotation, int) {
 	t.Helper()
 	ctx := context.Background()
@@ -978,46 +1006,13 @@ func runRule(t *testing.T, id, snippet string) ([]check.Annotation, int) {
 		headerLines = 0
 	}
 	const fileName = "test.proto"
-	srcs := map[string]string{fileName: src}
-	compiler := protocompile.Compiler{
-		Resolver: protocompile.WithStandardImports(protocompile.CompositeResolver{
-			&protocompile.SourceResolver{Accessor: protocompile.SourceAccessorFromMap(srcs)},
-			protocompile.ResolverFunc(func(path string) (protocompile.SearchResult, error) {
-				fd, err := protoregistry.GlobalFiles.FindFileByPath(path)
-				if err != nil {
-					return protocompile.SearchResult{}, err
-				}
-				return protocompile.SearchResult{Desc: fd}, nil
-			}),
-		}),
-		Reporter: reporter.NewReporter(
-			func(err reporter.ErrorWithPos) error { return err },
-			func(reporter.ErrorWithPos) {},
-		),
-		SourceInfoMode: protocompile.SourceInfoExtraOptionLocations,
-	}
-	files, err := compiler.Compile(ctx, fileName)
-	if err != nil {
-		t.Fatalf("compile: %v", err)
-	}
 	var protoFiles []*descriptorv1.FileDescriptor
-	seen := map[string]bool{}
-	var walk func(protoreflect.FileDescriptor)
-	walk = func(fd protoreflect.FileDescriptor) {
-		if seen[fd.Path()] {
-			return
-		}
-		seen[fd.Path()] = true
-		imports := fd.Imports()
-		for i := 0; i < imports.Len(); i++ {
-			walk(imports.Get(i).FileDescriptor)
-		}
+	for _, fd := range build(t, fileName, src).GetFile() {
 		protoFiles = append(protoFiles, descriptorv1.FileDescriptor_builder{
-			FileDescriptorProto: protoutil.ProtoFromFileDescriptor(fd),
-			IsImport:            fd.Path() != fileName,
+			FileDescriptorProto: fd,
+			IsImport:            fd.GetName() != fileName,
 		}.Build())
 	}
-	walk(files[0])
 	fds, err := descriptor.FileDescriptorsForProtoFileDescriptors(protoFiles)
 	if err != nil {
 		t.Fatalf("descriptors: %v", err)

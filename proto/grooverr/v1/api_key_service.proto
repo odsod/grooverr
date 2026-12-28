@@ -1,4 +1,4 @@
-edition = "2023";
+edition = "2024";
 
 package grooverr.v1;
 
@@ -11,7 +11,7 @@ import "grooverr/v1/rules.proto";
 // The API keys of a user. A user has only their own, and an Admin those of all. A call with a key cannot
 // make or delete one with a higher role than its own.
 service ApiKeyService {
-  // Gets an API key, without its secret. `users/me/api-keys/current` is the key of this call.
+  // Gets an API key, without its `secret_value`. `users/me/api-keys/current` is the key of this call.
   rpc GetApiKey(GetApiKeyRequest) returns (ApiKey) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -19,7 +19,7 @@ service ApiKeyService {
   rpc ListApiKeys(ListApiKeysRequest) returns (ListApiKeysResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes an API key. The answer has the `secret`, only this once.
+  // Makes an API key. The answer has the `secret_value`, only this once.
   // Needs Member for the own user, and Admin for others.
   rpc CreateApiKey(CreateApiKeyRequest) returns (ApiKey);
   // Deletes an API key. It stops working at once.

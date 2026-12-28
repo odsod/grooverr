@@ -250,7 +250,7 @@ DeadSync uses both, and so do we:
   checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
-- **The secret of an API key** is in the answer of CreateApiKey, and never again.
+- **The `secret_value` of an API key** is in the answer of CreateApiKey, and never again.
 - **`force`** is needed to delete a pack with songs, and a user with keys or sessions
   ([ADR-0013](0013-api.md)).
 - **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of
