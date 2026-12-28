@@ -85,8 +85,8 @@ message ListSongsRequest {
   // - Questions about what uses the song, each with a path. `-` in it means any:
   //   - `in_projection("projections/arcade")`: its folder is in the projection.
   //   - `in_root_folder("root-folders/packs-4f1c22")`: its files are in the root folder.
-  //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
-  //     the playlist.
+  //   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
+  //   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
   //   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
   //   - `favorited_by("players/me")`: the player has a heart on one of its charts. A heart on its pack
   //     does not count.
@@ -100,7 +100,7 @@ message ListSongsRequest {
   // Examples:
   // - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
   // - In a projection, but on no playlist of a player and without a heart:
-  //   `in_projection("projections/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
+  //   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
   // - Songs that cannot be read: `problems.size() > 0`
   // - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
   // - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`

@@ -33,30 +33,30 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Subdomain | Resource       | Path                                               | Standard methods                                | Custom methods                                                               |
-| --------- | -------------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Library   | Series         | `series/{id}`                                      | Get, List                                       |                                                                              |
-|           | Pack           | `packs/{id}`                                       | Get, List, Update, Delete                       |                                                                              |
-|           | Song           | `packs/{id}/songs/{id}`                            | Get, List, Update, Delete                       |                                                                              |
-|           | SongPreview    | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
-|           | Course         | `courses/{id}`                                     | Get, List, Create, Update, Delete               |                                                                              |
-|           | Chart          | `charts/{id}`                                      | Get, List                                       |                                                                              |
-|           | Projection     | `projections/{id}`                                 | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
-|           | RootFolder     | `root-folders/{id}`                                | Get, List, Create, Delete                       | RefreshRootFolder                                                            |
-| Players   | Player         | `players/{id}`, `players/me`                       | Get, List, Create, Update                       |                                                                              |
-|           | Favorite       | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
-|           | Playlist       | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
-|           | Score          | `players/{id}/scores/{id}`                         | Get, List                                       |                                                                              |
-|           | PlayerStats    | `players/{id}/stats`                               | Get                                             |                                                                              |
-| Discovery | Source         | `sources/{id}`                                     | Get, List, Update                               | TestSource                                                                   |
-|           | Release        | `sources/{id}/releases/{id}`                       | Get, List                                       |                                                                              |
-|           | ReleasePreview | `sources/{id}/releases/{id}/preview`               | Get                                             |                                                                              |
-|           | Download       | `downloads/{id}`                                   | Get, List, Create, Delete                       | RetryDownload                                                                |
-| Access    | User           | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete               |                                                                              |
-|           | ApiKey         | `users/{id}/api-keys/{id}`                         | Get, List, Create, Delete                       |                                                                              |
-|           | Session        | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete                       |                                                                              |
-|           | HealthIssue    | `health-issues/{id}`                               | Get, List                                       |                                                                              |
-|           | Activity       | `activities/{id}`                                  | Get, List                                       |                                                                              |
+| Subdomain | Resource       | Path                                 | Standard methods                                | Custom methods                                                               |
+| --------- | -------------- | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Library   | Series         | `series/{id}`                        | Get, List                                       |                                                                              |
+|           | Pack           | `packs/{id}`                         | Get, List, Update, Delete                       |                                                                              |
+|           | Song           | `packs/{id}/songs/{id}`              | Get, List, Update, Delete                       |                                                                              |
+|           | SongPreview    | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                              |
+|           | Course         | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                              |
+|           | Chart          | `charts/{id}`                        | Get, List                                       |                                                                              |
+|           | Projection     | `projections/{id}`                   | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
+|           | RootFolder     | `root-folders/{id}`                  | Get, List, Create, Delete                       | RefreshRootFolder                                                            |
+| Players   | Player         | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                              |
+|           | Favorite       | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                              |
+|           | Playlist       | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+|           | Score          | `players/{id}/scores/{id}`           | Get, List                                       |                                                                              |
+|           | PlayerStats    | `players/{id}/stats`                 | Get                                             |                                                                              |
+| Discovery | Source         | `sources/{id}`                       | Get, List, Update                               | TestSource                                                                   |
+|           | Release        | `sources/{id}/releases/{id}`         | Get, List                                       |                                                                              |
+|           | ReleasePreview | `sources/{id}/releases/{id}/preview` | Get                                             |                                                                              |
+|           | Download       | `downloads/{id}`                     | Get, List, Create, Delete                       | RetryDownload                                                                |
+| Access    | User           | `users/{id}`, `users/me`             | Get, List, Create, Update, Delete               |                                                                              |
+|           | ApiKey         | `users/{id}/api-keys/{id}`           | Get, List, Create, Delete                       |                                                                              |
+|           | Session        | `sessions/{id}`, `sessions/current`  | Get, List, Create, Delete                       |                                                                              |
+|           | HealthIssue    | `health-issues/{id}`                 | Get, List                                       |                                                                              |
+|           | Activity       | `activities/{id}`                    | Get, List                                       |                                                                              |
 
 ### Order
 
@@ -74,18 +74,18 @@ understood, built and tested without what comes later.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
   accept it:
 
-| Question                                           | Call                                                      |
-| -------------------------------------------------- | --------------------------------------------------------- |
-| Which charts does this song have?                  | ListCharts, with the filter `in_song()`                   |
-| Which songs are in a root folder?                  | ListSongs, with the filter `in_root_folder()`             |
-| Which songs of a pack are in a projection?         | ListSongs, with the filter `in_projection()`              |
-| Who has a heart on this song?                      | ListFavorites for `players/-`, with a filter on `chart`   |
-| Which playlists have this song?                    | ListPlaylists with no parent, and the filter `has_song()` |
-| Which songs of a playlist are not in a projection? | ListSongs, with `in_playlist()` and `!in_projection()`    |
-| Which songs of a course are not in a projection?   | ListSongs, with `in_course()` and `!in_projection()`      |
-| Who has played this chart?                         | ListScores for `players/-`, with a filter on `chart`      |
-| Which download brought this pack?                  | ListDownloads, with the filter `"packs/..." in packs`     |
-| Who changed this projection last?                  | ListActivities, with a filter on `changes`                |
+| Question                                           | Call                                                    |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| Which charts does this song have?                  | ListCharts, with the filter `in_song()`                 |
+| Which songs are in a root folder?                  | ListSongs, with the filter `in_root_folder()`           |
+| Which songs of a pack are in a projection?         | ListSongs, with the filter `in_projection()`            |
+| Who has a heart on this song?                      | ListFavorites for `players/-`, with a filter on `chart` |
+| Which playlists have this song?                    | ListPlaylists, with the filter `has_song()`             |
+| Which songs of a playlist are not in a projection? | ListSongs, with `in_playlist()` and `!in_projection()`  |
+| Which songs of a course are not in a projection?   | ListSongs, with `in_course()` and `!in_projection()`    |
+| Who has played this chart?                         | ListScores for `players/-`, with a filter on `chart`    |
+| Which download brought this pack?                  | ListDownloads, with the filter `"packs/..." in packs`   |
+| Who changed this projection last?                  | ListActivities, with a filter on `changes`              |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
@@ -144,9 +144,11 @@ How an ID is made from a name:
 3. Add `-` and the first 6 characters of the SHA-256 of the name, in Unicode form NFC. If the slug is
    empty, the hash is the ID.
 
+- **A playlist of a player** has the hash of the `Guid` and the name, because two players can have lists with the same
+  name.
 - **The hash is always there.** `Sorry` and `Sorry!` in one pack need it. An ID that got a hash only
   after a clash would change when another folder comes.
-- **It comes from the name alone,** so it is the same after the index is built again. For a key
+- **It comes from the name alone,** or with the `Guid`, so it is the same after the index is built again. For a key
   the database keeps it.
 - The slug is a help to read and not a translation. Japanese in kanji gets its Chinese sound: `東京` is
   `dong-jing`.
@@ -298,6 +300,12 @@ library in Jellyfin has several paths in the same way.
 - They are in the database. If it is lost, an Admin adds them again, and until then the projections keep their songs.
 
 ## Alternatives considered
+
+### Playlists under a player, and others with no parent
+
+- The path says whose list it is. But then a playlist has two forms of path, a `parent` that can be missing, which AEP
+  does not have, and no simple call for all that the game shows a player. A list can exist without a player, so the
+  player is a field, as in User.
 
 ### The library as a resource
 

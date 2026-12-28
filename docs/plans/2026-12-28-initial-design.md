@@ -92,9 +92,6 @@
 
 ### Users and API
 
-- Should a playlist be `playlists/{id}` with a field for its player, in place of two forms of path? Then one
-  filter finds all playlists. But the path no longer says whose it is, and a projection that asks for the lists of
-  one player needs a new function.
 - The check of names in JSON (unknown fields, and both forms of a name) and the filter on charts are designed but not tried in code.
 - Can a user without a login see anything, for example on a screen at a party?
 
@@ -138,6 +135,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a playlist is always `playlists/{id}`, with a field for its player (ADR-0022).
 - 2026-12-28: Removed the library as a resource. State, progress and refresh are in each root folder (ADR-0022).
 - 2026-12-28: Decided: a list of what users do, one for each call, and what it changed: the resource `Activity`. It says
   the user and the API key, so each agent or program has a key of its own

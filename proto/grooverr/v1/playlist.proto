@@ -12,8 +12,8 @@ import "grooverr/v1/rules.proto";
 // in a row, use a Course.
 //
 // It belongs to one player, or to everybody, because the game has these two places for the files:
-// - `players/{player_id}/playlists/{playlist_id}` is in the profile of a player. The game shows it only to them.
-// - `playlists/{playlist_id}` is in the data folder of the game, and has no parent. The game shows it to everybody.
+// - With a `player`, it is in the profile of that player, and the game shows it only to them.
+// - Without one, it is in the data folder of the game, and the game shows it to everybody.
 //
 // It is for:
 // - Songs for an evening or a goal, that a person or an agent has put together.
@@ -28,12 +28,9 @@ message Playlist {
     type: "grooverr.dance/playlist"
     singular: "playlist"
     plural: "playlists"
-    pattern: "players/{player_id}/playlists/{playlist_id}"
     pattern: "playlists/{playlist_id}"
-    parent: "grooverr.dance/player"
   };
-  // Such as `players/3f9a1c7e5b2d4860/playlists/not-for-me-d81123`, or `playlists/hidden-0d3f1a` for one for everybody.
-  // The ID is made from the name.
+  // Such as `playlists/not-for-me-d81123`. The ID is made from the name and the player.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When CreatePlaylist made it. Not set if it was made in another way, such as a file put there by hand.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -51,8 +48,16 @@ message Playlist {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1
   ];
+  // Whose it is. Not set if it is for everybody. It is chosen in CreatePlaylist and stays: to give a list to another
+  // player, make a new one.
+  string player = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (aep.api.field_info).resource_reference = "grooverr.dance/player",
+    (buf.validate.field).string.(player_path) = true
+  ];
   // The songs. At most 2000. A list has it only with the view `FULL`.
-  repeated Section sections = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  repeated Section sections = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
   // A part of a playlist.
   message Section {
@@ -100,7 +105,7 @@ message Playlist {
   }
 
   // How many songs it has.
-  int32 song_count = 7 [
+  int32 song_count = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];

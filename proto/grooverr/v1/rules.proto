@@ -75,8 +75,8 @@ extend buf.validate.StringRules {
   // The path of a playlist.
   bool playlist_path = 50012 [(buf.validate.predefined).cel = {
     id: "string.playlist_path"
-    message: "must be `players/{player_id}/playlists/{playlist_id}`, or `playlists/{playlist_id}` for a playlist for everybody. ListPlaylists gives it"
-    expression: "!rule || this.matches('^(players/[a-z0-9][a-z0-9-]*/)?playlists/[a-z0-9][a-z0-9-]*$')"
+    message: "must be `playlists/{playlist_id}`, such as `playlists/not-for-me-d81123`. ListPlaylists gives it"
+    expression: "!rule || this.matches('^playlists/[a-z0-9][a-z0-9-]*$')"
   }];
   // The path of a score.
   bool score_path = 50013 [(buf.validate.predefined).cel = {

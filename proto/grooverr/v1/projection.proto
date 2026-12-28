@@ -76,7 +76,7 @@ message Projection {
   // Examples:
   // - All songs: `true`
   // - All that a player likes or has on a list:
-  //   `favorited_by("players/-") || in_playlist("players/-/playlists/-") || in_playlist("playlists/-")`
+  //   `favorited_by("players/-") || in_playlist("playlists/-")`
   // - All songs with steps for four arrows, but not those on a playlist:
   //   `steps.exists(s, s.steps_type == "DANCE_SINGLE") && !in_playlist("playlists/hidden-0d3f1a")`
   //
