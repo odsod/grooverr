@@ -46,3 +46,19 @@
   with `curl`.
 - Each detail has a `type`, a `value` in base64, and an optional `debug` with the same as JSON. The
   server must fill in `debug` itself. Then `curl` shows it in the answer.
+
+## Names and mistakes in JSON
+
+Tested on 2026-12-28 with our schema: `buffa` 0.9 as the server has it, and protobuf-es with its default
+settings.
+
+| In the request                             | `buffa`                                  | protobuf-es         |
+| ------------------------------------------ | ---------------------------------------- | ------------------- |
+| `orderBy` or `order_by` as a field         | Both work                                | Both work           |
+| `orderby`, a field that is not there       | **Ignored without a word**               | Error with the name |
+| `"updateMask": "display_name"`             | Error: must be `lowerCamelCase`          | Error: the same     |
+| A wrong value of an enum, such as `editor` | Error that does not say which values fit | Not tested          |
+
+- Answers have `lowerCamelCase`. That is the standard of protobuf, and AEP-140 wants `snake_case`.
+- `order_by` and `filter` are plain text for both libraries, so they check nothing in them.
+- `buf convert` also ignores an unknown field.
