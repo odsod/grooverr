@@ -104,7 +104,7 @@ message UpdateCourseRequest {
     message: "the course must have the `etag` that you read. GetCourse gives it"
     expression: "has(this.course.etag)"
   };
-  // The fields to write: `display_name`, `transliterated_display_name`, `scripter`, `description`, `levels`,
+  // The fields to write: `display_name`, `translit_title`, `scripter`, `description`, `levels`,
   // `life_count`, `endless` or `entries`. If not set, those that `course` has. `entries` and `levels` replace all
   // of them. To go back to the life bar, name `life_count` here and leave it out of `course`.
   google.protobuf.FieldMask update_mask = 3 [
@@ -112,7 +112,7 @@ message UpdateCourseRequest {
     (buf.validate.field).field_mask = {
       in: [
         "display_name",
-        "transliterated_display_name",
+        "translit_title",
         "scripter",
         "description",
         "levels",

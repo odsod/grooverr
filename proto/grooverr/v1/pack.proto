@@ -39,7 +39,7 @@ message Pack {
     (buf.validate.field).string.(one_line) = true
   ];
   // The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
-  string transliterated_display_name = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string translit_title = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
   string sort_title = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of its folder in a root folder, exactly as on disk. Playlists of the game use it.
