@@ -1,36 +1,45 @@
-syntax = "proto3";
+edition = "2023";
 
 package odsod.grooverr.v1;
 
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 
 // One play of a chart or a course.
 message Score {
-  // The ID, such as `players/7c1e/scores/19f0`.
-  string path = 1;
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/score"
+    singular: "score"
+    plural: "scores"
+    pattern: "players/{player_id}/scores/{score_id}"
+    parent: "grooverr.odsod/player"
+  };
+  // Format: `players/{player_id}/scores/{score_id}`. The ID is made from what was played and when.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.
   oneof played {
     // The hash of the chart.
-    string chart = 2;
-    // The course, such as `courses/55ab01`.
-    string course = 3;
+    string chart_hash = 2;
+    // The course.
+    string course = 3 [(aep.api.field_info).resource_reference = "grooverr.odsod/course"];
   }
   // A song with that chart. Empty if the library has none.
-  string song = 4;
+  string song = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
   // The title of the song or course.
   string title = 5;
   // The dance style.
   string style = 6;
   // The level.
-  optional int32 level = 7;
+  int32 level = 7;
   // The score, in percent.
-  optional double score_percent = 8;
+  double score_percent = 8;
   // The EX score, which is stricter, in percent.
-  optional double ex_score_percent = 9;
+  double ex_score_percent = 9;
   // The player reached the end.
-  optional bool passed = 10;
+  bool passed = 10;
   // The speed of the music. 1 is normal.
-  optional double music_rate = 11;
+  double music_rate = 11;
   // When it was played.
   google.protobuf.Timestamp play_time = 12;
 }

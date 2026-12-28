@@ -1,0 +1,68 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+
+// All that is needed to show and play a song: the music and the notes of its charts. A song has
+// exactly one.
+message SongPreview {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/song-preview"
+    singular: "song-preview"
+    plural: "song-previews"
+    pattern: "packs/{pack_id}/songs/{song_id}/preview"
+    parent: "grooverr.odsod/song"
+  };
+  // Format: `packs/{pack_id}/songs/{song_id}/preview`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The address of the music, on this server.
+  string audio_url = 2;
+  // Where the sample starts that the maker chose.
+  double sample_offset_seconds = 3;
+  // The charts of the song, in the same order as there.
+  repeated ChartNotes charts = 4;
+
+  // The notes of one chart.
+  message ChartNotes {
+    // The hash of the chart.
+    string chart_hash = 1;
+    // How many columns the style has.
+    int32 column_count = 2;
+    // The notes, in order of time.
+    repeated Note notes = 3;
+  }
+
+  // One arrow.
+  message Note {
+    // When, from the start of the music.
+    double start_offset_seconds = 1;
+    // The end of a hold or roll, from the start of the music.
+    double end_offset_seconds = 2;
+    // The column, from the left. The first is 0.
+    int32 column = 3;
+    // The kind.
+    Kind kind = 4;
+    // The part of the beat, such as 4, 8 or 16. It gives the color.
+    int32 quantization = 5;
+  }
+
+  // The kind of a note.
+  enum Kind {
+    // Not known.
+    KIND_UNSPECIFIED = 0;
+    // Step once.
+    KIND_TAP = 1;
+    // Step and hold.
+    KIND_HOLD = 2;
+    // Step many times.
+    KIND_ROLL = 3;
+    // Do not touch.
+    KIND_MINE = 4;
+    // Leave the arrow.
+    KIND_LIFT = 5;
+    // Only to look at.
+    KIND_FAKE = 6;
+  }
+}

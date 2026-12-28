@@ -9,6 +9,8 @@ Read first:
 - [ADR-0002](docs/adr/0002-high-level-architecture.md): goals, terms, principles
   and capabilities.
 - [Domain model](docs/domain-model.md): the things in grooverr and how they relate.
+- For the API: [ADR-0013](docs/adr/0013-api.md), [ADR-0022](docs/adr/0022-api-schema.md), and the
+  one or two [AEPs](docs/aep/README.md) that your change needs.
 - The active plan in [`docs/plans/`](docs/plans/): what is open, what is next and
   what is not allowed yet.
 

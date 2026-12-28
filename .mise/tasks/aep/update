@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+#MISE description="Write docs/aep again from the pinned commit of aep.dev"
+"""Copies the AEPs that matter here and makes them short: protobuf only, samples filled in."""
+import json, os, re, shutil, subprocess, tempfile
+
+REPO = "https://github.com/aep-dev/aep.dev"
+COMMIT = "6f1a2a264a7ee9ab11eaafd40446f3f851237f2b"
+OUT = "docs/aep"
+# Left out: rules for the AEP project itself, OpenAPI, REST addresses (0127), revisions (0162),
+# soft delete (0164), batch create to delete (0233 to 0235, still empty), and what a server at home
+# does not need.
+KEEP = """0004 0121 0122 0124 0126 0130 0131 0132 0133 0134 0135 0136 0137 0140 0141 0142 0144
+0148 0151 0154 0155 0156 0157 0158 0159 0160 0161 0180 0191 0192 0193 0203 0211 0216
+0217 0231""".split()
+DROP = r"changelog|further reading|rationale|interface definitions|history"
+
+
+def sample(text, needle):
+    """The block of the example file that starts with the needle, with the comment above it."""
+    lines = text.split("\n")
+    start = next((i for i, l in enumerate(lines) if l.strip().startswith(needle)), None)
+    if start is None:
+        return ""
+    end, depth = start, 0
+    while True:
+        depth += lines[end].count("{") - lines[end].count("}")
+        if depth <= 0 and (";" in lines[end] or "}" in lines[end]):
+            break
+        end += 1
+    while start and lines[start - 1].strip().startswith("//"):
+        start -= 1
+    block = lines[start : end + 1]
+    pad = min(len(l) - len(l.lstrip()) for l in block if l.strip())
+    return "```proto\n" + "\n".join(l[pad:] for l in block) + "\n```"
+
+
+def shorten(text, folder):
+    # In each group of tabs, keep the protobuf one.
+    def tabs(m):
+        parts = re.split(r"\{%-?\s*tab (\w+)\s*-?%\}", m[1])
+        found = dict(zip(parts[1::2], parts[2::2]))
+        return found.get("proto", "")
+
+    text = re.sub(r"\{%-?\s*tab proto\s*-?%\}.*?\{%-?\s*endtabs\s*-?%\}", lambda m: tabs([0, m[0].rsplit("{%", 1)[0]]), text, flags=re.S)
+
+    def fill(m):
+        path = os.path.normpath(os.path.join(folder, m[1]))
+        return sample(open(path).read(), m[2]) if path.endswith(".proto") and os.path.exists(path) else ""
+
+    text = re.sub(r"\{%-?\s*sample '([^']+)', '([^']+)'[^%]*%\}", fill, text)
+    text = re.sub(r"\{%.*?%\}|<!--.*?-->", "", text, flags=re.S)
+    # Drop sections by title, up to the next heading of the same or a higher level.
+    out, skip, fence = [], 0, False
+    for line in text.split("\n"):
+        if line.startswith("```"):
+            fence = not fence
+        h = None if fence else re.match(r"(#+) (.*)", line)
+        if h:
+            if skip and len(h[1]) <= skip:
+                skip = 0
+            if not skip and re.fullmatch(DROP, h[2].strip(), flags=re.I):
+                skip = len(h[1])
+        if not skip:
+            out.append(line)
+    text = "\n".join(out)
+    # Links to plain text. The number of an AEP stays visible.
+    text = re.sub(r"^\[[^\]]+\]:\s*\S+.*$", "", text, flags=re.M)
+    text = re.sub(r"\[([^\]]+)\]\((?:https://aep\.dev)?[./]*(\d{1,4})[^)]*\)", lambda m: m[1] if "AEP" in m[1] else f"{m[1]} (AEP-{int(m[2])})", text)
+    text = re.sub(r"\[([^\]\[]+)\]\[[^\]]*\]", r"\1", text)
+    text = re.sub(r"\[([^\]\[]+)\]\([^)\s]+\)", r"\1", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    for cmd in (["init", "-q"], ["fetch", "-q", "--depth=1", REPO, COMMIT], ["checkout", "-q", "FETCH_HEAD"]):
+        subprocess.run(["git", "-C", tmp, *cmd], check=True)
+    base = f"{tmp}/aep/general"
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.makedirs(OUT)
+    rows = []
+    for n in KEEP:
+        folder = f"{base}/{n}"
+        name = next(f for f in os.listdir(folder) if f.startswith("aep.md"))
+        slug = re.search(r"^slug: (\S+)", open(f"{folder}/aep.yaml").read(), flags=re.M)[1]
+        text = shorten(open(f"{folder}/{name}").read(), folder)
+        title = re.search(r"^# (.+)", text, flags=re.M)[1]
+        open(f"{OUT}/{n}-{slug}.md", "w").write(text)
+        rows.append(f"| [{int(n)}]({n}-{slug}.md) | {title} |")
+    open(f"{OUT}/README.md", "w").write(
+        f"""# API Enhancement Proposals
+
+The [AEPs](https://aep.dev) that matter for the grooverr API, to read offline. How we use them, and
+where we differ, is in [ADR-0013](../adr/0013-api.md).
+
+- **Do not edit these files.** `mise run aep:update` writes them again.
+- From [aep-dev/aep.dev]({REPO}) at `{COMMIT[:12]}`, under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and code under Apache 2.0.
+- Changed by us: only the protobuf parts, samples filled in, and no links, rationale or changelog.
+
+| AEP | Title |
+| --- | ----- |
+"""
+        + "\n".join(rows)
+        + "\n"
+    )
+subprocess.run(["oxfmt", OUT], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

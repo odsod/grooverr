@@ -60,8 +60,8 @@ web/src/gen/                 generated: messages and services
 
 ### Checks
 
-- `buf lint` with the `STANDARD` rules and the AEP plugin. A rule that does not fit is turned off
-  in `buf.yaml` with the reason.
+- `buf lint` with the rules `STANDARD` and `COMMENTS` and the AEP plugin. A rule that does not fit is
+  turned off in `buf.yaml` with the reason. For one place only, the exception is beside the field.
 - `buf breaking` compares with the last release.
 
 ## Alternatives considered

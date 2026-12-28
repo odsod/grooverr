@@ -82,12 +82,7 @@
 
 ### Users and API
 
-- Found by trying the task "suggest 15 songs to a player" on ADR-0022, for the schema of Discovery:
-  - A find lives for a short time, but an agent can wait hours for an answer from a person.
-    Proposal: its ID is made from the source and the ID there, so it can be looked up again.
-  - `POST /queue` twice with the same find. Proposal: it answers with the download that exists.
 - The check for unknown fields and the filter on charts are designed but not tried in code.
-- Does Admin need a second step to delete an original?
 - Can a user without a login see anything, for example on a screen at a party?
 
 ### Deployment
@@ -130,6 +125,8 @@
 
 Newest first.
 
+- 2026-12-28: Mapped the domain model to resources (ADR-0022), and wrote the schema of Library and
+  Players again after it. Copied the AEPs into `docs/aep`.
 - 2026-12-28: Wrote the schema of Library and Players, with `mise run check` for it.
 - 2026-12-28: Decided: generated code is in git.
 - 2026-12-28: Wrote ADR-0023 and new API conventions in ADR-0013: AEP, protobuf, buf and Connect.

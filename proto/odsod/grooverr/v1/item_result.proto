@@ -1,10 +1,10 @@
-syntax = "proto3";
+edition = "2023";
 
 package odsod.grooverr.v1;
 
-// What happened to one song or pack in a call for many. With `dry_run`, what would happen.
+// What happened to one item in a call for many. With `dry_run`, what would happen.
 message ItemResult {
-  // The song, chart, pack or series, as in the request.
+  // The item from the request.
   string item = 1;
   // What happened.
   Outcome outcome = 2;

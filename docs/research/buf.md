@@ -29,3 +29,12 @@
   TypeScript: 2,950 lines. Both compile. `cargo check` of the crate alone takes 0.5 s.
 - `buf convert` ignores an unknown field in JSON, as Connect does.
 - A field named `view` gives a warning in Rust, but works.
+
+### After the change to resources, the same day
+
+- 1,356 lines of schema in edition 2023, with the annotations of `buf.build/aep/api`. Rust: about
+  50,000 lines. Both languages compile. `protoc-gen-es` needs `include_imports: true` for the
+  annotations.
+- With edition 2023, `buf convert` keeps a zero that is set, such as `"songCount": 0`.
+- The AEP linter 0.1.0 has two faults for us: it asks for a `parent` on collections without one, and
+  for a timestamp in fields such as `length_seconds`. Both rules are off in `buf.yaml`.

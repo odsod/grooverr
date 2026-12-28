@@ -1,38 +1,65 @@
-syntax = "proto3";
+edition = "2023";
 
 package odsod.grooverr.v1;
 
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+
 // Songs in order, in sections. The game shows it as a list.
 message Playlist {
-  // The ID, such as `players/7c1e/playlists/a81f`, or `playlists/a81f` for everybody.
-  string path = 1;
-  // The title in the game.
-  string title = 2;
-  // The songs. Not in ListPlaylists.
-  repeated Section sections = 3;
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "players/{player_id}/playlists/{playlist_id}"
+    pattern: "playlists/{playlist_id}"
+    parent: "grooverr.odsod/player"
+  };
+  // Format: `players/{player_id}/playlists/{playlist_id}`, or `playlists/{playlist_id}` for
+  // everybody. The ID is made from the name.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name in the game. It is also the name of the file, so only
+  // RenamePlaylist changes it.
+  string display_name = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE
+  ];
+  // The songs. At most 2000. Not in lists.
+  repeated Section sections = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How many songs it has.
-  optional int32 song_count = 4;
+  int32 song_count = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Changes with each edit. Send it back in an update, so that no edit of another is lost.
-  string etag = 5;
+  string etag = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
   // A part of a playlist.
   message Section {
     // The title in the game. It can say why the songs are here. Empty for songs before the first
     // title.
-    string title = 1;
+    string title = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
     // The songs, in order.
-    repeated Entry entries = 2;
+    repeated Entry entries = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   }
 
   // One line of a playlist.
   message Entry {
-    // The song, such as `packs/3f9a1c/songs/d0b722`.
-    string song = 1;
-    // The title of the song. Ignored in a request.
-    string title = 2;
-    // The artist of the song. Ignored in a request.
-    string artist = 3;
-    // The line in the file, if the library does not have the song.
-    string missing_song = 4;
+    // What is on the line.
+    oneof line {
+      // A song.
+      string song = 1 [
+        (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+        (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+      ];
+      // The line in the file, if the library does not have the song.
+      string missing_song = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+    }
+    // The title of the song.
+    string title = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    // The artist of the song.
+    string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    // The views that show the song. If empty, it is not in the game.
+    repeated string views = 5 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (aep.api.field_info).resource_reference = "grooverr.odsod/view"
+    ];
   }
 }

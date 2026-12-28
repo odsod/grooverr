@@ -1,4 +1,4 @@
-# ADR-0022: API schema
+# ADR-0022: Resources of the API
 
 ## Status
 
@@ -10,74 +10,122 @@ Proposed
 
 ## Context
 
-- [ADR-0013](0013-api.md) sets the rules of the API, and the [domain model](../domain-model.md)
-  the things in it. This ADR sets the paths and shapes.
-- The calls and fields are in the [schema](../../proto/odsod/grooverr/v1/). This ADR has only the
+- The [domain model](../domain-model.md) says what things there are. The API follows
+  [AEP](../aep/README.md), which wants resources with a path and a small set of standard methods.
+- The calls and fields are in the [schema](../../proto/odsod/grooverr/v1/). This ADR has the
   choices behind them.
-- **Find** and **Manage** below still have the older style with REST addresses, until their part of
-  the schema is written.
 
 ## Decision
 
-**Normal calls on normal things.** Every list is changed in the same way.
+**Each call is a verb and a resource, such as `ListSongs`. A standard method comes first, and a
+custom method only where none fits.** No call stands without a resource.
 
-### Library and players
+### From domain model to resources
 
-- **IDs:** a pack or song has a short ID, made by hashing its folder names. It stays the same
-  when the index is built again. A player has the `Guid`, and a chart its hash.
-- A list of songs shows copies as one song ([ADR-0020](0020-duplicates.md)), and can show each one.
-- A list also adds its songs to the game. To take them out of a list does not remove them from
+- **An entity becomes a resource** if someone gets, lists or changes it by itself.
+- **It becomes a field** if it only makes sense as part of another: the charts of a song, the sync
+  choice of a song or pack, and the origin of a pack or song.
+- **A child has the path of its parent before its own**, if it cannot live without it. All other
+  links are fields with a path.
+- **What exists once is a singleton:** the preview of a song, the scan, the settings and the health.
+- Scores and hearts name a chart by its hash and not by a path, because the same chart is in several
+  songs.
+
+### Resources
+
+| Service   | Resource    | Path                                               | Standard methods                  | Custom methods                                        |
+| --------- | ----------- | -------------------------------------------------- | --------------------------------- | ----------------------------------------------------- |
+| Library   | Series      | `series/{id}`                                      | Get, List                         |                                                       |
+|           | Pack        | `packs/{id}`                                       | Get, List, Update, Delete         |                                                       |
+|           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                 |                                                       |
+|           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                               |                                                       |
+|           | Course      | `courses/{id}`                                     | Get, List                         |                                                       |
+|           | View        | `views/{id}`                                       | Get, List                         | AddViewSongs, RemoveViewSongs                         |
+|           | Scan        | `scan`                                             | Get                               | StartScan                                             |
+| Players   | Player      | `players/{id}`, `players/me`                       | Get, List                         |                                                       |
+|           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List                         | AddFavorites, RemoveFavorites                         |
+|           | Playlist    | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete | RenamePlaylist, AddPlaylistSongs, RemovePlaylistSongs |
+|           | Score       | `players/{id}/scores/{id}`                         | Get, List                         |                                                       |
+| Discovery | Source      | `sources/{id}`                                     | Get, List, Create, Update, Delete | TestSource                                            |
+|           | Find        | `sources/{id}/finds/{id}`                          | Get, List                         |                                                       |
+|           | FindPreview | `sources/{id}/finds/{id}/preview`                  | Get                               |                                                       |
+|           | Download    | `downloads/{id}`                                   | Get, List, Create, Delete         | RetryDownload                                         |
+| Access    | User        | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete |                                                       |
+|           | Key         | `users/{id}/keys/{id}`                             | Get, List, Create, Delete         |                                                       |
+|           | Session     | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete         |                                                       |
+|           | Settings    | `settings`                                         | Get, Update                       |                                                       |
+|           | Health      | `health`                                           | Get                               |                                                       |
+
+- Library and Players are in the schema. Discovery and Access follow.
+
+### Paths
+
+- What has its home in files gets a short ID, made by hashing its file or folder name. So it stays
+  the same when the index is built again. A player has the `Guid`.
+- The name of a playlist is its file name. So to rename one is a method of its own, and gives a new
+  path.
+- `packs/-` as the parent means the songs of all packs. `me` and `current` stand for the user who
+  calls.
+
+### Why these custom methods
+
+- **Add and Remove** put songs into a view, a playlist or the favorites. They take one item or many,
+  also whole packs, and answer for each. A whole song gets several hearts at once, which Create
+  cannot return. AEP has no rules yet to create or delete many.
+- **Rename**, **Start**, **Test** and **Retry** are actions. An update must not have such effects.
+
+### How some things work
+
+- **Copies:** ListSongs shows copies as one song ([ADR-0020](0020-duplicates.md)), and
+  `include_copies` shows each.
+- **Songs of a list go into the game.** To take them out of a list does not remove them from
   the game. The answer names the songs that are now on no list and have no heart.
-- To write a whole playlist, a client sends the version that it read. If the list has changed since
-  then, the call fails.
-- A summary for each player has the plays and results by level, so that nobody must read all scores
-  to choose songs.
-- The habits, such as the playlists `Suggestions` and `Not for me`, are in the comment of the
+- **Lost edits:** to write a playlist, a client sends the `etag` that it read. If the list has
+  changed since then, the call fails.
+- **Level and taste:** a player has a summary, so that nobody must read all scores to choose songs.
+- **Search in sources** is ListFinds with the parent `sources/-`. The answer names sources that
+  failed in `unreachable`. The ID of a find is made from its ID at the source, so it can be looked up
+  later.
+- **Links and uploads** become a download at once, in the same queue as finds. An upload is a normal
+  HTTP call.
+- **A download** has a state. To create it again for the same find gives the one that exists. To
+  delete it also stops it.
+- **Login** creates a session, and logout deletes it.
+- **To delete a pack with songs** needs `force`.
+- **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of the
   service, where agents read them.
-
-### Find
-
-- `GET /find?q=` searches all sources. The answer has the finds, and the sources that
-  failed with the reason.
-- `POST /find` takes a link or an uploaded archive and gives a find. So links, uploads and
-  search results are all downloaded with `POST /queue`.
-- `/find/{id}` has the details. If the source can give a preview, it has the same `audio` and
-  `notes` paths as a song.
-
-### Manage
-
-- `/source`, `/user`, `/user/{id}/key` and `/setting` have the usual `GET`, `POST`, `PUT` and
-  `DELETE`. `POST /source/test` tries a source. `/source/schema` describes the settings of
-  each kind, so that one form serves all.
-- `/queue/{id}/retry`, and `DELETE /queue/{id}`.
-- `DELETE /pack/{id}` deletes an original. Only for Admin.
-- `POST /command` starts work without songs, such as reading the folders again.
-- `/login`, `/logout` and `/me`.
-
-### Live data
-
-- A client asks again: every 2 s while something runs, and when its window comes to the
-  front. The server sends nothing by itself.
+- **Live data:** a client asks again, every 2 s while something runs, and when its window comes to
+  the front. The server sends nothing by itself.
 
 ## Alternatives considered
 
-### One call for every change, `POST /change`
+### Charts as resources of their own
 
-- One place for history and approval, but we have neither
-  ([ADR-0019](0019-domain-model.md)). Agents and people know normal calls.
+- Clean on paper, but nobody works with a chart without its song, and level and step artist belong to
+  the song.
 
-### Messages from the server (server-sent events)
+### Create and Delete for each heart
 
-- Progress shows at once, but it needs code for connections on both sides. It can be added
-  later without changing the rest.
+- Only standard methods. But the usual action is a heart on a song, which is one heart for each of
+  its charts. A client would need many calls, or know the charts.
+
+### Songs in a view as resources
+
+- A view has thousands of songs, and people add whole packs.
 
 ### Folder names as IDs
 
 - Easy to read, but they contain spaces, `#`, `/` in encoded form and other signs that
   break links.
 
+### Messages from the server
+
+- Progress shows at once, but it needs code for connections on both sides. It can be added
+  later without changing the rest.
+
 ## Consequences
 
-- An agent suggests songs with a few calls: read the summary, search songs, add to a playlist.
+- An agent that knows AEP can guess most calls.
+- An agent suggests songs with a few calls: get the player, list songs, add to a playlist.
 - Progress can be 2 s old.
 - A renamed folder gets a new ID, and old links to it break.

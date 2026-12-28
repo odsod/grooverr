@@ -1,11 +1,21 @@
-syntax = "proto3";
+edition = "2023";
 
 package odsod.grooverr.v1;
 
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+
 // The songs that a game shows. A folder of links to the originals.
 message View {
-  // The ID, such as `views/arcade`.
-  string path = 1;
-  // How many songs it shows.
-  optional int32 song_count = 2;
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  // Format: `views/{view_id}`, such as `views/arcade`. The ID is the name of the folder.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many songs it shows. To list them, use ListSongs with the filter
+  // `"views/arcade" in views`.
+  int32 song_count = 2;
 }

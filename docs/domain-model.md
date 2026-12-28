@@ -61,6 +61,7 @@ erDiagram
   SONG }|--o{ CHART : contains
   COURSE }o--o{ SONG : "plays in a row"
   SONG ||--o| SYNC : "can have"
+  PACK ||--o| SYNC : "can have"
 ```
 
 | Entity          | Is                                                                                                              | Identity                | Home     |
@@ -71,7 +72,7 @@ erDiagram
 | **Chart**       | One set of steps. Several songs can contain it                                                                  | Chart hash              | Files    |
 | **Course**      | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random | Path of its `.crs` file | Files    |
 | **View**        | The songs that a game shows                                                                                     | Name, such as `arcade`  | Files    |
-| **Sync choice** | What a person says about the sync of a song ([ADR-0010](adr/0010-sync-correction.md))                           | Song                    | Database |
+| **Sync choice** | What a person says about the sync of a song or a whole pack ([ADR-0010](adr/0010-sync-correction.md))           | Song or pack            | Database |
 
 ## Players
 

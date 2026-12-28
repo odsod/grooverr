@@ -1,43 +1,52 @@
-syntax = "proto3";
+edition = "2023";
 
 package odsod.grooverr.v1;
 
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
 import "google/protobuf/timestamp.proto";
 
 // A person who dances: a profile of the game.
 message Player {
-  // The ID, such as `players/7c1e`. It is the `Guid` of the profile.
-  string path = 1;
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/player"
+    singular: "player"
+    plural: "players"
+    pattern: "players/{player_id}"
+  };
+  // Format: `players/{player_id}`. The ID is the `Guid` of the profile. `players/me` is the player of
+  // the user who calls.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game.
   string display_name = 2;
-}
+  // What they play and like, in short. Read it before you choose songs for them. Not in lists.
+  Summary summary = 3;
 
-// What a player plays and likes, in short. Read it before you choose songs for them.
-message PlayerSummary {
-  // The ID, such as `players/7c1e/summary`.
-  string path = 1;
-  // Plays by style and level, the easiest first.
-  repeated LevelSummary levels = 2;
-  // The artists with most hearts and plays, at most ten.
-  repeated string top_artists = 3;
-  // How many songs have a heart.
-  optional int32 favorite_song_count = 4;
-  // The last play.
-  google.protobuf.Timestamp last_play_time = 5;
+  // What a player plays and likes, in short.
+  message Summary {
+    // Plays by style and level, the easiest first.
+    repeated Level levels = 1;
+    // The artists with most hearts and plays, at most ten.
+    repeated string top_artists = 2;
+    // How many songs have a heart.
+    int32 favorite_song_count = 3;
+    // The last play.
+    google.protobuf.Timestamp last_play_time = 4;
 
-  // The plays at one level.
-  message LevelSummary {
-    // The dance style, such as `dance-single`.
-    string style = 1;
-    // The level.
-    optional int32 level = 2;
-    // How many plays.
-    optional int32 play_count = 3;
-    // How many of them were passed.
-    optional int32 pass_count = 4;
-    // The middle score of the passed plays, in percent.
-    optional double median_score_percent = 5;
-    // The last play at this level.
-    google.protobuf.Timestamp last_play_time = 6;
+    // The plays at one level.
+    message Level {
+      // The dance style, such as `dance-single`.
+      string style = 1;
+      // The level.
+      int32 level = 2;
+      // How many plays.
+      int32 play_count = 3;
+      // How many of them were passed.
+      int32 pass_count = 4;
+      // The middle score of the passed plays, in percent.
+      double median_score_percent = 5;
+      // The last play at this level.
+      google.protobuf.Timestamp last_play_time = 6;
+    }
   }
 }

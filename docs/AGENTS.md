@@ -6,6 +6,7 @@
 | ADR          | `adr/NNNN-<slug>.md`         | How is it built, and why this way?             | Fixed when accepted, then superseded |
 | Domain model | `domain-model.md`            | What things are there, and how do they relate? | Living: edit in place                |
 | Research     | `research/<subject>.md`      | What did we read or measure, when, and how?    | Point in time                        |
+| API rules    | `aep/`                       | What does the API standard say?                | A copy: `mise run aep:update`        |
 | Plan         | `plans/YYYY-MM-DD-<slug>.md` | What is open, what is next, and what happened? | Deleted 60 days after it is done     |
 
 **PRD or ADR?** If a player can observe it without reading code or files, it is

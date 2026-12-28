@@ -1,9 +1,11 @@
-syntax = "proto3";
+edition = "2023";
 
 package odsod.grooverr.v1;
 
+import "aep/api/field_info.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
+import "odsod/grooverr/v1/favorite.proto";
 import "odsod/grooverr/v1/item_result.proto";
 import "odsod/grooverr/v1/player.proto";
 import "odsod/grooverr/v1/playlist.proto";
@@ -12,199 +14,338 @@ import "odsod/grooverr/v1/score.proto";
 // What people like and play. A user can edit the lists of their own player and those for
 // everybody. To edit all lists needs Edit.
 //
-// To suggest songs to a player, add them to a playlist with the title `Suggestions`, with the
-// reason as the title of the section. First read the playlist `Not for me`, if there is one, and
-// leave out what is on it.
+// To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
+// title of the section. First read their playlist `Not for me`, if there is one, and leave out what
+// is on it.
 service PlayerService {
-  // Lists players.
+  // Gets a player, with their level and taste.
+  rpc GetPlayer(GetPlayerRequest) returns (Player) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists players, by name.
   rpc ListPlayers(ListPlayersRequest) returns (ListPlayersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Gets the level and taste of a player.
-  rpc GetPlayerSummary(GetPlayerSummaryRequest) returns (PlayerSummary) {
+  // Gets a favorite.
+  rpc GetFavorite(GetFavoriteRequest) returns (Favorite) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Sets or clears hearts.
-  rpc SetFavorites(SetFavoritesRequest) returns (SetFavoritesResponse) {
+  // Lists the favorites of a player.
+  rpc ListFavorites(ListFavoritesRequest) returns (ListFavoritesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Sets hearts. A song means all of its charts, so all copies show it.
+  rpc AddFavorites(AddFavoritesRequest) returns (AddFavoritesResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Lists playlists, without their songs.
-  rpc ListPlaylists(ListPlaylistsRequest) returns (ListPlaylistsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
+  // Clears hearts.
+  rpc RemoveFavorites(RemoveFavoritesRequest) returns (RemoveFavoritesResponse) {
+    option idempotency_level = IDEMPOTENT;
   }
   // Gets a playlist with its songs.
   rpc GetPlaylist(GetPlaylistRequest) returns (Playlist) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a playlist. Fails if there is one with the same title.
+  // Lists playlists, by name.
+  rpc ListPlaylists(ListPlaylistsRequest) returns (ListPlaylistsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a playlist. Fails if there is one with the same name.
   rpc CreatePlaylist(CreatePlaylistRequest) returns (Playlist);
-  // Changes the title, or writes all sections in a new order.
+  // Writes all sections of a playlist, such as for a new order.
   rpc UpdatePlaylist(UpdatePlaylistRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
+  // Gives a playlist another name, and so another path.
+  rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
   // Deletes a playlist. The songs stay in the game.
-  rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty) {
-    option idempotency_level = IDEMPOTENT;
-  }
+  rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);
   // Adds songs at the end of a section. A song that the game does not show is added to it too.
   rpc AddPlaylistSongs(AddPlaylistSongsRequest) returns (AddPlaylistSongsResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Takes songs out of a playlist. They stay in the game.
+  // Removes songs from a playlist. They stay in the game.
   rpc RemovePlaylistSongs(RemovePlaylistSongsRequest) returns (RemovePlaylistSongsResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Lists plays, the newest first.
+  // Gets a score.
+  rpc GetScore(GetScoreRequest) returns (Score) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists plays.
   rpc ListScores(ListScoresRequest) returns (ListScoresResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
 
+// The request of GetPlayer.
+message GetPlayerRequest {
+  // Format: `players/{player_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/player"
+  ];
+}
+
 // The request of ListPlayers.
 message ListPlayersRequest {
   // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 1;
+  int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
-  string page_token = 2;
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The fields to return. If not set, all but `summary`.
+  google.protobuf.FieldMask read_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListPlayers.
 message ListPlayersResponse {
-  // The players, by name.
+  // One page of results.
   repeated Player results = 1;
   // For the next page. Empty on the last page.
   string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
 }
 
-// The request of GetPlayerSummary.
-message GetPlayerSummaryRequest {
-  // The player and `summary`, such as `players/7c1e/summary`.
-  string path = 1;
+// The request of GetFavorite.
+message GetFavoriteRequest {
+  // Format: `players/{player_id}/favorites/{favorite_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite"
+  ];
 }
 
-// The request of SetFavorites.
-message SetFavoritesRequest {
-  // The player, such as `players/7c1e`.
-  string player = 1;
-  // Songs, packs or series, or single charts by their hash. A song means all charts of the song and
-  // of its copies.
-  repeated string items = 2;
-  // True sets the heart, and false clears it. Must be there.
-  optional bool favorite = 3;
+// The request of ListFavorites.
+message ListFavoritesRequest {
+  // Format: `players/{player_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
+  ];
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListFavorites.
+message ListFavoritesResponse {
+  // One page of results.
+  repeated Favorite results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of AddFavorites.
+message AddFavoritesRequest {
+  // Format: `players/{player_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
+  ];
+  // Songs, packs or series by their path, or charts by their hash. At most 1000.
+  repeated string items = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
   // Change nothing, and answer with what would happen.
-  bool dry_run = 4;
+  bool dry_run = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
-// The answer of SetFavorites.
-message SetFavoritesResponse {
+// The answer of AddFavorites.
+message AddFavoritesResponse {
   // One for each item of the request.
   repeated ItemResult results = 1;
 }
 
-// The request of ListPlaylists.
-message ListPlaylistsRequest {
-  // A player such as `players/7c1e`, or empty for the playlists for everybody.
-  string parent = 1;
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 2;
-  // From the last answer, to get the next page.
-  string page_token = 3;
+// The request of RemoveFavorites.
+message RemoveFavoritesRequest {
+  // Format: `players/{player_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
+  ];
+  // Songs, packs or series by their path, or charts by their hash. At most 1000.
+  repeated string items = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // Change nothing, and answer with what would happen.
+  bool dry_run = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
-// The answer of ListPlaylists.
-message ListPlaylistsResponse {
-  // The playlists, by title.
-  repeated Playlist results = 1;
-  // For the next page. Empty on the last page.
-  string next_page_token = 2;
+// The answer of RemoveFavorites.
+message RemoveFavoritesResponse {
+  // One for each item of the request.
+  repeated ItemResult results = 1;
 }
 
 // The request of GetPlaylist.
 message GetPlaylistRequest {
-  // The playlist, such as `players/7c1e/playlists/a81f`.
-  string path = 1;
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
 }
 
-// The request of CreatePlaylist.
+// The request of ListPlaylists.
+message ListPlaylistsRequest {
+  // Format: `players/{player_id}`, or empty for the playlists for everybody.
+  // buf:lint:ignore AEP_0132_REQUEST_PARENT_BEHAVIOR
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist"
+  ];
+  // The most results in one answer. 50 if not set, and at most 1000.
+  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The fields to return. If not set, all but `sections`.
+  google.protobuf.FieldMask read_mask = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListPlaylists.
+message ListPlaylistsResponse {
+  // One page of results.
+  repeated Playlist results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
+// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreatePlaylistRequest {
-  // A player such as `players/7c1e`, or empty for a playlist for everybody.
-  string parent = 1;
-  // The playlist. Needs a title.
-  Playlist playlist = 2;
+  // Format: `players/{player_id}`, or empty for the playlists for everybody.
+  // buf:lint:ignore AEP_0133_REQUEST_PARENT_BEHAVIOR
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist"
+  ];
+  // The playlist.
+  Playlist playlist = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 
 // The request of UpdatePlaylist.
 message UpdatePlaylistRequest {
-  // The playlist, with the `path` and the `etag` that you read.
-  Playlist playlist = 1;
-  // The fields to write: `title`, `sections` or both. Both if not set.
-  google.protobuf.FieldMask update_mask = 2;
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // The playlist, with the `etag` that you read.
+  Playlist playlist = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // The fields to write. Only `sections` can be written, and it is the default.
+  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The request of RenamePlaylist.
+message RenamePlaylistRequest {
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // The new name.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 
 // The request of DeletePlaylist.
 message DeletePlaylistRequest {
-  // The playlist, such as `players/7c1e/playlists/a81f`.
-  string path = 1;
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
 }
 
 // The request of AddPlaylistSongs.
 message AddPlaylistSongsRequest {
-  // The playlist, such as `players/7c1e/playlists/a81f`.
-  string playlist = 1;
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
   // The title of the section. It is made if it is not there. Empty for the last section.
-  string section = 2;
-  // The songs, in order.
-  repeated string songs = 3;
+  string section = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The songs, in order. At most 1000.
+  repeated string songs = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
   // Change nothing, and answer with what would happen.
-  bool dry_run = 4;
+  bool dry_run = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of AddPlaylistSongs.
 message AddPlaylistSongsResponse {
-  // One for each song of the request.
+  // One for each item of the request.
   repeated ItemResult results = 1;
-  // Songs that were added to the game because of this.
-  repeated string added_to_view = 2;
+  // Songs that were added to a view because of this.
+  repeated string shown_songs = 2 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
 }
 
 // The request of RemovePlaylistSongs.
 message RemovePlaylistSongsRequest {
-  // The playlist, such as `players/7c1e/playlists/a81f`.
-  string playlist = 1;
-  // The songs.
-  repeated string songs = 2;
+  // Format: `players/{player_id}/playlists/{playlist_id}` or
+  // `playlists/{playlist_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+  ];
+  // The songs. At most 1000.
+  repeated string songs = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
   // Change nothing, and answer with what would happen.
-  bool dry_run = 3;
+  bool dry_run = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of RemovePlaylistSongs.
 message RemovePlaylistSongsResponse {
-  // One for each song of the request.
+  // One for each item of the request.
   repeated ItemResult results = 1;
   // Songs that are now on no playlist and have no heart, but are still in the game.
-  repeated string unused_songs = 2;
+  repeated string unused_songs = 2 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
+}
+
+// The request of GetScore.
+message GetScoreRequest {
+  // Format: `players/{player_id}/scores/{score_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/score"
+  ];
 }
 
 // The request of ListScores.
 message ListScoresRequest {
-  // The player, such as `players/7c1e`.
-  string parent = 1;
+  // Format: `players/{player_id}`.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/score"
+  ];
   // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 2;
+  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
-  string page_token = 3;
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // A CEL expression on the fields of Score, such as `level >= 7 && passed`.
-  string filter = 4;
-  // Fields to sort by, such as `score_percent desc`. The newest first if not set.
-  string order_by = 5;
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, such as `-score_percent`, where `-` means the highest first. The newest first if not set.
+  string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListScores.
 message ListScoresResponse {
-  // The plays.
+  // One page of results.
   repeated Score results = 1;
   // For the next page. Empty on the last page.
   string next_page_token = 2;
-  // How many match the filter.
-  optional int32 total_size = 3;
+  // How many there are on all pages.
+  int32 total_size = 3;
 }
