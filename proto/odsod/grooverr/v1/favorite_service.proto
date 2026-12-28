@@ -65,6 +65,7 @@ message ListFavoritesRequest {
   // Supported:
   // - Paths: `chart`, `pack`, `series`. With `==`, `!=` and `in`. `null` finds those that are
   //   not set.
+  // - Exact text: `unresolved_chart`, `unresolved_pack`, `unresolved_series`. As paths.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.
@@ -73,6 +74,7 @@ message ListFavoritesRequest {
   // - Who has a heart on a song, with `players/-` as the parent and its charts:
   //   `chart in ["charts/4084bc61acb512d3", "charts/91c0d2a47be3f016"]`
   // - Only hearts on packs: `pack != null`
+  // - Hearts on charts that the library does not have: `unresolved_chart != null`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
@@ -89,6 +91,11 @@ message ListFavoritesResponse {
 // The request of CreateFavorite. It has no `id`, because the ID is made from the target.
 // buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreateFavoriteRequest {
+  option (buf.validate.message).cel = {
+    id: "favorite.target_required"
+    message: "the favorite must have a `chart`, a `pack` or a `series` of the library. ListCharts, ListPacks and ListSeries give the path"
+    expression: "has(this.favorite.chart) || has(this.favorite.pack) || has(this.favorite.series)"
+  };
   // Format: `players/{player_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,

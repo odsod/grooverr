@@ -30,7 +30,7 @@ message Course {
 
   // One song of a course.
   //
-  // `rule` and `missing_song` are text from the `.crs` file, in the format of StepMania. The game runs
+  // `rule` and `unresolved_song` are text from the `.crs` file, in the format of StepMania. The game runs
   // the rule, and grooverr does not. To search in grooverr, use the `filter` of ListCharts.
   //
   // To write an entry in a `.crs` file, use one of these lines:
@@ -70,10 +70,10 @@ message Course {
       //   `GROUP=In The Groove,In The Groove 2:DIFFICULTY=Hard:SORT=FewestPlays,1`
       // - A song with a comma in its title: `TITLE=thank u\, next`
       string rule = 2;
-      // Set in place of `song` if the course names a song that the library does not have, so there is no path to
-      // give. It is the name in the file, such as `In The Groove/Anubis`: the folder of the pack and that of the
-      // song, or only `Anubis`. The game skips it. To get the song, search for it with ListFinds.
-      string missing_song = 3;
+      // Set in place of `song` if the library has no such song. The text from the file, such as
+      // `In The Groove/Anubis`: the folder of the pack and that of the song, or only `Anubis`. The game skips
+      // it. To get the song, search for it with ListFinds.
+      string unresolved_song = 3;
     }
     // Which chart of the song is played: the one in this slot. Not set if the course asks for a level, or if
     // `rule` has parts, which say it with `DIFFICULTY` and `METER`.

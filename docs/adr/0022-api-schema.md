@@ -175,7 +175,8 @@ DeadSync uses both, and so do we:
 - **A client searches charts to find something to play.** Level, hearts and scores are of a chart. "Not
   played, at level 5 to 8" cannot be asked about songs: a song with one played chart would be left out.
 - **A chart is its content.** The path has the hash of the steps, so the same steps are one chart, with the
-  same path on each server. A heart or score points at it with a path, as all links do.
+  same path on each server. A heart or score points at it with a path, or is unresolved if
+  the library does not have it.
 - **A song is a folder,** and its path is its place. It has no identity from its content: of 856 pairs of
   copies, 347 do not have the same charts, and 95 differ in sync
   ([research](../research/chart-hash.md#duplicates-in-a-real-library)). The game names songs by folder too.

@@ -20,14 +20,14 @@ message Favorite {
   // `series-`, and the ID of the chart, pack or series, such as
   // `chart-4084bc61acb512d3`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The title of a song with the chart, or the name of the pack or series. Not set if the library has none.
+  // The title of a song with the chart, or the name of the pack or series. Not set if it is
+  // unresolved.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What has the heart. Exactly one.
   oneof target {
-    option (buf.validate.oneof).required = true;
-    // A chart. The heart shows on each song that has it, and stays if the library has none. For a heart on
-    // a whole song, make one for each of its charts, from ListCharts. The game has no hearts on charts that
-    // it cannot play, those with `grooverr-` in the path.
+    // A chart. The heart shows on each song that has it. For a heart on a whole song, make one for each of
+    // its charts, from ListCharts. The game has no hearts on charts that it cannot play, those with
+    // `grooverr-` in the path.
     string chart = 3 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.odsod/chart",
@@ -46,5 +46,12 @@ message Favorite {
       (aep.api.field_info).resource_reference = "grooverr.odsod/series",
       (buf.validate.field).string.(series_path) = true
     ];
+    // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
+    // `4084bc61acb512d3`. The heart stays, and shows again when a song with the chart comes.
+    string unresolved_chart = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    // Set in place of `pack` if the library has no such pack. The text from the file: the folder of the pack.
+    string unresolved_pack = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    // Set in place of `series` if the library has no such series. The text from the file: its name.
+    string unresolved_series = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   }
 }

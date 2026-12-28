@@ -41,6 +41,9 @@ message User {
     (aep.api.field_info).resource_reference = "grooverr.odsod/player",
     (buf.validate.field).string.(real_player_path) = true
   ];
+  // Set in place of `player` if its profile is gone: the `Guid` of the profile. To correct it, set another
+  // `player`, or bring the profile back.
+  string unresolved_player = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The password. It is never returned. A user without one cannot log in, and works only with keys, such as
   // an agent.
   string password = 7 [

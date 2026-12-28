@@ -33,7 +33,8 @@ message Library {
   enum State {
     // Never used.
     STATE_UNSPECIFIED = 0;
-    // The folders are read for the first time. Songs are missing in answers.
+    // The folders are read for the first time. Songs are not in answers yet, and what refers to them
+    // is unresolved.
     CREATING = 1;
     // All is read.
     ACTIVE = 2;

@@ -140,6 +140,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a reference from a file to something that the library does not have is "unresolved", in
+  the whole API ([ADR-0013](../adr/0013-api.md)).
 - 2026-12-28: Decided: CEL is the only query language that we run. The rules in a course file are shown, and
   the schema says how to write them ([research](../research/crs.md)).
 - 2026-12-28: Decided: a chart has counts of crossovers, footswitches, sideswitches, jacks, brackets and

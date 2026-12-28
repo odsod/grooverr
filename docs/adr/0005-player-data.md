@@ -62,5 +62,5 @@ The game can overwrite an edit that grooverr made while the player was active.
 ## Consequences
 
 - A favorite follows its chart when a pack gets a new name. A playlist entry
-  does not.
+  does not, and is then unresolved ([ADR-0013](0013-api.md)).
 - A backup of the profiles folder holds almost all player data.

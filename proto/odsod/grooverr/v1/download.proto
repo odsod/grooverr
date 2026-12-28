@@ -42,7 +42,7 @@ message Download {
     // The name of the file that was uploaded. Only the server sets it. See DownloadService.
     string file_name = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   }
-  // Who asked for it. The user can be gone.
+  // Who asked for it. Not set if the user is gone.
   string user = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/user"
@@ -73,12 +73,13 @@ message Download {
   int64 size_bytes = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Why it failed. Empty if it did not.
   repeated Problem problems = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The packs of the library that it filled. Set when it has succeeded.
+  // The packs of the library that it filled, without those that are gone. Set when it has succeeded.
   repeated string packs = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
   ];
-  // The song, if it brought only one. For a whole pack, use ListSongs with the pack as the parent.
+  // The song, if it brought only one, and it is not gone. For a whole pack, use ListSongs with the pack as
+  // the parent.
   string song = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"

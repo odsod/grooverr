@@ -75,7 +75,8 @@ Proposed
 ### Rules
 
 - **A lasting table never points to an index table.** It names songs by pack and folder, and
-  charts by hash. A song that is gone is shown as gone. A test builds the index again and
+  charts by hash. One that is gone is
+  unresolved ([ADR-0013](0013-api.md)). A test builds the index again and
   checks that no lasting table changed.
 - **Files first, then the index.** If grooverr stops in between, the next start reads the
   folders and corrects the index. A download that was running starts again.

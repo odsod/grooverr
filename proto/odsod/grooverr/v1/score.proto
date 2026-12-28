@@ -19,32 +19,38 @@ message Score {
   // Format: `players/{player_id}/scores/{score_id}`. The ID is the date of the play in UTC
   // and a hash of what was played and when, such as `2026-12-28-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The title of the song or course.
+  // The title of the song or course. Not set if it is unresolved.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.
   oneof played {
-    // The chart. The library can have no song with it any more.
+    // The chart.
     string chart = 3 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
     // The course.
     string course = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/course"];
+    // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
+    // `4084bc61acb512d3`.
+    string unresolved_chart = 5;
+    // Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash,
+    // because the game does not save the name.
+    string unresolved_course = 6;
   }
-  // A song with that chart. Not set if the library has none.
-  string song = 5 [
+  // A song with that chart. Not set if `chart` is not.
+  string song = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
-  // The game and the pads of the steps.
-  StepsType steps_type = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The level. Not set if the library has no song with the chart, and for a course.
-  int32 level = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The game and the pads of the steps. Not set if `chart` is not.
+  StepsType steps_type = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The level. Not set if `chart` is not.
+  int32 level = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The score, in percent.
-  double score_percent = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double score_percent = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The EX score, which is stricter, in percent.
-  double ex_score_percent = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double ex_score_percent = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The player reached the end.
-  bool passed = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  bool passed = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The speed of the music. 1 is normal.
-  double music_rate = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double music_rate = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it was played.
-  google.protobuf.Timestamp play_time = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp play_time = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
