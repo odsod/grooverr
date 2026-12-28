@@ -19,6 +19,11 @@ message Song {
     pattern: "packs/{pack_id}/songs/{song_id}"
     parent: "grooverr.odsod/pack"
   };
+  option (buf.validate.message).cel = {
+    id: "bpm.range"
+    message: "`max_bpm` must not be lower than `min_bpm`"
+    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
+  };
   // The ID is made from the name of the folder, such as `get-lucky-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title, as written by the maker.
@@ -55,11 +60,26 @@ message Song {
   // The name of its pack.
   string pack_display_name = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The length of the music. This and the tempo are not set if the song cannot be read, see `problems`.
-  int32 length_seconds = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 length_seconds = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // The lowest tempo, in beats per minute.
-  double min_bpm = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double min_bpm = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
   // The highest tempo, in beats per minute.
-  double max_bpm = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double max_bpm = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
   // The same song in other packs: songs that share at least one chart.
   repeated string copy_songs = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

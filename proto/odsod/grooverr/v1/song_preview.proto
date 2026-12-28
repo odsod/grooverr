@@ -4,6 +4,7 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
 import "odsod/grooverr/v1/steps.proto";
 
 // All that is needed to show and play a song: the music and its steps. A song has
@@ -21,7 +22,13 @@ message SongPreview {
   // The address of the music, on this server.
   string audio_url = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Where the sample starts that the maker chose. Not set if the maker chose none.
-  double sample_offset_seconds = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double sample_offset_seconds = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
   // The steps of the song that DeadSync can play, the easiest first.
   repeated Steps steps = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

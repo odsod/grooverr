@@ -70,9 +70,15 @@ message Download {
     (aep.api.field_info).resource_reference = "grooverr.odsod/user"
   ];
   // How much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
-  int64 downloaded_bytes = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int64 downloaded_bytes = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
   // How much there is. Not set if the site does not say.
-  int64 size_bytes = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int64 size_bytes = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
   // The packs of the library that it filled, without those that are gone. Set when it has succeeded.
   repeated string packs = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

@@ -53,26 +53,27 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 
 ### Calls
 
-| Convention                                                            | Checked by                                         |
-| --------------------------------------------------------------------- | -------------------------------------------------- |
-| Each resource has its own service, and each call names the resource   | `FILE_LAYOUT`, AEP 136                             |
-| Standard methods have the standard shape                              | AEP 131 to 135                                     |
-| Calls that only read say so, and an update can be sent again          | `IDEMPOTENCY`                                      |
-| The mask of an update has all fields that can be written              | `UPDATE_REQUEST`                                   |
-| An update of a resource with an `etag` needs it                       | `UPDATE_REQUEST`                                   |
-| A create says which fields must be there                              | `CREATE_REQUEST`                                   |
-| Pages, `total_size`, and what a `filter` and `order_by` support       | `LIST_CALL`, AEP 158                               |
-| The comment of a filter has the same fields as the code               | No: a test of the server                           |
-| A batch has a single method beside it, a limit, and one place for all | `BATCH_CALL`                                       |
-| To delete needs `force` if other resources go too                     | AEP 135                                            |
-| `REQUIRED` and the rule `required` go together                        | `REQUIRED`                                         |
-| What a caller can get wrong has a rule                                | `INPUT_RULES` for paths and enums. Else a judgment |
-| The rule of a path fits what the field refers to                      | `INPUT_RULES`                                      |
-| The rule of a path accepts the pattern of its resource                | A test of the plugin                               |
-| A comment does not repeat the format of a path                        | A judgment                                         |
-| A method that writes says which role it needs                         | `ROLE`. If it is the right one: the server         |
-| Errors say all that is wrong, and how to go on                        | No: what the server does                           |
-| Unknown fields are errors, and both forms of a name work              | No: what the server does                           |
-| IDs are readable, and made as in ADR-0022                             | No: what the server does                           |
-| Inside `v1` nothing is removed or changed                             | `buf breaking`, after the first release            |
-| Use what exists, and simple before complete                           | No: judgments                                      |
+| Convention                                                            | Checked by                                          |
+| --------------------------------------------------------------------- | --------------------------------------------------- |
+| Each resource has its own service, and each call names the resource   | `FILE_LAYOUT`, AEP 136                              |
+| Standard methods have the standard shape                              | AEP 131 to 135                                      |
+| Calls that only read say so, and an update can be sent again          | `IDEMPOTENCY`                                       |
+| The mask of an update has all fields that can be written              | `UPDATE_REQUEST`                                    |
+| An update of a resource with an `etag` needs it                       | `UPDATE_REQUEST`                                    |
+| A create says which fields must be there                              | `CREATE_REQUEST`                                    |
+| Pages, `total_size`, and what a `filter` and `order_by` support       | `LIST_CALL`, AEP 158                                |
+| The comment of a filter has the same fields as the code               | No: a test of the server                            |
+| A batch has a single method beside it, a limit, and one place for all | `BATCH_CALL`                                        |
+| To delete needs `force` if other resources go too                     | AEP 135                                             |
+| `REQUIRED` and the rule `required` go together                        | `REQUIRED`                                          |
+| What a caller can get wrong has a rule                                | `INPUT_RULES` for paths and enums. Else a judgment  |
+| Each number has a rule for its valid values, and is finite            | `NUMBER_RULES`. If the values are right: a judgment |
+| The rule of a path fits what the field refers to                      | `INPUT_RULES`                                       |
+| The rule of a path accepts the pattern of its resource                | A test of the plugin                                |
+| A comment does not repeat the format of a path                        | A judgment                                          |
+| A method that writes says which role it needs                         | `ROLE`. If it is the right one: the server          |
+| Errors say all that is wrong, and how to go on                        | No: what the server does                            |
+| Unknown fields are errors, and both forms of a name work              | No: what the server does                            |
+| IDs are readable, and made as in ADR-0022                             | No: what the server does                            |
+| Inside `v1` nothing is removed or changed                             | `buf breaking`, after the first release             |
+| Use what exists, and simple before complete                           | No: judgments                                       |

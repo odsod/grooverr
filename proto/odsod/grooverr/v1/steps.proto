@@ -3,12 +3,18 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "odsod/grooverr/v1/difficulty.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 
 // A chart as one song has it, with its notes timed to the music of that song. The same chart can be in
 // several songs, with another level and other times in each.
 message Steps {
+  option (buf.validate.message).cel = {
+    id: "steps.columns"
+    message: "the `column` of each note must be lower than `column_count`"
+    expression: "this.notes.all(n, n.column < this.column_count)"
+  };
   // The chart. Not set if the library does not have it, as is usual for a song that is not
   // downloaded yet.
   string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
@@ -17,20 +23,25 @@ message Steps {
   // The slot in the game.
   Difficulty difficulty = 3;
   // The level.
-  int32 level = 4;
+  int32 level = 4 [(buf.validate.field).int32.gte = 0];
   // How many columns the steps type has.
-  int32 column_count = 5;
+  int32 column_count = 5 [(buf.validate.field).int32.gte = 1];
   // The notes, in order of time.
   repeated Note notes = 6;
 
   // One arrow.
   message Note {
-    // When, from the start of the music.
-    double start_offset_seconds = 1;
-    // The end of a hold or roll, from the start of the music.
-    double end_offset_seconds = 2;
+    option (buf.validate.message).cel = {
+      id: "note.end"
+      message: "a `HOLD` or `ROLL` must have an `end_offset_seconds` that is not before its start, and no other note has one"
+      expression: "has(this.end_offset_seconds) == (this.kind in [2, 3]) && (!has(this.end_offset_seconds) || this.end_offset_seconds >= this.start_offset_seconds)"
+    };
+    // When, from the start of the music. Below 0 for a note that comes before the music.
+    double start_offset_seconds = 1 [(buf.validate.field).double.finite = true];
+    // The end of a `HOLD` or `ROLL`, from the start of the music. Not set for the others.
+    double end_offset_seconds = 2 [(buf.validate.field).double.finite = true];
     // The column, from the left. The first is 0.
-    int32 column = 3;
+    int32 column = 3 [(buf.validate.field).int32.gte = 0];
     // The kind.
     Kind kind = 4;
 
@@ -52,7 +63,19 @@ message Steps {
       FAKE = 6;
     }
 
-    // The part of the beat, such as 4, 8 or 16. It gives the color.
-    int32 quantization = 5;
+    // The part of the beat: 4 for a quarter note, 8 for an eighth, and so on. It gives the color.
+    int32 quantization = 5 [(buf.validate.field).int32 = {
+      in: [
+        4,
+        8,
+        12,
+        16,
+        24,
+        32,
+        48,
+        64,
+        192
+      ]
+    }];
   }
 }

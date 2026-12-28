@@ -264,6 +264,23 @@ extend buf.validate.StringRules {
 		line: 2,
 	},
 	{
+		id: "GROOVERR_NUMBER_RULES",
+		good: `
+message Score {
+  int32 level = 1 [(buf.validate.field).int32.gte = 0];
+  double percent = 2 [(buf.validate.field).double = {gte: 0, lte: 100, finite: true}];
+}
+`,
+		bad: `
+message Score {
+  int32 level = 1 [(buf.validate.field).int32.gte = 0];
+  double percent = 2 [(buf.validate.field).double = {gte: 0, lte: 100}];
+}
+`,
+		want: "say which values `percent` can have",
+		line: 3,
+	},
+	{
 		id: "GROOVERR_CREATE_REQUEST",
 		good: `
 message View {

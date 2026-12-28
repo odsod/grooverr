@@ -4,6 +4,7 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/problem.proto";
 
@@ -41,13 +42,25 @@ message Library {
   // What went wrong in the last try, one for each cause. A song that cannot be read is not one of them.
   repeated Problem problems = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many packs it has.
-  int32 pack_count = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 pack_count = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // How many songs it has.
-  int32 song_count = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 song_count = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // How many of the songs cannot be read. ListSongs with the filter `problems.size() > 0` names them.
-  int32 unreadable_song_count = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 unreadable_song_count = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // How many new or changed songs must still be read. 0 if all are.
-  int32 pending_song_count = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 pending_song_count = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // When all folders were last read to the end. Not set before the first time.
   google.protobuf.Timestamp refresh_time = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

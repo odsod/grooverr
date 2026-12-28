@@ -99,8 +99,8 @@ func fieldBehavior(_ context.Context, w check.ResponseWriter, _ check.Request, f
 	}
 	if len(info(f).GetFieldBehavior()) == 0 {
 		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("say who writes `%s`: add `field_behavior`", f.Name()))
-	} else if hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) && hasFieldRule(f) {
-		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("remove the rule from `%s`, because it is `OUTPUT_ONLY`", f.Name()))
+	} else if hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) && fieldRules(f).GetRequired() {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("remove `required` from `%s`, because it is `OUTPUT_ONLY`", f.Name()))
 	}
 	return nil
 }
@@ -148,6 +148,31 @@ func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f 
 		}
 	}
 	w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add the rule of `rules.proto` that fits what `%s` refers to: `(%s)`", f.Name(), strings.Join(fit, ")` or `(")))
+	return nil
+}
+
+// NUMBER_RULES checks that each number has a rule for its valid values, and that none can be infinite or NaN.
+func numberRules(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
+	rules := fieldRules(f)
+	if f.IsList() {
+		rules = rules.GetRepeated().GetItems()
+	}
+	switch f.Kind() {
+	case protoreflect.Int32Kind:
+		if !rules.HasInt32() {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("say which values `%s` can have, such as `(buf.validate.field).int32.gte = 0`", f.Name()))
+		}
+	case protoreflect.Int64Kind:
+		if !rules.HasInt64() {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("say which values `%s` can have, such as `(buf.validate.field).int64.gte = 0`", f.Name()))
+		}
+	case protoreflect.DoubleKind:
+		if !rules.GetDouble().GetFinite() {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("say which values `%s` can have, such as `(buf.validate.field).double = {gte: 0, finite: true}`. `finite` must be there", f.Name()))
+		}
+	case protoreflect.FloatKind, protoreflect.Uint32Kind, protoreflect.Uint64Kind:
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("make `%s` an `int32`, `int64` or `double`", f.Name()))
+	}
 	return nil
 }
 

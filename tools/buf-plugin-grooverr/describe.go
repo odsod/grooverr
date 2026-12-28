@@ -68,9 +68,6 @@ func fieldRules(f protoreflect.FieldDescriptor) *validate.FieldRules {
 	r, _ := proto.GetExtension(f.Options(), validate.E_Field).(*validate.FieldRules)
 	return r
 }
-func hasFieldRule(f protoreflect.FieldDescriptor) bool {
-	return proto.HasExtension(f.Options(), validate.E_Field)
-}
 
 // ownStringRules gives the names of the rules of `rules.proto` that are set. The plugin has no Go code for them, so
 // it finds them by number.

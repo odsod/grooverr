@@ -38,13 +38,17 @@ message Player {
       // The game and the pads of the steps.
       StepsType steps_type = 1;
       // The level.
-      int32 level = 2;
+      int32 level = 2 [(buf.validate.field).int32.gte = 0];
       // How many plays.
-      int32 play_count = 3;
+      int32 play_count = 3 [(buf.validate.field).int32.gte = 0];
       // How many of them were passed.
-      int32 pass_count = 4;
+      int32 pass_count = 4 [(buf.validate.field).int32.gte = 0];
       // The middle score of the passed plays, in percent. Not set if none was passed.
-      double median_score_percent = 5;
+      double median_score_percent = 5 [(buf.validate.field).double = {
+        gte: 0
+        lte: 100
+        finite: true
+      }];
       // The last play at this level.
       google.protobuf.Timestamp last_play_time = 6;
     }
@@ -52,7 +56,7 @@ message Player {
     // The artists with most hearts and plays, at most ten.
     repeated string top_artists = 2;
     // How many songs have a heart.
-    int32 favorite_song_count = 3;
+    int32 favorite_song_count = 3 [(buf.validate.field).int32.gte = 0];
     // The last play.
     google.protobuf.Timestamp last_play_time = 4;
   }

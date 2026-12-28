@@ -87,7 +87,13 @@ message View {
     (buf.validate.field).enum.(chosen_sync) = true
   ];
   // How many songs are in the folder now.
-  int32 song_count = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 song_count = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // How many songs must still come, go or change, until the folder is as asked. 0 if it is.
-  int32 pending_song_count = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 pending_song_count = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
 }

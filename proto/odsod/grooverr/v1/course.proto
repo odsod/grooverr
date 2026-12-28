@@ -125,8 +125,14 @@ message Course {
     ];
     // Which chart of the song is played: one from this level. Set only if the course asks for a level and not
     // for a slot. If several charts fit, the game picks one at random.
-    int32 min_level = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+    int32 min_level = 5 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+      (buf.validate.field).int32.gte = 0
+    ];
     // To this level. The same as `min_level` if the course asks for one level.
-    int32 max_level = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+    int32 max_level = 6 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+      (buf.validate.field).int32.gte = 0
+    ];
   }
 }

@@ -56,7 +56,10 @@ message Pack {
     (buf.validate.field).enum.(chosen_sync) = true
   ];
   // How many songs it has.
-  int32 song_count = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 song_count = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // The steps types of its charts.
   repeated StepsType steps_types = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Some songs of the published pack are missing. Not set if grooverr does not know what was published.

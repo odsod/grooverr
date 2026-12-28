@@ -4,6 +4,7 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/difficulty.proto";
 import "odsod/grooverr/v1/steps_type.proto";
@@ -53,13 +54,19 @@ message Release {
     // The slot in the game.
     Difficulty difficulty = 2;
     // The level.
-    int32 level = 3;
+    int32 level = 3 [(buf.validate.field).int32.gte = 0];
   }
 
   // For a pack: how many songs it has. Not set if the source does not say.
-  int32 song_count = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 song_count = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // The size of the download. Not set if the source does not say.
-  int64 size_bytes = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int64 size_bytes = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
   // The steps types of its charts. Empty if the source does not say.
   repeated StepsType steps_types = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The sync that the source states. Not set if it does not.
