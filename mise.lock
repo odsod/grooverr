@@ -2,6 +2,28 @@
 
 lockfile_version = 5
 
+[[tools."aqua:EmbarkStudios/cargo-deny"]]
+version = "0.22.3"
+backend = "aqua:EmbarkStudios/cargo-deny"
+specifiers = ["0.22.3"]
+
+[tools."aqua:EmbarkStudios/cargo-deny"."platforms.linux-x64"]
+checksum = "sha256:f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c"
+url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/EmbarkStudios/cargo-deny/releases/assets/826466119"
+tree = "v1-sha256:82864739f62d798181a731b8d396bca746dd25d9baf4eaa1110a184b397272d9"
+
+[[tools."aqua:nextest-rs/nextest/cargo-nextest"]]
+version = "0.9.154"
+backend = "aqua:nextest-rs/nextest/cargo-nextest"
+specifiers = ["0.9.154"]
+
+[tools."aqua:nextest-rs/nextest/cargo-nextest"."platforms.linux-x64"]
+checksum = "sha256:4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31"
+url = "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/nextest-rs/nextest/releases/assets/882036753"
+tree = "v1-sha256:4cd12d463205d1c2092ad43c61d087f4fa706dfb0bcfc8b8aa3ec8014dab36af"
+
 [[tools.buf]]
 version = "1.76.0"
 backend = "aqua:bufbuild/buf"
@@ -15,6 +37,31 @@ provenance = "minisign"
 tree = "v1-sha256:26d3e37b6b120aea7a5888d417454fb45dddff421b3878035c81451de2635b35"
 tree_source = "mise-versions"
 
+[[tools."cargo:cargo-machete"]]
+version = "0.10.1"
+backend = "cargo:cargo-machete"
+specifiers = ["0.10.1"]
+
+[[tools."cargo:connectrpc-codegen"]]
+version = "0.10.0"
+backend = "cargo:connectrpc-codegen"
+specifiers = ["0.10.0"]
+
+[[tools."cargo:protoc-gen-buffa"]]
+version = "0.9.2"
+backend = "cargo:protoc-gen-buffa"
+specifiers = ["0.9.2"]
+
+[[tools."cargo:protoc-gen-buffa-packaging"]]
+version = "0.9.2"
+backend = "cargo:protoc-gen-buffa-packaging"
+specifiers = ["0.9.2"]
+
+[[tools."cargo:protoc-gen-protovalidate-buffa"]]
+version = "0.13.2"
+backend = "cargo:protoc-gen-protovalidate-buffa"
+specifiers = ["0.13.2"]
+
 [[tools.go]]
 version = "1.27.5"
 backend = "core:go"
@@ -25,6 +72,11 @@ checksum = "sha256:174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88ff
 url = "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz"
 tree = "v1-sha256:361c27ddaf4831674e01abc7d18f98ddc3ca35849a8034d0d78565305c659ee8"
 tree_source = "mise-versions"
+
+[[tools."go:connectrpc.com/protoc-gen-connect-openapi"]]
+version = "0.31.0"
+backend = "go:connectrpc.com/protoc-gen-connect-openapi"
+specifiers = ["0.31.0"]
 
 [[tools."go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep"]]
 version = "0.1.0"

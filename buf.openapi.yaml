@@ -1,0 +1,17 @@
+# What the schema cannot say about the API. The plugin adds the methods.
+openapi: 3.1.0
+info:
+  title: grooverr
+  version: v1
+security:
+  - bearer: []
+  - session: []
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+    session:
+      type: apiKey
+      in: cookie
+      name: grooverr_session
