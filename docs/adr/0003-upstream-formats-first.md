@@ -1,0 +1,50 @@
+# ADR-0003: Upstream formats first
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-28
+
+## Context
+
+- A server with its own layout and metadata works only with libraries that it
+  made.
+- DeadSync and ITGmania share most formats, and packs are published in them.
+
+## Decision
+
+Use the upstream format as it is. If something is missing, propose it upstream
+before we invent our own.
+
+| Data           | Upstream format                                                         |
+| -------------- | ----------------------------------------------------------------------- |
+| Songs          | `<Pack>/<Song>/` with `.ssc` or `.sm`                                   |
+| Pack metadata  | `Pack.ini`: `DisplayTitle`, `SortTitle`, `Series`, `Year`, `SyncOffset` |
+| Chart identity | The 16-digit chart hash of GrooveStats and DeadSync                     |
+| Favorites      | `favorites.txt` in a DeadSync profile: one chart hash per line          |
+| Playlists      | `playlists/<Name>.txt`: `<Pack>/<Song>` lines, `---<title>` sections    |
+| Scores         | `scores/local/` in a DeadSync profile                                   |
+
+- When the games differ, DeadSync wins.
+- Pack and song folder names stay as published.
+- A mix of songs from several packs is a playlist, never an invented pack.
+- We can fill in a `Pack.ini` value that is missing. We do not replace the
+  maker's values by default.
+- Series is metadata in `Pack.ini`, not a folder level.
+- Our own formats are only the database and the API.
+
+## Alternatives considered
+
+### Our own metadata files beside the songs
+
+- Only grooverr could read them, and they could disagree with `Pack.ini`.
+
+## Consequences
+
+- Grooverr can work with any existing `Songs/` folder.
+- The wheel order follows the makers' titles, not a curated order.
+- A change of format in DeadSync can break us. We pin the version
+  ([ADR-0007](0007-rust-and-deadsync-crates.md)).

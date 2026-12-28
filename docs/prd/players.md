@@ -1,0 +1,66 @@
+# PRD: Players
+
+- Status: Draft
+- Updated: 2026-12-28
+- Design: [ADR-0005](../adr/0005-player-data.md),
+  [ADR-0006](../adr/0006-file-sync-is-external.md)
+
+## Problem
+
+- Choosing songs on a dance pad is slow. A player wants to do it on a phone or
+  computer, before they dance.
+- People in one home share a game, but not a taste or a level.
+- What a player likes and plays tells an agent what to suggest next.
+
+## Behavior
+
+- Each player from the game shows in grooverr, with the same name.
+- Everybody who can log in can edit every player's lists.
+- Make, rename, order or delete a playlist → the game shows it after the sync
+  and the next load of the profile.
+- A playlist can have sections, and keeps its order.
+- Add a song to a playlist or to favorites → the song is also added to the game
+  if it is not there.
+- Heart a song in grooverr → it is a favorite in the game, at every difficulty.
+- Heart or unheart a song in the game → grooverr shows the same after the sync.
+- Finish a song in the game → the score shows in the player's history after the
+  sync.
+- Undo → takes back the last change to a list.
+
+### When something fails
+
+- A player changes favorites in grooverr while they dance → the change is kept,
+  and the game shows it after the next load of the profile.
+- A favorite is added in grooverr and then removed in the game → it can come
+  back once. Remove it again.
+- A playlist names a song that is not in the game → grooverr marks the song, and
+  the rest of the playlist works.
+- The game machine is off → changes wait, and arrive when it is on again.
+
+## Acceptance criteria
+
+1. **AC-1** DeadSync's own code reads each playlist that grooverr writes, with
+   the same songs, sections and order. _Check: system test._
+2. **AC-2** A favorite added in grooverr during a game session is still there
+   after the player hearts another song in that session. _Check: system test._
+3. **AC-3** A favorite removed in the game is gone in grooverr within 60 s after
+   the file arrives. _Check: system test._
+4. **AC-4** Grooverr never changes a score file or `profile.ini`. _Check: system
+   test._
+5. **AC-5** The database is deleted and grooverr starts again → all favorites,
+   playlists and scores are there. _Check: system test._
+6. **AC-6** The setup guide leaves the login keys for GrooveStats and ArrowCloud
+   on the game machine. _Check: manual._
+
+## Boundaries
+
+### Covered by other PRDs
+
+- Which songs the game shows → the [library](library.md) PRD.
+- Songs that agents propose → the `suggestions` PRD.
+
+### Not planned
+
+- Change speed, noteskin and other play options. The game owns them
+  ([ADR-0005](../adr/0005-player-data.md)).
+- Send scores to GrooveStats or ArrowCloud. The game does that.

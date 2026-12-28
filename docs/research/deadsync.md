@@ -1,0 +1,82 @@
+# DeadSync
+
+- Repo: https://github.com/pnn64/deadsync @
+  `c0bff877aee7e6b6b2252e210fab7794d239f243` (studied 2026-12-28)
+- License: GPL-3.0. Stack: Rust, no crates.io packages in the workspace.
+- Its simfile parser, https://github.com/pnn64/rssp, is MIT and is not on
+  crates.io.
+- Activity: 100 releases from 2026-04-02 to 2026-12-18. One author made most of
+  the commits. The README warns that things will break.
+
+## Song folders
+
+- Reads `Songs/<Pack>/<Song>/`, and also `Songs/<Series>/<Pack>/<Song>/`.
+- Song roots: its own `songs/`, plus `AdditionalSongFoldersReadOnly` and
+  `AdditionalSongFoldersWritable` in `deadsync.ini`.
+- Reads `.ssc` first, then `.sm`. It ignores `.dwi`.
+- Reads `Pack.ini` in any letter case: `Version`, `DisplayTitle`, `SortTitle`,
+  `TranslitTitle`, `Series`, `Year`, `Banner`, `Background`, `SyncOffset`.
+- Scans at start. A player can also reload songs from the menu on the song
+  screen. We found no file watching and no server that listens for requests.
+- Reads the music file from disk during play, in blocks of 64 KiB for OGG. How
+  far ahead it reads is not checked.
+- With `FastLoad`, a normal start does not check cached songs for changes.
+
+## Hiding songs
+
+We searched the source for settings, scan rules and tags. There is no way to
+hide a song or pack.
+
+| Mechanism                         | Why it does not help                                |
+| --------------------------------- | --------------------------------------------------- |
+| Play style filter                 | Most keyboard charts are `dance-single`, as on pads |
+| `#SELECTABLE:NO`                  | `rssp` reads the tag, but DeadSync does not use it  |
+| Folder names that start with `._` | Skipped, but meant for macOS junk files             |
+| `Series` in `Pack.ini`            | Groups packs, does not remove them                  |
+
+## Profiles
+
+- One folder for each player in `save/profiles/`. The `Guid` under
+  `[userprofile]` in `profile.ini` is the identity. The folder name is free, and
+  a folder with no `Guid` is not listed.
+- **Playlists:** `playlists/*.txt`. The file name is the title. Read together
+  with the profile when the song screen is prepared. We found no code that
+  writes them. A `playlists/` folder in the data folder holds playlists for
+  everybody.
+- **Favorites:** `favorites.txt` with one chart hash per line, and
+  `favorited_packs.txt` and `favorited_series.txt`. Loaded with the profile and
+  kept in memory. A press on the heart writes the whole file.
+- **Scores:** one `.bin` file per play in `scores/local/<2 digits>/`, and an
+  `index.bin`. A score has the time, rate, score, grade, judgment counts and a
+  replay.
+- **Options:** speed, noteskin and more in `profile.ini`, for each play style.
+- **Login keys:** `groovestats.ini` and `arrowcloud.ini`.
+
+## Crate reuse
+
+Method: two small programs that use the crates by path, run read-only against a
+library of about 10,000 songs on a network disk, with 16 threads.
+
+| Test                                      | Result                          |
+| ----------------------------------------- | ------------------------------- |
+| Packages in the build, `deadsync-simfile` | 20, all from DeadSync or `rssp` |
+| Release build                             | 8 s                             |
+| Scan of the folders                       | All songs found, no failures    |
+| Time, first run                           | 5.2 s scan, 22.2 s parse        |
+| Time, second run                          | 3.5 s scan, 2.2 s parse         |
+| Songs with no usable steps                | Fewer than 1 in 1,000           |
+| Score files                               | All read, more than 100         |
+
+- Hashes were compared with an index made by an older `rssp`. Every
+  `dance-single` and `dance-double` hash was the same. Most `dance-couple`
+  and `dance-routine` charts had a new hash.
+- `deadsync-online` builds without the game and parses the pack catalogue. Its
+  public functions use global state, its single-song download is private to the
+  crate, and it needs `deadsync-gameplay` and `deadsync-input`.
+
+## Discovery in the game
+
+- "Find Content" browses StepManiaOnline, previews charts, and installs packs
+  and single songs.
+- "Rip Packs" deals fifteen random songs from many packs. It leaves out keyboard
+  packs, see [StepManiaOnline](stepmaniaonline.md#keyboard-packs).

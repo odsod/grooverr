@@ -1,0 +1,106 @@
+# Plan: Initial design
+
+- Status: Active
+- Design: [ADR-0002](../adr/0002-high-level-architecture.md) and the ADRs and
+  PRDs that it leads to
+
+## Goal
+
+- The maintainer has accepted the PRDs and ADRs that a first version needs.
+
+## Scope
+
+- **In:** discuss, research, and write PRDs and ADRs.
+- **Out:** code. No prototype until the maintainer says so.
+- **Out:** migration from other tools.
+- Commit straight to `main` during this plan.
+
+## Steps
+
+| Topic           | Documents                                                                                              | State     |
+| --------------- | ------------------------------------------------------------------------------------------------------ | --------- |
+| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                               | In review |
+| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                   | In review |
+| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                       | In review |
+| Upstream, Rust  | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-rust-and-deadsync-crates.md) | In review |
+| Discovery       | `discovery` PRD, source ADR                                                                            | Next      |
+| API and agents  | API ADR, `suggestions` PRD                                                                             | To do     |
+| Web page        | ADR for the stack                                                                                      | To do     |
+| First version   | A plan that orders the work                                                                            | To do     |
+
+## Open questions
+
+### Library
+
+- How does grooverr know that a pack is for keyboard? The catalogue type is
+  missing for many packs
+  ([research](../research/stepmaniaonline.md#keyboard-packs)).
+- Is a limit such as "too hard for me" part of the library or of a player?
+  Proposal: of a player.
+- Can a player delete an original, and what protects against a mistake?
+- Which files of a song go in the view? DeadSync ignores `.dwi` files. A folder
+  with several `.ssc` or `.sm` files needs a test, because the game reads only
+  one of them.
+
+### Players
+
+- Shared playlists for everybody, such as "Party"? DeadSync reads playlists that
+  belong to the machine.
+- Can a player be created in grooverr, or only in the game? Proposal: only in
+  the game at first.
+- Is a favorite pack worth showing? DeadSync has them.
+- What if one player uses two game machines?
+
+### Sync
+
+- Sync tools can put their own folders beside the profiles, such as `.stfolder`.
+  Do they disturb DeadSync?
+- What does grooverr do with a conflict copy of `favorites.txt` that a sync tool
+  made?
+- Which tool does the setup guide use as its example? Proposal: Syncthing.
+
+### Discovery
+
+- Which sources, and how do previews work?
+- How does a pack get from a source into `packs/`?
+- When do we ask the owner of StepManiaOnline about the load?
+
+### API and agents
+
+- What can an agent do without approval?
+- Login. Proposal: one login plus API keys, and no password for each player.
+- Suggestions. Proposal: a rejected song is remembered for that player, with an
+  optional reason.
+
+### Project
+
+- ITGmania. Proposal: it can read a view, but favorites, playlists and scores
+  work only with DeadSync at first.
+- What the web page must do, and how it works on a phone.
+- The web framework, the database library and the web page stack.
+- Is `grooverr` the final name?
+- When does the repo become public?
+
+### Research to do
+
+- Sonarr, Seerr and Jellyfin: import lists, root folders, API keys, container
+  conventions.
+- ITGmania: where its formats differ from DeadSync's.
+- Other sources of packs.
+
+### Numbers to confirm
+
+- Library AC-2: less than 1 MB of extra space per added song.
+- Library AC-6: 10,000 songs ready within 60 s of the first start.
+- Players AC-3: a removed favorite is gone within 60 s.
+
+## Done when
+
+- Every step above is accepted by the maintainer, and "Open questions" is empty or
+  moved to a later plan.
+
+## Progress log
+
+- 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
+  ADR-0007 and the library and players PRDs as proposals.
+- 2026-12-28: One web search found no self-hosted server of this kind.

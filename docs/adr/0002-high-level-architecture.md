@@ -1,0 +1,94 @@
+# ADR-0002: High-level architecture
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-28
+
+## Context
+
+### Goals
+
+- **One server** for discovery, curation and use of simfiles. For video this
+  takes several apps: Prowlarr, Sonarr, Seerr and Jellyfin.
+- **People and agents are equal.** The web page and agents use the same API.
+- **Works for others.** It depends on standards, not on one private setup, so
+  it can become open source and run in a container beside the arr apps.
+- **Small scope.** Existing tools do what they already do well.
+
+### Forces
+
+- State that is spread over many files, and tied to one machine or folder
+  layout, is hard to change and impossible to share.
+- DeadSync is the most active engine for these games. It is written in Rust, and
+  its parsing crates work outside the game
+  ([research](../research/deadsync.md)).
+- DeadSync has no remote API. It reads files, so files are the interface.
+
+## Decision
+
+```
+  sources             grooverr                    game
+ (websites)   ->  API + web page      files     DeadSync
+                  packs, views,    <-------->   reads songs and profiles,
+                  player data      file sync    writes scores and favorites
+```
+
+### Terms
+
+| Term         | Meaning                                                  |
+| ------------ | -------------------------------------------------------- |
+| **pack**     | A folder of songs, as its maker published it             |
+| **song**     | One folder in a pack: a simfile, audio and images        |
+| **chart**    | One set of steps in a song. Its hash is its identity     |
+| **original** | A pack in `packs/`. Grooverr never edits it              |
+| **view**     | A `Songs/` folder that a game reads, such as `arcade`    |
+| **player**   | A person who dances. Has favorites, playlists and scores |
+| **profile**  | The folder in which DeadSync keeps one player's data     |
+| **source**   | A website that offers packs                              |
+
+### Principles
+
+1. **Upstream first.** Use the formats and names of the games
+   ([ADR-0003](0003-upstream-formats-first.md)).
+2. **One home for each fact.** If upstream has a format for it, a file in that
+   format is the truth. The database holds only the rest, and an index that can
+   be built again.
+3. **Files are the interface to the game.** Grooverr manages normal folders. It
+   does not talk to the game ([ADR-0006](0006-file-sync-is-external.md)).
+4. **The API comes first.** The web page has no private way in.
+5. **Originals are safe.** No feature edits or deletes one as a side effect
+   ([ADR-0004](0004-packs-and-views.md)).
+6. **Be a good guest.** Sources are run by volunteers. Download only when a
+   person or an agent asks for it.
+
+### Capabilities
+
+| Capability  | What it does                               |
+| ----------- | ------------------------------------------ |
+| Library     | Keep packs, and choose what the game shows |
+| Players     | Favorites, playlists and scores            |
+| Discovery   | Search sources, preview and download       |
+| Suggestions | Agents propose songs, players decide       |
+
+Each capability has one PRD in [`docs/prd/`](../prd/).
+
+## Alternatives considered
+
+### Plugins for Jellyfin and the arr apps
+
+- Their data models are films, series and albums. A chart, a difficulty or a
+  pack has no place in them.
+
+### Build it into DeadSync
+
+- The game already has in-game discovery ("Find Content"). A server is also
+  needed when the game is off, for a phone, and for agents.
+
+## Consequences
+
+- A user must set up file sync or a mount.
+- A change shows in the game at the next reload or start.

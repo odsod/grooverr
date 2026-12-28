@@ -1,0 +1,66 @@
+# ADR-0005: Player data is the DeadSync profile
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-28
+
+## Context
+
+- Players edit favorites and playlists on a phone or computer, and also press
+  the heart in the game.
+- DeadSync keeps each player in a profile folder with a permanent `Guid` in
+  `profile.ini`.
+- It loads favorites with the profile, keeps them in memory, and writes the
+  whole file when a heart changes. It reads playlists, but does not write them
+  ([research](../research/deadsync.md#profiles)).
+
+## Decision
+
+Grooverr works directly on a folder of DeadSync profiles. A player is a profile,
+and its `Guid` is the identity.
+
+| Data                                | Writer            | Grooverr                              |
+| ----------------------------------- | ----------------- | ------------------------------------- |
+| `playlists/*.txt`                   | Grooverr          | Edits                                 |
+| `favorites.txt`                     | Grooverr and game | Edits, and repairs lost edits         |
+| `scores/local/`                     | Game              | Reads                                 |
+| `profile.ini`                       | Game              | Reads `Guid` and name                 |
+| `groovestats.ini`, `arrowcloud.ini` | Game              | Never gets them: they hold login keys |
+
+- A favorite is a chart hash. The heart on a song sets all its charts.
+- The database holds what DeadSync has no format for: rejected suggestions,
+  notes and undo history.
+
+### Lost edits in favorites
+
+The game can overwrite an edit that grooverr made while the player was active.
+
+- Grooverr remembers each of its edits until a file written by the game
+  includes it.
+- If the game writes a file without that edit, grooverr applies it again.
+- Known limit: if a player adds a favorite in grooverr and then removes it in
+  the game, it can come back once.
+
+## Alternatives considered
+
+### Database as the truth, with export to the game
+
+- Two copies of each fact, and a merge in both directions.
+
+### Only the game or only grooverr can change favorites
+
+- No conflicts, but one of the two places loses the heart.
+
+### An agent on the game machine that merges before the game starts
+
+- One more program to install and update. The repair above needs none.
+
+## Consequences
+
+- A favorite follows its chart when a pack gets a new name. A playlist entry
+  does not.
+- A backup of the profiles folder holds almost all player data.
