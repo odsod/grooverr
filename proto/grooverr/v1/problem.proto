@@ -16,7 +16,7 @@ message Problem {
   enum Reason {
     // Never used.
     REASON_UNSPECIFIED = 0;
-    // A simfile or a course file cannot be read. Tell the person to correct it, or to get a new copy:
+    // A simfile, a course file or a file of a profile cannot be read. Tell the person to correct it, or to get a new copy:
     // `file` says which.
     INVALID_FILE = 1;
     // The filter names something that is gone, such as a playlist or a player: `missing_resource` says what. Change the

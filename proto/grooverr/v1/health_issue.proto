@@ -14,7 +14,7 @@ import "grooverr/v1/problem.proto";
 //
 // Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
 // a copy of what a resource with the state `FAILED` has in its `problems`: a root folder, a projection, a
-// download, or a source that is on. So are the `problems` of a user. The others are about the server itself, and are only
+// download, or a source that is on. So are the `problems` of a player or a user. The others are about the server itself, and are only
 // here, such as when the folder of the courses, playlists or players cannot be read.
 //
 // A song or course that cannot be read is not here, but in its own `problems`.
@@ -35,6 +35,7 @@ message HealthIssue {
     resource_reference: [
       "grooverr.dance/root-folder",
       "grooverr.dance/projection",
+      "grooverr.dance/player",
       "grooverr.dance/user",
       "grooverr.dance/source",
       "grooverr.dance/download"

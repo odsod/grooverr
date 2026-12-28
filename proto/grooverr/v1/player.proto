@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
 // A person who dances: a profile of the game, with their scores, hearts and playlists. The game or CreatePlayer
@@ -33,9 +34,12 @@ message Player {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
+  // What is wrong: `INVALID_FILE` for each file of the profile that cannot be read, such as the hearts or a score. What is
+  // in it is then missing in answers, also in PlayerStats. Empty if all is well.
+  repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The short name for lists of scores (`PlayerInitials`), such as `ALCE`. The player can choose it here or in the game.
   // If nobody chooses, it is made from the name, as the game does: `ALIC` for `Alice`.
-  string initials = 5 [
+  string initials = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "player.initials"
