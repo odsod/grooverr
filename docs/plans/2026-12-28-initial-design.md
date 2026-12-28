@@ -31,7 +31,10 @@
 | Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
 | Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
 | Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
-| First version   | A plan that orders the work                                                                                          | Next      |
+| Domain model    | ADR: the things, their identity and how they relate                                                                  | Next      |
+| Database model  | ADR: tables, index and upgrades. Needs the domain model                                                              | To do     |
+| API schema      | ADR: resources, fields and calls. Needs the domain model                                                             | To do     |
+| First version   | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
 
 ## Open questions
 
@@ -127,6 +130,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: the domain model, the database model and the API schema come before
+  any plan to implement.
 - 2026-12-28: Decided: the default port is 9481, made from the name.
 - 2026-12-28: Studied deployment of Jellyfin, Sonarr, Seerr and the LinuxServer.io images,
   and wrote ADR-0018. Decided: scheduled backups are out of scope, the container is the
