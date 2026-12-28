@@ -11,6 +11,9 @@ import "odsod/grooverr/v1/user.proto";
 
 // The people and agents that use grooverr.
 //
+// An agent that works for one person needs no user of its own: make a key for the user of that person. Then
+// `players/me` is their player, and the agent can write their `Suggestions` with the role Member.
+//
 // After the first start there is no user, and all calls fail with `NO_USER`. Then call CreateUser with an
 // ID and a password, without a login. It is the only call that works, and that user is Admin.
 service UserService {

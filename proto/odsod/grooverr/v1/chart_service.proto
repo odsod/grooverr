@@ -58,7 +58,8 @@ message ListChartsRequest {
   //   scripts if the simfile has them.
   // - Text: `display_name`, `artist`, `step_artist`. With `==`, `!=`, `contains()` and `startsWith()`.
   //   Capitals count.
-  // - Exact text: `hash`, `song`. With `==`, `!=` and `in`.
+  // - Exact text: `hash`, `song`. With `==`, `!=` and `in`. `hash != null` finds those that DeadSync can
+  //   play.
   // - Names of values: `steps_type`, `difficulty`. With `==`, `!=` and `in`, such as
   //   `steps_type == "DANCE_SINGLE"`.
   // - Numbers: `level`, `length_seconds`, `min_bpm`, `max_bpm`, and all of `stats`, such as
