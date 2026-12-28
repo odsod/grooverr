@@ -49,20 +49,28 @@ message Song {
     string artist = 3;
   }
 
+  // The genre, as in the simfile (`GENRE`): free text. Many songs have none.
+  string genre = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Who made the simfile, as in it (`CREDIT` of the song): free text. Each chart can have its own `credit`, see
+  // ListCharts.
+  string credit = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Where the song comes from, as in the simfile (`ORIGIN` in an `.ssc`): free text, such as the game it was made
+  // for. For the page on the web, see `page_url`.
+  string origin = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Its pack.
-  string pack = 10 [
+  string pack = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack"
   ];
   // The name of its pack.
-  string pack_display_name = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string pack_display_name = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The length of the music. This and the tempo are not set if the song cannot be read, see `problems`.
-  int32 length_seconds = 12 [
+  int32 length_seconds = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
   // The lowest tempo, in beats per minute.
-  double min_bpm = 13 [
+  double min_bpm = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
       gte: 0
@@ -70,7 +78,7 @@ message Song {
     }
   ];
   // The highest tempo, in beats per minute.
-  double max_bpm = 14 [
+  double max_bpm = 17 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
       gte: 0
@@ -82,22 +90,34 @@ message Song {
     message: "`max_bpm` must not be lower than `min_bpm`"
     expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
   };
+  // The tempo that the game shows, as in the simfile (`DISPLAYBPM`): one number such as `150`, two such as
+  // `75:150`, or `*` for changing numbers. Not set if the simfile does not say; then the game shows `min_bpm` and
+  // `max_bpm`.
+  string display_bpm = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
+  // half a second into it. A change of the sync does not change it here.
+  double offset_seconds = 19 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double.finite = true
+  ];
+  // It has effects written in Lua. DeadSync can show only some of them.
+  bool has_lua = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The same song in other packs: songs that share at least one chart.
-  repeated string copy_songs = 15 [
+  repeated string copy_songs = 21 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated.unique = true
   ];
   // Songs with the same title and artist, but other steps. A list has it only with the view `FULL`.
-  repeated string similar_songs = 16 [
+  repeated string similar_songs = 22 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated.unique = true
   ];
   // The sync that grooverr uses.
-  Sync sync = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Sync sync = 23 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
-  SyncReason sync_reason = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  SyncReason sync_reason = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How we know the sync.
   enum SyncReason {
@@ -114,13 +134,34 @@ message Song {
   }
 
   // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
-  Sync sync_choice = 19 [
+  Sync sync_choice = 25 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true
   ];
   // The page on the web where it came from, if grooverr downloaded it.
-  string page_url = 20 [
+  string page_url = 26 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
+  ];
+  // The address of the banner, as a path on this server. Not set if the song has none.
+  string banner_url = 27 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.prefix = "/"
+  ];
+  // The address of the background, as a path on this server. Not set if the song has none.
+  string background_url = 28 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.prefix = "/"
+  ];
+  // The address of the CD title, a small logo of who made the simfile, as a path on this server. Not set if the
+  // song has none.
+  string cdtitle_url = 29 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.prefix = "/"
+  ];
+  // The address of the jacket, a square cover, as a path on this server. Not set if the song has none.
+  string jacket_url = 30 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.prefix = "/"
   ];
 }

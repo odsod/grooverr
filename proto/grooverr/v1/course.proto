@@ -36,21 +36,68 @@ message Course {
   ];
   // What is wrong with the file, such as `INVALID_FILE`. Empty if nothing is.
   repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Who made it.
-  string maker = 6 [
+  // The name in Latin letters, if the file has it (`COURSETRANSLIT`).
+  string transliterated_display_name = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.(one_line) = true,
     (buf.validate.field).string.min_len = 1
   ];
+  // Who made it, as in the file (`SCRIPTER`).
+  string scripter = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(one_line) = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  // What the file says about the course (`DESCRIPTION`): free text.
+  string description = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(one_line) = true,
+    (buf.validate.field).string.min_len = 1
+  ];
+  // The level of the course for each slot, if the file says it (`METER`).
+  repeated Level levels = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).repeated.max_items = 6
+  ];
+
+  // How hard a course is in one slot.
+  message Level {
+    // The slot. A player can choose a harder or easier course, which takes the next slot of each song.
+    Difficulty difficulty = 1 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+      (buf.validate.field).required = true,
+      (buf.validate.field).enum = {
+        defined_only: true
+        not_in: [0]
+      }
+    ];
+    // The level.
+    int32 level = 2 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+      (buf.validate.field).required = true,
+      (buf.validate.field).int32.gte = 0
+    ];
+  }
+
   // How many lives a player has. Not set if the course uses the life bar.
-  int32 life_count = 7 [
+  int32 life_count = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32.gte = 1
   ];
   // It starts again after the last song.
-  bool endless = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  bool endless = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The address of the banner, as a path on this server. Not set if the course has none.
+  string banner_url = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.prefix = "/"
+  ];
+  // The address of the background, as a path on this server. Not set if the course has none.
+  string background_url = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.prefix = "/"
+  ];
   // What is played, in order. At most 2000.
-  repeated Entry entries = 9 [
+  repeated Entry entries = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).repeated.max_items = 2000
   ];
@@ -141,5 +188,27 @@ message Course {
       message: "`min_level` and `max_level` must both be set, and `max_level` not be the lower. For one level, give both the same"
       expression: "has(this.min_level) == has(this.max_level) && this.min_level <= this.max_level"
     };
+    // Options of the game for this song, with `,` between them, as in the file, such as `2x,showcourse`. Send it
+    // back as it is to keep it. `showcourse` and `noshowcourse` show or hide the song before it is played: a
+    // random one is hidden if neither is there. `nodifficult` keeps the slot if the player chose a harder course.
+    // `award2` gives two lives.
+    string modifiers = 7 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+      (buf.validate.field).string.(one_line) = true,
+      (buf.validate.field).string.min_len = 1
+    ];
+    // How many lives the song gives (`GAINLIVES`). Only for a rule of parts. For others, see `award2` in `modifiers`.
+    int32 gain_life_count = 8 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+      (buf.validate.field).int32.gte = 0
+    ];
+    // How many seconds the song gives, for a course against time (`GAINSECONDS`).
+    double gain_seconds = 9 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+      (buf.validate.field).double = {
+        gte: 0
+        finite: true
+      }
+    ];
   }
 }

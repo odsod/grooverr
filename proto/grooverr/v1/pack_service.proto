@@ -20,8 +20,8 @@ service PackService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
-  // projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The path
-  // of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
+  // projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The
+  // path of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -75,14 +75,15 @@ message ListPacksRequest {
   //   `"DANCE_SINGLE" in steps_types && create_time >= timestamp("2026-12-01T00:00:00Z")`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-create_time`. Supported: `display_name`, `year`, `song_count` and `create_time`. By
+  // `-create_time`. Supported: `display_name`, `sort_title`, `year`, `song_count` and `create_time`.
+  // `sort_title` is the order of the game: a pack without one has its `display_name` there. By
   // `display_name` if not set.
   string order_by = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `song_count`, `create_time`"
-      expression: "this.matches('^(-?(display_name|year|song_count|create_time)(, *-?(display_name|year|song_count|create_time))*)$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `sort_title`, `year`, `song_count`, `create_time`"
+      expression: "this.matches('^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)$')"
     }
   ];
 }

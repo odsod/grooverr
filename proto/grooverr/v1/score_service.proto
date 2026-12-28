@@ -52,9 +52,10 @@ message ListScoresRequest {
   // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
   // - Paths: `chart`, `course`, `song`. With `==` and `!=`. `null` finds those that are not set.
   // - Exact text: `unresolved_chart`, `unresolved_course`. As paths.
-  // - Name of a value: `steps_type`. With `==` and `!=`, such as
+  // - Names of values: `steps_type` and `grade`. With `==`, `!=` and `in`, such as
   //   `steps_type == "DANCE_SINGLE"`.
-  // - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`,
+  // - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
+  //   of `judgments`, such as `judgments.miss_count`. With `==`, `!=`, `<`,
   //   `<=`, `>` and `>=`.
   // - Time: `play_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - True or false: `passed`.
@@ -65,6 +66,7 @@ message ListScoresRequest {
   // Examples:
   // - Passed at level 7 or higher: `level >= 7 && passed`
   // - Plays of charts that the library does not have: `unresolved_chart != null`
+  // - Passed without a miss: `passed && judgments.miss_count == 0`
   // - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as

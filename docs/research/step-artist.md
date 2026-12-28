@@ -27,7 +27,7 @@ a chart as they are, and `has_step_artist()` looks in all of them.
 
 A library of 56,805 charts:
 
-- "Step artist" here is the credit in an `.ssc` and the description in an `.sm`. Chart names were not counted.
+- "Step artist" here is the credit in an `.ssc` and the description in an `.sm`.
 - 34,686 have a step artist, with 3,520 different texts. 146 names have more than one spelling, only by capitals and
   marks.
 - Some name several people, with `&`, `,`, `/` or `x` between them. Others are no person, such as `Copied from`.
@@ -35,6 +35,29 @@ A library of 56,805 charts:
   `BR+ FS XO-`.
 - 2,392 charts are there more than once, and 669 of them do not have the same step artist each time (or the
   same description, where there is no step artist).
+
+In 3,652 `.ssc` files of the same collection, with 14,096 charts (some files are copies):
+
+| Text          | Charts that have it |
+| ------------- | ------------------- |
+| `CREDIT`      | 10,295              |
+| `DESCRIPTION` | 6,839               |
+| `CHARTNAME`   | 5,317               |
+
+- **2,559 charts, 18 in 100, have a chart name that differs from both others.** It is a short form of the step artist
+  and slot (`Feraligatr SN`), the slot of another game (`EXPERT`), points of an event (`3600 pts`), or a rating
+  (`Tech Rating: 5/10`).
+- 90 charts have only a chart name.
+- In an `.ssc` below version 0.74, ITGmania reads `DESCRIPTION` as the chart name. Only 2 of the files are that old.
+
+## What follows
+
+- No single field is the step artist, and no rule finds it in all files. The best is to show all texts, and to search in
+  all of them.
+- Texts are not people: one person has several spellings, and one text can name several people. To join them needs a
+  list that somebody keeps, and there is none.
+- The credit belongs to the steps in one song, not to the chart, because the same chart can have another one in
+  another pack.
 
 ## Sources
 

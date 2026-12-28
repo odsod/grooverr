@@ -27,8 +27,11 @@ message Player {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // What they play and like, in short. Read it before you choose songs for them. A list has it only with the view `FULL`.
-  Summary summary = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The short name for lists of scores (`PlayerInitials`).
+  string initials = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What they play and like, in short. Read it before you choose songs for them. A list has it only with the view
+  // `FULL`.
+  Summary summary = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What a player plays and likes, in short.
   message Summary {

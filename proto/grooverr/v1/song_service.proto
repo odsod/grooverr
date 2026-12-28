@@ -72,7 +72,7 @@ message ListSongsRequest {
   //   count, and Latin letters find other scripts if the simfile has them.
   // - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its charts has this text.
   //   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
-  // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`.
+  // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`, `genre`, `credit`, `origin`.
   //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
   //   set.
   // - Path: `pack`. With `==`, `!=` and `in`.
@@ -80,6 +80,7 @@ message ListSongsRequest {
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
   //   `sync == "ITG"`. `sync_choice == null` finds songs without a choice.
+  // - True or false: `has_lua`.
   // - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
   // - Questions about what uses the song, each with a path. `-` in it means any:
   //   - `in_projection("projections/arcade")`: its folder is in the projection.

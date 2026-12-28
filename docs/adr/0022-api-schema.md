@@ -208,6 +208,15 @@ DeadSync uses both, and so do we:
   steps two times.
 - **Steps are a chart as one song has it,** with difficulty, level and credit. Upstream uses the same word:
   `Steps` in ITGmania belongs to a song, and has the hash. So `steps` is the field in a chart, a release and a preview.
+- **The resources have all that the files say and the game counts,** also if no page of ours shows it yet. A page
+  chooses what it shows. A field is easy to add, but agents ask questions that we do not think of. Left out, on purpose:
+  - Instructions for drawing and timing: Lua, background changes, `#BPMS`, `#ATTACKS`, and `#MODS` of a course. The
+    schema only says if there is Lua or an attack.
+  - What follows from other fields: the radar values, the full-combo lamp, and the density of notes.
+  - What is rare: a song file of its own for one chart, and `#SELECTABLE`, which DeadSync does not use.
+  - The replay of a score: large, and only for the game.
+  - Of a player: weight, birth year, calories and heart rate, which are private, and the options, which the game changes
+    ([ADR-0005](0005-player-data.md)).
 - **A step artist is a question, not a field.** Simfiles have no fixed place for it: it can be in the credit, the
   description or the chart name ([research](../research/step-artist.md)). So the steps have all three as they are, and
   the filter `has_step_artist("name")` looks in all of them. There is no resource for it: upstream has no ID or list,

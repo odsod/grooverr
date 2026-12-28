@@ -32,6 +32,14 @@ message SongPreview {
       finite: true
     }
   ];
+  // How long the sample is. Not set if the maker chose none.
+  double sample_length_seconds = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gt: 0
+      finite: true
+    }
+  ];
   // The steps of the song that DeadSync can play, the easiest first.
-  repeated Steps steps = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Steps steps = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
