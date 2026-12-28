@@ -50,7 +50,7 @@ message ListPacksRequest {
   // - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `published_sync`, `sync_choice`. With `==` and `!=`, such as
-  //   `published_sync == "SYNC_ITG"`. `null` finds those that are not set.
+  //   `published_sync == "ITG"`. `null` finds those that are not set.
   // - Path: `series`. With `==` and `!=`.
   // - List of names of values: `steps_types`. With `in` and `size()`.
   // - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
@@ -63,7 +63,7 @@ message ListPacksRequest {
   // Examples:
   // - The packs of a series: `series == "series/itl-59f606"`
   // - For the dance pad, added this month:
-  //   `"STEPS_TYPE_DANCE_SINGLE" in steps_types && create_time >= timestamp("2026-12-01T00:00:00Z")`
+  //   `"DANCE_SINGLE" in steps_types && create_time >= timestamp("2026-12-01T00:00:00Z")`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-create_time`. Supported: `display_name`, `year`, `song_count` and `create_time`. By

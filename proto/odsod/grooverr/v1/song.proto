@@ -57,7 +57,7 @@ message Song {
   Sync sync = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
   SyncReason sync_reason = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sync that a user chose for this song: `SYNC_NULL` or `SYNC_ITG`. Not set if nobody has.
+  // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
   Sync sync_choice = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Why the simfile cannot be read. Empty if all is well.
   string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -101,17 +101,17 @@ message Song {
       // Never used.
       DIFFICULTY_UNSPECIFIED = 0;
       // Also called Novice.
-      DIFFICULTY_BEGINNER = 1;
+      BEGINNER = 1;
       // Easy.
-      DIFFICULTY_EASY = 2;
+      EASY = 2;
       // Medium.
-      DIFFICULTY_MEDIUM = 3;
+      MEDIUM = 3;
       // Hard.
-      DIFFICULTY_HARD = 4;
+      HARD = 4;
       // Also called Expert.
-      DIFFICULTY_CHALLENGE = 5;
+      CHALLENGE = 5;
       // An extra chart. A song can have many.
-      DIFFICULTY_EDIT = 6;
+      EDIT = 6;
     }
   }
 
@@ -132,10 +132,10 @@ message Song {
     // Nobody has said, so the sync is `SYNC_UNKNOWN`.
     SYNC_REASON_UNKNOWN = 1;
     // A user chose it, for the song or the pack.
-    SYNC_REASON_USER = 2;
+    USER = 2;
     // `Pack.ini` says it.
-    SYNC_REASON_PACK = 3;
+    PACK = 3;
     // The source says it.
-    SYNC_REASON_SOURCE = 4;
+    SOURCE = 4;
   }
 }

@@ -34,7 +34,7 @@ message Pack {
   int32 year = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The sync that `Pack.ini` states. Not set if it does not.
   Sync published_sync = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sync that a user chose for all songs of the pack: `SYNC_NULL` or `SYNC_ITG`. Not set if
+  // The sync that a user chose for all songs of the pack: `SYNC_NULL` or `ITG`. Not set if
   // nobody has. A choice for a single song goes before it.
   Sync sync_choice = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How many songs it has.

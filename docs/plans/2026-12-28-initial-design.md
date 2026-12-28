@@ -126,7 +126,7 @@
 Newest first.
 
 - 2026-12-28: Decided: `StepsType` is an enum with all types of upstream
-  ([research](../research/steps-type.md)), enum values have a
+  ([research](../research/steps-type.md)), enum values have no
   prefix, and `UNSPECIFIED` is never used.
 - 2026-12-28: Decided: resources have an order and refer only to those before them.
 - 2026-12-28: Decided: standard fields come first in each message.

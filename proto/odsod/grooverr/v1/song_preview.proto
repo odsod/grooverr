@@ -53,16 +53,16 @@ message SongPreview {
     // Never used.
     KIND_UNSPECIFIED = 0;
     // Step once.
-    KIND_TAP = 1;
+    TAP = 1;
     // Step and hold.
-    KIND_HOLD = 2;
+    HOLD = 2;
     // Step many times.
-    KIND_ROLL = 3;
+    ROLL = 3;
     // Do not touch.
-    KIND_MINE = 4;
+    MINE = 4;
     // Leave the arrow.
-    KIND_LIFT = 5;
+    LIFT = 5;
     // Only to look at.
-    KIND_FAKE = 6;
+    FAKE = 6;
   }
 }

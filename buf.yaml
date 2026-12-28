@@ -13,6 +13,8 @@ lint:
     # the resource itself, or Empty. We follow AEP.
     - RPC_REQUEST_RESPONSE_UNIQUE
     - RPC_RESPONSE_STANDARD_NAME
+    # buf wants the name of the enum before each value. AEP-216 does not, and neither do we.
+    - ENUM_VALUE_PREFIX
     # We have no REST addresses. Connect makes the address from the name of the method.
     - AEP_0127_HTTP_ANNOTATION
     - AEP_0133_HTTP_URI_PARENT

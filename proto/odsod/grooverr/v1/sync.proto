@@ -11,5 +11,5 @@ enum Sync {
   // Exact, as in StepMania.
   SYNC_NULL = 2;
   // 9 ms late, as in In The Groove.
-  SYNC_ITG = 3;
+  ITG = 3;
 }
