@@ -33,7 +33,7 @@ Proposed
 | `chart`          | One set of steps               | `chart` (its hash)            | Steps type, tempo, length, counts of steps                                                                                         |
 | `chart_entry`    | A chart in a song              | `pack`, `song`, `position`    | Chart, difficulty, level, step artist                                                                                              |
 | `course`         | A `.crs` file                  | `course` (its path)           | Name, maker, kind, lives, error                                                                                                    |
-| `course_entry`   | A line of a course             | `course`, `position`          | Pack and song, or the rule that picks one, and the level                                                                           |
+| `course_entry`   | A line of a course             | `course`, `position`          | Pack and song, or the rule that picks one, slot, levels                                                                            |
 | `view_song`      | A song in the folder of a view | `view`, `pack`, `song`        | Sync that was written                                                                                                              |
 | `player`         | A profile                      | `player` (the `Guid`)         | Name, folder                                                                                                                       |
 | `favorite`       | A heart                        | `player`, `kind`, `target`    | Kind is chart, pack or series. The target is its hash or name                                                                      |

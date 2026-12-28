@@ -4,6 +4,7 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "odsod/grooverr/v1/difficulty.proto";
 
 // Songs played in a row, from a `.crs` file.
 message Course {
@@ -29,11 +30,12 @@ message Course {
 
   // One song of a course.
   //
-  // `rule`, `steps` and `missing_song` are text from the `.crs` file, in the format of StepMania. The game runs
+  // `rule` and `missing_song` are text from the `.crs` file, in the format of StepMania. The game runs
   // the rule, and grooverr does not. To search in grooverr, use the `filter` of ListCharts.
   //
   // To write an entry in a `.crs` file, use one of these lines:
-  // - `#SONG:<rule>:<steps>:;`, for the short rules
+  // - `#SONG:<rule>:<steps>:;`, for the short rules. `<steps>` is a slot, such as `Challenge`, a level, such as
+  //   `9`, or a range of levels with two dots, such as `8..10`. DeadSync skips a line without it
   // - `#SONGSELECT:<rule>;`, for a rule of parts, such as `GROUP=In The Groove:METER=8-9`
   message Entry {
     // What is played.
@@ -42,7 +44,7 @@ message Course {
       string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
       // A rule that picks a song when the course starts.
       //
-      // A short rule, which needs `steps`. In capitals:
+      // A short rule, for the chart that `difficulty` or the levels say. In capitals:
       // - `*`: a random song
       // - `In The Groove/*`: a random song of the pack with that folder
       // - `BEST3`, `WORST3`: the third in the order of most plays, or of fewest plays
@@ -73,10 +75,14 @@ message Course {
       // song, or only `Anubis`. The game skips it. To get the song, search for it with ListFinds.
       string missing_song = 3;
     }
-    // Which chart of the song: a slot, such as `Challenge`, a level, such as `9`, or a range of levels with two
-    // dots, such as `8..10`. Not set for a rule of parts, which has `DIFFICULTY` and `METER`. DeadSync skips a
-    // `#SONG` without it.
-    string steps = 4;
+    // Which chart of the song is played: the one in this slot. Not set if the course asks for a level, or if
+    // `rule` has parts, which say it with `DIFFICULTY` and `METER`.
+    Difficulty difficulty = 4;
+    // Which chart of the song is played: one from this level. Set only if the course asks for a level and not
+    // for a slot. If several charts fit, the game picks one at random.
+    int32 min_level = 5;
+    // To this level. The same as `min_level` if the course asks for one level.
+    int32 max_level = 6;
   }
 
   // Why the file cannot be read. Not set if all is well.
