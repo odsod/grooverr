@@ -11,11 +11,11 @@ import "odsod/grooverr/v1/steps.proto";
 // exactly one.
 message SongPreview {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/song-preview"
+    type: "grooverr.dance/song-preview"
     singular: "song-preview"
     plural: "song-previews"
     pattern: "packs/{pack_id}/songs/{song_id}/preview"
-    parent: "grooverr.odsod/song"
+    parent: "grooverr.dance/song"
   };
   // The path of the song and `/preview`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

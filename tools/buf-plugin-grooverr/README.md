@@ -4,7 +4,8 @@ The conventions of our API as rules for `buf lint`. Why: [ADR-0023](../../docs/a
 
 - `mise run check` runs the rules and their tests.
 - To see all rules, also those of buf and AEP: `buf config ls-lint-rules --configured-only`.
-- To allow one exception, write `// buf:lint:ignore GROOVERR_<RULE>` above it, with the reason.
+- There are no exceptions. If a rule does not fit, correct the rule or the schema. `buf.yaml` does not allow
+  `buf:lint:ignore`, and has the exceptions to the rules of AEP, with the reason.
 
 ## Add a rule
 

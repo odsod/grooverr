@@ -13,7 +13,7 @@ import "odsod/grooverr/v1/rules.proto";
 // deleted, only turned on or off.
 message Source {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/source"
+    type: "grooverr.dance/source"
     singular: "source"
     plural: "sources"
     pattern: "sources/{source_id}"
@@ -27,8 +27,10 @@ message Source {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the site.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When a user last changed it. Not set if nobody has.
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How the last call to the site went.
-  State state = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  State state = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How the last call to the site went.
   enum State {
@@ -43,24 +45,24 @@ message Source {
   }
 
   // What went wrong in the last call. Empty if nothing did.
-  repeated Problem problems = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The address of the site.
-  string site_url = 5 [
+  string site_url = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
   // Grooverr may ask it. If not, it is left out of a search.
-  bool enabled = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  bool enabled = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only for a site
   // that needs a login. It is never returned: `has_cookie` says if there is one.
-  string cookie = 7 [
+  string cookie = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.(one_line) = true,
     (buf.validate.field).string.min_len = 1
   ];
   // There is a cookie.
-  bool has_cookie = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  bool has_cookie = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When grooverr asks it again. Only set in the state `SUSPENDED`.
-  google.protobuf.Timestamp retry_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp retry_time = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

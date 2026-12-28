@@ -13,7 +13,7 @@ import "odsod/grooverr/v1/rules.proto";
 // deletes it.
 message Download {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/download"
+    type: "grooverr.dance/download"
     singular: "download"
     plural: "downloads"
     pattern: "downloads/{download_id}"
@@ -53,7 +53,7 @@ message Download {
     // A pack or song of a source.
     string release = 7 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (aep.api.field_info).resource_reference = "grooverr.odsod/release",
+      (aep.api.field_info).resource_reference = "grooverr.dance/release",
       (buf.validate.field).string.(release_path) = true
     ];
     // The address of an archive with packs or songs, for what no source has.
@@ -67,7 +67,7 @@ message Download {
   // Who asked for it. Not set if the user is gone.
   string user = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/user"
+    (aep.api.field_info).resource_reference = "grooverr.dance/user"
   ];
   // How much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
   int64 downloaded_bytes = 11 [
@@ -82,13 +82,13 @@ message Download {
   // The packs of the library that it filled, without those that are gone. Set when it has succeeded.
   repeated string packs = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
     (buf.validate.field).repeated.unique = true
   ];
   // The song, if it brought only one, and it is not gone. For a whole pack, use ListSongs with the pack as
   // the parent.
   string song = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
 }

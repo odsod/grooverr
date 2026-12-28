@@ -39,7 +39,7 @@ message GetCourseRequest {
   // The course.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/course",
+    (aep.api.field_info).resource_reference = "grooverr.dance/course",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(course_path) = true
   ];
@@ -95,7 +95,7 @@ message UpdateCourseRequest {
   // The course.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/course",
+    (aep.api.field_info).resource_reference = "grooverr.dance/course",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(course_path) = true
   ];
@@ -126,7 +126,7 @@ message DeleteCourseRequest {
   // The course.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/course",
+    (aep.api.field_info).resource_reference = "grooverr.dance/course",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(course_path) = true
   ];

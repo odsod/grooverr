@@ -70,12 +70,14 @@ web/src/gen/                 generated: messages and services
 ### Checks
 
 - `buf lint` with the rules `STANDARD` and `COMMENTS` and the AEP plugin. A rule that does not fit is
-  turned off in `buf.yaml` with the reason. For one place only, the exception is beside the field.
+  turned off in `buf.yaml` with the reason. For one file only, `ignore_only`
+  says so there too. A comment in the schema cannot turn off a rule.
 - **Our own conventions are lint rules too,** in a small plugin for buf in
   [`tools/buf-plugin-grooverr`](../../tools/buf-plugin-grooverr/README.md). Its README says for each convention
   which rule checks it, or why none can.
-  - A convention becomes a rule if a machine can decide it, no rule of buf or AEP has it, and it needs at most
-    two exceptions. If it needs more, the convention is wrong.
+  - A convention becomes a rule if a machine can decide it, no rule of buf or AEP has it, and it needs no
+    exceptions.
+  - **Nobody can ignore one of our rules.** If it does not fit, the rule or the schema is wrong, so we correct that.
   - Each message says what to do, because an agent reads it.
   - A rule on a comment checks that a part is there, and not how it is written.
 - **The plugin is in Go,** because buf has a library for plugins only in Go

@@ -54,7 +54,7 @@ message GetProjectionRequest {
   // The projection.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/projection",
+    (aep.api.field_info).resource_reference = "grooverr.dance/projection",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(projection_path) = true
   ];
@@ -106,7 +106,7 @@ message UpdateProjectionRequest {
   // The projection.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/projection",
+    (aep.api.field_info).resource_reference = "grooverr.dance/projection",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(projection_path) = true
   ];
@@ -134,7 +134,7 @@ message RefreshProjectionRequest {
   // The projection.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/projection",
+    (aep.api.field_info).resource_reference = "grooverr.dance/projection",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(projection_path) = true
   ];
@@ -145,7 +145,7 @@ message DeleteProjectionRequest {
   // The projection.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/projection",
+    (aep.api.field_info).resource_reference = "grooverr.dance/projection",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(projection_path) = true
   ];

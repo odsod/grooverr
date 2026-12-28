@@ -13,11 +13,11 @@ import "odsod/grooverr/v1/sync.proto";
 // A folder in a pack, with a simfile, music and images.
 message Song {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/song"
+    type: "grooverr.dance/song"
     singular: "song"
     plural: "songs"
     pattern: "packs/{pack_id}/songs/{song_id}"
-    parent: "grooverr.odsod/pack"
+    parent: "grooverr.dance/pack"
   };
   option (buf.validate.message).cel = {
     id: "bpm.range"
@@ -57,7 +57,7 @@ message Song {
   // Its pack.
   string pack = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack"
   ];
   // The name of its pack.
   string pack_display_name = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -85,13 +85,13 @@ message Song {
   // The same song in other packs: songs that share at least one chart.
   repeated string copy_songs = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated.unique = true
   ];
   // Songs with the same title and artist, but other steps. A list has it only with the view `FULL`.
   repeated string similar_songs = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated.unique = true
   ];
   // The sync that grooverr uses.

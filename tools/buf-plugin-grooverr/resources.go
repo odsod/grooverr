@@ -292,12 +292,17 @@ func unresolved(_ context.Context, w check.ResponseWriter, _ check.Request, f pr
 	return nil
 }
 
-// ENUM_VALUE_PREFIX checks that enum values do not repeat the enum name.
+// ENUM_VALUE_PREFIX checks that enum values do not repeat the enum name, except where the rest alone is not clear.
 func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request, v protoreflect.EnumValueDescriptor) error {
 	prefix := strings.ToUpper(snakeCase(string(v.Parent().Name()))) + "_"
 	name := string(v.Name())
 	rest := strings.TrimPrefix(name, prefix)
-	if rest == name || rest == "UNSPECIFIED" || rest == "UNKNOWN" {
+	// Many enums have the first two, and `null` in a filter means that a field is not set.
+	unclear := rest == "UNSPECIFIED" || rest == "UNKNOWN" || rest == "NULL"
+	if unclear && rest == name {
+		w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("rename `%s` to `%s%s`", name, prefix, name))
+	}
+	if unclear || rest == name {
 		return nil
 	}
 	w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("rename `%s` to `%s`", name, rest))

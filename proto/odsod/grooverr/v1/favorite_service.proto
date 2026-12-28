@@ -41,7 +41,7 @@ message GetFavoriteRequest {
   // The favorite.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite",
+    (aep.api.field_info).resource_reference = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(favorite_path) = true
   ];
@@ -52,7 +52,7 @@ message ListFavoritesRequest {
   // The player, or `players/-` for all players.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_parent) = true
   ];
@@ -101,7 +101,7 @@ message CreateFavoriteRequest {
   // The player.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_path) = true
   ];
@@ -122,7 +122,7 @@ message BatchCreateFavoritesRequest {
   // The player.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_path) = true
   ];
@@ -145,7 +145,7 @@ message DeleteFavoriteRequest {
   // The favorite.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite",
+    (aep.api.field_info).resource_reference = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(favorite_path) = true
   ];
@@ -161,14 +161,14 @@ message BatchDeleteFavoritesRequest {
   // The player.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_path) = true
   ];
   // The favorites. At most 1000.
   repeated string paths = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite",
+    (aep.api.field_info).resource_reference = "grooverr.dance/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).repeated.max_items = 1000,
     (buf.validate.field).repeated.items.string.(favorite_path) = true,

@@ -11,11 +11,11 @@ import "odsod/grooverr/v1/steps.proto";
 // that is `has_preview` has one.
 message ReleasePreview {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/release-preview"
+    type: "grooverr.dance/release-preview"
     singular: "release-preview"
     plural: "release-previews"
     pattern: "sources/{source_id}/releases/{release_id}/preview"
-    parent: "grooverr.odsod/release"
+    parent: "grooverr.dance/release"
   };
   // The path of the release and `/preview`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

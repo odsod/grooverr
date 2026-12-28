@@ -35,7 +35,7 @@ message GetReleaseRequest {
   // The release.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/release",
+    (aep.api.field_info).resource_reference = "grooverr.dance/release",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(release_path) = true
   ];
@@ -46,7 +46,7 @@ message ListReleasesRequest {
   // The source, or `sources/-` for all that are on.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/release",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/release",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(source_parent) = true
   ];
@@ -107,7 +107,7 @@ message GetReleasePreviewRequest {
   // The preview of the release.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/release-preview",
+    (aep.api.field_info).resource_reference = "grooverr.dance/release-preview",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(release_preview_path) = true
   ];

@@ -32,7 +32,7 @@ message GetSessionRequest {
   // The session, or `sessions/current` for the session of this call.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/session",
+    (aep.api.field_info).resource_reference = "grooverr.dance/session",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(session_path) = true
   ];
@@ -78,7 +78,7 @@ message DeleteSessionRequest {
   // The session, or `sessions/current` for the session of this call.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/session",
+    (aep.api.field_info).resource_reference = "grooverr.dance/session",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(session_path) = true
   ];

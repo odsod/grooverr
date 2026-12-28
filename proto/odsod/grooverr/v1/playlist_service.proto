@@ -70,7 +70,7 @@ message GetPlaylistRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
@@ -80,10 +80,9 @@ message GetPlaylistRequest {
 message ListPlaylistsRequest {
   // The player, or `players/-` for all players. Leave it out for all playlists: those for
   // everybody, and those of all players.
-  // buf:lint:ignore AEP_0132_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/playlist",
     (buf.validate.field).string.(player_parent) = true
   ];
   // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
@@ -139,10 +138,9 @@ message CreatePlaylistRequest {
     expression: "has(this.playlist.display_name)"
   };
   // The player. Leave it out for a playlist for everybody.
-  // buf:lint:ignore AEP_0133_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/playlist",
     (buf.validate.field).string.(player_path) = true
   ];
   // The playlist.
@@ -162,7 +160,7 @@ message UpdatePlaylistRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
@@ -183,7 +181,7 @@ message RenamePlaylistRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
@@ -200,7 +198,7 @@ message DeletePlaylistRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
@@ -211,14 +209,14 @@ message AddPlaylistSongRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
   // The song.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(song_path) = true
   ];
@@ -239,7 +237,7 @@ message BatchAddPlaylistSongsRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
@@ -256,14 +254,14 @@ message RemovePlaylistSongRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
   // The song.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(song_path) = true
   ];
@@ -279,7 +277,7 @@ message BatchRemovePlaylistSongsRequest {
   // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];

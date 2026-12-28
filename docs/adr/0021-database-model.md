@@ -62,7 +62,7 @@ Proposed
 | `user`            | A user                                      | ID, name, password hash, role, `player`, times                                                         |
 | `api_key`         | A key                                       | User, name, key hash, role, last use                                                                   |
 | `session`         | A login in a browser                        | User, token hash, browser, start, end                                                                  |
-| `source`          | A source                                    | ID, on or off, cookie, state, problem, when to try again                                               |
+| `source`          | A source                                    | ID, on or off, cookie, time of the last edit, state, problem, when to try again                        |
 | `download`        | An item in the queue                        | Release, link or file, state, bytes, problem, packs, song, user, times                                 |
 | `origin`          | Where a pack or song came from              | Pack, song, page on the web, time, whole pack or not, sync that the source states                      |
 | `projection`      | A projection                                | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-projections.md)) |

@@ -12,11 +12,11 @@ import "odsod/grooverr/v1/rules.proto";
 // An API key lets a program, such as an agent, call as a user. It goes in the header `X-Api-Key` of each call.
 message ApiKey {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/api-key"
+    type: "grooverr.dance/api-key"
     singular: "api-key"
     plural: "api-keys"
     pattern: "users/{user_id}/api-keys/{api_key_id}"
-    parent: "grooverr.odsod/user"
+    parent: "grooverr.dance/user"
   };
   // The ID is made from the name, such as `laptop-agent-3f2a91`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

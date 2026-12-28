@@ -15,11 +15,11 @@ import "odsod/grooverr/v1/sync.proto";
 // same pack in two sources is two releases. It is kept only for a short time: a search makes it.
 message Release {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/release"
+    type: "grooverr.dance/release"
     singular: "release"
     plural: "releases"
     pattern: "sources/{source_id}/releases/{release_id}"
-    parent: "grooverr.odsod/source"
+    parent: "grooverr.dance/source"
   };
   option (buf.validate.message).cel = {
     id: "release.pack_only"
@@ -51,7 +51,7 @@ message Release {
   // For a song: the pack that it is in at the source.
   string pack_release = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/release"
+    (aep.api.field_info).resource_reference = "grooverr.dance/release"
   ];
   // For a song: the artist.
   string artist = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -101,17 +101,17 @@ message Release {
   // The pack can be incomplete.
   string pack = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack"
   ];
   // For a song: the song of the library that it is. Not set if the library does not have it.
   string song = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
   // The same pack or song in other sources, if they were asked too.
   repeated string copy_releases = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/release",
+    (aep.api.field_info).resource_reference = "grooverr.dance/release",
     (buf.validate.field).repeated.unique = true
   ];
 }

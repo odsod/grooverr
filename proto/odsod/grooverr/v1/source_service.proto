@@ -19,8 +19,6 @@ service SourceService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Turns a source on or off, or sets its cookie. Needs Admin.
-  // It has only two settings, so the time of a change helps nobody.
-  // buf:lint:ignore GROOVERR_UPDATE_TIME
   rpc UpdateSource(UpdateSourceRequest) returns (Source) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -36,7 +34,7 @@ message GetSourceRequest {
   // The source.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/source",
+    (aep.api.field_info).resource_reference = "grooverr.dance/source",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(source_path) = true
   ];
@@ -68,7 +66,7 @@ message UpdateSourceRequest {
   // The source.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/source",
+    (aep.api.field_info).resource_reference = "grooverr.dance/source",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(source_path) = true
   ];
@@ -95,7 +93,7 @@ message TestSourceRequest {
   // The source.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/source",
+    (aep.api.field_info).resource_reference = "grooverr.dance/source",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(source_path) = true
   ];

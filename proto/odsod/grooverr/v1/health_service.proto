@@ -19,7 +19,7 @@ message GetHealthRequest {
   // Always `health`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/health",
+    (aep.api.field_info).resource_reference = "grooverr.dance/health",
     (buf.validate.field).required = true,
     (buf.validate.field).string.const = "health"
   ];

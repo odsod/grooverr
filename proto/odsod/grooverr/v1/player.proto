@@ -12,7 +12,7 @@ import "odsod/grooverr/v1/steps_type.proto";
 // A person who dances: a profile of the game.
 message Player {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/player"
+    type: "grooverr.dance/player"
     singular: "player"
     plural: "players"
     pattern: "players/{player_id}"
@@ -25,8 +25,10 @@ message Player {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
+  // When the profile last changed, such as by a play or a new name.
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What they play and like, in short. Read it before you choose songs for them. A list has it only with the view `FULL`.
-  Summary summary = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Summary summary = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What a player plays and likes, in short.
   message Summary {

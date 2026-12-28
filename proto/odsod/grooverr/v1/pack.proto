@@ -13,7 +13,7 @@ import "odsod/grooverr/v1/sync.proto";
 // A folder of songs, as its maker published it.
 message Pack {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/pack"
+    type: "grooverr.dance/pack"
     singular: "pack"
     plural: "packs"
     pattern: "packs/{pack_id}"
@@ -35,7 +35,7 @@ message Pack {
   // The series it belongs to, if any. To change it, write `series_display_name`.
   string series = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/series"
+    (aep.api.field_info).resource_reference = "grooverr.dance/series"
   ];
   // The name of the series: the one that a user chose, or else that in `Pack.ini`. Packs with exactly the same
   // name are one series, and a new name makes a new one. ListSeries gives those that are there.

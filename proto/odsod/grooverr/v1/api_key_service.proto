@@ -32,7 +32,7 @@ message GetApiKeyRequest {
   // The API key.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/api-key",
+    (aep.api.field_info).resource_reference = "grooverr.dance/api-key",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(api_key_path) = true
   ];
@@ -43,7 +43,7 @@ message ListApiKeysRequest {
   // The user, or `users/me` for yourself.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/api-key",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/api-key",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(user_path) = true
   ];
@@ -76,7 +76,7 @@ message CreateApiKeyRequest {
   // The user, or `users/me` for yourself.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/api-key",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/api-key",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(user_path) = true
   ];
@@ -92,7 +92,7 @@ message DeleteApiKeyRequest {
   // The API key.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/api-key",
+    (aep.api.field_info).resource_reference = "grooverr.dance/api-key",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(api_key_path) = true
   ];

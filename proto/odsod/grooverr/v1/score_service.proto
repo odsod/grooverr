@@ -24,7 +24,7 @@ message GetScoreRequest {
   // The score.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/score",
+    (aep.api.field_info).resource_reference = "grooverr.dance/score",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(score_path) = true
   ];
@@ -35,7 +35,7 @@ message ListScoresRequest {
   // The player, or `players/-` for all players.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/score",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/score",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_parent) = true
   ];

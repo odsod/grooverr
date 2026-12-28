@@ -17,7 +17,7 @@ message Steps {
   };
   // The chart. Not set if the library does not have it, as is usual for a song that is not
   // downloaded yet.
-  string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
+  string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/chart"];
   // The game and the pads that the steps are for.
   StepsType steps_type = 2;
   // The slot in the game.

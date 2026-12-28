@@ -34,7 +34,7 @@ message GetPackRequest {
   // The pack.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(pack_path) = true
   ];
@@ -102,7 +102,7 @@ message UpdatePackRequest {
   // The pack.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(pack_path) = true
   ];
@@ -131,7 +131,7 @@ message DeletePackRequest {
   // The pack.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(pack_path) = true
   ];

@@ -24,8 +24,6 @@ service PlayerService {
   rpc CreatePlayer(CreatePlayerRequest) returns (Player);
   // Gives a player another name. The path and all that the player has stay. Fails if another player has the name.
   // Needs Member for the own player, and Editor for others.
-  // The files of a profile change with each play, so their time says nothing about the name.
-  // buf:lint:ignore GROOVERR_UPDATE_TIME
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -36,7 +34,7 @@ message GetPlayerRequest {
   // The player.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/player",
+    (aep.api.field_info).resource_reference = "grooverr.dance/player",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_path) = true
   ];
@@ -98,7 +96,7 @@ message UpdatePlayerRequest {
   // The player.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/player",
+    (aep.api.field_info).resource_reference = "grooverr.dance/player",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_path) = true
   ];

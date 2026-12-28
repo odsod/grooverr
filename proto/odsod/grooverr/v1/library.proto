@@ -12,7 +12,7 @@ import "odsod/grooverr/v1/problem.proto";
 // one. Grooverr reads the folders again at its start, when a file changes, and once a day.
 message Library {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/library"
+    type: "grooverr.dance/library"
     singular: "library"
     plural: "libraries"
     pattern: "library"

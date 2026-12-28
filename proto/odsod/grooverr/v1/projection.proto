@@ -16,7 +16,7 @@ import "odsod/grooverr/v1/sync.proto";
 // all of them, and needs no projection.
 message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/projection"
+    type: "grooverr.dance/projection"
     singular: "projection"
     plural: "projections"
     pattern: "projections/{projection_id}"

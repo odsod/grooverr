@@ -42,7 +42,7 @@ message GetDownloadRequest {
   // The download.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/download",
+    (aep.api.field_info).resource_reference = "grooverr.dance/download",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(download_path) = true
   ];
@@ -105,7 +105,7 @@ message RetryDownloadRequest {
   // The download.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/download",
+    (aep.api.field_info).resource_reference = "grooverr.dance/download",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(download_path) = true
   ];
@@ -116,7 +116,7 @@ message DeleteDownloadRequest {
   // The download.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/download",
+    (aep.api.field_info).resource_reference = "grooverr.dance/download",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(download_path) = true
   ];

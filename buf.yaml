@@ -36,6 +36,21 @@ lint:
     # A fault in the linter: AEP-142 itself recommends `offset_seconds` with a number for a position
     # in a recording.
     - AEP_0142_TIME_FIELD_TYPE
+  ignore_only:
+    # A playlist for everybody has no player, so the parent is optional.
+    AEP_0132_REQUEST_PARENT_BEHAVIOR:
+      - proto/odsod/grooverr/v1/playlist_service.proto
+    AEP_0133_REQUEST_PARENT_BEHAVIOR:
+      - proto/odsod/grooverr/v1/playlist_service.proto
+    # ListSongs has `include_copies`, which AEP-132 does not know.
+    AEP_0132_REQUEST_UNKNOWN_FIELDS:
+      - proto/odsod/grooverr/v1/song_service.proto
+    # DeleteSong has no `force`, because a song has nothing below it but its preview.
+    AEP_0135_FORCE_FIELD:
+      - proto/odsod/grooverr/v1/song_service.proto
+  # All exceptions are in this file, and only for the rules of others. If one of ours does not fit, correct the rule
+  # or the schema.
+  disallow_comment_ignores: true
 breaking:
   use:
     - WIRE_JSON

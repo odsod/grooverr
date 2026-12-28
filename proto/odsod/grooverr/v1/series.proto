@@ -10,7 +10,7 @@ import "buf/validate/validate.proto";
 // names it in `Pack.ini`.
 message Series {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/series"
+    type: "grooverr.dance/series"
     singular: "series"
     plural: "series"
     pattern: "series/{series_id}"

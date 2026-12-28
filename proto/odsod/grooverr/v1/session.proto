@@ -11,7 +11,7 @@ import "odsod/grooverr/v1/rules.proto";
 // A login in a browser. A program uses an ApiKey.
 message Session {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/session"
+    type: "grooverr.dance/session"
     singular: "session"
     plural: "sessions"
     pattern: "sessions/{session_id}"
@@ -28,7 +28,7 @@ message Session {
   string user = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/user",
+    (aep.api.field_info).resource_reference = "grooverr.dance/user",
     (buf.validate.field).string.(user_path) = true,
     (buf.validate.field).string.not_in = "users/me"
   ];

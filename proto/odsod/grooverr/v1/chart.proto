@@ -14,7 +14,7 @@ import "odsod/grooverr/v1/steps_type.proto";
 // counts for each of these songs. `steps` says how each song has it.
 message Chart {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/chart"
+    type: "grooverr.dance/chart"
     singular: "chart"
     plural: "charts"
     pattern: "charts/{chart_id}"
@@ -52,7 +52,7 @@ message Chart {
   // steps are the same in all of them, so they are in the chart.
   message Steps {
     // The song. Playlists and projections work with songs.
-    string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
+    string song = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/song"];
     // The slot in the game.
     Difficulty difficulty = 2;
     // The level, such as 7. Higher is harder.

@@ -53,7 +53,7 @@ message Problem {
   int32 song_count = 4 [(buf.validate.field).int32.gte = 1];
   // Some of these songs, at most 10.
   repeated string songs = 5 [
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated = {
       max_items: 10
       unique: true

@@ -114,23 +114,23 @@ message Song {
 		good: `
 message Song {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/song"
+    type: "grooverr.dance/song"
     singular: "song"
     plural: "songs"
     pattern: "songs/{song_id}"
   };
-  string pack = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/pack"];
+  string pack = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/pack"];
 }
 `,
 		bad: `
 message Song {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/song"
+    type: "grooverr.dance/song"
     singular: "song"
     plural: "songs"
     pattern: "songs/{song_id}"
   };
-  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/projection"];
+  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/projection"];
 }
 `,
 		want: "`song` refers to `projection`, which comes later in the order",
@@ -141,7 +141,7 @@ message Song {
 		good: `
 message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/projection"
+    type: "grooverr.dance/projection"
     singular: "projection"
     plural: "projections"
     pattern: "projections/{projection_id}"
@@ -154,7 +154,7 @@ message Projection {
 		bad: `
 message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/projection"
+    type: "grooverr.dance/projection"
     singular: "projection"
     plural: "projections"
     pattern: "projections/{projection_id}"
@@ -206,7 +206,7 @@ message Problem {}
 
 message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/projection"
+    type: "grooverr.dance/projection"
     singular: "projection"
     plural: "projections"
     pattern: "projections/{projection_id}"
@@ -219,7 +219,7 @@ message Problem {}
 
 message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/projection"
+    type: "grooverr.dance/projection"
     singular: "projection"
     plural: "projections"
     pattern: "projections/{projection_id}"
@@ -268,7 +268,7 @@ message GetProjectionRequest {
 		good: `
 message GetSongRequest {
   string song = 1 [
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).string.(song_path) = true
   ];
 }
@@ -288,7 +288,7 @@ message ListThingsRequest {
 		bad: `
 message GetSongRequest {
   string song = 1 [
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).string.(pack_path) = true
   ];
 }
@@ -337,7 +337,7 @@ message ListThingsRequest {
 		good: `
 message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/projection"
+    type: "grooverr.dance/projection"
     singular: "projection"
     plural: "projections"
     pattern: "projections/{projection_id}"
@@ -357,7 +357,7 @@ message CreateProjectionRequest {
 		bad: `
 message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/projection"
+    type: "grooverr.dance/projection"
     singular: "projection"
     plural: "projections"
     pattern: "projections/{projection_id}"
@@ -377,7 +377,7 @@ message CreateProjectionRequest {
 		good: `
 message Pack {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/pack"
+    type: "grooverr.dance/pack"
     singular: "pack"
     plural: "packs"
     pattern: "packs/{pack_id}"
@@ -398,7 +398,7 @@ message UpdatePackRequest {
 		bad: `
 message Pack {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/pack"
+    type: "grooverr.dance/pack"
     singular: "pack"
     plural: "packs"
     pattern: "packs/{pack_id}"
@@ -424,7 +424,7 @@ message UpdatePackRequest {
 		good: `
 message User {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/user"
+    type: "grooverr.dance/user"
     singular: "user"
     plural: "users"
     pattern: "users/{user_id}"
@@ -436,7 +436,7 @@ message User {
 		bad: `
 message User {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/user"
+    type: "grooverr.dance/user"
     singular: "user"
     plural: "users"
     pattern: "users/{user_id}"
@@ -444,19 +444,19 @@ message User {
   string owner_user = 1;
 }
 `,
-		want: "add `resource_reference = \"grooverr.odsod/user\"` to `owner_user`",
+		want: "add `resource_reference = \"grooverr.dance/user\"` to `owner_user`",
 		line: 8,
 	},
 	{
 		id: "GROOVERR_RESOURCE_ORDER",
 		good: `
 message Shared {
-  string pack = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/pack"];
+  string pack = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/pack"];
 }
 
 message Song {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/song"
+    type: "grooverr.dance/song"
     singular: "song"
     plural: "songs"
     pattern: "songs/{song_id}"
@@ -466,12 +466,12 @@ message Song {
 `,
 		bad: `
 message Shared {
-  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/projection"];
+  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/projection"];
 }
 
 message Song {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/song"
+    type: "grooverr.dance/song"
     singular: "song"
     plural: "songs"
     pattern: "songs/{song_id}"
@@ -486,12 +486,12 @@ message Song {
 		id: "GROOVERR_LINK_NAME",
 		good: `
 message Projection {
-  string owner_user = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/user"];
+  string owner_user = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/user"];
 }
 `,
 		bad: `
 message Projection {
-  string owner = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/user"];
+  string owner = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/user"];
 }
 `,
 		want: "rename `owner` to end in `user`",
@@ -501,12 +501,12 @@ message Projection {
 		id: "GROOVERR_LINK_NAME",
 		good: `
 message Issue {
-  string resource = 1 [(aep.api.field_info) = {resource_reference: ["grooverr.odsod/pack", "grooverr.odsod/song"]}];
+  string resource = 1 [(aep.api.field_info) = {resource_reference: ["grooverr.dance/pack", "grooverr.dance/song"]}];
 }
 `,
 		bad: `
 message Issue {
-  string song = 1 [(aep.api.field_info) = {resource_reference: ["grooverr.odsod/pack", "grooverr.odsod/song"]}];
+  string song = 1 [(aep.api.field_info) = {resource_reference: ["grooverr.dance/pack", "grooverr.dance/song"]}];
 }
 `,
 		want: "rename `song` to end in `resource`",
@@ -517,7 +517,7 @@ message Issue {
 		good: `
 message Score {
   oneof played {
-    string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
+    string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/chart"];
     string unresolved_chart = 2;
   }
 }
@@ -553,7 +553,7 @@ enum Sync {
 		good: `
 message Widget {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/widget"
+    type: "grooverr.dance/widget"
     singular: "widget"
     plural: "widgets"
     pattern: "widgets/{widget_id}"
@@ -568,7 +568,7 @@ service WidgetService {
 		bad: `
 message Widget {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/widget"
+    type: "grooverr.dance/widget"
     singular: "widget"
     plural: "widgets"
     pattern: "widgets/{widget_id}"
@@ -582,6 +582,23 @@ service WidgetService {
 `,
 		want: "add `update_time` to `Widget`, because `UpdateWidget` changes it",
 		line: 12,
+	},
+	{
+		id: "GROOVERR_ENUM_VALUE_PREFIX",
+		good: `
+enum Sync {
+  SYNC_UNSPECIFIED = 0;
+  SYNC_NULL = 1;
+}
+`,
+		bad: `
+enum Sync {
+  SYNC_UNSPECIFIED = 0;
+  NULL = 1;
+}
+`,
+		want: "rename `NULL` to `SYNC_NULL`",
+		line: 3,
 	},
 	{
 		id: "GROOVERR_IDEMPOTENCY",
@@ -605,7 +622,7 @@ service ProjectionService {
 		good: `
 message Widget {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/widget"
+    type: "grooverr.dance/widget"
     singular: "widget"
     plural: "widgets"
     pattern: "widgets/{widget_id}"
@@ -639,7 +656,7 @@ service WidgetService {
 		bad: `
 message Widget {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/widget"
+    type: "grooverr.dance/widget"
     singular: "widget"
     plural: "widgets"
     pattern: "widgets/{widget_id}"
@@ -669,7 +686,7 @@ service WidgetService {
 		good: `
 message Widget {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/widget"
+    type: "grooverr.dance/widget"
     singular: "widget"
     plural: "widgets"
     pattern: "widgets/{widget_id}"
@@ -703,7 +720,7 @@ service WidgetService {
 		bad: `
 message Widget {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/widget"
+    type: "grooverr.dance/widget"
     singular: "widget"
     plural: "widgets"
     pattern: "widgets/{widget_id}"
@@ -986,4 +1003,18 @@ func runRule(t *testing.T, id, snippet string) ([]check.Annotation, int) {
 		t.Fatalf("check: %v", err)
 	}
 	return resp.Annotations(), headerLines
+}
+
+// Our own rules have no exceptions: a rule that does not fit is corrected.
+func TestNoExceptionsToOurRules(t *testing.T) {
+	config, err := os.ReadFile("../../buf.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(config), "\n  disallow_comment_ignores: true\n") {
+		t.Error("set `disallow_comment_ignores: true` in buf.yaml")
+	}
+	if strings.Contains(string(config), "GROOVERR_") {
+		t.Error("buf.yaml turns off or picks single rules of GROOVERR: correct the rule or the schema")
+	}
 }

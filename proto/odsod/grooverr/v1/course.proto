@@ -13,7 +13,7 @@ import "odsod/grooverr/v1/rules.proto";
 // Songs played in a row, from a `.crs` file.
 message Course {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/course"
+    type: "grooverr.dance/course"
     singular: "course"
     plural: "courses"
     pattern: "courses/{course_id}"
@@ -79,7 +79,7 @@ message Course {
       // A song of the library.
       string song = 1 [
         (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-        (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+        (aep.api.field_info).resource_reference = "grooverr.dance/song",
         (buf.validate.field).string.(song_path) = true
       ];
       // A rule that picks a song when the course starts.

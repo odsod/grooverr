@@ -11,11 +11,11 @@ import "odsod/grooverr/v1/steps_type.proto";
 // One play of a chart or a course.
 message Score {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/score"
+    type: "grooverr.dance/score"
     singular: "score"
     plural: "scores"
     pattern: "players/{player_id}/scores/{score_id}"
-    parent: "grooverr.odsod/player"
+    parent: "grooverr.dance/player"
   };
   option (buf.validate.message).cel = {
     id: "score.chart"
@@ -33,12 +33,12 @@ message Score {
     // The chart.
     string chart = 3 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-      (aep.api.field_info).resource_reference = "grooverr.odsod/chart"
+      (aep.api.field_info).resource_reference = "grooverr.dance/chart"
     ];
     // The course.
     string course = 4 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-      (aep.api.field_info).resource_reference = "grooverr.odsod/course"
+      (aep.api.field_info).resource_reference = "grooverr.dance/course"
     ];
     // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
     // `4084bc61acb512d3`.
@@ -56,7 +56,7 @@ message Score {
   // A song with that chart. Not set if `chart` is not.
   string song = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
   // The game and the pads of the steps. Not set if `chart` is not.
   StepsType steps_type = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

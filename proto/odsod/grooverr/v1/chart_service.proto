@@ -25,7 +25,7 @@ message GetChartRequest {
   // The chart.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/chart",
+    (aep.api.field_info).resource_reference = "grooverr.dance/chart",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(chart_path) = true
   ];

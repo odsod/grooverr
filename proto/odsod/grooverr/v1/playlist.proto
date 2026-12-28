@@ -11,12 +11,12 @@ import "odsod/grooverr/v1/rules.proto";
 // Songs in order, in sections. The game shows it as a list.
 message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/playlist"
+    type: "grooverr.dance/playlist"
     singular: "playlist"
     plural: "playlists"
     pattern: "players/{player_id}/playlists/{playlist_id}"
     pattern: "playlists/{playlist_id}"
-    parent: "grooverr.odsod/player"
+    parent: "grooverr.dance/player"
   };
   // One for everybody has no player: `playlists/{playlist_id}`. The ID is made from the name, such
   // as `not-for-me-d81123`.
@@ -62,7 +62,7 @@ message Playlist {
         // A song.
         string song = 2 [
           (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-          (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+          (aep.api.field_info).resource_reference = "grooverr.dance/song",
           (buf.validate.field).string.(song_path) = true
         ];
         // Set in place of `song` if the library has no such song. The text from the file, such as

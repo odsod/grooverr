@@ -30,7 +30,7 @@ message GetActivityRequest {
   // The activity.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/activity",
+    (aep.api.field_info).resource_reference = "grooverr.dance/activity",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(activity_path) = true
   ];

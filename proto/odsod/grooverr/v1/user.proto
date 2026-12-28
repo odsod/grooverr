@@ -12,7 +12,7 @@ import "odsod/grooverr/v1/rules.proto";
 // A person or agent that uses grooverr, with their rights.
 message User {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/user"
+    type: "grooverr.dance/user"
     singular: "user"
     plural: "users"
     pattern: "users/{user_id}"
@@ -45,7 +45,7 @@ message User {
   // dance, such as an agent for everybody.
   string player = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/player",
+    (aep.api.field_info).resource_reference = "grooverr.dance/player",
     (buf.validate.field).string.(real_player_path) = true
   ];
   // Set in place of `player` if its profile is gone: the `Guid` of the profile. To correct it, set another
