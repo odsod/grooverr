@@ -22,6 +22,8 @@ Proposed
 **A projection has one sync, or leaves all songs as published. Originals never change.**
 
 - The sync is a setting of the projection: `NULL`, `ITG` or none. It says what the game expects.
+- In the API they are `NULL_SYNC` and `ITG_SYNC`. `NULL` alone would look like `null`, which means "not set" in JSON and
+  in a filter. "Default" is a third thing in the games: what the setting of the game says.
 - **NULL is what we advise**: it is the true value. ITG is for a game that is tuned to ITG packs already.
   None is for a first try, and changes nothing.
 

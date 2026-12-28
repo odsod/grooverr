@@ -289,8 +289,8 @@ func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request,
 	prefix := strings.ToUpper(snakeCase(string(v.Parent().Name()))) + "_"
 	name := string(v.Name())
 	rest := strings.TrimPrefix(name, prefix)
-	// Many enums have the first two, and `null` in a filter means that a field is not set.
-	unclear := rest == "UNSPECIFIED" || rest == "UNKNOWN" || rest == "NULL"
+	// Many enums have these two.
+	unclear := rest == "UNSPECIFIED" || rest == "UNKNOWN"
 	if unclear && rest == name {
 		w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("rename `%s` to `%s%s`", name, prefix, name))
 	}

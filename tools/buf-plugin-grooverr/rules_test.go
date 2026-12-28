@@ -1112,16 +1112,16 @@ message Score {
 enum Sync {
   SYNC_UNSPECIFIED = 0;
   SYNC_UNKNOWN = 1;
-  ITG = 3;
+  ITG_SYNC = 3;
 }
 `,
 		bad: `
 enum Sync {
   SYNC_UNSPECIFIED = 0;
-  SYNC_ITG = 1;
+  SYNC_LATE = 1;
 }
 `,
-		want: "rename `SYNC_ITG` to `ITG`",
+		want: "rename `SYNC_LATE` to `LATE`",
 		line: 3,
 	},
 	{
@@ -1199,16 +1199,17 @@ service WidgetService {
 		good: `
 enum Sync {
   SYNC_UNSPECIFIED = 0;
-  SYNC_NULL = 1;
+  SYNC_UNKNOWN = 1;
+  NULL_SYNC = 2;
 }
 `,
 		bad: `
 enum Sync {
   SYNC_UNSPECIFIED = 0;
-  NULL = 1;
+  UNKNOWN = 1;
 }
 `,
-		want: "rename `NULL` to `SYNC_NULL`",
+		want: "rename `UNKNOWN` to `SYNC_UNKNOWN`",
 		line: 3,
 	},
 	{

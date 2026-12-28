@@ -10,10 +10,10 @@ enum Sync {
   SYNC_UNSPECIFIED = 0;
   // Nobody has said. The song stays as it is.
   SYNC_UNKNOWN = 1;
-  // Exact, as in StepMania.
-  SYNC_NULL = 2;
-  // 9 ms late, as in In The Groove.
-  ITG = 3;
+  // Exact, as in StepMania: `NULL` in `Pack.ini`.
+  NULL_SYNC = 2;
+  // 9 ms late, as in In The Groove: `ITG` in `Pack.ini`.
+  ITG_SYNC = 3;
 }
 
 // The rule for a field with a sync that somebody stated or chose.
@@ -21,7 +21,7 @@ extend buf.validate.EnumRules {
   // One of the two that a song can have, so not `SYNC_UNKNOWN`.
   bool known_sync = 50001 [(buf.validate.predefined).cel = {
     id: "enum.known_sync"
-    message: "must be `SYNC_NULL` or `ITG`. If there is none, leave it out"
+    message: "must be `NULL_SYNC` or `ITG_SYNC`. If there is none, leave it out"
     expression: "!rule || this in [2, 3]"
   }];
 }

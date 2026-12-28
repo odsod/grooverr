@@ -90,7 +90,7 @@ message Projection {
     },
     (buf.validate.field).string.min_len = 1
   ];
-  // The sync that the game expects: `SYNC_NULL` or `ITG`. Songs that are known to have the other one get
+  // The sync that the game expects: `NULL_SYNC` or `ITG_SYNC`. Songs that are known to have the other one get
   // a corrected simfile in this projection. If not set, all songs are as published.
   Sync sync = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,

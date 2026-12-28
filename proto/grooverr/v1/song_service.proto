@@ -76,7 +76,7 @@ message ListSongsRequest {
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
-  //   `sync == "ITG"`. `sync_choice == null` finds songs without a choice.
+  //   `sync == "ITG_SYNC"`. `sync_choice == null` finds songs without a choice.
   // - True or false: `has_lua`.
   // - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
   // - Questions about what uses the song, each with a path. `-` in it means any:

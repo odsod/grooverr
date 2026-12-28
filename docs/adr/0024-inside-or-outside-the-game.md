@@ -108,7 +108,7 @@ These differences are in the game and the host, so the user does them, once:
 
 - In DeadSync, a song in an additional folder replaces the same song in the game's own folder. So
   the sync can be corrected with no rename.
-- A user can do this now, with the filter `sync == "ITG"`. But nothing can be hidden this way, so the
+- A user can do this now, with the filter `sync == "ITG_SYNC"`. But nothing can be hidden this way, so the
   guide does not start here.
 
 ### Hide a song by a change to its original
