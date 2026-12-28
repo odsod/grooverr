@@ -45,7 +45,8 @@ Proposed
 - `chart` has an index on `hash`. It connects hearts, scores and copies.
 - The key of `chart` is its position in the song, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
-- `pack` and `song` also have the short ID of the API ([ADR-0022](0022-api-schema.md)).
+- Each index table with a resource of the API also has its ID ([ADR-0022](0022-api-schema.md#ids)), with an
+  index to find it. `user`, `api_key` and `source` keep the ID that they got when they were made.
 - The date added is the time of the folder, or the time of the origin if there is one.
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
 - `song` keeps the size and time of its files, so that only changed songs are read again.

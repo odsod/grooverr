@@ -15,7 +15,8 @@ message Score {
     pattern: "players/{player_id}/scores/{score_id}"
     parent: "grooverr.odsod/player"
   };
-  // Format: `players/{player_id}/scores/{score_id}`. The ID is made from what was played and when.
+  // Format: `players/{player_id}/scores/{score_id}`. The ID is the date of the play in UTC
+  // and a hash of what was played and when, such as `2026-12-28-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.
   oneof played {

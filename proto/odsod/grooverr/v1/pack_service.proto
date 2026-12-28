@@ -40,7 +40,7 @@ message ListPacksRequest {
   int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // A CEL expression on the fields of Pack, such as `series == "series/91c0d2"`. `search("words")` finds
+  // A CEL expression on the fields of Pack, such as `series == "series/itl-59f606"`. `search("words")` finds
   // words in the title.
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, such as `-create_time`, where `-` means the highest first. By title if not set.

@@ -13,7 +13,8 @@ message Course {
     plural: "courses"
     pattern: "courses/{course_id}"
   };
-  // Format: `courses/{course_id}`. The ID is made from the path of the file.
+  // Format: `courses/{course_id}`. The ID is made from the name and the path of the file,
+  // such as `weekend-25014b`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name.
   string title = 2;

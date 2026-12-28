@@ -127,7 +127,7 @@ erDiagram
 
 | Entity       | Is                                                     | Identity                | Home     |
 | ------------ | ------------------------------------------------------ | ----------------------- | -------- |
-| **Source**   | A place that offers songs, with its settings           | Number                  | Database |
+| **Source**   | A place that offers songs, with its settings           | ID                      | Database |
 | **Find**     | A pack or song that a source offers                    | Source and its ID there | Memory   |
 | **Download** | A find on its way into the library                     | Number                  | Database |
 | **Origin**   | Where a pack or song came from, and if it is all there | Pack or song            | Database |
@@ -150,6 +150,6 @@ erDiagram
 
 | Entity      | Is                             | Identity | Home     |
 | ----------- | ------------------------------ | -------- | -------- |
-| **User**    | A person or agent, with a role | Number   | Database |
-| **Key**     | Lets a program act as a user   | Number   | Database |
+| **User**    | A person or agent, with a role | ID       | Database |
+| **Key**     | Lets a program act as a user   | ID       | Database |
 | **Session** | A login in a browser           | Number   | Database |

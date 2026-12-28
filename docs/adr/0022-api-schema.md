@@ -72,12 +72,44 @@ guess or look up where a call is.
 
 ### Paths
 
-- What has its home in files gets a short ID, made by hashing its file or folder name. So it stays
-  the same when the index is built again. A player has the `Guid`.
 - The name of a playlist is its file name. So to rename one is a method of its own, and gives a new
   path.
 - `packs/-` as the parent means the songs of all packs. `me` and `current` stand for the user who
   calls.
+
+### IDs
+
+**An ID is readable, in lower-kebab-case, and never changes while the thing keeps its name.**
+
+| Resource          | ID                                                 | Example                  |
+| ----------------- | -------------------------------------------------- | ------------------------ |
+| Pack, Song        | Name of the folder, and hash                       | `get-lucky-c86adc`       |
+| Series, Playlist  | Name, and hash                                     | `not-for-me-d81123`      |
+| Course            | Name of the file, and hash of its path             | `weekend-25014b`         |
+| Score             | Date in UTC, and hash of what and when             | `2026-12-28-c86adc`      |
+| Favorite          | `chart-`, `pack-` or `series-`, and its hash or ID | `chart-4084bc61acb512d3` |
+| ViewSong          | ID of the pack, `-`, ID of the song                |                          |
+| View              | Name of the folder                                 | `arcade`                 |
+| Player            | The `Guid` of the game                             |                          |
+| User, Key, Source | Chosen when it is made, or made from the name      | `party-laptop`           |
+| Find              | Its ID at the source                               |                          |
+| Download, Session | A number                                           | `42`                     |
+
+How an ID is made from a name:
+
+1. Take off accents, change to small letters, and leave out apostrophes.
+2. Put one `-` for all else that is not a letter `a` to `z` or a digit. Cut at the last whole word
+   within 40 characters.
+3. Add `-` and the first 6 characters of the SHA-256 of the name, in Unicode form NFC. If nothing is
+   left of the name, the hash is the ID: `14b37d`.
+
+- **The hash is always there.** `Sorry` and `Sorry!` in one pack need it. An ID that got a hash only
+  after a clash would change when another folder comes.
+- **It comes from the name alone,** so it is the same after the index is built again. For a user, key
+  or source the database keeps it, so it stays when the name changes.
+- If two names still give the same ID, `health` shows it and names both folders.
+- A client reads an ID from an answer and does not make one. Only Favorite and ViewSong can be put
+  together, from IDs that the client has.
 
 ### One or many
 
@@ -137,8 +169,12 @@ guess or look up where a call is.
 
 ### Folder names as IDs
 
-- Easy to read, but they contain spaces, `#`, `/` in encoded form and other signs that
-  break links.
+- They contain spaces, `#`, `/` in encoded form and other signs that break links. Our IDs keep the
+  readable part.
+
+### Only a hash as ID
+
+- Shorter, but an agent or a person cannot see what a path is, and does not notice a wrong one.
 
 ### Messages from the server
 
