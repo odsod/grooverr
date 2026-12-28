@@ -10,7 +10,16 @@ import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 import "grooverr/v1/sync.proto";
 
-// A folder in a pack, with a simfile, music and images.
+// One piece of music with its steps: a folder in a pack, with a simfile, music and images. It comes and goes with
+// its pack, or alone if a source offers it so.
+//
+// Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
+// something at a level, use ListCharts. Playlists, courses and projections are made of songs.
+//
+// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
+//
+// The files say all about it but the sync, which is often not in them. `sync` is what grooverr uses, and
+// `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
 message Song {
   option (aep.api.resource) = {
     type: "grooverr.dance/song"

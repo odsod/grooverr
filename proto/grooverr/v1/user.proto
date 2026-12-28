@@ -9,7 +9,13 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/role.proto";
 import "grooverr/v1/rules.proto";
 
-// A person or agent that uses grooverr, with their rights.
+// A person or agent that uses grooverr, with a role that says what they can do. A person logs in with a password,
+// see Session. A program sends a key, see ApiKey.
+//
+// It is not a Player, who dances. `player` links the two, so that `players/me` works.
+//
+// An agent that works for one person needs only a key of that person. Make a user for an agent that works for
+// everybody. The first user is always Admin, see UserService.
 message User {
   option (aep.api.resource) = {
     type: "grooverr.dance/user"

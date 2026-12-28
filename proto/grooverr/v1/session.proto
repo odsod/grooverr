@@ -8,7 +8,14 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/rules.proto";
 
-// A login in a browser. A program uses an ApiKey.
+// A login in a browser. CreateSession makes it from the ID and password of a user, and sets a cookie that the
+// browser sends with each call.
+//
+// Use it to log in, and to see where you are logged in and end that, such as on a lost phone. It ends when
+// DeleteSession logs out, when it is not used until `expire_time`, or when the user gets a new password in another
+// session.
+//
+// A program does not need it, and uses an ApiKey.
 message Session {
   option (aep.api.resource) = {
     type: "grooverr.dance/session"

@@ -6,8 +6,11 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 
-// Packs that belong together, such as the yearly packs of one maker. It exists as long as a pack
-// names it in `Pack.ini`.
+// Packs that belong together, such as the yearly packs of one maker. Use it to find all of them, or to give all a
+// heart at once.
+//
+// Nobody makes or deletes it: it exists as long as a pack has its name, from `Pack.ini` or from a correction. To put
+// a pack into a series, or to give a series another name, write `series_display_name` with UpdatePack.
 message Series {
   option (aep.api.resource) = {
     type: "grooverr.dance/series"

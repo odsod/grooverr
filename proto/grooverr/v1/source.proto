@@ -9,8 +9,14 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// A site that offers packs or songs. Grooverr has one for each site that it knows, so none is made or
-// deleted, only turned on or off.
+// A site that offers packs or songs. ListReleases searches in all that are on, and CreateDownload gets what it
+// found.
+//
+// Grooverr has one for each site that it knows, so none is made or deleted. An Admin turns it on or off, and gives
+// it a cookie if the site needs a login.
+//
+// `state` says if the site works. After a failure it is `SUSPENDED`, and grooverr tries again by itself. If it is
+// `FAILED`, a person must correct something first, and TestSource then says if it works.
 message Source {
   option (aep.api.resource) = {
     type: "grooverr.dance/source"

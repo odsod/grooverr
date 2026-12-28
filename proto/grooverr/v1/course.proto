@@ -10,7 +10,14 @@ import "grooverr/v1/difficulty.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// Songs played in a row, from a `.crs` file.
+// Songs played in a row as one play, with one score, from a `.crs` file. Use it for a workout, a contest or a
+// marathon. For songs to choose from, use a Playlist.
+//
+// Each entry is a song, or a rule that picks one when the course starts, such as a random song of a pack. Players
+// have either the life bar or a number of lives, see `life_count`.
+//
+// CreateCourse makes one, or a person puts the file there by hand. The game skips a song that it does not have, see
+// CourseService.
 message Course {
   option (aep.api.resource) = {
     type: "grooverr.dance/course"

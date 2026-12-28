@@ -6,7 +6,14 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "grooverr/v1/problem.proto";
 
-// What a person must correct, on the whole server. There is exactly one.
+// What a person must correct, on the whole server. There is exactly one, and `issues` is empty if all is well.
+//
+// Use it to answer "does it work?" with one call, such as for a sign on the page or before an agent starts a job. It
+// has no state of its own: it gathers the problems of the library, projections, downloads and sources that have
+// `FAILED`, and those of the server, each time somebody asks. To correct one, do what the `reason` of the problem
+// says.
+//
+// A song or course that cannot be read is not here, but in its own `problems`.
 message Health {
   option (aep.api.resource) = {
     type: "grooverr.dance/health"

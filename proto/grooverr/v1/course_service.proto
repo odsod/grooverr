@@ -24,7 +24,7 @@ service CourseService {
   }
   // Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name. Needs Editor.
   rpc CreateCourse(CreateCourseRequest) returns (Course);
-  // Changes a course. What grooverr does not show stays in the file, such as its banner. What belongs to an entry,
+  // Changes a course. What the API cannot write stays in the file, such as its banner. What belongs to an entry,
   // such as `MODS`, stays with the same `song` or `rule`, also in a new order. The file keeps its
   // name, so the course keeps its path and its scores. Needs Editor.
   rpc UpdateCourse(UpdateCourseRequest) returns (Course) {
