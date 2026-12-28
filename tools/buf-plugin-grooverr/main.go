@@ -32,6 +32,7 @@ var spec = func() *check.Spec {
 			rule("GROOVERR_READ_MASK", "Checks that no request chooses fields with a mask. A view does that.", checkutil.NewFieldRuleHandler(readMask, o)),
 			rule("GROOVERR_CREATE_REQUEST", "Checks that a create request names the required resource fields.", checkutil.NewMessageRuleHandler(createRequest, o)),
 			rule("GROOVERR_UPDATE_REQUEST", "Checks that an update request mask and etag match its resource.", checkutil.NewMessageRuleHandler(updateRequest, o)),
+			rule("GROOVERR_FORCE", "Checks that a delete request has force if the resource has children, and only then.", checkutil.NewMessageRuleHandler(force, o)),
 			rule("GROOVERR_LINK_NAME", "Checks that a field that refers to a resource has its name, and that a text with such a name refers to one.", checkutil.NewFieldRuleHandler(linkName, o)),
 			rule("GROOVERR_LINK_DISPLAY_NAME", "Checks that what stands for another resource has a display_name.", checkutil.NewOneofRuleHandler(linkDisplayName, o)),
 			rule("GROOVERR_UNRESOLVED", "Checks that unresolved_x pairs with a reference field x.", checkutil.NewFieldRuleHandler(unresolved, o)),

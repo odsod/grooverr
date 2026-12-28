@@ -777,6 +777,78 @@ message Entry {
 		line: 2,
 	},
 	{
+		id: "GROOVERR_FORCE",
+		good: `
+message Part {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/part"
+    singular: "part"
+    plural: "parts"
+    pattern: "widgets/{widget_id}/parts/{part_id}"
+    parent: "grooverr.dance/widget"
+  };
+}
+
+message DeleteWidgetRequest {
+  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/widget"];
+  bool force = 2;
+}
+`,
+		bad: `
+message Part {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/part"
+    singular: "part"
+    plural: "parts"
+    pattern: "widgets/{widget_id}/parts/{part_id}"
+    parent: "grooverr.dance/widget"
+  };
+}
+
+message DeleteWidgetRequest {
+  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/widget"];
+}
+`,
+		want: "add `bool force` to `DeleteWidgetRequest`, because the resource can have children: part",
+		line: 11,
+	},
+	{
+		id: "GROOVERR_FORCE",
+		good: `
+message Part {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/part"
+    singular: "part"
+    plural: "parts"
+    pattern: "widgets/{widget_id}/part"
+    parent: "grooverr.dance/widget"
+  };
+}
+
+message DeleteWidgetRequest {
+  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/widget"];
+}
+`,
+		bad: `
+message Part {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/part"
+    singular: "part"
+    plural: "parts"
+    pattern: "widgets/{widget_id}/part"
+    parent: "grooverr.dance/widget"
+  };
+}
+
+message DeleteWidgetRequest {
+  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/widget"];
+  bool force = 2;
+}
+`,
+		want: "remove `force` from `DeleteWidgetRequest`",
+		line: 13,
+	},
+	{
 		id: "GROOVERR_ONEOF_REQUIRED",
 		good: `
 message Thing {

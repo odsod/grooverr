@@ -324,6 +324,31 @@ func onePattern(_ context.Context, w check.ResponseWriter, _ check.Request, m pr
 	return nil
 }
 
+// FORCE checks that a delete that takes other resources with it must be asked for (AEP-135). A singleton, such as
+// `projections/{projection_id}/stats`, is no child here: it is always there, and goes with its parent (AEP-156).
+func force(_ context.Context, w check.ResponseWriter, req check.Request, m protoreflect.MessageDescriptor) error {
+	path := m.Fields().ByName("path")
+	if !strings.HasPrefix(string(m.Name()), "Delete") || !isRequest(m) || path == nil {
+		return nil
+	}
+	var children []string
+	for c := range topMessages(req) {
+		opt := resourceOpt(c)
+		isChild := slices.ContainsFunc(opt.GetParent(), func(p string) bool { return slices.Contains(info(path).GetResourceReference(), p) })
+		if isChild && slices.ContainsFunc(opt.GetPattern(), func(p string) bool { return strings.HasSuffix(p, "}") }) {
+			children = append(children, resourceName(c))
+		}
+	}
+	f := m.Fields().ByName("force")
+	if len(children) > 0 && f == nil {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("add `bool force` to `%s`, because the resource can have children: %s", m.Name(), strings.Join(children, ", ")))
+	}
+	if len(children) == 0 && f != nil {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("remove `force` from `%s`, because the resource has no children", m.Name()))
+	}
+	return nil
+}
+
 // LINK_DISPLAY_NAME checks that a message that stands for another resource can be read by itself. It stands for one if a
 // oneof has a link, such as the `song` of an entry.
 func linkDisplayName(_ context.Context, w check.ResponseWriter, _ check.Request, one protoreflect.OneofDescriptor) error {

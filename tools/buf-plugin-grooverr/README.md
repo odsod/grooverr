@@ -76,7 +76,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | A secret is not in debug output                                                                  | `REDACT`                                                |
 | The comment of a filter has the same fields as the code                                          | No: a test of the server                                |
 | A batch has a single method beside it, a limit, and one place for all                            | `BATCH_CALL`                                            |
-| To delete needs `force` if other resources go too                                                | AEP 135                                                 |
+| To delete needs `force` if other resources go too, but not for a singleton                       | `FORCE`                                                 |
 | `REQUIRED` and the rule `required` go together                                                   | `REQUIRED`                                              |
 | What we know about valid values is a rule                                                        | `INPUT_RULES`, `NUMBER_RULES`. Else a judgment          |
 | Each number has a rule for its valid values, and is finite                                       | `NUMBER_RULES`. If the values are right: a judgment     |

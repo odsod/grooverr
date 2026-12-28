@@ -36,13 +36,12 @@ lint:
     # A fault in the linter: AEP-142 itself recommends `offset_seconds` with a number for a position
     # in a recording.
     - AEP_0142_TIME_FIELD_TYPE
+    # A fault in the linter: it wants `force` also if the only children are singletons, which go with their parent
+    # (AEP-156). Our own rule for `force` does it right.
+    - AEP_0135_FORCE_FIELD
   ignore_only:
     # ListSongs has `include_copies`, which AEP-132 does not know.
     AEP_0132_REQUEST_UNKNOWN_FIELDS:
-      - proto/grooverr/v1/song_service.proto
-    # DeleteSong and DeleteProjection have no `force`: below them are only a preview and stats, which grooverr makes.
-    AEP_0135_FORCE_FIELD:
-      - proto/grooverr/v1/projection_service.proto
       - proto/grooverr/v1/song_service.proto
   # All exceptions are in this file, and only for the rules of others. If one of ours does not fit, correct the rule
   # or the schema.
