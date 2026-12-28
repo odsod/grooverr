@@ -51,7 +51,7 @@ message ListChartsRequest {
   //   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
   // - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`.
   //   Capitals count.
-  // - Path: `path`. With `==`, `!=` and `in`.
+  // - Path: `path`. With `==`, `!=`, `in` and `startsWith()`.
   // - Name of a value: `steps_type`. With `==`, `!=` and `in`, such as
   //   `steps_type == "DANCE_SINGLE"`.
   // - Songs and levels: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.level` as a
