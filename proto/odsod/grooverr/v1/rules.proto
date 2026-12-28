@@ -114,6 +114,66 @@ extend buf.validate.StringRules {
     message: "must be `packs/{pack_id}/songs/{song_id}`, `packs/{pack_id}/songs/-` for a whole pack, or `packs/-/songs/-` for all songs"
     expression: "!rule || this.matches('^packs/([a-z0-9][a-z0-9-]*/songs/([a-z0-9][a-z0-9-]*|-)|-/songs/-)$')"
   }];
+  // The path of a source.
+  bool source_path = 50019 [(buf.validate.predefined).cel = {
+    id: "string.source_path"
+    message: "must be `sources/{source_id}`, such as `sources/stepmania-online`. ListSources gives it"
+    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*$')"
+  }];
+  // The path of a source, or all sources.
+  bool source_parent = 50020 [(buf.validate.predefined).cel = {
+    id: "string.source_parent"
+    message: "must be `sources/{source_id}`, or `sources/-` for all sources that are on. ListSources gives the paths"
+    expression: "!rule || this.matches('^sources/([a-z0-9][a-z0-9-]*|-)$')"
+  }];
+  // The path of a find.
+  bool find_path = 50021 [(buf.validate.predefined).cel = {
+    id: "string.find_path"
+    message: "must be `sources/{source_id}/finds/{find_id}`, such as `sources/stepmania-online/finds/pack-1234`. ListFinds gives it"
+    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/finds/[a-z0-9][a-z0-9-]*$')"
+  }];
+  // The path of the preview of a find.
+  bool find_preview_path = 50022 [(buf.validate.predefined).cel = {
+    id: "string.find_preview_path"
+    message: "must be the path of a find and `/preview`. ListFinds gives the path of the find"
+    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/finds/[a-z0-9][a-z0-9-]*/preview$')"
+  }];
+  // The path of a download.
+  bool download_path = 50023 [(buf.validate.predefined).cel = {
+    id: "string.download_path"
+    message: "must be `downloads/{download_id}`, such as `downloads/42`. ListDownloads gives it"
+    expression: "!rule || this.matches('^downloads/[0-9]+$')"
+  }];
+  // The path of a user.
+  bool user_path = 50024 [(buf.validate.predefined).cel = {
+    id: "string.user_path"
+    message: "must be `users/{user_id}`, or `users/me` for yourself. ListUsers gives it"
+    expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*$')"
+  }];
+  // The path of a key.
+  bool key_path = 50025 [(buf.validate.predefined).cel = {
+    id: "string.key_path"
+    message: "must be `users/{user_id}/keys/{key_id}`, such as `users/me/keys/laptop-agent-3f2a91`. ListKeys gives it"
+    expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*/keys/[a-z0-9][a-z0-9-]*$')"
+  }];
+  // The path of a player, without `me`.
+  bool real_player_path = 50026 [(buf.validate.predefined).cel = {
+    id: "string.real_player_path"
+    message: "must be `players/{player_id}`, and not `players/me`. ListPlayers gives it"
+    expression: "!rule || this != 'players/me' && this.matches('^players/[a-z0-9][a-z0-9-]*$')"
+  }];
+  // The path of a session.
+  bool session_path = 50027 [(buf.validate.predefined).cel = {
+    id: "string.session_path"
+    message: "must be `sessions/{session_id}`, or `sessions/current` for the session of this call. ListSessions gives it"
+    expression: "!rule || this.matches('^sessions/([0-9]+|current)$')"
+  }];
+  // An address on the web.
+  bool web_url = 50028 [(buf.validate.predefined).cel = {
+    id: "string.web_url"
+    message: "must start with `http://` or `https://`"
+    expression: "!rule || this.matches('^https?://[^\\\\s]+$')"
+  }];
 }
 
 // Rules for enums that more than one message uses.
@@ -123,5 +183,11 @@ extend buf.validate.EnumRules {
     id: "enum.chosen_sync"
     message: "must be `SYNC_NULL` or `ITG`. To take the choice away, leave it out"
     expression: "!rule || this in [2, 3]"
+  }];
+  // A role that a user or key can have.
+  bool real_role = 50002 [(buf.validate.predefined).cel = {
+    id: "enum.real_role"
+    message: "must be `MEMBER`, `EDITOR` or `ADMIN`"
+    expression: "!rule || this in [1, 2, 3]"
   }];
 }

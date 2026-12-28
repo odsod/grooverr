@@ -1,0 +1,42 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/role.proto";
+import "odsod/grooverr/v1/rules.proto";
+
+// Lets a program, such as an agent, call as a user. It goes in the header `X-Api-Key` of each call.
+message Key {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/key"
+    singular: "key"
+    plural: "keys"
+    pattern: "users/{user_id}/keys/{key_id}"
+    parent: "grooverr.odsod/user"
+  };
+  // Format: `users/{user_id}/keys/{key_id}`. The ID is made from the name, such as `laptop-agent-3f2a91`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What uses it, such as `Laptop agent`.
+  string display_name = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (buf.validate.field).string.(one_line) = true
+  ];
+  // When it was made.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What it can do. `MEMBER` if not set. It never can do more than its user, also if the user gets a lower
+  // role later.
+  Role role = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (buf.validate.field).enum.(real_role) = true
+  ];
+  // The key itself. Only in the answer of CreateKey: grooverr does not keep it, so save it at once.
+  string secret = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it was last used. Not set if never.
+  google.protobuf.Timestamp last_use_time = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

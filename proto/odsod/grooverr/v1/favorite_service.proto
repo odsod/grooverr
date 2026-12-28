@@ -8,7 +8,8 @@ import "google/protobuf/empty.proto";
 import "odsod/grooverr/v1/favorite.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// The hearts of a player. A user can change those of their own player. For all players it needs Edit.
+// The hearts of a player. A user can change those of their own player. For the hearts of others it
+// needs Editor.
 service FavoriteService {
   // Gets a favorite.
   rpc GetFavorite(GetFavoriteRequest) returns (Favorite) {
@@ -62,7 +63,7 @@ message ListFavoritesRequest {
   // Which favorites to list, as a CEL expression.
   //
   // Supported:
-  // - Exact text: `chart_hash`, `pack`, `series`. With `==`, `!=` and `in`.
+  // - Exact text: `chart_hash`, `pack`, `series`. With `==`, `!=` and `in`. `null` finds those that are not set.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.
@@ -70,7 +71,7 @@ message ListFavoritesRequest {
   // Examples:
   // - Who has a heart on a song, with `players/-` as the parent and the hashes of its charts:
   //   `chart_hash in ["4084bc61acb512d3", "91c0d2a47be3f016"]`
-  // - Only hearts on packs: `pack != ""`
+  // - Only hearts on packs: `pack != null`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 

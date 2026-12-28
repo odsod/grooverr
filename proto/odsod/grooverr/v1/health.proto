@@ -1,0 +1,32 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "odsod/grooverr/v1/problem.proto";
+
+// What a person must correct, on the whole server. There is exactly one.
+message Health {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/health"
+    singular: "health"
+    plural: "healths"
+    pattern: "health"
+  };
+  // Format: `health`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The version of grooverr, such as `1.2.0`.
+  string version = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // All that a person must correct. Empty if all is well.
+  repeated Issue issues = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // One thing to correct.
+  message Issue {
+    // What has the problem: `library`, or the path of a view, download, or source that is on, that has
+    // `FAILED`. Not set for the server itself, such as a folder that cannot be written.
+    string resource = 1;
+    // The problem, the same as in the resource.
+    Problem problem = 2;
+  }
+}

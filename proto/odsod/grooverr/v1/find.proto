@@ -1,0 +1,88 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/difficulty.proto";
+import "odsod/grooverr/v1/steps_type.proto";
+import "odsod/grooverr/v1/sync.proto";
+
+// A pack or a song that a source offers. It is kept only for a short time: a search makes it.
+message Find {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/find"
+    singular: "find"
+    plural: "finds"
+    pattern: "sources/{source_id}/finds/{find_id}"
+    parent: "grooverr.odsod/source"
+  };
+  // Format: `sources/{source_id}/finds/{find_id}`. The ID is that of the source, such as `pack-1234`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of the pack, or the title of the song.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What it is.
+  Kind kind = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // What a find is.
+  enum Kind {
+    // Never used.
+    KIND_UNSPECIFIED = 0;
+    // A whole pack.
+    PACK = 1;
+    // One song.
+    SONG = 2;
+  }
+
+  // For a song: the pack that it is in at the source.
+  string pack_find = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/find"
+  ];
+  // For a song: the artist.
+  string artist = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // For a song: its charts, if the source says.
+  repeated Chart charts = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // A chart of a song that a source offers.
+  message Chart {
+    // The game and the pads that the steps are for.
+    StepsType steps_type = 1;
+    // The slot in the game.
+    Difficulty difficulty = 2;
+    // The level.
+    int32 level = 3;
+  }
+
+  // For a pack: how many songs it has. Not set if the source does not say.
+  int32 song_count = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The size of the download. Not set if the source does not say.
+  int64 size_bytes = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The steps types of its charts. Empty if the source does not say.
+  repeated StepsType steps_types = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The sync that the source states. Not set if it does not.
+  Sync published_sync = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it was published at the source. Not set if the source does not say.
+  google.protobuf.Timestamp publish_time = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The page about it at the source, for a person.
+  string page_url = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // GetFindPreview works for it. Only for a song.
+  bool has_preview = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The pack of the library that it is, or that the song is in. Not set if the library has no such pack.
+  // The pack can be incomplete.
+  string pack = 14 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+  ];
+  // For a song: the song of the library that it is. Not set if the library does not have it.
+  string song = 15 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+  // The same pack or song in other sources, if they were asked too.
+  repeated string copy_finds = 16 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/find"
+  ];
+}

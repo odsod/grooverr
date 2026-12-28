@@ -26,6 +26,7 @@ flowchart TB
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
   discovery -- "brings songs" --> library
+  discovery -- "asked for by a user" --> access
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
@@ -119,18 +120,19 @@ erDiagram
   PACK["Pack (Library)"]
   ORIGIN["Origin"]
   SOURCE ||--o{ FIND : offers
-  FIND ||--o{ DOWNLOAD : "is fetched by"
-  DOWNLOAD }o--|| PACK : fills
-  SOURCE ||--o{ ORIGIN : "is named by"
+  FIND |o--o{ DOWNLOAD : "is fetched by"
+  DOWNLOAD }o--o{ PACK : fills
+  USER["User (Access)"]
+  USER ||--o{ DOWNLOAD : "asks for"
   ORIGIN |o--|| PACK : "tells where from"
 ```
 
-| Entity       | Is                                                     | Identity                | Home     |
-| ------------ | ------------------------------------------------------ | ----------------------- | -------- |
-| **Source**   | A place that offers songs, with its settings           | ID                      | Database |
-| **Find**     | A pack or song that a source offers                    | Source and its ID there | Memory   |
-| **Download** | A find on its way into the library                     | Number                  | Database |
-| **Origin**   | Where a pack or song came from, and if it is all there | Pack or song            | Database |
+| Entity       | Is                                                                        | Identity                | Home     |
+| ------------ | ------------------------------------------------------------------------- | ----------------------- | -------- |
+| **Source**   | A site that offers songs, on or off                                       | ID                      | Database |
+| **Find**     | A pack or song that a source offers                                       | Source and its ID there | Memory   |
+| **Download** | A find, link or uploaded file on its way into the library                 | Number                  | Database |
+| **Origin**   | The page on the web that a pack or song came from, and if it is all there | Pack or song            | Database |
 
 ## Access
 
@@ -148,8 +150,8 @@ erDiagram
   USER |o--o| PLAYER : "can be"
 ```
 
-| Entity      | Is                             | Identity | Home     |
-| ----------- | ------------------------------ | -------- | -------- |
-| **User**    | A person or agent, with a role | ID       | Database |
-| **Key**     | Lets a program act as a user   | ID       | Database |
-| **Session** | A login in a browser           | Number   | Database |
+| Entity      | Is                             | Identity                | Home     |
+| ----------- | ------------------------------ | ----------------------- | -------- |
+| **User**    | A person or agent, with a role | The name to log in with | Database |
+| **Key**     | Lets a program act as a user   | ID                      | Database |
+| **Session** | A login in a browser           | Number                  | Database |

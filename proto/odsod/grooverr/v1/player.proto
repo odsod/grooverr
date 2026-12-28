@@ -19,9 +19,9 @@ message Player {
   // the user who calls.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game.
-  string display_name = 2;
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What they play and like, in short. Read it before you choose songs for them. Not in lists.
-  Summary summary = 3;
+  Summary summary = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What a player plays and likes, in short.
   message Summary {

@@ -22,7 +22,7 @@ service SongService {
   rpc ListSongs(ListSongsRequest) returns (ListSongsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Chooses the sync of a song. Needs Edit.
+  // Chooses the sync of a song. Needs Editor.
   rpc UpdateSong(UpdateSongRequest) returns (Song) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -66,7 +66,8 @@ message ListSongsRequest {
   //   order. Capitals and accents do not count, and Latin letters find other scripts if the
   //   simfile has them.
   // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`, `problem`.
-  //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
+  //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not set.
+  // - Path: `pack`. With `==`, `!=` and `in`.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
@@ -87,7 +88,8 @@ message ListSongsRequest {
   // - Songs with steps for four arrows: `charts.exists(c, c.steps_type == "DANCE_SINGLE")`
   // - In a view, but on no playlist of a player and without a heart:
   //   `in_view("views/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
-  // - Songs that cannot be read: `problem != ""`
+  // - Songs that cannot be read: `problem != null`
+  // - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
   // - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as

@@ -1,0 +1,114 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "odsod/grooverr/v1/find.proto";
+import "odsod/grooverr/v1/find_preview.proto";
+import "odsod/grooverr/v1/rules.proto";
+
+// Search for packs and songs that the library does not have yet. To get one, use CreateDownload.
+service FindService {
+  // Gets a find. If grooverr has forgotten it, it asks the source again.
+  rpc GetFind(GetFindRequest) returns (Find) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Searches the sources. The same pack in several sources is one result, with the others in
+  // `copy_finds`.
+  //
+  // Use `sources/-` as the parent to search all sources that are on. If one of them fails, the results of
+  // the others are here, and `unreachable` names it.
+  rpc ListFinds(ListFindsRequest) returns (ListFindsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gets the music and the notes of a song that a source offers, to show and play it before a download.
+  // Nothing comes into the library. Call it only when a person wants to hear the song, because it costs the
+  // site as much as a download.
+  rpc GetFindPreview(GetFindPreviewRequest) returns (FindPreview) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetFind.
+message GetFindRequest {
+  // Format: `sources/{source_id}/finds/{find_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/find",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(find_path) = true
+  ];
+}
+
+// The request of ListFinds.
+message ListFindsRequest {
+  // Format: `sources/{source_id}`, or `sources/-` for all that are on.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/find",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(source_parent) = true
+  ];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which finds to list, as a CEL expression. Without `search()`, the newest of each source.
+  //
+  // Supported:
+  // - `search("words")`: what to ask the sources, at most once, and not inside `||` or `!`. They look in
+  //   names, titles and artists, each in its own way.
+  // - Names of values: `kind`, `published_sync`. With `==` and `!=`, such as `kind == "PACK"`.
+  // - Numbers: `song_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - List of names of values: `steps_types`. With `in` and `size()`.
+  // - True or false: `has_preview`.
+  // - Paths: `pack_find`, `pack`, `song`. With `==` and `!=`. `null` finds those that are not set.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Packs that the library does not have: `search("in the groove") && kind == "PACK" && pack == null`
+  // - The songs of a pack: `pack_find == "sources/zenius-i-vanisher/finds/pack-1234"`
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+  // `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,
+  // the best match first.
+  string order_by = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `size_bytes`, `publish_time`"
+      expression: "this.matches('^(-?(display_name|song_count|size_bytes|publish_time)(, *-?(display_name|song_count|size_bytes|publish_time))*)$')"
+    }
+  ];
+}
+
+// The answer of ListFinds.
+message ListFindsResponse {
+  // One page of results.
+  repeated Find results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+  // The sources that failed, such as `sources/zenius-i-vanisher`. GetSource says why. More kinds of paths
+  // can be added.
+  repeated string unreachable = 4;
+}
+
+// The request of GetFindPreview.
+message GetFindPreviewRequest {
+  // Format: `sources/{source_id}/finds/{find_id}/preview`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/find-preview",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(find_preview_path) = true
+  ];
+}

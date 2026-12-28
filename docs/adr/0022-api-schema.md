@@ -23,11 +23,11 @@ custom method only where none fits.** No call stands without a resource.
 ### From domain model to resources
 
 - **An entity becomes a resource** if someone gets, lists or changes it by itself.
-- **It becomes a field** if it only makes sense as part of another: the sync choice of a song or pack, and
-  the origin of a pack or song.
+- **It becomes a field** if it only makes sense as part of another: the sync choice of a song or
+  pack, and the page on the web that a pack or song came from.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
-- **What exists once is a singleton:** the preview of a song, the library, the settings and the health.
+- **What exists once is a singleton:** the preview of a song, the library and the health.
 - Scores and hearts name a chart by its hash and not by a path, because the same chart is in several
   songs.
 
@@ -47,26 +47,23 @@ custom method only where none fits.** No call stands without a resource.
 |           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
 |           | Playlist    | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
 |           | Score       | `players/{id}/scores/{id}`                         | Get, List                                       |                                                                              |
-| Discovery | Source      | `sources/{id}`                                     | Get, List, Create, Update, Delete               | TestSource                                                                   |
+| Discovery | Source      | `sources/{id}`                                     | Get, List, Update                               | TestSource                                                                   |
 |           | Find        | `sources/{id}/finds/{id}`                          | Get, List                                       |                                                                              |
 |           | FindPreview | `sources/{id}/finds/{id}/preview`                  | Get                                             |                                                                              |
 |           | Download    | `downloads/{id}`                                   | Get, List, Create, Delete                       | RetryDownload                                                                |
 | Access    | User        | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete               |                                                                              |
 |           | Key         | `users/{id}/keys/{id}`                             | Get, List, Create, Delete                       |                                                                              |
 |           | Session     | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete                       |                                                                              |
-|           | Settings    | `settings`                                         | Get, Update                                     |                                                                              |
 |           | Health      | `health`                                           | Get                                             |                                                                              |
-
-- Library and Players are in the schema. Discovery and Access follow.
 
 ### Order
 
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → Course → Library → View → Player → Favorite → Playlist → Score`
+`Series → Pack → Song → Chart → Course → Library → View → Player → Favorite → Playlist → Score → User → Key → Session → Source → Find → Download → Health`
 
-- Discovery and Access come after these. Their order is set with their schema.
+- `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which views
   show it, who likes it, or on which playlists it is.
 - **A resource can count its own contents**, such as the songs of a pack, or the hearts and scores of
@@ -83,6 +80,7 @@ understood, built and tested without what comes later.
 | Who has a heart on this song?        | ListFavorites for `players/-`, with a filter on `chart_hash` |
 | Which playlists have this song?      | ListPlaylists, with the filter `has_song()`                  |
 | Who has played this chart?           | ListScores for `players/-`, with a filter on `chart_hash`    |
+| Which download brought this pack?    | ListDownloads, with the filter `"packs/..." in packs`        |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
@@ -124,8 +122,10 @@ guess or look up where a call is.
 | Chart             | Steps type and difficulty                          | `dance-single-challenge` |
 | View              | Name of the folder                                 | `arcade`                 |
 | Player            | The `Guid` of the game                             |                          |
-| User, Key, Source | Chosen when it is made, or made from the name      | `party-laptop`           |
-| Find              | Its ID at the source                               |                          |
+| Key               | Name, and hash                                     | `laptop-agent-3f2a91`    |
+| User              | Chosen. It is the name to log in with              | `alice`                  |
+| Source            | Fixed, the name of the site                        | `stepmania-online`       |
+| Find              | Its ID at the source                               | `pack-1234`              |
 | Download, Session | A number                                           | `42`                     |
 
 How an ID is made from a name:
@@ -139,8 +139,8 @@ How an ID is made from a name:
 
 - **The hash is always there.** `Sorry` and `Sorry!` in one pack need it. An ID that got a hash only
   after a clash would change when another folder comes.
-- **It comes from the name alone,** so it is the same after the index is built again. For a user, key
-  or source the database keeps it, so it stays when the name changes.
+- **It comes from the name alone,** so it is the same after the index is built again. For a key
+  the database keeps it.
 - The slug is a help to read and not a translation. Japanese in kanji gets its Chinese sound: `東京` is
   `dong-jing`.
 - A test has a list of names with their IDs, so that a new version of the crate cannot change them
@@ -198,14 +198,23 @@ DeadSync uses both, and so do we:
 - **Lost edits:** to write a playlist, a client must send the `etag` that it read. If the list has
   changed since then, the call fails.
 - **Level and taste:** a player has a summary, so that nobody must read all scores to choose songs.
-- **Search in sources** is ListFinds with the parent `sources/-`. The answer names sources that
-  failed in `unreachable`. The ID of a find is made from its ID at the source, so it can be looked up
-  later.
+- **Search in sources** is ListFinds with the parent `sources/-`. The same in several sources is one result,
+  with the others in `copy_finds`. The answer names sources that failed in `unreachable` (AEP-217), and
+  GetSource says why. The ID of a find is that of the source, so it can be looked up later.
+- **The songs of a pack in a source** are finds of their own, with the pack in `pack_find`. So a person can
+  hear and get one of them.
+- **A preview** has the same fields for a song and a find, so one player on the page shows both.
 - **Links and uploads** become a download at once, in the same queue as finds. An upload is a normal
-  HTTP call.
-- **A download** has a state. To create it again for the same find gives the one that exists. To
-  delete it also stops it.
-- **Login** creates a session, and logout deletes it.
+  HTTP call, `POST /uploads/{file_name}`, and answers with the download.
+- **A download** has a state. To create it again while it is at work gives the one that exists. To delete it
+  also stops it. It says which packs it filled.
+- **Where a pack came from** is an address on the web in the pack, and not a link to its source, which comes
+  later in the order.
+- **Health** is read from the states of the library, views, sources and downloads when somebody asks, and from
+  checks of the server itself. So there is one place to look, and no second truth.
+- **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
+- **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
+- **The secret of a key** is in the answer of CreateKey, and never again.
 - **`force`** is needed to delete a pack with songs, and a user with keys or sessions
   ([ADR-0013](0013-api.md)).
 - **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of
@@ -215,10 +224,19 @@ DeadSync uses both, and so do we:
 
 ## Alternatives considered
 
+### A resource for settings
+
+- Other servers have one. But folders and the port are needed before the server starts, and all else is
+  a resource already. If a real setting comes, it gets one.
+
+### Origin as a resource, or a source in each pack
+
+- A pack would know about sources, against the order. A list of downloads can answer it.
+
 ### One service for each subdomain
 
 - Four services show the parts of grooverr. But a caller must know that a score belongs to Players, the
-  files get long, and settings and health fit nowhere.
+  files get long, and health fits nowhere.
 
 ### Links in both directions
 

@@ -35,7 +35,7 @@
 - Choose the sync that the game expects → songs from packs with different sync all play in sync with the
   same game settings. Without a choice, songs are as published.
 - The sync of a song is unknown or in doubt → the song is marked, and a user
-  with the Edit role can choose.
+  with the Editor role can choose.
 - A song that is in several packs → one line in grooverr, with its packs. In the game, it is
   in each of them.
 - Open a song → its copies in other packs show, with what differs.

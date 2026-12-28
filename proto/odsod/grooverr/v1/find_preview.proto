@@ -1,0 +1,27 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "odsod/grooverr/v1/chart_notes.proto";
+
+// All that is needed to show and play a song that a source offers, the same as a SongPreview. Each song
+// that is `has_preview` has one.
+message FindPreview {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/find-preview"
+    singular: "find-preview"
+    plural: "find-previews"
+    pattern: "sources/{source_id}/finds/{find_id}/preview"
+    parent: "grooverr.odsod/find"
+  };
+  // Format: `sources/{source_id}/finds/{find_id}/preview`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The address of the music, on this server.
+  string audio_url = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Where the sample starts that the maker chose.
+  double sample_offset_seconds = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The charts of the song that have a hash, the easiest first.
+  repeated ChartNotes charts = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

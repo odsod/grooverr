@@ -5,6 +5,7 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/difficulty.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 
 // One set of steps of a song. This is what a player chooses to dance.
@@ -37,25 +38,6 @@ message Chart {
   StepsType steps_type = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The slot in the game.
   Difficulty difficulty = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // The slot of a chart in the game.
-  enum Difficulty {
-    // Never used.
-    DIFFICULTY_UNSPECIFIED = 0;
-    // Also called Novice.
-    BEGINNER = 1;
-    // Easy.
-    EASY = 2;
-    // Medium.
-    MEDIUM = 3;
-    // Hard.
-    HARD = 4;
-    // Also called Expert.
-    CHALLENGE = 5;
-    // An extra chart. A song can have many.
-    EDIT = 6;
-  }
-
   // The level, such as 7. Higher is harder.
   int32 level = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Who made the steps.

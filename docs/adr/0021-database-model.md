@@ -46,7 +46,7 @@ Proposed
 - The key of `chart` is its ID, from the steps type and the difficulty, and not the hash, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
 - Each index table with a resource of the API also has its ID ([ADR-0022](0022-api-schema.md#ids)), with an
-  index to find it. `user`, `api_key` and `source` keep the ID that they got when they were made.
+  index to find it. `user`, `view` and `source` have a fixed ID, and `api_key` keeps the one that it got when it was made.
 - The date added is the time of the folder, or the time of the origin if there is one.
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
 - `song` keeps the size and time of its files, so that only changed songs are read again.
@@ -57,13 +57,12 @@ Proposed
 
 | Table           | One row for                         | Main columns                                                                                     |
 | --------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `user`          | A user                              | Name, password hash, role, `player`                                                              |
+| `user`          | A user                              | ID, name, password hash, role, `player`, times                                                   |
 | `api_key`       | A key                               | User, name, key hash, role, last use                                                             |
-| `session`       | A login in a browser                | User, token hash, end                                                                            |
-| `setting`       | A setting from the web page         | Name, value                                                                                      |
-| `source`        | A source                            | Kind, name, on or off, settings, secrets, state of failures                                      |
-| `download`      | An item in the queue                | Source, its ID there, pack, song, state, error, name of the user who asked                       |
-| `origin`        | Where a pack or song came from      | Pack, song, source, its ID there, time, whole pack or not                                        |
+| `session`       | A login in a browser                | User, token hash, browser, start, end                                                            |
+| `source`        | A source                            | ID, on or off, cookie, state, problem, when to try again                                         |
+| `download`      | An item in the queue                | Find, link or file, state, bytes, problem, packs, song, user, times                              |
+| `origin`        | Where a pack or song came from      | Pack, song, page on the web, time, whole pack or not, sync that the source states                |
 | `view`          | A view                              | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-views.md)) |
 | `sync_choice`   | A choice by a person                | Pack, song, sync, name of the user, time                                                         |
 | `favorite_edit` | A heart that the game may overwrite | Player, kind, target, set or clear, time ([ADR-0005](0005-player-data.md))                       |

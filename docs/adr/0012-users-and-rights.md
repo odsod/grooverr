@@ -25,8 +25,8 @@ Proposed
 | Role                 | Can do                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------------------------- |
 | **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                 |
-| **Edit**             | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player |
-| **Admin**            | Also manage users, sources, settings and views, and delete originals                                 |
+| **Editor**           | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player |
+| **Admin**            | Also manage users, sources and views, and delete originals                                           |
 
 - If the filter of a view asks for a list, whoever can edit the list also changes what is in the view. So
   a Member can bring a library song into the game. It costs no download.
@@ -42,8 +42,15 @@ Proposed
 
 ### Login and keys
 
-- A person logs in with a name and a password. The first user is made at the first
-  start, and is Admin.
+- A person logs in with a name and a password. The name is the ID of the user, such as `alice`, and never
+  changes. Another name can be shown.
+- **The first user** is made with CreateUser, with no login. That works only while there is no user, and
+  this user is Admin. So the first person who opens the page owns the server, as in Jellyfin and the arr
+  apps.
+- A user without a password works only with keys, such as an agent. The last Admin always has a password.
+- **A key cannot change a password,** and cannot make or delete a key with a higher role. Else a key with a
+  low role could take over its user.
+- A new password ends all other logins of the user. So it is also the answer to a lost phone.
 - **An API key belongs to a user** and has a name. Its role is the same as that of its
   user or lower. A new key gets Member.
 - A download keeps the name of the user who asked for it.
@@ -63,6 +70,11 @@ Proposed
 
 - See [ADR-0019](0019-domain-model.md#suggestions-with-approval-as-in-seerr).
 
+### The role of each method as an annotation in the schema
+
+- A program could read it. But some rights depend on more, such as if it is your own player, and then the
+  annotation is wrong. The comment of a method says all of it.
+
 ### One permission for each action, as in Seerr
 
 - More exact, but hard to understand and test. Three roles cover a home.
@@ -74,7 +86,7 @@ Proposed
 ## Consequences
 
 - Each person needs an account before they can use the web page.
-- A user with Edit, person or agent, can fill the disk or the game with songs. Give Edit only to
+- An Editor, person or agent, can fill the disk or the game with songs. Give this role only to
   those you trust.
 - Users and keys are only in the database, so it needs a backup
   ([ADR-0018](0018-deployment.md)).

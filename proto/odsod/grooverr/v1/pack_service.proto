@@ -19,7 +19,7 @@ service PackService {
   rpc ListPacks(ListPacksRequest) returns (ListPacksResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Chooses the sync of a pack. Needs Edit.
+  // Chooses the sync of a pack. Needs Editor.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
     option idempotency_level = IDEMPOTENT;
   }

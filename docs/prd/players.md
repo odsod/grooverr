@@ -17,14 +17,14 @@
 ## Behavior
 
 - Each player from the game shows in grooverr, with the same name.
-- A user edits the lists of their own player, and the lists for everybody. A user with the Edit
+- A user edits the lists of their own player, and the lists for everybody. A user with the Editor
   role can edit all lists.
 - Make, rename, order or delete a playlist → the game shows it after the sync
   and the next load of the profile.
 - A playlist can have sections, and keeps its order.
 - Add a library song to a playlist or to favorites → it comes into the game too, if the filter of the game
   asks for lists and hearts, as grooverr proposes. This works for every user who can edit the list. A song
-  that must be downloaded first needs the Edit role.
+  that must be downloaded first needs the Editor role.
 - Heart a song in grooverr → it is a favorite in the game, at every difficulty.
 - Heart a song that is in several packs → every copy shows the heart. Remove it from one →
   it is gone from all.

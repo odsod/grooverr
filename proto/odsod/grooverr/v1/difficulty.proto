@@ -1,0 +1,21 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+// The slot of a chart in the game.
+enum Difficulty {
+  // Never used.
+  DIFFICULTY_UNSPECIFIED = 0;
+  // Also called Novice.
+  BEGINNER = 1;
+  // Easy.
+  EASY = 2;
+  // Medium.
+  MEDIUM = 3;
+  // Hard.
+  HARD = 4;
+  // Also called Expert.
+  CHALLENGE = 5;
+  // An extra chart. A song can have many.
+  EDIT = 6;
+}

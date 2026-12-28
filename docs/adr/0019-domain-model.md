@@ -26,7 +26,8 @@ shows how the model is now, and changes with it. This ADR has the decisions behi
 - **Discovery:** how songs get here.
 - **Access:** who can do what.
 
-The library knows nobody. The one exception is the filter of a view, which can ask for hearts and lists. So each part can be understood and tested with only the parts below it.
+The library knows nobody. The one exception is the filter of a view, which can ask for hearts and lists. Discovery knows the user who asked for a
+download. So each part can be understood and tested with only the parts below it.
 
 ### Files and database
 
@@ -39,7 +40,7 @@ The library knows nobody. The one exception is the filter of a view, which can a
 - **Chart and song:** a player likes and plays a chart, and the files are songs
   ([ADR-0022](0022-api-schema.md#songs-and-charts)).
 - **Not entities:** a suggestion is a playlist. Copies are songs that share a
-  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. Settings and health belong to the program.
+  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. Health belongs to the program.
 
 ### Suggestions are playlists
 

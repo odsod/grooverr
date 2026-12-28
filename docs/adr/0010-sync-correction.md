@@ -36,7 +36,7 @@ Proposed
 
 The first answer wins:
 
-1. A choice by a user with the Edit role.
+1. A choice by a user with the Editor role.
 2. `SyncOffset` in the original `Pack.ini`.
 3. A clear statement by the source.
 4. Unknown: the song goes into the view unchanged, and is marked.

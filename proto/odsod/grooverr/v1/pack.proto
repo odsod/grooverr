@@ -48,4 +48,6 @@ message Pack {
   repeated StepsType steps_types = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Some songs of the published pack are missing.
   bool incomplete = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The page on the web where it came from, if grooverr downloaded it.
+  string page_url = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

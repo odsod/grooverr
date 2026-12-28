@@ -1,0 +1,51 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/role.proto";
+import "odsod/grooverr/v1/rules.proto";
+
+// A person or agent that uses grooverr, with their rights.
+message User {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/user"
+    singular: "user"
+    plural: "users"
+    pattern: "users/{user_id}"
+  };
+  // Format: `users/{user_id}`, such as `users/alice`. The ID is the name to log in with, and never changes.
+  // `users/me` is the user who calls.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name to show, such as `Alice`. The ID if not set.
+  string display_name = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(one_line) = true
+  ];
+  // When it was made.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it was last changed.
+  google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What they can do. `MEMBER` if not set in CreateUser.
+  Role role = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).enum.(real_role) = true
+  ];
+  // The player that they are in the game: `players/me` means this one. Not set for a user who does not
+  // dance, such as an agent for everybody.
+  string player = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/player",
+    (buf.validate.field).string.(real_player_path) = true
+  ];
+  // The password. It is never returned. A user without one cannot log in, and works only with keys, such as
+  // an agent.
+  string password = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.min_len = 8
+  ];
+}

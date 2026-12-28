@@ -1,0 +1,55 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "odsod/grooverr/v1/difficulty.proto";
+import "odsod/grooverr/v1/steps_type.proto";
+
+// The notes of one chart, to show and play it.
+message ChartNotes {
+  // The hash of the chart.
+  string chart_hash = 1;
+  // The game and the pads that the steps are for.
+  StepsType steps_type = 2;
+  // The slot in the game.
+  Difficulty difficulty = 3;
+  // The level.
+  int32 level = 4;
+  // How many columns the steps type has.
+  int32 column_count = 5;
+  // The notes, in order of time.
+  repeated Note notes = 6;
+
+  // One arrow.
+  message Note {
+    // When, from the start of the music.
+    double start_offset_seconds = 1;
+    // The end of a hold or roll, from the start of the music.
+    double end_offset_seconds = 2;
+    // The column, from the left. The first is 0.
+    int32 column = 3;
+    // The kind.
+    Kind kind = 4;
+
+    // The kind of a note.
+    enum Kind {
+      // Never used.
+      KIND_UNSPECIFIED = 0;
+      // Step once.
+      TAP = 1;
+      // Step and hold.
+      HOLD = 2;
+      // Step many times.
+      ROLL = 3;
+      // Do not touch.
+      MINE = 4;
+      // Leave the arrow.
+      LIFT = 5;
+      // Only to look at.
+      FAKE = 6;
+    }
+
+    // The part of the beat, such as 4, 8 or 16. It gives the color.
+    int32 quantization = 5;
+  }
+}

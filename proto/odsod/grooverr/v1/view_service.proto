@@ -21,20 +21,22 @@ service ViewService {
   rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a view: a new folder that a game can read. The answer comes at once, with the state
-  // `CREATING`. When it is `ACTIVE`, a person must add the folder in the settings of the game, as
+  // Makes a view: a new folder that a game can read. Its songs take almost no space, except if the
+  // views are on another disk than the packs: GetHealth says so. The answer comes at once, with the
+  // state `CREATING`. When it is `ACTIVE`, a person must add the folder in the settings of the game, as
   // read-only. Needs Admin.
   rpc CreateView(CreateViewRequest) returns (View);
-  // Changes the name, the filter or the sync. The answer comes at once, with the state `UPDATING` if songs
-  // must come, go or change. A change while it is still at work is fine: the last one counts. Needs Edit.
+  // Changes the name, the filter or the sync. The answer comes at once, with the state `UPDATING` if
+  // songs must come, go or change. A change while it is still at work is fine: the last one counts.
+  // Needs Editor.
   rpc UpdateView(UpdateViewRequest) returns (View) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Reads the folder of a view again, compares it with what is asked, and corrects it at once. The answer
-  // comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr does this by
-  // itself when something changes, so it is only needed to try again after a `FAILED` view was corrected, or
-  // after somebody changed the folder by hand. If it is at work already, nothing changes. To read the
-  // library again, use RefreshLibrary: the views follow. Needs Edit.
+  // Reads the folder of a view again, compares it with what is asked, and corrects it at once. The
+  // answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr
+  // does this by itself when something changes, so it is only needed to try again after a `FAILED` view
+  // was corrected, or after somebody changed the folder by hand. If it is at work already, nothing
+  // changes. To read the library again, use RefreshLibrary: the views follow.
   rpc RefreshView(RefreshViewRequest) returns (View) {
     option idempotency_level = IDEMPOTENT;
   }

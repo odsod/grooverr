@@ -9,8 +9,8 @@ import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/playlist.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// Lists of songs that the game shows. A view can also use a list to choose its songs. A user can change the lists of their own player and those for
-// everybody. For all lists it needs Edit.
+// Lists of songs that the game shows. A view can also use a list to choose its songs. A user can change
+// the lists of their own player and those for everybody. For all lists it needs Editor.
 //
 // To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
 // name of the section. First read their playlist `Not for me`, if there is one, and leave out what

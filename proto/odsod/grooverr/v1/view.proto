@@ -11,9 +11,9 @@ import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/sync.proto";
 
 // A folder of songs that a game reads, chosen by a filter. The songs are links to the originals in the
-// packs. The filter and the sync say what the
-// folder must be, and grooverr works in the background until it is so: `state` says how far it is. A game can also read the originals itself.
-// Then it shows all of them, and needs no view.
+// packs. The filter and the sync say what the folder must be, and grooverr works in the background
+// until it is so: `state` says how far it is. A game can also read the originals itself. Then it shows
+// all of them, and needs no view.
 message View {
   option (aep.api.resource) = {
     type: "grooverr.odsod/view"
@@ -29,9 +29,9 @@ message View {
   google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When its settings were changed.
   google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Which songs it has: the filter of ListSongs, but without `in_view()` and `players/me`. A song comes or
-  // goes when the answer changes, such as when it is put on a playlist. Songs with a `problem` are never
-  // in it.
+  // Which songs it has: the filter of ListSongs, but without `in_view()` and `players/me`. A song comes
+  // or goes when the answer changes, such as when it is put on a playlist. Songs with a `problem` are
+  // never in it.
   //
   // To see first what a new filter does, use it in ListSongs with `include_copies`:
   // - What comes: `(<new filter>) && !in_view("views/arcade")`
@@ -79,8 +79,8 @@ message View {
     // game can use the folder: each song in it is complete.
     UPDATING = 3;
     // The folder is not as asked, and trying again did not help: `problems` says why. What is there
-    // stays, and the game can use it. Grooverr tries again after the library was refreshed, or a change of the view.
-    // To try at once after a correction, call RefreshView.
+    // stays, and the game can use it. Grooverr tries again after the library was refreshed, or a change
+    // of the view. To try at once after a correction, call RefreshView.
     FAILED = 4;
     // The folder is being deleted. Then the view is gone.
     DELETING = 5;

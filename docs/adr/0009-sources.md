@@ -21,8 +21,10 @@ Proposed
 
 ### One interface for all sources
 
-- Each source has a name, settings, a test, a status, and a list of what it can
-  do: `search`, `details`, `preview`, `pack` and `song`.
+- **Grooverr has one source for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
+  or off, and can store a cookie.
+- Each has a test, and a state: it works, it waits after a failure, or a person must correct something.
+- What a source can do is not listed. Each result says if it is a pack or a song, and if it has a preview.
 - All sources return the same kind of result, with an ID that is used to download
   it.
 - A source is Rust code behind this interface.
@@ -43,6 +45,9 @@ Proposed
 - **Search, then grab**, as in [Sonarr](../research/sonarr.md). Every download
   starts with a request from a person or an agent.
 - Grooverr downloads by itself. No download client is needed.
+- **The same pack in several sources is one result,** with the others in it. A source that fails is named, and
+  the others still answer.
+- Each result says if the library has it. A match is the name and the number of songs.
 - A queue shows each download. An import that fails stays there with its reason,
   until a person or an agent fixes or removes it.
 - An archive is untrusted: no path outside its folder, no symlinks, and a size
@@ -64,13 +69,21 @@ As in Prowlarr:
 
 - Wait at least 2 s between requests to a site. Pause a source that fails, for
   longer each time. Obey `Retry-After`.
-- Optional limits per source for searches and downloads.
 - A user can store a browser cookie for a site that needs a login. The API never
   returns it.
 - `robots.txt` is not checked. A user asks for each download, and the rules above
   limit the load.
 
 ## Alternatives considered
+
+### Sources that a user adds, as indexers in Prowlarr
+
+- Needed when a user can have two of one kind, or gives an address. Our sites are fixed, so a list to turn on
+  is simpler. A kind with an address, such as a web folder of zips, can bring Create and Delete later.
+
+### Limits for each source, for each day
+
+- Prowlarr has them. Grooverr waits between requests, and a person asks for each download.
 
 ### Use Prowlarr as the source
 

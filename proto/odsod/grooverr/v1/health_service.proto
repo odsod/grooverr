@@ -1,0 +1,26 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "odsod/grooverr/v1/health.proto";
+
+// If grooverr works, and what a person must correct.
+service HealthService {
+  // Gets all problems at once. They are read when you call, so one that is corrected is not here any more.
+  rpc GetHealth(GetHealthRequest) returns (Health) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetHealth.
+message GetHealthRequest {
+  // Format: `health`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/health",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.const = "health"
+  ];
+}

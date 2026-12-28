@@ -1,0 +1,98 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "odsod/grooverr/v1/key.proto";
+import "odsod/grooverr/v1/rules.proto";
+
+// The keys of a user. A user has only their own, and an Admin those of all. A call with a key cannot
+// make or delete one with a higher role than its own.
+service KeyService {
+  // Gets a key, without its secret. `users/me/keys/current` is the key of this call.
+  rpc GetKey(GetKeyRequest) returns (Key) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists the keys of a user, by name.
+  rpc ListKeys(ListKeysRequest) returns (ListKeysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a key. The answer has the `secret`, only this once.
+  rpc CreateKey(CreateKeyRequest) returns (Key);
+  // Deletes a key. It stops working at once.
+  rpc DeleteKey(DeleteKeyRequest) returns (google.protobuf.Empty);
+}
+
+// The request of GetKey.
+message GetKeyRequest {
+  // Format: `users/{user_id}/keys/{key_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/key",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(key_path) = true
+  ];
+}
+
+// The request of ListKeys.
+message ListKeysRequest {
+  // Format: `users/{user_id}`, or `users/me` for yourself.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/key",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(user_path) = true
+  ];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListKeys.
+message ListKeysResponse {
+  // One page of results.
+  repeated Key results = 1;
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3;
+}
+
+// The request of CreateKey. It has no `id`, because the ID is made from the name.
+// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
+message CreateKeyRequest {
+  option (buf.validate.message).cel = {
+    id: "key.display_name_required"
+    message: "the key must have a `display_name` that says what uses it, such as `Laptop agent`"
+    expression: "has(this.key.display_name) && this.key.display_name != ''"
+  };
+  // Format: `users/{user_id}`, or `users/me` for yourself.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/key",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(user_path) = true
+  ];
+  // The key to make.
+  Key key = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of DeleteKey.
+message DeleteKeyRequest {
+  // Format: `users/{user_id}/keys/{key_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/key",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(key_path) = true
+  ];
+}

@@ -18,7 +18,7 @@ message Series {
   // `itl-59f606`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in `Pack.ini`.
-  string display_name = 2;
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many packs it has.
-  int32 pack_count = 3;
+  int32 pack_count = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

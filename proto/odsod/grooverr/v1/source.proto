@@ -1,0 +1,57 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/problem.proto";
+import "odsod/grooverr/v1/rules.proto";
+
+// A site that offers packs or songs. Grooverr has one for each site that it knows, so none is made or
+// deleted, only turned on or off.
+message Source {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/source"
+    singular: "source"
+    plural: "sources"
+    pattern: "sources/{source_id}"
+  };
+  // Format: `sources/{source_id}`, such as `sources/stepmania-online`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of the site.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The address of the site.
+  string site_url = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Grooverr may ask it. If not, it is left out of a search.
+  bool enabled = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only for a site
+  // that needs a login. It is never returned: `has_cookie` says if there is one.
+  string cookie = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(one_line) = true
+  ];
+  // There is a cookie.
+  bool has_cookie = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How the last call to the site went.
+  State state = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // How the last call to the site went.
+  enum State {
+    // Never used.
+    STATE_UNSPECIFIED = 0;
+    // It works, or was not asked yet.
+    ACTIVE = 1;
+    // It failed, and grooverr leaves it alone until `retry_time`. The time gets longer with each failure.
+    SUSPENDED = 2;
+    // It cannot work until a person corrects something: `problems` says what.
+    FAILED = 3;
+  }
+
+  // What went wrong in the last call. Empty if nothing did.
+  repeated Problem problems = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When grooverr asks it again. Only set in the state `SUSPENDED`.
+  google.protobuf.Timestamp retry_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

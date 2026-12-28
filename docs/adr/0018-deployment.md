@@ -67,7 +67,8 @@ Proposed
 ### Settings
 
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
-  folders, umask and log level. Everything else is set on the web page.
+  folders, umask and log level. All else has a resource of its own, such as a user, view or source. So
+  there is no page of settings.
 - **The default port is 9481.** `GROOVERR_PORT` changes it. The number comes from the name:
   1024 + SHA-256(`grooverr`) mod 31744. This range is below the ports that Linux gives to
   outgoing connections. IANA lists 9481 as unassigned, and no app of the arr stack uses it.
