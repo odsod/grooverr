@@ -1,6 +1,7 @@
 # Step artist
 
-Studied 2026-12-28. Who made the steps of a chart, as simfiles say it. Our field is `step_artist`.
+Studied 2026-12-28. Who made the steps of a chart, as simfiles say it. We have the three texts of
+a chart as they are, and `has_step_artist()` looks in all of them.
 
 - Nothing identifies a step artist: there is no ID, no list and no format.
 
@@ -15,7 +16,8 @@ Studied 2026-12-28. Who made the steps of a chart, as simfiles say it. Our field
 
 ## How they read it
 
-- **ITGmania and DeadSync** take the one text of an `.sm` for all three: credit, description and chart name.
+- **ITGmania and DeadSync** take the one text of an `.sm` for all three: credit, description and chart name. So
+  what their code gives for an `.sm` does not show what the file has.
 - **Simply Love** shows each of the three that is not empty for 2 seconds, in the order credit, description, chart
   name. In a course it shows one text for each song: the description, or else the credit. A comment there says that the
   description is "where stepartists seem to put chart info".
@@ -25,6 +27,7 @@ Studied 2026-12-28. Who made the steps of a chart, as simfiles say it. Our field
 
 A library of 56,805 charts:
 
+- "Step artist" here is the credit in an `.ssc` and the description in an `.sm`. Chart names were not counted.
 - 34,686 have a step artist, with 3,520 different texts. 146 names have more than one spelling, only by capitals and
   marks.
 - Some name several people, with `&`, `,`, `/` or `x` between them. Others are no person, such as `Copied from`.

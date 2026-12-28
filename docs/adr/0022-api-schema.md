@@ -204,12 +204,14 @@ DeadSync uses both, and so do we:
   copies, 347 do not have the same charts, and 95 differ in sync
   ([research](../research/chart-hash.md#duplicates-in-a-real-library)). The game names songs by folder too.
 - **A chart can be in many songs,** so it is not a child of one. `steps` has each song, with the level,
-  slot and step artist there, because copies can differ in them. It also covers a song that has the same
+  slot and credit there, because copies can differ in them. It also covers a song that has the same
   steps two times.
-- **Steps are a chart as one song has it,** with difficulty, level and step artist. Upstream uses the same word:
+- **Steps are a chart as one song has it,** with difficulty, level and credit. Upstream uses the same word:
   `Steps` in ITGmania belongs to a song, and has the hash. So `steps` is the field in a chart, a release and a preview.
-- **A step artist is text,** and no resource. Upstream has no ID or list of them, and to tell who is meant would be a
-  guess ([research](../research/step-artist.md)).
+- **A step artist is a question, not a field.** Simfiles have no fixed place for it: it can be in the credit, the
+  description or the chart name ([research](../research/step-artist.md)). So the steps have all three as they are, and
+  the filter `has_step_artist("name")` looks in all of them. There is no resource for it: upstream has no ID or list,
+  and to tell who is meant would be a guess.
 - **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
   song, which are not in the hash. A song that a source offers often has no chart in the library, and has a preview.
 - A chart has the title and artist of its first song, so that a list of charts can be read by itself.
@@ -304,7 +306,7 @@ DeadSync uses both, and so do we:
 
 ### A chart as a child of its song
 
-- `packs/{id}/songs/{id}/charts/{id}` has one level and one step artist, and says which file it is. But the
+- `packs/{id}/songs/{id}/charts/{id}` has one level and one credit, and says which file it is. But the
   same steps then have several paths, so hearts and scores need the hash as a second way to name a chart.
 
 ### Songs that belong to several packs

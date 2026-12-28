@@ -47,14 +47,17 @@ message Chart {
     Difficulty difficulty = 2;
     // The level, such as 7. Higher is harder.
     int32 level = 3 [(buf.validate.field).int32.gte = 0];
-    // Who made the steps: free text, as in the simfile. It is `CREDIT` of the chart in an `.ssc`, and the
-    // description in an `.sm`, which has no `CREDIT` for a chart. It can name several people, one person can have
-    // several spellings, and it can also be another note. Not set if the simfile does not say.
-    string step_artist = 4;
-    // What the simfile says about the steps: `DESCRIPTION` of the chart in an `.ssc`. Free text, often the
-    // techniques in them, such as `BR+ FS XO-`, or the name of the step artist. Not set if there is none, or if it
-    // is the same as `step_artist`.
+    // `CREDIT` of the chart in an `.ssc`: free text, mostly who made the steps. An `.sm` has none.
+    //
+    // This, `description` and `chart_name` are as the simfile has them, and not set if it has none. Each can name
+    // the step artist, because simfiles have no fixed place for it. To find one, use `has_step_artist()` in
+    // ListCharts. To show who made the steps, show those that are set, each text once.
+    string credit = 4;
+    // The description of the chart: free text, such as the techniques in the steps, `BR+ FS XO-`, or the step
+    // artist. In an `.sm` it is the only one of the three.
     string description = 5;
+    // `CHARTNAME` of the chart in an `.ssc`: free text, a name for the steps. An `.sm` has none.
+    string chart_name = 6;
   }
 
   // The length of the music of the first song in `steps`.

@@ -31,7 +31,7 @@ Proposed
 | `pack`            | A folder in `packs/`                 | `pack`                        | All of `Pack.ini`, such as title, series, year and published sync. Date added                                                      |
 | `song`            | A song folder                        | `pack`, `song`                | Title, subtitle and artist, each also in Latin letters, length, tempo, offset, sample, simfile, music, date added, error, `copies` |
 | `chart`           | One set of steps                     | `chart` (its hash)            | Steps type, tempo, length, counts of steps                                                                                         |
-| `steps`           | A chart in a song                    | `pack`, `song`, `position`    | Chart, difficulty, level, step artist, description                                                                                 |
+| `steps`           | A chart in a song                    | `pack`, `song`, `position`    | Chart, difficulty, level, credit, description, chart name                                                                          |
 | `course`          | A `.crs` file                        | `course` (its path)           | Name, maker, type, lives, error                                                                                                    |
 | `course_entry`    | A line of a course                   | `course`, `position`          | Pack and song, or the rule that picks one, slot, levels                                                                            |
 | `projection_song` | A song in the folder of a projection | `projection`, `pack`, `song`  | Sync that was written                                                                                                              |
@@ -40,7 +40,7 @@ Proposed
 | `playlist`        | A playlist                           | `owner`, `name`               | The owner is a player or everybody                                                                                                 |
 | `playlist_entry`  | A line of a playlist                 | `owner`, `name`, `position`   | Section, or pack and song                                                                                                          |
 | `score`           | A play                               | `player`, `hash`, `played_at` | Hash of the chart or course, score, EX score, grade, passed or failed, rate, judgments                                             |
-| `song_text`       | A song, for full text search         |                               | Titles and artists in both spellings, pack, step artist, description of the steps                                                  |
+| `song_text`       | A song, for full text search         |                               | Titles and artists in both spellings, pack, and the credit, description and chart name of the steps                                |
 
 - A series has no table. It is the `series` of its packs.
 - `steps` has an index on `chart`. It connects hearts, scores and copies.

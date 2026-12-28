@@ -67,9 +67,11 @@ message ListSongsRequest {
   // Which songs to list, as a CEL expression.
   //
   // Supported:
-  // - `search("words")`: all words are in the name, subtitle, artist, pack, step artist or
-  //   description of the steps, in any order. Capitals and accents do not count, and Latin letters
-  //   find other scripts if the simfile has them.
+  // - `search("words")`: all words are in the name, subtitle, artist or pack, or in the
+  //   `credit`, `description` or `chart_name` of its steps, in any order. Capitals and accents do not
+  //   count, and Latin letters find other scripts if the simfile has them.
+  // - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its charts has this text.
+  //   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
   // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`.
   //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
   //   set.

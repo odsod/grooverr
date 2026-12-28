@@ -44,8 +44,10 @@ message ListChartsRequest {
   //
   // Supported:
   // - `search("words")`: all words are in the title, subtitle, artist or pack of a song that has it, or
-  //   in the step artist or description of its steps, in any order. Capitals and accents do not count, and Latin letters find other
-  //   scripts if the simfile has them.
+  //   in the `credit`, `description` or `chart_name` of its steps, in any order. Capitals and accents do
+  //   not count, and Latin letters find other scripts if the simfile has them.
+  // - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its `steps` has this text.
+  //   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
   // - Text: `display_name`, `artist`. With `==`, `!=`, `contains()` and `startsWith()`.
   //   Capitals count.
   // - Path: `path`. With `==`, `!=` and `in`.
@@ -53,7 +55,7 @@ message ListChartsRequest {
   //   `steps_type == "DANCE_SINGLE"`.
   // - Songs and levels: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.level` as a
   //   number, `s.difficulty` and `s.song` with `==`, `!=` and `in`, `s.song` also with `startsWith()`, and
-  //   `s.step_artist` and `s.description` with `==`, `!=`, `contains()` and `startsWith()`.
+  //   `s.credit`, `s.description` and `s.chart_name` with `==`, `!=`, `contains()` and `startsWith()`.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, and all of `stats`, such as
   //   `stats.jump_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `stats != null` finds
   //   those that DeadSync can play. A count that is not set is `null`,
@@ -79,7 +81,7 @@ message ListChartsRequest {
   // - The charts of some songs, such as a page of ListSongs:
   //   `steps.exists(s, s.song in ["packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"])`
   // - At level 7 in a pack: `steps.exists(s, s.level == 7 && s.song.startsWith("packs/itl-online-2024-e29c1c/"))`
-  // - By a step artist, also with others: `steps.exists(s, s.step_artist.contains("Lama"))`
+  // - By a step artist, also with others: `has_step_artist("lama")`
   // - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
   // - Level 9 without crossovers:
   //   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && steps.exists(s, s.level == 9)`
