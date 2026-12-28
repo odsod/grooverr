@@ -93,7 +93,7 @@
 
 ### Research to do
 
-- Seerr, Jellyfin and Lidarr: requests, root folders, container conventions.
+- Jellyfin and Lidarr: users, root folders, container conventions.
 - ITGmania: where its formats differ from DeadSync's.
 - ArrowCloud: which API paths give details about packs.
 
@@ -112,6 +112,7 @@
 
 - 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
   ADR-0007 and the library and players PRDs as proposals.
+- 2026-12-28: Studied [Seerr](../research/seerr.md).
 - 2026-12-28: Split ADR-0007: DeadSync stays there, Rust is ADR-0011.
 - 2026-12-28: Studied the [9 ms sync bias](../research/9ms-sync.md) and wrote
   ADR-0010.

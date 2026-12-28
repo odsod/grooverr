@@ -8,7 +8,7 @@ The conventions that the apps share. For one app, see its own note.
 | Sonarr   | Series: search and import | [sonarr.md](sonarr.md)     |
 | Radarr   | Films                     | Not studied                |
 | Lidarr   | Music                     | Not studied                |
-| Seerr    | Requests and approval     | Not studied                |
+| Seerr    | Requests and approval     | [seerr.md](seerr.md)       |
 | Jellyfin | Watch and listen          | Not studied                |
 
 ## Shared by Prowlarr and Sonarr
