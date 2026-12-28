@@ -24,7 +24,7 @@ Proposed
 - **Grooverr has one source for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
   or off, and can store a cookie.
 - Each has a test, and a state: it works, it waits after a failure, or a person must correct something.
-- What a source can do is not listed. Each result says if it is a pack or a song, and if it has a preview.
+- What a source can do is not listed, except if it accepts the cookie of a login, so that the page asks for one only there. Each result says if it is a pack or a song, and if it has a preview.
 - All sources return the same kind of result, with an ID that is used to download
   it.
 - A source is Rust code behind this interface.

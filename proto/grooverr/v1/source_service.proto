@@ -17,7 +17,8 @@ service SourceService {
   rpc ListSources(ListSourcesRequest) returns (ListSourcesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Turns a source on or off, or sets its cookie. Needs Admin.
+  // Turns a source on or off, or sets its cookie. A cookie for a source without `accepts_cookie` is an error.
+  // Needs Admin.
   rpc UpdateSource(UpdateSourceRequest) returns (Source) {
     option idempotency_level = IDEMPOTENT;
   }

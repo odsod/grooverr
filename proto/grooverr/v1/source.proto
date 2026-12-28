@@ -12,8 +12,9 @@ import "grooverr/v1/rules.proto";
 // A site that offers packs or songs. ListReleases searches in all that are on, and CreateDownload gets what it
 // found.
 //
-// Grooverr has one for each site that it knows, so none is made or deleted. An Admin turns it on or off, and gives
-// it a cookie if the site needs a login.
+// Each source is code in grooverr that knows how to search one site, so nobody can make or delete one, and a new site
+// comes with a new version of grooverr. An Admin turns a source on or off, and gives it a cookie if the site needs a
+// login. To get songs from another site, use a link or an upload: see DownloadService.
 //
 // `state` says if the site works. After a failure it is `SUSPENDED`, and grooverr tries again by itself. If it is
 // `FAILED`, a person must correct something first, and TestSource then says if it works.
@@ -24,7 +25,8 @@ message Source {
     plural: "sources"
     pattern: "sources/{source_id}"
   };
-  // Such as `sources/stepmania-online`.
+  // The ID is fixed: `sources/stepmania-online` or `sources/zenius-i-vanisher`. More can be added, and ListSources has
+  // all of them.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When a user last changed it. Not set if nobody has.
   google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -60,9 +62,11 @@ message Source {
   ];
   // Grooverr may ask it. If not, it is left out of a search.
   bool enabled = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only for a site
-  // that needs a login. It is never returned: `has_cookie` says if there is one.
-  string cookie = 8 [
+  // It can use the cookie of a login. If not, `cookie` cannot be set.
+  bool accepts_cookie = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
+  // never returned: `has_cookie` says if there is one.
+  string cookie = 9 [
     debug_redact = true,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -70,9 +74,14 @@ message Source {
     (buf.validate.field).string.min_len = 1
   ];
   // There is a cookie.
-  bool has_cookie = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  bool has_cookie = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "source.has_cookie"
+    message: "`has_cookie` is true only if `accepts_cookie` is"
+    expression: "!this.has_cookie || this.accepts_cookie"
+  };
   // When grooverr asks it again. Only set in the state `SUSPENDED`.
-  google.protobuf.Timestamp retry_time = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp retry_time = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
     id: "source.retry_time"
     message: "`retry_time` is set only in the state `SUSPENDED`"
