@@ -46,6 +46,7 @@
 
 - In a pack where almost all songs measure the same, does a song with an unclear
   result follow the others?
+- `null-or-die-core` was not built or tested outside the game yet.
 - `null-or-die` reads only Ogg Vorbis by itself. Do we ship FFmpeg for other audio?
 
 ### Players
