@@ -26,17 +26,17 @@ Proposed
 - All sources return the same kind of result, with an ID that is used to download
   it.
 - A source is Rust code behind this interface.
-- The first sources differ on purpose, so that they prove the interface:
+- Start with three sources. They differ on purpose, so that they prove the interface:
 
-| Source                                                | Proves                      |
-| ----------------------------------------------------- | --------------------------- |
-| [StepManiaOnline](../research/stepmaniaonline.md)     | A large catalogue           |
-| [Etterna Online](../research/etterna-online.md)       | A JSON API, keyboard packs  |
-| [Simfile Archive](../research/simfile-archive.md)     | Checksums and licenses      |
-| [Zenius-I-vanisher](../research/zenius-i-vanisher.md) | Web pages, single songs     |
-| Web folder                                            | Any URL that lists zips     |
-| Link or upload                                        | Everything without a source |
-| [ITGdb](../research/itgdb.md)                         | Details without downloads   |
+| Source                                                | Proves                          |
+| ----------------------------------------------------- | ------------------------------- |
+| [StepManiaOnline](../research/stepmaniaonline.md)     | A large catalogue, and previews |
+| [Zenius-I-vanisher](../research/zenius-i-vanisher.md) | Web pages, single songs         |
+| Link or upload                                        | Everything without a source     |
+
+- Next: [Etterna Online](../research/etterna-online.md),
+  [Simfile Archive](../research/simfile-archive.md), a web folder that lists zips, and
+  [ITGdb](../research/itgdb.md) for details.
 
 ### From search to library
 
@@ -92,7 +92,7 @@ As in Prowlarr:
 
 ## Consequences
 
-- A new site needs a new release of grooverr. A web folder or a link works
+- A new site needs a new release of grooverr. A link or an upload works
   without one.
 - A web page can change and break a source. Its status shows that.
 - The game can show a pack with only one song.

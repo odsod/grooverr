@@ -21,12 +21,11 @@ Proposed
 Where DeadSync has code for a file that we both read, use that code. Do not write
 a second version.
 
-| Crate              | We use it to                                       |
-| ------------------ | -------------------------------------------------- |
-| `rssp`             | Parse simfiles, hash charts, get statistics        |
-| `deadsync-simfile` | Scan `Songs/` folders and read `Pack.ini`          |
-| `deadsync-score`   | Read score files                                   |
-| `null-or-die-core` | Measure sync ([ADR-0010](0010-sync-correction.md)) |
+| Crate              | We use it to                                |
+| ------------------ | ------------------------------------------- |
+| `rssp`             | Parse simfiles, hash charts, get statistics |
+| `deadsync-simfile` | Scan `Songs/` folders and read `Pack.ini`   |
+| `deadsync-score`   | Read score files                            |
 
 What we take in other ways:
 

@@ -19,10 +19,10 @@ Proposed
 
 **One SQLite file, `/config/grooverr.db`, with two groups of tables.**
 
-| Group       | Holds                                     | How it changes in a new version |
-| ----------- | ----------------------------------------- | ------------------------------- |
-| **Index**   | What the files say, made for search       | Emptied and built again         |
-| **Lasting** | What no file says, or costs too much time | Upgraded in steps               |
+| Group       | Holds                               | How it changes in a new version |
+| ----------- | ----------------------------------- | ------------------------------- |
+| **Index**   | What the files say, made for search | Emptied and built again         |
+| **Lasting** | What no file says                   | Upgraded in steps               |
 
 ### Index tables
 
@@ -42,6 +42,7 @@ Proposed
 - `chart` has an index on `hash`. It connects hearts, scores and copies.
 - The key of `chart` is its position in the song, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
+- `pack` and `song` also have the short ID of the API ([ADR-0022](0022-api-schema.md)).
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
 - `song` keeps the size and time of its files, so that only changed songs are read again.
 - The index has a version. If it is not the right one, grooverr empties these tables and
@@ -59,13 +60,11 @@ Proposed
 | `download`      | An item in the queue                | Source, its ID there, pack, song, state, error, change                    |
 | `origin`        | Where a pack or song came from      | Pack, song, source, its ID there, time, whole pack or not                 |
 | `sync_choice`   | A choice by a person                | Pack, song, sync, user, time                                              |
-| `measurement`   | A measured song                     | Pack, song, size and time of its files, sync, confidence                  |
 | `favorite_edit` | A heart that the game may overwrite | Player, hash, set or clear, time ([ADR-0005](0005-player-data.md))        |
 | `change`        | An action or suggestion             | Kind, user, key, player, reason, state, time, who decided, what it undoes |
 | `change_item`   | One song or list in a change        | Change, pack, song, playlist, state, before, after                        |
 | `rejection`     | A chart or find that is not wanted  | Player or everybody, hash, or source and its ID there, change             |
 
-- Measurements can be made again, but only by reading all music. That is why they are here.
 - `before` and `after` are JSON, because each kind of change stores something else.
 - **Upgrades** are numbered steps, forward only. A copy is made first
   ([ADR-0018](0018-deployment.md#upgrades)).
