@@ -69,7 +69,7 @@ func fieldRules(f protoreflect.FieldDescriptor) *validate.FieldRules {
 	return r
 }
 
-// ownRules gives the names of the rules of `rules.proto` that are set. The plugin has no Go code for them, so
+// ownRules gives the names of our own rules that are set. The plugin has no Go code for them, so
 // it finds them by number.
 func ownRules(req check.Request, rules proto.Message) []string {
 	var names []string

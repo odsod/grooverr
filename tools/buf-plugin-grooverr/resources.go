@@ -134,7 +134,7 @@ func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f 
 	if f.Kind() == protoreflect.EnumKind && f.Name() != "view" {
 		enum := rules.GetEnum()
 		if len(ownRules(req, enum)) == 0 && !(enum.GetDefinedOnly() && slices.Contains(enum.GetNotIn(), 0)) {
-			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add the enum rule `defined_only: true, not_in: [0]` to `%s`, or one of `rules.proto`, because 0 is never allowed", f.Name()))
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add the enum rule `defined_only: true, not_in: [0]` to `%s`, or a named rule such as `known_sync`, because 0 is never allowed", f.Name()))
 		}
 	}
 	var fit []string
