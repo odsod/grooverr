@@ -84,7 +84,7 @@ understood, built and tested without what comes later.
 | Which songs of a course are not in a projection?   | ListSongs, with `in_course()` and `!in_projection()`      |
 | Who has played this chart?                         | ListScores for `players/-`, with a filter on `chart`      |
 | Which download brought this pack?                  | ListDownloads, with the filter `"packs/..." in packs`     |
-| Who changed this projection last?                  | ListChanges, with a filter on `resource`, and one result  |
+| Who changed this projection last?                  | ListChanges as Admin, with a filter on `resource`         |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer

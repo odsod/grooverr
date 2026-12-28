@@ -7,14 +7,16 @@ import "buf/validate/validate.proto";
 import "odsod/grooverr/v1/change.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// Who changed what. A login, RefreshLibrary, RefreshProjection, RetryDownload and TestSource are not changes.
+// Who changed what. A user sees only their own changes, also those of their API keys, and an Admin sees all.
+//
+// A login, RefreshLibrary, RefreshProjection, RetryDownload and TestSource are not changes.
 service ChangeService {
   // Gets a change.
   rpc GetChange(GetChangeRequest) returns (Change) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists changes, the newest first. To see who changed something last, ask for one result with its path as
-  // `resource`.
+  // Lists changes, the newest first. To see who changed something last, ask as an Admin for one result with its
+  // path as `resource`.
   rpc ListChanges(ListChangesRequest) returns (ListChangesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

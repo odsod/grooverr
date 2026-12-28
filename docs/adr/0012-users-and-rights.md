@@ -26,7 +26,7 @@ Proposed
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                                                       |
 | **Editor**           | Also download, choose what the game shows, choose the sync of a song, edit the lists and names of all players, edit courses, correct packs |
-| **Admin**            | Also manage users, sources and projections, make players, and delete originals                                                             |
+| **Admin**            | Also manage users, sources and projections, make players, delete originals, and see the changes of all users                               |
 
 - If the filter of a projection asks for a list, whoever can edit the list also changes what is in the projection. So
   a Member can bring a library song into the game. It costs no download.
@@ -57,7 +57,7 @@ Proposed
   user or lower. A new key gets Member.
 - A download keeps the name of the user who asked for it.
 - **All that users change is in one list,** the resource `Change`: who, with which API key, when, which resource, and the names of the
-  fields. All users can read it. It has no values, so no password or cookie, and cannot take a change back. What the
+  fields. A user sees only their own changes, and an Admin sees all. It has no values, so no password or cookie, and cannot take a change back. What the
   game or a person does in the files is not in it.
 - Passwords and keys are stored only as hashes. A key is shown once.
 
