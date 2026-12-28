@@ -24,7 +24,7 @@ service LibraryService {
 
 // The request of GetLibrary.
 message GetLibraryRequest {
-  // Format: `library`.
+  // Always `library`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/library",
@@ -35,7 +35,7 @@ message GetLibraryRequest {
 
 // The request of RefreshLibrary.
 message RefreshLibraryRequest {
-  // Format: `library`.
+  // Always `library`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/library",

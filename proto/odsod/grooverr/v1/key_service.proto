@@ -29,7 +29,7 @@ service KeyService {
 
 // The request of GetKey.
 message GetKeyRequest {
-  // Format: `users/{user_id}/keys/{key_id}`.
+  // The key.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/key",
@@ -40,7 +40,7 @@ message GetKeyRequest {
 
 // The request of ListKeys.
 message ListKeysRequest {
-  // Format: `users/{user_id}`, or `users/me` for yourself.
+  // The user, or `users/me` for yourself.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/key",
@@ -73,7 +73,7 @@ message CreateKeyRequest {
     message: "the key must have a `display_name` that says what uses it, such as `Laptop agent`"
     expression: "has(this.key.display_name) && this.key.display_name != ''"
   };
-  // Format: `users/{user_id}`, or `users/me` for yourself.
+  // The user, or `users/me` for yourself.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/key",
@@ -89,7 +89,7 @@ message CreateKeyRequest {
 
 // The request of DeleteKey.
 message DeleteKeyRequest {
-  // Format: `users/{user_id}/keys/{key_id}`.
+  // The key.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/key",

@@ -39,7 +39,7 @@ service SongService {
 
 // The request of GetSong.
 message GetSongRequest {
-  // Format: `packs/{pack_id}/songs/{song_id}`.
+  // The song.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",
@@ -50,7 +50,7 @@ message GetSongRequest {
 
 // The request of ListSongs.
 message ListSongsRequest {
-  // Format: `packs/{pack_id}`, or `packs/-` for all packs.
+  // The pack, or `packs/-` for all packs.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/song",
@@ -132,7 +132,7 @@ message ListSongsResponse {
 
 // The request of UpdateSong.
 message UpdateSongRequest {
-  // Format: `packs/{pack_id}/songs/{song_id}`.
+  // The song.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",
@@ -154,7 +154,7 @@ message UpdateSongRequest {
 // The request of DeleteSong. It has no `force`, because a song has nothing below it but its preview.
 // buf:lint:ignore AEP_0135_FORCE_FIELD
 message DeleteSongRequest {
-  // Format: `packs/{pack_id}/songs/{song_id}`.
+  // The song.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",
@@ -165,7 +165,7 @@ message DeleteSongRequest {
 
 // The request of GetSongPreview.
 message GetSongPreviewRequest {
-  // Format: `packs/{pack_id}/songs/{song_id}/preview`.
+  // The preview of the song.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song-preview",

@@ -51,7 +51,7 @@ service ViewService {
 
 // The request of GetView.
 message GetViewRequest {
-  // Format: `views/{view_id}`.
+  // The view.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/view",
@@ -103,7 +103,7 @@ message CreateViewRequest {
 
 // The request of UpdateView.
 message UpdateViewRequest {
-  // Format: `views/{view_id}`.
+  // The view.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/view",
@@ -131,7 +131,7 @@ message UpdateViewRequest {
 
 // The request of RefreshView.
 message RefreshViewRequest {
-  // Format: `views/{view_id}`.
+  // The view.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/view",
@@ -142,7 +142,7 @@ message RefreshViewRequest {
 
 // The request of DeleteView.
 message DeleteViewRequest {
-  // Format: `views/{view_id}`.
+  // The view.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/view",

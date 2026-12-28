@@ -17,8 +17,7 @@ message Player {
     plural: "players"
     pattern: "players/{player_id}"
   };
-  // Format: `players/{player_id}`. The ID is the `Guid` of the profile. `players/me` is the player of
-  // the user who calls.
+  // The ID is the `Guid` of the profile. `players/me` is the player of the user who calls.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game.
   string display_name = 2 [

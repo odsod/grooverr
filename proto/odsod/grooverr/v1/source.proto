@@ -18,7 +18,7 @@ message Source {
     plural: "sources"
     pattern: "sources/{source_id}"
   };
-  // Format: `sources/{source_id}`, such as `sources/stepmania-online`.
+  // Such as `sources/stepmania-online`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the site.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

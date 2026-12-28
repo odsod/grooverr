@@ -14,7 +14,7 @@ message Health {
     plural: "healths"
     pattern: "health"
   };
-  // Format: `health`.
+  // Always `health`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The version of grooverr, such as `1.2.0`.
   string version = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -25,7 +25,16 @@ message Health {
   message Issue {
     // What has the problem: `library`, or the path of a view, download, or source that is on, that has
     // `FAILED`. Not set for the server itself, such as a folder that cannot be written.
-    string resource = 1;
+    // It can be of many types, so the name is not that of one.
+    // buf:lint:ignore GROOVERR_LINK_NAME
+    string resource = 1 [(aep.api.field_info) = {
+      resource_reference: [
+        "grooverr.odsod/library",
+        "grooverr.odsod/view",
+        "grooverr.odsod/source",
+        "grooverr.odsod/download"
+      ]
+    }];
     // The problem, the same as in the resource.
     Problem problem = 2;
   }

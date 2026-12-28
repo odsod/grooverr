@@ -16,7 +16,7 @@ message Library {
     plural: "libraries"
     pattern: "library"
   };
-  // Format: `library`.
+  // Always `library`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // If answers are the same as the folders. More values can be added.
   State state = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

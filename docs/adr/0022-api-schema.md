@@ -61,7 +61,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → SongPreview → Chart → Course → Library → View → Player → Favorite → Playlist → Score → User → Key → Session → Source → Find → FindPreview → Download → Health`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → View → Player → Favorite → Playlist → Score → User → Key → Session → Source → Find → FindPreview → Download → Health`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which views

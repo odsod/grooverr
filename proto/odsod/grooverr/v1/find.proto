@@ -18,7 +18,7 @@ message Find {
     pattern: "sources/{source_id}/finds/{find_id}"
     parent: "grooverr.odsod/source"
   };
-  // Format: `sources/{source_id}/finds/{find_id}`. The ID is that of the source, such as `pack-1234`.
+  // The ID is that of the source, such as `pack-1234`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the pack, or the title of the song.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

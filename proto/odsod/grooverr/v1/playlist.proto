@@ -17,8 +17,8 @@ message Playlist {
     pattern: "playlists/{playlist_id}"
     parent: "grooverr.odsod/player"
   };
-  // Format: `players/{player_id}/playlists/{playlist_id}`, or `playlists/{playlist_id}` for
-  // everybody. The ID is made from the name, such as `not-for-me-d81123`.
+  // One for everybody has no player: `playlists/{playlist_id}`. The ID is made from the name, such
+  // as `not-for-me-d81123`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game. It is also the name of the file, so only
   // RenamePlaylist changes it.

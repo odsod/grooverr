@@ -19,8 +19,7 @@ message Song {
     pattern: "packs/{pack_id}/songs/{song_id}"
     parent: "grooverr.odsod/pack"
   };
-  // Format: `packs/{pack_id}/songs/{song_id}`. The ID is made from the name of the folder,
-  // such as `get-lucky-c86adc`.
+  // The ID is made from the name of the folder, such as `get-lucky-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title, as written by the maker.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

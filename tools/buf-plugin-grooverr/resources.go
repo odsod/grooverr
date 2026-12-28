@@ -21,8 +21,10 @@ func resourceOrder(_ context.Context, w check.ResponseWriter, _ check.Request, m
 		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("resource `%s` is not in the order. Add it to `order` in the code and in ADR-0022", name))
 		return nil
 	}
+	seen := map[protoreflect.FullName]bool{}
 	var walk func(protoreflect.MessageDescriptor)
 	walk = func(msg protoreflect.MessageDescriptor) {
+		seen[msg.FullName()] = true
 		for f := range each(msg.Fields()) {
 			for _, ref := range info(f).GetResourceReference() {
 				to := trimType(ref)
@@ -30,10 +32,8 @@ func resourceOrder(_ context.Context, w check.ResponseWriter, _ check.Request, m
 					w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("`%s` refers to `%s`, which comes later in the order. Ask `%s` in place of it, such as with a filter", name, to, to))
 				}
 			}
-		}
-		for n := range each(msg.Messages()) {
-			if !n.IsMapEntry() {
-				walk(n)
+			if f.Message() != nil && !seen[f.Message().FullName()] {
+				walk(f.Message())
 			}
 		}
 	}
@@ -206,30 +206,38 @@ func updateRequest(_ context.Context, w check.ResponseWriter, _ check.Request, m
 	return nil
 }
 
-// LINK_NAME checks that a resource reference field ends in the resource name.
+// LINK_NAME checks that a reference ends in the name of its resource, and that a text with such a name is a reference.
 func linkName(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {
 	refs := info(f).GetResourceReference()
-	m, ok := f.Parent().(protoreflect.MessageDescriptor)
-	if len(refs) == 0 || !ok || isRequest(m) && (f.Name() == "path" || f.Name() == "paths") {
+	if len(refs) == 0 {
+		if f.Kind() != protoreflect.StringKind || f.ContainingMessage().IsMapEntry() || strings.HasPrefix(string(f.Name()), "unresolved_") {
+			return nil
+		}
+		for m := range topMessages(req) {
+			if r := resourceOpt(m); r != nil && (endsIn(f, r.GetSingular()) || endsIn(f, r.GetPlural())) {
+				w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add `resource_reference = \"%s\"` to `%s`, or give it another name if it is not a path", r.GetType(), f.Name()))
+				return nil
+			}
+		}
+		return nil
+	}
+	if m := f.Parent().(protoreflect.MessageDescriptor); isRequest(m) && (f.Name() == "path" || f.Name() == "paths") {
 		return nil
 	}
 	want := ""
 	for _, ref := range refs {
-		suffix := fieldName(trimType(ref))
-		if opt := resourceOfType(req, ref); opt != nil {
-			suffix = fieldName(opt.GetSingular())
-			if f.IsList() {
-				suffix = fieldName(opt.GetPlural())
+		want = trimType(ref)
+		if f.IsList() {
+			want += "s"
+			if r := resourceOfType(req, ref); r != nil {
+				want = r.GetPlural()
 			}
-		} else if f.IsList() {
-			suffix += "s"
 		}
-		want = suffix
-		if string(f.Name()) == suffix || strings.HasSuffix(string(f.Name()), "_"+suffix) {
+		if endsIn(f, want) {
 			return nil
 		}
 	}
-	w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("rename `%s` to end in `%s`", f.Name(), want))
+	w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("rename `%s` to end in `%s`", f.Name(), fieldName(want)))
 	return nil
 }
 

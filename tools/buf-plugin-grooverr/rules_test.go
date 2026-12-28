@@ -353,6 +353,69 @@ message UpdatePackRequest {
 	{
 		id: "GROOVERR_LINK_NAME",
 		good: `
+message User {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/user"
+    singular: "user"
+    plural: "users"
+    pattern: "users/{user_id}"
+  };
+  string user_agent = 1;
+  string unresolved_user = 2;
+}
+`,
+		bad: `
+message User {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/user"
+    singular: "user"
+    plural: "users"
+    pattern: "users/{user_id}"
+  };
+  string owner_user = 1;
+}
+`,
+		want: "add `resource_reference = \"grooverr.odsod/user\"` to `owner_user`",
+		line: 8,
+	},
+	{
+		id: "GROOVERR_RESOURCE_ORDER",
+		good: `
+message Shared {
+  string pack = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/pack"];
+}
+
+message Song {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/song"
+    singular: "song"
+    plural: "songs"
+    pattern: "songs/{song_id}"
+  };
+  Shared shared = 1;
+}
+`,
+		bad: `
+message Shared {
+  string view = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
+}
+
+message Song {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/song"
+    singular: "song"
+    plural: "songs"
+    pattern: "songs/{song_id}"
+  };
+  Shared shared = 1;
+}
+`,
+		want: "`song` refers to `view`, which comes later in the order",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_LINK_NAME",
+		good: `
 message View {
   string owner_user = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/user"];
 }
@@ -524,61 +587,6 @@ service ThingService {
 `,
 		want: "set `max_items` on `paths`",
 		line: 9,
-	},
-	{
-		id: "GROOVERR_PATH_FORMAT",
-		good: `
-message View {
-  option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
-  };
-  // Format: ~views/{view_id}~.
-  string path = 1;
-}
-
-message GetViewRequest {
-  // Format: ~views/{view_id}~.
-  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
-}
-
-message Song {
-  option (aep.api.resource) = {
-    type: "grooverr.odsod/song"
-    singular: "song"
-    plural: "songs"
-    pattern: "packs/{pack_id}/songs/{song_id}"
-  };
-  // Format: ~packs/{pack_id}/songs/{song_id}~.
-  string path = 1;
-}
-
-message ListSongsRequest {
-  // Format: ~packs/{pack_id}~.
-  string parent = 1 [(aep.api.field_info).resource_reference_child_type = "grooverr.odsod/song"];
-}
-`,
-		bad: `
-message View {
-  option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
-  };
-  // Format: ~views/{view_id}~.
-  string path = 1;
-}
-
-message GetViewRequest {
-  // Format: ~views/{wrong_id}~.
-  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
-}
-`,
-		want: "write ``Format: `views/{view_id}` `` in the comment of `path`",
-		line: 14,
 	},
 	{
 		id: "GROOVERR_ROLE",

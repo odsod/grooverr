@@ -16,7 +16,7 @@ service HealthService {
 
 // The request of GetHealth.
 message GetHealthRequest {
-  // Format: `health`.
+  // Always `health`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/health",

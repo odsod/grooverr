@@ -15,7 +15,7 @@ import (
 )
 
 var standardFieldsOrder = strings.Fields("path display_name create_time update_time etag state problems")
-var order = strings.Fields("series pack song song-preview chart course library view player favorite playlist score user key session source find find-preview download health")
+var order = strings.Fields("series pack song chart song-preview course library view player favorite playlist score user key session source find find-preview download health")
 
 // each goes through a list of descriptors.
 func each[T any](list interface {
@@ -138,15 +138,6 @@ func resourceField(m protoreflect.MessageDescriptor) protoreflect.FieldDescripto
 	}
 	return nil
 }
-func parentPatterns(patterns []string) []string {
-	var out []string
-	for _, p := range patterns {
-		if parts := strings.Split(p, "/"); len(parts) > 2 {
-			out = append(out, strings.Join(parts[:len(parts)-2], "/"))
-		}
-	}
-	return out
-}
 func camelCase(snake string) string {
 	var b strings.Builder
 	for part := range strings.SplitSeq(snake, "_") {
@@ -165,6 +156,11 @@ func snakeCase(camel string) string {
 	return b.String()
 }
 func fieldName(name string) string { return strings.ReplaceAll(name, "-", "_") }
+
+// endsIn says if the name of the field is that of the resource, or ends in it.
+func endsIn(f protoreflect.FieldDescriptor, resource string) bool {
+	return strings.HasSuffix("_"+string(f.Name()), "_"+fieldName(resource))
+}
 func isInputField(f protoreflect.FieldDescriptor) bool {
 	m, ok := f.Parent().(protoreflect.MessageDescriptor)
 	return ok && !hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) && isInputMessage(m)

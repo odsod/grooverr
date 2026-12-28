@@ -16,8 +16,7 @@ message Session {
     plural: "sessions"
     pattern: "sessions/{session_id}"
   };
-  // Format: `sessions/{session_id}`. The ID is a number, such as `42`. `sessions/current` is the session of
-  // this call.
+  // The ID is a number, such as `42`. `sessions/current` is the session of this call.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The browser, such as `Firefox on Android`.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

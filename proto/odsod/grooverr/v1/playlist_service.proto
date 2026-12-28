@@ -67,8 +67,7 @@ service PlaylistService {
 
 // The request of GetPlaylist.
 message GetPlaylistRequest {
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
@@ -79,8 +78,8 @@ message GetPlaylistRequest {
 
 // The request of ListPlaylists.
 message ListPlaylistsRequest {
-  // Format: `players/{player_id}`, or `players/-` for all players. Leave it out for all playlists: those
-  // for everybody, and those of all players.
+  // The player, or `players/-` for all players. Leave it out for all playlists: those for
+  // everybody, and those of all players.
   // buf:lint:ignore AEP_0132_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -130,7 +129,7 @@ message CreatePlaylistRequest {
     message: "the playlist must have a `display_name`"
     expression: "has(this.playlist.display_name)"
   };
-  // Format: `players/{player_id}`. Leave it out for a playlist for everybody.
+  // The player. Leave it out for a playlist for everybody.
   // buf:lint:ignore AEP_0133_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -151,8 +150,7 @@ message UpdatePlaylistRequest {
     message: "the playlist must have the `etag` that you read. GetPlaylist gives it"
     expression: "has(this.playlist.etag) && this.playlist.etag != ''"
   };
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
@@ -173,8 +171,7 @@ message UpdatePlaylistRequest {
 
 // The request of RenamePlaylist.
 message RenamePlaylistRequest {
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
@@ -191,8 +188,7 @@ message RenamePlaylistRequest {
 
 // The request of DeletePlaylist.
 message DeletePlaylistRequest {
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
@@ -203,15 +199,14 @@ message DeletePlaylistRequest {
 
 // The request of AddPlaylistSong.
 message AddPlaylistSongRequest {
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
-  // Format: `packs/{pack_id}/songs/{song_id}`.
+  // The song.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",
@@ -232,8 +227,7 @@ message BatchAddPlaylistSongsRequest {
     message: "each request must have the same `path` as the batch"
     expression: "this.requests.all(r, r.path == this.path)"
   };
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
@@ -250,15 +244,14 @@ message BatchAddPlaylistSongsRequest {
 
 // The request of RemovePlaylistSong.
 message RemovePlaylistSongRequest {
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(playlist_path) = true
   ];
-  // Format: `packs/{pack_id}/songs/{song_id}`.
+  // The song.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",
@@ -274,8 +267,7 @@ message BatchRemovePlaylistSongsRequest {
     message: "each request must have the same `path` as the batch"
     expression: "this.requests.all(r, r.path == this.path)"
   };
-  // Format: `players/{player_id}/playlists/{playlist_id}` or
-  // `playlists/{playlist_id}`.
+  // The playlist.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",

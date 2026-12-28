@@ -16,8 +16,7 @@ message Favorite {
     pattern: "players/{player_id}/favorites/{favorite_id}"
     parent: "grooverr.odsod/player"
   };
-  // Format: `players/{player_id}/favorites/{favorite_id}`. The ID is `chart-`, `pack-` or
-  // `series-`, and the ID of the chart, pack or series, such as
+  // The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as
   // `chart-4084bc61acb512d3`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title of a song with the chart, or the name of the pack or series. Not set if it is

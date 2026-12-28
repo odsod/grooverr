@@ -31,7 +31,7 @@ service PlayerService {
 
 // The request of GetPlayer.
 message GetPlayerRequest {
-  // Format: `players/{player_id}`.
+  // The player.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/player",
@@ -84,7 +84,7 @@ message UpdatePlayerRequest {
     message: "the player must have the new `display_name`"
     expression: "has(this.player.display_name)"
   };
-  // Format: `players/{player_id}`.
+  // The player.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/player",

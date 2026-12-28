@@ -14,8 +14,7 @@ message Series {
     plural: "series"
     pattern: "series/{series_id}"
   };
-  // Format: `series/{series_id}`. The ID is made from the name, such as
-  // `itl-59f606`.
+  // The ID is made from the name, such as `itl-59f606`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

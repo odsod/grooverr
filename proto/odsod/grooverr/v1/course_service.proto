@@ -36,7 +36,7 @@ service CourseService {
 
 // The request of GetCourse.
 message GetCourseRequest {
-  // Format: `courses/{course_id}`.
+  // The course.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/course",
@@ -92,7 +92,7 @@ message UpdateCourseRequest {
     message: "the course must have the `etag` that you read. GetCourse gives it"
     expression: "has(this.course.etag) && this.course.etag != ''"
   };
-  // Format: `courses/{course_id}`.
+  // The course.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/course",
@@ -123,7 +123,7 @@ message UpdateCourseRequest {
 
 // The request of DeleteCourse.
 message DeleteCourseRequest {
-  // Format: `courses/{course_id}`.
+  // The course.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/course",

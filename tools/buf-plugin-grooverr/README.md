@@ -28,6 +28,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | Standard fields where one fits, such as `display_name`            | Partly AEP 122, 142, 148. If one fits is a judgment    |
 | Links go one way, in the order of ADR-0022                        | `RESOURCE_ORDER`                                       |
 | A link has the name of its resource at the end                    | `LINK_NAME`                                            |
+| A text with the name of a resource has a `resource_reference`     | `LINK_NAME`                                            |
 | A name from a file that points to nothing is `unresolved_<field>` | `UNRESOLVED`                                           |
 | What is wrong is `repeated Problem problems`                      | `PROBLEMS`                                             |
 | Slow work is a `state`, with the names of AEP-216                 | AEP 216, and `PROBLEMS` for `FAILED`                   |
@@ -68,7 +69,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | What a caller can get wrong has a rule                                | `INPUT_RULES` for paths and enums. Else a judgment |
 | The rule of a path fits what the field refers to                      | `INPUT_RULES`                                      |
 | The rule of a path accepts the pattern of its resource                | A test of the plugin                               |
-| The comment of a path has its format                                  | `PATH_FORMAT`                                      |
+| A comment does not repeat the format of a path                        | A judgment                                         |
 | A method that writes says which role it needs                         | `ROLE`. If it is the right one: the server         |
 | Errors say all that is wrong, and how to go on                        | No: what the server does                           |
 | Unknown fields are errors, and both forms of a name work              | No: what the server does                           |

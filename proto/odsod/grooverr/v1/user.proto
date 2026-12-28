@@ -17,8 +17,8 @@ message User {
     plural: "users"
     pattern: "users/{user_id}"
   };
-  // Format: `users/{user_id}`, such as `users/alice`. The ID is the name to log in with, and never changes.
-  // `users/me` is the user who calls.
+  // Such as `users/alice`. The ID is the name to log in with, and never changes. `users/me` is the
+  // user who calls.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name to show, such as `Alice`. The ID if not set.
   string display_name = 2 [

@@ -22,7 +22,7 @@ service ChartService {
 
 // The request of GetChart.
 message GetChartRequest {
-  // Format: `charts/{chart_id}`.
+  // The chart.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/chart",

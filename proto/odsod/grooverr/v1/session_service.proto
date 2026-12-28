@@ -29,7 +29,7 @@ service SessionService {
 
 // The request of GetSession.
 message GetSessionRequest {
-  // Format: `sessions/{session_id}`, or `sessions/current` for the session of this call.
+  // The session, or `sessions/current` for the session of this call.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/session",
@@ -75,7 +75,7 @@ message CreateSessionRequest {
 
 // The request of DeleteSession.
 message DeleteSessionRequest {
-  // Format: `sessions/{session_id}`, or `sessions/current` for the session of this call.
+  // The session, or `sessions/current` for the session of this call.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/session",

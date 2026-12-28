@@ -39,7 +39,7 @@ service DownloadService {
 
 // The request of GetDownload.
 message GetDownloadRequest {
-  // Format: `downloads/{download_id}`.
+  // The download.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/download",
@@ -102,7 +102,7 @@ message CreateDownloadRequest {
 
 // The request of RetryDownload.
 message RetryDownloadRequest {
-  // Format: `downloads/{download_id}`.
+  // The download.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/download",
@@ -113,7 +113,7 @@ message RetryDownloadRequest {
 
 // The request of DeleteDownload.
 message DeleteDownloadRequest {
-  // Format: `downloads/{download_id}`.
+  // The download.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/download",

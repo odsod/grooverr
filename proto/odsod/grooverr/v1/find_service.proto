@@ -32,7 +32,7 @@ service FindService {
 
 // The request of GetFind.
 message GetFindRequest {
-  // Format: `sources/{source_id}/finds/{find_id}`.
+  // The find.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/find",
@@ -43,7 +43,7 @@ message GetFindRequest {
 
 // The request of ListFinds.
 message ListFindsRequest {
-  // Format: `sources/{source_id}`, or `sources/-` for all that are on.
+  // The source, or `sources/-` for all that are on.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/find",
@@ -104,7 +104,7 @@ message ListFindsResponse {
 
 // The request of GetFindPreview.
 message GetFindPreviewRequest {
-  // Format: `sources/{source_id}/finds/{find_id}/preview`.
+  // The preview of the find.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/find-preview",

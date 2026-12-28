@@ -31,7 +31,7 @@ service SourceService {
 
 // The request of GetSource.
 message GetSourceRequest {
-  // Format: `sources/{source_id}`.
+  // The source.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/source",
@@ -63,7 +63,7 @@ message ListSourcesResponse {
 
 // The request of UpdateSource.
 message UpdateSourceRequest {
-  // Format: `sources/{source_id}`.
+  // The source.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/source",
@@ -90,7 +90,7 @@ message UpdateSourceRequest {
 
 // The request of TestSource.
 message TestSourceRequest {
-  // Format: `sources/{source_id}`.
+  // The source.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/source",

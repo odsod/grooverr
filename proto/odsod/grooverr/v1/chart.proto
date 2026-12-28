@@ -17,9 +17,9 @@ message Chart {
     plural: "charts"
     pattern: "charts/{chart_id}"
   };
-  // Format: `charts/{chart_id}`, such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats
-  // and DeadSync, 16 digits, so it is the same on each server. A chart that DeadSync cannot play has no such
-  // hash, and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
+  // Such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats and DeadSync, 16
+  // digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
+  // and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title of the first song in `entries`.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
