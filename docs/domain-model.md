@@ -21,7 +21,7 @@ flowchart TB
   end
   subgraph library["LIBRARY: what we have, and what the game shows"]
     direction LR
-    pack["Pack"] ~~~ song["Song"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ view["View"] ~~~ sync["Sync choice"]
+    series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ view["View"] ~~~ sync["Sync choice"]
   end
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
@@ -29,7 +29,7 @@ flowchart TB
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
-  class pack,song,chart,course,view,player,favorite,playlist,score files
+  class series,pack,song,chart,course,view,player,favorite,playlist,score files
   class sync,source,download,origin,user,key,session db
   class find memory
 ```
@@ -48,12 +48,14 @@ What we have, and what the game shows.
 ```mermaid
 erDiagram
   direction LR
+  SERIES["Series"]
   PACK["Pack"]
   SONG["Song"]
   VIEW["View"]
   CHART["Chart"]
   COURSE["Course"]
   SYNC["Sync choice"]
+  SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   VIEW }o--o{ SONG : shows
   SONG }|--o{ CHART : contains
@@ -63,6 +65,7 @@ erDiagram
 
 | Entity          | Is                                                                                                              | Identity                | Home     |
 | --------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- |
+| **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it            | Name in `Pack.ini`      | Files    |
 | **Pack**        | A folder of songs, as published                                                                                 | Folder name             | Files    |
 | **Song**        | A folder in one pack                                                                                            | Pack and song folder    | Files    |
 | **Chart**       | One set of steps. Several songs can contain it                                                                  | Chart hash              | Files    |
@@ -82,7 +85,7 @@ erDiagram
   PLAYLIST["Playlist"]
   SCORE["Score"]
   CHART["Chart (Library)"]
-  PACK["Pack (Library)"]
+  PACK["Pack or series (Library)"]
   COURSE["Course (Library)"]
   SONG["Song (Library)"]
   PLAYER ||--o{ FAVORITE : has

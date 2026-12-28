@@ -14,6 +14,8 @@
 - **Out:** code. No prototype until the maintainer says so.
 - **Out:** migration from other tools.
 - Commit straight to `main` during this plan.
+- The domain model, database, API and pages are worked out together, in rounds. What one shows
+  changes the others. Nothing is accepted before they fit.
 
 ## Steps
 
@@ -123,6 +125,7 @@
 
 Newest first.
 
+- 2026-12-28: Added series to the domain model.
 - 2026-12-28: Decided: a suggestion is a playlist, and trusted agents can download without
   approval. Removed changes, suggestions and rejections from the model, and the suggestions PRD.
   Four subdomains are left.

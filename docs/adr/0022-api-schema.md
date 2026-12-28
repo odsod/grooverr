@@ -33,6 +33,7 @@ Proposed
 
 | Path                                   | Gives                                                |
 | -------------------------------------- | ---------------------------------------------------- |
+| `/series`                              | Series with their packs                              |
 | `/pack`, `/pack/{id}`                  | Packs. One pack has its songs                        |
 | `/song`, `/song/{id}`                  | Songs, with charts, packs, hearts and best scores    |
 | `/song/{id}/audio`, `/song/{id}/image` | Music and banner                                     |
@@ -46,7 +47,7 @@ Proposed
 
 - `/song` shows copies as one song ([ADR-0020](0020-duplicates.md)). `copies=separate` shows
   each one.
-- Its filters: text, pack, view, style, level, tempo, length, heart of a player, played by a
+- Its filters: text, series, pack, view, style, level, tempo, length, heart of a player, played by a
   player, on a playlist, and sync. They are also the filters of the web page.
 
 ### Change songs and lists

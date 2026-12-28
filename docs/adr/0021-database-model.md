@@ -41,6 +41,7 @@ Proposed
 | `score`          | A play                       | `player`, `hash`, `played_at` | Hash of the chart or course, score, EX score, grade, passed or failed, rate, judgments                                             |
 | `song_text`      | A song, for full text search |                               | Titles and artists in both spellings, pack, step artist                                                                            |
 
+- A series has no table. It is the `series` of its packs.
 - `chart` has an index on `hash`. It connects hearts, scores and copies.
 - The key of `chart` is its position in the song, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).

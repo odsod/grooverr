@@ -37,8 +37,7 @@ The library knows nobody. So each part can be understood and tested with only th
 - What has its home in the database names songs by folder and charts by hash. So it survives
   when the index is built again.
 - **Not entities:** a suggestion is a playlist. Copies are songs that share a
-  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. A series
-  is a text in `Pack.ini`. Settings and health belong to the program.
+  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. Settings and health belong to the program.
 
 ### Suggestions are playlists
 
