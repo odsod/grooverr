@@ -18,17 +18,17 @@ message Score {
   // Format: `players/{player_id}/scores/{score_id}`. The ID is the date of the play in UTC
   // and a hash of what was played and when, such as `2026-12-28-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The title of the song or course.
+  string display_name = 2;
   // What was played.
   oneof played {
     // The hash of the chart.
-    string chart_hash = 2;
+    string chart_hash = 3;
     // The course.
-    string course = 3 [(aep.api.field_info).resource_reference = "grooverr.odsod/course"];
+    string course = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/course"];
   }
   // A song with that chart. Empty if the library has none.
-  string song = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
-  // The title of the song or course.
-  string display_name = 5;
+  string song = 5 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
   // The dance style.
   string style = 6;
   // The level.

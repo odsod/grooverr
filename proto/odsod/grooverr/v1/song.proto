@@ -21,62 +21,65 @@ message Song {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title, as written by the maker.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it came into the library.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of its folder in the folder of the pack, exactly as on disk. Playlists of the game use
+  // it.
+  string folder_name = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The subtitle. It often tells two versions of a song apart.
-  string subtitle = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string subtitle = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The artist.
-  string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string artist = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Title, subtitle and artist in Latin letters, if the simfile has them.
-  Transliteration transliteration = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Transliteration transliteration = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of its pack.
-  string pack_display_name = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string pack_display_name = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The length of the music.
-  int32 length_seconds = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  int32 length_seconds = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The lowest tempo, in beats per minute.
-  double min_bpm = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double min_bpm = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The highest tempo, in beats per minute.
-  double max_bpm = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double max_bpm = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Its charts.
-  repeated Chart charts = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Chart charts = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The views that show it.
-  repeated string views = 11 [
+  repeated string views = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/view"
   ];
   // Players with a heart on any of its charts. Copies of the song share it.
-  repeated string favorited_by_players = 12 [
+  repeated string favorited_by_players = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/player"
   ];
   // Players who have played any of its charts. Copies of the song share it.
-  repeated string played_by_players = 13 [
+  repeated string played_by_players = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/player"
   ];
   // Playlists with this song or a copy of it.
-  repeated string playlists = 14 [
+  repeated string playlists = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
   ];
   // The same song in other packs: songs that share at least one chart.
-  repeated string copy_songs = 15 [
+  repeated string copy_songs = 17 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // Songs with the same title and artist, but other steps.
-  repeated string similar_songs = 16 [
+  repeated string similar_songs = 18 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // The sync that grooverr uses.
-  Sync sync = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Sync sync = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
-  SyncReason sync_reason = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  SyncReason sync_reason = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The sync that a user chose for this song.
-  Sync sync_choice = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  Sync sync_choice = 21 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Why the simfile cannot be read. Empty if all is well.
-  string problem = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When it came into the library.
-  google.protobuf.Timestamp create_time = 21 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string problem = 22 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // One set of steps of a song.
   message Chart {

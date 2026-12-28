@@ -55,8 +55,8 @@ message ListSongsRequest {
   // - `search("words")`: all words are in the name, subtitle, artist, pack or step artist, in any
   //   order. Capitals and accents do not count, and Latin letters find other scripts if the
   //   simfile has them.
-  // - Text: `display_name`, `subtitle`, `artist`, `pack_display_name`, `problem`. With `==`, `!=`,
-  //   `contains()` and `startsWith()`. Capitals count.
+  // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`, `problem`.
+  //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as

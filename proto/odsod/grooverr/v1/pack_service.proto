@@ -43,9 +43,9 @@ message ListPacksRequest {
   // Which packs to list, as a CEL expression.
   //
   // Supported:
-  // - `search("words")`: all words are in the name or the folder, in any order. Capitals and
+  // - `search("words")`: all words are in the name or the folder name, in any order. Capitals and
   //   accents do not count.
-  // - Text: `display_name`, `folder`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals
+  // - Text: `display_name`, `folder_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals
   //   count.
   // - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
