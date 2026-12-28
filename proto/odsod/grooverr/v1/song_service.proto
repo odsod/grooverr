@@ -49,15 +49,38 @@ message ListSongsRequest {
   int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // A CEL expression on the fields of Song. It can use `&&`, `||`, `!`, comparisons, `in` and
-  // `charts.exists()`. `search("words")` finds words in the title, subtitle, artist, pack or step
-  // artist, also in Latin letters.
+  // Which songs to list, as a CEL expression.
   //
-  // Songs at level 5 to 8 that a player has not played:
-  // `charts.exists(c, c.level >= 5 && c.level <= 8) && !("players/7c1e" in played_by_players)`.
+  // Supported:
+  // - `search("words")`: all words are in the name, subtitle, artist, pack or step artist, in any
+  //   order. Capitals and accents do not count, and Latin letters find other scripts if the
+  //   simfile has them.
+  // - Text: `display_name`, `subtitle`, `artist`, `pack_display_name`, `problem`. With `==`, `!=`,
+  //   `contains()` and `startsWith()`. Capitals count.
+  // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
+  //   `sync == "SYNC_ITG"`.
+  // - Lists of paths: `views`, `playlists`, `favorited_by_players`, `played_by_players`. With `in`
+  //   and `size()`.
+  // - Charts: `charts.exists(c, ...)`, true if one chart fits all of it. In it: `c.hash`,
+  //   `c.style`, `c.difficulty` and `c.step_artist` with `==` and `!=`, and `c.level` and all of
+  //   `c.stats` as numbers.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Not yet played by a player, at level 5 to 8:
+  //   `charts.exists(c, c.style == "dance-single" && c.level >= 5 && c.level <= 8) && !("players/7c1e" in played_by_players)`
+  // - In the game, but on no playlist and without a heart:
+  //   `"views/arcade" in views && size(playlists) == 0 && size(favorited_by_players) == 0`
+  // - Songs that cannot be read: `problem != ""`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-create_time`, where `-` means the highest first. By `display_name`
-  // if not set. `random` mixes them, the same way on all pages. It works for all packs too.
+  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+  // `-create_time`. Supported: `display_name`, `artist`, `pack_display_name`, `length_seconds`,
+  // `min_bpm`, `max_bpm` and `create_time`. Or only `random`, which stays the same on all pages.
+  // By `display_name` if not set.
   string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // The fields to return, such as `path,display_name,artist`. If not set, all but `similar_songs`.
   google.protobuf.FieldMask read_mask = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];

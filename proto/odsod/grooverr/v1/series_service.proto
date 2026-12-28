@@ -32,7 +32,19 @@ message ListSeriesRequest {
   int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // A CEL expression on the fields of Series.
+  // Which series to list, as a CEL expression.
+  //
+  // Supported:
+  // - `search("words")`: all words are in the name, in any order. Capitals and accents do not
+  //   count.
+  // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
+  // - Number: `pack_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - List of paths: `favorited_by_players`. With `in` and `size()`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Example: `search("itl") && pack_count > 1`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 

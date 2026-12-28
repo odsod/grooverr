@@ -149,7 +149,8 @@ How an ID is made from a name:
 - **A download** has a state. To create it again for the same find gives the one that exists. To
   delete it also stops it.
 - **Login** creates a session, and logout deletes it.
-- **To delete a pack with songs** needs `force`.
+- **`force`** is needed to delete a pack with songs, and a user with keys or sessions
+  ([ADR-0013](0013-api.md)).
 - **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of
   `PlaylistService`, where agents read them.
 - **Live data:** a client asks again, every 2 s while something runs, and when its window comes to

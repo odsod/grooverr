@@ -26,8 +26,9 @@ enum ErrorReason {
   // Somebody changed it after you read it. Get it again, make your change in the new one, and send
   // that with its `etag`.
   ERROR_REASON_ETAG_MISMATCH = 7;
-  // The pack has songs. Send `force` only if they are meant to be deleted too.
-  ERROR_REASON_PACK_NOT_EMPTY = 8;
+  // Other resources would be deleted with it: `children` says which and how many. Send `force` only if
+  // they are meant to go too.
+  ERROR_REASON_HAS_CHILDREN = 8;
   // There is no valid key or session. Do not try again without a new one.
   ERROR_REASON_NOT_SIGNED_IN = 9;
   // The user does not have the right. Do not try again. Tell the person that it needs the role in

@@ -37,9 +37,26 @@ message ListScoresRequest {
   int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // A CEL expression on the fields of Score, such as `level >= 7 && passed`.
+  // Which plays to list, as a CEL expression.
+  //
+  // Supported:
+  // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
+  // - Exact text: `chart_hash`, `course`, `song`, `style`. With `==` and `!=`.
+  // - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`,
+  //   `<=`, `>` and `>=`.
+  // - Time: `play_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - True or false: `passed`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Passed at level 7 or higher: `level >= 7 && passed`
+  // - All plays of a chart: `chart_hash == "4084bc61acb512d3"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-score_percent`, where `-` means the highest first. The newest first if not set.
+  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+  // `-score_percent`. Supported: `play_time`, `display_name`, `level`, `score_percent` and
+  // `ex_score_percent`. By `-play_time` if not set.
   string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 

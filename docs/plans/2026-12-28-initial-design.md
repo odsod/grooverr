@@ -125,6 +125,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: `force` to delete what has other resources in it, and a full description at
+  each filter.
 - 2026-12-28: Decided: standard fields such as `display_name`, and links named after their resource.
 - 2026-12-28: Decided: IDs are readable, from the name and a short hash.
 - 2026-12-28: Decided: one service for each resource.
