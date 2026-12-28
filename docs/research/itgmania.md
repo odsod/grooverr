@@ -1,0 +1,27 @@
+# ITGmania
+
+- Site: https://www.itgmania.com. The dance game that DeadSync is compatible with. A fork of
+  StepMania.
+- Read 2026-12-28 in the [source](https://github.com/itgmania/itgmania), commit `8a3bf88`.
+  Not tried in the game.
+
+## What it models
+
+| Thing   | Is                                                                             |
+| ------- | ------------------------------------------------------------------------------ |
+| Group   | A pack: title, sort title, translit title, series, year, banner, sync, version |
+| Song    | A folder. Its identity is the path                                             |
+| Steps   | A chart. Has a GrooveStats hash with a version                                 |
+| Course  | Songs played in a row, with rules such as lives, in a `.crs` file              |
+| Trail   | The charts of a course at one difficulty                                       |
+| Profile | A player: options, totals, goals for calories and time, scores, screenshots    |
+
+- Scores belong to song path and chart, so they do not follow a song to another pack.
+- `Profile` and `SongManager` have no favorites and no playlists. There is a list of
+  preferred songs.
+- Title, subtitle and artist each have a second field in Latin letters (`Translit`).
+
+## StepMania
+
+- [StepMania](https://github.com/stepmania/stepmania), commit `7cbaff8`, has the same model
+  of songs, courses and profiles. It has no `Group` with title, series and sync.

@@ -20,6 +20,12 @@ What the game keeps for each player. Studied 2026-12-28. Overview and version: [
 - **Options:** speed, noteskin and more in `profile.ini`, for each play style.
 - **Login keys:** `groovestats.ini` and `arrowcloud.ini`.
 
+## Courses
+
+- A course is songs played in a row, with rules such as lives. The game reads `.crs` files from
+  `courses/` and has a screen for them.
+- `docs/itgmania-import-mapping.md` says that there is no store for course scores.
+
 ## Songs that share a chart
 
 Read on 2026-12-28 in the source, commit `c0bff877`. Not tried in the game. How often it
