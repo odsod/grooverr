@@ -74,6 +74,13 @@ web/src/gen/                 generated: messages and services
 
 ## Alternatives considered
 
+### One package for each subdomain
+
+- Such as `odsod.grooverr.library.v1`. The cut would be clean: the parts share only types such as `StepsType`,
+  and the files would be easier to survey. But a caller must then know that songs are in `library` and
+  scores in `players`. With one package, the address of each call follows from the name of its resource.
+- The table in [ADR-0022](0022-api-schema.md#resources) shows the subdomains.
+
 ### OpenAPI generated from the Rust code
 
 - One step less, but the schema comes after the code, and a change that breaks clients is harder
