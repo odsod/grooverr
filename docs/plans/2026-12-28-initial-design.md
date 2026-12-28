@@ -17,18 +17,19 @@
 
 ## Steps
 
-| Topic           | Documents                                                                                              | State     |
-| --------------- | ------------------------------------------------------------------------------------------------------ | --------- |
-| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                               | In review |
-| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                   | In review |
-| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                       | In review |
-| Upstream, Rust  | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-rust-and-deadsync-crates.md) | In review |
-| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                | In review |
-| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                   | In review |
-| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                             | In review |
-| API and agents  | API ADR, `suggestions` PRD                                                                             | Next      |
-| Web page        | ADR for the stack                                                                                      | To do     |
-| First version   | A plan that orders the work                                                                            | To do     |
+| Topic           | Documents                                                                                       | State     |
+| --------------- | ----------------------------------------------------------------------------------------------- | --------- |
+| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                        | In review |
+| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                            | In review |
+| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                | In review |
+| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md) | In review |
+| Rust            | [ADR-0011](../adr/0011-rust.md)                                                                 | In review |
+| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                         | In review |
+| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                            | In review |
+| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                      | In review |
+| API and agents  | API ADR, `suggestions` PRD                                                                      | Next      |
+| Web page        | ADR for the stack                                                                               | To do     |
+| First version   | A plan that orders the work                                                                     | To do     |
 
 ## Open questions
 
@@ -86,7 +87,7 @@
 - ITGmania. Proposal: it can read a view, but favorites, playlists and scores
   work only with DeadSync at first.
 - What the web page must do, and how it works on a phone.
-- The web framework, the database library and the web page stack.
+- The web page stack.
 - Is `grooverr` the final name?
 - When does the repo become public?
 
@@ -111,6 +112,7 @@
 
 - 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
   ADR-0007 and the library and players PRDs as proposals.
+- 2026-12-28: Split ADR-0007: DeadSync stays there, Rust is ADR-0011.
 - 2026-12-28: Studied the [9 ms sync bias](../research/9ms-sync.md) and wrote
   ADR-0010.
 - 2026-12-28: Wrote ADR-0009 and the discovery PRD. Decided: no wanted list.

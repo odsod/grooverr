@@ -57,7 +57,7 @@ convention unless we have a reason not to.
 ### Fork an arr app
 
 - The media model reaches through the whole app, and we could not use DeadSync's
-  crates directly ([ADR-0007](0007-rust-and-deadsync-crates.md)).
+  crates directly ([ADR-0007](0007-build-on-deadsync.md)).
 
 ## Consequences
 

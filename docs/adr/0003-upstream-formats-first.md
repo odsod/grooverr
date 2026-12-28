@@ -48,4 +48,4 @@ before we invent our own.
 - Grooverr can work with any existing `Songs/` folder.
 - The wheel order follows the makers' titles, not a curated order.
 - A change of format in DeadSync can break us. We pin the version
-  ([ADR-0007](0007-rust-and-deadsync-crates.md)).
+  ([ADR-0007](0007-build-on-deadsync.md)).
