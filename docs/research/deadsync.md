@@ -91,3 +91,27 @@ From `docs/content-browser.md` and `smo_songs.rs`:
   the offset of a song from an ITG-synced pack by 9 ms when it installs it.
 - A "Rip Packs" set becomes a new pack, `Content Booster Pack <n>`. Its `Pack.ini`
   lists where each song came from.
+
+## How it is built
+
+Read on 2026-12-28 at commit `c0bff877`. Counts are text searches in `crates/` and `src/`,
+tests included, so they are rough.
+
+- Edition 2024, Rust 1.100 or newer. 82 crates in one flat folder, `crates/`.
+- **Three layers**, by crate name: `deadlib-*` (engine), `deadsync-*` (game) and
+  `deadsync-theme-*` (themes). Dependencies point down only. A test reads the output of
+  Cargo and fails if a crate breaks this (`tests/layer_dependencies.rs`).
+- **No packages from crates.io.** A test enforces it. The project has its own HTTP, TLS,
+  JSON, zip, logging and hashing. The old packages stay in `tools/` to compare results.
+- No async code. Work in the background uses threads.
+- Errors are enums written by hand, or often a plain `String` (about 600 signatures).
+- About 4,900 uses of `unsafe`, mostly for speed and drivers.
+- About 13,600 tests. Many compare results with ITGmania ("parity").
+- Lints: the `perf` group of Clippy per crate. No `rustfmt` or toolchain file.
+- The workflows on GitHub build releases. None of them runs `cargo test`.
+- Its rules for contributors: direct Rust, small functions, short names, `Result` for
+  failures from outside, panic only for bugs, test behavior and not details.
+
+`write_atomic` in `deadlib-platform` writes a file beside the target, syncs it and renames
+it. A new file gets private permissions, so another user, such as a sync tool, cannot read
+it.

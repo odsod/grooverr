@@ -85,10 +85,6 @@
 - How do clients hear about changes: by asking again, or by a stream of events?
 
 - What does undo do if somebody else changed the same songs after that?
-- A user with the Suggest role hearts a song that is not in the game. The players PRD
-  adds it to the game, but the role does not allow that.
-- A key with the Suggest role can edit the lists of its user's player at once. Is that
-  right for an agent?
 
 ### Deployment
 
@@ -128,6 +124,9 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a heart adds a library song to the game for every role, and a key
+  can edit the lists of its user's player.
+- 2026-12-28: Studied how DeadSync is built, as input for the Rust standards.
 - 2026-12-28: Checked all documents against each other, and fixed what did not agree.
 - 2026-12-28: Wrote ADR-0015: React with TanStack Router, not Start.
 - 2026-12-28: Wrote ADR-0014 and the preview PRD. Decided: scrolling steps are in the

@@ -22,7 +22,9 @@
   and the next load of the profile.
 - A playlist can have sections, and keeps its order.
 - Add a song to a playlist or to favorites → the song is also added to the game
-  if it is not there.
+  if it is not there. This works for every user who can edit the list, if the song is
+  in the library. A song that must be downloaded first needs the Edit role or an
+  approval.
 - Heart a song in grooverr → it is a favorite in the game, at every difficulty.
 - Heart or unheart a song in the game → grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the

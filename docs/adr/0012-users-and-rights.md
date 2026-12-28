@@ -28,6 +28,10 @@ Proposed
 | **Edit**              | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player, approve suggestions |
 | **Admin**             | Also manage users, sources and settings, and delete originals                                                             |
 
+- To put a library song in a list that the user can edit also adds it to the game,
+  whatever the role. It costs no download and can be undone.
+- A key can edit the lists of its user's player. An agent that must only suggest gets its
+  own user, without a player.
 - A user can be linked to one player, the DeadSync profile
   ([ADR-0005](0005-player-data.md)). A user without a player is fine, such as an
   agent. So is a player without a user, such as a guest.
