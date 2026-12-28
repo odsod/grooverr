@@ -26,22 +26,24 @@ with.**
   `#OFFSET`, also those of single charts. Audio and images stay hardlinks.
 - `Pack.ini` in the view always says `SyncOffset=NULL`. The song then plays the
   same in both games, whatever their sync settings.
-- **Only this one correction.** Grooverr adds or removes exactly 9 ms. It never
+- **Only this one correction.** Grooverr takes off exactly 9 ms, or nothing. It never
   tunes a song to a measured value.
 
 ### How we know the sync of a song
 
 The first answer wins:
 
-1. A choice by a person.
+1. A choice by a user with the Edit role.
 2. `SyncOffset` in the original `Pack.ini`.
 3. A clear statement by the source.
 4. A measurement of the song with `null-or-die`, above its confidence limit.
 5. Unknown: the song goes into the view unchanged, and is marked.
 
+- Songs are measured in the background after an import. A song that is added to a view
+  before that is measured first.
 - We do not guess. "Not stated" is not ITG.
-- If a measurement disagrees with 2 or 3, the song is marked, and a person or an
-  agent decides.
+- If a measurement disagrees with 2 or 3, the song is marked, and such a user
+  decides.
 - The database keeps the answer and its reason. Any correction can be undone,
   because the original is there.
 

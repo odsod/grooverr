@@ -27,7 +27,7 @@ Proposed
 - **Selected means present.** A song is in a view if its folder is there. No
   other file or flag says so.
 - **Same path.** `arcade/X/Y` always comes from `packs/X/Y`.
-- **Add:** make hardlinks from the original. **Remove:** delete the links.
+- **Add:** make hardlinks from the original, except for corrected files. **Remove:** delete the links.
 - **Corrections live in the view.** `Pack.ini` is a real copy there. A
   corrected simfile is a new file ([ADR-0010](0010-sync-correction.md)).
 - **Never write in place.** A hardlink shares its bytes with the original. Write

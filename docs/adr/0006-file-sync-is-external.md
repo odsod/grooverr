@@ -37,6 +37,10 @@ interface is normal folders.
 | A view (`arcade/`) | Server to game  |                                     |
 | DeadSync profiles  | Both directions | `groovestats.ini`, `arrowcloud.ini` |
 
+- The game reads the view as an extra, read-only song folder
+  (`AdditionalSongFoldersReadOnly` in DeadSync). Songs that a player installs in the
+  game itself go to the game's own folder, and are not in grooverr.
+
 ### What grooverr guarantees to any tool
 
 - **One writer for each file**, except `favorites.txt`

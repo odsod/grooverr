@@ -31,8 +31,8 @@
 - A pack that is there only in part is marked as incomplete.
 - Add songs from packs with different sync → all of them play in sync with the
   same game settings.
-- The sync of a song is unknown or in doubt → the song is marked, and a player can
-  choose.
+- The sync of a song is unknown or in doubt → the song is marked, and a user
+  with the Edit role can choose.
 - Undo → takes back the last add or remove.
 
 ### When something fails
@@ -48,7 +48,7 @@
 1. **AC-1** After an add and a remove, every file of the original pack is
    byte-identical to before. _Check: system test._
 2. **AC-2** Adding a song uses less than 1 MB of extra disk space, whatever the
-   size of the song. _Check: system test._
+   size of the song, on a filesystem with hardlinks. _Check: system test._
 3. **AC-3** An add that is stopped at any point leaves the song complete in the
    game folder or not there. _Check: system test._
 4. **AC-4** The database is deleted and grooverr starts again → the same songs
@@ -57,7 +57,6 @@
    same folder. _Check: system test with DeadSync's own code._
 6. **AC-6** A library of 10,000 songs is ready within 60 s of the first start
    (target; bench confirms). _Check: bench._
-
 7. **AC-7** For a song with ITG sync, every offset in the game folder is exactly
    9 ms lower than in the original, and the chart hashes are the same. _Check:
    system test._
@@ -68,7 +67,7 @@
 
 ### Covered by other PRDs
 
-- Find and download new packs → the `discovery` PRD.
+- Find and download new packs → the [discovery](discovery.md) PRD.
 - Playlists and favorites → the [players](players.md) PRD.
 
 ### Not planned

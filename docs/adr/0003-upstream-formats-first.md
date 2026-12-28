@@ -30,7 +30,9 @@ before we invent our own.
 
 - When the games differ, DeadSync wins.
 - Pack and song folder names stay as published.
-- A mix of songs from several packs is a playlist, never an invented pack.
+- A mix of songs from several packs is a playlist, never an invented pack. The one
+  exception is `Singles`, for songs with no known pack
+  ([ADR-0009](0009-sources.md)).
 - We can fill in a `Pack.ini` value that is missing. We do not replace the
   maker's values by default. The one exception is `SyncOffset` in a view
   ([ADR-0010](0010-sync-correction.md)).
@@ -45,7 +47,7 @@ before we invent our own.
 
 ## Consequences
 
-- Grooverr can work with any existing `Songs/` folder.
+- An existing `Songs/` folder can become `packs/` as it is.
 - The wheel order follows the makers' titles, not a curated order.
 - A change of format in DeadSync can break us. We pin the version
   ([ADR-0007](0007-build-on-deadsync.md)).

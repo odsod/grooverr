@@ -22,11 +22,11 @@ Proposed
 
 ### Roles
 
-| Role                  | Can do                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------- |
-| **Suggest** (default) | Read all, edit the lists of their own player, suggest everything else                          |
-| **Edit**              | Also download, choose what the game shows, edit the lists of every player, approve suggestions |
-| **Admin**             | Also manage users, sources and settings, and delete originals                                  |
+| Role                  | Can do                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Suggest** (default) | Read and preview all, edit the lists of their own player, suggest everything else                                         |
+| **Edit**              | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player, approve suggestions |
+| **Admin**             | Also manage users, sources and settings, and delete originals                                                             |
 
 - A user can be linked to one player, the DeadSync profile
   ([ADR-0005](0005-player-data.md)). A user without a player is fine, such as an
@@ -74,5 +74,5 @@ Proposed
 ## Consequences
 
 - Each person needs an account before they can use the web page.
-- Users and keys are only in the database. If it is lost, they are made again. Songs
-  and player data are not affected.
+- Users, keys, rejections and history are only in the database, so it needs a backup.
+  If it is lost, songs and player data are not affected.

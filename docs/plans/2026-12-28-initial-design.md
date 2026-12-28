@@ -30,7 +30,8 @@
 | Users, API      | [suggestions](../prd/suggestions.md), [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md) | In review |
 | Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                            | In review |
 | Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                              | In review |
-| First version   | A plan that orders the work                                                                                       | Next      |
+| Deployment      | ADR                                                                                                               | Next      |
+| First version   | A plan that orders the work                                                                                       | To do     |
 
 ## Open questions
 
@@ -44,7 +45,6 @@
 - Which files of a song go in the view? DeadSync ignores `.dwi` files. A folder
   with several `.ssc` or `.sm` files needs a test, because the game reads only
   one of them.
-
 - In a pack where almost all songs measure the same, does a song with an unclear
   result follow the others?
 - `null-or-die-core` was not built or tested outside the game yet.
@@ -84,6 +84,19 @@
 - Can a user without a login see anything, for example on a screen at a party?
 - How do clients hear about changes: by asking again, or by a stream of events?
 
+- What does undo do if somebody else changed the same songs after that?
+- A user with the Suggest role hearts a song that is not in the game. The players PRD
+  adds it to the game, but the role does not allow that.
+- A key with the Suggest role can edit the lists of its user's player at once. Is that
+  right for an agent?
+
+### Deployment
+
+- There is no ADR yet for the container, folders, file owner, upgrades and backup of the
+  database.
+- Songs that a player installs in the game are not in grooverr. What does it show for a
+  favorite or a score of such a song?
+
 ### Project
 
 - ITGmania. Proposal: it can read a view, but favorites, playlists and scores
@@ -103,6 +116,8 @@
 - Library AC-2: less than 1 MB of extra space per added song.
 - Library AC-6: 10,000 songs ready within 60 s of the first start.
 - Players AC-3: a removed favorite is gone within 60 s.
+- Preview AC-2: arrows within 20 ms of the sound.
+- Preview AC-3: a preview from the library starts within 1 s.
 
 ## Done when
 
@@ -111,8 +126,9 @@
 
 ## Progress log
 
-- 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
-  ADR-0007 and the library and players PRDs as proposals.
+Newest first.
+
+- 2026-12-28: Checked all documents against each other, and fixed what did not agree.
 - 2026-12-28: Wrote ADR-0015: React with TanStack Router, not Start.
 - 2026-12-28: Wrote ADR-0014 and the preview PRD. Decided: scrolling steps are in the
   first version. The page is mostly for planning on a computer, and must also work
@@ -128,3 +144,5 @@
   [research](../research/).
 - 2026-12-28: Added ADR-0008: benchmark with the arr stack.
 - 2026-12-28: One web search found no self-hosted server of this kind.
+- 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
+  ADR-0007 and the library and players PRDs as proposals.
