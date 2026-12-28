@@ -33,10 +33,10 @@ and its `Guid` is the identity.
 
 - A heart is on a chart, a pack or a series, as in the game. In grooverr, the heart on a song sets all its charts, and shows on every
   copy of the song ([ADR-0020](0020-duplicates.md)).
-- The database holds no player data, except hearts and names that the game may overwrite.
+- The database holds no player data, except hearts, names and initials that the game may overwrite.
 - **A new player** is a new folder with a `profile.ini`. The game makes the other files itself when it loads the
   profile, also those with login keys. So grooverr does not touch them.
-- **A new name** changes only `DisplayName`. The folder keeps its name.
+- **A new name** changes only `DisplayName`, and new initials only `PlayerInitials`. The folder keeps its name.
 - **No player is deleted in grooverr.** The scores and login keys would be gone.
 
 ### Lost edits in favorites
@@ -46,7 +46,7 @@ The game can overwrite an edit that grooverr made while the player was active.
 - Grooverr remembers each of its edits until a file written by the game
   includes it.
 - If the game writes a file without that edit, grooverr applies it again.
-- A new name works the same way: while the player is active, the game writes the old name back.
+- New names and initials work the same way: while the player is active, the game writes the old ones back.
 - Known limit: if a player adds a favorite in grooverr and then removes it in
   the game, it can come back once.
 

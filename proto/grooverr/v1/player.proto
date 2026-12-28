@@ -34,8 +34,16 @@ message Player {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // The short name for lists of scores (`PlayerInitials`).
-  string initials = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The short name for lists of scores (`PlayerInitials`), such as `ALCE`. The player can choose it here or in the game.
+  // If nobody chooses, it is made from the name, as the game does: `ALIC` for `Alice`.
+  string initials = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "player.initials"
+      message: "must be 1 to 4 characters, each a capital letter `A` to `Z`, a digit, `?` or `!`, such as `ALCE`"
+      expression: "this.matches('^[A-Z0-9?!]{1,4}$')"
+    }
+  ];
   // What they play and like, in short. Read it before you choose songs for them. A list has it only with the view
   // `FULL`.
   Summary summary = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

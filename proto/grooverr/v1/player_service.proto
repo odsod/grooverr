@@ -22,7 +22,8 @@ service PlayerService {
   // Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name.
   // To link a user to it, set `player` with UpdateUser. Needs Admin.
   rpc CreatePlayer(CreatePlayerRequest) returns (Player);
-  // Gives a player another name. The path and all that the player has stay. Fails if another player has the name.
+  // Changes the name or the initials of a player. The path and all that the player has stay. A new name does not change
+  // the initials. Fails if another player has the name. Two players can have the same initials.
   // Needs Member for the own player, and Editor for others.
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
     option idempotency_level = IDEMPOTENT;
@@ -74,7 +75,7 @@ message ListPlayersResponse {
 
 // The request of CreatePlayer. It has no `id`, because the ID is a new `Guid`.
 message CreatePlayerRequest {
-  // The player: only `display_name`.
+  // The player: `display_name`, and `initials` if wanted.
   Player player = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
@@ -100,14 +101,15 @@ message UpdatePlayerRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  option (buf.validate.message).cel = {
-    id: "player.display_name"
-    message: "the player must have the new `display_name`"
-    expression: "has(this.player.display_name)"
-  };
-  // The fields to write. Only `display_name` can be written, and it is the default.
+  // The fields to write: `display_name` or `initials`. If not set, those that `player` has. To make the initials from
+  // the name again, name `initials` here and leave it out of `player`. The name cannot be cleared.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).field_mask.in = "display_name"
+    (buf.validate.field).field_mask = {
+      in: [
+        "display_name",
+        "initials"
+      ]
+    }
   ];
 }
