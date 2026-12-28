@@ -6,8 +6,9 @@ import "aep/api/field_info.proto";
 import "odsod/grooverr/v1/difficulty.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 
-// The notes of one chart, to show and play it.
-message ChartNotes {
+// A chart as one song has it, with its notes timed to the music of that song. The same chart can be in
+// several songs, with another level and other times in each.
+message Steps {
   // The chart. Not set if the library has no such chart, as is usual for a find.
   string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
   // The game and the pads that the steps are for.

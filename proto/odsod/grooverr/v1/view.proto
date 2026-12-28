@@ -69,7 +69,7 @@ message View {
   // - All that a player likes or has on a list:
   //   `favorited_by("players/-") || in_playlist("players/-/playlists/-") || in_playlist("playlists/-")`
   // - All songs with steps for four arrows, but not those on a playlist:
-  //   `charts.exists(c, c.steps_type == "DANCE_SINGLE") && !in_playlist("playlists/hidden-0d3f1a")`
+  //   `steps.exists(s, s.steps_type == "DANCE_SINGLE") && !in_playlist("playlists/hidden-0d3f1a")`
   //
   // A heart on a chart counts for `favorited_by()`, and a heart on a pack or series does not.
   string filter = 7 [

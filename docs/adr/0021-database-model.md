@@ -31,7 +31,7 @@ Proposed
 | `pack`           | A folder in `packs/`           | `pack`                        | All of `Pack.ini`, such as title, series, year and published sync. Date added                                                      |
 | `song`           | A song folder                  | `pack`, `song`                | Title, subtitle and artist, each also in Latin letters, length, tempo, offset, sample, simfile, music, date added, error, `copies` |
 | `chart`          | One set of steps               | `chart` (its hash)            | Steps type, tempo, length, counts of steps                                                                                         |
-| `chart_entry`    | A chart in a song              | `pack`, `song`, `position`    | Chart, difficulty, level, step artist                                                                                              |
+| `steps`          | A chart in a song              | `pack`, `song`, `position`    | Chart, difficulty, level, step artist                                                                                              |
 | `course`         | A `.crs` file                  | `course` (its path)           | Name, maker, kind, lives, error                                                                                                    |
 | `course_entry`   | A line of a course             | `course`, `position`          | Pack and song, or the rule that picks one, slot, levels                                                                            |
 | `view_song`      | A song in the folder of a view | `view`, `pack`, `song`        | Sync that was written                                                                                                              |
@@ -43,8 +43,8 @@ Proposed
 | `song_text`      | A song, for full text search   |                               | Titles and artists in both spellings, pack, step artist                                                                            |
 
 - A series has no table. It is the `series` of its packs.
-- `chart_entry` has an index on `chart`. It connects hearts, scores and copies.
-- The key of `chart_entry` has the position and not the chart, because a song can contain the same chart
+- `steps` has an index on `chart`. It connects hearts, scores and copies.
+- The key of `steps` has the position and not the chart, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
 - Each index table with a resource of the API also has its ID ([ADR-0022](0022-api-schema.md#ids)), with an
   index to find it. `user`, `view` and `source` have a fixed ID, and `api_key` keeps the one that it got when it was made.

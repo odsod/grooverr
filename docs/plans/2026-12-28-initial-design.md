@@ -138,6 +138,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: "steps" is a chart as one song has it, as upstream. A chart is known by its hash.
 - 2026-12-28: Decided: conventions of the API that a machine can check are lint rules, in our own plugin for buf
   ([ADR-0023](../adr/0023-protobuf-schema.md#checks)). `state` and `problems` are standard fields, and each method
   that writes says which role it needs ([ADR-0013](../adr/0013-api.md)).

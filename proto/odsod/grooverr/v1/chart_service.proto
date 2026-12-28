@@ -14,7 +14,7 @@ service ChartService {
   rpc GetChart(GetChartRequest) returns (Chart) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists charts. A chart that is in several songs is one result, with all of them in `entries`.
+  // Lists charts. A chart that is in several songs is one result, with all of them in `steps`.
   rpc ListCharts(ListChartsRequest) returns (ListChartsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -51,8 +51,8 @@ message ListChartsRequest {
   // - Path: `path`. With `==`, `!=` and `in`.
   // - Name of a value: `steps_type`. With `==`, `!=` and `in`, such as
   //   `steps_type == "DANCE_SINGLE"`.
-  // - Songs and levels: `entries.exists(e, ...)`, true if one entry fits all of it. In it: `e.level` as a
-  //   number, `e.difficulty`, `e.step_artist` and `e.song` with `==`, `!=` and `in`, and `e.song` also
+  // - Songs and levels: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.level` as a
+  //   number, `s.difficulty`, `s.step_artist` and `s.song` with `==`, `!=` and `in`, and `s.song` also
   //   with `startsWith()`.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, and all of `stats`, such as
   //   `stats.jump_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `stats != null` finds
@@ -74,18 +74,18 @@ message ListChartsRequest {
   //
   // Examples:
   // - Not yet played by a player, at level 5 to 8:
-  //   `steps_type == "DANCE_SINGLE" && entries.exists(e, e.level >= 5 && e.level <= 8) && !played_by("players/me")`
+  //   `steps_type == "DANCE_SINGLE" && steps.exists(s, s.level >= 5 && s.level <= 8) && !played_by("players/me")`
   // - The charts of a song: `in_song("packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc")`
   // - The charts of some songs, such as a page of ListSongs:
-  //   `entries.exists(e, e.song in ["packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"])`
-  // - At level 7 in a pack: `entries.exists(e, e.level == 7 && e.song.startsWith("packs/itl-online-2024-e29c1c/"))`
+  //   `steps.exists(s, s.song in ["packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"])`
+  // - At level 7 in a pack: `steps.exists(s, s.level == 7 && s.song.startsWith("packs/itl-online-2024-e29c1c/"))`
   // - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
   // - Level 9 without crossovers:
-  //   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && entries.exists(e, e.level == 9)`
+  //   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && steps.exists(s, s.level == 9)`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-level`. Supported: `display_name`, `artist`, `level`, `length_seconds` and `create_time`. Or only
-  // `random`, which stays the same on all pages. `level` is the lowest one in `entries`. By
+  // `random`, which stays the same on all pages. `level` is the lowest one in `steps`. By
   // `display_name` and `level` if not set.
   string order_by = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,

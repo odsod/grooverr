@@ -43,7 +43,8 @@ Proposed
 | ------------ | --------------------------------------------------------------------------------------------- |
 | **pack**     | A folder of songs, as its maker published it                                                  |
 | **song**     | One folder in a pack: a simfile, audio and images                                             |
-| **chart**    | One set of steps in a song. The same steps have the same hash, in every copy                  |
+| **chart**    | Steps known by their hash. The same steps are one chart, in every copy                        |
+| **steps**    | A chart as one song has it: difficulty, level, step artist, and notes timed to its music      |
 | **original** | A pack as published, in `packs/` or an existing library. Grooverr never edits its files       |
 | **view**     | A folder of songs that a game reads, chosen by a filter. The songs are links to the originals |
 | **player**   | A person who dances. Has favorites, playlists and scores                                      |

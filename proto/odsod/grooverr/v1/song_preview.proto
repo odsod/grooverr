@@ -4,9 +4,9 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
-import "odsod/grooverr/v1/chart_notes.proto";
+import "odsod/grooverr/v1/steps.proto";
 
-// All that is needed to show and play a song: the music and the notes of its charts. A song has
+// All that is needed to show and play a song: the music and its steps. A song has
 // exactly one.
 message SongPreview {
   option (aep.api.resource) = {
@@ -22,6 +22,6 @@ message SongPreview {
   string audio_url = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Where the sample starts that the maker chose. Not set if the maker chose none.
   double sample_offset_seconds = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The charts of the song that DeadSync can play, the easiest first.
-  repeated ChartNotes charts = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The steps of the song that DeadSync can play, the easiest first.
+  repeated Steps steps = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

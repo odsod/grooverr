@@ -105,7 +105,7 @@ Tested with `rssp`, the parser of DeadSync. The ITGmania column is read from its
 | Rule                                  | Filter of ListCharts                                               |
 | ------------------------------------- | ------------------------------------------------------------------ |
 | `GROUP`, `TITLE`, `ARTIST`            | `in_song()`, `display_name`, `artist`                              |
-| `DIFFICULTY`, `METER`                 | `entries.exists(e, ...)`                                           |
+| `DIFFICULTY`, `METER`                 | `steps.exists(s, ...)`                                             |
 | `BPMRANGE`, `DURATION`                | `min_bpm`, `max_bpm`, `length_seconds`. The shown tempo can differ |
 | `GENRE`, `SORT`, `BEST3` and the like | None                                                               |
 

@@ -42,11 +42,11 @@ message Find {
   ];
   // For a song: the artist.
   string artist = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // For a song: its charts, if the source says.
-  repeated Chart charts = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // For a song: its steps, if the source says.
+  repeated Steps steps = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // A chart of a song that a source offers.
-  message Chart {
+  // A chart as this song has it.
+  message Steps {
     // The game and the pads that the steps are for.
     StepsType steps_type = 1;
     // The slot in the game.

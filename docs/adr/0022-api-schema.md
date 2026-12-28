@@ -201,14 +201,18 @@ DeadSync uses both, and so do we:
 - **A song is a folder,** and its path is its place. It has no identity from its content: of 856 pairs of
   copies, 347 do not have the same charts, and 95 differ in sync
   ([research](../research/chart-hash.md#duplicates-in-a-real-library)). The game names songs by folder too.
-- **A chart can be in many songs,** so it is not a child of one. `entries` has each song, with the level,
+- **A chart can be in many songs,** so it is not a child of one. `steps` has each song, with the level,
   slot and step artist there, because copies can differ in them. It also covers a song that has the same
   steps two times.
+- **Steps are a chart as one song has it,** with difficulty, level and step artist. Upstream uses the same word:
+  `Steps` in ITGmania belongs to a song, and has the hash. So `steps` is the field in a chart, a find and a preview.
+- **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
+  song, which are not in the hash. A song that a source offers often has no chart in the library, and has a preview.
 - A chart has the title and artist of its first song, so that a list of charts can be read by itself.
 - **DeadSync has no hash for steps that it cannot play.** Such a chart gets a hash from grooverr, with
   `grooverr-` before it.
 - A page with songs and their levels needs two calls: ListSongs, and ListCharts with
-  `entries.exists(e, e.song in [...])`.
+  `steps.exists(s, s.song in [...])`.
 
 ### Views are filters
 
@@ -282,6 +286,11 @@ DeadSync uses both, and so do we:
 
 - One call gives a song with all its levels. But a filter then finds songs and not charts, so the most
   common question, what to play next, has no exact answer.
+
+### Notes in the chart, with a view that leaves them out
+
+- A list of charts stays short, and an agent gets the notes of one chart (AEP-157). But the times need a song, and a
+  song that a source offers has no chart to read. Notes in beats can be added to the chart if somebody needs them.
 
 ### A chart as a child of its song
 

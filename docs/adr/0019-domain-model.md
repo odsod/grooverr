@@ -39,6 +39,8 @@ download. So each part can be understood and tested with only the parts below it
   when the index is built again.
 - **Chart and song:** a player likes and plays a chart, and the files are songs
   ([ADR-0022](0022-api-schema.md#songs-and-charts)).
+- **Chart and steps:** a chart is known by its hash, and steps are a chart as one song has it. Upstream calls
+  that `Steps` too ([research](../research/itgmania.md)).
 - **Not entities:** a suggestion is a playlist. Copies are songs that share a
   chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. Health belongs to the program.
 

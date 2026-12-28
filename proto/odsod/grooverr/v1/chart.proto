@@ -8,8 +8,9 @@ import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/difficulty.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 
-// One set of steps. This is what a player chooses to dance. The same steps are one chart, in all songs and
-// packs that have them. So a heart or a score on it counts for each of these songs.
+// Steps that are known by what they are, and not by the song they are in. This is what a player chooses to
+// dance. The same steps are one chart, in all songs and packs that have them. So a heart or a score on it
+// counts for each of these songs. `steps` says how each song has it.
 message Chart {
   option (aep.api.resource) = {
     type: "grooverr.odsod/chart"
@@ -21,20 +22,20 @@ message Chart {
   // digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
   // and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The title of the first song in `entries`.
+  // The title of the first song in `steps`.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When its first song came into the library.
   google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The artist of the first song in `entries`.
+  // The artist of the first song in `steps`.
   string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The game and the pads that the steps are for.
   StepsType steps_type = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The songs that have it, those with the lowest level first. A song is here two times if it has the same
+  // The chart in each song that has it, the lowest level first. A song is here two times if it has the same
   // steps in two slots.
-  repeated Entry entries = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Steps steps = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // The chart in one song. What the maker of that song says about it can differ from other songs.
-  message Entry {
+  // A chart as one song has it. What the maker of that song says about it can differ from other songs.
+  message Steps {
     // The song. Playlists and views work with songs.
     string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
     // The slot in the game.
@@ -45,7 +46,7 @@ message Chart {
     string step_artist = 4;
   }
 
-  // The length of the music of the first song in `entries`.
+  // The length of the music of the first song in `steps`.
   int32 length_seconds = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The lowest tempo, in beats per minute. A chart can have another tempo than its song.
   double min_bpm = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

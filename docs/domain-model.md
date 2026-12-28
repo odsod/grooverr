@@ -21,7 +21,7 @@ flowchart TB
   end
   subgraph library["LIBRARY: what we have, and what the game shows"]
     direction LR
-    series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ view["View"] ~~~ sync["Sync choice"]
+    series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ view["View"] ~~~ sync["Sync choice"]
   end
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
@@ -30,7 +30,7 @@ flowchart TB
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
-  class series,pack,song,chart,course,view,player,favorite,playlist,score files
+  class series,pack,song,steps,chart,course,view,player,favorite,playlist,score files
   class sync,source,download,origin,user,key,session db
   class find memory
 ```
@@ -53,13 +53,15 @@ erDiagram
   PACK["Pack"]
   SONG["Song"]
   VIEW["View"]
+  STEPS["Steps"]
   CHART["Chart"]
   COURSE["Course"]
   SYNC["Sync choice"]
   SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   VIEW }o--o{ SONG : shows
-  SONG }o--o{ CHART : contains
+  SONG ||--o{ STEPS : has
+  STEPS }o--|| CHART : "are the same as"
   COURSE }o--o{ SONG : "plays in a row"
   SONG ||--o| SYNC : "can have"
   PACK ||--o| SYNC : "can have"
@@ -70,7 +72,8 @@ erDiagram
 | **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it                                                                               | Its name                             | Files                                |
 | **Pack**        | A folder of songs, as published                                                                                                                                                    | Folder name                          | Files                                |
 | **Song**        | A folder in one pack                                                                                                                                                               | Pack and song folder                 | Files                                |
-| **Chart**       | One set of steps. What a player chooses, likes and plays. The same steps in several songs are one chart                                                                            | Hash of the steps                    | Files                                |
+| **Chart**       | Steps known by their hash. What a player chooses, likes and plays. The same steps in several songs are one chart                                                                   | Hash of the steps                    | Files                                |
+| **Steps**       | A chart as one song has it: difficulty, level, step artist, and notes timed to the music of that song                                                                              | Song and position in it              | Files                                |
 | **Course**      | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random                                                                    | Path of its `.crs` file              | Files                                |
 | **View**        | A folder of songs that a game reads, chosen by a filter. The songs are links to the originals. A game can also read the originals itself ([ADR-0004](adr/0004-packs-and-views.md)) | Name of the folder, such as `arcade` | Files. The filter and sync: database |
 | **Sync choice** | What a person says about the sync of a song or a whole pack ([ADR-0010](adr/0010-sync-correction.md))                                                                              | Song or pack                         | Database                             |
