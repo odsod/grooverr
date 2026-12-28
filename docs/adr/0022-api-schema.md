@@ -10,7 +10,7 @@ Proposed
 
 ## Context
 
-- [ADR-0013](0013-api.md) sets the rules of the API, and [ADR-0019](0019-domain-model.md)
+- [ADR-0013](0013-api.md) sets the rules of the API, and the [domain model](../domain-model.md)
   the things in it. This ADR sets the paths and shapes.
 - The exact fields are in the OpenAPI file, which is generated from the code. This ADR has
   only what shapes the rest.

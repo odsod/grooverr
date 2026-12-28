@@ -1,11 +1,12 @@
 # Docs: Agent Instructions
 
-| Kind     | Path                         | Answers                                        | Lifetime                             |
-| -------- | ---------------------------- | ---------------------------------------------- | ------------------------------------ |
-| PRD      | `prd/<capability>.md`        | What does a player do, see and get? Why?       | Living: edit in place                |
-| ADR      | `adr/NNNN-<slug>.md`         | How is it built, and why this way?             | Fixed when accepted, then superseded |
-| Research | `research/<subject>.md`      | What did we read or measure, when, and how?    | Point in time                        |
-| Plan     | `plans/YYYY-MM-DD-<slug>.md` | What is open, what is next, and what happened? | Deleted 60 days after it is done     |
+| Kind         | Path                         | Answers                                        | Lifetime                             |
+| ------------ | ---------------------------- | ---------------------------------------------- | ------------------------------------ |
+| PRD          | `prd/<capability>.md`        | What does a player do, see and get? Why?       | Living: edit in place                |
+| ADR          | `adr/NNNN-<slug>.md`         | How is it built, and why this way?             | Fixed when accepted, then superseded |
+| Domain model | `domain-model.md`            | What things are there, and how do they relate? | Living: edit in place                |
+| Research     | `research/<subject>.md`      | What did we read or measure, when, and how?    | Point in time                        |
+| Plan         | `plans/YYYY-MM-DD-<slug>.md` | What is open, what is next, and what happened? | Deleted 60 days after it is done     |
 
 **PRD or ADR?** If a player can observe it without reading code or files, it is
 PRD. The order of a playlist is PRD. Its file format is ADR.
@@ -14,7 +15,8 @@ PRD. The order of a playlist is PRD. Its file format is ADR.
 
 - ASD-STE100 Simplified Technical English: short sentences, active voice, plain
   verbs. Bullets over prose. No em dashes.
-- Use the terms of [ADR-0002](adr/0002-high-level-architecture.md).
+- Use the terms of [ADR-0002](adr/0002-high-level-architecture.md) and the
+  [domain model](domain-model.md).
 - State only what an ADR, the maintainer or research supports. Put the rest in
   the plan as an open question.
 - Say each thing once, and link to it.
@@ -78,6 +80,13 @@ Alternatives considered, Consequences.
   one. Never delete one.
 - A change that contradicts an accepted ADR needs a new ADR and the maintainer's
   approval first.
+
+## Domain model
+
+- One page that shows the model as it is now: a map, and a diagram and a table for each
+  subdomain. Change it in the same commit as the code or ADR that changes the model.
+- Reasons go in an ADR. A new field needs no ADR. A new subdomain, or an entity that breaks a
+  rule of [ADR-0019](adr/0019-domain-model.md), does.
 
 ## Research
 

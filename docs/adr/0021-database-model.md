@@ -13,7 +13,7 @@ Proposed
 - Most of what grooverr shows is in files: songs, hearts, playlists and scores. Reading
   10,000 songs for each request is too slow, so it needs an index.
 - Some facts are only in the database, and must survive
-  ([ADR-0019](0019-domain-model.md)).
+  ([domain model](../domain-model.md)).
 
 ## Decision
 

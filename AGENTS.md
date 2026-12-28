@@ -8,6 +8,7 @@ Read first:
 - [`docs/AGENTS.md`](docs/AGENTS.md): the kinds of documents and their rules.
 - [ADR-0002](docs/adr/0002-high-level-architecture.md): goals, terms, principles
   and capabilities.
+- [Domain model](docs/domain-model.md): the things in grooverr and how they relate.
 - The active plan in [`docs/plans/`](docs/plans/): what is open, what is next and
   what is not allowed yet.
 

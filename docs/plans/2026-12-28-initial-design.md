@@ -31,7 +31,7 @@
 | Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
 | Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
 | Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
-| Domain model    | [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                       | In review |
+| Domain model    | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)   | In review |
 | Database model  | [ADR-0021](../adr/0021-database-model.md)                                                                            | In review |
 | API schema      | [ADR-0022](../adr/0022-api-schema.md)                                                                                | In review |
 | First version   | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
@@ -124,6 +124,8 @@
 
 Newest first.
 
+- 2026-12-28: Moved the diagrams and entities from ADR-0019 to a page that changes with the
+  model.
 - 2026-12-28: Compared the domain model with other games and Lidarr. Decided: the model covers
   all that the upstream formats can say. Added courses, hearts on packs and series, and
   playlists for everybody.
