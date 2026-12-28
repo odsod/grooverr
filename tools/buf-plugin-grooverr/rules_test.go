@@ -72,19 +72,19 @@ message Extra {}
 	{
 		id: "GROOVERR_SHARED_TYPE",
 		good: `
-message View {
+message Projection {
   Extra extra = 1;
   message Extra {}
 }
 `,
 		bad: `
-message View {
+message Projection {
   Extra extra = 1;
 }
 
 message Extra {}
 `,
-		want: "nest `Extra` in `View`, because only `View` uses it",
+		want: "nest `Extra` in `Projection`, because only `Projection` uses it",
 		line: 5,
 	},
 	{
@@ -130,21 +130,21 @@ message Song {
     plural: "songs"
     pattern: "songs/{song_id}"
   };
-  string view = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
+  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/projection"];
 }
 `,
-		want: "`song` refers to `view`, which comes later in the order",
+		want: "`song` refers to `projection`, which comes later in the order",
 		line: 8,
 	},
 	{
 		id: "GROOVERR_STANDARD_FIELDS",
 		good: `
-message View {
+message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
+    type: "grooverr.odsod/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
   };
   string path = 1;
   string display_name = 2;
@@ -152,12 +152,12 @@ message View {
 }
 `,
 		bad: `
-message View {
+message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
+    type: "grooverr.odsod/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
   };
   string path = 1;
   string filter = 2;
@@ -175,12 +175,12 @@ message View {
 		good: `
 message Problem {}
 
-message View {
+message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
+    type: "grooverr.odsod/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
   };
   repeated Problem problems = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
@@ -188,12 +188,12 @@ message View {
 		bad: `
 message Problem {}
 
-message View {
+message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
+    type: "grooverr.odsod/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
   };
   string problem = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
@@ -204,12 +204,12 @@ message View {
 	{
 		id: "GROOVERR_FIELD_BEHAVIOR",
 		good: `
-message GetViewRequest {
+message GetProjectionRequest {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 `,
 		bad: `
-message GetViewRequest {
+message GetProjectionRequest {
   string path = 1;
 }
 `,
@@ -219,7 +219,7 @@ message GetViewRequest {
 	{
 		id: "GROOVERR_REQUIRED",
 		good: `
-message GetViewRequest {
+message GetProjectionRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
@@ -227,7 +227,7 @@ message GetViewRequest {
 }
 `,
 		bad: `
-message GetViewRequest {
+message GetProjectionRequest {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 `,
@@ -246,6 +246,14 @@ message GetSongRequest {
 
 extend buf.validate.StringRules {
   bool song_path = 50004;
+}
+
+message ListThingsRequest {
+  View view = 1;
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+  }
 }
 `,
 		bad: `
@@ -283,41 +291,41 @@ message Score {
 	{
 		id: "GROOVERR_CREATE_REQUEST",
 		good: `
-message View {
+message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
+    type: "grooverr.odsod/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
   };
   string filter = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 
-message CreateViewRequest {
+message CreateProjectionRequest {
   option (buf.validate.message).cel = {
-    id: "view.filter"
+    id: "projection.filter"
     message: "must have a filter"
-    expression: "has(this.view.filter)"
+    expression: "has(this.projection.filter)"
   };
-  View view = 1;
+  Projection projection = 1;
 }
 `,
 		bad: `
-message View {
+message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
+    type: "grooverr.odsod/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
   };
   string filter = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 
-message CreateViewRequest {
-  View view = 1;
+message CreateProjectionRequest {
+  Projection projection = 1;
 }
 `,
-		want: "add a CEL rule to `CreateViewRequest` that `view.filter` must be there",
+		want: "add a CEL rule to `CreateProjectionRequest` that `projection.filter` must be there",
 		line: 11,
 	},
 	{
@@ -414,7 +422,7 @@ message Song {
 `,
 		bad: `
 message Shared {
-  string view = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
+  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/projection"];
 }
 
 message Song {
@@ -427,18 +435,18 @@ message Song {
   Shared shared = 1;
 }
 `,
-		want: "`song` refers to `view`, which comes later in the order",
+		want: "`song` refers to `projection`, which comes later in the order",
 		line: 2,
 	},
 	{
 		id: "GROOVERR_LINK_NAME",
 		good: `
-message View {
+message Projection {
   string owner_user = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/user"];
 }
 `,
 		bad: `
-message View {
+message Projection {
   string owner = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/user"];
 }
 `,
@@ -484,18 +492,18 @@ enum Sync {
 	{
 		id: "GROOVERR_IDEMPOTENCY",
 		good: `
-service ViewService {
-  rpc GetView(google.protobuf.Empty) returns (google.protobuf.Empty) {
+service ProjectionService {
+  rpc GetProjection(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
 `,
 		bad: `
-service ViewService {
-  rpc GetView(google.protobuf.Empty) returns (google.protobuf.Empty);
+service ProjectionService {
+  rpc GetProjection(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
 `,
-		want: "set `idempotency_level` to `NO_SIDE_EFFECTS` on `GetView`",
+		want: "set `idempotency_level` to `NO_SIDE_EFFECTS` on `GetProjection`",
 		line: 2,
 	},
 	{
@@ -681,18 +689,18 @@ service ThingService {
 	{
 		id: "GROOVERR_ROLE",
 		good: `
-service ViewService {
+service ProjectionService {
   // Needs Editor.
-  rpc UpdateView(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc UpdateProjection(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
 `,
 		bad: `
-service ViewService {
+service ProjectionService {
   // Does a thing.
-  rpc UpdateView(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc UpdateProjection(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
 `,
-		want: "say who can use `UpdateView`, such as `Needs Editor.`",
+		want: "say who can use `UpdateProjection`, such as `Needs Editor.`",
 		line: 3,
 	},
 }

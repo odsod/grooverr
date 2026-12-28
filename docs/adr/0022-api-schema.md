@@ -41,7 +41,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | SongPreview    | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
 |           | Course         | `courses/{id}`                                     | Get, List, Create, Update, Delete               |                                                                              |
 |           | Chart          | `charts/{id}`                                      | Get, List                                       |                                                                              |
-|           | View           | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
+|           | Projection     | `projections/{id}`                                 | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
 |           | Library        | `library`                                          | Get                                             | RefreshLibrary                                                               |
 | Players   | Player         | `players/{id}`, `players/me`                       | Get, List, Create, Update                       |                                                                              |
 |           | Favorite       | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
@@ -61,10 +61,10 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → Library → View → Player → Favorite → Playlist → Score → User → Key → Session → Source → Release → ReleasePreview → Download → Health`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → Player → Favorite → Playlist → Score → User → Key → Session → Source → Release → ReleasePreview → Download → Health`
 
 - `mise run check` finds a link in the other direction.
-- **To refer** is to have a path of the other, or a fact about it. So a song does not say which views
+- **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
   show it, who likes it, or on which playlists it is.
 - **A resource can count its own contents**, such as the songs of a pack, or the hearts and scores of
   a player in the summary.
@@ -73,20 +73,20 @@ understood, built and tested without what comes later.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
   accept it:
 
-| Question                                     | Call                                                      |
-| -------------------------------------------- | --------------------------------------------------------- |
-| Which charts does this song have?            | ListCharts, with the filter `in_song()`                   |
-| Which songs of a pack are in a view?         | ListSongs, with the filter `in_view()`                    |
-| Who has a heart on this song?                | ListFavorites for `players/-`, with a filter on `chart`   |
-| Which playlists have this song?              | ListPlaylists with no parent, and the filter `has_song()` |
-| Which songs of a playlist are not in a view? | ListSongs, with `in_playlist()` and `!in_view()`          |
-| Which songs of a course are not in a view?   | ListSongs, with `in_course()` and `!in_view()`            |
-| Who has played this chart?                   | ListScores for `players/-`, with a filter on `chart`      |
-| Which download brought this pack?            | ListDownloads, with the filter `"packs/..." in packs`     |
+| Question                                           | Call                                                      |
+| -------------------------------------------------- | --------------------------------------------------------- |
+| Which charts does this song have?                  | ListCharts, with the filter `in_song()`                   |
+| Which songs of a pack are in a projection?         | ListSongs, with the filter `in_projection()`              |
+| Who has a heart on this song?                      | ListFavorites for `players/-`, with a filter on `chart`   |
+| Which playlists have this song?                    | ListPlaylists with no parent, and the filter `has_song()` |
+| Which songs of a playlist are not in a projection? | ListSongs, with `in_playlist()` and `!in_projection()`    |
+| Which songs of a course are not in a projection?   | ListSongs, with `in_course()` and `!in_projection()`      |
+| Who has played this chart?                         | ListScores for `players/-`, with a filter on `chart`      |
+| Which download brought this pack?                  | ListDownloads, with the filter `"packs/..." in packs`     |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
-  has nothing of it, and the messages stay free of later resources. The filter of a view is one too, and
+  has nothing of it, and the messages stay free of later resources. The filter of a projection is one too, and
   can name players, playlists and courses.
 
 AEP-121 forbids circles only for fields that a client writes. We are stricter, because a field that
@@ -122,7 +122,7 @@ guess or look up where a call is.
 | Score             | Date in UTC, and hash of what and when     | `2026-12-28-c86adc`      |
 | Favorite          | `chart-`, `pack-` or `series-`, and its ID | `chart-4084bc61acb512d3` |
 | Chart             | The chart hash of GrooveStats              | `4084bc61acb512d3`       |
-| View              | Name of the folder                         | `arcade`                 |
+| Projection        | Name of the folder                         | `arcade`                 |
 | Player            | The `Guid` of the game                     |                          |
 | Key               | Name, and hash                             | `laptop-agent-3f2a91`    |
 | User              | Chosen. It is the name to log in with      | `alice`                  |
@@ -172,7 +172,7 @@ has no method here has a reason:
 | Not possible            | Because                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- |
 | Scores                  | The game writes them. A changed score is not a score                      |
-| Steps, titles and audio | A song stays as published ([ADR-0004](0004-packs-and-views.md))           |
+| Steps, titles and audio | A song stays as published ([ADR-0004](0004-packs-and-projections.md))     |
 | Charts                  | They are the content of songs                                             |
 | Delete a player         | The scores and login keys would be gone ([ADR-0005](0005-player-data.md)) |
 | Folders, port           | They are set where the server is started ([ADR-0018](0018-deployment.md)) |
@@ -180,7 +180,7 @@ has no method here has a reason:
 - **A course is edited like a playlist,** with the `etag` that was read. A new rule is checked before it is saved,
   because the game ignores mistakes in it ([research](../research/crs.md#mistakes-that-give-no-error)).
 - **A course keeps its file name when its name changes.** Its scores belong to the path of the file.
-- **A correction of a pack is in the database and in the views.** So the original stays as published. The series is
+- **A correction of a pack is in the database and in the projections.** So the original stays as published. The series is
   written as a name, because it exists only as long as a pack names it.
 - **To replace a bad song** is to delete it and to download it again.
 
@@ -188,10 +188,10 @@ has no method here has a reason:
 
 DeadSync uses both, and so do we:
 
-| Works with  | Because                                                                 |
-| ----------- | ----------------------------------------------------------------------- |
-| **A chart** | Hearts and scores: they are about steps, on every copy                  |
-| **A song**  | Files, playlists, courses, views and sync: the game reads whole folders |
+| Works with  | Because                                                                       |
+| ----------- | ----------------------------------------------------------------------------- |
+| **A chart** | Hearts and scores: they are about steps, on every copy                        |
+| **A song**  | Files, playlists, courses, projections and sync: the game reads whole folders |
 
 - **A client searches charts to find something to play.** Level, hearts and scores are of a chart. "Not
   played, at level 5 to 8" cannot be asked about songs: a song with one played chart would be left out.
@@ -214,12 +214,12 @@ DeadSync uses both, and so do we:
 - A page with songs and their levels needs two calls: ListSongs, and ListCharts with
   `steps.exists(s, s.song in [...])`.
 
-### Views are filters
+### Projections are filters
 
-- **A view is a setting, and its songs are the answer** ([ADR-0004](0004-packs-and-views.md)). So there is
-  no call to add a song to a view. A client puts the song on a playlist that the filter asks for.
-- To build the folder takes time, so a view has a state, and no call waits for the files
-  ([ADR-0025](0025-building-views.md)).
+- **A projection is a setting, and its songs are the answer** ([ADR-0004](0004-packs-and-projections.md)). So there is
+  no call to add a song to a projection. A client puts the song on a playlist that the filter asks for.
+- To build the folder takes time, so a projection has a state, and no call waits for the files
+  ([ADR-0025](0025-building-projections.md)).
 
 ### How some things work
 
@@ -244,7 +244,7 @@ DeadSync uses both, and so do we:
   also stops it. It says which packs it filled.
 - **Where a pack came from** is an address on the web in the pack, and not a link to its source, which comes
   later in the order.
-- **Health** is read from the states of the library, views, sources and downloads when somebody asks, and from
+- **Health** is read from the states of the library, projections, sources and downloads when somebody asks, and from
   checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
@@ -285,7 +285,7 @@ DeadSync uses both, and so do we:
 
 ### Links in both directions
 
-- One call for a song shows its hearts, playlists and views. But then the library knows about players,
+- One call for a song shows its hearts, playlists and projections. But then the library knows about players,
   each new resource changes the old ones, and a song is out of date when somebody else sets a heart.
 
 ### Charts as a list in each song
@@ -308,9 +308,9 @@ DeadSync uses both, and so do we:
 - One song for all copies is how a person thinks. But copies differ, and the groups change when a pack
   comes or goes, so the ID would not be stable. `copy_songs` connects them.
 
-### Songs of a view as resources
+### Songs of a projection as resources
 
-- One call adds or hides one song. But then a view has two truths, the filter and what was done by hand,
+- One call adds or hides one song. But then a projection has two truths, the filter and what was done by hand,
   and needs a list of exceptions. A playlist is that list already.
 
 ### Add and Remove for all sets, with songs, packs and hashes in one list

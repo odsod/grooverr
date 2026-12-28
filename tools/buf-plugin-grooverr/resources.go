@@ -126,7 +126,8 @@ func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f 
 	if f.IsList() {
 		rules = rules.GetRepeated().GetItems()
 	}
-	if f.Kind() == protoreflect.EnumKind && !rules.HasEnum() {
+	// 0 is the default of a `view` (AEP-157).
+	if f.Kind() == protoreflect.EnumKind && f.Name() != "view" && !rules.HasEnum() {
 		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add an enum rule of `rules.proto` to `%s`, because 0 is never allowed", f.Name()))
 	}
 	var fit []string

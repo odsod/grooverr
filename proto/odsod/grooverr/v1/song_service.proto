@@ -27,9 +27,9 @@ service SongService {
   rpc UpdateSong(UpdateSongRequest) returns (Song) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes the original files of a song, such as one that cannot be read, and removes it from all views. This
+  // Deletes the original files of a song, such as one that cannot be read, and removes it from all projections. This
   // cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of
-  // the view asks for. Needs Admin.
+  // the projection asks for. Needs Admin.
   rpc DeleteSong(DeleteSongRequest) returns (google.protobuf.Empty);
   // Gets the music and the notes of a song, to show and play it.
   rpc GetSongPreview(GetSongPreviewRequest) returns (SongPreview) {
@@ -80,7 +80,7 @@ message ListSongsRequest {
   //   `sync == "ITG"`. `sync_choice == null` finds songs without a choice.
   // - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
   // - Questions about what uses the song, each with a path. `-` in it means any:
-  //   - `in_view("views/arcade")`: its folder is in the view.
+  //   - `in_projection("projections/arcade")`: its folder is in the projection.
   //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
   //     the playlist.
   //   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -95,8 +95,8 @@ message ListSongsRequest {
   //
   // Examples:
   // - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
-  // - In a view, but on no playlist of a player and without a heart:
-  //   `in_view("views/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
+  // - In a projection, but on no playlist of a player and without a heart:
+  //   `in_projection("projections/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
   // - Songs that cannot be read: `problems.size() > 0`
   // - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
   // - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
@@ -113,8 +113,17 @@ message ListSongsRequest {
       expression: "this.matches('^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time))*)$')"
     }
   ];
-  // The fields to return, such as `path,display_name,artist`. If not set, all but `similar_songs`.
-  google.protobuf.FieldMask read_mask = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each song to return. `BASIC` if not set.
+  View view = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each song to return.
+  enum View {
+    // The same as `BASIC`.
+    VIEW_UNSPECIFIED = 0;
+    // All but `similar_songs`.
+    BASIC = 1;
+    // Everything.
+    FULL = 2;
+  }
   // List each copy of a song by itself.
   // buf:lint:ignore AEP_0132_REQUEST_UNKNOWN_FIELDS
   bool include_copies = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];

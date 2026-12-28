@@ -67,7 +67,7 @@ web/                     the web page
 - `unsafe` is forbidden in our crates. The lints do not apply to generated code.
 - Turn off a lint only with `#[expect]` and a reason.
 - Slow work with files or the database runs outside the async threads.
-- One module makes all changes to files in `packs/`, views and profiles. It writes a new
+- One module makes all changes to files in `packs/`, projections and profiles. It writes a new
   file and renames it.
 - Comments say why. Every public item has one line that says what it is.
 

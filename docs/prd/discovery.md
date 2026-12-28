@@ -3,7 +3,7 @@
 - Status: Draft
 - Updated: 2026-12-28
 - Design: [ADR-0009](../adr/0009-sources.md),
-  [ADR-0004](../adr/0004-packs-and-views.md)
+  [ADR-0004](../adr/0004-packs-and-projections.md)
 
 ## Problem
 

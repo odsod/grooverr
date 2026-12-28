@@ -13,15 +13,15 @@ import "odsod/grooverr/v1/sync.proto";
 // A folder of songs that a game reads, chosen by a filter. The songs are links to the originals in the
 // packs. The filter and the sync say what the folder must be, and grooverr works in the background
 // until it is so: `state` says how far it is. A game can also read the originals itself. Then it shows
-// all of them, and needs no view.
-message View {
+// all of them, and needs no projection.
+message Projection {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/view"
-    singular: "view"
-    plural: "views"
-    pattern: "views/{view_id}"
+    type: "grooverr.odsod/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
   };
-  // Such as `views/arcade`. The ID is the name of the folder.
+  // Such as `projections/arcade`. The ID is the name of the folder.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name, such as `Dance pads`. The ID if not set.
   string display_name = 2 [
@@ -50,23 +50,23 @@ message View {
     UPDATING = 3;
     // The folder is not as asked, and trying again did not help: `problems` says why. What is there
     // stays, and the game can use it. Grooverr tries again after the library was refreshed, or a change
-    // of the view. To try at once after a correction, call RefreshView.
+    // of the projection. To try at once after a correction, call RefreshProjection.
     FAILED = 4;
-    // The folder is being deleted. Then the view is gone.
+    // The folder is being deleted. Then the projection is gone.
     DELETING = 5;
   }
 
   // What went wrong in the last try, one for each cause. Empty if nothing did.
   repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Which songs it has: the filter of ListSongs, but without `in_view()` and `players/me`. A song comes
+  // Which songs it has: the filter of ListSongs, but without `in_projection()` and `players/me`. A song comes
   // or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
   // never in it.
   //
   // To see first what a new filter does, use it in ListSongs with `include_copies`. `total_size` is the
   // number of songs:
-  // - All that the view will have: `<new filter>`
-  // - What comes: `(<new filter>) && !in_view("views/arcade")`
-  // - What goes: `in_view("views/arcade") && !(<new filter>)`
+  // - All that the projection will have: `<new filter>`
+  // - What comes: `(<new filter>) && !in_projection("projections/arcade")`
+  // - What goes: `in_projection("projections/arcade") && !(<new filter>)`
   //
   // Examples:
   // - All songs: `true`
@@ -79,14 +79,14 @@ message View {
   string filter = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).cel = {
-      id: "view.filter"
-      message: "must not have `in_view()`, because a view cannot depend on a view, or `players/me`, because a view belongs to nobody. Name the player, or use `players/-`"
-      expression: "!this.contains('in_view(') && !this.contains('players/me')"
+      id: "projection.filter"
+      message: "must not have `in_projection()`, because a projection cannot depend on a projection, or `players/me`, because a projection belongs to nobody. Name the player, or use `players/-`"
+      expression: "!this.contains('in_projection(') && !this.contains('players/me')"
     },
     (buf.validate.field).string.min_len = 1
   ];
   // The sync that the game expects: `SYNC_NULL` or `ITG`. Songs that are known to have the other one get
-  // a corrected simfile in this view. If not set, all songs are as published.
+  // a corrected simfile in this projection. If not set, all songs are as published.
   Sync sync = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true

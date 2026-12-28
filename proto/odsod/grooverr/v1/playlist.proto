@@ -32,7 +32,7 @@ message Playlist {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1
   ];
-  // The songs. At most 2000. Not in lists.
+  // The songs. At most 2000. A list has it only with the view `FULL`.
   repeated Section sections = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
   // A part of a playlist.

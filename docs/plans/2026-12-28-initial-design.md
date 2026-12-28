@@ -22,7 +22,7 @@
 
 | Topic            | Documents                                                                                                                                                                         | State     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs  | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                                                                                          | In review |
+| Songs and packs  | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-projections.md)                                                                                                    | In review |
 | Existing library | [existing-library](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)                                                                             | In review |
 | Player data      | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                                              | In review |
 | Sync             | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                                  | In review |
@@ -49,20 +49,20 @@
   missing for many packs
   ([research](../research/stepmaniaonline.md#keyboard-packs)).
 
-- Which files of a song go in the view? DeadSync ignores `.dwi` files. A folder
+- Which files of a song go in the projection? DeadSync ignores `.dwi` files. A folder
   with several `.ssc` or `.sm` files needs a test, because the game reads only
   one of them.
 
 ### Existing libraries
 
 - How does DeadSync show a playlist whose songs are not in the game, such as `Hidden`?
-- How long does a view take to follow a filter, with a large library on a slow disk?
+- How long does a projection take to follow a filter, with a large library on a slow disk?
 - Should grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
   with only ITGmania gets the library and no player data.
 - Both games run on Windows, and grooverr does not. Is a container there good enough for a first try?
-- The PRDs say "in the game". With only one view that is what a player means. Which words does the page
-  use with no view, or with several?
-- Does ITGmania prefer the view if its own folder has the same song?
+- The PRDs say "in the game". With only one projection that is what a player means. Which words does the page
+  use with no projection, or with several?
+- Does ITGmania prefer the projection if its own folder has the same song?
 
 ### Players
 
@@ -93,7 +93,7 @@
 ### Users and API
 
 - Should a playlist be `playlists/{id}` with a field for its player, in place of two forms of path? Then one
-  filter finds all playlists. But the path no longer says whose it is, and a view that asks for the lists of
+  filter finds all playlists. But the path no longer says whose it is, and a projection that asks for the lists of
   one player needs a new function.
 - The check of names in JSON (unknown fields, and both forms of a name) and the filter on charts are designed but not tried in code.
 - Can a user without a login see anything, for example on a screen at a party?
@@ -109,7 +109,7 @@
 
 ### Project
 
-- ITGmania. Proposal: it can read a view, but favorites, playlists and scores
+- ITGmania. Proposal: it can read a projection, but favorites, playlists and scores
   work only with DeadSync at first.
 - Is `grooverr` the final name?
 - When does the repo become public?
@@ -138,6 +138,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a folder of songs for a game is a projection. It was called a view. In a list, `view` says how
+  much of each resource comes, and replaces `read_mask` ([ADR-0013](../adr/0013-api.md)).
 - 2026-12-28: Went through all fields again: what we know about valid values is a rule, also in answers. Tested with
   131,613 messages from a real library.
 - 2026-12-28: Decided: what a source offers is a release, as in the arr stack. It was called a find.
@@ -145,7 +147,7 @@ Newest first.
 - 2026-12-28: Decided: conventions of the API that a machine can check are lint rules, in our own plugin for buf
   ([ADR-0023](../adr/0023-protobuf-schema.md#checks)). `state` and `problems` are standard fields, and each method
   that writes says which role it needs ([ADR-0013](../adr/0013-api.md)).
-- 2026-12-28: Decided: a user can correct the name, series and year of a pack, for the views
+- 2026-12-28: Decided: a user can correct the name, series and year of a pack, for the projections
   ([ADR-0003](../adr/0003-upstream-formats-first.md)), and make and rename players
   ([ADR-0005](../adr/0005-player-data.md)).
 - 2026-12-28: Decided: an agent can manage the library with the API, and what it cannot change has a reason
@@ -164,15 +166,15 @@ Newest first.
   new. There is no Settings, because nothing was left to set. The role `Edit` is now `Editor`. Songs have
   their `pack`, and hearts a name ([ADR-0022](../adr/0022-api-schema.md)).
 - 2026-12-28: Decided: the library is a resource with a state, in place of a scan. It is refreshed at the start,
-  on a change and once a day ([ADR-0025](../adr/0025-building-views.md#refreshing-the-library)).
-- 2026-12-28: Decided: a view is a resource with a state, and grooverr compares and corrects its folder until
-  it is as asked ([ADR-0025](../adr/0025-building-views.md)).
-- 2026-12-28: Decided: a filter defines a view, and a playlist is the way to choose by hand
-  ([ADR-0004](../adr/0004-packs-and-views.md)). A chart is a resource
+  on a change and once a day ([ADR-0025](../adr/0025-building-projections.md#refreshing-the-library)).
+- 2026-12-28: Decided: a projection is a resource with a state, and grooverr compares and corrects its folder until
+  it is as asked ([ADR-0025](../adr/0025-building-projections.md)).
+- 2026-12-28: Decided: a filter defines a projection, and a playlist is the way to choose by hand
+  ([ADR-0004](../adr/0004-packs-and-projections.md)). A chart is a resource
   ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).
-- 2026-12-28: Decided: no modes for a library inside a game or on a server, and `views/` is the
-  parent of all views ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
-- 2026-12-28: Decided: grooverr works beside an existing library, and a view is optional
+- 2026-12-28: Decided: no modes for a library inside a game or on a server, and `projections/` is the
+  parent of all projections ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
+- 2026-12-28: Decided: grooverr works beside an existing library, and a projection is optional
   ([PRD](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
 - 2026-12-28: Decided: rules in the schema with [protovalidate](../research/protovalidate.md).
 - 2026-12-28: Wrote down the principles of the API. By them, a song lists also the charts that DeadSync

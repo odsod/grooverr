@@ -3,7 +3,7 @@
 - Status: Draft
 - Updated: 2026-12-28
 - Design: [ADR-0003](../adr/0003-upstream-formats-first.md),
-  [ADR-0004](../adr/0004-packs-and-views.md),
+  [ADR-0004](../adr/0004-packs-and-projections.md),
   [ADR-0006](../adr/0006-file-sync-is-external.md),
   [ADR-0010](../adr/0010-sync-correction.md)
 
@@ -68,7 +68,7 @@
 3. **AC-3** An add that is stopped at any point leaves the song complete in the
    game folder or not there. _Check: system test._
 4. **AC-4** The database is deleted and grooverr starts again → the same songs
-   are in the game, and stay there until the view is made again. _Check: system test._
+   are in the game, and stay there until the projection is made again. _Check: system test._
 5. **AC-5** DeadSync and grooverr list the same songs and chart hashes for the
    same folder. _Check: system test with DeadSync's own code._
 6. **AC-6** A library of 10,000 songs is ready within 60 s of the first start

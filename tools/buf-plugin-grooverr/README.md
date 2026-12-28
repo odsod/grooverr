@@ -39,17 +39,17 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 
 ### Files and names
 
-| Convention                                                  | Checked by                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------ |
-| One type at the top of a file, with the name of the file    | `FILE_LAYOUT`                                          |
-| A type that only one message uses is nested in it           | `SHARED_TYPE`                                          |
-| A nested type is directly below the first field that has it | `NESTED_BELOW_USE`                                     |
-| Enum values have no prefix, except where needed             | `ENUM_VALUE_PREFIX`                                    |
-| The value 0 is `UNSPECIFIED`                                | buf `ENUM_ZERO_VALUE_SUFFIX`, AEP 126                  |
-| ... and is never used                                       | `INPUT_RULES` for what comes in. What goes out: server |
-| An enum for each fixed set of values                        | No: if a set is fixed is a judgment                    |
-| Each service, method, field and value has a comment         | buf `COMMENTS`                                         |
-| A name is short and clear                                   | No: a judgment                                         |
+| Convention                                                  | Checked by                                                            |
+| ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| One type at the top of a file, with the name of the file    | `FILE_LAYOUT`                                                         |
+| A type that only one message uses is nested in it           | `SHARED_TYPE`                                                         |
+| A nested type is directly below the first field that has it | `NESTED_BELOW_USE`                                                    |
+| Enum values have no prefix, except where needed             | `ENUM_VALUE_PREFIX`                                                   |
+| The value 0 is `UNSPECIFIED`                                | buf `ENUM_ZERO_VALUE_SUFFIX`, AEP 126                                 |
+| ... and is never used                                       | `INPUT_RULES` for what comes in, except `view`. What goes out: server |
+| An enum for each fixed set of values                        | No: if a set is fixed is a judgment                                   |
+| Each service, method, field and value has a comment         | buf `COMMENTS`                                                        |
+| A name is short and clear                                   | No: a judgment                                                        |
 
 ### Calls
 

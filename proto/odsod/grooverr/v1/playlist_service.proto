@@ -9,14 +9,14 @@ import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/playlist.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// Lists of songs that the game shows. A view can also use a list to choose its songs.
+// Lists of songs that the game shows. A projection can also use a list to choose its songs.
 //
 // To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
 // name of the section. First read their playlist `Not for me`, if there is one, and leave out what
 // is on it.
 //
-// To see which songs of a playlist a view does not have, use ListSongs with `include_copies` and the filter
-// `in_playlist("playlists/party-5e1c0b") && !in_view("views/arcade")`.
+// To see which songs of a playlist a projection does not have, use ListSongs with `include_copies` and the filter
+// `in_playlist("playlists/party-5e1c0b") && !in_projection("projections/arcade")`.
 service PlaylistService {
   // Gets a playlist with its songs.
   rpc GetPlaylist(GetPlaylistRequest) returns (Playlist) {
@@ -34,7 +34,7 @@ service PlaylistService {
   rpc UpdatePlaylist(UpdatePlaylistRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Gives a playlist another name, and so another path. A view with the old path in its filter is
+  // Gives a playlist another name, and so another path. A projection with the old path in its filter is
   // `FAILED` and keeps its songs, until its filter is corrected.
   // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
@@ -42,7 +42,7 @@ service PlaylistService {
   // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);
   // Adds a song at the end of a section. If it is on the list already, nothing changes.
-  // A view whose filter asks for the list gets the song too.
+  // A projection whose filter asks for the list gets the song too.
   // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc AddPlaylistSong(AddPlaylistSongRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
@@ -53,7 +53,7 @@ service PlaylistService {
     option idempotency_level = IDEMPOTENT;
   }
   // Removes a song from a playlist. If it is not there, nothing changes. It stays in the library,
-  // but can leave a view.
+  // but can leave a projection.
   // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
@@ -93,8 +93,17 @@ message ListPlaylistsRequest {
   ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // The fields to return. If not set, all but `sections`.
-  google.protobuf.FieldMask read_mask = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each playlist to return. `BASIC` if not set.
+  View view = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each playlist to return.
+  enum View {
+    // The same as `BASIC`.
+    VIEW_UNSPECIFIED = 0;
+    // All but `sections`.
+    BASIC = 1;
+    // Everything.
+    FULL = 2;
+  }
   // Which playlists to list, as a CEL expression.
   //
   // Supported:

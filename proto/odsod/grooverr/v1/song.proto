@@ -86,7 +86,7 @@ message Song {
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",
     (buf.validate.field).repeated.unique = true
   ];
-  // Songs with the same title and artist, but other steps.
+  // Songs with the same title and artist, but other steps. A list has it only with the view `FULL`.
   repeated string similar_songs = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",

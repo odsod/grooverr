@@ -9,8 +9,8 @@ enum Role {
   ROLE_UNSPECIFIED = 0;
   // Read and preview all. Edit the lists of their own player, and the lists for everybody.
   MEMBER = 1;
-  // Download, choose what a view has and the sync of songs, and edit the lists of all players.
+  // Download, choose what a projection has and the sync of songs, and edit the lists of all players.
   EDITOR = 2;
-  // Manage users, sources and views, and delete originals.
+  // Manage users, sources and projections, and delete originals.
   ADMIN = 3;
 }

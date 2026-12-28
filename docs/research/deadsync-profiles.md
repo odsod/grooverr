@@ -59,6 +59,6 @@ happens: [chart hash](chart-hash.md#duplicates-in-a-real-library).
 
 - A heart in the game is set for one chart, not for the whole song. A song without that
   chart gets no heart.
-- Code: `SongRankingIndex` in `deadsync-score`, `build_favorites_view_entries` in
+- Code: `SongRankingIndex` in `deadsync-score`, `build_favorites_projection_entries` in
   `deadsync-theme-simply-love`, and `runtime_toggle_favorite_for_side` in
   `deadsync-profile`.

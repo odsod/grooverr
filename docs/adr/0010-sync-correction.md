@@ -1,4 +1,4 @@
-# ADR-0010: One sync convention in a view
+# ADR-0010: One sync convention in a projection
 
 ## Status
 
@@ -19,15 +19,15 @@ Proposed
 
 ## Decision
 
-**A view has one sync, or leaves all songs as published. Originals never change.**
+**A projection has one sync, or leaves all songs as published. Originals never change.**
 
-- The sync is a setting of the view: `NULL`, `ITG` or none. It says what the game expects.
+- The sync is a setting of the projection: `NULL`, `ITG` or none. It says what the game expects.
 - **NULL is what we advise**: it is the true value. ITG is for a game that is tuned to ITG packs already.
   None is for a first try, and changes nothing.
 
-- For a song with ITG sync in a NULL view, the view gets a new simfile with 9 ms taken off every
-  `#OFFSET`, also those of single charts. In an ITG view, a NULL song gets 9 ms more. Audio and images stay hardlinks.
-- `Pack.ini` in the view says the sync of the view in `SyncOffset`. The song then plays the
+- For a song with ITG sync in a NULL projection, the projection gets a new simfile with 9 ms taken off every
+  `#OFFSET`, also those of single charts. In an ITG projection, a NULL song gets 9 ms more. Audio and images stay hardlinks.
+- `Pack.ini` in the projection says the sync of the projection in `SyncOffset`. The song then plays the
   same in both games, whatever their sync settings.
 - **Only this one correction.** Grooverr moves it by exactly 9 ms, or not at all. It never
   tunes a song to a measured value.
@@ -39,7 +39,7 @@ The first answer wins:
 1. A choice by a user with the Editor role.
 2. `SyncOffset` in the original `Pack.ini`.
 3. A clear statement by the source.
-4. Unknown: the song goes into the view unchanged, and is marked.
+4. Unknown: the song goes into the projection unchanged, and is marked.
 
 - We do not guess. "Not stated" is not ITG.
 - A choice can cover a whole pack at once.
@@ -62,10 +62,10 @@ The first answer wins:
 - The file sync would bring the old file back, or overwrite the original
   ([ADR-0006](0006-file-sync-is-external.md)).
 
-### One convention for all views
+### One convention for all projections
 
 - Simpler, and NULL is the true value. But a player who has tuned the game to ITG packs would find every
-  song 9 ms off after the first view.
+  song 9 ms off after the first projection.
 
 ### Measure the sync from the audio
 

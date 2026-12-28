@@ -1,4 +1,4 @@
-# ADR-0025: Refreshing the library and building views
+# ADR-0025: Refreshing the library and building projections
 
 ## Status
 
@@ -12,7 +12,7 @@ Proposed
 
 - The index says what is in the folders of the user ([ADR-0021](0021-database-model.md)). The user, the game
   and sync tools change these folders at any time.
-- A view is **defined** by a filter and a sync ([ADR-0004](0004-packs-and-views.md)). It is **built** as a
+- A projection is **defined** by a filter and a sync ([ADR-0004](0004-packs-and-projections.md)). It is **built** as a
   folder with thousands of links and corrected simfiles.
 - To build takes time, and can stop in the middle: the disk is full, a folder is gone, the server
   restarts. Meanwhile, hearts, lists and the library change.
@@ -22,7 +22,7 @@ Proposed
 
 ## Decision
 
-**A user says what a view must be. Grooverr compares that with the folder, and does the difference,
+**A user says what a projection must be. Grooverr compares that with the folder, and does the difference,
 again and again, until they are the same.**
 
 ```
@@ -34,8 +34,8 @@ folder on disk --->  what is there       ---+
 The library works in the same way, one step before: the folders of the user say what must be in the index.
 
 ```
-folders of the user  --- refresh --->  index  --- filter + sync --->  view  --- file sync --->  game
-     Library: RefreshLibrary                       View: RefreshView          not grooverr
+folders of the user  --- refresh --->  index  --- filter + sync --->  projection  --- file sync --->  game
+     Library: RefreshLibrary                    Projection: RefreshProjection          not grooverr
 ```
 
 ### Refreshing the library
@@ -50,9 +50,9 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  view  --- 
 - The profiles are looked through every 30 s too. They are small, and a heart from the game must show soon.
 - **A folder that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
   the index as they were, and the library is `FAILED`. The other folders are read.
-- When it is done, each view compares again.
+- When it is done, each projection compares again.
 
-### Building a view
+### Building a projection
 
 - **It starts** at the start of the server, after a refresh of the library, and when a filter, sync, heart, list or score
   changes. Changes that come close together are done in one go.
@@ -60,33 +60,33 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  view  --- 
   again after an error, and to follow a new change are all the same thing: compare, and do the difference.
 - **The folder is the truth** about what is there. The index of it can be built again
   ([ADR-0021](0021-database-model.md)). The database keeps only what the user asked for, and the state.
-- **One song at a time, complete or not at all.** A song is built in a hidden folder in `views/` and
+- **One song at a time, complete or not at all.** A song is built in a hidden folder in `projections/` and
   renamed into place. So a game or a sync tool never sees half a song, and a stop costs one song at most.
 - **One bad song does not stop the others.** It is tried again at the end.
-- **One at a time for each view.** A change of the filter in the middle of the work counts from the next song.
-- **The rules that protect songs** ([ADR-0004](0004-packs-and-views.md#when-a-view-does-not-follow-its-filter))
+- **One at a time for each projection.** A change of the filter in the middle of the work counts from the next song.
+- **The rules that protect songs** ([ADR-0004](0004-packs-and-projections.md#when-a-projection-does-not-follow-its-filter))
   are checked when the difference is made, before anything is removed.
 
 ### The state
 
-A library and a view are resources with a state (AEP-216), and the names are those of the standard. This is a
-view. A library is the same, without `DELETING`:
+A library and a projection are resources with a state (AEP-216), and the names are those of the standard. This is a
+projection. A library is the same, without `DELETING`:
 
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> CREATING: CreateView
+  [*] --> CREATING: CreateProjection
   CREATING --> ACTIVE: all songs are there
-  ACTIVE --> UPDATING: RefreshView or change
+  ACTIVE --> UPDATING: RefreshProjection or change
   UPDATING --> ACTIVE: all songs are there
   CREATING --> FAILED: tries used up
   UPDATING --> FAILED: tries used up
-  FAILED --> UPDATING: RefreshView or change
-  ACTIVE --> DELETING: DeleteView
+  FAILED --> UPDATING: RefreshProjection or change
+  ACTIVE --> DELETING: DeleteProjection
   DELETING --> [*]: folder is gone
 ```
 
-DeleteView works in every state.
+DeleteProjection works in every state.
 
 | State      | What a client does with it                                            |
 | ---------- | --------------------------------------------------------------------- |
@@ -97,18 +97,18 @@ DeleteView works in every state.
 | `DELETING` | Waits until it is gone                                                |
 
 - **Create, update and delete answer at once.** They check the request and save what is asked. A wrong
-  filter is an error of the call. What goes wrong later is in the view.
+  filter is an error of the call. What goes wrong later is in the projection.
 - **`problems` have reasons of their own,** apart from errors of calls ([ADR-0013](0013-api.md#errors-and-problems)).
 - **Errors that can pass** are tried again after 1 s, and then after longer and longer times, for about
   5 minutes. After that, and at once if only a person can help, such as when a playlist in the filter is
-  gone, the view is `FAILED`.
-- A delete that fails also becomes `FAILED`, and goes on after RefreshView or the next refresh of the library. The view does not come back.
-- **RefreshView starts the work at once**, as a refresh of a library in Jellyfin. It is the same compare, so
+  gone, the projection is `FAILED`.
+- A delete that fails also becomes `FAILED`, and goes on after RefreshProjection or the next refresh of the library. The projection does not come back.
+- **RefreshProjection starts the work at once**, as a refresh of a library in Jellyfin. It is the same compare, so
   it can be called at any time, and changes nothing if all is right. A user needs it after a correction, such
   as a full disk, or after a change by hand in the folder.
-- RefreshLibrary does the same for the index, and the views follow. Both answer at once and show their
+- RefreshLibrary does the same for the index, and the projections follow. Both answer at once and show their
   progress.
-- **To see the difference before it is done** is a search ([schema](../../proto/odsod/grooverr/v1/view.proto)),
+- **To see the difference before it is done** is a search ([schema](../../proto/odsod/grooverr/v1/projection.proto)),
   and needs no plan of its own.
 
 ## Alternatives considered
@@ -123,12 +123,12 @@ DeleteView works in every state.
 
 ### `Operation` of AEP-151
 
-- The standard for one long call. But the work also starts with no call, and has no end: the view must stay
-  right. The state of the view says all that an operation would.
+- The standard for one long call. But the work also starts with no call, and has no end: the projection must stay
+  right. The state of the projection says all that an operation would.
 
 ### Only a flag that says work is going on, as `reconciling` in AIP-128
 
-- One field less, but a client could not see that the view is new, or that a person must help.
+- One field less, but a client could not see that the projection is new, or that a person must help.
 
 ### A queue of steps, saved in the database
 
@@ -137,13 +137,13 @@ DeleteView works in every state.
 
 ### Terraform's way: show a plan, and wait for approval
 
-- Safer for a large change. But each heart would need an approval. Nothing is lost by a change of a view,
+- Safer for a large change. But each heart would need an approval. Nothing is lost by a change of a projection,
   because the originals stay.
 
 ## Consequences
 
-- All of a view must be compared after each change. The index makes this one query.
-- After a change by hand in a view, RefreshView or the next refresh of the library puts back what grooverr had made. A song that was put there
+- All of a projection must be compared after each change. The index makes this one query.
+- After a change by hand in a projection, RefreshProjection or the next refresh of the library puts back what grooverr had made. A song that was put there
   by hand has no original, so it stays, and is a problem to look at.
-- The game can read a view while songs come and go. The user sees some of them until the next reload.
+- The game can read a projection while songs come and go. The user sees some of them until the next reload.
 - Tests stop the work at every step, and check that the next run ends with the right folder.

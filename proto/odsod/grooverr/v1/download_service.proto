@@ -10,7 +10,7 @@ import "odsod/grooverr/v1/rules.proto";
 
 // How packs and songs come into the library.
 //
-// A new song is not in a view by itself, unless the filter of the view asks for it. If a player wants it in
+// A new song is not in a projection by itself, unless the filter of the projection asks for it. If a player wants it in
 // the game, put it on a playlist that the filter asks for.
 //
 // To upload an archive, send it as the body of `POST /uploads/{file_name}`, with the key or cookie of a

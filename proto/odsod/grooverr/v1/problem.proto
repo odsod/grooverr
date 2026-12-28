@@ -23,7 +23,7 @@ message Problem {
     // The filter names something that is gone, such as a playlist or a player: `path` says what. Change the
     // filter, or bring it back.
     UNRESOLVED_FILTER = 2;
-    // The original of a song is gone, and the view has the last copy of its files. Do not try again. Tell
+    // The original of a song is gone, and the projection has the last copy of its files. Do not try again. Tell
     // the person to copy the folder in `folder` back to the library, or to delete it by hand.
     ORIGINAL_MISSING = 3;
     // A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
@@ -49,7 +49,7 @@ message Problem {
   string message = 2;
   // The values that the comment of the reason names, such as `folder`.
   map<string, string> metadata = 3;
-  // For a library, view or download: how many songs it concerns. Not set if it is about the whole.
+  // For a library, projection or download: how many songs it concerns. Not set if it is about the whole.
   int32 song_count = 4 [(buf.validate.field).int32.gte = 1];
   // Some of these songs, at most 10.
   repeated string songs = 5 [

@@ -49,8 +49,17 @@ message ListPlayersRequest {
   ];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // The fields to return. If not set, all but `summary`.
-  google.protobuf.FieldMask read_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each player to return. `BASIC` if not set.
+  View view = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each player to return.
+  enum View {
+    // The same as `BASIC`.
+    VIEW_UNSPECIFIED = 0;
+    // All but `summary`.
+    BASIC = 1;
+    // Everything.
+    FULL = 2;
+  }
 }
 
 // The answer of ListPlayers.

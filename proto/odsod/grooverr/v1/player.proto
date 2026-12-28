@@ -25,7 +25,7 @@ message Player {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // What they play and like, in short. Read it before you choose songs for them. Not in lists.
+  // What they play and like, in short. Read it before you choose songs for them. A list has it only with the view `FULL`.
   Summary summary = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What a player plays and likes, in short.

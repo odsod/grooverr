@@ -26,7 +26,7 @@ shows how the model is now, and changes with it. This ADR has the decisions behi
 - **Discovery:** how songs get here.
 - **Access:** who can do what.
 
-The library knows nobody. The one exception is the filter of a view, which can ask for hearts and lists. Discovery knows the user who asked for a
+The library knows nobody. The one exception is the filter of a projection, which can ask for hearts and lists. Discovery knows the user who asked for a
 download. So each part can be understood and tested with only the parts below it.
 
 ### Files and database
@@ -55,7 +55,7 @@ download. So each part can be understood and tested with only the parts below it
 
 ### Actions are normal calls
 
-- A heart, a playlist, the filter of a view and the sync are changed at once, and grooverr keeps
+- A heart, a playlist, the filter of a projection and the sync are changed at once, and grooverr keeps
   no history of it. A download is an entity, because it takes time and can fail.
 
 ## Alternatives considered

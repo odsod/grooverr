@@ -21,9 +21,9 @@ Proposed
 Inside                                 Outside
 
 <folder of the game>/                  /data/
-  Songs/          originals              packs/        originals
-  views/arcade/   a view                 views/arcade/ a view  --- file sync --->  game machine
-  save/profiles/  players                profiles/     players <-- file sync -->
+  Songs/               originals         packs/               originals
+  projections/arcade/  a projection      projections/arcade/  a projection  --- file sync --->  game machine
+  save/profiles/       players           profiles/            players      <-- file sync -->
 ```
 
 ## Decision
@@ -35,7 +35,7 @@ is designed wrong.
 | Question                         | Answered by                                   | Grooverr                                                  |
 | -------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
 | Where are the originals?         | A setting: one or more folders                | Reads them                                                |
-| Where do views go?               | A setting: one folder, for all views          | Makes a view when a user asks                             |
+| Where do projections go?         | A setting: one folder, for all projections    | Makes a projection when a user asks                       |
 | Where are the profiles?          | A setting: one folder                         | Reads and edits them                                      |
 | What can it write and link?      | A test of each folder                         | Turns off only what does not work, and says why           |
 | Which folder does the game read? | The user, in the game                         | Does not know                                             |
@@ -47,11 +47,11 @@ What one setup needs holds for both. So there is no special case:
 
 1. **Take the library as it is, where it is.** Never move, rename or import it. `packs/` is only the name
    in a new library.
-2. **A view is optional.** With the filter `true` and no sync, it has all songs as they are. So a game that
+2. **A projection is optional.** With the filter `true` and no sync, it has all songs as they are. So a game that
    changes over to it looks the same.
-3. **Say "in the view `arcade`", never "in the game".** Only the user knows what the game reads.
+3. **Say "in the projection `arcade`", never "in the game".** Only the user knows what the game reads.
 4. **Expect other writers.** "Never edited" is a promise about grooverr, not about the game or the user.
-   A changed simfile is read again at the next refresh, and its corrected copy in a view is made again.
+   A changed simfile is read again at the next refresh, and its corrected copy in a projection is made again.
 5. **Write only for an action of a user,** and whole files only. No marks or files of our own beside
    the songs.
 6. **Never open the login keys** in a profile, also if they are there.
@@ -60,27 +60,27 @@ What one setup needs holds for both. So there is no special case:
 
 ### What grooverr writes, and where
 
-| Step             | In the folders of the user                                | In its own folders                                               |
-| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| Look             | Nothing                                                   | Database and preview cache                                       |
-| Lists            | `playlists/*.txt` and the favorites files, in the profile |                                                                  |
-| Choose the songs | Nothing                                                   | A view: hardlinks, a `Pack.ini` per pack, and corrected simfiles |
-| Download         | The new pack, complete. Only if the folder is writable    | The unfinished download, in a hidden folder in `views/`          |
+| Step             | In the folders of the user                                | In its own folders                                                     |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Look             | Nothing                                                   | Database and preview cache                                             |
+| Lists            | `playlists/*.txt` and the favorites files, in the profile |                                                                        |
+| Choose the songs | Nothing                                                   | A projection: hardlinks, a `Pack.ini` per pack, and corrected simfiles |
+| Download         | The new pack, complete. Only if the folder is writable    | The unfinished download, in a hidden folder in `projections/`          |
 
 - To remove grooverr is to delete its own folders.
-- `views/` is beside the originals, never in them: a game would read it as packs.
+- `projections/` is beside the originals, never in them: a game would read it as packs.
 
 ### What the guide must explain
 
 These differences are in the game and the host, so the user does them, once:
 
-| The game reads the originals from | To use a view, the user                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------ |
-| Its own `Songs/`                  | Renames that folder and adds the view. DeadSync always reads its own one                   |
-| An additional folder              | Puts the path of the view in its place                                                     |
-| Nowhere yet                       | Adds the view, and connects it with file sync or a mount if the game is on another machine |
+| The game reads the originals from | To use a projection, the user                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Its own `Songs/`                  | Renames that folder and adds the projection. DeadSync always reads its own one                   |
+| An additional folder              | Puts the path of the projection in its place                                                     |
+| Nowhere yet                       | Adds the projection, and connects it with file sync or a mount if the game is on another machine |
 
-- The view goes in `AdditionalSongFoldersReadOnly`. **Never in the writable setting:** the game writes
+- The projection goes in `AdditionalSongFoldersReadOnly`. **Never in the writable setting:** the game writes
   in place, and a hardlink would carry that into the original.
 - The own folder of the game can be a second folder of originals. Then packs that a player gets inside
   the game show in grooverr too. The game always shows them.
@@ -98,12 +98,12 @@ These differences are in the game and the host, so the user does them, once:
 - One layout is less to explain. But it moves or doubles a library that already works, and there is
   no easy way back.
 
-### The game's folder is the view, and the originals move away
+### The game's folder is the projection, and the originals move away
 
 - No setting in the game to change. But the folder that the user knows becomes ours, and a mistake
   hits the only copy.
 
-### A view with only the corrected songs, beside the originals
+### A projection with only the corrected songs, beside the originals
 
 - In DeadSync, a song in an additional folder replaces the same song in the game's own folder. So
   the sync can be corrected with no rename.
@@ -112,16 +112,16 @@ These differences are in the game and the host, so the user does them, once:
 
 ### Hide a song by a change to its original
 
-- For example, another file name for the simfile. It needs no view, but edits originals.
+- For example, another file name for the simfile. It needs no projection, but edits originals.
 
 ## Consequences
 
 - To hide a song costs a user with a library inside the game one change in the game. All before that
   costs none.
-- Hardlinks need the originals and `views/` on one filesystem **and** in one mount. Linux also lets
+- Hardlinks need the originals and `projections/` on one filesystem **and** in one mount. Linux also lets
   a program link only files that it owns or can write. A library that is connected as read-only must
-  be connected in another way before the first view.
-- After the change to a view, a pack that is copied in by hand is in it after the next refresh, if the filter
+  be connected in another way before the first projection.
+- After the change to a projection, a pack that is copied in by hand is in it after the next refresh, if the filter
   finds it.
 - Players need a DeadSync profile. With only ITGmania, grooverr shows no hearts, lists or scores.
 - Grooverr runs on Linux or in a container ([ADR-0018](0018-deployment.md)). A library on a Windows

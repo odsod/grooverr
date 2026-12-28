@@ -29,7 +29,7 @@ Studied 2026-12-28. Rules in a protobuf schema for the values of its fields, fro
 
 - 28 requests, good and bad, with `protovalidate-buffa` 0.9.3 and its plugin 0.13.2. All gave what we
   expected, with named rules, CEL over a batch, oneofs and field masks.
-- It gives all mistakes at once, each with its place, such as `requests[0].view_song.song`.
+- It gives all mistakes at once, each with its place, such as `requests[0].projection_song.song`.
 - The messages of standard rules are weak, such as "value must satisfy int32.gte". Our own rules have
   their own message.
 - An extension cannot have the name of a field in a message that uses it: `buf` then finds the field.

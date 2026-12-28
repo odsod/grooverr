@@ -23,14 +23,14 @@ message Health {
 
   // One thing to correct.
   message Issue {
-    // What has the problem: `library`, or the path of a view, download, or source that is on, that has
+    // What has the problem: `library`, or the path of a projection, download, or source that is on, that has
     // `FAILED`. Not set for the server itself, such as a folder that cannot be written.
     // It can be of many types, so the name is not that of one.
     // buf:lint:ignore GROOVERR_LINK_NAME
     string resource = 1 [(aep.api.field_info) = {
       resource_reference: [
         "grooverr.odsod/library",
-        "grooverr.odsod/view",
+        "grooverr.odsod/projection",
         "grooverr.odsod/source",
         "grooverr.odsod/download"
       ]

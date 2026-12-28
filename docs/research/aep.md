@@ -15,7 +15,7 @@
 | Fields      | `snake_case` in JSON. Older versions had `lowerCamelCase`                         | 140      |
 | Times       | RFC 3339 in UTC, names such as `create_time`. Lengths such as `length_seconds`    | 142      |
 | Slow work   | An operation that can be read, or a resource with a state                         | 151, 216 |
-| Short lists | `view=BASIC` or `FULL`, or a list of fields                                       | 157      |
+| Short lists | `view=BASIC` or `FULL`, or a list of fields. Google prefers `view`                | 157      |
 | Pages       | `max_page_size`, `page_token`. Answer: `results`, `next_page_token`, `total_size` | 132, 158 |
 | Filters     | One `filter` with an expression in CEL. A part of the language is allowed         | 160      |
 | Errors      | RFC 9457 problem details                                                          | 193      |

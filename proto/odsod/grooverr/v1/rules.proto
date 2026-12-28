@@ -42,11 +42,11 @@ extend buf.validate.StringRules {
     message: "must be `courses/{course_id}`, such as `courses/weekend-25014b`. ListCourses gives it"
     expression: "!rule || this.matches('^courses/[a-z0-9][a-z0-9-]*$')"
   }];
-  // The path of a view.
-  bool view_path = 50007 [(buf.validate.predefined).cel = {
-    id: "string.view_path"
-    message: "must be `views/{view_id}`, such as `views/arcade`. ListViews gives it"
-    expression: "!rule || this.matches('^views/[a-z0-9][a-z0-9-]*$')"
+  // The path of a projection.
+  bool projection_path = 50007 [(buf.validate.predefined).cel = {
+    id: "string.projection_path"
+    message: "must be `projections/{projection_id}`, such as `projections/arcade`. ListProjections gives it"
+    expression: "!rule || this.matches('^projections/[a-z0-9][a-z0-9-]*$')"
   }];
   // The path of a chart.
   bool chart_path = 50008 [(buf.validate.predefined).cel = {

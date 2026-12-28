@@ -51,7 +51,7 @@ Proposed
 
 - Lists show copies as one song, with its packs. A user can open it to see what differs:
   charts, sync, audio and pack.
-- Nothing is removed because it is a copy. A user can remove one from a view, as any song.
+- Nothing is removed because it is a copy. A user can remove one from a projection, as any song.
 
 ## Alternatives considered
 

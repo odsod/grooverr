@@ -46,10 +46,10 @@ Proposed
 
 ### Folders
 
-| Folder    | Holds                                                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/data`   | `packs/` and `views/` ([ADR-0004](0004-packs-and-views.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
-| `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                                   |
+| Folder    | Holds                                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/data`   | `packs/` and `projections/` ([ADR-0004](0004-packs-and-projections.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
+| `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                                               |
 
 - `/data` is one mount, so that hardlinks work. Both paths are settings, and so is each folder in
   `/data`, for [existing libraries](0024-inside-or-outside-the-game.md). There can be several song folders.
@@ -67,7 +67,7 @@ Proposed
 ### Settings
 
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
-  folders, umask and log level. All else has a resource of its own, such as a user, view or source. So
+  folders, umask and log level. All else has a resource of its own, such as a user, projection or source. So
   there is no page of settings.
 - **The default port is 9481.** `GROOVERR_PORT` changes it. The number comes from the name:
   1024 + SHA-256(`grooverr`) mod 31744. This range is below the ports that Linux gives to
@@ -76,7 +76,7 @@ Proposed
 ### Start and stop
 
 - At start, `/config` must be writable. For all other folders, grooverr needs only to read. It tests
-  what it can write, and if a hardlink works from the songs to a view. What does not work turns off
+  what it can write, and if a hardlink works from the songs to a projection. What does not work turns off
   only the features that need it, and `health` names the folder, the user and the fix.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
   files at the next start. The queue goes on where it was.
