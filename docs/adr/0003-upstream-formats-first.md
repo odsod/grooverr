@@ -32,7 +32,8 @@ before we invent our own.
 - Pack and song folder names stay as published.
 - A mix of songs from several packs is a playlist, never an invented pack.
 - We can fill in a `Pack.ini` value that is missing. We do not replace the
-  maker's values by default.
+  maker's values by default. The one exception is `SyncOffset` in a view
+  ([ADR-0010](0010-sync-correction.md)).
 - Series is metadata in `Pack.ini`, not a folder level.
 - Our own formats are only the database and the API.
 

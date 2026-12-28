@@ -4,7 +4,8 @@
 - Updated: 2026-12-28
 - Design: [ADR-0003](../adr/0003-upstream-formats-first.md),
   [ADR-0004](../adr/0004-packs-and-views.md),
-  [ADR-0006](../adr/0006-file-sync-is-external.md)
+  [ADR-0006](../adr/0006-file-sync-is-external.md),
+  [ADR-0010](../adr/0010-sync-correction.md)
 
 ## Problem
 
@@ -28,6 +29,10 @@
 - A keyboard pack is marked as such, so that it is not added to a dance game by
   accident. A player can still add it.
 - A pack that is there only in part is marked as incomplete.
+- Add songs from packs with different sync → all of them play in sync with the
+  same game settings.
+- The sync of a song is unknown or in doubt → the song is marked, and a player can
+  choose.
 - Undo → takes back the last add or remove.
 
 ### When something fails
@@ -52,6 +57,12 @@
    same folder. _Check: system test with DeadSync's own code._
 6. **AC-6** A library of 10,000 songs is ready within 60 s of the first start
    (target; bench confirms). _Check: bench._
+
+7. **AC-7** For a song with ITG sync, every offset in the game folder is exactly
+   9 ms lower than in the original, and the chart hashes are the same. _Check:
+   system test._
+8. **AC-8** A song whose sync is unknown is byte-identical in the game folder and
+   in the original. _Check: system test._
 
 ## Boundaries
 

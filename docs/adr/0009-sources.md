@@ -53,7 +53,10 @@ Proposed
 - A single song goes to `packs/<Pack>/<Song>/`, under the pack it was published
   in. The pack is marked as incomplete, and can be completed later.
 - A category on Zenius-I-vanisher counts as a pack.
-- A song with no known pack goes to `packs/Singles/`.
+- A user's own collection there, such as "<name>'s Simfiles", counts as one too.
+- A song with no known pack goes to `packs/Singles/`, whatever its source. The same
+  loose song can be on several sites, so one pack per site would split and repeat
+  them. The database records the source.
 
 ### Access and load
 
@@ -79,9 +82,8 @@ As in Prowlarr:
 
 ### One group for all single songs, as in DeadSync
 
-- It loses the pack, and `Pack.ini` sets the sync for a whole group. DeadSync must
-  edit the simfile for that reason, but our originals are never edited
-  ([ADR-0004](0004-packs-and-views.md)).
+- It loses the pack that the song was published in, and the pack cannot be
+  completed later.
 
 ### A wanted list, as in Sonarr
 

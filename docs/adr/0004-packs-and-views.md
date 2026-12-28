@@ -29,7 +29,7 @@ Proposed
 - **Same path.** `arcade/X/Y` always comes from `packs/X/Y`.
 - **Add:** make hardlinks from the original. **Remove:** delete the links.
 - **Corrections live in the view.** `Pack.ini` is a real copy there. A
-  corrected simfile is a new file.
+  corrected simfile is a new file ([ADR-0010](0010-sync-correction.md)).
 - **Never write in place.** A hardlink shares its bytes with the original. Write
   a new file and rename it over the old one.
 - More views are possible, such as `keyboard`. Their names are settings.
