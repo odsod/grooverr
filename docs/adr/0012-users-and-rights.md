@@ -70,7 +70,25 @@ Proposed
   - A test calls each method that writes, and checks that its activity is in the list.
 - Passwords and keys are stored only as hashes. A key is shown once.
 
+### The cookie of a session
+
+- **CreateSession sets a cookie with a random secret,** and the browser sends it with each call, also for music and
+  images. A tag such as `<audio>` cannot send the header of an API key. The database has only the hash.
+- One step before all methods finds the user, from the cookie or the API key. A method does not know which it was.
+- **The settings:** `HttpOnly`, so that no script can read it, `SameSite=Lax`, `Path=/`, and `Secure` if the page is on
+  HTTPS. On plain HTTP, as in most home networks, a browser would drop a `Secure` cookie.
+- **A call with a cookie that is not a `GET` must come from our own page:** its `Origin` must be the address of the
+  server. `SameSite` alone is not enough, because for a browser all ports of a host are one site. So another app on the
+  same host could send an upload.
+- **The other apps on that host get the cookie too,** because cookies do not know ports. If they are not trusted, give
+  grooverr a host name of its own.
+
 ## Alternatives considered
+
+### A token that the page keeps itself
+
+- As a JWT in the storage of the browser. Then any script on the page can read it, music and images need another way to
+  log in, and a JWT cannot be ended before its time without a list on the server, which is a session again.
 
 ### Who made and changed it, as fields on each resource
 
