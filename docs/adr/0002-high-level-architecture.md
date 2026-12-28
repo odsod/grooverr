@@ -47,6 +47,7 @@ Proposed
 | **original** | A pack in `packs/`. Grooverr never edits it              |
 | **view**     | A `Songs/` folder that a game reads, such as `arcade`    |
 | **player**   | A person who dances. Has favorites, playlists and scores |
+| **user**     | A person or agent with a login or key, and a role        |
 | **profile**  | The folder in which DeadSync keeps one player's data     |
 | **source**   | A website that offers packs                              |
 
@@ -69,12 +70,12 @@ Proposed
 
 ### Capabilities
 
-| Capability  | What it does                               |
-| ----------- | ------------------------------------------ |
-| Library     | Keep packs, and choose what the game shows |
-| Players     | Favorites, playlists and scores            |
-| Discovery   | Search sources, preview and download       |
-| Suggestions | Agents propose songs, players decide       |
+| Capability  | What it does                                |
+| ----------- | ------------------------------------------- |
+| Library     | Keep packs, and choose what the game shows  |
+| Players     | Favorites, playlists and scores             |
+| Discovery   | Search sources, preview and download        |
+| Suggestions | Propose a change that someone else approves |
 
 Each capability has one PRD in [`docs/prd/`](../prd/).
 

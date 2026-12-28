@@ -3,7 +3,8 @@
 - Status: Draft
 - Updated: 2026-12-28
 - Design: [ADR-0005](../adr/0005-player-data.md),
-  [ADR-0006](../adr/0006-file-sync-is-external.md)
+  [ADR-0006](../adr/0006-file-sync-is-external.md),
+  [ADR-0012](../adr/0012-users-and-rights.md)
 
 ## Problem
 
@@ -15,7 +16,8 @@
 ## Behavior
 
 - Each player from the game shows in grooverr, with the same name.
-- Everybody who can log in can edit every player's lists.
+- A user edits the lists of their own player. A user with the Edit role can edit
+  everybody's lists. Others can [suggest](suggestions.md) a change.
 - Make, rename, order or delete a playlist → the game shows it after the sync
   and the next load of the profile.
 - A playlist can have sections, and keeps its order.
@@ -57,7 +59,7 @@
 ### Covered by other PRDs
 
 - Which songs the game shows → the [library](library.md) PRD.
-- Songs that agents propose → the `suggestions` PRD.
+- Changes that need approval → the [suggestions](suggestions.md) PRD.
 
 ### Not planned
 

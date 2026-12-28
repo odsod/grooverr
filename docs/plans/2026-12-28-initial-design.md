@@ -17,19 +17,19 @@
 
 ## Steps
 
-| Topic           | Documents                                                                                       | State     |
-| --------------- | ----------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                        | In review |
-| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                            | In review |
-| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                | In review |
-| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md) | In review |
-| Rust            | [ADR-0011](../adr/0011-rust.md)                                                                 | In review |
-| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                         | In review |
-| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                            | In review |
-| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                      | In review |
-| API and agents  | API ADR, `suggestions` PRD                                                                      | Next      |
-| Web page        | ADR for the stack                                                                               | To do     |
-| First version   | A plan that orders the work                                                                     | To do     |
+| Topic           | Documents                                                                                                         | State     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- | --------- |
+| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                          | In review |
+| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                              | In review |
+| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                  | In review |
+| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                   | In review |
+| Rust            | [ADR-0011](../adr/0011-rust.md)                                                                                   | In review |
+| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                           | In review |
+| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                              | In review |
+| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                                        | In review |
+| Users, API      | [suggestions](../prd/suggestions.md), [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md) | In review |
+| Web page        | ADR for the stack                                                                                                 | Next      |
+| First version   | A plan that orders the work                                                                                       | To do     |
 
 ## Open questions
 
@@ -40,7 +40,6 @@
   ([research](../research/stepmaniaonline.md#keyboard-packs)).
 - Is a limit such as "too hard for me" part of the library or of a player?
   Proposal: of a player.
-- Can a player delete an original, and what protects against a mistake?
 - Which files of a song go in the view? DeadSync ignores `.dwi` files. A folder
   with several `.ssc` or `.sm` files needs a test, because the game reads only
   one of them.
@@ -75,12 +74,11 @@
 - Does "Download Pack" on Zenius-I-vanisher work without a login?
 - When do we ask the owner of StepManiaOnline about the load?
 
-### API and agents
+### Users and API
 
-- What can an agent do without approval?
-- Login. Proposal: one login plus API keys, and no password for each player.
-- Suggestions. Proposal: a rejected song is remembered for that player, with an
-  optional reason.
+- Does Admin need a second step to delete an original?
+- Can a user without a login see anything, for example on a screen at a party?
+- How do clients hear about changes: by asking again, or by a stream of events?
 
 ### Project
 
@@ -112,6 +110,8 @@
 
 - 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
   ADR-0007 and the library and players PRDs as proposals.
+- 2026-12-28: Wrote ADR-0012, ADR-0013 and the suggestions PRD. Decided: personal
+  logins, and the same roles for people and agents.
 - 2026-12-28: Studied [Seerr](../research/seerr.md).
 - 2026-12-28: Split ADR-0007: DeadSync stays there, Rust is ADR-0011.
 - 2026-12-28: Studied the [9 ms sync bias](../research/9ms-sync.md) and wrote
