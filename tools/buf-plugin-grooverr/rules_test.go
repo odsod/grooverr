@@ -453,6 +453,308 @@ message Widget {
 		line: 1,
 	},
 	{
+		id: "GROOVERR_VIEW",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		want: "add `View view` to `Widget`",
+		line: 1,
+	},
+	{
+		id: "GROOVERR_VIEW",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+  int32 part_count = 4;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		want: "move `part_count` above `view`",
+		line: 17,
+	},
+	{
+		id: "GROOVERR_VIEW",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 4;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The names. Only with the view ~FULL~.
+  repeated string names = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		want: "move `parts` below the field `view`",
+		line: 10,
+	},
+	{
+		id: "GROOVERR_VIEW",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		want: "make `view` of `Widget` `OUTPUT_ONLY`",
+		line: 9,
+	},
+	{
+		id: "GROOVERR_VIEW",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		want: "that only `FULL` has below `view`",
+		line: 9,
+	},
+	{
+		id: "GROOVERR_VIEW",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+  View view = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+  // The parts. Only with the view ~FULL~.
+  repeated string parts = 3;
+}
+
+message ListWidgetsRequest {
+  Widget.View view = 1;
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+}
+
+message ListWidgetsRequest {
+  View view = 1;
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    BASIC = 1;
+    FULL = 2;
+  }
+}
+`,
+		want: "nest the enum `View` in the resource",
+		line: 12,
+	},
+	{
 		id: "GROOVERR_ONEOF_REQUIRED",
 		good: `
 message Thing {

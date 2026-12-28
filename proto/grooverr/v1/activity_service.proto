@@ -71,17 +71,7 @@ message ListActivitiesRequest {
   //   `changes.exists(c, c.type == "DELETE" && c.resource.startsWith("playlists/"))`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How much of each activity to return. `BASIC` if not set.
-  View view = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-
-  // How much of each activity to return.
-  enum View {
-    // The same as `BASIC`.
-    VIEW_UNSPECIFIED = 0;
-    // All but `changes`.
-    BASIC = 1;
-    // Everything.
-    FULL = 2;
-  }
+  Activity.View view = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListActivities.

@@ -28,6 +28,7 @@ var spec = func() *check.Spec {
 			rule("GROOVERR_NUMBER_RULES", "Checks that each number says its valid values, and is finite.", checkutil.NewFieldRuleHandler(numberRules, o)),
 			rule("GROOVERR_ONEOF_REQUIRED", "Checks that each oneof is required.", checkutil.NewOneofRuleHandler(oneofRequired, o)),
 			rule("GROOVERR_REDACT", "Checks that secrets are not in debug output.", checkutil.NewFieldRuleHandler(redact, o)),
+			rule("GROOVERR_VIEW", "Checks that a resource with a view says which one it has, above the fields that depend on it.", checkutil.NewMessageRuleHandler(view, o)),
 			rule("GROOVERR_READ_MASK", "Checks that no request chooses fields with a mask. A view does that.", checkutil.NewFieldRuleHandler(readMask, o)),
 			rule("GROOVERR_CREATE_REQUEST", "Checks that a create request names the required resource fields.", checkutil.NewMessageRuleHandler(createRequest, o)),
 			rule("GROOVERR_UPDATE_REQUEST", "Checks that an update request mask and etag match its resource.", checkutil.NewMessageRuleHandler(updateRequest, o)),

@@ -135,6 +135,7 @@
 
 Newest first.
 
+- 2026-12-28: A resource with a `view` says which one it has, above the fields that depend on it (ADR-0013).
 - 2026-12-28: Decided: a playlist is always `playlists/{id}`, with a field for its player (ADR-0022).
 - 2026-12-28: Removed the library as a resource. State, progress and refresh are in each root folder (ADR-0022).
 - 2026-12-28: Decided: a list of what users do, one for each call, and what it changed: the resource `Activity`. It says

@@ -88,16 +88,7 @@ message ListPlaylistsRequest {
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How much of each playlist to return. `BASIC` if not set.
-  View view = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // How much of each playlist to return.
-  enum View {
-    // The same as `BASIC`.
-    VIEW_UNSPECIFIED = 0;
-    // All but `sections`.
-    BASIC = 1;
-    // Everything.
-    FULL = 2;
-  }
+  Playlist.View view = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Which playlists to list, as a CEL expression.
   //
   // Supported:

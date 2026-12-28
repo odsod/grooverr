@@ -56,8 +56,27 @@ message Playlist {
     (aep.api.field_info).resource_reference = "grooverr.dance/player",
     (buf.validate.field).string.(player_path) = true
   ];
-  // The songs. At most 2000. A list has it only with the view `FULL`.
-  repeated Section sections = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How many songs it has.
+  int32 song_count = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How much of the playlist is here. With `BASIC`, the fields below are left out, which does not mean that they are empty.
+  // Only a list can be `BASIC`.
+  View view = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // How much of a resource is in an answer.
+  export enum View {
+    // In a request, the same as `BASIC`. Never in an answer.
+    VIEW_UNSPECIFIED = 0;
+    // All fields above `view`.
+    BASIC = 1;
+    // All fields.
+    FULL = 2;
+  }
+
+  // The songs. At most 2000. Only with the view `FULL`.
+  repeated Section sections = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
   // A part of a playlist.
   message Section {
@@ -103,10 +122,4 @@ message Playlist {
       string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
     }
   }
-
-  // How many songs it has.
-  int32 song_count = 8 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 0
-  ];
 }

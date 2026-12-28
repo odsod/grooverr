@@ -345,6 +345,45 @@ func redact(_ context.Context, w check.ResponseWriter, _ check.Request, f protor
 	return nil
 }
 
+// VIEW checks that a resource that a request can ask for with a `view` has that `view` too, and that the fields below it
+// are those that only `FULL` has. The comment of each field must agree with its place.
+func view(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	v := m.Fields().ByName("view")
+	if isRequest(m) && v != nil {
+		res, _ := v.Enum().Parent().(protoreflect.MessageDescriptor)
+		if res == nil || resourceOpt(res) == nil {
+			w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("nest the enum `View` in the resource, and use it here and in a field `view` of the resource"))
+		} else if f := res.Fields().ByName("view"); f == nil || !hasType(f, v.Enum()) {
+			w.AddAnnotation(check.WithDescriptor(res), check.WithMessagef("add `View view` to `%s`, because `%s` can ask for one", res.Name(), m.Name()))
+		}
+	}
+	if resourceOpt(m) == nil {
+		return nil
+	}
+	if v != nil {
+		if !hasBehavior(v, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) {
+			w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("make `view` of `%s` `OUTPUT_ONLY`", m.Name()))
+		}
+		if v.Index() == m.Fields().Len()-1 {
+			w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("put the fields of `%s` that only `FULL` has below `view`", m.Name()))
+		}
+	}
+	for f := range each(m.Fields()) {
+		if f == v {
+			continue
+		}
+		says := strings.Contains(leading(f), "Only with the view `FULL`")
+		below := v != nil && f.Index() > v.Index()
+		if below && !says {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("move `%s` above `view` if it is always there, or say \"Only with the view `FULL`.\" in its comment", f.Name()))
+		}
+		if says && !below {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("move `%s` below the field `view`, because only `FULL` has it", f.Name()))
+		}
+	}
+	return nil
+}
+
 // READ_MASK checks that a FieldMask is only for updates. Which fields to return is a `view` (AEP-157).
 func readMask(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
 	mask := f.Message() != nil && f.Message().FullName() == "google.protobuf.FieldMask"
