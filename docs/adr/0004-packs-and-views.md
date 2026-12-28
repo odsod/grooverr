@@ -34,7 +34,8 @@ songs/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
   a new file and rename it over the old one.
 - More views are possible, such as `keyboard`. Their names are settings.
 - A pack that we have only in part is marked as incomplete in the database.
-- The same song in two packs stays twice. They are two releases.
+- The same song in two packs stays twice in `packs/`: they are two releases. A view has
+  one of them by default ([ADR-0019](0019-domain-model.md#duplicates)).
 
 ### Deployment rule
 

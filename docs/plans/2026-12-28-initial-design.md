@@ -31,8 +31,8 @@
 | Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
 | Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
 | Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
-| Domain model    | ADR: the things, their identity and how they relate                                                                  | Next      |
-| Database model  | ADR: tables, index and upgrades. Needs the domain model                                                              | To do     |
+| Domain model    | [ADR-0019](../adr/0019-domain-model.md)                                                                              | In review |
+| Database model  | ADR: tables, index and upgrades. Needs the domain model                                                              | Next      |
 | API schema      | ADR: resources, fields and calls. Needs the domain model                                                             | To do     |
 | First version   | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
 
@@ -87,8 +87,6 @@
 - Can a user without a login see anything, for example on a screen at a party?
 - How do clients hear about changes: by asking again, or by a stream of events?
 
-- What does undo do if somebody else changed the same songs after that?
-
 ### Deployment
 
 - Can one program file run on every Linux, also with DeadSync's crates and SQLite in it?
@@ -130,6 +128,9 @@
 
 Newest first.
 
+- 2026-12-28: Counted [duplicates](../research/chart-hash.md) and wrote ADR-0019. Decided:
+  every action on songs and lists is a change, in a simple form, and a heart counts for
+  every copy of a chart.
 - 2026-12-28: Decided: the domain model, the database model and the API schema come before
   any plan to implement.
 - 2026-12-28: Decided: the default port is 9481, made from the name.

@@ -26,6 +26,9 @@
   in the library. A song that must be downloaded first needs the Edit role or an
   approval.
 - Heart a song in grooverr → it is a favorite in the game, at every difficulty.
+- Heart a song that is in several packs → every copy shows the heart. Remove it from one →
+  it is gone from all.
+- Finish a song → the score shows on every copy.
 - Heart or unheart a song in the game → grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
   sync.
@@ -55,6 +58,8 @@
    playlists and scores are there. _Check: system test._
 6. **AC-6** The setup guide leaves the login keys for GrooveStats and ArrowCloud
    on the game machine. _Check: manual._
+7. **AC-7** A heart set on one copy of a song shows on all its copies, and is gone from
+   all after it is removed from any. _Check: system test._
 
 ## Boundaries
 

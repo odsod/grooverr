@@ -25,7 +25,7 @@
 - Reject → it leaves the list. A reason is optional, and the one who suggested it can
   read it.
 - Suggest a song that was rejected for that player → it is refused, with the earlier
-  reason. For another player it works.
+  reason. This also counts for its copies in other packs. For another player it works.
 - A rejected song can be allowed again.
 - Undo → takes back an approval, except the download.
 
