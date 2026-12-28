@@ -47,7 +47,8 @@ program contains the files and serves them.** There is no JavaScript server.
 
 ### Tools
 
-- Source in `web/`. `mise run build` checks it too: strict `tsc`, `oxlint`, `oxfmt`,
+- Source in `web/`. The same commands check it
+  ([ADR-0017](0017-feedback-loop.md)): strict `tsc`, `oxlint`, `oxfmt`,
   unit tests with Vitest, and a few whole flows with Playwright on a computer and a
   phone screen.
 - All versions are pinned by the lock file.

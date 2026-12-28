@@ -17,21 +17,21 @@
 
 ## Steps
 
-| Topic           | Documents                                                                                                         | State     |
-| --------------- | ----------------------------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                          | In review |
-| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                              | In review |
-| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                  | In review |
-| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                   | In review |
-| Rust            | [ADR-0011](../adr/0011-rust.md)                                                                                   | In review |
-| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                           | In review |
-| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                              | In review |
-| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                                        | In review |
-| Users, API      | [suggestions](../prd/suggestions.md), [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md) | In review |
-| Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                            | In review |
-| Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                              | In review |
-| Deployment      | ADR                                                                                                               | Next      |
-| First version   | A plan that orders the work                                                                                       | To do     |
+| Topic           | Documents                                                                                                            | State     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
+| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                             | In review |
+| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                 | In review |
+| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                     | In review |
+| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                      | In review |
+| Rust, code      | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md) | In review |
+| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                              | In review |
+| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                                 | In review |
+| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                                           | In review |
+| Users, API      | [suggestions](../prd/suggestions.md), [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)    | In review |
+| Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
+| Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
+| Deployment      | ADR                                                                                                                  | Next      |
+| First version   | A plan that orders the work                                                                                          | To do     |
 
 ## Open questions
 
@@ -97,7 +97,7 @@
 
 - ITGmania. Proposal: it can read a view, but favorites, playlists and scores
   work only with DeadSync at first.
-- Does `openapi-typescript` work with TypeScript 7?
+- Does `openapi-typescript` work with TypeScript 7? crates.io uses it with version 6.
 - Is `grooverr` the final name?
 - When does the repo become public?
 
@@ -113,6 +113,7 @@
 - Library AC-6: 10,000 songs ready within 60 s of the first start.
 - Players AC-3: a removed favorite is gone within 60 s.
 - Preview AC-2: arrows within 20 ms of the sound.
+- ADR-0017: the time limits of the four commands, with DeadSync's crates included.
 - Preview AC-3: a preview from the library starts within 1 s.
 
 ## Done when
@@ -124,6 +125,9 @@
 
 Newest first.
 
+- 2026-12-28: Studied crates.io, Microsoft's Rust guidelines and the agent rules of four
+  Rust projects. Wrote ADR-0016 and ADR-0017, and rewrote ADR-0011. Decided: four crates,
+  and a feedback loop made for agents.
 - 2026-12-28: Decided: a heart adds a library song to the game for every role, and a key
   can edit the lists of its user's player.
 - 2026-12-28: Studied how DeadSync is built, as input for the Rust standards.
