@@ -37,7 +37,10 @@ message ApiKey {
     (buf.validate.field).enum.(real_role) = true
   ];
   // The key itself. Only in the answer of CreateApiKey: grooverr does not keep it, so save it at once.
-  string secret = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string secret = 5 [
+    debug_redact = true,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY
+  ];
   // When it was last used. Not set if never.
   google.protobuf.Timestamp last_use_time = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

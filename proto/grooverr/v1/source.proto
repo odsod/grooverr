@@ -56,6 +56,7 @@ message Source {
   // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only for a site
   // that needs a login. It is never returned: `has_cookie` says if there is one.
   string cookie = 8 [
+    debug_redact = true,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.(one_line) = true,

@@ -8,6 +8,7 @@ import (
 	aep "buf.build/gen/go/aep/api/protocolbuffers/go/aep/api"
 	"buf.build/go/bufplugin/check"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 // RESOURCE_ORDER checks that each resource is in the order and refers only to those before it.
@@ -306,6 +307,19 @@ func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request,
 		return nil
 	}
 	w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("rename `%s` to `%s`", name, rest))
+	return nil
+}
+
+// REDACT checks that a secret is not in debug output. INPUT_ONLY is only for secrets.
+func redact(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
+	secret := hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_INPUT_ONLY)
+	for _, name := range []string{"secret", "password", "cookie", "token"} {
+		secret = secret || f.Kind() == protoreflect.StringKind && endsIn(f, name) && !endsIn(f, "page_token")
+	}
+	opts, _ := f.Options().(*descriptorpb.FieldOptions)
+	if secret && !opts.GetDebugRedact() {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add `debug_redact = true` to `%s`, because it is secret", f.Name()))
+	}
 	return nil
 }
 

@@ -318,6 +318,38 @@ message Score {
 		line: 3,
 	},
 	{
+		id: "GROOVERR_REDACT",
+		good: `
+message Thing {
+  string secret = 1 [debug_redact = true];
+  string next_page_token = 2;
+  bool has_cookie = 3;
+}
+`,
+		bad: `
+message Thing {
+  string secret = 1;
+}
+`,
+		want: "add `debug_redact = true` to `secret`",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_REDACT",
+		good: `
+message Thing {
+  string pin = 1 [debug_redact = true, (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY];
+}
+`,
+		bad: `
+message Thing {
+  string pin = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY];
+}
+`,
+		want: "add `debug_redact = true` to `pin`",
+		line: 2,
+	},
+	{
 		id: "GROOVERR_READ_MASK",
 		good: `
 message UpdateThingRequest {

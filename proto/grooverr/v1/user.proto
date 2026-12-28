@@ -57,6 +57,7 @@ message User {
   // The password. It is never returned. A user without one cannot log in, and works only with keys, such as
   // an agent.
   string password = 8 [
+    debug_redact = true,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 8

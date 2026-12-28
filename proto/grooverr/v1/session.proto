@@ -34,6 +34,7 @@ message Session {
   ];
   // The password of the user. It is never returned.
   string password = 6 [
+    debug_redact = true,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).string.min_len = 1
