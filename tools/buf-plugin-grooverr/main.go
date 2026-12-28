@@ -32,6 +32,7 @@ var spec = func() *check.Spec {
 			rule("GROOVERR_LINK_NAME", "Checks that a field that refers to a resource has its name, and that a text with such a name refers to one.", checkutil.NewFieldRuleHandler(linkName, o)),
 			rule("GROOVERR_UNRESOLVED", "Checks that unresolved_x pairs with a reference field x.", checkutil.NewFieldRuleHandler(unresolved, o)),
 			rule("GROOVERR_ENUM_VALUE_PREFIX", "Checks that enum values do not repeat the enum name.", checkutil.NewEnumValueRuleHandler(enumValuePrefix, o)),
+			rule("GROOVERR_CREATE_TIME", "Checks that a resource with a Create call has a create_time.", checkutil.NewMethodRuleHandler(createTime, o)),
 			rule("GROOVERR_UPDATE_TIME", "Checks that a resource with an Update call has an update_time.", checkutil.NewMethodRuleHandler(updateTime, o)),
 			rule("GROOVERR_IDEMPOTENCY", "Checks the idempotency_level of each call.", checkutil.NewMethodRuleHandler(idempotency, o)),
 			rule("GROOVERR_LIST_CALL", "Checks the shape of List calls.", checkutil.NewMethodRuleHandler(listCall, o)),

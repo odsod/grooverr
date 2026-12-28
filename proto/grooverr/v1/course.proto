@@ -21,41 +21,43 @@ message Course {
   // The ID is made from the name and place of the file, such as `weekend-25014b`. It stays when
   // `display_name` changes.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When CreateCourse made it. Not set if it was made in another way, such as a file put there by hand.
+  google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When the file last changed.
-  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game.
-  string display_name = 3 [
+  string display_name = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
   // Changes with each edit. Send it back in an update, so that no edit of another is lost.
-  string etag = 4 [
+  string etag = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1
   ];
   // What is wrong with the file, such as `INVALID_FILE`. Empty if nothing is.
-  repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in Latin letters, if the file has it (`COURSETRANSLIT`).
-  string transliterated_display_name = 6 [
+  string transliterated_display_name = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.(one_line) = true,
     (buf.validate.field).string.min_len = 1
   ];
   // Who made it, as in the file (`SCRIPTER`).
-  string scripter = 7 [
+  string scripter = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.(one_line) = true,
     (buf.validate.field).string.min_len = 1
   ];
   // What the file says about the course (`DESCRIPTION`): free text.
-  string description = 8 [
+  string description = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.(one_line) = true,
     (buf.validate.field).string.min_len = 1
   ];
   // The level of the course for each slot, if the file says it (`METER`).
-  repeated Level levels = 9 [
+  repeated Level levels = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).repeated.max_items = 6
   ];
@@ -80,24 +82,24 @@ message Course {
   }
 
   // How many lives a player has. Not set if the course uses the life bar.
-  int32 life_count = 10 [
+  int32 life_count = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32.gte = 1
   ];
   // It starts again after the last song.
-  bool endless = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  bool endless = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // The address of the banner, as a path on this server. Not set if the course has none.
-  string banner_url = 12 [
+  string banner_url = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the background, as a path on this server. Not set if the course has none.
-  string background_url = 13 [
+  string background_url = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // What is played, in order. At most 2000.
-  repeated Entry entries = 14 [
+  repeated Entry entries = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).repeated.max_items = 2000
   ];

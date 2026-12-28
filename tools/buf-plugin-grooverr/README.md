@@ -62,6 +62,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | Calls that only read say so, and an update can be sent again                    | `IDEMPOTENCY`                                           |
 | The mask of an update has all fields that can be written                        | `UPDATE_REQUEST`                                        |
 | An update of a resource with an `etag` needs it                                 | `UPDATE_REQUEST`                                        |
+| What can be created has a `create_time`                                         | `CREATE_TIME`                                           |
 | What can be updated has an `update_time`                                        | `UPDATE_TIME`. If a file still knows a time: a judgment |
 | A create says which fields must be there                                        | `CREATE_REQUEST`                                        |
 | Pages of at most 1000, `total_size`, and what a `filter` and `order_by` support | `LIST_CALL`, AEP 158                                    |

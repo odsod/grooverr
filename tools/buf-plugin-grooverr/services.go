@@ -9,6 +9,15 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
+// CREATE_TIME checks that a resource that can be created says when it was.
+func createTime(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MethodDescriptor) error {
+	res := m.Output()
+	if strings.HasPrefix(string(m.Name()), "Create") && resourceOpt(res) != nil && res.Fields().ByName("create_time") == nil {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("add `create_time` to `%s`, because `%s` makes it", res.Name(), m.Name()))
+	}
+	return nil
+}
+
 // UPDATE_TIME checks that a resource that can be updated says when it last changed.
 func updateTime(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MethodDescriptor) error {
 	res := m.Output()

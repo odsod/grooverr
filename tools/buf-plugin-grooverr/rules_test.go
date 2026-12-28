@@ -656,6 +656,41 @@ enum Sync {
 		line: 3,
 	},
 	{
+		id: "GROOVERR_CREATE_TIME",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  google.protobuf.Timestamp create_time = 1;
+}
+
+service WidgetService {
+  rpc CreateWidget(google.protobuf.Empty) returns (Widget);
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+}
+
+service WidgetService {
+  rpc CreateWidget(google.protobuf.Empty) returns (Widget);
+}
+`,
+		want: "add `create_time` to `Widget`, because `CreateWidget` makes it",
+		line: 12,
+	},
+	{
 		id: "GROOVERR_UPDATE_TIME",
 		good: `
 message Widget {

@@ -21,22 +21,24 @@ message Playlist {
   // One for everybody has no player: `playlists/{playlist_id}`. The ID is made from the name, such
   // as `not-for-me-d81123`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When CreatePlaylist made it. Not set if it was made in another way, such as a file put there by hand.
+  google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When the file last changed.
-  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in the game. It is also the name of the file, so only
   // RenamePlaylist changes it.
-  string display_name = 3 [
+  string display_name = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
     (buf.validate.field).string.(playlist_name) = true
   ];
   // Changes with each edit. Send it back in an update, so that no edit of another is lost.
-  string etag = 4 [
+  string etag = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1
   ];
   // The songs. At most 2000. A list has it only with the view `FULL`.
-  repeated Section sections = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  repeated Section sections = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
   // A part of a playlist.
   message Section {
@@ -84,7 +86,7 @@ message Playlist {
   }
 
   // How many songs it has.
-  int32 song_count = 6 [
+  int32 song_count = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
