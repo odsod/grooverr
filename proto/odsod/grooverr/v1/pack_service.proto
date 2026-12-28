@@ -3,9 +3,11 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/pack.proto";
+import "odsod/grooverr/v1/rules.proto";
 
 // The packs of the library, as their makers published them.
 service PackService {
@@ -30,14 +32,19 @@ message GetPackRequest {
   // Format: `packs/{pack_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_path) = true
   ];
 }
 
 // The request of ListPacks.
 message ListPacksRequest {
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Which packs to list, as a CEL expression.
@@ -68,7 +75,14 @@ message ListPacksRequest {
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-create_time`. Supported: `display_name`, `year`, `song_count` and `create_time`. By
   // `display_name` if not set.
-  string order_by = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  string order_by = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `song_count`, `create_time`"
+      expression: "this.matches('^(-?(display_name|year|song_count|create_time)(, *-?(display_name|year|song_count|create_time))*)$')"
+    }
+  ];
 }
 
 // The answer of ListPacks.
@@ -86,12 +100,20 @@ message UpdatePackRequest {
   // Format: `packs/{pack_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_path) = true
   ];
   // The new values.
-  Pack pack = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  Pack pack = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
   // The fields to write. Only `sync_choice` can be written, and it is the default.
-  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask.in = "sync_choice"
+  ];
 }
 
 // The request of DeletePack.
@@ -99,7 +121,9 @@ message DeletePackRequest {
   // Format: `packs/{pack_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_path) = true
   ];
   // Also delete the songs in it. Without this, a pack with songs is not deleted.
   bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];

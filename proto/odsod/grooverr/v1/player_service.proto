@@ -3,8 +3,10 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/player.proto";
+import "odsod/grooverr/v1/rules.proto";
 
 // The people who dance.
 service PlayerService {
@@ -23,14 +25,19 @@ message GetPlayerRequest {
   // Format: `players/{player_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/player"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/player",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_path) = true
   ];
 }
 
 // The request of ListPlayers.
 message ListPlayersRequest {
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // The fields to return. If not set, all but `summary`.

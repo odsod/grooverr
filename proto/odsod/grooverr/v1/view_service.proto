@@ -3,7 +3,9 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
+import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/view.proto";
 import "odsod/grooverr/v1/view_song.proto";
 
@@ -45,14 +47,19 @@ message GetViewRequest {
   // Format: `views/{view_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
   ];
 }
 
 // The request of ListViews.
 message ListViewsRequest {
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
@@ -72,7 +79,9 @@ message GetViewSongRequest {
   // Format: `views/{view_id}/songs/{view_song_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_song_path) = true
   ];
 }
 
@@ -81,10 +90,15 @@ message ListViewSongsRequest {
   // Format: `views/{view_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
   ];
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Which songs to list, as a CEL expression.
@@ -119,21 +133,37 @@ message CreateViewSongRequest {
   // Format: `views/{view_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
   ];
   // The song to add.
-  ViewSong view_song = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  ViewSong view_song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
 }
 
 // The request of BatchCreateViewSongs.
 message BatchCreateViewSongsRequest {
+  option (buf.validate.message).cel = {
+    id: "requests.parent"
+    message: "each request must have the same `parent` as the batch"
+    expression: "this.requests.all(r, r.parent == this.parent)"
+  };
   // Format: `views/{view_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
   ];
-  // One for each. Their parent can be empty. At most 1000.
-  repeated CreateViewSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // One for each, with the same parent as here. At most 1000.
+  repeated CreateViewSongRequest requests = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
 }
 
 // The answer of BatchCreateViewSongs.
@@ -147,20 +177,32 @@ message DeleteViewSongRequest {
   // Format: `views/{view_id}/songs/{view_song_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_song_path) = true
   ];
 }
 
 // The request of BatchDeleteViewSongs.
 message BatchDeleteViewSongsRequest {
+  option (buf.validate.message).cel = {
+    id: "paths.parent"
+    message: "each path must be in the view in `parent`"
+    expression: "this.paths.all(p, p.startsWith(this.parent + '/'))"
+  };
   // Format: `views/{view_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
   ];
   // Format: `views/{view_id}/songs/{view_song_id}`. At most 1000.
   repeated string paths = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000,
+    (buf.validate.field).repeated.items.string.(view_song_path) = true
   ];
 }

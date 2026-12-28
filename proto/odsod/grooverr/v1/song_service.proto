@@ -3,7 +3,9 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/field_mask.proto";
+import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/song.proto";
 import "odsod/grooverr/v1/song_preview.proto";
 
@@ -34,7 +36,9 @@ message GetSongRequest {
   // Format: `packs/{pack_id}/songs/{song_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
   ];
 }
 
@@ -43,10 +47,15 @@ message ListSongsRequest {
   // Format: `packs/{pack_id}`, or `packs/-` for all packs.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_parent) = true
   ];
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Which songs to list, as a CEL expression.
@@ -86,7 +95,14 @@ message ListSongsRequest {
   // `-create_time`. Supported: `display_name`, `artist`, `pack_display_name`, `length_seconds`,
   // `min_bpm`, `max_bpm` and `create_time`. Or only `random`, which stays the same on all pages.
   // By `display_name` if not set.
-  string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  string order_by = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `pack_display_name`, `length_seconds`, `min_bpm`, `max_bpm`, `create_time`, or only `random`"
+      expression: "this.matches('^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time))*)$')"
+    }
+  ];
   // The fields to return, such as `path,display_name,artist`. If not set, all but `similar_songs`.
   google.protobuf.FieldMask read_mask = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // List each copy of a song by itself.
@@ -109,12 +125,20 @@ message UpdateSongRequest {
   // Format: `packs/{pack_id}/songs/{song_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
   ];
   // The new values.
-  Song song = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  Song song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
   // The fields to write. Only `sync_choice` can be written, and it is the default.
-  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask.in = "sync_choice"
+  ];
 }
 
 // The request of GetSongPreview.
@@ -122,6 +146,8 @@ message GetSongPreviewRequest {
   // Format: `packs/{pack_id}/songs/{song_id}/preview`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song-preview"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song-preview",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_preview_path) = true
   ];
 }

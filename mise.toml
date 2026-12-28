@@ -5,7 +5,7 @@ go = "1.27.5"
 
 [tasks.check]
 description = "Check the schema"
-run = ["buf format --diff --exit-code", "buf lint"]
+run = ["buf format --diff --exit-code", "buf lint", { task = "check:required" }]
 
 [tasks.format]
 description = "Format the schema"

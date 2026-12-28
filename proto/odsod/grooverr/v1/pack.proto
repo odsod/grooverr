@@ -4,7 +4,9 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 import "odsod/grooverr/v1/sync.proto";
 
@@ -36,7 +38,10 @@ message Pack {
   Sync published_sync = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The sync that a user chose for all songs of the pack: `SYNC_NULL` or `ITG`. Not set if
   // nobody has. A choice for a single song goes before it.
-  Sync sync_choice = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  Sync sync_choice = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).enum.(chosen_sync) = true
+  ];
   // How many songs it has.
   int32 song_count = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The steps types of its charts.

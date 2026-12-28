@@ -3,9 +3,11 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/playlist.proto";
+import "odsod/grooverr/v1/rules.proto";
 
 // Lists of songs that the game shows. A user can change the lists of their own player and those for
 // everybody. For all lists it needs Edit.
@@ -57,21 +59,27 @@ message GetPlaylistRequest {
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
 }
 
 // The request of ListPlaylists.
 message ListPlaylistsRequest {
-  // Format: `players/{player_id}`, `players/-` for all players, or empty for the playlists for
+  // Format: `players/{player_id}`, or `players/-` for all players. Leave it out for the playlists for
   // everybody.
   // buf:lint:ignore AEP_0132_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist",
+    (buf.validate.field).string.(player_parent) = true
   ];
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // The fields to return. If not set, all but `sections`.
@@ -104,28 +112,50 @@ message ListPlaylistsResponse {
 // The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
 // buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreatePlaylistRequest {
-  // Format: `players/{player_id}`, or empty for the playlists for everybody.
+  option (buf.validate.message).cel = {
+    id: "playlist.display_name"
+    message: "the playlist must have a `display_name`"
+    expression: "has(this.playlist.display_name)"
+  };
+  // Format: `players/{player_id}`. Leave it out for a playlist for everybody.
   // buf:lint:ignore AEP_0133_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/playlist",
+    (buf.validate.field).string.(player_path) = true
   ];
   // The playlist.
-  Playlist playlist = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  Playlist playlist = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
 }
 
 // The request of UpdatePlaylist.
 message UpdatePlaylistRequest {
+  option (buf.validate.message).cel = {
+    id: "playlist.etag"
+    message: "the playlist must have the `etag` that you read. GetPlaylist gives it"
+    expression: "has(this.playlist.etag) && this.playlist.etag != ''"
+  };
   // Format: `players/{player_id}/playlists/{playlist_id}` or
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
   // The playlist, with the `etag` that you read.
-  Playlist playlist = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  Playlist playlist = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
   // The fields to write. Only `sections` can be written, and it is the default.
-  google.protobuf.FieldMask update_mask = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask.in = "sections"
+  ];
 }
 
 // The request of RenamePlaylist.
@@ -134,10 +164,16 @@ message RenamePlaylistRequest {
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
   // The new name.
-  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  string display_name = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_name) = true
+  ];
 }
 
 // The request of DeletePlaylist.
@@ -146,7 +182,9 @@ message DeletePlaylistRequest {
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
 }
 
@@ -156,27 +194,45 @@ message AddPlaylistSongRequest {
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
   // Format: `packs/{pack_id}/songs/{song_id}`.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
   ];
   // The `display_name` of the section. It is made if it is not there. Empty for the last section.
-  string section = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  string section = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(one_line) = true
+  ];
 }
 
 // The request of BatchAddPlaylistSongs.
 message BatchAddPlaylistSongsRequest {
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have the same `path` as the batch"
+    expression: "this.requests.all(r, r.path == this.path)"
+  };
   // Format: `players/{player_id}/playlists/{playlist_id}` or
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
-  // One for each song. Their path can be empty. At most 1000.
-  repeated AddPlaylistSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // One for each song, with the same path as here. At most 1000.
+  repeated AddPlaylistSongRequest requests = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
 }
 
 // The request of RemovePlaylistSong.
@@ -185,23 +241,38 @@ message RemovePlaylistSongRequest {
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
   // Format: `packs/{pack_id}/songs/{song_id}`.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
   ];
 }
 
 // The request of BatchRemovePlaylistSongs.
 message BatchRemovePlaylistSongsRequest {
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have the same `path` as the batch"
+    expression: "this.requests.all(r, r.path == this.path)"
+  };
   // Format: `players/{player_id}/playlists/{playlist_id}` or
   // `playlists/{playlist_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
   ];
-  // One for each song. Their path can be empty. At most 1000.
-  repeated RemovePlaylistSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // One for each song, with the same path as here. At most 1000.
+  repeated RemovePlaylistSongRequest requests = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
 }

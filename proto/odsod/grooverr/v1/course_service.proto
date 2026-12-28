@@ -3,7 +3,9 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "odsod/grooverr/v1/course.proto";
+import "odsod/grooverr/v1/rules.proto";
 
 // Songs played in a row.
 service CourseService {
@@ -22,14 +24,19 @@ message GetCourseRequest {
   // Format: `courses/{course_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/course"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/course",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(course_path) = true
   ];
 }
 
 // The request of ListCourses.
 message ListCoursesRequest {
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }

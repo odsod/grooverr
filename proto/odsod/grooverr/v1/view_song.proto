@@ -4,6 +4,8 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "odsod/grooverr/v1/rules.proto";
 
 // A song in a view: its folder in the game.
 message ViewSong {
@@ -21,7 +23,9 @@ message ViewSong {
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
   ];
   // The simfile here has another offset than the original, to correct the sync.
   bool sync_corrected = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

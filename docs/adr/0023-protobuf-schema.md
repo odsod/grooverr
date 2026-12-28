@@ -41,6 +41,8 @@ web/src/gen/                 generated: messages and services
   can be beside it:
   - an annotation that only this file uses, such as `simfile_value` in `steps_type.proto`;
   - the requests and responses of a service, in the file of the service.
+- `rules.proto` has the rules that many files use ([ADR-0013](0013-api.md#rules-in-the-schema)), and no
+  type.
 - **A type that only one message uses is nested in it,** directly below the first field that has it. So
   a reader sees a field and its type together.
 - **Generated code is in git.** The repo builds with only Cargo and Node, an editor works in a

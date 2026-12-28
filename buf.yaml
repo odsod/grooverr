@@ -3,6 +3,7 @@ modules:
   - path: proto
 deps:
   - buf.build/aep/api
+  - buf.build/bufbuild/protovalidate:v1.3.0
 lint:
   use:
     - STANDARD

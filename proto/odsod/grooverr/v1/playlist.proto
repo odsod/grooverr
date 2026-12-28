@@ -4,6 +4,8 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "odsod/grooverr/v1/rules.proto";
 
 // Songs in order, in sections. The game shows it as a list.
 message Playlist {
@@ -22,7 +24,8 @@ message Playlist {
   // RenamePlaylist changes it.
   string display_name = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (buf.validate.field).string.(playlist_name) = true
   ];
   // Changes with each edit. Send it back in an update, so that no edit of another is lost.
   string etag = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
@@ -33,9 +36,15 @@ message Playlist {
   message Section {
     // The heading in the game. It can say why the songs are here. Empty for songs before the first
     // heading.
-    string display_name = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+    string display_name = 1 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+      (buf.validate.field).string.(one_line) = true
+    ];
     // The songs, in order.
-    repeated Entry entries = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+    repeated Entry entries = 2 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+      (buf.validate.field).repeated.max_items = 2000
+    ];
 
     // One line of a playlist.
     message Entry {
@@ -43,13 +52,18 @@ message Playlist {
       string display_name = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
       // What is on the line.
       oneof line {
+        option (buf.validate.oneof).required = true;
         // A song.
         string song = 2 [
           (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-          (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+          (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+          (buf.validate.field).string.(song_path) = true
         ];
         // The line in the file, if the library does not have the song.
-        string missing_song = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+        string missing_song = 3 [
+          (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+          (buf.validate.field).string.(one_line) = true
+        ];
       }
       // The artist of the song.
       string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

@@ -125,6 +125,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: rules in the schema with [protovalidate](../research/protovalidate.md).
 - 2026-12-28: Wrote down the principles of the API. By them, a song lists also the charts that DeadSync
   cannot play.
 - 2026-12-28: Decided: one top type for each file, and nested types directly below their field.

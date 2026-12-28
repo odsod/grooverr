@@ -3,8 +3,10 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "odsod/grooverr/v1/favorite.proto";
+import "odsod/grooverr/v1/rules.proto";
 
 // The hearts of a player. A user can change those of their own player. For all players it needs Edit.
 service FavoriteService {
@@ -35,7 +37,9 @@ message GetFavoriteRequest {
   // Format: `players/{player_id}/favorites/{favorite_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(favorite_path) = true
   ];
 }
 
@@ -44,10 +48,15 @@ message ListFavoritesRequest {
   // Format: `players/{player_id}`, or `players/-` for all players.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_parent) = true
   ];
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Which favorites to list, as a CEL expression.
@@ -81,21 +90,37 @@ message CreateFavoriteRequest {
   // Format: `players/{player_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_path) = true
   ];
   // The heart to set.
-  Favorite favorite = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  Favorite favorite = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
 }
 
 // The request of BatchCreateFavorites.
 message BatchCreateFavoritesRequest {
+  option (buf.validate.message).cel = {
+    id: "requests.parent"
+    message: "each request must have the same `parent` as the batch"
+    expression: "this.requests.all(r, r.parent == this.parent)"
+  };
   // Format: `players/{player_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_path) = true
   ];
-  // One for each. Their parent can be empty. At most 1000.
-  repeated CreateFavoriteRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+  // One for each, with the same parent as here. At most 1000.
+  repeated CreateFavoriteRequest requests = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
 }
 
 // The answer of BatchCreateFavorites.
@@ -109,20 +134,32 @@ message DeleteFavoriteRequest {
   // Format: `players/{player_id}/favorites/{favorite_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(favorite_path) = true
   ];
 }
 
 // The request of BatchDeleteFavorites.
 message BatchDeleteFavoritesRequest {
+  option (buf.validate.message).cel = {
+    id: "paths.parent"
+    message: "each path must be of the player in `parent`"
+    expression: "this.parent == 'players/me' || this.paths.all(p, p.startsWith(this.parent + '/'))"
+  };
   // Format: `players/{player_id}`.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_path) = true
   ];
   // Format: `players/{player_id}/favorites/{favorite_id}`. At most 1000.
   repeated string paths = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/favorite",
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000,
+    (buf.validate.field).repeated.items.string.(favorite_path) = true
   ];
 }

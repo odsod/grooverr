@@ -3,6 +3,8 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/score.proto";
 
 // What players have played.
@@ -22,7 +24,9 @@ message GetScoreRequest {
   // Format: `players/{player_id}/scores/{score_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/score"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/score",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(score_path) = true
   ];
 }
 
@@ -31,10 +35,15 @@ message ListScoresRequest {
   // Format: `players/{player_id}`, or `players/-` for all players.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/score"
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/score",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_parent) = true
   ];
-  // The most results in one answer. 50 if not set, and at most 1000.
-  int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Which plays to list, as a CEL expression.
@@ -59,7 +68,14 @@ message ListScoresRequest {
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-score_percent`. Supported: `play_time`, `display_name`, `level`, `score_percent` and
   // `ex_score_percent`. By `-play_time` if not set.
-  string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  string order_by = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`"
+      expression: "this.matches('^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)$')"
+    }
+  ];
 }
 
 // The answer of ListScores.

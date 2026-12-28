@@ -4,7 +4,9 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 import "odsod/grooverr/v1/sync.proto";
 
@@ -139,7 +141,10 @@ message Song {
   }
 
   // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
-  Sync sync_choice = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  Sync sync_choice = 17 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).enum.(chosen_sync) = true
+  ];
   // Why the simfile cannot be read. Empty if all is well.
   string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
