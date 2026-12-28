@@ -172,6 +172,12 @@ How an ID is made from a name:
 - One call adds a pack, or a heart to a whole song. But it needs its own form of answer, and hides
   that hearts and songs in a view are things with a path.
 
+### Favorites as a built-in playlist
+
+- One thing less, and to a person both are lists of songs. But a heart is on a chart, a pack or a
+  series, all copies of a song share it, and it has no order. The game keeps it in files of its own
+  and changes it too. The playlist would need an exception for each of these.
+
 ### Folder names as IDs
 
 - They contain spaces, `#`, `/` in encoded form and other signs that break links. Our IDs keep the
