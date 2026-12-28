@@ -28,7 +28,7 @@ Proposed
 
 | Table             | One row for                          | Key                           | Main columns                                                                                                                                                                        |
 | ----------------- | ------------------------------------ | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pack`            | A folder in a root folder            | `pack`                        | All of `Pack.ini`, such as title, series, year and published sync. Date added                                                                                                       |
+| `pack`            | A folder in a root folder            | `pack`                        | All of `Pack.ini`, such as title, series, year and published sync. The folder of its series. Date added                                                                             |
 | `song`            | A song folder                        | `pack`, `song`                | Title, subtitle and artist, each also in Latin letters, genre, credit, origin, length, shown tempo, tempo, offset, sample, simfile, music, root folder, date added, error, `copies` |
 | `chart`           | One set of steps                     | `chart` (its hash)            | Steps type, tempo, length, counts of steps, techniques, patterns and streams                                                                                                        |
 | `steps`           | A chart in a song                    | `pack`, `song`, `position`    | Chart, difficulty, level, credit, description, chart name, shown tempo, attacks                                                                                                     |
@@ -42,7 +42,7 @@ Proposed
 | `score`           | A play                               | `player`, `hash`, `played_at` | Type, hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                                            |
 | `song_text`       | A song, for full text search         |                               | Titles and artists in both spellings, pack, and the credit, description and chart name of the steps                                                                                 |
 
-- A series has no table. It is the `series` of its packs.
+- A series has no table. It is the `series` of its packs, and its counts are theirs added up.
 - `steps` has an index on `chart`. It connects hearts, scores and copies.
 - The key of `steps` has the position and not the chart, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).

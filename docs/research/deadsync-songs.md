@@ -32,6 +32,21 @@ Read in the source, commit `c0bff877`. The first three points are also tried wit
   `AdditionalSongFoldersReadOnly`.
 - The settings are in `deadsync.ini`, not on a screen of the game.
 
+## Series
+
+Read in the source, commit `c0bff877`, in `scan.rs` and `select_music.rs`. Not tried in the game.
+
+- **A series is a row in the song list,** with a banner and the number of its songs. Its packs open below it. A player
+  can give it a heart (`favorited_series.txt`).
+- **Its name comes from one of two places.** The setting `SelectMusicSeriesSource` says which: `Series` in `Pack.ini`,
+  which is the default, or the folder that the pack is in.
+- **A pack can be one folder deeper:** `Songs/<Series>/<Pack>/<Song>`. If a folder has songs of its own, it is a pack, and
+  folders of songs in it are left out.
+- The name of the pack folder is still the key of the pack. If the same pack is in two different series folders, the
+  game shows neither.
+- Series are sorted by name, between the packs that have none.
+- The banner is that of the first pack. ITGmania first takes `SeriesBanner` from a `Pack.ini` of the series.
+
 ## Hiding songs
 
 We searched the source for settings, scan rules and tags. There is no way to

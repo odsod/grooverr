@@ -31,7 +31,8 @@ projections/arcade/<Pack>/<Song>/    a projection: selected songs, read by the g
   changes ([ADR-0025](0025-building-projections.md)).
 - **To choose by hand is to use a playlist.** The filter can ask for the songs on a list, or for all songs
   that are not on it. So a projection needs no list of its own and no exceptions.
-- **Same path.** `projections/arcade/X/Y` always comes from `packs/X/Y`.
+- **Same path.** `projections/arcade/X/Y` always comes from `packs/X/Y`. If the pack is in a folder for its series, that
+  folder is in both.
 - **A song comes:** make hardlinks from the original, except for corrected files. **It goes:** delete the links.
 - **Corrections live in the projection.** `Pack.ini` is a real copy there. A
   corrected simfile is a new file ([ADR-0010](0010-sync-correction.md)).

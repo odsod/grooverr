@@ -22,7 +22,7 @@ service ProjectionService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Makes a projection: a new folder that a game can read. Its songs take almost no space, except those of
-  // a root folder that does not have `supports_hardlinks`. The answer comes at once, with the
+  // a root folder that has `copied_to_projections`. The answer comes at once, with the
   // state `CREATING`. When it is `ACTIVE`, a person must add the folder in the settings of the game, as
   // read-only. If the folder is there already, such as after the database was lost, the projection takes it over,
   // and songs in it that have no original stay. Needs Admin.

@@ -43,7 +43,8 @@ before we invent our own.
 - A user can correct the name, series and year of a pack. The correction goes into `Pack.ini` in the projections, and
   never into the original. By default, the maker's values stay. The one exception is `SyncOffset` in a projection
   ([ADR-0010](0010-sync-correction.md)).
-- Series is metadata in `Pack.ini`, not a folder level.
+- A series is the `Series` in `Pack.ini`, or else the folder that a pack is in. DeadSync reads both
+  ([research](../research/deadsync-songs.md#series)).
 - Our own formats are only the database and the API.
 
 ## Alternatives considered

@@ -15,6 +15,8 @@ import "grooverr/v1/problem.proto";
 // of your own. The first start makes one for `packs/`, so a simple setup needs nothing more. It is the same as a root
 // folder in Sonarr, and as a path of a library in Jellyfin.
 //
+// A pack is directly in it, such as `ITL Online 2024/`, or in a folder for its series, such as `ITL/ITL Online 2024/`.
+//
 // CreateRootFolder adds a folder, and DeleteRootFolder takes it out of the library. Neither changes a file in it. If a
 // folder cannot be read, such as when a disk is not connected, it is `FAILED`, and its songs stay in the library.
 //
@@ -68,11 +70,10 @@ message RootFolder {
   ];
   // Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be deleted.
   bool writable = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Its songs take no extra space in a projection. A hardlink is a second name for the same file on the disk, and
-  // grooverr makes a projection from them. That works only if this folder and the projections are on the same
-  // filesystem, and in a container also in the same mount. If not, a projection has full copies, so each song takes
-  // its space again. Look at it before you make a projection.
-  bool supports_hardlinks = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Its songs are copied into a projection, and take their space on the disk again. That is so if the projections are on
+  // another filesystem, or in a container in another mount. If not, a projection takes almost no space, because it has
+  // hardlinks to the originals here. Look at it before you make a projection.
+  bool copied_to_projections = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many packs are in it. One that is also in another root folder counts in both.
   int32 pack_count = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
