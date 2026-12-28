@@ -23,6 +23,7 @@
 | Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                   | In review |
 | Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                       | In review |
 | Upstream, Rust  | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-rust-and-deadsync-crates.md) | In review |
+| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                | In review |
 | Discovery       | `discovery` PRD, source ADR                                                                            | Next      |
 | API and agents  | API ADR, `suggestions` PRD                                                                             | To do     |
 | Web page        | ADR for the stack                                                                                      | To do     |
@@ -83,7 +84,7 @@
 
 ### Research to do
 
-- Sonarr, Seerr and Jellyfin: import lists, root folders, API keys, container
+- Sonarr, Prowlarr, Seerr and Jellyfin: sources, import lists, root folders, API keys, container
   conventions.
 - ITGmania: where its formats differ from DeadSync's.
 - Other sources of packs.
@@ -103,4 +104,5 @@
 
 - 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
   ADR-0007 and the library and players PRDs as proposals.
+- 2026-12-28: Added ADR-0008: benchmark with the arr stack.
 - 2026-12-28: One web search found no self-hosted server of this kind.

@@ -54,15 +54,17 @@ Proposed
 
 1. **Upstream first.** Use the formats and names of the games
    ([ADR-0003](0003-upstream-formats-first.md)).
-2. **One home for each fact.** If upstream has a format for it, a file in that
+2. **Conventional server.** Benchmark with the arr stack before we invent our own
+   solution ([ADR-0008](0008-benchmark-with-the-arr-stack.md)).
+3. **One home for each fact.** If upstream has a format for it, a file in that
    format is the truth. The database holds only the rest, and an index that can
    be built again.
-3. **Files are the interface to the game.** Grooverr manages normal folders. It
+4. **Files are the interface to the game.** Grooverr manages normal folders. It
    does not talk to the game ([ADR-0006](0006-file-sync-is-external.md)).
-4. **The API comes first.** The web page has no private way in.
-5. **Originals are safe.** No feature edits or deletes one as a side effect
+5. **The API comes first.** The web page has no private way in.
+6. **Originals are safe.** No feature edits or deletes one as a side effect
    ([ADR-0004](0004-packs-and-views.md)).
-6. **Be a good guest.** Sources are run by volunteers. Download only when a
+7. **Be a good guest.** Sources are run by volunteers. Download only when a
    person or an agent asks for it.
 
 ### Capabilities
