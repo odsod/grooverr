@@ -59,7 +59,7 @@ message ListCoursesRequest {
 // The answer of ListCourses.
 message ListCoursesResponse {
   // One page of results.
-  repeated Course results = 1;
+  repeated Course results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -90,7 +90,7 @@ message UpdateCourseRequest {
   option (buf.validate.message).cel = {
     id: "course.etag"
     message: "the course must have the `etag` that you read. GetCourse gives it"
-    expression: "has(this.course.etag) && this.course.etag != ''"
+    expression: "has(this.course.etag)"
   };
   // The course.
   string path = 1 [

@@ -84,7 +84,7 @@ message ListFavoritesRequest {
 // The answer of ListFavorites.
 message ListFavoritesResponse {
   // One page of results.
-  repeated Favorite results = 1;
+  repeated Favorite results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -171,6 +171,7 @@ message BatchDeleteFavoritesRequest {
     (aep.api.field_info).resource_reference = "grooverr.odsod/favorite",
     (buf.validate.field).required = true,
     (buf.validate.field).repeated.max_items = 1000,
-    (buf.validate.field).repeated.items.string.(favorite_path) = true
+    (buf.validate.field).repeated.items.string.(favorite_path) = true,
+    (buf.validate.field).repeated.unique = true
   ];
 }

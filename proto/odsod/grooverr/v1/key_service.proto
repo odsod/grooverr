@@ -59,7 +59,7 @@ message ListKeysRequest {
 // The answer of ListKeys.
 message ListKeysResponse {
   // One page of results.
-  repeated Key results = 1;
+  repeated Key results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -71,7 +71,7 @@ message CreateKeyRequest {
   option (buf.validate.message).cel = {
     id: "key.display_name_required"
     message: "the key must have a `display_name` that says what uses it, such as `Laptop agent`"
-    expression: "has(this.key.display_name) && this.key.display_name != ''"
+    expression: "has(this.key.display_name)"
   };
   // The user, or `users/me` for yourself.
   string parent = 1 [

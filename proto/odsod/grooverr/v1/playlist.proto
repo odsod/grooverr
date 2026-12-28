@@ -28,7 +28,10 @@ message Playlist {
     (buf.validate.field).string.(playlist_name) = true
   ];
   // Changes with each edit. Send it back in an update, so that no edit of another is lost.
-  string etag = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  string etag = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.min_len = 1
+  ];
   // The songs. At most 2000. Not in lists.
   repeated Section sections = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
@@ -63,7 +66,13 @@ message Playlist {
         // `In The Groove/Anubis`. Send it back as it is to keep it.
         string unresolved_song = 3 [
           (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-          (buf.validate.field).string.(one_line) = true
+          (buf.validate.field).string.min_len = 1,
+          (buf.validate.field).string.(one_line) = true,
+          (buf.validate.field).cel = {
+            id: "unresolved_song.heading"
+            message: "must not start with `---`, because that is a heading in the file"
+            expression: "!this.startsWith(\'---\')"
+          }
         ];
       }
       // The artist of the song.

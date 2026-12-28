@@ -83,12 +83,14 @@ message Song {
   // The same song in other packs: songs that share at least one chart.
   repeated string copy_songs = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).repeated.unique = true
   ];
   // Songs with the same title and artist, but other steps.
   repeated string similar_songs = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).repeated.unique = true
   ];
   // The sync that grooverr uses.
   Sync sync = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -112,8 +114,11 @@ message Song {
   // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
   Sync sync_choice = 18 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).enum.(chosen_sync) = true
+    (buf.validate.field).enum.(known_sync) = true
   ];
   // The page on the web where it came from, if grooverr downloaded it.
-  string page_url = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string page_url = 19 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(web_url) = true
+  ];
 }

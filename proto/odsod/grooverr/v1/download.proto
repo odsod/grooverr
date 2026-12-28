@@ -82,7 +82,8 @@ message Download {
   // The packs of the library that it filled, without those that are gone. Set when it has succeeded.
   repeated string packs = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/pack"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/pack",
+    (buf.validate.field).repeated.unique = true
   ];
   // The song, if it brought only one, and it is not gone. For a whole pack, use ListSongs with the pack as
   // the parent.

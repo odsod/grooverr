@@ -39,6 +39,9 @@ func listCall(_ context.Context, w check.ResponseWriter, _ check.Request, m prot
 		w.AddAnnotation(check.WithDescriptor(resp), check.WithMessagef("add `total_size` to `%s`", resp.Name()))
 	}
 	if rf := resp.Fields().ByName("results"); rf != nil && rf.Message() != nil {
+		if fieldRules(rf).GetRepeated().GetMaxItems() != 1000 {
+			w.AddAnnotation(check.WithDescriptor(rf), check.WithMessage("set `(buf.validate.field).repeated.max_items = 1000` on `results`, as `max_page_size` says"))
+		}
 		if opt := resourceOpt(rf.Message()); opt != nil {
 			parent := req.Fields().ByName("parent")
 			switch {

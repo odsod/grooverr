@@ -22,6 +22,6 @@ message Series {
   // How many packs it has.
   int32 pack_count = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 0
+    (buf.validate.field).int32.gte = 1
   ];
 }

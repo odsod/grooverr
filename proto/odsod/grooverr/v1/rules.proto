@@ -166,10 +166,10 @@ extend buf.validate.StringRules {
 
 // Rules for enums that more than one message uses.
 extend buf.validate.EnumRules {
-  // A sync that a user can choose.
-  bool chosen_sync = 50001 [(buf.validate.predefined).cel = {
-    id: "enum.chosen_sync"
-    message: "must be `SYNC_NULL` or `ITG`. To take the choice away, leave it out"
+  // A sync that somebody stated or chose, so not `SYNC_UNKNOWN`.
+  bool known_sync = 50001 [(buf.validate.predefined).cel = {
+    id: "enum.known_sync"
+    message: "must be `SYNC_NULL` or `ITG`. If there is none, leave it out"
     expression: "!rule || this in [2, 3]"
   }];
   // A role that a user or key can have.

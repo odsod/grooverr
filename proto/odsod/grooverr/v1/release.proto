@@ -7,6 +7,7 @@ import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/difficulty.proto";
+import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 import "odsod/grooverr/v1/sync.proto";
 
@@ -19,6 +20,16 @@ message Release {
     plural: "releases"
     pattern: "sources/{source_id}/releases/{release_id}"
     parent: "grooverr.odsod/source"
+  };
+  option (buf.validate.message).cel = {
+    id: "release.pack_only"
+    message: "`song_count` is only for a release of the kind `PACK`"
+    expression: "this.kind == 1 || !has(this.song_count)"
+  };
+  option (buf.validate.message).cel = {
+    id: "release.song_only"
+    message: "`pack_release`, `artist`, `steps`, `has_preview` and `song` are only for a release of the kind `SONG`"
+    expression: "this.kind == 2 || !(has(this.pack_release) || has(this.artist) || this.steps.size() > 0 || this.has_preview || has(this.song))"
   };
   // The ID is that of the source, such as `pack-1234`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -68,13 +79,22 @@ message Release {
     (buf.validate.field).int64.gte = 0
   ];
   // The steps types of its charts. Empty if the source does not say.
-  repeated StepsType steps_types = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated StepsType steps_types = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
+  ];
   // The sync that the source states. Not set if it does not.
-  Sync published_sync = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Sync published_sync = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).enum.(known_sync) = true
+  ];
   // When it was published at the source. Not set if the source does not say.
   google.protobuf.Timestamp publish_time = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page about it at the source, for a person.
-  string page_url = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string page_url = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(web_url) = true
+  ];
   // GetReleasePreview works for it. Only for a song.
   bool has_preview = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The pack of the library that it is, or that the song is in. Not set if the library has no such pack.
@@ -91,6 +111,7 @@ message Release {
   // The same pack or song in other sources, if they were asked too.
   repeated string copy_releases = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/release"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/release",
+    (buf.validate.field).repeated.unique = true
   ];
 }

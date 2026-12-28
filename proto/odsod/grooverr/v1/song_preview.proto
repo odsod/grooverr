@@ -19,8 +19,11 @@ message SongPreview {
   };
   // The path of the song and `/preview`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The address of the music, on this server.
-  string audio_url = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The address of the music, as a path on this server.
+  string audio_url = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.prefix = "/"
+  ];
   // Where the sample starts that the maker chose. Not set if the maker chose none.
   double sample_offset_seconds = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

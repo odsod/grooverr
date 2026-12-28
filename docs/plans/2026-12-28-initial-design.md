@@ -138,6 +138,8 @@
 
 Newest first.
 
+- 2026-12-28: Went through all fields again: what we know about valid values is a rule, also in answers. Tested with
+  131,613 messages from a real library.
 - 2026-12-28: Decided: what a source offers is a release, as in the arr stack. It was called a find.
 - 2026-12-28: Decided: "steps" is a chart as one song has it, as upstream. A chart is known by its hash.
 - 2026-12-28: Decided: conventions of the API that a machine can check are lint rules, in our own plugin for buf

@@ -24,7 +24,11 @@ message View {
   // Such as `views/arcade`. The ID is the name of the folder.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name, such as `Dance pads`. The ID if not set.
-  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  string display_name = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(one_line) = true
+  ];
   // When it was made.
   google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When its settings were changed.
@@ -78,13 +82,14 @@ message View {
       id: "view.filter"
       message: "must not have `in_view()`, because a view cannot depend on a view, or `players/me`, because a view belongs to nobody. Name the player, or use `players/-`"
       expression: "!this.contains('in_view(') && !this.contains('players/me')"
-    }
+    },
+    (buf.validate.field).string.min_len = 1
   ];
   // The sync that the game expects: `SYNC_NULL` or `ITG`. Songs that are known to have the other one get
   // a corrected simfile in this view. If not set, all songs are as published.
   Sync sync = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).enum.(chosen_sync) = true
+    (buf.validate.field).enum.(known_sync) = true
   ];
   // How many songs are in the folder now.
   int32 song_count = 9 [

@@ -74,7 +74,7 @@ message ListViewsRequest {
 // The answer of ListViews.
 message ListViewsResponse {
   // One page of results.
-  repeated View results = 1;
+  repeated View results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -86,7 +86,7 @@ message CreateViewRequest {
   option (buf.validate.message).cel = {
     id: "view.filter_required"
     message: "the view must have a `filter`. Use `true` for all songs"
-    expression: "has(this.view.filter) && this.view.filter != ''"
+    expression: "has(this.view.filter)"
   };
   // The view to make.
   View view = 1 [

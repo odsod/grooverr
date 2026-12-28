@@ -83,7 +83,7 @@ message ListScoresRequest {
 // The answer of ListScores.
 message ListScoresResponse {
   // One page of results.
-  repeated Score results = 1;
+  repeated Score results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.

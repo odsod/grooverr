@@ -79,7 +79,7 @@ message ListDownloadsRequest {
 // The answer of ListDownloads.
 message ListDownloadsResponse {
   // One page of results.
-  repeated Download results = 1;
+  repeated Download results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.

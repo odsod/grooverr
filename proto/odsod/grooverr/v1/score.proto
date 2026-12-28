@@ -17,6 +17,11 @@ message Score {
     pattern: "players/{player_id}/scores/{score_id}"
     parent: "grooverr.odsod/player"
   };
+  option (buf.validate.message).cel = {
+    id: "score.chart"
+    message: "`song`, `steps_type` and `level` are set if `chart` is, and only then"
+    expression: "[has(this.song), has(this.steps_type), has(this.level)].all(x, x == has(this.chart))"
+  };
   // The ID is the date of the play in UTC and a hash of what was played and when, such as
   // `2026-12-28-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -24,6 +29,7 @@ message Score {
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.
   oneof played {
+    option (buf.validate.oneof).required = true;
     // The chart.
     string chart = 3 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -36,10 +42,16 @@ message Score {
     ];
     // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
     // `4084bc61acb512d3`.
-    string unresolved_chart = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    string unresolved_chart = 5 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (buf.validate.field).string.pattern = "^[0-9a-f]{16}$"
+    ];
     // Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash,
     // because the game does not save the name.
-    string unresolved_course = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    string unresolved_course = 6 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (buf.validate.field).string.pattern = "^course-[0-9a-f]{16}$"
+    ];
   }
   // A song with that chart. Not set if `chart` is not.
   string song = 7 [

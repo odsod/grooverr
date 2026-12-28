@@ -52,7 +52,7 @@ message ListSessionsRequest {
 // The answer of ListSessions.
 message ListSessionsResponse {
   // One page of results.
-  repeated Session results = 1;
+  repeated Session results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -64,7 +64,7 @@ message CreateSessionRequest {
   option (buf.validate.message).cel = {
     id: "session.login_required"
     message: "the session must have a `user`, such as `users/alice`, and a `password`"
-    expression: "has(this.session.user) && has(this.session.password) && this.session.password != ''"
+    expression: "has(this.session.user) && has(this.session.password)"
   };
   // The user and the password.
   Session session = 1 [

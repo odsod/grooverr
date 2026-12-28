@@ -20,6 +20,11 @@ message Chart {
     pattern: "charts/{chart_id}"
   };
   option (buf.validate.message).cel = {
+    id: "chart.feet"
+    message: "the counts from `crossover_count` on are only for `DANCE_SINGLE` and `DANCE_DOUBLE`"
+    expression: "this.steps_type in [2, 3] || !has(this.stats.crossover_count)"
+  };
+  option (buf.validate.message).cel = {
     id: "bpm.range"
     message: "`max_bpm` must not be lower than `min_bpm`"
     expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
@@ -38,7 +43,10 @@ message Chart {
   StepsType steps_type = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The chart in each song that has it, the lowest level first. A song is here two times if it has the same
   // steps in two slots.
-  repeated Steps steps = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Steps steps = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.min_items = 1
+  ];
 
   // A chart as one song has it: only what can differ between songs. The steps type and the numbers about the
   // steps are the same in all of them, so they are in the chart.

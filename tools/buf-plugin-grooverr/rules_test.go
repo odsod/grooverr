@@ -524,7 +524,7 @@ message ListWidgetsRequest {
 }
 
 message ListWidgetsResponse {
-  repeated Widget results = 1;
+  repeated Widget results = 1 [(buf.validate.field).repeated.max_items = 1000];
   int32 total_size = 2;
 }
 
@@ -549,7 +549,7 @@ message ListWidgetsRequest {
 }
 
 message ListWidgetsResponse {
-  repeated Widget results = 1;
+  repeated Widget results = 1 [(buf.validate.field).repeated.max_items = 1000];
   int32 total_size = 2;
 }
 
@@ -561,6 +561,79 @@ service WidgetService {
 `,
 		want: "say in the comment of `filter` what it supports, after `Supported:`",
 		line: 11,
+	},
+	{
+		id: "GROOVERR_LIST_CALL",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+}
+
+message ListWidgetsRequest {
+  // Supported:
+  // - Text: ~display_name~.
+  string filter = 1;
+  // Supported: ~display_name~.
+  string order_by = 2 [(buf.validate.field).cel = {
+    id: "order_by"
+    message: "must be a field"
+    expression: "true"
+  }];
+  int32 max_page_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+message ListWidgetsResponse {
+  repeated Widget results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  int32 total_size = 2;
+}
+
+service WidgetService {
+  rpc ListWidgets(ListWidgetsRequest) returns (ListWidgetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+}
+
+message ListWidgetsRequest {
+  // Supported:
+  // - Text: ~display_name~.
+  string filter = 1;
+  // Supported: ~display_name~.
+  string order_by = 2 [(buf.validate.field).cel = {
+    id: "order_by"
+    message: "must be a field"
+    expression: "true"
+  }];
+  int32 max_page_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+message ListWidgetsResponse {
+  repeated Widget results = 1;
+  int32 total_size = 2;
+}
+
+service WidgetService {
+  rpc ListWidgets(ListWidgetsRequest) returns (ListWidgetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+`,
+		want: "set `(buf.validate.field).repeated.max_items = 1000` on `results`",
+		line: 24,
 	},
 	{
 		id: "GROOVERR_BATCH_CALL",

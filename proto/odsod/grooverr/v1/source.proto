@@ -18,6 +18,11 @@ message Source {
     plural: "sources"
     pattern: "sources/{source_id}"
   };
+  option (buf.validate.message).cel = {
+    id: "source.retry_time"
+    message: "`retry_time` is set only in the state `SUSPENDED`"
+    expression: "has(this.retry_time) == (this.state == 2)"
+  };
   // Such as `sources/stepmania-online`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the site.
@@ -40,7 +45,10 @@ message Source {
   // What went wrong in the last call. Empty if nothing did.
   repeated Problem problems = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The address of the site.
-  string site_url = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string site_url = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(web_url) = true
+  ];
   // Grooverr may ask it. If not, it is left out of a search.
   bool enabled = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only for a site
@@ -48,7 +56,8 @@ message Source {
   string cookie = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).string.(one_line) = true
+    (buf.validate.field).string.(one_line) = true,
+    (buf.validate.field).string.min_len = 1
   ];
   // There is a cookie.
   bool has_cookie = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

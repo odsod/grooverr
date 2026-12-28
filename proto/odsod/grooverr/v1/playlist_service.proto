@@ -115,7 +115,7 @@ message ListPlaylistsRequest {
 // The answer of ListPlaylists.
 message ListPlaylistsResponse {
   // One page of results.
-  repeated Playlist results = 1;
+  repeated Playlist results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -148,7 +148,7 @@ message UpdatePlaylistRequest {
   option (buf.validate.message).cel = {
     id: "playlist.etag"
     message: "the playlist must have the `etag` that you read. GetPlaylist gives it"
-    expression: "has(this.playlist.etag) && this.playlist.etag != ''"
+    expression: "has(this.playlist.etag)"
   };
   // The playlist.
   string path = 1 [

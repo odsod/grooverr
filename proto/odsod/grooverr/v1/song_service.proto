@@ -123,7 +123,7 @@ message ListSongsRequest {
 // The answer of ListSongs.
 message ListSongsResponse {
   // One page of results.
-  repeated Song results = 1;
+  repeated Song results = 1 [(buf.validate.field).repeated.max_items = 1000];
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
