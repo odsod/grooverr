@@ -6,7 +6,9 @@ import (
 	"strings"
 
 	aep "buf.build/gen/go/aep/api/protocolbuffers/go/aep/api"
+	"buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	"buf.build/go/bufplugin/check"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 )
@@ -307,6 +309,14 @@ func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request,
 		return nil
 	}
 	w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("rename `%s` to `%s`", name, rest))
+	return nil
+}
+
+// ONEOF_REQUIRED checks that one field of each oneof must be set. In edition 2024 a oneof is never made by the compiler.
+func oneofRequired(_ context.Context, w check.ResponseWriter, _ check.Request, one protoreflect.OneofDescriptor) error {
+	if rules, _ := proto.GetExtension(one.Options(), validate.E_Oneof).(*validate.OneofRules); !rules.GetRequired() {
+		w.AddAnnotation(check.WithDescriptor(one), check.WithMessagef("add `option (buf.validate.oneof).required = true` to `%s`, and no rule in the request", one.Name()))
+	}
 	return nil
 }
 

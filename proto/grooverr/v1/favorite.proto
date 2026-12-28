@@ -35,6 +35,7 @@ message Favorite {
   string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What has the heart. Exactly one.
   oneof target {
+    option (buf.validate.oneof).required = true;
     // A chart. The heart shows on each song that has it. For a heart on a whole song, make one for each of
     // its charts, from ListCharts. The game has no hearts on charts that it cannot play, those with
     // `grooverr-` in the path.

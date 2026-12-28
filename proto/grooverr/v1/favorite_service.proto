@@ -100,16 +100,11 @@ message CreateFavoriteRequest {
     (buf.validate.field).required = true,
     (buf.validate.field).string.(player_path) = true
   ];
-  // The heart to set.
+  // The heart to set: only a `chart`, a `pack` or a `series` of the library.
   Favorite favorite = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  option (buf.validate.message).cel = {
-    id: "favorite.target_required"
-    message: "the favorite must have a `chart`, a `pack` or a `series` of the library. ListCharts, ListPacks and ListSeries give the path"
-    expression: "has(this.favorite.chart) || has(this.favorite.pack) || has(this.favorite.series)"
-  };
 }
 
 // The request of BatchCreateFavorites.

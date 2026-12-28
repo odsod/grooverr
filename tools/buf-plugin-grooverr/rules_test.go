@@ -393,6 +393,28 @@ message Score {
 		line: 3,
 	},
 	{
+		id: "GROOVERR_ONEOF_REQUIRED",
+		good: `
+message Thing {
+  oneof target {
+    option (buf.validate.oneof).required = true;
+    string chart = 1;
+    string pack = 2;
+  }
+}
+`,
+		bad: `
+message Thing {
+  oneof target {
+    string chart = 1;
+    string pack = 2;
+  }
+}
+`,
+		want: "add `option (buf.validate.oneof).required = true` to `target`",
+		line: 2,
+	},
+	{
 		id: "GROOVERR_REDACT",
 		good: `
 message Thing {

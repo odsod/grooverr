@@ -67,6 +67,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | A create says which fields must be there                                        | `CREATE_REQUEST`                                        |
 | Pages of at most 1000, `total_size`, and what a `filter` and `order_by` support | `LIST_CALL`, AEP 158                                    |
 | What a list leaves out comes with a `view`, and never with a `read_mask`        | `READ_MASK`                                             |
+| One field of each `oneof` must be set                                           | `ONEOF_REQUIRED`                                        |
 | A secret is not in debug output                                                 | `REDACT`                                                |
 | The comment of a filter has the same fields as the code                         | No: a test of the server                                |
 | A batch has a single method beside it, a limit, and one place for all           | `BATCH_CALL`                                            |
