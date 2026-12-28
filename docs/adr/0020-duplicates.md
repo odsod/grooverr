@@ -15,7 +15,7 @@ Proposed
   ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
 - A player thinks of them as one song: a heart or a score on one should count for all.
 - DeadSync stores hearts and scores by chart, so it shares them already, but only where the
-  charts are the same ([research](../research/deadsync.md#songs-that-share-a-chart)).
+  charts are the same ([research](../research/deadsync-profiles.md#songs-that-share-a-chart)).
 
 ## Decision
 

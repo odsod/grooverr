@@ -15,7 +15,7 @@ Proposed
 - A player wants only some songs in the game. Keyboard packs, for example, do
   not belong on a dance pad.
 - DeadSync cannot hide songs or packs. It can choose which folders it reads
-  ([research](../research/deadsync.md#hiding-songs)).
+  ([research](../research/deadsync-songs.md#hiding-songs)).
 
 ## Decision
 

@@ -12,7 +12,7 @@ Proposed
 
 - Grooverr must see songs, charts and scores exactly as the game does.
 - DeadSync's crates build and work outside the game, with the same songs, hashes
-  and scores ([research](../research/deadsync.md#crate-reuse)).
+  and scores ([research](../research/deadsync-code.md#crate-reuse)).
 - DeadSync is GPL-3.0. `rssp`, its simfile parser, and `null-or-die`, its sync
   tool, are MIT.
 

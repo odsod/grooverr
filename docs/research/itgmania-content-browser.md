@@ -4,7 +4,7 @@
   `8ad24991ca88194b2ab48fe28681b15912366341` (studied 2026-12-28 by reading its
   README and code)
 - Adds pack search and download to ITGmania. DeadSync has the same feature built
-  in ([DeadSync](deadsync.md#discovery-in-the-game)). License: GPL-3.0.
+  in ([DeadSync](deadsync-content-browser.md#discovery-in-the-game)). License: GPL-3.0.
 
 ## Single songs
 

@@ -25,10 +25,13 @@ groups have two songs, 68 have three, and 9 have four. They make 856 pairs:
 - The offsets of 95 pairs differ by more than 10 ms, so one copy can be in better sync than
   the other.
 
+**The same chart twice in one song:** 34 songs of the whole library, for example as `Hard` and
+as `Edit`. Hash and song together are therefore not unique.
+
 **Same title and artist, but no shared chart:** 2,866 songs. These are other charts to the
 same music. Title and artist were compared without case, signs and text in brackets.
 
-What the game does with copies: [DeadSync](deadsync.md#songs-that-share-a-chart).
+What the game does with copies: [DeadSync](deadsync-profiles.md#songs-that-share-a-chart).
 
 ## Not checked
 

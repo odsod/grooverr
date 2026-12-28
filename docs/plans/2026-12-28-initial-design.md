@@ -32,8 +32,8 @@
 | Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
 | Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
 | Domain model    | [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                       | In review |
-| Database model  | ADR: tables, index and upgrades. Needs the domain model                                                              | Next      |
-| API schema      | ADR: resources, fields and calls. Needs the domain model                                                             | To do     |
+| Database model  | [ADR-0021](../adr/0021-database-model.md)                                                                            | In review |
+| API schema      | ADR: resources, fields and calls. Needs the domain model                                                             | Next      |
 | First version   | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
 
 ## Open questions
@@ -128,6 +128,8 @@
 
 Newest first.
 
+- 2026-12-28: Wrote ADR-0021. Decided: two database files, one that can be built again and
+  one to back up. Split the DeadSync research into parts.
 - 2026-12-28: Moved duplicates from ADR-0019 to their own ADR-0020.
 - 2026-12-28: Decided: the game shows every copy of a song, and the copies share hearts and
   scores.

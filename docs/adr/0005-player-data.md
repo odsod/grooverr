@@ -16,7 +16,7 @@ Proposed
   `profile.ini`.
 - It loads favorites with the profile, keeps them in memory, and writes the
   whole file when a heart changes. It reads playlists, but does not write them
-  ([research](../research/deadsync.md#profiles)).
+  ([research](../research/deadsync-profiles.md#profiles)).
 
 ## Decision
 

@@ -1,0 +1,44 @@
+# DeadSync: profiles
+
+What the game keeps for each player. Studied 2026-12-28. Overview and version: [DeadSync](deadsync.md).
+
+## Profiles
+
+- One folder for each player in `save/profiles/`. The `Guid` under
+  `[userprofile]` in `profile.ini` is the identity. The folder name is free, and
+  a folder with no `Guid` is not listed.
+- **Playlists:** `playlists/*.txt`. The file name is the title. Read together
+  with the profile when the song screen is prepared. We found no code that
+  writes them. A `playlists/` folder in the data folder holds playlists for
+  everybody.
+- **Favorites:** `favorites.txt` with one chart hash per line, and
+  `favorited_packs.txt` and `favorited_series.txt`. Loaded with the profile and
+  kept in memory. A press on the heart writes the whole file.
+- **Scores:** one `.bin` file per play in `scores/local/<2 digits>/`, and an
+  `index.bin`. A score has the time, rate, score, grade, judgment counts and a
+  replay.
+- **Options:** speed, noteskin and more in `profile.ini`, for each play style.
+- **Login keys:** `groovestats.ini` and `arrowcloud.ini`.
+
+## Songs that share a chart
+
+Read on 2026-12-28 in the source, commit `c0bff877`. Not tried in the game. How often it
+happens: [chart hash](chart-hash.md#duplicates-in-a-real-library).
+
+- The game does not look for duplicates. Each song shows in its own pack.
+- Hearts and scores are stored by chart hash, so songs with the same chart share them
+  without any work.
+
+| Part of the game         | With several songs that have the chart                          |
+| ------------------------ | --------------------------------------------------------------- |
+| Hearts                   | Each of the songs is a favorite                                 |
+| List of favorites        | Shows each of them. One chart with a heart is enough for a song |
+| Scores and grades        | The same for each                                               |
+| Recently played, popular | Shows one of them: the index has one song for each chart        |
+| Playlists                | Name a folder, so one song                                      |
+
+- A heart in the game is set for one chart, not for the whole song. A song without that
+  chart gets no heart.
+- Code: `SongRankingIndex` in `deadsync-score`, `build_favorites_view_entries` in
+  `deadsync-theme-simply-love`, and `runtime_toggle_favorite_for_side` in
+  `deadsync-profile`.
