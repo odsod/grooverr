@@ -87,7 +87,8 @@ Proposed
 
 - The new version upgrades the database at start. It first makes a safe copy in `/config`,
   and keeps the last three.
-- If the upgrade fails, the database is as before, and the program stops with an error.
+- If the upgrade fails, the database is as before, and the program stops with an error
+  ([ADR-0026](0026-database-migrations.md)).
 - An older version refuses a newer database, and names the copy that fits.
 
 ### Health and backup

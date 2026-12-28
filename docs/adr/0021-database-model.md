@@ -77,7 +77,7 @@ Proposed
 - A row in `created` moves with a new name of the playlist, and goes when a refresh finds that the thing is gone. So
   a new file with an old name does not get an old time.
 - **Upgrades** are numbered steps, forward only. A copy is made first
-  ([ADR-0018](0018-deployment.md#upgrades)).
+  ([ADR-0026](0026-database-migrations.md)).
 - The file is readable only by grooverr's own user, because it holds cookies.
 
 ### Rules
@@ -106,8 +106,6 @@ Proposed
 - **No network, long work or files inside of `db.write`,** because all other writes wait for it.
 - **Lists have SQL that is put together** from the filter and the order of the request. Values are always parameters, and
   names of columns come only from our own list.
-- **The lasting tables** are made by numbered files in `migrations/`, which never change after a release. **The index
-  tables** are in one file, `index.sql`, with a version. It can be edited freely.
 - **Tests use a real database** in a temporary folder. There are no fakes for it.
 
 ## Alternatives considered

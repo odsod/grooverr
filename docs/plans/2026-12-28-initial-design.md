@@ -36,7 +36,7 @@
 | Web page         | [ADR-0015](../adr/0015-web-stack.md)                                                                                                                                        | In review |
 | Deployment       | [ADR-0018](../adr/0018-deployment.md)                                                                                                                                       | In review |
 | Domain model     | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                                          | In review |
-| Database model   | [ADR-0021](../adr/0021-database-model.md)                                                                                                                                   | In review |
+| Database model   | [ADR-0021](../adr/0021-database-model.md), [ADR-0026](../adr/0026-database-migrations.md)                                                                                   | In review |
 | API schema       | [ADR-0013](../adr/0013-api.md), [ADR-0023](../adr/0023-protobuf-schema.md). [ADR-0022](../adr/0022-api-schema.md). The [schema](../../proto/grooverr/v1/) has all resources | Next      |
 | Main tasks       | Each task first as the calls of an agent, then as a page that uses the same calls. Check both against the domain model and the database                                     | Next      |
 | First version    | A plan that orders the work. Only after all steps above are accepted                                                                                                        | To do     |
@@ -135,6 +135,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: how the database changes between versions, and the tools for it (ADR-0026).
 - 2026-12-28: Decided: how the code uses the database: `db.read` and `db.write`, and SQL by hand in each resource (ADR-0021).
 - 2026-12-28: Decided: one module for each service, with all about it. The code has no subdomains (ADR-0016).
 - 2026-12-28: Decided: the generated types are the types of the program (ADR-0016).
