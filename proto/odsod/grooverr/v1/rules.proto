@@ -102,6 +102,12 @@ extend buf.validate.StringRules {
     message: "must be one line"
     expression: "!rule || this.matches('^[^\\\\r\\\\n]*$')"
   }];
+  // An ID that the caller chooses.
+  bool chosen_id = 50017 [(buf.validate.predefined).cel = {
+    id: "string.chosen_id"
+    message: "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`"
+    expression: "!rule || this.matches('^[a-z0-9][a-z0-9-]{0,39}$')"
+  }];
 }
 
 // Rules for enums that more than one message uses.

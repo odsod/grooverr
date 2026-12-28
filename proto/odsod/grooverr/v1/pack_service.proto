@@ -125,6 +125,7 @@ message DeletePackRequest {
     (buf.validate.field).required = true,
     (buf.validate.field).string.(pack_path) = true
   ];
-  // Also delete the songs in it. Without this, a pack with songs is not deleted.
+  // Also delete the songs in it, and remove them from all views. Without this, a pack with songs is not
+  // deleted.
   bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }

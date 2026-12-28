@@ -40,7 +40,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                               |                                                                              |
 |           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
 |           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
-|           | View        | `views/{id}`                                       | Get, List                                       |                                                                              |
+|           | View        | `views/{id}`                                       | Get, List, Create, Delete                       |                                                                              |
 |           | ViewSong    | `views/{id}/songs/{id}`                            | Get, List, Create, Delete, both also in a batch |                                                                              |
 |           | Scan        | `scan`                                             | Get                                             | StartScan                                                                    |
 | Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
@@ -183,7 +183,9 @@ How an ID is made from a name:
 - **A download** has a state. To create it again for the same find gives the one that exists. To
   delete it also stops it.
 - **Login** creates a session, and logout deletes it.
-- **`force`** is needed to delete a pack with songs, and a user with keys or sessions
+- **A view never loses the last copy.** If the original of a song is gone, it cannot be removed from a
+  view, also not with `force`.
+- **`force`** is needed to delete a pack or a view with songs, and a user with keys or sessions
   ([ADR-0013](0013-api.md)).
 - **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of
   `PlaylistService`, where agents read them.

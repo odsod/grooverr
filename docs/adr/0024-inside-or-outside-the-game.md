@@ -47,8 +47,8 @@ What one setup needs holds for both. So there is no special case:
 
 1. **Take the library as it is, where it is.** Never move, rename or import it. `packs/` is only the name
    in a new library.
-2. **A view is optional.** The first one starts with all songs that are there, so that a game that
-   changes over to it looks the same. For a new library, that is none.
+2. **A view is optional.** It can start with all songs that are there, so that a game that changes over
+   to it looks the same, or empty.
 3. **Say "in the view `arcade`", never "in the game".** Only the user knows what the game reads.
 4. **Expect other writers.** "Never edited" is a promise about grooverr, not about the game or the user.
    A changed simfile is read again at the next scan, and its corrected copy in a view is made again.

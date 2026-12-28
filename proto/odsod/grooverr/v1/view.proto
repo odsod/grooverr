@@ -17,5 +17,8 @@ message View {
   // Format: `views/{view_id}`, such as `views/arcade`. The ID is the name of the folder.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many songs it shows.
-  int32 song_count = 2;
+  int32 song_count = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Start with all songs that are in the library, so that a game that read the originals looks the same
+  // with the view. Songs with a `problem` are left out. Only for CreateView, and never in an answer.
+  bool all_songs = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY];
 }

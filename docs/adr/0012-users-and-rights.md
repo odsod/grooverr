@@ -26,7 +26,7 @@ Proposed
 | -------------------- | ---------------------------------------------------------------------------------------------------- |
 | **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                 |
 | **Edit**             | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player |
-| **Admin**            | Also manage users, sources and settings, and delete originals                                        |
+| **Admin**            | Also manage users, sources, settings and views, and delete originals                                 |
 
 - To put a library song in a list that the user can edit also adds it to the game,
   whatever the role. It costs no download, and the song can be removed again.

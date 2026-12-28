@@ -55,14 +55,13 @@
 
 ### Existing libraries
 
-- How does a user make the first view with all songs in it? The schema has only Get and List for View.
-  Proposal: CreateView and DeleteView.
+- How long does CreateView take with all songs of a large library on a slow disk? If it is more than
+  about 30 s, a call that waits is not good enough.
 - Should grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
   with only ITGmania gets the library and no player data.
 - Both games run on Windows, and grooverr does not. Is a container there good enough for a first try?
 - The PRDs say "in the game". With only one view that is what a player means. Which words does the page
   use with no view, or with several?
-- What does a view do when its original is deleted by hand? The hardlinks still have the files.
 - Does ITGmania prefer the view if its own folder has the same song?
 
 ### Players
@@ -138,6 +137,7 @@
 
 Newest first.
 
+- 2026-12-28: CreateView and DeleteView are in the schema. A view never loses the last copy of a song.
 - 2026-12-28: Decided: no modes for a library inside a game or on a server, and `views/` is the
   parent of all views ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
 - 2026-12-28: Decided: grooverr works beside an existing library, and a view is optional

@@ -29,18 +29,21 @@ enum ErrorReason {
   // Other resources would be deleted with it: `children` says which and how many. Send `force` only if
   // they are meant to go too.
   HAS_CHILDREN = 8;
+  // The original of a song is gone, and the view has the last copy of its files. Do not try again. Tell
+  // the person to copy the folder in `folder` back to the library, or to delete it by hand.
+  ORIGINAL_MISSING = 9;
   // There is no valid key or session. Do not try again without a new one.
-  NOT_SIGNED_IN = 9;
+  NOT_SIGNED_IN = 10;
   // The user does not have the right. Do not try again. Tell the person that it needs the role in
   // `required_role`.
-  ROLE_TOO_LOW = 10;
+  ROLE_TOO_LOW = 11;
   // A folder is full, or cannot be read or written. Do not try again until a person has corrected
   // it: `folder` says which.
-  STORAGE_FAILED = 11;
+  STORAGE_FAILED = 12;
   // The server is busy, such as after a start. Try the same call again after the time in the
   // `google.rpc.RetryInfo`.
-  BUSY = 12;
+  BUSY = 13;
   // A fault in grooverr. Try once more, and then tell the person the `request_id`, which is also in
   // the log.
-  INTERNAL = 13;
+  INTERNAL = 14;
 }

@@ -19,6 +19,12 @@ service ViewService {
   rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
+  // Makes a view: a new folder that a game can read. A person must then add the folder in the settings
+  // of the game, as read-only. Needs Admin.
+  rpc CreateView(CreateViewRequest) returns (View);
+  // Deletes a view and its folder. The originals stay, but which songs were chosen is lost. Fails with
+  // `ORIGINAL_MISSING` if the view has the last copy of a song. Needs Admin.
+  rpc DeleteView(DeleteViewRequest) returns (google.protobuf.Empty);
   // Gets a song of a view.
   rpc GetViewSong(GetViewSongRequest) returns (ViewSong) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -36,9 +42,10 @@ service ViewService {
   rpc BatchCreateViewSongs(BatchCreateViewSongsRequest) returns (BatchCreateViewSongsResponse) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Removes a song from a view. The original stays. Needs Edit.
+  // Removes a song from a view. The original stays. Fails with `ORIGINAL_MISSING` if the view has the
+  // last copy. Needs Edit.
   rpc DeleteViewSong(DeleteViewSongRequest) returns (google.protobuf.Empty);
-  // Removes many songs from a view: all or none. The originals stay. Needs Edit.
+  // Removes many songs from a view: all or none. As DeleteViewSong. Needs Edit.
   rpc BatchDeleteViewSongs(BatchDeleteViewSongsRequest) returns (google.protobuf.Empty);
 }
 
@@ -72,6 +79,34 @@ message ListViewsResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3;
+}
+
+// The request of CreateView.
+message CreateViewRequest {
+  // What to make: `{}` for an empty view, or `{"all_songs": true}`.
+  View view = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The ID, which is also the name of the folder, such as `arcade`.
+  string id = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(chosen_id) = true
+  ];
+}
+
+// The request of DeleteView.
+message DeleteViewRequest {
+  // Format: `views/{view_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
+  ];
+  // Also delete the songs in it. Without this, a view with songs is not deleted.
+  bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The request of GetViewSong.

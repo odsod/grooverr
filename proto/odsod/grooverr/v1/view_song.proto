@@ -19,7 +19,7 @@ message ViewSong {
   // Format: `views/{view_id}/songs/{view_song_id}`. The ID is the ID of the pack, `-` and the ID of
   // the song.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The original.
+  // The original. If it is gone from the library, this view has the last copy of the files.
   string song = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
