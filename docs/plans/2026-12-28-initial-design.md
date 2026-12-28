@@ -81,6 +81,8 @@
 
 ### Users and API
 
+- Do we follow [AEP](../research/aep.md) as the design standard of the API? It would change
+  ADR-0013 and ADR-0022: plural paths, `snake_case`, page tokens, and filters in CEL.
 - Found by trying the task "suggest 15 songs to a player" on ADR-0022, not yet decided:
   - A list of songs with all charts, packs and scores is long, and an agent pays for every word.
     Proposal: lists are short, and `/song/{id}` has everything.
@@ -137,6 +139,7 @@
 
 Newest first.
 
+- 2026-12-28: Compared API standards and tested AEP with Rust.
 - 2026-12-28: Tasks drive the design: first as calls of an agent, then as a page.
 - 2026-12-28: Added series to the domain model.
 - 2026-12-28: Decided: a suggestion is a playlist, and trusted agents can download without
