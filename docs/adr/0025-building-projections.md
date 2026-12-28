@@ -49,7 +49,7 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
   3. once a day, in the night, because a network disk often does not report changes.
 - The profiles are looked through every 30 s too. They are small, and a heart from the game must show soon.
 - **A folder that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
-  the index as they were, and the library is `FAILED`. The other folders are read.
+  the index as they were, and the root folder is `FAILED`. The other folders are read.
 - When it is done, each projection compares again.
 
 ### Building a projection
@@ -71,7 +71,8 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
 ### The state
 
 A library and a projection are resources with a state (AEP-216), and the names are those of the standard. This is a
-projection. A library is the same, without `DELETING`:
+projection. A library has only `CREATING`, `ACTIVE` and `UPDATING`, because what goes wrong is in its parts
+([ADR-0022](0022-api-schema.md#root-folders)):
 
 ```mermaid
 stateDiagram-v2

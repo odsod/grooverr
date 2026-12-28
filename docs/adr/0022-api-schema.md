@@ -263,7 +263,7 @@ DeadSync uses both, and so do we:
   also stops it. It says which packs it filled.
 - **Where a pack came from** is an address on the web in the pack, and not a link to its source, which comes
   later in the order.
-- **Health issues** are read from the states of the library, projections, sources and downloads when somebody asks, and from
+- **Health issues** are read from the states of root folders, projections, sources and downloads when somebody asks, and from
   checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
@@ -285,7 +285,9 @@ library in Jellyfin has several paths in the same way.
 - **The same pack in two folders is one pack,** because it is known by its name. Capitals do not count. If both have the same song, that of
   the folder that was added last is used. DeadSync does the same
   ([research](../research/deadsync-songs.md#several-song-folders)).
-- **Each has its own state,** so a disk that is not connected does not make the whole library `FAILED`.
+- **Each has its own state and problems,** and the Library has none. It has only totals, and says if grooverr is
+  reading. Then each problem is in one place: in the root folder, song or course that has it. The folder of the courses,
+  playlists or players is no resource, so its problem is a health issue of the server.
 - **To delete one is to take it out of the library.** No file is deleted. Its songs leave the projections, but only
   if the folder can be read at that time, because a projection never loses the last copy
   ([ADR-0004](0004-packs-and-projections.md)).

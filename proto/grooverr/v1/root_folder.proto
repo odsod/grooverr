@@ -44,7 +44,7 @@ message RootFolder {
     STATE_UNSPECIFIED = 0;
     // It is read for the first time, and not all of its songs are in answers yet.
     CREATING = 1;
-    // It can be read. If a change in it is not in answers yet, the Library is `UPDATING`.
+    // It can be read. If a change in it is not in answers yet, the `state` of the Library is `UPDATING`.
     ACTIVE = 2;
     // It cannot be read, or is empty but had songs before: `problems` says why. Its songs stay in answers as they
     // were. Grooverr tries again by itself, or at once with RefreshLibrary.

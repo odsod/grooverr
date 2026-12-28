@@ -49,7 +49,7 @@ message Problem {
   string message = 2;
   // The values that the comment of the reason names, such as `folder`.
   map<string, string> metadata = 3;
-  // For a library, projection or download: how many songs it concerns. Not set if it is about the whole.
+  // For a projection or download: how many songs it concerns. Not set if it is about the whole.
   int32 song_count = 4 [(buf.validate.field).int32.gte = 1];
   // Some of these songs, at most 10.
   repeated string songs = 5 [

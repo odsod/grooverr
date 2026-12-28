@@ -6,20 +6,25 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
-import "grooverr/v1/problem.proto";
 
-// If all that is in the folders is read, and how much there is. There is exactly one. For which folders there are, see
-// RootFolder, and for what is in them, see resources such as Pack and Song.
+// All that grooverr has read from the files, as a whole: how much there is, and if it is still reading. There is
+// exactly one. It has only totals and progress, and each part is a resource of its own:
+// - Where the files are: RootFolder for songs. Courses, playlists and players have one folder each, which is set when
+//   the server starts.
+// - What is in them: Series, Pack, Song, Chart, Course, Playlist and Player.
 //
-// The files are the truth. Grooverr reads all root folders into one index, together with the courses, playlists and
-// players, and all answers come from it. The Library says if that index is the same as the files. Use it:
-// - After the first start, to see how far the reading is: `pending_song_count` goes down to 0.
-// - When a song is missing: `state` says if grooverr is still reading, and `unreadable_song_count` if songs are broken.
-//   If a whole folder is missing, see ListRootFolders.
-// - For the size of the library.
+// Use it to show the size of the library, and to see how far the reading is: after the first start, after a root folder
+// was added, or when a new song does not show yet.
 //
-// Grooverr reads the folders again at its start, when a file changes, and once a day, and only what is new or changed.
-// To do it now, call RefreshLibrary. It never changes the files.
+// Grooverr reads all folders at its start, when a file changes, and once a day, and only what is new or changed. To do
+// it now, call RefreshLibrary. It never changes the files.
+//
+// It has no problems of its own, because each is where it belongs:
+// - A root folder that cannot be read: in the RootFolder.
+// - A song or course that cannot be read: in the Song or Course. `unreadable_song_count` says how many songs.
+// - The folder of the courses, playlists or players: a HealthIssue with no `resource`.
+//
+// ListHealthIssues has all of these but the songs and courses.
 message Library {
   option (aep.api.resource) = {
     type: "grooverr.dance/library"
@@ -29,53 +34,53 @@ message Library {
   };
   // Always `library`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // If answers are the same as the folders. More values can be added.
+  // If grooverr is reading. More values can be added.
   State state = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // If answers are the same as the folders.
+  // If grooverr is reading. It says nothing about errors: a folder that cannot be read does not stop the others, and
+  // what was in it stays in answers.
   enum State {
     // Never used.
     STATE_UNSPECIFIED = 0;
-    // The folders are read for the first time. Songs are not in answers yet, and what refers to them
-    // is unresolved.
+    // It reads all for the first time. Many songs are not in answers yet, and what refers to them is unresolved.
     CREATING = 1;
-    // All is read.
+    // It is done. All that can be read is in answers.
     ACTIVE = 2;
-    // Grooverr looks for changes and reads them. Answers have what was read before.
+    // It looks for changes and reads them, such as after RefreshLibrary, a change of a file, a download, or a new root
+    // folder. Answers have what was read until now.
     UPDATING = 3;
-    // The folder of the courses, playlists or players cannot be read: `problems` says which. What was in it stays in
-    // answers. All else is read. To try again after a correction, call RefreshLibrary. A root folder that cannot be
-    // read is `FAILED` itself, and not the library.
-    FAILED = 4;
   }
 
-  // What went wrong in the last try, one for each cause. A song that cannot be read is not one of them.
-  repeated Problem problems = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  option (buf.validate.message).cel = {
-    id: "library.problems"
-    message: "`problems` says why if `state` is `FAILED`"
-    expression: "this.state != 4 || this.problems.size() > 0"
-  };
-  // How many packs it has.
+  // How many series there are.
+  int32 series_count = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How many packs there are. One that is in two root folders counts once.
   int32 pack_count = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // How many songs it has.
+  // How many songs there are, with those that cannot be read.
   int32 song_count = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
+  // How many courses there are.
+  int32 course_count = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
   // How many of the songs cannot be read. ListSongs with the filter `problems.size() > 0` names them.
-  int32 unreadable_song_count = 6 [
+  int32 unreadable_song_count = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
   // How many new or changed songs must still be read. 0 if all are.
-  int32 pending_song_count = 7 [
+  int32 pending_song_count = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
   // When all folders that can be read were last read to the end. Not set before the first time.
-  google.protobuf.Timestamp refresh_time = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp refresh_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
