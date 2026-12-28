@@ -88,3 +88,15 @@ methods that always answer. Not tested: the binary format, streams, and a real d
 - The options of a method are not in the generated code, but in the descriptors of the schema. The server reads them
   once when it starts.
 - With the descriptor of the request, one function finds the paths in all requests, also in a batch.
+
+## One step before all methods
+
+Tested on 2026-12-28 with `connectrpc` 0.10, `protovalidate-buffa` 0.9.3, our schema and `LibraryService`, 8 calls over HTTP with
+JSON.
+
+- `intercept_unary` can check the names, drop fields that are output only, compare the paths, run the rules, and hand on a
+  new body. The method then gets the generated type. All mistakes came in one error.
+- The rules need the generated type, so the step has a table with one line for each request. All 84 methods were found in it.
+- It took less than 1 ms for each call in a debug build, and 4 ms at start.
+- A wrong type, such as a number for a path, gives a message of the library without the name of the field. We must write our own.
+- `#[connect_impl]` of `protovalidate-buffa` runs only the rules, at the start of each method.

@@ -36,6 +36,10 @@ projections/arcade/<Pack>/<Song>/    a projection: selected songs, read by the g
   shows no pack that is in two of them ([research](../research/songs-filesystem.md)).
 - **The files of the pack come too:** all in the pack folder that is not a song, such as a banner or a folder of
   images. One song in five uses such a file. They come before the first song of the pack, and go with the last.
+- **All files of a song come,** also those in its folders and those that no game uses, such as a `.dwi`. So the game sees the
+  same folder as the original, and we need no rule for which files count.
+- **If a folder has several simfiles, DeadSync decides:** an `.ssc` before an `.sm`, and then the first by name. Grooverr reads
+  the same one. If that one cannot be used, the song has a problem that names the file, also if another one beside it is good.
 - **A song comes:** make hardlinks from the original, except for corrected files. **It goes:** delete the links.
 - **Corrections live in the projection.** `Pack.ini` is a real copy there. A
   corrected simfile is a new file ([ADR-0010](0010-sync-correction.md)).

@@ -1,0 +1,93 @@
+# Plan: First server
+
+- Status: Draft. Starts when the maintainer says so
+- Design: [ADR-0016](../adr/0016-code-structure.md), [ADR-0027](../adr/0027-from-call-to-answer.md),
+  [ADR-0028](../adr/0028-background-work.md), [ADR-0029](../adr/0029-validation.md)
+
+## Goal
+
+- The server has all methods of the schema, and is checked against a real library.
+
+## Scope
+
+- **In:** the server, its tests, the commands, the container image.
+- **Out:** the web page, a release, and calls to real indexer sites.
+- All work is on one branch with one draft pull request. Nobody pushes to `main`.
+
+## Order
+
+**One agent builds the foundation. The others start when it has passed its gate,** because they copy its patterns.
+
+| Phase          | Parts                                                                                                                                                              | Agents            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| 1. Foundation  | Workspace, generated code, lints, the four commands. Start, database, the step before all methods, errors, pages, filters, workers. Test server, test songs, judge | 1                 |
+| 2. Models      | User and Session, to log in. Series, Pack, Song, Chart, Library with its refresh. Player and Playlist. These are the models of ADR-0027. `mise run validate`       | 1                 |
+| 3. In parallel | **A:** previews, courses, corrections and deletes, health. **B:** favorites, scores, player stats. **C:** user access, API keys, activity                          | 3                 |
+| 4. In parallel | **D:** projections, sync, stats. **E:** downloads from links and uploads, then indexers against fake sites                                                         | 2                 |
+| 5. Whole       | Container image, the saved database, `mise run validate` with a complete library, the list of criteria, a last review                                              | 1, and a reviewer |
+
+### Gates
+
+A phase starts only when the one before has passed:
+
+- `mise run build` passes, inside the limits of ADR-0017.
+- `mise run validate` has no difference without a reason (from phase 2).
+- A new reviewer, who did not write the code, has compared it with the ADRs, and no finding is open.
+- The ADRs say what the code does.
+
+**The gate after phase 2 is the strictest,** because all later code copies what is there.
+
+## When the design is wrong or silent
+
+We expect this. **The design is corrected, and never worked around in the code.**
+
+### Find it early
+
+- Before an agent writes a part, it reads the PRD, the ADRs and the schema of that part, and lists what is missing, what
+  contradicts, and what it assumes. The orchestrator answers all of it first.
+- Phase 2 has the riskiest assumptions on purpose: a large filter, slow work, and files of the game. They fail before other
+  code depends on them.
+
+### Who decides
+
+| What                                                                                     | What happens                                                                                |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| An ADR answers it                                                                        | Follow it                                                                                   |
+| Nothing answers it, and it is only inside one module                                     | The agent takes the simplest way that fits the [principles](../adr/0013-api.md#principles)  |
+| It touches the schema, `server/`, a file format or several modules, or an ADR is wrong   | The agent stops that part and tells the orchestrator what it saw, with a test or an example |
+| It changes what a PRD promises, can lose data of a user, or turns around a main decision | Nobody decides at night. The part is left out, and is a question for the maintainer         |
+
+- **Only the orchestrator changes the schema and the ADRs,** and after phase 2 also `server/`. Only it merges into the branch.
+- **A correction is one commit:** the schema, the ADR, the code, the test and all modules that have the same pattern. It can be
+  reviewed and taken back alone.
+- The schema can still change freely, because nobody uses it yet. All its lint rules stay on.
+- **While a question is open,** the agent goes on with a part that does not depend on it.
+- **If the same kind of problem comes a third time,** the pattern is wrong. The parallel work stops until it is corrected.
+
+### Decisions to review
+
+One line for each: what we assumed, what was true, what was chosen and why, and the commit. Those that are hardest to take back
+come first.
+
+- None yet.
+
+## When something does not work
+
+- Two rounds of corrections for a part. After that it is left out, with the reason in the report.
+- No test is removed or made weaker to pass a gate, and no lint rule is turned off for it.
+- If a gate does not pass, the next phase does not start. A small server that works is better than a large one that does not.
+
+## Open questions
+
+- None that stops phase 1.
+
+## Done when
+
+- All gates have passed, and the report has: the list of criteria, the numbers, the known differences, the decisions to
+  review, and what a person must still check in the game.
+
+## Progress log
+
+Newest first.
+
+- 2026-12-28: Draft.

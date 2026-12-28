@@ -39,7 +39,7 @@
 | Database model   | [ADR-0021](../adr/0021-database-model.md), [ADR-0026](../adr/0026-database-migrations.md)                                                                                   | In review |
 | API schema       | [ADR-0013](../adr/0013-api.md), [ADR-0023](../adr/0023-protobuf-schema.md). [ADR-0022](../adr/0022-api-schema.md). The [schema](../../proto/grooverr/v1/) has all resources | Next      |
 | Main tasks       | Each task first as the calls of an agent, then as a page that uses the same calls. Check both against the domain model and the database                                     | Next      |
-| First version    | A plan that orders the work. Only after all steps above are accepted                                                                                                        | To do     |
+| First version    | [The plan](2026-12-28-first-server.md), [ADR-0027](../adr/0027-from-call-to-answer.md), [ADR-0028](../adr/0028-background-work.md), [ADR-0029](../adr/0029-validation.md)   | In review |
 
 ## Open questions
 
@@ -48,10 +48,6 @@
 - How does grooverr know that a pack is for keyboard? The catalogue type is
   missing for many packs
   ([research](../research/stepmaniaonline.md#keyboard-packs)).
-
-- Which files of a song go in the projection? DeadSync ignores `.dwi` files. A folder
-  with several `.ssc` or `.sm` files needs a test, because the game reads only
-  one of them.
 
 ### Existing libraries
 
@@ -135,6 +131,8 @@
 
 Newest first.
 
+- 2026-12-28: New: how a call is handled (ADR-0027), background work (ADR-0028), validation with real libraries (ADR-0029), and
+  the [plan for the first server](2026-12-28-first-server.md). All files of a song go in a projection (ADR-0004).
 - 2026-12-28: Read all ADRs and PRDs again and corrected what was out of date: types of our own, the role annotation as a
   rejected idea, a heart on a song and its copies, and subdomains in the table of resources.
 - 2026-12-28: Each method says who can call it, with the option `access`, and one step before all methods checks it

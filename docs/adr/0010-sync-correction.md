@@ -31,6 +31,7 @@ Proposed
   `#OFFSET`, also those of single charts. In an ITG projection, a NULL song gets 9 ms more. Audio and images stay hardlinks.
 - `Pack.ini` in the projection says the sync of the projection in `SyncOffset`. The song then plays the
   same in both games, whatever their sync settings.
+- **All `.ssc` and `.sm` files of the folder are corrected,** because another game can read another one of them.
 - **Only this one correction.** Grooverr moves it by exactly 9 ms, or not at all. It never
   tunes a song to a measured value.
 

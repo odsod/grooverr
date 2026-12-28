@@ -41,6 +41,8 @@ web/                     the web page
 | `grooverr-indexers` | `proto`, `core` | Database, our folders, DeadSync             |
 | `grooverr`          | All             | Rules that belong in `core`                 |
 
+- One more crate is only for tests: `deadsync-judge`, which uses DeadSync and nothing of ours
+  ([ADR-0029](0029-validation.md)).
 - A test reads the dependencies from Cargo and fails if one breaks this table.
 - Add a crate only for a new border that the compiler must guard.
 
@@ -68,7 +70,9 @@ crates/grooverr/src/
   resources before it, and `server/`. A test checks it. So a call of `playlist.rs` can use `song.rs`, and never the other way.
 - **Filters are the one exception.** A function such as `in_playlist()` asks for something later. All of them are in
   `server/filter.rs`, which turns a filter into SQL, so `song.rs` still knows nothing about playlists.
-- To wake a later one is a signal and not a call: after a refresh, the projections compare again.
+- To wake a later one is a signal and not a call: after a refresh, the projections compare again
+  ([ADR-0028](0028-background-work.md)).
+- What each method and module looks like is in [ADR-0027](0027-from-call-to-answer.md).
 
 ### Types
 

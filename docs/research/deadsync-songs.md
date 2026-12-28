@@ -60,3 +60,11 @@ hide a song or pack.
 | `#SELECTABLE:NO`                  | `rssp` reads the tag, but DeadSync does not use it  |
 | Folder names that start with `._` | Skipped, but meant for macOS junk files             |
 | `Series` in `Pack.ini`            | Groups packs, does not remove them                  |
+
+## Several simfiles in a folder
+
+Tested on 2026-12-28 with `scan_songs_dir` of `rssp`, and two folders from a library of 10,707 songs.
+
+- It takes the first `.ssc` by name, and `(` comes before `.`. So `Song(1).ssc` wins over `Song.ssc`.
+- It does not look at another file if the first one has no steps: `analyze` then fails with "No matching steps".
+- In that library, 8713 folders had one simfile, 1992 one `.ssc` and one `.sm`, and 2 had several of a kind.

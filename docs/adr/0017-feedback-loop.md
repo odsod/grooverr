@@ -51,7 +51,8 @@ Proposed
   any order, and beside other agents.
 - **No internet.** Indexers are tested against saved answers from a fake website. A separate
   command, which is not part of the gate, checks the real sites.
-- **DeadSync is the judge.** Files that we write are read back with DeadSync's own code.
+- **DeadSync is the judge.** Files that we write are read back with DeadSync's own code
+  ([ADR-0029](0029-validation.md)).
 - All tests through the API are one test program, because each program is linked again.
 - Test songs are made by us, or have a license that allows it.
 
