@@ -46,14 +46,29 @@ So before a new lasting table, ask if a file can hold it. Most changes then need
 
 ### At start
 
-1. A database that is newer than the program: stop, and name the copy that fits.
-2. Something to do: make a copy with `VACUUM INTO`, and keep the last three ([ADR-0018](0018-deployment.md#upgrades)).
-3. Turn off foreign keys. With them on, to make a table again deletes the rows that point to it, with no error.
-4. Run all migrations in one transaction, and check the foreign keys. If one fails, nothing has changed, and the program
+1. Lock the file `/config/grooverr.lock`. If another grooverr has it, stop and say so.
+2. A database that is newer than the program: stop, and name the copy that fits.
+3. Something to do: make a copy with `VACUUM INTO`. Its name has the version of the database, so a program that starts
+   again and again replaces the same copy, and never pushes out the older ones. The last three versions are kept.
+4. Turn off foreign keys. With them on, to make a table again deletes the rows that point to it, with no error.
+5. Run all migrations in one transaction, and check the foreign keys. If one fails, nothing has changed, and the program
    stops and says why.
-5. Turn on foreign keys, and open the connections for the server.
+6. Turn on foreign keys, and open the connections for the server.
 
 The code for this is one function. A migration cannot leave out a step.
+
+### In a container
+
+- **The migrations are in the program,** and so in the image. A new image upgrades the database in `/config` at its first
+  start. There is no command to run and no second container.
+- A stop in the middle, also a hard one, undoes the transaction. The next start does it again.
+- The server answers when the migrations are done. The index is filled after that, in the background, so a health check does
+  not wait for it.
+- **To go back,** set the old image tag and put the copy back with `grooverr restore <copy>`, such as with
+  `docker compose run --rm`. The log of the old version, which refuses to start, shows this command. It is a command
+  because a copy by hand can leave the `-wal` file of the other database, which can corrupt it.
+- **The image `edge` makes no promise.** Its migrations can still change before the release, so the guide says to use it only
+  with a `/config` of its own.
 
 ### Names of the API in the database
 
