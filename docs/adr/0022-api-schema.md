@@ -268,8 +268,8 @@ DeadSync uses both, and so do we:
   also stops it. It says which packs it filled.
 - **Where a pack came from** is an address on the web in the pack, and not a link to its source, which comes
   later in the order.
-- **Health issues** are read from the states of root folders, projections, sources and downloads, and the players of users, when somebody asks, and from
-  checks of the server itself. So there is one place to look, and no second truth.
+- **Health issues** are read from the `problems` of root folders, projections, sources, downloads and users when somebody
+  asks, and from checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
 - **The `secret_value` of an API key** is in the answer of CreateApiKey, and never again.

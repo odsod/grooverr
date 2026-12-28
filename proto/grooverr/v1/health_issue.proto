@@ -14,8 +14,8 @@ import "grooverr/v1/problem.proto";
 //
 // Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
 // a copy of what a resource with the state `FAILED` has in its `problems`: a root folder, a projection, a
-// download, or a source that is on. The others are only here: a user whose player is gone, and what is about the server
-// itself, such as when the folder of the courses, playlists or players cannot be read.
+// download, or a source that is on. So are the `problems` of a user. The others are about the server itself, and are only
+// here, such as when the folder of the courses, playlists or players cannot be read.
 //
 // A song or course that cannot be read is not here, but in its own `problems`.
 message HealthIssue {
@@ -40,6 +40,6 @@ message HealthIssue {
       "grooverr.dance/download"
     ]
   }];
-  // What is wrong, the same as in the resource if that has `problems`. Its `reason` says how to correct it.
+  // What is wrong, the same as in the resource. Its `reason` says how to correct it.
   Problem problem = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
