@@ -98,8 +98,7 @@ DeleteView works in every state.
 
 - **Create, update and delete answer at once.** They check the request and save what is asked. A wrong
   filter is an error of the call. What goes wrong later is in the view.
-- **`problems` uses the same reasons as errors of calls** ([ADR-0013](0013-api.md)). So an agent recovers in
-  the same way.
+- **`problems` have reasons of their own,** apart from errors of calls ([ADR-0013](0013-api.md#errors-and-problems)).
 - **Errors that can pass** are tried again after 1 s, and then after longer and longer times, for about
   5 minutes. After that, and at once if only a person can help, such as when a playlist in the filter is
   gone, the view is `FAILED`.

@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/problem.proto";
 import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/sync.proto";
 
@@ -52,7 +53,7 @@ message Song {
   ];
   // The name of its pack.
   string pack_display_name = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The length of the music. This and the tempo are not set if the song cannot be read, see `problem`.
+  // The length of the music. This and the tempo are not set if the song cannot be read, see `problems`.
   int32 length_seconds = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The lowest tempo, in beats per minute.
   double min_bpm = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -92,8 +93,8 @@ message Song {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(chosen_sync) = true
   ];
-  // Why the simfile cannot be read. Not set if all is well.
-  string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What is wrong with the simfile, such as `INVALID_FILE`. Empty if nothing is.
+  repeated Problem problems = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if grooverr downloaded it.
   string page_url = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

@@ -30,7 +30,7 @@ message View {
   // When its settings were changed.
   google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Which songs it has: the filter of ListSongs, but without `in_view()` and `players/me`. A song comes
-  // or goes when the answer changes, such as when it is put on a playlist. Songs with a `problem` are
+  // or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
   // never in it.
   //
   // To see first what a new filter does, use it in ListSongs with `include_copies`. `total_size` is the

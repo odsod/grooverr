@@ -3,18 +3,52 @@ edition = "2023";
 package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
-import "odsod/grooverr/v1/error_reason.proto";
 
-// One cause why work in the background failed, and the songs it concerns.
+// Something that is wrong with a resource, or with what grooverr needs, such as a disk. It stays until the
+// cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
+//
+// If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
 message Problem {
-  // The cause. The comment of the value says how to recover, as for a call that failed.
-  ErrorReason reason = 1;
-  // What happened, for a person, with the name of the folder or playlist.
-  string description = 2;
-  // The values that the comment of the reason names, such as `folder` or `list_method`, as in the
-  // `google.rpc.ErrorInfo` of a call.
+  // The cause.
+  Reason reason = 1;
+
+  // The cause of a problem. The comment says how to recover. New values can be added.
+  enum Reason {
+    // Never used.
+    REASON_UNSPECIFIED = 0;
+    // A simfile or a course file cannot be read. Tell the person to correct it, or to get a new copy:
+    // `file` says which.
+    INVALID_FILE = 1;
+    // The filter names something that is gone, such as a playlist or a player: `path` says what. Change the
+    // filter, or bring it back.
+    UNRESOLVED_FILTER = 2;
+    // The original of a song is gone, and the view has the last copy of its files. Do not try again. Tell
+    // the person to copy the folder in `folder` back to the library, or to delete it by hand.
+    ORIGINAL_MISSING = 3;
+    // A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
+    // it: `folder` says which.
+    STORAGE_FAILED = 4;
+    // A site does not answer, or asks to wait. Grooverr leaves it alone for some time: try again after the
+    // `retry_time` of the source, or use another source.
+    SOURCE_DOWN = 5;
+    // A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
+    // for UpdateSource.
+    SOURCE_NEEDS_COOKIE = 6;
+    // A site has changed, and grooverr cannot read its answer. Do not try again. Use another source, or a
+    // link, until there is a new version of grooverr.
+    SOURCE_CHANGED = 7;
+    // An archive has no songs, is damaged, or is not safe to open. Do not try again. Delete the download, and
+    // get the songs from another place.
+    ARCHIVE_REFUSED = 8;
+    // A fault in grooverr. Tell the person: the log has more.
+    UNEXPECTED = 9;
+  }
+
+  // What is wrong, for a person, with the name of the folder or file.
+  string message = 2;
+  // The values that the comment of the reason names, such as `folder`.
   map<string, string> metadata = 3;
-  // How many songs it concerns. Not set if it is about the whole.
+  // For a library, view or download: how many songs it concerns. Not set if it is about the whole.
   int32 song_count = 4;
   // Some of these songs, at most 10.
   repeated string songs = 5 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];

@@ -43,7 +43,7 @@ service ViewService {
     option idempotency_level = IDEMPOTENT;
   }
   // Deletes a view and its folder. The originals stay. The answer comes at once: the view has the state
-  // `DELETING`, and is `NOT_FOUND` when all is gone. Fails with `ORIGINAL_MISSING` if the view has the
+  // `DELETING`, and is `NOT_FOUND` when all is gone. Fails with the problem `ORIGINAL_MISSING` if the view has the
   // last copy of a song. Needs Admin.
   rpc DeleteView(DeleteViewRequest) returns (google.protobuf.Empty);
 }

@@ -2,9 +2,9 @@ edition = "2023";
 
 package odsod.grooverr.v1;
 
-// Why a call failed, or work in the background, such as that of a view. The name of the value is the
-// `reason` in the `google.rpc.ErrorInfo` of the error, and in each field of a `google.rpc.BadRequest`.
-// The comment says how to recover. New values can be added.
+// Why a call failed. It is about the call, and not about the state of a resource: for that, see `Problem`.
+// The name of the value is the `reason` in the `google.rpc.ErrorInfo` of the error, and in each field of a
+// `google.rpc.BadRequest`. The comment says how to recover. New values can be added.
 enum ErrorReason {
   // Never used.
   ERROR_REASON_UNSPECIFIED = 0;
@@ -29,40 +29,25 @@ enum ErrorReason {
   // Other resources would be deleted with it: `children` says which and how many. Send `force` only if
   // they are meant to go too.
   HAS_CHILDREN = 8;
-  // The original of a song is gone, and the view has the last copy of its files. Do not try again. Tell
-  // the person to copy the folder in `folder` back to the library, or to delete it by hand.
-  ORIGINAL_MISSING = 9;
   // The change would leave no Admin who can log in. Make another user Admin first, with a password.
-  LAST_ADMIN = 10;
+  LAST_ADMIN = 9;
   // Grooverr has no user yet. Ask the person for a name and a password, and call CreateUser without a
   // login.
-  NO_USER = 11;
+  NO_USER = 10;
   // There is no valid key or session. Do not try again without a new one.
-  NOT_SIGNED_IN = 12;
+  NOT_SIGNED_IN = 11;
   // The name or the password is wrong. Ask the person for them again.
-  WRONG_PASSWORD = 13;
+  WRONG_PASSWORD = 12;
   // The user, or the key, does not have the right. Do not try again. Tell the person that it needs the
   // role in `required_role`.
-  ROLE_TOO_LOW = 14;
-  // A folder is full, or cannot be read or written. Do not try again until a person has corrected
-  // it: `folder` says which.
-  STORAGE_FAILED = 15;
-  // A site does not answer, or asks to wait. Grooverr leaves it alone for some time: try again after the
-  // `retry_time` of the source, or use another source.
-  SOURCE_DOWN = 16;
-  // A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
-  // for UpdateSource.
-  SOURCE_NEEDS_COOKIE = 17;
-  // A site has changed, and grooverr cannot read its answer. Do not try again. Use another source, or a
-  // link, until there is a new version of grooverr.
-  SOURCE_CHANGED = 18;
-  // An archive has no songs, is damaged, or is not safe to open. Do not try again. Delete the download, and
-  // get the songs from another place.
-  ARCHIVE_REFUSED = 19;
+  ROLE_TOO_LOW = 13;
+  // Something is wrong with what the call needs, and not with the call: a disk is full, or a site is down. The
+  // details of the error have a `Problem`: its `reason` says what to do.
+  BLOCKED_BY_PROBLEM = 14;
   // The server is busy, such as after a start. Try the same call again after the time in the
   // `google.rpc.RetryInfo`.
-  BUSY = 20;
+  BUSY = 15;
   // A fault in grooverr. Try once more, and then tell the person the `request_id`, which is also in
   // the log.
-  INTERNAL = 21;
+  INTERNAL = 16;
 }

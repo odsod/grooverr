@@ -140,6 +140,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: an error is about a call, and a problem is about a resource, with a list of reasons for
+  each ([ADR-0013](../adr/0013-api.md#errors-and-problems)).
 - 2026-12-28: Decided: a reference from a file to something that the library does not have is "unresolved", in
   the whole API ([ADR-0013](../adr/0013-api.md)).
 - 2026-12-28: Decided: CEL is the only query language that we run. The rules in a course file are shown, and

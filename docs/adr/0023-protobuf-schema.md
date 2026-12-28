@@ -29,7 +29,8 @@ proto/odsod/grooverr/v1/     the schema: package odsod.grooverr.v1
 ├── song.proto               one file for each resource
 ├── ...
 ├── song_service.proto       its calls (ADR-0022)
-└── error_reason.proto       why a call fails (ADR-0013)
+├── error_reason.proto       why a call fails (ADR-0013)
+└── problem.proto            what is wrong with a resource (ADR-0013)
 crates/grooverr-proto/
 ├── src/lib.rs               makes the generated code a crate
 └── src/gen/                 generated: messages, services, OpenAPI
