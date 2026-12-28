@@ -135,6 +135,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: the generated types are the types of the program, and one service is one file in `api/`
+  (ADR-0016).
 - 2026-12-28: Renamed: a root folder is a `Library`, a source is an `Indexer`, and all songs together are the catalog
   (ADR-0022).
 - 2026-12-28: Paths have no rules in the schema: the server checks them with the pattern of the resource. Tried in Rust

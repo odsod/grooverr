@@ -12,6 +12,7 @@
   the same public API as other clients, with a typed client made from the OpenAPI file.
 - One main crate, and 28 small ones in a flat `crates/` folder: one per outside service or
   clear job, such as `crates_io_tarball` and `crates_io_worker`.
+- `src/controllers/` has one file or folder for each resource, such as `keyword.rs` and `krate/`.
 - PostgreSQL through `diesel`. The job queue is a table in the database. A job can run
   twice without harm.
 

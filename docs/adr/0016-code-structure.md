@@ -14,6 +14,9 @@ Proposed
   that the compiler guards holds. A border in a document does not.
 - The rules of grooverr, such as what a sync correction is, are easy to test when they are
   apart from files, network and database.
+- The [schema](../../proto/grooverr/v1/) says already what each thing is, with its fields, comments and rules.
+- A crate is a hard border: it can use only the crates that it lists, and never in a circle. A module is a part of a
+  crate. It hides what is not public, but modules can use each other.
 
 ## Decision
 
@@ -23,34 +26,56 @@ Proposed
 crates/
 ├── grooverr/            the program: API, database, files, background work
 ├── grooverr-proto/      generated from the schema
-├── grooverr-indexers/    one module per website
+├── grooverr-indexers/   one module per website
 ├── grooverr-deadsync/   the adapter to DeadSync's crates
-└── grooverr-core/       terms and rules
+└── grooverr-core/       rules, and values that have one
 proto/                   the schema of the API
 web/                     the web page
 ```
 
-| Crate               | May use                | Must not have                               |
-| ------------------- | ---------------------- | ------------------------------------------- |
-| `grooverr-core`     | No other crate of ours | Files, network, database, clock, async code |
-| `grooverr-proto`    | No other crate of ours | Code written by hand                        |
-| `grooverr-deadsync` | `core`                 | Network, database                           |
-| `grooverr-indexers` | `core`                 | Database, our folders, DeadSync             |
-| `grooverr`          | All                    | Rules that belong in `core`                 |
+| Crate               | May use         | Must not have                               |
+| ------------------- | --------------- | ------------------------------------------- |
+| `grooverr-proto`    | None of ours    | Code written by hand                        |
+| `grooverr-core`     | `proto`         | Files, network, database, clock, async code |
+| `grooverr-deadsync` | `proto`, `core` | Network, database                           |
+| `grooverr-indexers` | `proto`, `core` | Database, our folders, DeadSync             |
+| `grooverr`          | All             | Rules that belong in `core`                 |
 
 - A test reads the dependencies from Cargo and fails if one breaks this table.
-- `grooverr` and `grooverr-core` have one module per subdomain in
-  [ADR-0019](0019-domain-model.md), with the same names. A module uses only the subdomains
-  that its own one knows about.
 - Add a crate only for a new border that the compiler must guard.
+
+### Modules of the program
+
+```
+crates/grooverr/src/
+├── api/          one file per service, and what all share: login, validation, paths, filters, errors
+├── catalog/      the work, one folder per subdomain
+├── players/
+├── discovery/
+├── access/
+├── db/           connection and upgrades
+└── files/        all writing of files
+```
+
+- **One service of the schema is one file in `api/`,** such as `SongService` in `api/song.rs`. It has one struct for the
+  trait that is generated from the service. So a method that is missing does not compile.
+  [Qdrant](../research/qdrant.md) does the same.
+- **`api/` is thin:** it checks the request and the role, calls a subdomain, and answers. It has no SQL and opens no
+  files.
+- **The work is by subdomain** ([ADR-0019](0019-domain-model.md)), because it does not follow the services: to refresh a
+  library changes packs, songs, charts and projections. A module uses only the subdomains that its own one knows about.
+- Calls go down only: `api`, then a subdomain, then `db` and `files`.
 
 ### Types
 
-- **Each kind of value has its own type:** chart hash, pack name, player, offset. A type
-  checks its value when it is made, so a value that exists is valid.
-- Types of the API, of the database and of DeadSync stay in their own layer. `core` types
-  go between them.
-- A `match` on our own types names every case, so that a new case must be handled.
+- **The generated types are the types of the program.** A `Song` is the message `Song` of the schema, from the database
+  and the files to the answer. No crate has a type of its own that repeats a message.
+- **One function for each resource makes the message from a row.** SQL stays inside the subdomain, and so do columns that
+  the API does not have, such as the size of a file or the hash of a password.
+- What comes from DeadSync or a website is turned into our messages in its own crate. Their types do not leave it.
+- **A type of our own is only for what the schema does not have:** a value with a rule, such as a chart hash or the parts
+  of a path, and the state of work inside the server. It checks its value when it is made.
+- A `match` on an enum names every case, so that a new case must be handled.
 
 ### Errors
 
@@ -82,6 +107,17 @@ web/                     the web page
 - [crates.io](../research/crates-io.md) has 28 beside its main one. Our program is much
   smaller.
 
+### A crate or a set of traits for each service
+
+- The services share the database, the login and the files. So the borders would guard nothing, and one refresh would go
+  through most of them.
+
+### Our own types between the schema and the database
+
+- The usual advice for large programs: the API can then change without the code. But each of about 30 fields of a song
+  would be written two or three times, and copied each time. Here the API is the model
+  ([ADR-0013](0013-api.md)), and a change of it should reach the code.
+
 ### No panics at all
 
 - Every impossible case would need an error that nobody can act on. Bugs would be hidden.
@@ -89,4 +125,7 @@ web/                     the web page
 ## Consequences
 
 - A change of a rule can be tested in `core` alone, in little time.
-- Values are converted between layers. This is more code, but simple code.
+- A change of the schema breaks the code that uses it, and the compiler shows where.
+- The generated types are plain: a path is a text, and a field can be not set. So the API checks each request before
+  the rest of the code sees it.
+- The code depends on `buffa`, which makes the types. To change it would touch all crates.

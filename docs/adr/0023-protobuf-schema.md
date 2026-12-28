@@ -63,8 +63,8 @@ web/src/gen/                 generated: messages and services
 ### Rust
 
 - `connectrpc` for the calls and `buffa` for the messages. They run inside the `axum` server.
-- `grooverr-proto` has only generated code. Only the crate `grooverr` uses it, and turns its types
-  into the types of `grooverr-core` ([ADR-0016](0016-code-structure.md)).
+- The generated Rust types are used in the whole server, with no types of our own that repeat them
+  ([ADR-0016](0016-code-structure.md)).
 
 ### TypeScript
 
