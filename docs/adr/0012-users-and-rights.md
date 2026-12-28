@@ -22,50 +22,46 @@ Proposed
 
 ### Roles
 
-| Role                  | Can do                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Suggest** (default) | Read and preview all, edit the lists of their own player, suggest everything else                                         |
-| **Edit**              | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player, approve suggestions |
-| **Admin**             | Also manage users, sources and settings, and delete originals                                                             |
+| Role                 | Can do                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                 |
+| **Edit**             | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player |
+| **Admin**            | Also manage users, sources and settings, and delete originals                                        |
 
 - To put a library song in a list that the user can edit also adds it to the game,
   whatever the role. It costs no download, and the song can be removed again.
-- A key can edit the lists of its user's player. An agent that must only suggest gets its
-  own user, without a player.
+- A user without the right gets an error that names the role it needs. Nothing waits for
+  approval.
+- **An agent suggests** by editing a playlist
+  ([ADR-0019](0019-domain-model.md#suggestions-are-playlists)). For one player it uses a key of
+  that player's user. With only Member it cannot download, so it can tell the person what to
+  get.
 - A user can be linked to one player, the DeadSync profile
   ([ADR-0005](0005-player-data.md)). A user without a player is fine, such as an
   agent. So is a player without a user, such as a guest.
-
-### Suggestions
-
-- **The call is the same for everybody.** If the user has the right, it is done at
-  once. If not, it becomes a suggestion that waits.
-- A suggestion for a player's lists is approved by that player's user, or by Edit. All
-  others are approved by Edit.
-- The state of a suggestion (waiting, approved, rejected) is separate from the state
-  of the work, such as a download.
-- A rejection is remembered for one player, or for the library if the suggestion was
-  for no player.
 
 ### Login and keys
 
 - A person logs in with a name and a password. The first user is made at the first
   start, and is Admin.
 - **An API key belongs to a user** and has a name. Its role is the same as that of its
-  user or lower. A new key gets Suggest.
-- History records the user and the key of each change.
+  user or lower. A new key gets Member.
+- A download keeps the name of the user who asked for it.
 - Passwords and keys are stored only as hashes. A key is shown once.
 
 ## Alternatives considered
 
 ### One shared login
 
-- Simple, but the server cannot know whose lists to change or who approved.
+- Simple, but the server cannot know whose lists to change.
 
 ### Separate rights for agents
 
-- Two sets of rules for the same actions. A person with few rights needs
-  suggestions as much as an agent does.
+- Two sets of rules for the same actions. A trusted agent can need more rights than a guest.
+
+### Suggestions that wait for approval
+
+- See [ADR-0019](0019-domain-model.md#suggestions-with-approval-as-in-seerr).
 
 ### One permission for each action, as in Seerr
 
@@ -78,6 +74,8 @@ Proposed
 ## Consequences
 
 - Each person needs an account before they can use the web page.
-- Users, keys, rejections and history are only in the database, so it needs a backup
+- A user with Edit, person or agent, can fill the disk or the game with songs. Give Edit only to
+  those you trust.
+- Users and keys are only in the database, so it needs a backup
   ([ADR-0018](0018-deployment.md)).
   If it is lost, songs and player data are not affected.

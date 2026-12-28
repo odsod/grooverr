@@ -17,7 +17,7 @@ Proposed
 
 ## Decision
 
-**Read things with `GET`. Change songs and lists with one call: `POST /change`.**
+**Normal calls on normal things.** Every list is changed in the same way.
 
 ### Conventions
 
@@ -41,53 +41,45 @@ Proposed
 | `/playlist`                            | Playlists for everybody                              |
 | `/player`, `/player/{id}`              | Players                                              |
 | `/player/{id}/playlist`, `.../score`   | Playlists with their songs, and plays                |
-| `/change`, `/change/{id}`              | Suggestions (`state=waiting`) and history            |
 | `/queue`                               | Downloads                                            |
-| `/rejection`                           | What is not wanted                                   |
 | `/health`, `/system/status`            | Problems with advice, and versions                   |
 
 - `/song` shows copies as one song ([ADR-0020](0020-duplicates.md)). `copies=separate` shows
   each one.
 - Its filters: text, pack, view, style, level, tempo, length, heart of a player, played by a
-  player, and sync. They are also the filters of the web page.
+  player, on a playlist, and sync. They are also the filters of the web page.
 
-### Change
+### Change songs and lists
+
+| Call                                  | Does                                                       |
+| ------------------------------------- | ---------------------------------------------------------- |
+| `PATCH /view/{name}`                  | Add songs or packs to what the game shows, or remove them  |
+| `PATCH /player/{id}/favorite`         | Set or clear hearts on songs, single charts, packs, series |
+| `PATCH /player/{id}/playlist/{name}`  | Add songs to a playlist, in a section, or remove them      |
+| `PUT /player/{id}/playlist/{name}`    | Write the whole playlist, for a new order or sections      |
+| `DELETE /player/{id}/playlist/{name}` | Delete the playlist                                        |
+| `PUT /sync`                           | Choose `itg` or `null` for songs or packs                  |
+| `POST /queue`                         | Download finds. Optional: the view to add them to          |
 
 ```json
-POST /change
-{
-  "kind": "addToView",
-  "view": "arcade",
-  "songs": ["3f9a1c22d0b7"],
-  "player": null,
-  "reason": "Easy songs for a party",
-  "dryRun": false
-}
+PATCH /view/arcade
+{ "add": ["3f9a1c22d0b7"], "remove": [], "dryRun": false }
 ```
 
-| Kind             | Needs                                                                      |
-| ---------------- | -------------------------------------------------------------------------- |
-| `addToView`      | View, songs or packs                                                       |
-| `removeFromView` | View, songs or packs                                                       |
-| `setFavorite`    | Player, on or off, and songs, single charts, packs or series               |
-| `editPlaylist`   | Player or everybody, name, and the whole new list, or nothing to delete it |
-| `get`            | Finds. Optional: a view and a playlist to add the songs to                 |
-| `chooseSync`     | Songs or packs, `itg` or `null`                                            |
-
-- The answer is the change, with its `state`: `waiting`, `running`, `done`, `failed` or
-  `rejected`. Each song in it has its own state.
-- `editPlaylist` sends the version that the client read. If the list has changed since then,
-  the call fails.
-- `/change/{id}/approve` and `/reject` take all songs or some of them. In place of `songs`, a change can take
-  `songsOf` with the ID of an earlier change: the songs that it added.
-- `DELETE /rejection/{id}` allows a song again.
+- Every `PATCH` takes `add` and `remove`, and the answer says for each song: added, removed,
+  already so, or failed with the reason. To repeat a call does no harm.
+- The playlists for everybody have the same calls under `/playlist/{name}`.
+- A list also adds its songs to the game. To take them out of a list does not remove them from
+  the game. The answer names the songs that are now on no list and have no heart.
+- `PUT` for a playlist sends the version that the client read. If the list has changed since
+  then, the call fails.
 
 ### Find
 
 - `GET /find?q=` searches all sources. The answer has the finds, and the sources that
   failed with the reason.
 - `POST /find` takes a link or an uploaded archive and gives a find. So links, uploads and
-  search results are all downloaded with `get`.
+  search results are all downloaded with `POST /queue`.
 - `/find/{id}` has the details. If the source can give a preview, it has the same `audio` and
   `notes` paths as a song.
 
@@ -108,9 +100,10 @@ POST /change
 
 ## Alternatives considered
 
-### A path for each action, such as `POST /view/{name}/song`
+### One call for every change, `POST /change`
 
-- More usual, but each path would need its own `dryRun`, suggestion and reason.
+- One place for history and approval, but we have neither
+  ([ADR-0019](0019-domain-model.md)). Agents and people know normal calls.
 
 ### Messages from the server (server-sent events)
 
@@ -124,6 +117,6 @@ POST /change
 
 ## Consequences
 
-- An agent needs to learn few calls: search songs, find, change, and read the change.
+- An agent suggests songs with three calls: search songs, read a playlist, add to a playlist.
 - Progress can be 2 s old.
 - A renamed folder gets a new ID, and old links to it break.

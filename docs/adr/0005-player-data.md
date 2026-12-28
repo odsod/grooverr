@@ -33,8 +33,7 @@ and its `Guid` is the identity.
 
 - A heart is on a chart, a pack or a series, as in the game. In grooverr, the heart on a song sets all its charts, and shows on every
   copy of the song ([ADR-0020](0020-duplicates.md)).
-- The database holds what DeadSync has no format for: rejections and
-  history.
+- The database holds no player data, except hearts that the game may overwrite.
 
 ### Lost edits in favorites
 

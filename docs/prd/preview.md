@@ -23,7 +23,7 @@
 - Change the scroll speed → it stays for the next song.
 - Turn on the clap → a sound on each step, to hear if the steps fit the music.
 - Go to the next or the previous song in a list → its preview starts.
-- Heart, add or suggest the song without leaving the preview.
+- Heart the song, or add it to a playlist or the game, without leaving the preview.
 - It works for songs in the library, and for songs in a source that allows it.
 
 ### When something fails

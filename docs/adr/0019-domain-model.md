@@ -12,23 +12,21 @@ Proposed
 
 - The database, the API and the code need one set of things, with clear identities and
   borders.
-- Suggestions, history and `dryRun` all describe something that a user wants to
-  change.
+- An agent or a friend can propose songs to a player. That needs a place in the model.
 
 ## Decision
 
 The things themselves, with diagrams, are in [the domain model](../domain-model.md). That page
 shows how the model is now, and changes with it. This ADR has the decisions behind it.
 
-### Five subdomains
+### Four subdomains
 
 - **Library:** what we have, and what the game shows.
 - **Players:** what a person likes and plays.
 - **Discovery:** how songs get here.
 - **Access:** who can do what.
-- **Changes:** what users do and suggest.
 
-The library knows nobody, and nobody knows about changes. So each part can be understood and tested with only the parts below it.
+The library knows nobody. So each part can be understood and tested with only the parts below it.
 
 ### Files and database
 
@@ -38,46 +36,36 @@ The library knows nobody, and nobody knows about changes. So each part can be un
   ([ADR-0021](0021-database-model.md)).
 - What has its home in the database names songs by folder and charts by hash. So it survives
   when the index is built again.
-- **Not entities:** a suggestion and the history are changes. Copies are songs that share a
+- **Not entities:** a suggestion is a playlist. Copies are songs that share a
   chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. A series
   is a text in `Pack.ini`. Settings and health belong to the program.
 
-### How a change works
+### Suggestions are playlists
 
-**One record for what a user does to songs and lists.**
+- To suggest songs, put them on a playlist, such as `Suggestions`. It shows in the game, so the
+  player judges a song by dancing to it.
+- Section titles give the reasons. A player who does not want a song moves it to a playlist such
+  as `Not for me`, which agents read first. These names are a habit, not a rule in the code.
+- A song that is not in the library cannot be on a playlist. It is downloaded first, by a user
+  who has the right to do that.
 
-- **Kinds:** add to a view, remove from a view, set favorites, edit a playlist, get a pack or
-  song, choose the sync. Settings, users and sources are not changes. They are normal calls.
-- **A change has** a kind, its songs, the user and key, the player, a reason, a state, and
-  what it did.
-- **All kinds take the same four steps:**
-  1. **Plan:** work out exactly what will be different. `dryRun` stops here.
-  2. **Check:** a user without the right gets a waiting change, which is a suggestion. After
-     an approval, the plan is made again.
-  3. **Do:** write the files.
-  4. **Record:** save what was done, such as the songs that were added and the lines that
-     left a playlist.
-- **There is no undo.** To take back a change, make the opposite one. It can use the songs that
-  an earlier change really added, so 200 songs are as easy as one.
-- **State is never calculated from changes.** Files and tables hold it. If all changes are
-  lost, only history and suggestions are gone.
-- What happens in the game, or by hand in the folders, is read from the files. It is not a
-  change.
+### Actions are normal calls
+
+- A heart, a playlist, what the game shows and the sync are changed at once, and grooverr keeps
+  no history of it. A download is an entity, because it takes time and can fail.
 
 ## Alternatives considered
 
-### Event sourcing: the changes are the truth
+### Suggestions with approval, as in Seerr
 
-- The game and people edit the files too, so the changes would never be complete.
+- It needs a suggestion, its songs, states and rejections: a second kind of list beside
+  playlists. Approval protects little, because a song in the game is only a link. If agents
+  download too much, a download can get a state that waits for approval.
 
-### Undo for every kind
+### One record for every change, with history and undo
 
-- The kinds differ too much: the game may have changed a heart since then, a playlist may have
-  new songs, and a download cannot be taken back. Each kind would need its own rules.
-
-### Separate models for suggestions and history
-
-- Each has to describe the same actions, and they would come to differ.
+- The game and people change the files too, so the history would never be complete. Undo needs
+  its own rules for hearts, playlists and downloads.
 
 ### Goals and tags
 
@@ -86,11 +74,12 @@ The library knows nobody, and nobody knows about changes. So each part can be un
 
 ### Notes on songs, and rules for what a player wants
 
-- A rejection has a reason, a playlist can collect songs for beginners, and scores show the
+- A playlist can collect songs for beginners, and scores show the
   level of a player. That covers most of it. Both can be added later without changing the
   rest.
 
 ## Consequences
 
 - A folder that is renamed is a new song. Hearts and scores stay, because they belong to
-  charts.
+  charts.- Nobody can see later who added a song to the game or to a list.
+- A song that a player does not want can be suggested again by an agent that does not look.

@@ -16,6 +16,7 @@
 - Search → results from all enabled sources in one list. Each result shows its
   source, size, number of songs if known, and whether the library has it.
 - The same pack in several sources → one result, with a choice of source.
+- Download needs the Edit role. Another user sees who can do it.
 - Get a pack → it shows in the queue with its progress, and then in the library.
 - Get one song, where the source offers it → only that song is downloaded. Its
   pack shows as incomplete, and can be completed later.
@@ -54,10 +55,10 @@
 
 - Choose which songs the game shows → the [library](library.md) PRD.
 - Hear and see a song before the download → the [preview](preview.md) PRD.
-- Suggest what to download → the [suggestions](suggestions.md) PRD.
 
 ### Not planned
 
 - A wanted list, or automatic download of new packs
   ([ADR-0009](../adr/0009-sources.md)).
 - Upload packs to a site.
+- Approval of downloads. Only trusted users get the right to download.

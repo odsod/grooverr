@@ -26,7 +26,7 @@ convention unless we have a reason not to.
 | ----------------------------------- | -------------- |
 | Library, import, hardlinks          | Sonarr, Lidarr |
 | Sources and search                  | Prowlarr       |
-| Requests and approval               | Seerr          |
+| Users and roles                     | Seerr          |
 | Browsing, players, use              | Jellyfin       |
 | API, keys, settings, events, health | Sonarr         |
 | Container, volumes, users, upgrades | All of them    |

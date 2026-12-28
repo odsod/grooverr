@@ -11,20 +11,20 @@
 - Choosing songs on a dance pad is slow. A player wants to do it on a phone or
   computer, before they dance.
 - People in one home share a game, but not a taste or a level.
-- What a player likes and plays tells an agent what to suggest next.
+- What a player likes and plays tells an agent what to suggest next. The player wants to try the
+  suggestions in the game, and to get rid of bad ones.
 
 ## Behavior
 
 - Each player from the game shows in grooverr, with the same name.
-- A user edits the lists of their own player. A user with the Edit role can edit
-  everybody's lists. Others can [suggest](suggestions.md) a change.
+- A user edits the lists of their own player, and the lists for everybody. A user with the Edit
+  role can edit all lists.
 - Make, rename, order or delete a playlist → the game shows it after the sync
   and the next load of the profile.
 - A playlist can have sections, and keeps its order.
 - Add a song to a playlist or to favorites → the song is also added to the game
   if it is not there. This works for every user who can edit the list, if the song is
-  in the library. A song that must be downloaded first needs the Edit role or an
-  approval.
+  in the library. A song that must be downloaded first needs the Edit role.
 - Heart a song in grooverr → it is a favorite in the game, at every difficulty.
 - Heart a song that is in several packs → every copy shows the heart. Remove it from one →
   it is gone from all.
@@ -32,6 +32,17 @@
 - Heart or unheart a song in the game → grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
   sync.
+
+- Take a song off a list → if it is on no other list and has no heart, the page offers to remove
+  it from the game too.
+
+### Suggestions
+
+- An agent or a friend adds songs to a playlist, such as `Suggestions` → the player finds it in
+  the game and in grooverr, and can try the songs. Section titles say why they are there.
+- A good song → the player hearts it, or moves it to another list.
+- A bad song → the player moves it to a list such as `Not for me`. Agents are told to read that
+  list first.
 
 ### When something fails
 
@@ -59,16 +70,23 @@
    on the game machine. _Check: manual._
 7. **AC-7** A heart set on one copy of a song shows on all its copies, and is gone from
    all after it is removed from any. _Check: system test._
+8. **AC-8** A Member can edit the lists of their own player and those for everybody, and not
+   those of another player. _Check: system test._
+9. **AC-9** The same call with the same role gives the same result for a person and for an API
+   key. _Check: system test._
+10. **AC-10** A key cannot do more than its user, also after the user's role is lowered.
+    _Check: system test._
 
 ## Boundaries
 
 ### Covered by other PRDs
 
 - Which songs the game shows → the [library](library.md) PRD.
-- Changes that need approval → the [suggestions](suggestions.md) PRD.
 
 ### Not planned
 
 - Change speed, noteskin and other play options. The game owns them
   ([ADR-0005](../adr/0005-player-data.md)).
+- Suggestions with approval, votes or comments. A playlist does most of it.
+- An agent inside grooverr. Agents are outside and use the API.
 - Send scores to GrooveStats or ArrowCloud. The game does that.

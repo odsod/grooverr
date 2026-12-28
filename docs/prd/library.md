@@ -36,7 +36,8 @@
 - A song that is in several packs → one line in grooverr, with its packs. In the game, it is
   in each of them.
 - Open a song → its copies in other packs show, with what differs.
-- Open a change in the history → all songs that it added can be removed from the game at once.
+- Filter the library, such as by a playlist or by "on no list" → all songs found can be added to
+  the game or removed from it at once.
 
 ### When something fails
 

@@ -7,10 +7,6 @@ The things in grooverr and how they relate, as they are now. The reasons are in
 
 ```mermaid
 flowchart TB
-  subgraph changes["CHANGES: what users do and suggest"]
-    direction LR
-    change["Change"] ~~~ item["Item"] ~~~ rejection["Rejection"]
-  end
   subgraph access["ACCESS: who can do what"]
     direction LR
     user["User"] ~~~ key["Key"] ~~~ session["Session"]
@@ -27,10 +23,6 @@ flowchart TB
     direction LR
     pack["Pack"] ~~~ song["Song"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ view["View"] ~~~ sync["Sync choice"]
   end
-  changes -- "made by" --> access
-  changes -- "starts downloads" --> discovery
-  changes -- "edits lists" --> players
-  changes -- "chooses songs" --> library
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
   discovery -- "brings songs" --> library
@@ -38,13 +30,14 @@ flowchart TB
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class pack,song,chart,course,view,player,favorite,playlist,score files
-  class sync,source,download,origin,user,key,session,change,item,rejection db
+  class sync,source,download,origin,user,key,session db
   class find memory
 ```
 
 **Blue** lives in files, **yellow** in the database, and **grey** only in memory.
 
-An arrow means "knows about".
+An arrow means "knows about". A suggestion is a playlist
+([ADR-0019](adr/0019-domain-model.md#suggestions-are-playlists)).
 
 One diagram for each subdomain. A name with a subdomain in brackets belongs to that one.
 
@@ -156,33 +149,3 @@ erDiagram
 | **User**    | A person or agent, with a role | Number   | Database |
 | **Key**     | Lets a program act as a user   | Number   | Database |
 | **Session** | A login in a browser           | Number   | Database |
-
-## Changes
-
-What users do and suggest.
-
-```mermaid
-erDiagram
-  direction LR
-  USER["User (Access)"]
-  CHANGE["Change"]
-  ITEM["Item"]
-  LIBRARY["Pack, song or chart (Library)"]
-  PLAYLIST["Playlist (Players)"]
-  DOWNLOAD["Download (Discovery)"]
-  REJECTION["Rejection"]
-  PLAYER["Player (Players)"]
-  USER ||--o{ CHANGE : makes
-  CHANGE ||--|{ ITEM : has
-  ITEM }o--o| LIBRARY : "is about"
-  ITEM }o--o| PLAYLIST : "is about"
-  CHANGE |o--o{ DOWNLOAD : starts
-  CHANGE |o--o{ REJECTION : "leads to"
-  REJECTION }o--o| PLAYER : "is for"
-```
-
-| Entity        | Is                                                                | Identity | Home     |
-| ------------- | ----------------------------------------------------------------- | -------- | -------- |
-| **Change**    | One action on songs or lists. A suggestion is a change that waits | Number   | Database |
-| **Item**      | One pack, song, chart or list in a change, with its own state     | Number   | Database |
-| **Rejection** | A chart or find that a player, or everybody, does not want        | Number   | Database |

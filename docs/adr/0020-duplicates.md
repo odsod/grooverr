@@ -38,8 +38,6 @@ Proposed
   grooverr sets all charts of all copies, so that each copy shows it in the game too. To
   remove it clears the same charts.
 - **Scores** belong to the chart, and show on every copy that has it.
-- **Rejections** count for every copy. Before a download, the charts can be unknown. Then
-  the rejection counts for that find only, and for the charts when they are known.
 
 ### What stays separate
 

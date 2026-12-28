@@ -17,25 +17,25 @@
 
 ## Steps
 
-| Topic            | Documents                                                                                                            | State     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs  | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                             | In review |
-| Player data      | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                 | In review |
-| Sync             | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                     | In review |
-| Upstream         | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                      | In review |
-| Rust, code       | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md) | In review |
-| Arr stack        | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                              | In review |
-| Discovery        | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                                 | In review |
-| 9 ms sync        | [ADR-0010](../adr/0010-sync-correction.md)                                                                           | In review |
-| Users, API       | [suggestions](../prd/suggestions.md), [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)    | In review |
-| Preview          | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
-| Web page         | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
-| Deployment       | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
-| Domain model     | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)   | In review |
-| Database model   | [ADR-0021](../adr/0021-database-model.md)                                                                            | In review |
-| API schema       | [ADR-0022](../adr/0022-api-schema.md)                                                                                | In review |
-| Check of changes | A few cases as pages, API calls and database rows. Then accept or change ADR-0019, 0021 and 0022                     | Next      |
-| First version    | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
+| Topic           | Documents                                                                                                            | State     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- | --------- |
+| Songs and packs | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                             | In review |
+| Player data     | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                 | In review |
+| Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                     | In review |
+| Upstream        | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                      | In review |
+| Rust, code      | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md) | In review |
+| Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                              | In review |
+| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                                 | In review |
+| 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                                           | In review |
+| Users, API      | [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)                                          | In review |
+| Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
+| Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
+| Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
+| Domain model    | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)   | In review |
+| Database model  | [ADR-0021](../adr/0021-database-model.md)                                                                            | In review |
+| API schema      | [ADR-0022](../adr/0022-api-schema.md)                                                                                | In review |
+| Main pages      | Sketches of the pages, checked against the domain model and the API                                                  | Next      |
+| First version   | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
 
 ## Open questions
 
@@ -53,8 +53,6 @@
 
 - How do we connect a course score to its course? The game uses a hash of the path on its own
   machine ([research](../research/deadsync-profiles.md#courses)).
-- Shared playlists for everybody, such as "Party"? DeadSync reads playlists that
-  belong to the machine.
 - Can a player be created in grooverr, or only in the game? Proposal: only in
   the game at first.
 - Is a favorite pack worth showing? DeadSync has them.
@@ -78,13 +76,6 @@
   songs, then chart hashes after the download.
 - Does "Download Pack" on Zenius-I-vanisher work without a login?
 - When do we ask the owner of StepManiaOnline about the load?
-
-### Changes
-
-- Do we keep one record and one call for all changes
-  ([ADR-0019](../adr/0019-domain-model.md#how-a-change-works))? It stays in scope for now. Decide
-  after the same few cases are worked out as pages, API calls and database rows. The simpler
-  option: normal calls for each action, and a record only for suggestions.
 
 ### Users and API
 
@@ -132,6 +123,9 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a suggestion is a playlist, and trusted agents can download without
+  approval. Removed changes, suggestions and rejections from the model, and the suggestions PRD.
+  Four subdomains are left.
 - 2026-12-28: Changes stay in scope, but are decided after a check of pages, API and database.
 - 2026-12-28: Decided: no undo. The opposite change takes the songs of an earlier one.
 - 2026-12-28: Moved the diagrams and entities from ADR-0019 to a page that changes with the
