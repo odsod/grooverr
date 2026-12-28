@@ -13,7 +13,7 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    source["Source"] ~~~ find["Find"] ~~~ download["Download"] ~~~ origin["Origin"]
+    source["Source"] ~~~ release["Release"] ~~~ download["Download"] ~~~ origin["Origin"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
@@ -32,7 +32,7 @@ flowchart TB
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class series,pack,song,steps,chart,course,view,player,favorite,playlist,score files
   class sync,source,download,origin,user,key,session db
-  class find memory
+  class release memory
 ```
 
 **Blue** lives in files, **yellow** in the database, and **grey** only in memory.
@@ -118,12 +118,12 @@ How songs get here ([ADR-0009](adr/0009-sources.md)).
 erDiagram
   direction LR
   SOURCE["Source"]
-  FIND["Find"]
+  RELEASE["Release"]
   DOWNLOAD["Download"]
   PACK["Pack (Library)"]
   ORIGIN["Origin"]
-  SOURCE ||--o{ FIND : offers
-  FIND |o--o{ DOWNLOAD : "is fetched by"
+  SOURCE ||--o{ RELEASE : offers
+  RELEASE |o--o{ DOWNLOAD : "is fetched by"
   DOWNLOAD }o--o{ PACK : fills
   USER["User (Access)"]
   USER ||--o{ DOWNLOAD : "asks for"
@@ -133,8 +133,8 @@ erDiagram
 | Entity       | Is                                                                        | Identity                | Home     |
 | ------------ | ------------------------------------------------------------------------- | ----------------------- | -------- |
 | **Source**   | A site that offers songs, on or off                                       | ID                      | Database |
-| **Find**     | A pack or song that a source offers                                       | Source and its ID there | Memory   |
-| **Download** | A find, link or uploaded file on its way into the library                 | Number                  | Database |
+| **Release**  | A pack or song that a source offers                                       | Source and its ID there | Memory   |
+| **Download** | A release, link or uploaded file on its way into the library              | Number                  | Database |
 | **Origin**   | The page on the web that a pack or song came from, and if it is all there | Pack or song            | Database |
 
 ## Access

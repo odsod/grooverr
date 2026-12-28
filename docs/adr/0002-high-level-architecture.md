@@ -50,6 +50,7 @@ Proposed
 | **player**   | A person who dances. Has favorites, playlists and scores                                      |
 | **user**     | A person or agent with a login or key, and a role                                             |
 | **profile**  | The folder in which DeadSync keeps one player's data                                          |
+| **release**  | A pack or song that a source offers, before it is in the library                              |
 | **source**   | A place that offers packs, usually a website                                                  |
 
 ### Principles

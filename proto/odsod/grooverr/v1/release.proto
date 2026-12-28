@@ -9,13 +9,14 @@ import "odsod/grooverr/v1/difficulty.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 import "odsod/grooverr/v1/sync.proto";
 
-// A pack or a song that a source offers. It is kept only for a short time: a search makes it.
-message Find {
+// A pack or a song that a source offers, to preview or download. A Pack or Song is what the library has. The
+// same pack in two sources is two releases. It is kept only for a short time: a search makes it.
+message Release {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/find"
-    singular: "find"
-    plural: "finds"
-    pattern: "sources/{source_id}/finds/{find_id}"
+    type: "grooverr.odsod/release"
+    singular: "release"
+    plural: "releases"
+    pattern: "sources/{source_id}/releases/{release_id}"
     parent: "grooverr.odsod/source"
   };
   // The ID is that of the source, such as `pack-1234`.
@@ -25,7 +26,7 @@ message Find {
   // What it is.
   Kind kind = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // What a find is.
+  // What a release is.
   enum Kind {
     // Never used.
     KIND_UNSPECIFIED = 0;
@@ -36,9 +37,9 @@ message Find {
   }
 
   // For a song: the pack that it is in at the source.
-  string pack_find = 4 [
+  string pack_release = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/find"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/release"
   ];
   // For a song: the artist.
   string artist = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -67,7 +68,7 @@ message Find {
   google.protobuf.Timestamp publish_time = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page about it at the source, for a person.
   string page_url = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // GetFindPreview works for it. Only for a song.
+  // GetReleasePreview works for it. Only for a song.
   bool has_preview = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The pack of the library that it is, or that the song is in. Not set if the library has no such pack.
   // The pack can be incomplete.
@@ -81,8 +82,8 @@ message Find {
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // The same pack or song in other sources, if they were asked too.
-  repeated string copy_finds = 16 [
+  repeated string copy_releases = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/find"
+    (aep.api.field_info).resource_reference = "grooverr.odsod/release"
   ];
 }

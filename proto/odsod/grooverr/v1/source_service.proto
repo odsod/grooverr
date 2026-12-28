@@ -8,7 +8,7 @@ import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/source.proto";
 
-// The sites where grooverr searches. To search them, use FindService.
+// The sites where grooverr searches. To search them, use ReleaseService.
 service SourceService {
   // Gets a source.
   rpc GetSource(GetSourceRequest) returns (Source) {

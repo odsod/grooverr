@@ -62,7 +62,7 @@ Proposed
 | `api_key`     | A key                                       | User, name, key hash, role, last use                                                             |
 | `session`     | A login in a browser                        | User, token hash, browser, start, end                                                            |
 | `source`      | A source                                    | ID, on or off, cookie, state, problem, when to try again                                         |
-| `download`    | An item in the queue                        | Find, link or file, state, bytes, problem, packs, song, user, times                              |
+| `download`    | An item in the queue                        | Release, link or file, state, bytes, problem, packs, song, user, times                           |
 | `origin`      | Where a pack or song came from              | Pack, song, page on the web, time, whole pack or not, sync that the source states                |
 | `view`        | A view                                      | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-views.md)) |
 | `sync_choice` | A choice by a person                        | Pack, song, sync, name of the user, time                                                         |
@@ -86,7 +86,7 @@ Proposed
 - One connection writes, and several read. Write-ahead logging is on.
 - Tables are `STRICT`, and foreign keys are on inside each group. Times are UTC in RFC 3339.
 - SQL is only in the database module.
-- Finds and the state of short commands are kept in memory.
+- Releases of sources and the state of short commands are kept in memory.
 
 ## Alternatives considered
 

@@ -51,10 +51,10 @@ message Download {
   // What to get. An uploaded file has only `file_name`.
   oneof content {
     // A pack or song of a source.
-    string find = 7 [
+    string release = 7 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (aep.api.field_info).resource_reference = "grooverr.odsod/find",
-      (buf.validate.field).string.(find_path) = true
+      (aep.api.field_info).resource_reference = "grooverr.odsod/release",
+      (buf.validate.field).string.(release_path) = true
     ];
     // The address of an archive with packs or songs, for what no source has.
     string url = 8 [

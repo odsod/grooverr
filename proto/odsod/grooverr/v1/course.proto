@@ -110,7 +110,7 @@ message Course {
       ];
       // Set in place of `song` if the library has no such song. The text from the file, such as
       // `In The Groove/Anubis`: the folder of the pack and that of the song, or only `Anubis`. The game skips
-      // it. To get the song, search for it with ListFinds. Send it back as it is to keep it.
+      // it. To get the song, search for it with ListReleases. Send it back as it is to keep it.
       string unresolved_song = 3 [
         (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
         (buf.validate.field).string.min_len = 1,

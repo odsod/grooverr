@@ -41,7 +41,7 @@ views/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
 - More views are possible, such as `keyboard`. The database has the name, the filter and the sync of
   each, because no format of the games has a place for them.
 - A pack that we have only in part is marked as incomplete in the database.
-- The same song in two packs stays twice, also in a view: they are two releases. They
+- The same song in two packs stays twice, also in a view: they were published two times. They
   share hearts and scores ([ADR-0020](0020-duplicates.md)).
 
 ### When a view does not follow its filter

@@ -4,49 +4,49 @@ package odsod.grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
-import "odsod/grooverr/v1/find.proto";
-import "odsod/grooverr/v1/find_preview.proto";
+import "odsod/grooverr/v1/release.proto";
+import "odsod/grooverr/v1/release_preview.proto";
 import "odsod/grooverr/v1/rules.proto";
 
 // Search for packs and songs that the library does not have yet. To get one, use CreateDownload.
-service FindService {
-  // Gets a find. If grooverr has forgotten it, it asks the source again.
-  rpc GetFind(GetFindRequest) returns (Find) {
+service ReleaseService {
+  // Gets a release. If grooverr has forgotten it, it asks the source again.
+  rpc GetRelease(GetReleaseRequest) returns (Release) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Searches the sources. The same pack in several sources is one result, with the others in
-  // `copy_finds`.
+  // `copy_releases`.
   //
   // Use `sources/-` as the parent to search all sources that are on. If one of them fails, the results of
   // the others are here, and `unreachable` names it.
-  rpc ListFinds(ListFindsRequest) returns (ListFindsResponse) {
+  rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Gets the music and the notes of a song that a source offers, to show and play it before a download.
   // Nothing comes into the library. Call it only when a person wants to hear the song, because it costs the
   // site as much as a download.
-  rpc GetFindPreview(GetFindPreviewRequest) returns (FindPreview) {
+  rpc GetReleasePreview(GetReleasePreviewRequest) returns (ReleasePreview) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
 
-// The request of GetFind.
-message GetFindRequest {
-  // The find.
+// The request of GetRelease.
+message GetReleaseRequest {
+  // The release.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/find",
+    (aep.api.field_info).resource_reference = "grooverr.odsod/release",
     (buf.validate.field).required = true,
-    (buf.validate.field).string.(find_path) = true
+    (buf.validate.field).string.(release_path) = true
   ];
 }
 
-// The request of ListFinds.
-message ListFindsRequest {
+// The request of ListReleases.
+message ListReleasesRequest {
   // The source, or `sources/-` for all that are on.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/find",
+    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/release",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(source_parent) = true
   ];
@@ -57,7 +57,7 @@ message ListFindsRequest {
   ];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Which finds to list, as a CEL expression. Without `search()`, the newest of each source.
+  // Which releases to list, as a CEL expression. Without `search()`, the newest of each source.
   //
   // Supported:
   // - `search("words")`: what to ask the sources, at most once, and not inside `||` or `!`. They look in
@@ -67,14 +67,14 @@ message ListFindsRequest {
   // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - List of names of values: `steps_types`. With `in` and `size()`.
   // - True or false: `has_preview`.
-  // - Paths: `pack_find`, `pack`, `song`. With `==` and `!=`. `null` finds those that are not set.
+  // - Paths: `pack_release`, `pack`, `song`. With `==` and `!=`. `null` finds those that are not set.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.
   //
   // Examples:
   // - Packs that the library does not have: `search("in the groove") && kind == "PACK" && pack == null`
-  // - The songs of a pack: `pack_find == "sources/zenius-i-vanisher/finds/pack-1234"`
+  // - The songs of a pack: `pack_release == "sources/zenius-i-vanisher/releases/pack-1234"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,
@@ -89,10 +89,10 @@ message ListFindsRequest {
   ];
 }
 
-// The answer of ListFinds.
-message ListFindsResponse {
+// The answer of ListReleases.
+message ListReleasesResponse {
   // One page of results.
-  repeated Find results = 1;
+  repeated Release results = 1;
   // For the next page. Empty on the last page.
   string next_page_token = 2;
   // How many there are on all pages.
@@ -102,13 +102,13 @@ message ListFindsResponse {
   repeated string unreachable = 4;
 }
 
-// The request of GetFindPreview.
-message GetFindPreviewRequest {
-  // The preview of the find.
+// The request of GetReleasePreview.
+message GetReleasePreviewRequest {
+  // The preview of the release.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/find-preview",
+    (aep.api.field_info).resource_reference = "grooverr.odsod/release-preview",
     (buf.validate.field).required = true,
-    (buf.validate.field).string.(find_preview_path) = true
+    (buf.validate.field).string.(release_preview_path) = true
   ];
 }

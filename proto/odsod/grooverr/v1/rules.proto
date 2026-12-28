@@ -114,17 +114,17 @@ extend buf.validate.StringRules {
     message: "must be `sources/{source_id}`, or `sources/-` for all sources that are on. ListSources gives the paths"
     expression: "!rule || this.matches('^sources/([a-z0-9][a-z0-9-]*|-)$')"
   }];
-  // The path of a find.
-  bool find_path = 50019 [(buf.validate.predefined).cel = {
-    id: "string.find_path"
-    message: "must be `sources/{source_id}/finds/{find_id}`, such as `sources/stepmania-online/finds/pack-1234`. ListFinds gives it"
-    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/finds/[a-z0-9][a-z0-9-]*$')"
+  // The path of a release.
+  bool release_path = 50019 [(buf.validate.predefined).cel = {
+    id: "string.release_path"
+    message: "must be `sources/{source_id}/releases/{release_id}`, such as `sources/stepmania-online/releases/pack-1234`. ListReleases gives it"
+    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/releases/[a-z0-9][a-z0-9-]*$')"
   }];
-  // The path of the preview of a find.
-  bool find_preview_path = 50020 [(buf.validate.predefined).cel = {
-    id: "string.find_preview_path"
-    message: "must be the path of a find and `/preview`. ListFinds gives the path of the find"
-    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/finds/[a-z0-9][a-z0-9-]*/preview$')"
+  // The path of the preview of a release.
+  bool release_preview_path = 50020 [(buf.validate.predefined).cel = {
+    id: "string.release_preview_path"
+    message: "must be the path of a release and `/preview`. ListReleases gives the path of the release"
+    expression: "!rule || this.matches('^sources/[a-z0-9][a-z0-9-]*/releases/[a-z0-9][a-z0-9-]*/preview$')"
   }];
   // The path of a download.
   bool download_path = 50021 [(buf.validate.predefined).cel = {

@@ -62,7 +62,7 @@ Proposed
 
 ### Copies only if all charts are the same
 
-- It misses 40% of the pairs in the test library. Mostly, one release only has a chart more.
+- It misses 40% of the pairs in the test library. Mostly, one copy only has a chart more.
 
 ### Compare title and artist
 

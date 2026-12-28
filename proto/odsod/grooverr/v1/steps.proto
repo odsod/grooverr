@@ -9,7 +9,8 @@ import "odsod/grooverr/v1/steps_type.proto";
 // A chart as one song has it, with its notes timed to the music of that song. The same chart can be in
 // several songs, with another level and other times in each.
 message Steps {
-  // The chart. Not set if the library has no such chart, as is usual for a find.
+  // The chart. Not set if the library does not have it, as is usual for a song that is not
+  // downloaded yet.
   string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
   // The game and the pads that the steps are for.
   StepsType steps_type = 2;

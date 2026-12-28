@@ -8,15 +8,15 @@ import "odsod/grooverr/v1/steps.proto";
 
 // All that is needed to show and play a song that a source offers, the same as a SongPreview. Each song
 // that is `has_preview` has one.
-message FindPreview {
+message ReleasePreview {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/find-preview"
-    singular: "find-preview"
-    plural: "find-previews"
-    pattern: "sources/{source_id}/finds/{find_id}/preview"
-    parent: "grooverr.odsod/find"
+    type: "grooverr.odsod/release-preview"
+    singular: "release-preview"
+    plural: "release-previews"
+    pattern: "sources/{source_id}/releases/{release_id}/preview"
+    parent: "grooverr.odsod/release"
   };
-  // The path of the find and `/preview`.
+  // The path of the release and `/preview`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The address of the music, on this server.
   string audio_url = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

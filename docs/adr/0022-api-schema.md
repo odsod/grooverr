@@ -33,35 +33,35 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Subdomain | Resource    | Path                                               | Standard methods                                | Custom methods                                                               |
-| --------- | ----------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Library   | Series      | `series/{id}`                                      | Get, List                                       |                                                                              |
-|           | Pack        | `packs/{id}`                                       | Get, List, Update, Delete                       |                                                                              |
-|           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update, Delete                       |                                                                              |
-|           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
-|           | Course      | `courses/{id}`                                     | Get, List, Create, Update, Delete               |                                                                              |
-|           | Chart       | `charts/{id}`                                      | Get, List                                       |                                                                              |
-|           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
-|           | Library     | `library`                                          | Get                                             | RefreshLibrary                                                               |
-| Players   | Player      | `players/{id}`, `players/me`                       | Get, List, Create, Update                       |                                                                              |
-|           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
-|           | Playlist    | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
-|           | Score       | `players/{id}/scores/{id}`                         | Get, List                                       |                                                                              |
-| Discovery | Source      | `sources/{id}`                                     | Get, List, Update                               | TestSource                                                                   |
-|           | Find        | `sources/{id}/finds/{id}`                          | Get, List                                       |                                                                              |
-|           | FindPreview | `sources/{id}/finds/{id}/preview`                  | Get                                             |                                                                              |
-|           | Download    | `downloads/{id}`                                   | Get, List, Create, Delete                       | RetryDownload                                                                |
-| Access    | User        | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete               |                                                                              |
-|           | Key         | `users/{id}/keys/{id}`                             | Get, List, Create, Delete                       |                                                                              |
-|           | Session     | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete                       |                                                                              |
-|           | Health      | `health`                                           | Get                                             |                                                                              |
+| Subdomain | Resource       | Path                                               | Standard methods                                | Custom methods                                                               |
+| --------- | -------------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Library   | Series         | `series/{id}`                                      | Get, List                                       |                                                                              |
+|           | Pack           | `packs/{id}`                                       | Get, List, Update, Delete                       |                                                                              |
+|           | Song           | `packs/{id}/songs/{id}`                            | Get, List, Update, Delete                       |                                                                              |
+|           | SongPreview    | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
+|           | Course         | `courses/{id}`                                     | Get, List, Create, Update, Delete               |                                                                              |
+|           | Chart          | `charts/{id}`                                      | Get, List                                       |                                                                              |
+|           | View           | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
+|           | Library        | `library`                                          | Get                                             | RefreshLibrary                                                               |
+| Players   | Player         | `players/{id}`, `players/me`                       | Get, List, Create, Update                       |                                                                              |
+|           | Favorite       | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
+|           | Playlist       | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+|           | Score          | `players/{id}/scores/{id}`                         | Get, List                                       |                                                                              |
+| Discovery | Source         | `sources/{id}`                                     | Get, List, Update                               | TestSource                                                                   |
+|           | Release        | `sources/{id}/releases/{id}`                       | Get, List                                       |                                                                              |
+|           | ReleasePreview | `sources/{id}/releases/{id}/preview`               | Get                                             |                                                                              |
+|           | Download       | `downloads/{id}`                                   | Get, List, Create, Delete                       | RetryDownload                                                                |
+| Access    | User           | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete               |                                                                              |
+|           | Key            | `users/{id}/keys/{id}`                             | Get, List, Create, Delete                       |                                                                              |
+|           | Session        | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete                       |                                                                              |
+|           | Health         | `health`                                           | Get                                             |                                                                              |
 
 ### Order
 
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → Library → View → Player → Favorite → Playlist → Score → User → Key → Session → Source → Find → FindPreview → Download → Health`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → View → Player → Favorite → Playlist → Score → User → Key → Session → Source → Release → ReleasePreview → Download → Health`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which views
@@ -98,7 +98,7 @@ only the server writes still ties the two resources together.
 guess or look up where a call is.
 
 - A resource that is only a part of its parent is in the service of the parent: SongPreview in
-  `SongService`, and FindPreview in `FindService`.
+  `SongService`, and ReleasePreview in `ReleaseService`.
 - The comment of a service has the habits that belong to it.
 - Subdomains are not in the names of the API. They say what can depend on what in the code
   ([ADR-0016](0016-code-structure.md)).
@@ -127,7 +127,7 @@ guess or look up where a call is.
 | Key               | Name, and hash                             | `laptop-agent-3f2a91`    |
 | User              | Chosen. It is the name to log in with      | `alice`                  |
 | Source            | Fixed, the name of the site                | `stepmania-online`       |
-| Find              | Its ID at the source                       | `pack-1234`              |
+| Release           | Its ID at the source                       | `pack-1234`              |
 | Download, Session | A number                                   | `42`                     |
 
 How an ID is made from a name:
@@ -205,7 +205,7 @@ DeadSync uses both, and so do we:
   slot and step artist there, because copies can differ in them. It also covers a song that has the same
   steps two times.
 - **Steps are a chart as one song has it,** with difficulty, level and step artist. Upstream uses the same word:
-  `Steps` in ITGmania belongs to a song, and has the hash. So `steps` is the field in a chart, a find and a preview.
+  `Steps` in ITGmania belongs to a song, and has the hash. So `steps` is the field in a chart, a release and a preview.
 - **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
   song, which are not in the hash. A song that a source offers often has no chart in the library, and has a preview.
 - A chart has the title and artist of its first song, so that a list of charts can be read by itself.
@@ -232,13 +232,13 @@ DeadSync uses both, and so do we:
 - **Lost edits:** to write a playlist, a client must send the `etag` that it read. If the list has
   changed since then, the call fails.
 - **Level and taste:** a player has a summary, so that nobody must read all scores to choose songs.
-- **Search in sources** is ListFinds with the parent `sources/-`. The same in several sources is one result,
-  with the others in `copy_finds`. The answer names sources that failed in `unreachable` (AEP-217), and
-  GetSource says why. The ID of a find is that of the source, so it can be looked up later.
-- **The songs of a pack in a source** are finds of their own, with the pack in `pack_find`. So a person can
+- **Search in sources** is ListReleases with the parent `sources/-`. The same in several sources is one result,
+  with the others in `copy_releases`. The answer names sources that failed in `unreachable` (AEP-217), and
+  GetSource says why. The ID of a release is that of the source, so it can be looked up later.
+- **The songs of a pack in a source** are releases of their own, with the pack in `pack_release`. So a person can
   hear and get one of them.
-- **A preview** has the same fields for a song and a find, so one player on the page shows both.
-- **Links and uploads** become a download at once, in the same queue as finds. An upload is a normal
+- **A preview** has the same fields for a song and a release, so one player on the page shows both.
+- **Links and uploads** become a download at once, in the same queue as releases. An upload is a normal
   HTTP call, `POST /uploads/{file_name}`, and answers with the download.
 - **A download** has a state. To create it again while it is at work gives the one that exists. To delete it
   also stops it. It says which packs it filled.
@@ -272,7 +272,13 @@ DeadSync uses both, and so do we:
 - Four services show the parts of grooverr. But a caller must know that a score belongs to Players, the
   files get long, and health fits nowhere.
 
-### One preview for songs and finds
+### Packs that are not downloaded yet, in place of releases
+
+- One type less. But the path of a pack is its folder, which nobody knows before the download. Two sources can offer the
+  same pack with other facts, and each use of a pack would need an exception for one that is not there.
+- `Release` is the word of the arr apps for what an indexer offers ([ADR-0008](0008-benchmark-with-the-arr-stack.md)).
+
+### One preview for songs and releases
 
 - They have the same fields. But one resource with two kinds of path, in a service of its own, is not
   simpler than two that belong to their parents.
