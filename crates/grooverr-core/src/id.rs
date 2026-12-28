@@ -51,19 +51,14 @@ mod tests {
     fn names_keep_their_ids() {
         for (name, id) in [
             ("Get Lucky", "get-lucky-c86adc"),
-            ("Sorry", "sorry-"),
-            ("Sorry!", "sorry-"),
-            ("Человек-Клубок", "chelovek-klubok-"),
-            ("東京", "dong-jing-"),
-            ("Not For Me", "not-for-me-"),
+            ("Sorry", "sorry-e0025f"),
+            ("Sorry!", "sorry-9317a8"),
+            ("Человек-Клубок", "chelovek-klubok-14b37d"),
+            ("東京", "dong-jing-130016"),
+            ("Not For Me", "not-for-me-4e596c"),
         ] {
-            assert!(
-                from_name(name).starts_with(id),
-                "{name}: {}",
-                from_name(name)
-            );
+            assert_eq!(from_name(name), id);
         }
-        assert_ne!(from_name("Sorry"), from_name("Sorry!"));
     }
 
     #[test]
