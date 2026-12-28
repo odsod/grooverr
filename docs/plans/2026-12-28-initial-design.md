@@ -24,8 +24,8 @@
 | Sync            | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                       | In review |
 | Upstream, Rust  | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-rust-and-deadsync-crates.md) | In review |
 | Arr stack       | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                | In review |
-| Discovery       | `discovery` PRD, source ADR                                                                            | Next      |
-| API and agents  | API ADR, `suggestions` PRD                                                                             | To do     |
+| Discovery       | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sources.md)                                   | In review |
+| API and agents  | API ADR, `suggestions` PRD                                                                             | Next      |
 | Web page        | ADR for the stack                                                                                      | To do     |
 | First version   | A plan that orders the work                                                                            | To do     |
 
@@ -62,8 +62,10 @@
 
 ### Discovery
 
-- Which sources, and how do previews work?
-- How does a pack get from a source into `packs/`?
+- How do previews work, and which sources allow them?
+- How do we know that two sources have the same pack? Proposal: name and number of
+  songs, then chart hashes after the download.
+- Does "Download Pack" on Zenius-I-vanisher work without a login?
 - When do we ask the owner of StepManiaOnline about the load?
 
 ### API and agents
@@ -103,6 +105,7 @@
 
 - 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
   ADR-0007 and the library and players PRDs as proposals.
+- 2026-12-28: Wrote ADR-0009 and the discovery PRD. Decided: no wanted list.
 - 2026-12-28: Studied Prowlarr, Sonarr and the sites that offer packs. See
   [research](../research/).
 - 2026-12-28: Added ADR-0008: benchmark with the arr stack.
