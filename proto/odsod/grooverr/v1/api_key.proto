@@ -20,7 +20,7 @@ message ApiKey {
   };
   // The ID is made from the name, such as `laptop-agent-3f2a91`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What uses it, such as `Laptop agent`. Make one for each agent or program, so that ListCalls tells them apart.
+  // What uses it, such as `Laptop agent`. Make one for each agent or program, so that ListActivities tells them apart.
   string display_name = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,

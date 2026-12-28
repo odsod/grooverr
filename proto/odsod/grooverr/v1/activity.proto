@@ -7,30 +7,30 @@ import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 
-// A call that a user made to change something, and what it changed. Each call that writes and has worked is here,
-// for a year. It has no old values, so it cannot take a change back.
+// What a user did with one call: who, when, and what it changed. Each call that writes and has worked is here, for a
+// year. It has no old values, so it cannot take a change back.
 //
 // What the game, file sync or a person does in the files is not here. Then the `update_time` of the resource is later
-// than the last call that changed it.
-message Call {
+// than the last activity that changed it.
+message Activity {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/call"
-    singular: "call"
-    plural: "calls"
-    pattern: "calls/{call_id}"
+    type: "grooverr.odsod/activity"
+    singular: "activity"
+    plural: "activities"
+    pattern: "activities/{activity_id}"
   };
   // The ID is a number, such as `42`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When it was made.
+  // When it was done.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name of the method, such as `DeletePack`.
+  // The name of the method that was called, such as `DeletePack`.
   string method = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Who made it. The user can be deleted since.
+  // Who did it. The user can be deleted since.
   string user = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/user"
   ];
-  // The API key that it had, such as `users/alice/api-keys/laptop-agent-3f2a91`: so a program made it. Not set for a
+  // The API key of the call, such as `users/alice/api-keys/laptop-agent-3f2a91`: so a program did it. Not set for a
   // call from a browser. The key can be deleted since.
   string api_key = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

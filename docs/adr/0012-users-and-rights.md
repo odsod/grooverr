@@ -26,7 +26,7 @@ Proposed
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                                                       |
 | **Editor**           | Also download, choose what the game shows, choose the sync of a song, edit the lists and names of all players, edit courses, correct packs |
-| **Admin**            | Also manage users, sources and projections, make players, delete originals, and see the calls of all users                                 |
+| **Admin**            | Also manage users, sources and projections, make players, delete originals, and see all activity                                           |
 
 - If the filter of a projection asks for a list, whoever can edit the list also changes what is in the projection. So
   a Member can bring a library song into the game. It costs no download.
@@ -37,7 +37,7 @@ Proposed
   that player's user. With only Member it cannot download, so it can tell the person what to
   get.
 - **Each agent or program has its own API key,** with a name such as `Laptop agent`. An agent for one person uses a key
-  of that person's user, so the list of calls says who, and with what.
+  of that person's user, so the activity says who, and with what.
 - A user can be linked to one player, the DeadSync profile
   ([ADR-0005](0005-player-data.md)). A user without a player is fine, such as an
   agent. So is a player without a user, such as a guest.
@@ -56,8 +56,10 @@ Proposed
 - **An API key belongs to a user** and has a name. Its role is the same as that of its
   user or lower. A new key gets Member.
 - A download keeps the name of the user who asked for it.
-- **Each call that changes something is in one list,** the resource `Call`: who, with which API key, when, which method,
-  and all that it changed. A user sees only their own calls, and an Admin sees all.
+- **What users do is in one list,** the resource `Activity`, with one for each call: who, with which API key, when, which
+  method, and all that it changed. The page shows it as recent activity, of all, of one user, or on one resource.
+  - **A user sees an activity if they can read what it changed,** and an Admin sees all. So the activity on packs and
+    playlists is for everybody, and that on API keys and logins only for the user themselves.
   - It has each call that writes and has worked, also if nothing is different after it. A failed call is only in the
     log of the server.
   - It has all that the call changed before it answered: also the songs of a pack that was deleted. What follows in the
@@ -65,7 +67,7 @@ Proposed
   - It names the fields that are different, but not their values. So no password or cookie is in it, and it cannot take
     a change back.
   - What the game or a person does in the files is not in it.
-  - A test calls each method that writes, and checks that its call and its changes are in the list.
+  - A test calls each method that writes, and checks that its activity is in the list.
 - Passwords and keys are stored only as hashes. A key is shown once.
 
 ## Alternatives considered
@@ -80,6 +82,16 @@ Proposed
 
 - A shorter filter for one resource. But a call can change many resources, and each entry would have the same user, key,
   time and method. A call that changes nothing, such as a refresh, would have no place.
+
+### An audit log only for Admins
+
+- The usual name for who changed what, such as the audit events of GitLab. But users also want to see what the others
+  did with a shared playlist. Jellyfin, Nextcloud and Home Assistant call that activity. For an Admin, the same list is
+  the audit log.
+
+### Downloads and scores as activity
+
+- One list for all that happens. But the same fact would be in two places. The page can put the lists together.
 
 ### A user for each agent
 
