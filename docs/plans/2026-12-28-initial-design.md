@@ -138,8 +138,8 @@
 
 Newest first.
 
-- 2026-12-28: Decided: a list of all that users change, the resource `Change`. It says the user and
-  the API key, so each agent or program has a key of its own
+- 2026-12-28: Decided: a list of the calls that change something, and what each one changed: the resource `Call`. It
+  says the user and the API key, so each agent or program has a key of its own
   ([ADR-0012](../adr/0012-users-and-rights.md#login-and-keys)).
 - 2026-12-28: Decided: what can be updated has an `update_time`, from its files if it has some
   ([ADR-0013](../adr/0013-api.md)).

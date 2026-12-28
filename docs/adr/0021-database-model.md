@@ -57,19 +57,20 @@ Proposed
 
 ### Lasting tables
 
-| Table         | One row for                                 | Main columns                                                                                             |
-| ------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `user`        | A user                                      | ID, name, password hash, role, `player`, times                                                           |
-| `api_key`     | A key                                       | User, name, key hash, role, last use                                                                     |
-| `session`     | A login in a browser                        | User, token hash, browser, start, end                                                                    |
-| `source`      | A source                                    | ID, on or off, cookie, state, problem, when to try again                                                 |
-| `download`    | An item in the queue                        | Release, link or file, state, bytes, problem, packs, song, user, times                                   |
-| `origin`      | Where a pack or song came from              | Pack, song, page on the web, time, whole pack or not, sync that the source states                        |
-| `projection`  | A projection                                | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-projections.md))   |
-| `sync_choice` | A choice by a person                        | Pack, song, sync, name of the user, time                                                                 |
-| `pack_edit`   | A correction by a person                    | Pack, name, series, year, name of the user, time                                                         |
-| `player_edit` | A heart or name that the game may overwrite | Player, type, target or name, set or clear, time ([ADR-0005](0005-player-data.md))                       |
-| `change`      | What a user did to one resource             | User, API key, create, update or delete, path, name at that time, names of fields, time. Kept for a year |
+| Table         | One row for                                 | Main columns                                                                                           |
+| ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `user`        | A user                                      | ID, name, password hash, role, `player`, times                                                         |
+| `api_key`     | A key                                       | User, name, key hash, role, last use                                                                   |
+| `session`     | A login in a browser                        | User, token hash, browser, start, end                                                                  |
+| `source`      | A source                                    | ID, on or off, cookie, state, problem, when to try again                                               |
+| `download`    | An item in the queue                        | Release, link or file, state, bytes, problem, packs, song, user, times                                 |
+| `origin`      | Where a pack or song came from              | Pack, song, page on the web, time, whole pack or not, sync that the source states                      |
+| `projection`  | A projection                                | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-projections.md)) |
+| `sync_choice` | A choice by a person                        | Pack, song, sync, name of the user, time                                                               |
+| `pack_edit`   | A correction by a person                    | Pack, name, series, year, name of the user, time                                                       |
+| `player_edit` | A heart or name that the game may overwrite | Player, type, target or name, set or clear, time ([ADR-0005](0005-player-data.md))                     |
+| `call`        | A call that wrote something                 | User, API key, method, time. Kept for a year                                                           |
+| `call_change` | What a call did to one resource             | Call, create, update or delete, path, name at that time, names of fields                               |
 
 - **Upgrades** are numbered steps, forward only. A copy is made first
   ([ADR-0018](0018-deployment.md#upgrades)).

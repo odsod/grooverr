@@ -55,14 +55,14 @@ custom method only where none fits.** No call stands without a resource.
 |           | ApiKey         | `users/{id}/api-keys/{id}`                         | Get, List, Create, Delete                       |                                                                              |
 |           | Session        | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete                       |                                                                              |
 |           | Health         | `health`                                           | Get                                             |                                                                              |
-|           | Change         | `changes/{id}`                                     | Get, List                                       |                                                                              |
+|           | Call           | `calls/{id}`                                       | Get, List                                       |                                                                              |
 
 ### Order
 
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → Health → Change`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → Health → Call`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
@@ -84,7 +84,7 @@ understood, built and tested without what comes later.
 | Which songs of a course are not in a projection?   | ListSongs, with `in_course()` and `!in_projection()`      |
 | Who has played this chart?                         | ListScores for `players/-`, with a filter on `chart`      |
 | Which download brought this pack?                  | ListDownloads, with the filter `"packs/..." in packs`     |
-| Who changed this projection last?                  | ListChanges as Admin, with a filter on `resource`         |
+| Who changed this projection last?                  | ListCalls as Admin, with a filter on `changes`            |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
@@ -116,21 +116,21 @@ guess or look up where a call is.
 
 **An ID is readable, in lower-kebab-case, and never changes while the thing keeps its name.**
 
-| Resource                  | ID                                         | Example                  |
-| ------------------------- | ------------------------------------------ | ------------------------ |
-| Pack, Song                | Name of the folder, and hash               | `get-lucky-c86adc`       |
-| Series, Playlist          | Name, and hash                             | `not-for-me-d81123`      |
-| Course                    | Name of the file, and hash of its path     | `weekend-25014b`         |
-| Score                     | Date in UTC, and hash of what and when     | `2026-12-28-c86adc`      |
-| Favorite                  | `chart-`, `pack-` or `series-`, and its ID | `chart-4084bc61acb512d3` |
-| Chart                     | The chart hash of GrooveStats              | `4084bc61acb512d3`       |
-| Projection                | Name of the folder                         | `arcade`                 |
-| Player                    | The `Guid` of the game                     |                          |
-| ApiKey                    | Name, and hash                             | `laptop-agent-3f2a91`    |
-| User                      | Chosen. It is the name to log in with      | `alice`                  |
-| Source                    | Fixed, the name of the site                | `stepmania-online`       |
-| Release                   | Its ID at the source                       | `pack-1234`              |
-| Download, Session, Change | A number                                   | `42`                     |
+| Resource                | ID                                         | Example                  |
+| ----------------------- | ------------------------------------------ | ------------------------ |
+| Pack, Song              | Name of the folder, and hash               | `get-lucky-c86adc`       |
+| Series, Playlist        | Name, and hash                             | `not-for-me-d81123`      |
+| Course                  | Name of the file, and hash of its path     | `weekend-25014b`         |
+| Score                   | Date in UTC, and hash of what and when     | `2026-12-28-c86adc`      |
+| Favorite                | `chart-`, `pack-` or `series-`, and its ID | `chart-4084bc61acb512d3` |
+| Chart                   | The chart hash of GrooveStats              | `4084bc61acb512d3`       |
+| Projection              | Name of the folder                         | `arcade`                 |
+| Player                  | The `Guid` of the game                     |                          |
+| ApiKey                  | Name, and hash                             | `laptop-agent-3f2a91`    |
+| User                    | Chosen. It is the name to log in with      | `alice`                  |
+| Source                  | Fixed, the name of the site                | `stepmania-online`       |
+| Release                 | Its ID at the source                       | `pack-1234`              |
+| Download, Session, Call | A number                                   | `42`                     |
 
 How an ID is made from a name:
 

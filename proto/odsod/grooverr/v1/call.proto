@@ -1,0 +1,94 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// A call that a user made to change something, and what it changed. Each call that writes and has worked is here,
+// for a year. It has no old values, so it cannot take a change back.
+//
+// What the game, file sync or a person does in the files is not here. Then the `update_time` of the resource is later
+// than the last call that changed it.
+message Call {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/call"
+    singular: "call"
+    plural: "calls"
+    pattern: "calls/{call_id}"
+  };
+  // The ID is a number, such as `42`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it was made.
+  google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of the method, such as `DeletePack`.
+  string method = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Who made it. The user can be deleted since.
+  string user = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/user"
+  ];
+  // The API key that it had, such as `users/alice/api-keys/laptop-agent-3f2a91`: so a program made it. Not set for a
+  // call from a browser. The key can be deleted since.
+  string api_key = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/api-key"
+  ];
+  // How many resources it changed. 0 for a call such as RefreshLibrary, or if all was as asked already.
+  int32 change_count = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // All that it changed before it answered, such as a pack and each of its songs. What follows later is not here, such
+  // as the songs that come into a projection: see its `state`. A list has it only with the view `FULL`.
+  repeated Change changes = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // What it did to one resource.
+  message Change {
+    option (buf.validate.message).cel = {
+      id: "change.fields"
+      message: "`fields` is only for the type `UPDATE`"
+      expression: "this.type == 2 || this.fields.size() == 0"
+    };
+    // The name of the resource after the change. For a `DELETE`, its last name.
+    string display_name = 1;
+    // What was done.
+    Type type = 2;
+
+    // What was done.
+    enum Type {
+      // Never used.
+      TYPE_UNSPECIFIED = 0;
+      // It was made.
+      CREATE = 1;
+      // It was changed: `fields` says what. Also a new name, or songs that came on or off a playlist.
+      UPDATE = 2;
+      // It was deleted.
+      DELETE = 3;
+    }
+
+    // What was changed. It can be deleted since, or have a new path after a new name.
+    // It can be of many types, so the name is not that of one.
+    // buf:lint:ignore GROOVERR_LINK_NAME
+    string resource = 3 [(aep.api.field_info) = {
+      resource_reference: [
+        "grooverr.odsod/pack",
+        "grooverr.odsod/song",
+        "grooverr.odsod/course",
+        "grooverr.odsod/projection",
+        "grooverr.odsod/player",
+        "grooverr.odsod/favorite",
+        "grooverr.odsod/playlist",
+        "grooverr.odsod/user",
+        "grooverr.odsod/api-key",
+        "grooverr.odsod/session",
+        "grooverr.odsod/source",
+        "grooverr.odsod/download"
+      ]
+    }];
+    // The names of the fields that are different now, such as `filter`. Not their values, so never a password.
+    repeated string fields = 4 [(buf.validate.field).repeated.unique = true];
+  }
+}

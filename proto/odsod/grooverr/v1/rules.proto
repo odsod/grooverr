@@ -156,11 +156,11 @@ extend buf.validate.StringRules {
     message: "must be `sessions/{session_id}`, or `sessions/current` for the session of this call. ListSessions gives it"
     expression: "!rule || this.matches('^sessions/([0-9]+|current)$')"
   }];
-  // The path of a change.
-  bool change_path = 50027 [(buf.validate.predefined).cel = {
-    id: "string.change_path"
-    message: "must be `changes/{change_id}`, such as `changes/42`. ListChanges gives it"
-    expression: "!rule || this.matches('^changes/[0-9]+$')"
+  // The path of a call.
+  bool call_path = 50027 [(buf.validate.predefined).cel = {
+    id: "string.call_path"
+    message: "must be `calls/{call_id}`, such as `calls/42`. ListCalls gives it"
+    expression: "!rule || this.matches('^calls/[0-9]+$')"
   }];
   // An address on the web.
   bool web_url = 50026 [(buf.validate.predefined).cel = {
