@@ -14,8 +14,8 @@ import "grooverr/v1/sync.proto";
 // more, or a person puts the folder into the library by hand.
 //
 // Use it to see what the library has, and to correct what the maker wrote. UpdatePack changes the name, series, year
-// or sync in grooverr, and never the original files: the text of `Pack.ini` stays in the fields `published_...`. A
-// projection gets the corrected values.
+// or sync in grooverr, and never the original files. Each projection gets the corrected values in its own `Pack.ini`.
+// A game that reads the originals shows what the maker wrote.
 //
 // Its songs are in ListSongs, with the pack as the parent. A Release is a pack that a source offers, and that the
 // library may not have.
@@ -32,84 +32,75 @@ message Pack {
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When its folder last changed, or a user corrected it.
   google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name in the game: the one that a user chose, or else that in `Pack.ini`, or else the name of the folder.
+  // The name: the one that a user chose, or else that in `Pack.ini` (`DisplayTitle`), or else the name of the folder.
   string display_name = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // The name that `Pack.ini` states (`DisplayTitle`). Not set if it does not.
-  string published_display_name = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
-  string transliterated_display_name = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string transliterated_display_name = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
-  string sort_title = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string sort_title = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of its folder in a root folder, exactly as on disk. Playlists of the game use it.
-  string folder_name = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string folder_name = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The series it belongs to, if any. To change it, write `series_display_name`.
-  string series = 9 [
+  string series = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/series"
   ];
   // The name of the series: the one that a user chose, or else that in `Pack.ini`, or else
   // `series_folder_name`. Packs with exactly the same name are one series, and a new name makes a new one. ListSeries
   // gives those that are there.
-  string series_display_name = 10 [
+  string series_display_name = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // The series that `Pack.ini` states. Not set if it does not.
-  string published_series_display_name = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the root folder
   // itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
   // (`SelectMusicSeriesSource`).
-  string series_folder_name = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string series_folder_name = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The year: the one that a user chose, or else that in `Pack.ini`. Not set if there is none.
-  int32 year = 13 [
+  int32 year = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32.gte = 1
   ];
-  // The year that `Pack.ini` states. Not set if it does not.
-  int32 published_year = 14 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 1
-  ];
   // The sync that `Pack.ini` states. Not set if it does not.
-  Sync published_sync = 15 [
+  Sync published_sync = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).enum.(known_sync) = true
   ];
   // The sync that a user chose for all songs of the pack: `SYNC_NULL` or `ITG`. Not set if
   // nobody has. A choice for a single song goes before it.
-  Sync sync_choice = 16 [
+  Sync sync_choice = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true
   ];
   // How many songs it has.
-  int32 song_count = 17 [
+  int32 song_count = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
   // The steps types of its charts.
-  repeated StepsType steps_types = 18 [
+  repeated StepsType steps_types = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
   // Some songs of the published pack are missing. Not set if grooverr does not know what was published.
-  bool incomplete = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  bool incomplete = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if grooverr downloaded it.
-  string page_url = 20 [
+  string page_url = 17 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
   // The address of the banner, as a path on this server. Not set if the pack has none.
-  string banner_url = 21 [
+  string banner_url = 18 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the background, as a path on this server. Not set if the pack has none.
-  string background_url = 22 [
+  string background_url = 19 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
