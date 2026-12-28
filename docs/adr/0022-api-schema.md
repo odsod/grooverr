@@ -23,8 +23,8 @@ custom method only where none fits.** No call stands without a resource.
 ### From domain model to resources
 
 - **An entity becomes a resource** if someone gets, lists or changes it by itself.
-- **It becomes a field** if it only makes sense as part of another: the charts of a song, the sync
-  choice of a song or pack, and the origin of a pack or song.
+- **It becomes a field** if it only makes sense as part of another: the sync choice of a song or pack, and
+  the origin of a pack or song.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
 - **What exists once is a singleton:** the preview of a song, the scan, the settings and the health.
@@ -40,8 +40,8 @@ custom method only where none fits.** No call stands without a resource.
 |           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                               |                                                                              |
 |           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
 |           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
-|           | View        | `views/{id}`                                       | Get, List, Create, Delete                       | FillView                                                                     |
-|           | ViewSong    | `views/{id}/songs/{id}`                            | Get, List, Create, Delete, both also in a batch |                                                                              |
+|           | Chart       | `packs/{id}/songs/{id}/charts/{id}`                | Get, List                                       |                                                                              |
+|           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               |                                                                              |
 |           | Scan        | `scan`                                             | Get                                             | StartScan                                                                    |
 | Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
 |           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
@@ -64,7 +64,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Course → View → Player → Favorite → Playlist → Score`
+`Series → Pack → Song → Chart → Course → View → Player → Favorite → Playlist → Score`
 
 - Discovery and Access come after these. Their order is set with their schema.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which views
@@ -76,16 +76,18 @@ understood, built and tested without what comes later.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
   accept it:
 
-| Question                               | Call                                                         |
-| -------------------------------------- | ------------------------------------------------------------ |
-| Which songs of a pack are in the game? | ListViewSongs, with a filter on the start of `song`          |
-| Who has a heart on this song?          | ListFavorites for `players/-`, with a filter on `chart_hash` |
-| Which playlists have this song?        | ListPlaylists, with the filter `has_song()`                  |
-| Who has played this chart?             | ListScores for `players/-`, with a filter on `chart_hash`    |
+| Question                             | Call                                                         |
+| ------------------------------------ | ------------------------------------------------------------ |
+| Which charts does this song have?    | ListCharts, with the song as the parent                      |
+| Which songs of a pack are in a view? | ListSongs, with the filter `in_view()`                       |
+| Who has a heart on this song?        | ListFavorites for `players/-`, with a filter on `chart_hash` |
+| Which playlists have this song?      | ListPlaylists, with the filter `has_song()`                  |
+| Who has played this chart?           | ListScores for `players/-`, with a filter on `chart_hash`    |
 
-- **The one exception is a filter.** Songs that a player has not played would otherwise need all songs
+- **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
-  has nothing of it, and the messages stay free of later resources.
+  has nothing of it, and the messages stay free of later resources. The filter of a view is one too, and
+  can name players and playlists.
 
 AEP-121 forbids circles only for fields that a client writes. We are stricter, because a field that
 only the server writes still ties the two resources together.
@@ -96,7 +98,7 @@ only the server writes still ties the two resources together.
 guess or look up where a call is.
 
 - A resource that is only a part of its parent is in the service of the parent: SongPreview in
-  `SongService`, ViewSong in `ViewService`, and FindPreview in `FindService`.
+  `SongService`, and FindPreview in `FindService`.
 - The comment of a service has the habits that belong to it.
 - Subdomains are not in the names of the API. They say what can depend on what in the code
   ([ADR-0016](0016-code-structure.md)).
@@ -119,7 +121,7 @@ guess or look up where a call is.
 | Course            | Name of the file, and hash of its path             | `weekend-25014b`         |
 | Score             | Date in UTC, and hash of what and when             | `2026-12-28-c86adc`      |
 | Favorite          | `chart-`, `pack-` or `series-`, and its hash or ID | `chart-4084bc61acb512d3` |
-| ViewSong          | ID of the pack, `-`, ID of the song                |                          |
+| Chart             | Steps type and difficulty                          | `dance-single-challenge` |
 | View              | Name of the folder                                 | `arcade`                 |
 | Player            | The `Guid` of the game                             |                          |
 | User, Key, Source | Chosen when it is made, or made from the name      | `party-laptop`           |
@@ -144,32 +146,52 @@ How an ID is made from a name:
 - A test has a list of names with their IDs, so that a new version of the crate cannot change them
   unseen.
 - If two names still give the same ID, `health` shows it and names both folders.
-- A client reads an ID from an answer and does not make one. Only Favorite and ViewSong can be put
-  together, from IDs that the client has.
+- A client reads an ID from an answer and does not make one. Only Favorite can be put together,
+  from an ID or hash that the client has.
 
 ### One or many
 
 - Each batch method has a single one beside it, and works as in [ADR-0013](0013-api.md).
-- **A song in a view and a heart are resources.** They have an ID that a client can make itself, so
-  that it can delete one without a search.
+- **A heart is a resource.** It has an ID that a client can make itself, so that it can delete one without
+  a search.
 - **A song on a playlist is not.** It is a line in a list with an order, and has no identity of its
   own. So a playlist has Add and Remove (AEP-144), and Update for a new order.
-- To add a whole pack to the game, list its songs and create them in a batch. A heart on a song is a
-  batch with one for each of its charts.
+- A heart on a song is a batch with one for each of its charts.
 
 ### Other custom methods
 
 - **Rename**, **Start**, **Test** and **Retry** are actions. An update must not have such effects.
 
+### Songs and charts
+
+DeadSync uses both, and so do we:
+
+| Works with              | Because                                                                 |
+| ----------------------- | ----------------------------------------------------------------------- |
+| **A chart, by hash**    | Hearts and scores: they are about steps, on every copy                  |
+| **A song, by its path** | Files, playlists, courses, views and sync: the game reads whole folders |
+
+- **A client searches charts to find something to play.** Level, hearts and scores are of a chart. "Not
+  played, at level 5 to 8" cannot be asked about songs: a song with one played chart would be left out.
+- **A chart is a child of its song.** Level, difficulty and step artist are in the simfile of that song,
+  and copies can differ in them. The hash is a field, because a song can have the same chart twice
+  ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
+- A chart has the title and artist of its song, so that a list of charts can be read by itself.
+- A page with songs and their levels needs two calls: ListSongs, and ListCharts with `song in [...]`.
+
+### Views are filters
+
+- **A view is a setting, and its songs are the answer** ([ADR-0004](0004-packs-and-views.md)). So there is
+  no call to add a song to a view. A client puts the song on a playlist that the filter asks for.
+- The state of a view says if its folder is up to date. No call waits for the files.
+
 ### How some things work
 
 - **Copies:** ListSongs shows copies as one song ([ADR-0020](0020-duplicates.md)), and
   `include_copies` shows each.
-- **Songs of a list go into the game.** To take them out of a list does not remove them from
-  the game.
 - **Before a removal**, a client asks who else uses the song, with the calls in [Order](#order). So no
   method needs a trial run.
-- **A chart that DeadSync cannot play** is in the song like all others, with its steps type but
+- **A chart that DeadSync cannot play** is there like all others, with its steps type but
   without a hash. DeadSync's parser leaves it out ([research](../research/steps-type.md)), so we read
   these tags ourselves.
 - **Lost edits:** to write a playlist, a client must send the `etag` that it read. If the list has
@@ -183,11 +205,7 @@ How an ID is made from a name:
 - **A download** has a state. To create it again for the same find gives the one that exists. To
   delete it also stops it.
 - **Login** creates a session, and logout deletes it.
-- **To fill a view** is a method with the filter of ListSongs, and not an option of CreateView. It works
-  at any time, and an agent does not have to send thousands of paths.
-- **A view never loses the last copy.** If the original of a song is gone, it cannot be removed from a
-  view, also not with `force`.
-- **`force`** is needed to delete a pack or a view with songs, and a user with keys or sessions
+- **`force`** is needed to delete a pack with songs, and a user with keys or sessions
   ([ADR-0013](0013-api.md)).
 - **Habits**, such as the playlists `Suggestions` and `Not for me`, are in the comment of
   `PlaylistService`, where agents read them.
@@ -206,19 +224,29 @@ How an ID is made from a name:
 - One call for a song shows its hearts, playlists and views. But then the library knows about players,
   each new resource changes the old ones, and a song is out of date when somebody else sets a heart.
 
-### Charts as resources of their own
+### Charts as a list in each song
 
-- Clean on paper, but nobody works with a chart without its song, and level and step artist belong to
-  the song.
+- One call gives a song with all its levels. But a filter then finds songs and not charts, so the most
+  common question, what to play next, has no exact answer.
+
+### A chart as a resource with only its hash
+
+- `charts/{hash}` is one thing for all copies, as in the game. But level and step artist can differ
+  between copies, a chart that DeadSync cannot play has no hash, and nobody could say which file it is.
+
+### Songs of a view as resources
+
+- One call adds or hides one song. But then a view has two truths, the filter and what was done by hand,
+  and needs a list of exceptions. A playlist is that list already.
 
 ### Add and Remove for all sets, with songs, packs and hashes in one list
 
 - One call adds a pack, or a heart to a whole song. But it needs its own form of answer, and hides
-  that hearts and songs in a view are things with a path.
+  that a heart is a thing with a path.
 
 ### Batches with a list of things
 
-- `view_songs` in place of `requests` gives the parent only once, so it cannot differ, and a call is
+- `favorites` in place of `requests` gives the parent only once, so it cannot differ, and a call is
   about a third shorter. But [AIP](../research/aip.md) has `requests`, and there an item is the same as a
   single call, also when that gets a new option. To change this is easy only before the first release.
 

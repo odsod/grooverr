@@ -48,11 +48,11 @@ extend buf.validate.StringRules {
     message: "must be `views/{view_id}`, such as `views/arcade`. ListViews gives it"
     expression: "!rule || this.matches('^views/[a-z0-9][a-z0-9-]*$')"
   }];
-  // The path of a song in a view.
-  bool view_song_path = 50008 [(buf.validate.predefined).cel = {
-    id: "string.view_song_path"
-    message: "must be the path of a view, `/songs/`, the ID of the pack, `-` and the ID of the song. ListViewSongs gives it"
-    expression: "!rule || this.matches('^views/[a-z0-9][a-z0-9-]*/songs/[a-z0-9][a-z0-9-]*$')"
+  // The path of a chart.
+  bool chart_path = 50008 [(buf.validate.predefined).cel = {
+    id: "string.chart_path"
+    message: "must be the path of a song, `/charts/` and the ID of the chart, such as `dance-single-challenge`. ListCharts gives it"
+    expression: "!rule || this.matches('^packs/[a-z0-9][a-z0-9-]*/songs/[a-z0-9][a-z0-9-]*/charts/[a-z0-9][a-z0-9-]*$')"
   }];
   // The path of a player.
   bool player_path = 50009 [(buf.validate.predefined).cel = {
@@ -87,7 +87,7 @@ extend buf.validate.StringRules {
   // The hash of a chart.
   bool chart_hash_format = 50014 [(buf.validate.predefined).cel = {
     id: "string.chart_hash_format"
-    message: "must be 16 digits from `0` to `9` and `a` to `f`, such as `4084bc61acb512d3`. The charts of a song have it as `hash`"
+    message: "must be 16 digits from `0` to `9` and `a` to `f`, such as `4084bc61acb512d3`. ListCharts gives it as `hash`"
     expression: "!rule || this.matches('^[0-9a-f]{16}$')"
   }];
   // The name of a playlist.
@@ -107,6 +107,12 @@ extend buf.validate.StringRules {
     id: "string.chosen_id"
     message: "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`"
     expression: "!rule || this.matches('^[a-z0-9][a-z0-9-]{0,39}$')"
+  }];
+  // The path of a song, or of all songs of a pack or of all packs.
+  bool song_parent = 50018 [(buf.validate.predefined).cel = {
+    id: "string.song_parent"
+    message: "must be `packs/{pack_id}/songs/{song_id}`, `packs/{pack_id}/songs/-` for a whole pack, or `packs/-/songs/-` for all songs"
+    expression: "!rule || this.matches('^packs/([a-z0-9][a-z0-9-]*/songs/([a-z0-9][a-z0-9-]*|-)|-/songs/-)$')"
   }];
 }
 

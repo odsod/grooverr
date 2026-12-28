@@ -54,9 +54,9 @@ For a player who wants to hide songs, or to have the same sync in all of them.
   says which setting of the game to change, and how to change it back.
 - The user changes the setting → the game shows the same songs as before. Playlists, hearts and
   scores are there.
-- Now a song can leave the game and come back, as in the [library](library.md) PRD.
-- Copy a pack into the old folder by hand → it shows as new in grooverr, and is in the game when
-  the player adds it.
+- Now a list such as `Hidden` takes songs out of the game, and a filter can do more, as in the [library](library.md) PRD.
+- Copy a pack into the old folder by hand → it is in the game after the next scan, as before.
+- Songs stay as published until the user chooses a sync. The page explains when to do that.
 - Turn it off → change the setting back. The second folder can go, and nothing is lost.
 
 ### Leave

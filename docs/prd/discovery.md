@@ -21,8 +21,8 @@
 - Get one song, where the source offers it → only that song is downloaded. Its
   pack shows as incomplete, and can be completed later.
 - Paste a link or upload an archive → it goes through the same queue.
-- A new pack is not added to the game by itself, unless the player asks for that
-  when they get it.
+- A new pack comes into the game by itself only if the filter of the game asks for it, such as "all but
+  hidden". Otherwise the player can put its songs on a list when they get it.
 - Sources page → turn sources on and off, test them, and see their status.
 
 ### When something fails

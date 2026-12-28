@@ -19,14 +19,17 @@ Proposed
 
 ## Decision
 
-**Every song in a view has NULL sync. Originals keep the sync they were published
-with.**
+**A view has one sync, or leaves all songs as published. Originals never change.**
 
-- For a song with ITG sync, the view gets a new simfile with 9 ms taken off every
-  `#OFFSET`, also those of single charts. Audio and images stay hardlinks.
-- `Pack.ini` in the view always says `SyncOffset=NULL`. The song then plays the
+- The sync is a setting of the view: `NULL`, `ITG` or none. It says what the game expects.
+- **NULL is what we advise**: it is the true value. ITG is for a game that is tuned to ITG packs already.
+  None is for a first try, and changes nothing.
+
+- For a song with ITG sync in a NULL view, the view gets a new simfile with 9 ms taken off every
+  `#OFFSET`, also those of single charts. In an ITG view, a NULL song gets 9 ms more. Audio and images stay hardlinks.
+- `Pack.ini` in the view says the sync of the view in `SyncOffset`. The song then plays the
   same in both games, whatever their sync settings.
-- **Only this one correction.** Grooverr takes off exactly 9 ms, or nothing. It never
+- **Only this one correction.** Grooverr moves it by exactly 9 ms, or not at all. It never
   tunes a song to a measured value.
 
 ### How we know the sync of a song
@@ -59,9 +62,10 @@ The first answer wins:
 - The file sync would bring the old file back, or overwrite the original
   ([ADR-0006](0006-file-sync-is-external.md)).
 
-### ITG as the one convention
+### One convention for all views
 
-- NULL is the true value, and both games convert to it.
+- Simpler, and NULL is the true value. But a player who has tuned the game to ITG packs would find every
+  song 9 ms off after the first view.
 
 ### Measure the sync from the audio
 

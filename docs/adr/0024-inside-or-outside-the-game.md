@@ -47,8 +47,8 @@ What one setup needs holds for both. So there is no special case:
 
 1. **Take the library as it is, where it is.** Never move, rename or import it. `packs/` is only the name
    in a new library.
-2. **A view is optional.** It can start with all songs that are there, so that a game that changes over
-   to it looks the same, or empty.
+2. **A view is optional.** With the filter `true` and no sync, it has all songs as they are. So a game that
+   changes over to it looks the same.
 3. **Say "in the view `arcade`", never "in the game".** Only the user knows what the game reads.
 4. **Expect other writers.** "Never edited" is a promise about grooverr, not about the game or the user.
    A changed simfile is read again at the next scan, and its corrected copy in a view is made again.
@@ -107,7 +107,8 @@ These differences are in the game and the host, so the user does them, once:
 
 - In DeadSync, a song in an additional folder replaces the same song in the game's own folder. So
   the sync can be corrected with no rename.
-- But nothing can be hidden this way, and a view would mean two things. It can come later.
+- A user can do this now, with the filter `sync == "ITG"`. But nothing can be hidden this way, so the
+  guide does not start here.
 
 ### Hide a song by a change to its original
 
@@ -120,7 +121,8 @@ These differences are in the game and the host, so the user does them, once:
 - Hardlinks need the originals and `views/` on one filesystem **and** in one mount. Linux also lets
   a program link only files that it owns or can write. A library that is connected as read-only must
   be connected in another way before the first view.
-- After the change to a view, a pack that is copied in by hand is not in it until it is added.
+- After the change to a view, a pack that is copied in by hand is in it after the next scan, if the filter
+  finds it.
 - Players need a DeadSync profile. With only ITGmania, grooverr shows no hearts, lists or scores.
 - Grooverr runs on Linux or in a container ([ADR-0018](0018-deployment.md)). A library on a Windows
   machine must be shared or synced to it first.

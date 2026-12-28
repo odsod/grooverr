@@ -1,0 +1,89 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+import "odsod/grooverr/v1/steps_type.proto";
+
+// One set of steps of a song. This is what a player chooses to dance.
+message Chart {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/chart"
+    singular: "chart"
+    plural: "charts"
+    pattern: "packs/{pack_id}/songs/{song_id}/charts/{chart_id}"
+    parent: "grooverr.odsod/song"
+  };
+  // Format: `packs/{pack_id}/songs/{song_id}/charts/{chart_id}`. The ID is the steps type and the
+  // difficulty, such as `dance-single-challenge`. The second one with both the same gets `-2`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The title of its song.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When its song came into the library.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Its song. Playlists and views work with songs.
+  string song = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+  // The artist of its song.
+  string artist = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The chart hash of GrooveStats and DeadSync, 16 digits. The same steps have the same hash in
+  // each song and pack, so hearts and scores use it. Not set if DeadSync cannot play the steps type.
+  string hash = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The game and the pads that the steps are for.
+  StepsType steps_type = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The slot in the game.
+  Difficulty difficulty = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // The slot of a chart in the game.
+  enum Difficulty {
+    // Never used.
+    DIFFICULTY_UNSPECIFIED = 0;
+    // Also called Novice.
+    BEGINNER = 1;
+    // Easy.
+    EASY = 2;
+    // Medium.
+    MEDIUM = 3;
+    // Hard.
+    HARD = 4;
+    // Also called Expert.
+    CHALLENGE = 5;
+    // An extra chart. A song can have many.
+    EDIT = 6;
+  }
+
+  // The level, such as 7. Higher is harder.
+  int32 level = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Who made the steps.
+  string step_artist = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The length of the music.
+  int32 length_seconds = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The lowest tempo, in beats per minute. A chart can have another tempo than its song.
+  double min_bpm = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The highest tempo, in beats per minute.
+  double max_bpm = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Numbers about the steps. Not set if there is no hash.
+  Stats stats = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // Numbers about the steps.
+  message Stats {
+    // Moments with at least one arrow.
+    int32 step_count = 1;
+    // Two arrows at once.
+    int32 jump_count = 2;
+    // Three or more arrows at once.
+    int32 hand_count = 3;
+    // Arrows to hold.
+    int32 hold_count = 4;
+    // Arrows to tap many times.
+    int32 roll_count = 5;
+    // Arrows not to touch.
+    int32 mine_count = 6;
+    // The most notes in one second.
+    double peak_notes_per_second = 7;
+  }
+}

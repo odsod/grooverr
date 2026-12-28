@@ -22,9 +22,9 @@
 - Make, rename, order or delete a playlist → the game shows it after the sync
   and the next load of the profile.
 - A playlist can have sections, and keeps its order.
-- Add a song to a playlist or to favorites → the song is also added to the game
-  if it is not there. This works for every user who can edit the list, if the song is
-  in the library. A song that must be downloaded first needs the Edit role.
+- Add a library song to a playlist or to favorites → it comes into the game too, if the filter of the game
+  asks for lists and hearts, as grooverr proposes. This works for every user who can edit the list. A song
+  that must be downloaded first needs the Edit role.
 - Heart a song in grooverr → it is a favorite in the game, at every difficulty.
 - Heart a song that is in several packs → every copy shows the heart. Remove it from one →
   it is gone from all.
@@ -32,9 +32,7 @@
 - Heart or unheart a song in the game → grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
   sync.
-
-- Take a song off a list → if it is on no other list and has no heart, the page offers to remove
-  it from the game too.
+- Take a song off its last list → it leaves the game too, with the same filter.
 
 ### Suggestions
 

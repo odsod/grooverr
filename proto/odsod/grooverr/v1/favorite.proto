@@ -23,7 +23,7 @@ message Favorite {
   oneof target {
     option (buf.validate.oneof).required = true;
     // The hash of a chart. The heart shows on each song with that chart. For a heart on a whole
-    // song, make one for each of its charts.
+    // song, make one for each of its charts, from ListCharts.
     string chart_hash = 2 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (buf.validate.field).string.(chart_hash_format) = true

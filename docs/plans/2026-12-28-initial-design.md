@@ -55,10 +55,8 @@
 
 ### Existing libraries
 
-- What can a user set for a view, and where is it kept? Now a view is only a folder. Candidates: a name,
-  which new songs it gets by itself, and to which sync it corrects.
-- How long does FillView take with all songs of a large library on a slow disk? If it is more than
-  about 30 s, a call that waits is not good enough.
+- How does DeadSync show a playlist whose songs are not in the game, such as `Hidden`?
+- How long does a view take to follow a filter, with a large library on a slow disk?
 - Should grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
   with only ITGmania gets the library and no player data.
 - Both games run on Windows, and grooverr does not. Is a container there good enough for a first try?
@@ -139,7 +137,9 @@
 
 Newest first.
 
-- 2026-12-28: CreateView, FillView and DeleteView are in the schema. A view never loses the last copy of a song.
+- 2026-12-28: Decided: a filter defines a view, and a playlist is the way to choose by hand
+  ([ADR-0004](../adr/0004-packs-and-views.md)). A chart is a resource
+  ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).
 - 2026-12-28: Decided: no modes for a library inside a game or on a server, and `views/` is the
   parent of all views ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
 - 2026-12-28: Decided: grooverr works beside an existing library, and a view is optional

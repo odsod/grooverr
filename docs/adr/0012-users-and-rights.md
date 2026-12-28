@@ -28,8 +28,8 @@ Proposed
 | **Edit**             | Also download, choose what the game shows, choose the sync of a song, edit the lists of every player |
 | **Admin**            | Also manage users, sources, settings and views, and delete originals                                 |
 
-- To put a library song in a list that the user can edit also adds it to the game,
-  whatever the role. It costs no download, and the song can be removed again.
+- If the filter of a view asks for a list, whoever can edit the list also changes what is in the view. So
+  a Member can bring a library song into the game. It costs no download.
 - A user without the right gets an error that names the role it needs. Nothing waits for
   approval.
 - **An agent suggests** by editing a playlist

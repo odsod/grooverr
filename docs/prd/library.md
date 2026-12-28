@@ -17,32 +17,35 @@
 
 ## Behavior
 
-- The library lists every pack and song that the server has, and shows which
-  songs are in the game.
-- Add a song or a pack to the game → it shows in the game after the sync and
-  the next reload or start of the game.
+- The library lists every pack, song and chart that the server has, and shows which are in the game.
+- **A filter decides which songs are in the game**, such as "all that somebody likes or has on a list", or
+  "all but those on the list `Hidden`".
+- Change the filter → the page first says how many songs come and go, and shows them.
+- Add a song to the game → the page puts it on a list that the filter asks for. It shows in the game after
+  the sync and the next reload or start of the game.
 - Remove a song from the game → it leaves the game. The original stays, and the
   song can be added again with no download.
-- Remove a song that is in a playlist → grooverr names the playlists and asks
-  first.
+- A song is in the game because of a list or a heart → the page says which.
+- Search for something to play → each result is a chart, with its level and if the player has played it.
 - Copy a pack into the packs folder by hand → it shows in the library.
-- A keyboard pack is marked as such, so that it is not added to a dance game by
-  accident. A player can still add it.
+- A filter can leave out whole packs, such as keyboard packs. Most of them say that they are for a dance
+  pad, so the player must name them.
 - A pack that is there only in part is marked as incomplete.
-- Add songs from packs with different sync → all of them play in sync with the
-  same game settings.
+- Choose the sync that the game expects → songs from packs with different sync all play in sync with the
+  same game settings. Without a choice, songs are as published.
 - The sync of a song is unknown or in doubt → the song is marked, and a user
   with the Edit role can choose.
 - A song that is in several packs → one line in grooverr, with its packs. In the game, it is
   in each of them.
 - Open a song → its copies in other packs show, with what differs.
-- Filter the library, such as by a playlist or by "on no list" → all songs found can be added to
-  the game or removed from it at once.
+- Filter the library, such as by a playlist or by "on no list" → all songs found can be put on a
+  list at once.
 
 ### When something fails
 
 - A simfile cannot be read → the song is listed with the reason, and cannot be
   added to the game.
+- A list in the filter is gone → the game keeps its songs, and the page says what to correct.
 - The disk is full → the add fails with a message, and no half song is in the
   game.
 - The game machine is off → changes wait, and arrive when it is on again.
@@ -56,7 +59,7 @@
 3. **AC-3** An add that is stopped at any point leaves the song complete in the
    game folder or not there. _Check: system test._
 4. **AC-4** The database is deleted and grooverr starts again → the same songs
-   are in the game. _Check: system test._
+   are in the game, and stay there until a filter is set again. _Check: system test._
 5. **AC-5** DeadSync and grooverr list the same songs and chart hashes for the
    same folder. _Check: system test with DeadSync's own code._
 6. **AC-6** A library of 10,000 songs is ready within 60 s of the first start
@@ -68,6 +71,13 @@
    in the original. _Check: system test._
 9. **AC-9** Three packs that share a song: grooverr lists the song once, and the game
    folder has it in all three. _Check: system test._
+
+10. **AC-10** A song is put on a list that the filter asks for → it is in the folder of the game within
+    60 s. The same when it is taken off. _Check: system test._
+11. **AC-11** For a player who has played only the easy chart of a song, a search for charts not played
+    finds its other charts. _Check: system test._
+12. **AC-12** The list in the filter is deleted, or the originals cannot be read → no song leaves the
+    folder of the game. _Check: system test._
 
 ## Boundaries
 

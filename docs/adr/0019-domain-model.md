@@ -26,7 +26,7 @@ shows how the model is now, and changes with it. This ADR has the decisions behi
 - **Discovery:** how songs get here.
 - **Access:** who can do what.
 
-The library knows nobody. So each part can be understood and tested with only the parts below it.
+The library knows nobody. The one exception is the filter of a view, which can ask for hearts and lists. So each part can be understood and tested with only the parts below it.
 
 ### Files and database
 
@@ -36,6 +36,8 @@ The library knows nobody. So each part can be understood and tested with only th
   ([ADR-0021](0021-database-model.md)).
 - What has its home in the database names songs by folder and charts by hash. So it survives
   when the index is built again.
+- **Chart and song:** a player likes and plays a chart, and the files are songs
+  ([ADR-0022](0022-api-schema.md#songs-and-charts)).
 - **Not entities:** a suggestion is a playlist. Copies are songs that share a
   chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. Settings and health belong to the program.
 
@@ -50,7 +52,7 @@ The library knows nobody. So each part can be understood and tested with only th
 
 ### Actions are normal calls
 
-- A heart, a playlist, what the game shows and the sync are changed at once, and grooverr keeps
+- A heart, a playlist, the filter of a view and the sync are changed at once, and grooverr keeps
   no history of it. A download is an entity, because it takes time and can fail.
 
 ## Alternatives considered
@@ -80,5 +82,6 @@ The library knows nobody. So each part can be understood and tested with only th
 ## Consequences
 
 - A folder that is renamed is a new song. Hearts and scores stay, because they belong to
-  charts.- Nobody can see later who added a song to the game or to a list.
+  charts.
+- Nobody can see later who added a song to a list.
 - A song that a player does not want can be suggested again by an agent that does not look.

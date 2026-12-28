@@ -5,11 +5,13 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/view.proto";
-import "odsod/grooverr/v1/view_song.proto";
 
-// What a game shows.
+// The folders of songs that games read. A view has no list of songs to edit: to add or hide one song,
+// put it on a playlist that the filter of the view asks for. To see the songs of a view, use ListSongs
+// with the filter `in_view("views/arcade")`.
 service ViewService {
   // Gets a view.
   rpc GetView(GetViewRequest) returns (View) {
@@ -19,39 +21,17 @@ service ViewService {
   rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes an empty view: a new folder that a game can read. FillView puts songs in it. A person must then add the folder in the settings
-  // of the game, as read-only. Needs Admin.
+  // Makes a view: a new folder that a game can read. The answer comes at once, and the songs follow:
+  // `state` says when all are there. A person must then add the folder in the settings of the game, as
+  // read-only. Needs Admin.
   rpc CreateView(CreateViewRequest) returns (View);
-  // Adds all songs that match a filter to a view: all or none. Songs that are there already stay, and
-  // songs with a `problem` are left out. Needs Edit.
-  rpc FillView(FillViewRequest) returns (View) {
+  // Changes the name, the filter or the sync. The answer comes at once, and the songs follow. Needs Edit.
+  rpc UpdateView(UpdateViewRequest) returns (View) {
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes a view and its folder. The originals stay, but which songs were chosen is lost. Fails with
-  // `ORIGINAL_MISSING` if the view has the last copy of a song. Needs Admin.
+  // Deletes a view and its folder. The originals stay. Fails with `ORIGINAL_MISSING` if the view has the
+  // last copy of a song. Needs Admin.
   rpc DeleteView(DeleteViewRequest) returns (google.protobuf.Empty);
-  // Gets a song of a view.
-  rpc GetViewSong(GetViewSongRequest) returns (ViewSong) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Lists the songs of a view. To search in them, use ListSongs with a filter such as
-  // `in_view("views/arcade")`.
-  rpc ListViewSongs(ListViewSongsRequest) returns (ListViewSongsResponse) {
-    option idempotency_level = NO_SIDE_EFFECTS;
-  }
-  // Adds a song to a view, so that the game shows it. If it is there already, nothing changes. Needs Edit.
-  rpc CreateViewSong(CreateViewSongRequest) returns (ViewSong) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Adds many songs to a view, such as a whole pack: all or none. Needs Edit.
-  rpc BatchCreateViewSongs(BatchCreateViewSongsRequest) returns (BatchCreateViewSongsResponse) {
-    option idempotency_level = IDEMPOTENT;
-  }
-  // Removes a song from a view. The original stays. Fails with `ORIGINAL_MISSING` if the view has the
-  // last copy. Needs Edit.
-  rpc DeleteViewSong(DeleteViewSongRequest) returns (google.protobuf.Empty);
-  // Removes many songs from a view: all or none. As DeleteViewSong. Needs Edit.
-  rpc BatchDeleteViewSongs(BatchDeleteViewSongsRequest) returns (google.protobuf.Empty);
 }
 
 // The request of GetView.
@@ -88,7 +68,12 @@ message ListViewsResponse {
 
 // The request of CreateView.
 message CreateViewRequest {
-  // `{}`: a view has no fields to choose.
+  option (buf.validate.message).cel = {
+    id: "view.filter_required"
+    message: "the view must have a `filter`. Use `true` for all songs"
+    expression: "has(this.view.filter) && this.view.filter != ''"
+  };
+  // The view to make.
   View view = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
@@ -101,8 +86,8 @@ message CreateViewRequest {
   ];
 }
 
-// The request of FillView.
-message FillViewRequest {
+// The request of UpdateView.
+message UpdateViewRequest {
   // Format: `views/{view_id}`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
@@ -110,14 +95,22 @@ message FillViewRequest {
     (buf.validate.field).required = true,
     (buf.validate.field).string.(view_path) = true
   ];
-  // Which songs to add. The same filter as in ListSongs: use that first to see what it finds.
-  // Examples:
-  // - All songs, so that a game that read the originals looks the same with the view: `true`
-  // - All songs of a view that is there already: `in_view("views/arcade")`
-  // - All songs of a playlist: `in_playlist("playlists/party-0f3a1c")`
-  string filter = 2 [
+  // The new values.
+  View view = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
+  ];
+  // The fields to write: `display_name`, `filter` or `sync`. If not set, those that `view` has. To go
+  // back to the published sync, name `sync` here and leave it out of `view`.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: [
+        "display_name",
+        "filter",
+        "sync"
+      ]
+    }
   ];
 }
 
@@ -129,140 +122,5 @@ message DeleteViewRequest {
     (aep.api.field_info).resource_reference = "grooverr.odsod/view",
     (buf.validate.field).required = true,
     (buf.validate.field).string.(view_path) = true
-  ];
-  // Also delete the songs in it. Without this, a view with songs is not deleted.
-  bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-}
-
-// The request of GetViewSong.
-message GetViewSongRequest {
-  // Format: `views/{view_id}/songs/{view_song_id}`.
-  string path = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(view_song_path) = true
-  ];
-}
-
-// The request of ListViewSongs.
-message ListViewSongsRequest {
-  // Format: `views/{view_id}`.
-  string parent = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(view_path) = true
-  ];
-  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
-  int32 max_page_size = 2 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).int32.gte = 0
-  ];
-  // From the last answer, to get the next page.
-  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Which songs to list, as a CEL expression.
-  //
-  // Supported:
-  // - Path: `song`. With `==`, `in` and `startsWith()`.
-  // - True or false: `sync_corrected`.
-  //
-  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
-  // supported.
-  //
-  // Examples:
-  // - Which songs of a pack the game shows, with the number in `total_size`:
-  //   `song.startsWith("packs/itl-online-2024-e29c1c/")`
-  // - If the game shows a song: `song == "packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"`
-  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-}
-
-// The answer of ListViewSongs.
-message ListViewSongsResponse {
-  // One page of results.
-  repeated ViewSong results = 1;
-  // For the next page. Empty on the last page.
-  string next_page_token = 2;
-  // How many there are on all pages.
-  int32 total_size = 3;
-}
-
-// The request of CreateViewSong. It has no `id`, because the ID is made from the song.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
-message CreateViewSongRequest {
-  // Format: `views/{view_id}`.
-  string parent = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(view_path) = true
-  ];
-  // The song to add.
-  ViewSong view_song = 2 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (buf.validate.field).required = true
-  ];
-}
-
-// The request of BatchCreateViewSongs.
-message BatchCreateViewSongsRequest {
-  option (buf.validate.message).cel = {
-    id: "requests.parent"
-    message: "each request must have the same `parent` as the batch"
-    expression: "this.requests.all(r, r.parent == this.parent)"
-  };
-  // Format: `views/{view_id}`.
-  string parent = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(view_path) = true
-  ];
-  // One for each, with the same parent as here. At most 1000.
-  repeated CreateViewSongRequest requests = 2 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (buf.validate.field).required = true,
-    (buf.validate.field).repeated.max_items = 1000
-  ];
-}
-
-// The answer of BatchCreateViewSongs.
-message BatchCreateViewSongsResponse {
-  // What was made, in the order of the request.
-  repeated ViewSong results = 1;
-}
-
-// The request of DeleteViewSong.
-message DeleteViewSongRequest {
-  // Format: `views/{view_id}/songs/{view_song_id}`.
-  string path = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(view_song_path) = true
-  ];
-}
-
-// The request of BatchDeleteViewSongs.
-message BatchDeleteViewSongsRequest {
-  option (buf.validate.message).cel = {
-    id: "paths.parent"
-    message: "each path must be in the view in `parent`"
-    expression: "this.paths.all(p, p.startsWith(this.parent + '/'))"
-  };
-  // Format: `views/{view_id}`.
-  string parent = 1 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/view-song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).string.(view_path) = true
-  ];
-  // Format: `views/{view_id}/songs/{view_song_id}`. At most 1000.
-  repeated string paths = 2 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view-song",
-    (buf.validate.field).required = true,
-    (buf.validate.field).repeated.max_items = 1000,
-    (buf.validate.field).repeated.items.string.(view_song_path) = true
   ];
 }

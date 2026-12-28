@@ -7,7 +7,6 @@ import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/rules.proto";
-import "odsod/grooverr/v1/steps_type.proto";
 import "odsod/grooverr/v1/sync.proto";
 
 // A folder in a pack, with a simfile, music and images.
@@ -54,77 +53,20 @@ message Song {
   double min_bpm = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The highest tempo, in beats per minute.
   double max_bpm = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // All charts in the simfile, also those that DeadSync cannot play.
-  repeated Chart charts = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // One set of steps of a song.
-  message Chart {
-    // The chart hash of GrooveStats and DeadSync, 16 digits. The same steps have the same hash in
-    // each song and pack, so hearts and scores use it. Not set if DeadSync cannot play the steps type.
-    string hash = 1;
-    // The game and the pads that the steps are for.
-    StepsType steps_type = 2;
-    // The slot in the game.
-    Difficulty difficulty = 3;
-
-    // The slot of a chart in the game.
-    enum Difficulty {
-      // Never used.
-      DIFFICULTY_UNSPECIFIED = 0;
-      // Also called Novice.
-      BEGINNER = 1;
-      // Easy.
-      EASY = 2;
-      // Medium.
-      MEDIUM = 3;
-      // Hard.
-      HARD = 4;
-      // Also called Expert.
-      CHALLENGE = 5;
-      // An extra chart. A song can have many.
-      EDIT = 6;
-    }
-
-    // The level, such as 7. Higher is harder.
-    int32 level = 4;
-    // Who made the steps.
-    string step_artist = 5;
-    // Numbers about the steps. Not set if there is no hash.
-    Stats stats = 6;
-
-    // Numbers about the steps.
-    message Stats {
-      // Moments with at least one arrow.
-      int32 step_count = 1;
-      // Two arrows at once.
-      int32 jump_count = 2;
-      // Three or more arrows at once.
-      int32 hand_count = 3;
-      // Arrows to hold.
-      int32 hold_count = 4;
-      // Arrows to tap many times.
-      int32 roll_count = 5;
-      // Arrows not to touch.
-      int32 mine_count = 6;
-      // The most notes in one second.
-      double peak_notes_per_second = 7;
-    }
-  }
-
   // The same song in other packs: songs that share at least one chart.
-  repeated string copy_songs = 13 [
+  repeated string copy_songs = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // Songs with the same title and artist, but other steps.
-  repeated string similar_songs = 14 [
+  repeated string similar_songs = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // The sync that grooverr uses.
-  Sync sync = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Sync sync = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
-  SyncReason sync_reason = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  SyncReason sync_reason = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How we know the sync.
   enum SyncReason {
@@ -141,10 +83,10 @@ message Song {
   }
 
   // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
-  Sync sync_choice = 17 [
+  Sync sync_choice = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(chosen_sync) = true
   ];
   // Why the simfile cannot be read. Empty if all is well.
-  string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string problem = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
