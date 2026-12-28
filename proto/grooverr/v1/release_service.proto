@@ -1,0 +1,114 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/release.proto";
+import "grooverr/v1/release_preview.proto";
+import "grooverr/v1/rules.proto";
+
+// Search for packs and songs that the library does not have yet. To get one, use CreateDownload.
+service ReleaseService {
+  // Gets a release. If grooverr has forgotten it, it asks the source again.
+  rpc GetRelease(GetReleaseRequest) returns (Release) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Searches the sources. The same pack in several sources is one result, with the others in
+  // `copy_releases`.
+  //
+  // Use `sources/-` as the parent to search all sources that are on. If one of them fails, the results of
+  // the others are here, and `unreachable` names it.
+  rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gets the music and the notes of a song that a source offers, to show and play it before a download.
+  // Nothing comes into the library. Call it only when a person wants to hear the song, because it costs the
+  // site as much as a download.
+  rpc GetReleasePreview(GetReleasePreviewRequest) returns (ReleasePreview) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetRelease.
+message GetReleaseRequest {
+  // The release.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/release",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(release_path) = true
+  ];
+}
+
+// The request of ListReleases.
+message ListReleasesRequest {
+  // The source, or `sources/-` for all that are on.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/release",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(source_parent) = true
+  ];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which releases to list, as a CEL expression. Without `search()`, the newest of each source.
+  //
+  // Supported:
+  // - `search("words")`: what to ask the sources, at most once, and not inside `||` or `!`. They look in
+  //   names, titles and artists, each in its own way.
+  // - Names of values: `type`, `published_sync`. With `==` and `!=`, such as `type == "PACK"`.
+  // - Numbers: `song_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - List of names of values: `steps_types`. With `in` and `size()`.
+  // - True or false: `has_preview`.
+  // - Paths: `pack_release`, `pack`, `song`. With `==` and `!=`. `null` finds those that are not set.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
+  // - The songs of a pack: `pack_release == "sources/zenius-i-vanisher/releases/pack-1234"`
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+  // `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,
+  // the best match first.
+  string order_by = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `size_bytes`, `publish_time`"
+      expression: "this.matches('^(-?(display_name|song_count|size_bytes|publish_time)(, *-?(display_name|song_count|size_bytes|publish_time))*)$')"
+    }
+  ];
+}
+
+// The answer of ListReleases.
+message ListReleasesResponse {
+  // One page of results.
+  repeated Release results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+  // The sources that failed, such as `sources/zenius-i-vanisher`. GetSource says why. More kinds of paths
+  // can be added.
+  repeated string unreachable = 4 [(buf.validate.field).repeated.unique = true];
+}
+
+// The request of GetReleasePreview.
+message GetReleasePreviewRequest {
+  // The preview of the release.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/release-preview",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(release_preview_path) = true
+  ];
+}

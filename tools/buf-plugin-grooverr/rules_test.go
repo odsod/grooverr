@@ -22,7 +22,7 @@ import (
 
 const header = `edition = "2023";
 
-package odsod.grooverr.v1;
+package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
@@ -49,7 +49,7 @@ message Test {}
 `,
 		bad: `syntax = "proto3";
 
-package odsod.grooverr.v1;
+package grooverr.v1;
 
 message Test {}
 `,
@@ -896,7 +896,7 @@ func TestOrderMatchesADR(t *testing.T) {
 
 // The regex of each path rule must accept the pattern of its resource.
 func TestPathRulesMatchPatterns(t *testing.T) {
-	files, err := filepath.Glob("../../proto/odsod/grooverr/v1/*.proto")
+	files, err := filepath.Glob("../../proto/grooverr/v1/*.proto")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,141 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "grooverr/v1/pack.proto";
+import "grooverr/v1/rules.proto";
+
+// The packs of the library, as their makers published them.
+service PackService {
+  // Gets a pack.
+  rpc GetPack(GetPackRequest) returns (Pack) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists packs.
+  rpc ListPacks(ListPacksRequest) returns (ListPacksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
+  // projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The path
+  // of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
+  rpc UpdatePack(UpdatePackRequest) returns (Pack) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Deletes the original files of a pack. This cannot be taken back. Needs Admin.
+  rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty);
+}
+
+// The request of GetPack.
+message GetPackRequest {
+  // The pack.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_path) = true
+  ];
+}
+
+// The request of ListPacks.
+message ListPacksRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which packs to list, as a CEL expression.
+  //
+  // Supported:
+  // - `search("words")`: all words are in the name or the folder name, in any order. Capitals and
+  //   accents do not count.
+  // - Text: `display_name`, `folder_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals
+  //   count.
+  // - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - Names of values: `published_sync`, `sync_choice`. With `==` and `!=`, such as
+  //   `published_sync == "ITG"`. `null` finds those that are not set.
+  // - Path: `series`. With `==` and `!=`.
+  // - List of names of values: `steps_types`. With `in` and `size()`.
+  // - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
+  //   player.
+  // - True or false: `incomplete`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - The packs of a series: `series == "series/itl-59f606"`
+  // - For the dance pad, added this month:
+  //   `"DANCE_SINGLE" in steps_types && create_time >= timestamp("2026-12-01T00:00:00Z")`
+  string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+  // `-create_time`. Supported: `display_name`, `year`, `song_count` and `create_time`. By
+  // `display_name` if not set.
+  string order_by = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `song_count`, `create_time`"
+      expression: "this.matches('^(-?(display_name|year|song_count|create_time)(, *-?(display_name|year|song_count|create_time))*)$')"
+    }
+  ];
+}
+
+// The answer of ListPacks.
+message ListPacksResponse {
+  // One page of results.
+  repeated Pack results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of UpdatePack.
+message UpdatePackRequest {
+  // The pack.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_path) = true
+  ];
+  // The new values.
+  Pack pack = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write: `display_name`, `series_display_name`, `year` or `sync_choice`. If not set, those that
+  // `pack` has. To go back to what is published, name a field here and leave it out of `pack`.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: [
+        "display_name",
+        "series_display_name",
+        "year",
+        "sync_choice"
+      ]
+    }
+  ];
+}
+
+// The request of DeletePack.
+message DeletePackRequest {
+  // The pack.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_path) = true
+  ];
+  // Also delete the songs in it, and remove them from all projections. Without this, a pack with songs is not
+  // deleted.
+  bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}

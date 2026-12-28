@@ -1,0 +1,124 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/difficulty.proto";
+import "grooverr/v1/steps_type.proto";
+
+// Steps that are known by what they are, and not by the song they are in. This is what a player chooses to
+// dance. The same steps are one chart, in all songs and packs that have them. So a heart or a score on it
+// counts for each of these songs. `steps` says how each song has it.
+message Chart {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/chart"
+    singular: "chart"
+    plural: "charts"
+    pattern: "charts/{chart_id}"
+  };
+  option (buf.validate.message).cel = {
+    id: "chart.feet"
+    message: "the counts from `crossover_count` on are only for `DANCE_SINGLE` and `DANCE_DOUBLE`"
+    expression: "this.steps_type in [2, 3] || !has(this.stats.crossover_count)"
+  };
+  option (buf.validate.message).cel = {
+    id: "bpm.range"
+    message: "`max_bpm` must not be lower than `min_bpm`"
+    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
+  };
+  // Such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats and DeadSync, 16
+  // digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
+  // and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The title of the first song in `steps`.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When its first song came into the library.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The artist of the first song in `steps`.
+  string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The game and the pads that the steps are for.
+  StepsType steps_type = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The chart in each song that has it, the lowest level first. A song is here two times if it has the same
+  // steps in two slots.
+  repeated Steps steps = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.min_items = 1
+  ];
+
+  // A chart as one song has it: only what can differ between songs. The steps type and the numbers about the
+  // steps are the same in all of them, so they are in the chart.
+  message Steps {
+    // The song. Playlists and projections work with songs.
+    string song = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/song"];
+    // The slot in the game.
+    Difficulty difficulty = 2;
+    // The level, such as 7. Higher is harder.
+    int32 level = 3 [(buf.validate.field).int32.gte = 0];
+    // Who made the steps.
+    string step_artist = 4;
+  }
+
+  // The length of the music of the first song in `steps`.
+  int32 length_seconds = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The lowest tempo, in beats per minute. A chart can have another tempo than its song.
+  double min_bpm = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
+  // The highest tempo, in beats per minute.
+  double max_bpm = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
+  // Numbers about the steps. Not set if nothing was counted, because DeadSync cannot play the steps type.
+  Stats stats = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // Numbers about the steps. 0 means counted, and there are none. Not set means not counted: the chart can
+  // have some.
+  //
+  // The counts from `crossover_count` on need to know which foot takes which arrow. DeadSync works that out
+  // only for `DANCE_SINGLE` and `DANCE_DOUBLE`, so they are not set for other steps types.
+  message Stats {
+    // Moments with at least one arrow.
+    int32 step_count = 1 [(buf.validate.field).int32.gte = 0];
+    // Two arrows at once.
+    int32 jump_count = 2 [(buf.validate.field).int32.gte = 0];
+    // Three or more arrows at once.
+    int32 hand_count = 3 [(buf.validate.field).int32.gte = 0];
+    // Arrows to hold.
+    int32 hold_count = 4 [(buf.validate.field).int32.gte = 0];
+    // Arrows to tap many times.
+    int32 roll_count = 5 [(buf.validate.field).int32.gte = 0];
+    // Arrows not to touch.
+    int32 mine_count = 6 [(buf.validate.field).int32.gte = 0];
+    // The most notes in one second.
+    double peak_notes_per_second = 7 [(buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }];
+    // Steps where the legs cross.
+    int32 crossover_count = 8 [(buf.validate.field).int32.gte = 0];
+    // Up or down arrows in a row, each with the other foot.
+    int32 footswitch_count = 9 [(buf.validate.field).int32.gte = 0];
+    // Left or right arrows in a row, each with the other foot.
+    int32 sideswitch_count = 10 [(buf.validate.field).int32.gte = 0];
+    // Fast steps in a row on one arrow with the same foot.
+    int32 jack_count = 11 [(buf.validate.field).int32.gte = 0];
+    // Two arrows at once with one foot.
+    int32 bracket_count = 12 [(buf.validate.field).int32.gte = 0];
+    // Fast steps in a row on different arrows with the same foot.
+    int32 doublestep_count = 13 [(buf.validate.field).int32.gte = 0];
+  }
+}

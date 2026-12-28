@@ -1,0 +1,53 @@
+edition = "2023";
+
+package grooverr.v1;
+
+// Why a call failed. It is about the call, and not about the state of a resource: for that, see `Problem`.
+// The name of the value is the `reason` in the `google.rpc.ErrorInfo` of the error, and in each field of a
+// `google.rpc.BadRequest`. The comment says how to recover. New values can be added.
+enum ErrorReason {
+  // Never used.
+  ERROR_REASON_UNSPECIFIED = 0;
+  // The request has a field that the schema does not have. Correct the name: `suggestion` has the
+  // nearest one.
+  UNKNOWN_FIELD = 1;
+  // A field is missing or has a wrong value. Correct it: the description says what is allowed.
+  INVALID_FIELD = 2;
+  // The filter or the order cannot be read, or names a field that it does not support. Correct it at
+  // `position`: `supported_fields` has the fields.
+  INVALID_FILTER = 3;
+  // The page token is too old, or from a call with other values. Start again without it.
+  INVALID_PAGE_TOKEN = 4;
+  // There is nothing with this `path`. A folder can have a new name, and so a new path. Find it with
+  // the method in `list_method`.
+  NOT_FOUND = 5;
+  // There is one with this name already. Use the one in `path`, or choose another name.
+  ALREADY_EXISTS = 6;
+  // Somebody changed it after you read it. Get it again, make your change in the new one, and send
+  // that with its `etag`.
+  ETAG_MISMATCH = 7;
+  // Other resources would be deleted with it: `children` says which and how many. Send `force` only if
+  // they are meant to go too.
+  HAS_CHILDREN = 8;
+  // The change would leave no Admin who can log in. Make another user Admin first, with a password.
+  LAST_ADMIN = 9;
+  // Grooverr has no user yet. Ask the person for a name and a password, and call CreateUser without a
+  // login.
+  NO_USER = 10;
+  // There is no valid key or session. Do not try again without a new one.
+  NOT_SIGNED_IN = 11;
+  // The name or the password is wrong. Ask the person for them again.
+  WRONG_PASSWORD = 12;
+  // The user, or the key, does not have the right. Do not try again. Tell the person that it needs the
+  // role in `required_role`.
+  ROLE_TOO_LOW = 13;
+  // Something is wrong with what the call needs, and not with the call: a disk is full, or a site is down. The
+  // details of the error have a `Problem`: its `reason` says what to do.
+  BLOCKED_BY_PROBLEM = 14;
+  // The server is busy, such as after a start. Try the same call again after the time in the
+  // `google.rpc.RetryInfo`.
+  BUSY = 15;
+  // A fault in grooverr. Try once more, and then tell the person the `request_id`, which is also in
+  // the log.
+  INTERNAL = 16;
+}

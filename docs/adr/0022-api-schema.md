@@ -12,7 +12,7 @@ Proposed
 
 - The [domain model](../domain-model.md) says what things there are. The API follows
   [AEP](../aep/README.md), which wants resources with a path and a small set of standard methods.
-- The calls and fields are in the [schema](../../proto/odsod/grooverr/v1/). This ADR has the
+- The calls and fields are in the [schema](../../proto/grooverr/v1/). This ADR has the
   choices behind them.
 
 ## Decision

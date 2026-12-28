@@ -1,0 +1,16 @@
+edition = "2023";
+
+package grooverr.v1;
+
+// What a user or key can do. Each role can also do all that is before it. The comment of a method
+// that writes says which role it needs. For all that only read it is Member, if the comment says no other.
+enum Role {
+  // Never used.
+  ROLE_UNSPECIFIED = 0;
+  // Read and preview all. Edit the lists of their own player, and the lists for everybody.
+  MEMBER = 1;
+  // Download, choose what a projection has and the sync of songs, and edit the lists of all players.
+  EDITOR = 2;
+  // Manage users, sources and projections, and delete originals.
+  ADMIN = 3;
+}

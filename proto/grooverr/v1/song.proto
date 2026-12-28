@@ -1,0 +1,126 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
+import "grooverr/v1/rules.proto";
+import "grooverr/v1/sync.proto";
+
+// A folder in a pack, with a simfile, music and images.
+message Song {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/song"
+    singular: "song"
+    plural: "songs"
+    pattern: "packs/{pack_id}/songs/{song_id}"
+    parent: "grooverr.dance/pack"
+  };
+  option (buf.validate.message).cel = {
+    id: "bpm.range"
+    message: "`max_bpm` must not be lower than `min_bpm`"
+    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
+  };
+  // The ID is made from the name of the folder, such as `get-lucky-c86adc`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The title, as written by the maker.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it came into the library.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When its files last changed, or a user chose its sync.
+  google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What is wrong with the simfile, such as `INVALID_FILE`. Empty if nothing is.
+  repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of its folder in the folder of the pack, exactly as on disk. Playlists of the game use
+  // it.
+  string folder_name = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The subtitle. It often tells two versions of a song apart.
+  string subtitle = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The artist.
+  string artist = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Title, subtitle and artist in Latin letters, if the simfile has them.
+  Transliteration transliteration = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // Text in Latin letters.
+  message Transliteration {
+    // The title.
+    string display_name = 1;
+    // The subtitle.
+    string subtitle = 2;
+    // The artist.
+    string artist = 3;
+  }
+
+  // Its pack.
+  string pack = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack"
+  ];
+  // The name of its pack.
+  string pack_display_name = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The length of the music. This and the tempo are not set if the song cannot be read, see `problems`.
+  int32 length_seconds = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The lowest tempo, in beats per minute.
+  double min_bpm = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
+  // The highest tempo, in beats per minute.
+  double max_bpm = 14 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
+  // The same song in other packs: songs that share at least one chart.
+  repeated string copy_songs = 15 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).repeated.unique = true
+  ];
+  // Songs with the same title and artist, but other steps. A list has it only with the view `FULL`.
+  repeated string similar_songs = 16 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).repeated.unique = true
+  ];
+  // The sync that grooverr uses.
+  Sync sync = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How we know the sync.
+  SyncReason sync_reason = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // How we know the sync.
+  enum SyncReason {
+    // Never used.
+    SYNC_REASON_UNSPECIFIED = 0;
+    // Nobody has said, so the sync is `SYNC_UNKNOWN`.
+    SYNC_REASON_UNKNOWN = 1;
+    // A user chose it, for the song or the pack.
+    USER = 2;
+    // `Pack.ini` says it.
+    PACK = 3;
+    // The source says it.
+    SOURCE = 4;
+  }
+
+  // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
+  Sync sync_choice = 19 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).enum.(known_sync) = true
+  ];
+  // The page on the web where it came from, if grooverr downloaded it.
+  string page_url = 20 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(web_url) = true
+  ];
+}

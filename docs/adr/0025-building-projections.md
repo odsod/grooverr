@@ -108,7 +108,7 @@ DeleteProjection works in every state.
   as a full disk, or after a change by hand in the folder.
 - RefreshLibrary does the same for the index, and the projections follow. Both answer at once and show their
   progress.
-- **To see the difference before it is done** is a search ([schema](../../proto/odsod/grooverr/v1/projection.proto)),
+- **To see the difference before it is done** is a search ([schema](../../proto/grooverr/v1/projection.proto)),
   and needs no plan of its own.
 
 ## Alternatives considered

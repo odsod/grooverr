@@ -1,0 +1,91 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/rules.proto";
+import "grooverr/v1/score.proto";
+
+// What players have played.
+service ScoreService {
+  // Gets a score.
+  rpc GetScore(GetScoreRequest) returns (Score) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists plays.
+  rpc ListScores(ListScoresRequest) returns (ListScoresResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetScore.
+message GetScoreRequest {
+  // The score.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/score",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(score_path) = true
+  ];
+}
+
+// The request of ListScores.
+message ListScoresRequest {
+  // The player, or `players/-` for all players.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/score",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(player_parent) = true
+  ];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which plays to list, as a CEL expression.
+  //
+  // Supported:
+  // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
+  // - Paths: `chart`, `course`, `song`. With `==` and `!=`. `null` finds those that are not set.
+  // - Exact text: `unresolved_chart`, `unresolved_course`. As paths.
+  // - Name of a value: `steps_type`. With `==` and `!=`, such as
+  //   `steps_type == "DANCE_SINGLE"`.
+  // - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`,
+  //   `<=`, `>` and `>=`.
+  // - Time: `play_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - True or false: `passed`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Passed at level 7 or higher: `level >= 7 && passed`
+  // - Plays of charts that the library does not have: `unresolved_chart != null`
+  // - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+  // `-score_percent`. Supported: `play_time`, `display_name`, `level`, `score_percent` and
+  // `ex_score_percent`. By `-play_time` if not set.
+  string order_by = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`"
+      expression: "this.matches('^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)$')"
+    }
+  ];
+}
+
+// The answer of ListScores.
+message ListScoresResponse {
+  // One page of results.
+  repeated Score results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}

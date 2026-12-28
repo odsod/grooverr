@@ -1,0 +1,41 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/rules.proto";
+
+// A login in a browser. A program uses an ApiKey.
+message Session {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/session"
+    singular: "session"
+    plural: "sessions"
+    pattern: "sessions/{session_id}"
+  };
+  // The ID is a number, such as `42`. `sessions/current` is the session of this call.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The browser, such as `Firefox on Android`.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When the user logged in.
+  google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When it ends, if it is not used until then. Each use moves this on.
+  google.protobuf.Timestamp expire_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The user who logs in, such as `users/alice`.
+  string user = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (aep.api.field_info).resource_reference = "grooverr.dance/user",
+    (buf.validate.field).string.(user_path) = true,
+    (buf.validate.field).string.not_in = "users/me"
+  ];
+  // The password of the user. It is never returned.
+  string password = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).string.min_len = 1
+  ];
+}

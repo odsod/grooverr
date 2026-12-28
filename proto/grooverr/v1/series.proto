@@ -1,0 +1,27 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+
+// Packs that belong together, such as the yearly packs of one maker. It exists as long as a pack
+// names it in `Pack.ini`.
+message Series {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/series"
+    singular: "series"
+    plural: "series"
+    pattern: "series/{series_id}"
+  };
+  // The ID is made from the name, such as `itl-59f606`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many packs it has.
+  int32 pack_count = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 1
+  ];
+}

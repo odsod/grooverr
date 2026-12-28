@@ -1,0 +1,290 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "grooverr/v1/playlist.proto";
+import "grooverr/v1/rules.proto";
+
+// Lists of songs that the game shows. A projection can also use a list to choose its songs.
+//
+// To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
+// name of the section. First read their playlist `Not for me`, if there is one, and leave out what
+// is on it.
+//
+// To see which songs of a playlist a projection does not have, use ListSongs with `include_copies` and the filter
+// `in_playlist("playlists/party-5e1c0b") && !in_projection("projections/arcade")`.
+service PlaylistService {
+  // Gets a playlist with its songs.
+  rpc GetPlaylist(GetPlaylistRequest) returns (Playlist) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists playlists, by name.
+  rpc ListPlaylists(ListPlaylistsRequest) returns (ListPlaylistsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Makes a playlist. Fails if there is one with the same name.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc CreatePlaylist(CreatePlaylistRequest) returns (Playlist);
+  // Writes all sections of a playlist, such as for a new order.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc UpdatePlaylist(UpdatePlaylistRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Gives a playlist another name, and so another path. A projection with the old path in its filter is
+  // `FAILED` and keeps its songs, until its filter is corrected.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
+  // Deletes a playlist. The songs stay in the library.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);
+  // Adds a song at the end of a section. If it is on the list already, nothing changes.
+  // A projection whose filter asks for the list gets the song too.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc AddPlaylistSong(AddPlaylistSongRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Adds many songs, in order: all or none.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc BatchAddPlaylistSongs(BatchAddPlaylistSongsRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes a song from a playlist. If it is not there, nothing changes. It stays in the library,
+  // but can leave a projection.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes many songs from a playlist: all or none.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
+  rpc BatchRemovePlaylistSongs(BatchRemovePlaylistSongsRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// The request of GetPlaylist.
+message GetPlaylistRequest {
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+}
+
+// The request of ListPlaylists.
+message ListPlaylistsRequest {
+  // The player, or `players/-` for all players. Leave it out for all playlists: those for
+  // everybody, and those of all players.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/playlist",
+    (buf.validate.field).string.(player_parent) = true
+  ];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each playlist to return. `BASIC` if not set.
+  View view = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each playlist to return.
+  enum View {
+    // The same as `BASIC`.
+    VIEW_UNSPECIFIED = 0;
+    // All but `sections`.
+    BASIC = 1;
+    // Everything.
+    FULL = 2;
+  }
+  // Which playlists to list, as a CEL expression.
+  //
+  // Supported:
+  // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
+  // - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Path: `path`. With `startsWith()`, such as `path.startsWith("playlists/")` for only those for
+  //   everybody.
+  // - `has_song("packs/...")`: the song or a copy of it is on the playlist.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Example, without `parent`, for all playlists with a song:
+  // `has_song("packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc")`
+  string filter = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListPlaylists.
+message ListPlaylistsResponse {
+  // One page of results.
+  repeated Playlist results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
+message CreatePlaylistRequest {
+  option (buf.validate.message).cel = {
+    id: "playlist.display_name"
+    message: "the playlist must have a `display_name`"
+    expression: "has(this.playlist.display_name)"
+  };
+  // The player. Leave it out for a playlist for everybody.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/playlist",
+    (buf.validate.field).string.(player_path) = true
+  ];
+  // The playlist.
+  Playlist playlist = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of UpdatePlaylist.
+message UpdatePlaylistRequest {
+  option (buf.validate.message).cel = {
+    id: "playlist.etag"
+    message: "the playlist must have the `etag` that you read. GetPlaylist gives it"
+    expression: "has(this.playlist.etag)"
+  };
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+  // The playlist, with the `etag` that you read.
+  Playlist playlist = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write. Only `sections` can be written, and it is the default.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask.in = "sections"
+  ];
+}
+
+// The request of RenamePlaylist.
+message RenamePlaylistRequest {
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+  // The new name.
+  string display_name = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_name) = true
+  ];
+}
+
+// The request of DeletePlaylist.
+message DeletePlaylistRequest {
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+}
+
+// The request of AddPlaylistSong.
+message AddPlaylistSongRequest {
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+  // The song.
+  string song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
+  ];
+  // The `display_name` of the section. It is made if it is not there. Empty for the last section.
+  string section = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(one_line) = true
+  ];
+}
+
+// The request of BatchAddPlaylistSongs.
+message BatchAddPlaylistSongsRequest {
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have the same `path` as the batch"
+    expression: "this.requests.all(r, r.path == this.path)"
+  };
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+  // One for each song, with the same path as here. At most 1000.
+  repeated AddPlaylistSongRequest requests = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+}
+
+// The request of RemovePlaylistSong.
+message RemovePlaylistSongRequest {
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+  // The song.
+  string song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
+  ];
+}
+
+// The request of BatchRemovePlaylistSongs.
+message BatchRemovePlaylistSongsRequest {
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have the same `path` as the batch"
+    expression: "this.requests.all(r, r.path == this.path)"
+  };
+  // The playlist.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(playlist_path) = true
+  ];
+  // One for each song, with the same path as here. At most 1000.
+  repeated RemovePlaylistSongRequest requests = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+}

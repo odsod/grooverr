@@ -1,0 +1,182 @@
+edition = "2023";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "grooverr/v1/rules.proto";
+import "grooverr/v1/song.proto";
+import "grooverr/v1/song_preview.proto";
+
+// The songs of the library. Their charts are in ChartService: search there for something to play at a
+// level, or that a player has not played.
+service SongService {
+  // Gets a song.
+  rpc GetSong(GetSongRequest) returns (Song) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists songs. Copies of a song in several packs are listed as one.
+  //
+  // Use `packs/-` as the parent to list the songs of all packs.
+  rpc ListSongs(ListSongsRequest) returns (ListSongsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Chooses the sync of a song. Needs Editor.
+  rpc UpdateSong(UpdateSongRequest) returns (Song) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Deletes the original files of a song, such as one that cannot be read, and removes it from all projections. This
+  // cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of
+  // the projection asks for. Needs Admin.
+  rpc DeleteSong(DeleteSongRequest) returns (google.protobuf.Empty);
+  // Gets the music and the notes of a song, to show and play it.
+  rpc GetSongPreview(GetSongPreviewRequest) returns (SongPreview) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetSong.
+message GetSongRequest {
+  // The song.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
+  ];
+}
+
+// The request of ListSongs.
+message ListSongsRequest {
+  // The pack, or `packs/-` for all packs.
+  string parent = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference_child_type = "grooverr.dance/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(pack_parent) = true
+  ];
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which songs to list, as a CEL expression.
+  //
+  // Supported:
+  // - `search("words")`: all words are in the name, subtitle, artist, pack or step artist, in any
+  //   order. Capitals and accents do not count, and Latin letters find other scripts if the
+  //   simfile has them.
+  // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`.
+  //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
+  //   set.
+  // - Path: `pack`. With `==`, `!=` and `in`.
+  // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
+  //   `sync == "ITG"`. `sync_choice == null` finds songs without a choice.
+  // - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
+  // - Questions about what uses the song, each with a path. `-` in it means any:
+  //   - `in_projection("projections/arcade")`: its folder is in the projection.
+  //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
+  //     the playlist.
+  //   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
+  //   - `favorited_by("players/me")`: the player has a heart on one of its charts. A heart on its pack
+  //     does not count.
+  //   - `played_by("players/me")`: the player has played one of its charts. ListCharts asks for each.
+  // - Its steps: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.steps_type` and
+  //   `s.difficulty` with `==` and `!=`, and `s.level` as a number.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
+  // - In a projection, but on no playlist of a player and without a heart:
+  //   `in_projection("projections/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
+  // - Songs that cannot be read: `problems.size() > 0`
+  // - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
+  // - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+  // `-create_time`. Supported: `display_name`, `artist`, `pack_display_name`, `length_seconds`,
+  // `min_bpm`, `max_bpm` and `create_time`. Or only `random`, which stays the same on all pages.
+  // By `display_name` if not set.
+  string order_by = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `pack_display_name`, `length_seconds`, `min_bpm`, `max_bpm`, `create_time`, or only `random`"
+      expression: "this.matches('^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time))*)$')"
+    }
+  ];
+  // How much of each song to return. `BASIC` if not set.
+  View view = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // How much of each song to return.
+  enum View {
+    // The same as `BASIC`.
+    VIEW_UNSPECIFIED = 0;
+    // All but `similar_songs`.
+    BASIC = 1;
+    // Everything.
+    FULL = 2;
+  }
+  // List each copy of a song by itself.
+  bool include_copies = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListSongs.
+message ListSongsResponse {
+  // One page of results.
+  repeated Song results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of UpdateSong.
+message UpdateSongRequest {
+  // The song.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
+  ];
+  // The new values.
+  Song song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write. Only `sync_choice` can be written, and it is the default.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask.in = "sync_choice"
+  ];
+}
+
+// The request of DeleteSong. It has no `force`, because a song has nothing below it but its preview.
+message DeleteSongRequest {
+  // The song.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_path) = true
+  ];
+}
+
+// The request of GetSongPreview.
+message GetSongPreviewRequest {
+  // The preview of the song.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song-preview",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(song_preview_path) = true
+  ];
+}

@@ -25,7 +25,7 @@ Proposed
 ```
 buf.yaml                     rules for the schema
 buf.gen.yaml                 what is generated, and where
-proto/odsod/grooverr/v1/     the schema: package odsod.grooverr.v1
+proto/grooverr/v1/           the schema: package grooverr.v1
 ├── song.proto               one file for each resource
 ├── ...
 ├── song_service.proto       its calls (ADR-0022)
@@ -89,7 +89,7 @@ web/src/gen/                 generated: messages and services
 
 ### One package for each subdomain
 
-- Such as `odsod.grooverr.library.v1`. The cut would be clean: the parts share only types such as `StepsType`,
+- Such as `grooverr.library.v1`. The cut would be clean: the parts share only types such as `StepsType`,
   and the files would be easier to survey. But a caller must then know that songs are in `library` and
   scores in `players`. With one package, the address of each call follows from the name of its resource.
 - The table in [ADR-0022](0022-api-schema.md#resources) shows the subdomains.
