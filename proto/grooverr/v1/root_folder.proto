@@ -75,10 +75,10 @@ message RootFolder {
   ];
   // Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be deleted.
   bool writable = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Its songs are copied into a projection, and take their space on the disk again. That is so if the projections are
-  // on another filesystem, or in a container in another mount. If not, a projection takes almost no space, because it has
-  // hardlinks to the originals here. Look at it before you make a projection.
-  bool copied_to_projections = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Projections can have hardlinks to the songs here, which take almost no space. If not, each projection gets copies,
+  // which take the full space again. For hardlinks, the root folder and the projections must be on the same filesystem,
+  // and in a container also in the same mount.
+  bool supports_hardlinks = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many packs are in it. One that is also in another root folder counts in both.
   int32 pack_count = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
