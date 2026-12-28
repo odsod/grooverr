@@ -19,15 +19,21 @@ Proposed
 Use the upstream format as it is. If something is missing, propose it upstream
 before we invent our own.
 
-| Data           | Upstream format                                                         |
-| -------------- | ----------------------------------------------------------------------- |
-| Songs          | `<Pack>/<Song>/` with `.ssc` or `.sm`                                   |
-| Pack metadata  | `Pack.ini`: `DisplayTitle`, `SortTitle`, `Series`, `Year`, `SyncOffset` |
-| Chart identity | The 16-digit chart hash of GrooveStats and DeadSync                     |
-| Favorites      | `favorites.txt` in a DeadSync profile: one chart hash per line          |
-| Playlists      | `playlists/<Name>.txt`: `<Pack>/<Song>` lines, `---<title>` sections    |
-| Scores         | `scores/local/` in a DeadSync profile                                   |
+| Data           | Upstream format                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Songs          | `<Pack>/<Song>/` with `.ssc` or `.sm`                                                               |
+| Pack metadata  | `Pack.ini`: `DisplayTitle`, `SortTitle`, `Series`, `Year`, `SyncOffset`                             |
+| Chart identity | The 16-digit chart hash of GrooveStats and DeadSync                                                 |
+| Favorites      | `favorites.txt`, `favorited_packs.txt` and `favorited_series.txt` in a DeadSync profile             |
+| Playlists      | `playlists/<Name>.txt`, for a player or for everybody: `<Pack>/<Song>` lines, `---<title>` sections |
+| Courses        | `courses/**/*.crs`                                                                                  |
+| Scores         | `scores/local/` in a DeadSync profile                                                               |
 
+- **The model covers all that these formats can say**, also what nobody has asked for yet. What
+  we build first is another question ([ADR-0002](0002-high-level-architecture.md)). A model
+  with holes is hard to extend later.
+- **Keep what we do not understand.** When grooverr edits a file, unknown lines and values stay.
+  Lists that can grow, such as dance styles, are text and not a fixed set.
 - When the games differ, DeadSync wins.
 - Pack and song folder names stay as published.
 - A mix of songs from several packs is a playlist, never an invented pack. The one
@@ -44,6 +50,10 @@ before we invent our own.
 ### Our own metadata files beside the songs
 
 - Only grooverr could read them, and they could disagree with `Pack.ini`.
+
+### Model only what we use now
+
+- Less to design, but data that does not fit would be dropped or need a new model later.
 
 ## Consequences
 

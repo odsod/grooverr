@@ -50,6 +50,8 @@
 
 ### Players
 
+- How do we connect a course score to its course? The game uses a hash of the path on its own
+  machine ([research](../research/deadsync-profiles.md#courses)).
 - Shared playlists for everybody, such as "Party"? DeadSync reads playlists that
   belong to the machine.
 - Can a player be created in grooverr, or only in the game? Proposal: only in
@@ -122,6 +124,9 @@
 
 Newest first.
 
+- 2026-12-28: Compared the domain model with other games and Lidarr. Decided: the model covers
+  all that the upstream formats can say. Added courses, hearts on packs and series, and
+  playlists for everybody.
 - 2026-12-28: Decided: no notes on songs, and no limits or other text for a player.
 - 2026-12-28: Ordered the domain model in ADR-0019 into five subdomains.
 - 2026-12-28: Wrote ADR-0022. Decided, to keep it simple: no measuring of sync, three

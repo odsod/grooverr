@@ -46,10 +46,10 @@ Proposed
 
 ### Folders
 
-| Folder    | Holds                                                                                            |
-| --------- | ------------------------------------------------------------------------------------------------ |
-| `/data`   | `songs/` ([ADR-0004](0004-packs-and-views.md)) and `profiles/` ([ADR-0005](0005-player-data.md)) |
-| `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache             |
+| Folder    | Holds                                                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `/data`   | `songs/` ([ADR-0004](0004-packs-and-views.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
+| `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                      |
 
 - `/data` is one mount, so that hardlinks work. Both paths are settings.
 - `/config` must be on a local disk. SQLite is not safe on a network disk

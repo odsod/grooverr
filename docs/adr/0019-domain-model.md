@@ -39,7 +39,7 @@ flowchart TB
   end
   subgraph library["LIBRARY: what we have, and what the game shows"]
     direction LR
-    pack["Pack"] ~~~ song["Song"] ~~~ chart["Chart"] ~~~ view["View"] ~~~ sync["Sync choice"]
+    pack["Pack"] ~~~ song["Song"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ view["View"] ~~~ sync["Sync choice"]
   end
   changes -- "made by" --> access
   changes -- "starts downloads" --> discovery
@@ -51,7 +51,7 @@ flowchart TB
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
-  class pack,song,chart,view,player,favorite,playlist,score files
+  class pack,song,chart,course,view,player,favorite,playlist,score files
   class sync,source,download,origin,user,key,session,change,item,rejection db
   class find memory
 ```
@@ -76,20 +76,23 @@ erDiagram
   SONG["Song"]
   VIEW["View"]
   CHART["Chart"]
+  COURSE["Course"]
   SYNC["Sync choice"]
   PACK ||--o{ SONG : contains
   VIEW }o--o{ SONG : shows
   SONG }|--o{ CHART : contains
+  COURSE }o--o{ SONG : "plays in a row"
   SONG ||--o| SYNC : "can have"
 ```
 
-| Entity          | Is                                                                                | Identity               | Home     |
-| --------------- | --------------------------------------------------------------------------------- | ---------------------- | -------- |
-| **Pack**        | A folder of songs, as published                                                   | Folder name            | Files    |
-| **Song**        | A folder in one pack                                                              | Pack and song folder   | Files    |
-| **Chart**       | One set of steps. Several songs can contain it                                    | Chart hash             | Files    |
-| **View**        | The songs that a game shows                                                       | Name, such as `arcade` | Files    |
-| **Sync choice** | What a person says about the sync of a song ([ADR-0010](0010-sync-correction.md)) | Song                   | Database |
+| Entity          | Is                                                                                                              | Identity                | Home     |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- |
+| **Pack**        | A folder of songs, as published                                                                                 | Folder name             | Files    |
+| **Song**        | A folder in one pack                                                                                            | Pack and song folder    | Files    |
+| **Chart**       | One set of steps. Several songs can contain it                                                                  | Chart hash              | Files    |
+| **Course**      | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random | Path of its `.crs` file | Files    |
+| **View**        | The songs that a game shows                                                                                     | Name, such as `arcade`  | Files    |
+| **Sync choice** | What a person says about the sync of a song ([ADR-0010](0010-sync-correction.md))                               | Song                    | Database |
 
 #### Players
 
@@ -103,21 +106,25 @@ erDiagram
   PLAYLIST["Playlist"]
   SCORE["Score"]
   CHART["Chart (Library)"]
+  PACK["Pack (Library)"]
+  COURSE["Course (Library)"]
   SONG["Song (Library)"]
   PLAYER ||--o{ FAVORITE : has
-  PLAYER ||--o{ PLAYLIST : has
+  PLAYER |o--o{ PLAYLIST : has
   PLAYER ||--o{ SCORE : has
-  FAVORITE }o--|| CHART : marks
-  SCORE }o--|| CHART : "is a play of"
+  FAVORITE }o--o| CHART : marks
+  FAVORITE }o--o| PACK : "or marks"
+  SCORE }o--o| CHART : "is a play of"
+  SCORE }o--o| COURSE : "or a play of"
   PLAYLIST }o--o{ SONG : "lists in order"
 ```
 
-| Entity       | Is                          | Identity               | Home  |
-| ------------ | --------------------------- | ---------------------- | ----- |
-| **Player**   | A DeadSync profile          | `Guid`                 | Files |
-| **Favorite** | A heart on a chart          | Player and chart       | Files |
-| **Playlist** | Songs in order, in sections | Player and name        | Files |
-| **Score**    | One play of a chart         | Player, chart and time | Files |
+| Entity       | Is                                                                | Identity                          | Home  |
+| ------------ | ----------------------------------------------------------------- | --------------------------------- | ----- |
+| **Player**   | A DeadSync profile                                                | `Guid`                            | Files |
+| **Favorite** | A heart on a chart, a pack or a series                            | Player, and chart hash or name    | Files |
+| **Playlist** | Songs in order, in sections. Belongs to a player, or to everybody | Player or everybody, and name     | Files |
+| **Score**    | One play of a chart or a course, passed or failed                 | Player, chart or course, and time | Files |
 
 #### Discovery
 
@@ -177,14 +184,14 @@ erDiagram
   USER["User (Access)"]
   CHANGE["Change"]
   ITEM["Item"]
-  SONG["Song (Library)"]
+  LIBRARY["Pack, song or chart (Library)"]
   PLAYLIST["Playlist (Players)"]
   DOWNLOAD["Download (Discovery)"]
   REJECTION["Rejection"]
   PLAYER["Player (Players)"]
   USER ||--o{ CHANGE : makes
   CHANGE ||--|{ ITEM : has
-  ITEM }o--o| SONG : "is about"
+  ITEM }o--o| LIBRARY : "is about"
   ITEM }o--o| PLAYLIST : "is about"
   CHANGE |o--o{ DOWNLOAD : starts
   CHANGE |o--o{ REJECTION : "leads to"
@@ -194,11 +201,13 @@ erDiagram
 | Entity        | Is                                                                | Identity | Home     |
 | ------------- | ----------------------------------------------------------------- | -------- | -------- |
 | **Change**    | One action on songs or lists. A suggestion is a change that waits | Number   | Database |
-| **Item**      | One song or list in a change, with its own state                  | Number   | Database |
+| **Item**      | One pack, song, chart or list in a change, with its own state     | Number   | Database |
 | **Rejection** | A chart or find that a player, or everybody, does not want        | Number   | Database |
 
 #### For all of them
 
+- The model covers all that the upstream formats can say
+  ([ADR-0003](0003-upstream-formats-first.md)). Not every part has a feature from the start.
 - **Files are the truth** for what has its home there. The database has only an index of it
   ([ADR-0021](0021-database-model.md)).
 - What has its home in the database names songs by folder and charts by hash. So it survives
@@ -237,6 +246,11 @@ erDiagram
 ### Separate models for suggestions, history and undo
 
 - Each has to describe the same actions, and they would come to differ.
+
+### Goals and tags
+
+- Etterna has goals for a chart, and osu! has tags. DeadSync has no format for them, and nothing
+  here blocks them later.
 
 ### Notes on songs, and rules for what a player wants
 

@@ -37,6 +37,8 @@ Proposed
 | `/song`, `/song/{id}`                  | Songs, with charts, packs, hearts and best scores    |
 | `/song/{id}/audio`, `/song/{id}/image` | Music and banner                                     |
 | `/song/{id}/chart/{position}/notes`    | Notes with times ([ADR-0014](0014-chart-preview.md)) |
+| `/course`, `/course/{id}`              | Courses with their songs                             |
+| `/playlist`                            | Playlists for everybody                              |
 | `/player`, `/player/{id}`              | Players                                              |
 | `/player/{id}/playlist`, `.../score`   | Playlists with their songs, and plays                |
 | `/change`, `/change/{id}`              | Suggestions (`state=waiting`) and history            |
@@ -63,14 +65,14 @@ POST /change
 }
 ```
 
-| Kind             | Needs                                                         |
-| ---------------- | ------------------------------------------------------------- |
-| `addToView`      | View, songs or packs                                          |
-| `removeFromView` | View, songs or packs                                          |
-| `setFavorite`    | Player, songs, on or off                                      |
-| `editPlaylist`   | Player, name, and the whole new list, or nothing to delete it |
-| `get`            | Finds. Optional: a view and a playlist to add the songs to    |
-| `chooseSync`     | Songs or packs, `itg` or `null`                               |
+| Kind             | Needs                                                                      |
+| ---------------- | -------------------------------------------------------------------------- |
+| `addToView`      | View, songs or packs                                                       |
+| `removeFromView` | View, songs or packs                                                       |
+| `setFavorite`    | Player, on or off, and songs, single charts, packs or series               |
+| `editPlaylist`   | Player or everybody, name, and the whole new list, or nothing to delete it |
+| `get`            | Finds. Optional: a view and a playlist to add the songs to                 |
+| `chooseSync`     | Songs or packs, `itg` or `null`                                            |
 
 - The answer is the change, with its `state`: `waiting`, `running`, `done`, `failed` or
   `rejected`. Each song in it has its own state.
