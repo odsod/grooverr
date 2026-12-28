@@ -111,16 +111,10 @@ message Song {
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated.unique = true
   ];
-  // Songs with the same title and artist, but other steps. A list has it only with the view `FULL`.
-  repeated string similar_songs = 24 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.dance/song",
-    (buf.validate.field).repeated.unique = true
-  ];
   // The sync that grooverr uses.
-  Sync sync = 25 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Sync sync = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
-  SyncReason sync_reason = 26 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  SyncReason sync_reason = 25 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How we know the sync.
   enum SyncReason {
@@ -137,33 +131,33 @@ message Song {
   }
 
   // The sync that a user chose for this song: `SYNC_NULL` or `ITG`. Not set if nobody has.
-  Sync sync_choice = 27 [
+  Sync sync_choice = 26 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true
   ];
   // The page on the web where it came from, if grooverr downloaded it.
-  string page_url = 28 [
+  string page_url = 27 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
   // The address of the banner, as a path on this server. Not set if the song has none.
-  string banner_url = 29 [
+  string banner_url = 28 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the background, as a path on this server. Not set if the song has none.
-  string background_url = 30 [
+  string background_url = 29 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the CD title, a small logo of who made the simfile, as a path on this server. Not set if the
   // song has none.
-  string cdtitle_url = 31 [
+  string cdtitle_url = 30 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the jacket, a square cover, as a path on this server. Not set if the song has none.
-  string jacket_url = 32 [
+  string jacket_url = 31 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
