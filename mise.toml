@@ -10,7 +10,8 @@ run = ["buf format --diff --exit-code", "buf lint", { task = "check:plugin" }]
 [tasks."check:plugin"]
 description = "Check and test the lint rules for our conventions"
 dir = "tools/buf-plugin-grooverr"
-run = ["test -z \"$(gofmt -l .)\"", "go vet .", "go test ."]
+# `-count=1`: the tests read the docs and the schema, and Go does not see when those change.
+run = ["test -z \"$(gofmt -l .)\"", "go vet .", "go test -count=1 ."]
 
 [tasks.format]
 description = "Format the schema"

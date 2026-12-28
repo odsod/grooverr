@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -237,16 +240,27 @@ message GetViewRequest {
 message GetSongRequest {
   string song = 1 [
     (aep.api.field_info).resource_reference = "grooverr.odsod/song",
-    (buf.validate.field).string.min_len = 1
+    (buf.validate.field).string.(song_path) = true
   ];
+}
+
+extend buf.validate.StringRules {
+  bool song_path = 50004;
 }
 `,
 		bad: `
 message GetSongRequest {
-  string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
+  string song = 1 [
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).string.(pack_path) = true
+  ];
+}
+
+extend buf.validate.StringRules {
+  bool pack_path = 50002;
 }
 `,
-		want: "add a rule of `rules.proto` to `song`, such as `(song_path)`",
+		want: "fits what `song` refers to: `(song_path)`",
 		line: 2,
 	},
 	{
@@ -660,6 +674,47 @@ func TestOrderMatchesADR(t *testing.T) {
 	want := strings.Join(wantNames, " ")
 	if got != want {
 		t.Errorf("order = %q, want %q", got, want)
+	}
+}
+
+// The regex of each path rule must accept the pattern of its resource.
+func TestPathRulesMatchPatterns(t *testing.T) {
+	files, err := filepath.Glob("../../proto/odsod/grooverr/v1/*.proto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all strings.Builder
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all.Write(b)
+	}
+	patterns := map[string][]string{}
+	for _, m := range regexp.MustCompile(`singular: "(.+)"\s+plural: ".+"((?:\s+(?:pattern|parent): ".+")+)`).FindAllStringSubmatch(all.String(), -1) {
+		for _, p := range regexp.MustCompile(`pattern: "(.+)"`).FindAllStringSubmatch(m[2], -1) {
+			patterns[fieldName(m[1])] = append(patterns[fieldName(m[1])], p[1])
+		}
+	}
+	rules := regexp.MustCompile(`bool (?:real_)?(\w+)_(?:path|parent) = [^;]*matches\('(.+)'\)`).FindAllStringSubmatch(all.String(), -1)
+	if len(rules) == 0 {
+		t.Fatal("no path rules found")
+	}
+	id := regexp.MustCompile(`\{\w+\}`)
+	for _, rule := range rules {
+		if len(patterns[rule[1]]) == 0 {
+			t.Errorf("no resource `%s` for the rule `%s`", rule[1], rule[0][:strings.Index(rule[0], " =")])
+		}
+		for _, pattern := range patterns[rule[1]] {
+			// The first fits all IDs but those of favorites, which start with what they are for.
+			ok := slices.ContainsFunc([]string{"1234567890123456", "chart-1"}, func(example string) bool {
+				return regexp.MustCompile(rule[2]).MatchString(id.ReplaceAllString(pattern, example))
+			})
+			if !ok {
+				t.Errorf("the rule `%s` of `rules.proto` does not accept the pattern `%s`", rule[2], pattern)
+			}
+		}
 	}
 }
 

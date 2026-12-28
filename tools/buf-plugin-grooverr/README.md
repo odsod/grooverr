@@ -66,6 +66,8 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | To delete needs `force` if other resources go too                     | AEP 135                                            |
 | `REQUIRED` and the rule `required` go together                        | `REQUIRED`                                         |
 | What a caller can get wrong has a rule                                | `INPUT_RULES` for paths and enums. Else a judgment |
+| The rule of a path fits what the field refers to                      | `INPUT_RULES`                                      |
+| The rule of a path accepts the pattern of its resource                | A test of the plugin                               |
 | The comment of a path has its format                                  | `PATH_FORMAT`                                      |
 | A method that writes says which role it needs                         | `ROLE`. If it is the right one: the server         |
 | Errors say all that is wrong, and how to go on                        | No: what the server does                           |

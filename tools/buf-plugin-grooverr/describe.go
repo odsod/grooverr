@@ -9,6 +9,7 @@ import (
 	aep "buf.build/gen/go/aep/api/protocolbuffers/go/aep/api"
 	"buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	"buf.build/go/bufplugin/check"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
@@ -69,6 +70,28 @@ func fieldRules(f protoreflect.FieldDescriptor) *validate.FieldRules {
 }
 func hasFieldRule(f protoreflect.FieldDescriptor) bool {
 	return proto.HasExtension(f.Options(), validate.E_Field)
+}
+
+// ownStringRules gives the names of the rules of `rules.proto` that are set. The plugin has no Go code for them, so
+// it finds them by number.
+func ownStringRules(req check.Request, rules *validate.StringRules) []string {
+	var names []string
+	b, _ := proto.Marshal(rules)
+	for len(b) > 0 {
+		number, _, n := protowire.ConsumeField(b)
+		if n < 0 {
+			break
+		}
+		b = b[n:]
+		for _, d := range req.FileDescriptors() {
+			for x := range each(d.ProtoreflectFileDescriptor().Extensions()) {
+				if x.Number() == number && x.ContainingMessage().FullName() == rules.ProtoReflect().Descriptor().FullName() {
+					names = append(names, string(x.Name()))
+				}
+			}
+		}
+	}
+	return names
 }
 func hasBehavior(f protoreflect.FieldDescriptor, b aep.FieldBehavior) bool {
 	return slices.Contains(info(f).GetFieldBehavior(), b)

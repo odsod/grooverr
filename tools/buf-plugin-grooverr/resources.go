@@ -117,44 +117,37 @@ func requiredAgrees(_ context.Context, w check.ResponseWriter, _ check.Request, 
 	return nil
 }
 
-// INPUT_RULES checks that caller-written references and enums have rules.
+// INPUT_RULES checks that references and enums that a caller writes have the rule that fits them.
 func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {
 	if !isInputField(f) {
 		return nil
 	}
 	rules := fieldRules(f)
-	if f.Kind() == protoreflect.StringKind {
-		fi := info(f)
-		refs, child := fi.GetResourceReference(), fi.GetResourceReferenceChildType()
-		if len(refs) == 0 && len(child) == 0 {
-			return nil
-		}
-		ok := rules.HasString()
-		if f.IsList() {
-			ok = rules.GetRepeated().GetItems().HasString()
-		}
-		if ok {
-			return nil
-		}
-		example := "x_path"
-		if len(refs) > 0 {
-			example = fieldName(trimType(refs[0])) + "_path"
-		} else {
-			example = fieldName(trimType(child[0])) + "_parent"
-			if opt := resourceOfType(req, child[0]); opt != nil && len(opt.GetParent()) > 0 {
-				example = fieldName(trimType(opt.GetParent()[0])) + "_parent"
-			}
-		}
-		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add a rule of `rules.proto` to `%s`, such as `(%s)`", f.Name(), example))
-	} else if f.Kind() == protoreflect.EnumKind {
-		ok := rules.HasEnum()
-		if f.IsList() {
-			ok = rules.GetRepeated().GetItems().HasEnum()
-		}
-		if !ok {
-			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add an enum rule of `rules.proto` to `%s`, because 0 is never allowed", f.Name()))
+	if f.IsList() {
+		rules = rules.GetRepeated().GetItems()
+	}
+	if f.Kind() == protoreflect.EnumKind && !rules.HasEnum() {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add an enum rule of `rules.proto` to `%s`, because 0 is never allowed", f.Name()))
+	}
+	var fit []string
+	for _, ref := range info(f).GetResourceReference() {
+		fit = append(fit, fieldName(trimType(ref))+"_path")
+	}
+	for _, child := range info(f).GetResourceReferenceChildType() {
+		for _, parent := range resourceOfType(req, child).GetParent() {
+			fit = append(fit, fieldName(trimType(parent))+"_parent", fieldName(trimType(parent))+"_path")
 		}
 	}
+	// A resource that there is only one of, such as `library`, has a constant path.
+	if len(fit) == 0 || rules.GetString().HasConst() {
+		return nil
+	}
+	for _, name := range ownStringRules(req, rules.GetString()) {
+		if slices.ContainsFunc(fit, func(s string) bool { return strings.HasSuffix(name, s) }) {
+			return nil
+		}
+	}
+	w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add the rule of `rules.proto` that fits what `%s` refers to: `(%s)`", f.Name(), strings.Join(fit, ")` or `(")))
 	return nil
 }
 
