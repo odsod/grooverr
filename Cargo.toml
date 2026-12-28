@@ -50,6 +50,7 @@ unicode-normalization = "0.1"
 # build it two times. `Cargo.lock` has the commit of `rssp`, the same as in the `Cargo.lock` of DeadSync.
 deadlib-audio-decode = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-chart = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
+deadsync-profile = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-simfile = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 rssp = { git = "https://github.com/pnn64/rssp", branch = "main" }
 

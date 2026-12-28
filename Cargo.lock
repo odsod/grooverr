@@ -541,7 +541,28 @@ version = "0.1.0"
 source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
 
 [[package]]
+name = "deadlib-platform"
+version = "0.1.0"
+source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
+dependencies = [
+ "deadlib-collection",
+ "deadlib-hash",
+ "deadlib-log",
+ "deadlib-os",
+]
+
+[[package]]
+name = "deadlib-serialize"
+version = "0.1.0"
+source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
+
+[[package]]
 name = "deadlib-text"
+version = "0.1.0"
+source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
+
+[[package]]
+name = "deadlib-uuid"
 version = "0.1.0"
 source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
 
@@ -573,6 +594,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "deadsync-profile"
+version = "0.1.0"
+source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
+dependencies = [
+ "deadlib-bincode",
+ "deadlib-collection",
+ "deadlib-log",
+ "deadlib-os",
+ "deadlib-platform",
+ "deadlib-uuid",
+ "deadsync-chart",
+ "deadsync-core",
+ "deadsync-rules",
+ "deadsync-score",
+]
+
+[[package]]
 name = "deadsync-rules"
 version = "0.1.0"
 source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
@@ -580,6 +618,22 @@ dependencies = [
  "deadlib-log",
  "deadlib-text",
  "deadsync-core",
+]
+
+[[package]]
+name = "deadsync-score"
+version = "0.1.0"
+source = "git+https://github.com/pnn64/deadsync?rev=c0bff877#c0bff877aee7e6b6b2252e210fab7794d239f243"
+dependencies = [
+ "deadlib-bincode",
+ "deadlib-collection",
+ "deadlib-hash",
+ "deadlib-log",
+ "deadlib-os",
+ "deadlib-serialize",
+ "deadsync-chart",
+ "deadsync-core",
+ "deadsync-rules",
 ]
 
 [[package]]
@@ -892,6 +946,7 @@ version = "0.0.0"
 dependencies = [
  "deadlib-audio-decode",
  "deadsync-chart",
+ "deadsync-profile",
  "deadsync-simfile",
  "grooverr-core",
  "grooverr-proto",
@@ -1731,7 +1786,7 @@ dependencies = [
 [[package]]
 name = "rssp"
 version = "0.5.0"
-source = "git+https://github.com/pnn64/rssp?branch=main#af595d59d5db7011edaecfa27ed448c9ecfe7916"
+source = "git+https://github.com/pnn64/rssp?branch=main#602e08d45cf1e6158f4943e0b42a88d5e0feec04"
 dependencies = [
  "rssp-core",
 ]
@@ -1739,7 +1794,7 @@ dependencies = [
 [[package]]
 name = "rssp-core"
 version = "0.5.0"
-source = "git+https://github.com/pnn64/rssp?branch=main#af595d59d5db7011edaecfa27ed448c9ecfe7916"
+source = "git+https://github.com/pnn64/rssp?branch=main#602e08d45cf1e6158f4943e0b42a88d5e0feec04"
 
 [[package]]
 name = "rusqlite"

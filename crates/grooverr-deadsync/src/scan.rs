@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use deadsync_chart::SyncPref;
-use deadsync_simfile::scan::{PackScan, scan_song_roots};
+use deadsync_simfile::scan::{PackScan, merge_pack_scans, scan_song_roots};
 use grooverr_proto::v1::{Pack, Sync};
 
 /// What is in the libraries.
@@ -13,6 +13,17 @@ pub struct Scan {
     pub packs: Vec<PackFolder>,
     /// The folders that DeadSync does not take.
     pub refused: Vec<Refused>,
+    /// How much each library has, in the order of the libraries.
+    pub counts: Vec<Count>,
+}
+
+/// How much is in one library, also if another one has the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Count {
+    /// The packs.
+    pub packs: usize,
+    /// The songs.
+    pub songs: usize,
 }
 
 /// A pack on disk.
@@ -51,15 +62,26 @@ pub struct Refused {
 /// The libraries must be there: one that is missing looks as if it had no songs.
 #[must_use]
 pub fn scan(libraries: &[PathBuf]) -> Scan {
-    let (packs, failures) = scan_song_roots(libraries);
-    let refused = failures.into_iter().map(|failure| Refused {
-        folder: failure.path,
-        reason: failure.error,
-    });
-    Scan {
-        packs: packs.into_iter().map(pack_folder).collect(),
-        refused: refused.collect(),
+    let mut all_packs = Vec::new();
+    let mut scan = Scan::default();
+    for library in libraries {
+        let (packs, failures) = scan_song_roots(std::slice::from_ref(library));
+        scan.counts.push(Count {
+            packs: packs.len(),
+            songs: packs.iter().map(|pack| pack.songs.len()).sum(),
+        });
+        all_packs.extend(packs);
+        scan.refused
+            .extend(failures.into_iter().map(|failure| Refused {
+                folder: failure.path,
+                reason: failure.error,
+            }));
     }
+    scan.packs = merge_pack_scans(all_packs)
+        .into_iter()
+        .map(pack_folder)
+        .collect();
+    scan
 }
 
 fn pack_folder(scan: PackScan) -> PackFolder {
