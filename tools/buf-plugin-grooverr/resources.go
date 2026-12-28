@@ -41,11 +41,8 @@ func resourceOrder(_ context.Context, w check.ResponseWriter, _ check.Request, m
 	return nil
 }
 
-// STANDARD_FIELDS checks that the standard fields come first, in order.
+// STANDARD_FIELDS checks that the standard fields come first, in order, in each message.
 func standardFields(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
-	if resourceOpt(m) == nil {
-		return nil
-	}
 	orderText := strings.Join(standardFieldsOrder, ", ")
 	last, lastField, other := -1, "", ""
 	for f := range each(m.Fields()) {

@@ -171,6 +171,35 @@ message Projection {
 		line: 10,
 	},
 	{
+		id: "GROOVERR_STANDARD_FIELDS",
+		good: `
+message Steps {
+  repeated Note notes = 1;
+  message Note {
+    Type type = 1;
+    int32 column = 2;
+    enum Type {
+      TYPE_UNSPECIFIED = 0;
+    }
+  }
+}
+`,
+		bad: `
+message Steps {
+  repeated Note notes = 1;
+  message Note {
+    int32 column = 1;
+    Type type = 2;
+    enum Type {
+      TYPE_UNSPECIFIED = 0;
+    }
+  }
+}
+`,
+		want: "move `type` before `column`",
+		line: 5,
+	},
+	{
 		id: "GROOVERR_PROBLEMS",
 		good: `
 message Problem {}
