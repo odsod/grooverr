@@ -11,7 +11,7 @@ service CourseService {
   rpc GetCourse(GetCourseRequest) returns (Course) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists courses, by title.
+  // Lists courses, by name.
   rpc ListCourses(ListCoursesRequest) returns (ListCoursesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

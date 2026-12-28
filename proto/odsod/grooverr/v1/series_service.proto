@@ -11,7 +11,7 @@ service SeriesService {
   rpc GetSeries(GetSeriesRequest) returns (Series) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists series, by title.
+  // Lists series, by name.
   rpc ListSeries(ListSeriesRequest) returns (ListSeriesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }

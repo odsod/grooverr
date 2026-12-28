@@ -17,7 +17,7 @@ message Course {
   // such as `weekend-25014b`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name.
-  string title = 2;
+  string display_name = 2;
   // Who made it.
   string maker = 3;
   // How many lives a player has. Not there if the course uses the life bar.

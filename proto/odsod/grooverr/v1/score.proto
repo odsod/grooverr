@@ -28,7 +28,7 @@ message Score {
   // A song with that chart. Empty if the library has none.
   string song = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
   // The title of the song or course.
-  string title = 5;
+  string display_name = 5;
   // The dance style.
   string style = 6;
   // The level.

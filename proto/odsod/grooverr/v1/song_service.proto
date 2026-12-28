@@ -54,12 +54,12 @@ message ListSongsRequest {
   // artist, also in Latin letters.
   //
   // Songs at level 5 to 8 that a player has not played:
-  // `charts.exists(c, c.level >= 5 && c.level <= 8) && !("players/7c1e" in played_by)`.
+  // `charts.exists(c, c.level >= 5 && c.level <= 8) && !("players/7c1e" in played_by_players)`.
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-create_time`, where `-` means the highest first. By title if not set. `random` mixes them, the same
-  // way on all pages. It works for all packs too.
+  // Fields to sort by, such as `-create_time`, where `-` means the highest first. By `display_name`
+  // if not set. `random` mixes them, the same way on all pages. It works for all packs too.
   string order_by = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // The fields to return, such as `path,title,artist`. If not set, all but `other_versions`.
+  // The fields to return, such as `path,display_name,artist`. If not set, all but `similar_songs`.
   google.protobuf.FieldMask read_mask = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // List each copy of a song by itself.
   // buf:lint:ignore AEP_0132_REQUEST_UNKNOWN_FIELDS

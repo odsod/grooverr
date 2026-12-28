@@ -11,7 +11,7 @@ import "odsod/grooverr/v1/playlist.proto";
 // everybody. For all lists it needs Edit.
 //
 // To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
-// title of the section. First read their playlist `Not for me`, if there is one, and leave out what
+// name of the section. First read their playlist `Not for me`, if there is one, and leave out what
 // is on it.
 service PlaylistService {
   // Gets a playlist with its songs.
@@ -149,7 +149,7 @@ message AddPlaylistSongRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
-  // The title of the section. It is made if it is not there. Empty for the last section.
+  // The `display_name` of the section. It is made if it is not there. Empty for the last section.
   string section = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 

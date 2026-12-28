@@ -33,9 +33,9 @@ message Playlist {
 
   // A part of a playlist.
   message Section {
-    // The title in the game. It can say why the songs are here. Empty for songs before the first
-    // title.
-    string title = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+    // The heading in the game. It can say why the songs are here. Empty for songs before the first
+    // heading.
+    string display_name = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
     // The songs, in order.
     repeated Entry entries = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   }
@@ -53,7 +53,7 @@ message Playlist {
       string missing_song = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
     }
     // The title of the song.
-    string title = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
     // The artist of the song.
     string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
     // The views that show the song. If empty, it is not in the game.

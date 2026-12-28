@@ -20,8 +20,8 @@ message Pack {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the folder.
   string folder = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The title in `Pack.ini`, or else the name of the folder.
-  string title = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name in `Pack.ini`, or else the name of the folder.
+  string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The series it belongs to, if any.
   string series = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -41,7 +41,7 @@ message Pack {
   // The dance styles of its charts, such as `dance-single`. A pack for keyboard has `kb7-single`.
   repeated string styles = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Players with a heart on the whole pack.
-  repeated string favorited_by = 11 [
+  repeated string favorited_by_players = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/player"
   ];

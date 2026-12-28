@@ -41,9 +41,10 @@ message ListPacksRequest {
   // From the last answer, to get the next page.
   string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // A CEL expression on the fields of Pack, such as `series == "series/itl-59f606"`. `search("words")` finds
-  // words in the title.
+  // words in the name.
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-create_time`, where `-` means the highest first. By title if not set.
+  // Fields to sort by, such as `-create_time`, where `-` means the highest first. By `display_name`
+  // if not set.
   string order_by = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 

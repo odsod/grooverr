@@ -20,15 +20,15 @@ message Song {
   // such as `get-lucky-c86adc`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title, as written by the maker.
-  string title = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The subtitle. It often tells two versions of a song apart.
   string subtitle = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The artist.
   string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Title, subtitle and artist in Latin letters, if the simfile has them.
   Transliteration transliteration = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The title of its pack.
-  string pack_title = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of its pack.
+  string pack_display_name = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The length of the music.
   int32 length_seconds = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The lowest tempo, in beats per minute.
@@ -43,12 +43,12 @@ message Song {
     (aep.api.field_info).resource_reference = "grooverr.odsod/view"
   ];
   // Players with a heart on any of its charts. Copies of the song share it.
-  repeated string favorited_by = 12 [
+  repeated string favorited_by_players = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/player"
   ];
   // Players who have played any of its charts. Copies of the song share it.
-  repeated string played_by = 13 [
+  repeated string played_by_players = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/player"
   ];
@@ -58,12 +58,12 @@ message Song {
     (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
   ];
   // The same song in other packs: songs that share at least one chart.
-  repeated string copies = 15 [
+  repeated string copy_songs = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // Songs with the same title and artist, but other steps.
-  repeated string other_versions = 16 [
+  repeated string similar_songs = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
@@ -134,7 +134,7 @@ message Song {
   // Text in Latin letters.
   message Transliteration {
     // The title.
-    string title = 1;
+    string display_name = 1;
     // The subtitle.
     string subtitle = 2;
     // The artist.

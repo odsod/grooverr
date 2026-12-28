@@ -131,7 +131,7 @@ How an ID is made from a name:
   `include_copies` shows each.
 - **Songs of a list go into the game.** To take them out of a list does not remove them from
   the game.
-- **Before a removal**, a client looks at the song: `playlists`, `views` and `favorited_by` say who
+- **Before a removal**, a client looks at the song: `playlists`, `views` and `favorited_by_players` say who
   else uses it. So no method needs a trial run.
 - **Lost edits:** to write a playlist, a client sends the `etag` that it read. If the list has
   changed since then, the call fails.
