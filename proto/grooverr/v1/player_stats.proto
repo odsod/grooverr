@@ -1,0 +1,71 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/steps_type.proto";
+
+// What a player dances and likes, in numbers. A player has exactly one.
+//
+// Use it to choose songs for somebody, with no need to read all their scores: it says at which levels they play, how
+// well, and what they like. For the plays themselves, use ListScores.
+//
+// Grooverr calculates it from the scores and hearts, so nobody can change it. A player with no play has it too, with
+// nothing in it.
+message PlayerStats {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/player-stats"
+    singular: "player-stats"
+    plural: "player-stats"
+    pattern: "players/{player_id}/stats"
+    parent: "grooverr.dance/player"
+  };
+  // The path of the player and `/stats`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Plays by steps type and level, the easiest first.
+  repeated Level levels = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // The plays at one level.
+  message Level {
+    // The game and the pads of the steps.
+    StepsType steps_type = 1;
+    // The level.
+    int32 level = 2 [(buf.validate.field).int32.gte = 0];
+    // How many plays.
+    int32 play_count = 3 [(buf.validate.field).int32.gte = 1];
+    // How many of them were passed.
+    int32 pass_count = 4 [(buf.validate.field).int32.gte = 0];
+    // The middle score of the passed plays, in percent. Not set if none was passed.
+    double median_score_percent = 5 [(buf.validate.field).double = {
+      gte: 0
+      lte: 100
+      finite: true
+    }];
+    option (buf.validate.message).cel = {
+      id: "level.passes"
+      message: "`pass_count` must not be higher than `play_count`, and `median_score_percent` is set only if there is a pass"
+      expression: "this.pass_count <= this.play_count && has(this.median_score_percent) == (this.pass_count > 0)"
+    };
+    // The last play at this level.
+    google.protobuf.Timestamp last_play_time = 6;
+  }
+
+  // The artists with most hearts and plays, at most ten.
+  repeated string top_artists = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated = {
+      max_items: 10
+      unique: true
+    }
+  ];
+  // How many songs have a heart.
+  int32 favorite_song_count = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The last play.
+  google.protobuf.Timestamp last_play_time = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

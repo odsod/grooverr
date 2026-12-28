@@ -132,26 +132,32 @@ extend buf.validate.StringRules {
     message: "must be `downloads/{download_id}`, such as `downloads/42`. ListDownloads gives it"
     expression: "!rule || this.matches('^downloads/[0-9]+$')"
   }];
+  // The path of the stats of a player.
+  bool player_stats_path = 50022 [(buf.validate.predefined).cel = {
+    id: "string.player_stats_path"
+    message: "must be the path of a player and `/stats`, such as `players/me/stats`. ListPlayers gives the path of the player"
+    expression: "!rule || this.matches('^players/[a-z0-9][a-z0-9-]*/stats$')"
+  }];
   // The path of a user.
-  bool user_path = 50022 [(buf.validate.predefined).cel = {
+  bool user_path = 50023 [(buf.validate.predefined).cel = {
     id: "string.user_path"
     message: "must be `users/{user_id}`, or `users/me` for yourself. ListUsers gives it"
     expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*$')"
   }];
   // The path of an API key.
-  bool api_key_path = 50023 [(buf.validate.predefined).cel = {
+  bool api_key_path = 50024 [(buf.validate.predefined).cel = {
     id: "string.api_key_path"
     message: "must be `users/{user_id}/api-keys/{api_key_id}`, such as `users/me/api-keys/laptop-agent-3f2a91`. ListApiKeys gives it"
     expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*/api-keys/[a-z0-9][a-z0-9-]*$')"
   }];
   // The path of a player, without `me`.
-  bool real_player_path = 50024 [(buf.validate.predefined).cel = {
+  bool real_player_path = 50025 [(buf.validate.predefined).cel = {
     id: "string.real_player_path"
     message: "must be `players/{player_id}`, and not `players/me`. ListPlayers gives it"
     expression: "!rule || this != 'players/me' && this.matches('^players/[a-z0-9][a-z0-9-]*$')"
   }];
   // The path of a session.
-  bool session_path = 50025 [(buf.validate.predefined).cel = {
+  bool session_path = 50026 [(buf.validate.predefined).cel = {
     id: "string.session_path"
     message: "must be `sessions/{session_id}`, or `sessions/current` for the session of this call. ListSessions gives it"
     expression: "!rule || this.matches('^sessions/([0-9]+|current)$')"
@@ -175,7 +181,7 @@ extend buf.validate.StringRules {
     expression: "!rule || this.matches('^root-folders/[a-z0-9][a-z0-9-]*$')"
   }];
   // An address on the web.
-  bool web_url = 50026 [(buf.validate.predefined).cel = {
+  bool web_url = 50030 [(buf.validate.predefined).cel = {
     id: "string.web_url"
     message: "must start with `http://` or `https://`"
     expression: "!rule || this.matches('^https?://[^\\\\s]+$')"

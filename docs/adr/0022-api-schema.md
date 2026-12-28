@@ -47,6 +47,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Favorite       | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
 |           | Playlist       | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
 |           | Score          | `players/{id}/scores/{id}`                         | Get, List                                       |                                                                              |
+|           | PlayerStats    | `players/{id}/stats`                               | Get                                             |                                                                              |
 | Discovery | Source         | `sources/{id}`                                     | Get, List, Update                               | TestSource                                                                   |
 |           | Release        | `sources/{id}/releases/{id}`                       | Get, List                                       |                                                                              |
 |           | ReleasePreview | `sources/{id}/releases/{id}/preview`               | Get                                             |                                                                              |
@@ -62,13 +63,12 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Projection → Player → Favorite → Playlist → Score → PlayerStats → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
   show it, who likes it, or on which playlists it is.
-- **A resource can count its own contents**, such as the songs of a pack, or the hearts and scores of
-  a player in the summary.
+- **A resource can count its own contents**, such as the songs of a pack.
 - **A song can name other songs**, such as its copies. The server finds them, so no client must write
   a circle.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
@@ -101,7 +101,7 @@ only the server writes still ties the two resources together.
 guess or look up where a call is.
 
 - A resource that is only a part of its parent is in the service of the parent: SongPreview in
-  `SongService`, and ReleasePreview in `ReleaseService`.
+  `SongService`, ReleasePreview in `ReleaseService`, and PlayerStats in `PlayerService`.
 - The comment of a service has the habits that belong to it.
 - Subdomains are not in the names of the API. They say what can depend on what in the code
   ([ADR-0016](0016-code-structure.md)).
@@ -249,7 +249,8 @@ DeadSync uses both, and so do we:
   these tags ourselves.
 - **Lost edits:** to write a playlist, a client must send the `etag` that it read. If the list has
   changed since then, the call fails.
-- **Level and taste:** a player has a summary, so that nobody must read all scores to choose songs.
+- **Level and taste:** PlayerStats has them, so that nobody must read all scores to choose songs. It is not in Player,
+  because it is calculated from scores and hearts, and changes with each play.
 - **Search in sources** is ListReleases with the parent `sources/-`. The same in several sources is one result,
   with the others in `copy_releases`. The answer names sources that failed in `unreachable` (AEP-217), and
   GetSource says why. The ID of a release is that of the source, so it can be looked up later.
