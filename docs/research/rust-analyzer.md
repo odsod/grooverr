@@ -17,3 +17,22 @@
 - A new public item, or a new dependency, is a change of the architecture.
 - Find the nearest existing code and its tests before writing new code.
 - Wrong input must never cause a panic.
+
+## Style guide
+
+- Page: https://rust-analyzer.github.io/book/contributing/style.html (read 2026-12-28, in part)
+- Short, with a good and a bad example and a reason for almost every rule. Made for one application, not for libraries.
+- [Apollo's handbook](https://github.com/apollographql/rust-best-practices) also refers to it.
+
+What it decides that `cargo fmt` and Clippy leave open:
+
+| About           | Says                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Order in a file | Public before private, types before functions, the most important first                           |
+| Imports         | Groups: `std`, other crates, our crate. `crate::` before `super::`. No re-exports by default      |
+| Names           | Long and boring, as the type in lower case: `global_state: GlobalState`. The same few short forms |
+| Parameters      | What is only handed on, such as a connection, comes first                                         |
+| Functions       | No object that exists only to do one thing. Two functions, not one with a `bool`                  |
+| Control flow    | The caller decides with `if`, not the function. `if` and `for` before long chains of combinators  |
+
+Not for us: its own types for paths, and `anyhow::Result` everywhere.

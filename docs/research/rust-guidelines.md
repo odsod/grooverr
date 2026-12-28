@@ -16,15 +16,15 @@
 
 ## Rules that matter for a server
 
-| Rule                     | Says                                                                |
-| ------------------------ | ------------------------------------------------------------------- |
-| `M-STATIC-VERIFICATION`  | A list of lints, with Clippy's `pedantic` group, and a set of tools |
-| `M-LINT-OVERRIDE-EXPECT` | Turn off a lint with `#[expect]` and a reason                       |
-| `M-STRONG-TYPES`         | Use the proper type, not a plain string or number                   |
-| `M-PANIC-ON-BUG`         | A bug that is found is a panic, not an error                        |
-| `M-APP-ERROR`            | An application may use `anyhow`                                     |
-| `M-SMALLER-CRATES`       | If in doubt, split the crate                                        |
-| `M-MIMALLOC-APPS`        | Use the `mimalloc` allocator in applications                        |
+| Rule                     | Says                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `M-STATIC-VERIFICATION`  | A list of lints to copy: most groups of Clippy, with `pedantic`, and 20 or so more. Also a set of tools |
+| `M-LINT-OVERRIDE-EXPECT` | Turn off a lint with `#[expect]` and a reason                                                           |
+| `M-STRONG-TYPES`         | Use the proper type, not a plain string or number                                                       |
+| `M-PANIC-ON-BUG`         | A bug that is found is a panic, not an error                                                            |
+| `M-APP-ERROR`            | An application may use `anyhow`                                                                         |
+| `M-SMALLER-CRATES`       | If in doubt, split the crate                                                                            |
+| `M-MIMALLOC-APPS`        | Use the `mimalloc` allocator in applications                                                            |
 
 - A server may catch a panic per request, but should still ask for a restart, because the
   state can be wrong after it.
