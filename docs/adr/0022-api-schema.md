@@ -27,7 +27,7 @@ custom method only where none fits.** No call stands without a resource.
   pack, and the page on the web that a pack or song came from.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
-- **What exists once is a singleton:** the preview of a song, and the library.
+- **What exists once is a singleton:** the preview of a song or release.
 - **A chart is known by its content, and a song or pack by its place.** See
   [Songs and charts](#songs-and-charts).
 
@@ -42,8 +42,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Course         | `courses/{id}`                                     | Get, List, Create, Update, Delete               |                                                                              |
 |           | Chart          | `charts/{id}`                                      | Get, List                                       |                                                                              |
 |           | Projection     | `projections/{id}`                                 | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
-|           | RootFolder     | `root-folders/{id}`                                | Get, List, Create, Delete                       |                                                                              |
-|           | Library        | `library`                                          | Get                                             | RefreshLibrary                                                               |
+|           | RootFolder     | `root-folders/{id}`                                | Get, List, Create, Delete                       | RefreshRootFolder                                                            |
 | Players   | Player         | `players/{id}`, `players/me`                       | Get, List, Create, Update                       |                                                                              |
 |           | Favorite       | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
 |           | Playlist       | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
@@ -63,7 +62,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Library → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
@@ -280,14 +279,15 @@ DeadSync uses both, and so do we:
 **The originals can be in several folders, and all together are one library.** Each is a RootFolder, a name from Sonarr. A
 library in Jellyfin has several paths in the same way.
 
-- **It says where the files are.** The Library says if all is read, and a Pack or Song says what is in it. Which songs are in one
+- **It says where the files are.** A Pack or Song says what is in it. Which songs are in one
   is a question to ListSongs, with the filter `in_root_folder()`.
 - **The same pack in two folders is one pack,** because it is known by its name. Capitals do not count. If both have the same song, that of
   the folder that was added last is used. DeadSync does the same
   ([research](../research/deadsync-songs.md#several-song-folders)).
-- **Each has its own state and problems,** and the Library has none. It has only totals, and says if grooverr is
-  reading. Then each problem is in one place: in the root folder, song or course that has it. The folder of the courses,
-  playlists or players is no resource, so its problem is a health issue of the server.
+- **Each has its own state, progress and problems,** so a disk that is not connected does not stop the others, and a
+  user sees which folder has the problem. RefreshRootFolder reads one again.
+- **Courses, playlists and players** have one folder each, and it is no resource. These are small, so grooverr looks
+  through them every 30 s, and there is no refresh for them. If one cannot be read, it is a health issue of the server.
 - **To delete one is to take it out of the library.** No file is deleted. Its songs leave the projections, but only
   if the folder can be read at that time, because a projection never loses the last copy
   ([ADR-0004](0004-packs-and-projections.md)).
@@ -297,6 +297,11 @@ library in Jellyfin has several paths in the same way.
 - They are in the database. If it is lost, an Admin adds them again, and until then the projections keep their songs.
 
 ## Alternatives considered
+
+### The library as a resource
+
+- One call for all totals, and one refresh for all folders. But it had nothing of its own: lists have a `total_size`,
+  and state, progress and problems belong to a root folder. So it was not clear what it was for.
 
 ### A resource for settings
 

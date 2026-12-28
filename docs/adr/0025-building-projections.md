@@ -35,19 +35,20 @@ The library works in the same way, one step before: the folders of the user say 
 
 ```
 folders of the user  --- refresh --->  index  --- filter + sync --->  projection  --- file sync --->  game
-     Library: RefreshLibrary                    Projection: RefreshProjection          not grooverr
+     RootFolder: RefreshRootFolder              Projection: RefreshProjection          not grooverr
 ```
 
 ### Refreshing the library
 
-- **A refresh looks through all folders** of songs, courses, playlists and profiles. It reads a song only if
-  its files have another size or time than before.
+- **Each root folder is refreshed by itself.** A refresh looks through all of it, and reads a song only if its files
+  have another size or time than before.
 - **It starts by itself:**
   1. at the start of the server;
   2. when a file changes, once the folder has been quiet for 10 s, so that a pack is copied to the end first.
      Only the changed folders are read;
   3. once a day, in the night, because a network disk often does not report changes.
-- The profiles are looked through every 30 s too. They are small, and a heart from the game must show soon.
+- **Courses, playlists and profiles** are looked through every 30 s. They are small, and a heart from the game must
+  show soon.
 - **A folder that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
   the index as they were, and the root folder is `FAILED`. The other folders are read.
 - When it is done, each projection compares again.
@@ -70,9 +71,8 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
 
 ### The state
 
-A library and a projection are resources with a state (AEP-216), and the names are those of the standard. This is a
-projection. A library has only `CREATING`, `ACTIVE` and `UPDATING`, because what goes wrong is in its parts
-([ADR-0022](0022-api-schema.md#root-folders)):
+A root folder and a projection are resources with a state (AEP-216), and the names are those of the standard. This is a
+projection. A root folder is the same, without `DELETING`:
 
 ```mermaid
 stateDiagram-v2
@@ -104,11 +104,11 @@ DeleteProjection works in every state.
 - **Errors that can pass** are tried again after 1 s, and then after longer and longer times, for about
   5 minutes. After that, and at once if only a person can help, such as when a playlist in the filter is
   gone, the projection is `FAILED`.
-- A delete that fails also becomes `FAILED`, and goes on after RefreshProjection or the next refresh of the library. The projection does not come back.
+- A delete that fails also becomes `FAILED`, and goes on after RefreshProjection or the next refresh of a root folder. The projection does not come back.
 - **RefreshProjection starts the work at once**, as a refresh of a library in Jellyfin. It is the same compare, so
   it can be called at any time, and changes nothing if all is right. A user needs it after a correction, such
   as a full disk, or after a change by hand in the folder.
-- RefreshLibrary does the same for the index, and the projections follow. Both answer at once and show their
+- RefreshRootFolder does the same for the index of a root folder, and the projections follow. Both answer at once and show their
   progress.
 - **To see the difference before it is done** is a search ([schema](../../proto/grooverr/v1/projection.proto)),
   and needs no plan of its own.

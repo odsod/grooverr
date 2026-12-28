@@ -18,10 +18,17 @@ service RootFolderService {
   rpc ListRootFolders(ListRootFoldersRequest) returns (ListRootFoldersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Adds a folder to the library. The answer comes at once, with the state `CREATING`: call GetLibrary for the
-  // progress. Fails if the folder is not there or cannot be read, or if it is in another folder of grooverr or has one
-  // in it. In a container, first mount the folder. Needs Admin.
+  // Adds a folder to the library. The answer comes at once, with the state `CREATING`:
+  // `pending_song_count` is the progress. Fails if the folder is not there or cannot be read, or if it is in another
+  // folder of grooverr or has one in it. In a container, first mount the folder. Needs Admin.
   rpc CreateRootFolder(CreateRootFolderRequest) returns (RootFolder);
+  // Looks through a root folder, and reads what is new or changed. The answer comes at once, with the state `UPDATING`:
+  // `pending_song_count` is the progress. The projections follow by themselves. Grooverr also does this by itself, so it
+  // is only needed if a change does not show, such as on a network disk, or after a correction of what made it
+  // `FAILED`. If it is at work already, nothing changes. Needs Member.
+  rpc RefreshRootFolder(RefreshRootFolderRequest) returns (RootFolder) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // Takes a folder out of the library. Its files stay as they are. Its songs leave the library and the projections, and
   // come back if the folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved
   // until then. Needs Admin.
@@ -72,6 +79,17 @@ message CreateRootFolderRequest {
     message: "the root folder must have a `folder`"
     expression: "has(this.root_folder.folder)"
   };
+}
+
+// The request of RefreshRootFolder.
+message RefreshRootFolderRequest {
+  // The root folder.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/root-folder",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(root_folder_path) = true
+  ];
 }
 
 // The request of DeleteRootFolder. It has no `force`, because no file is deleted.

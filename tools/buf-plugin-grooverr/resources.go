@@ -143,8 +143,7 @@ func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f 
 			fit = append(fit, fieldName(trimType(parent))+"_parent", fieldName(trimType(parent))+"_path")
 		}
 	}
-	// A resource that there is only one of, such as `library`, has a constant path.
-	if len(fit) == 0 || rules.GetString().HasConst() {
+	if len(fit) == 0 {
 		return nil
 	}
 	for _, name := range ownStringRules(req, rules.GetString()) {

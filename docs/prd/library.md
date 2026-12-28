@@ -42,7 +42,7 @@
 - Filter the library, such as by a playlist or by "on no list" → all songs found can be put on a
   list at once.
 
-- Read the library again, or refresh the folder of the game → it starts at once, and the page shows the
+- Read a root folder again, or refresh the folder of the game → it starts at once, and the page shows the
   progress.
 - Many songs come or go → the page shows how many are left. The game can be used meanwhile.
 - Make, change or delete a course → the game shows it after the sync and its next start.

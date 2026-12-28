@@ -138,6 +138,7 @@
 
 Newest first.
 
+- 2026-12-28: Removed the library as a resource. State, progress and refresh are in each root folder (ADR-0022).
 - 2026-12-28: Decided: a list of what users do, one for each call, and what it changed: the resource `Activity`. It says
   the user and the API key, so each agent or program has a key of its own
   ([ADR-0012](../adr/0012-users-and-rights.md#login-and-keys)).

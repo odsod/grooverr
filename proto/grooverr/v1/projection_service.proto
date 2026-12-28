@@ -37,8 +37,8 @@ service ProjectionService {
   // answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr
   // does this by itself when something changes, so it is not needed after UpdateProjection. Use it to try
   // again after a person corrected what is outside, such as a full disk, or after somebody changed the
-  // folder by hand. If it is at work already, nothing changes. To read the library again, use
-  // RefreshLibrary: the projections follow.
+  // folder by hand. If it is at work already, nothing changes. To read the originals again, use
+  // RefreshRootFolder: the projections follow.
   // Needs Member.
   rpc RefreshProjection(RefreshProjectionRequest) returns (Projection) {
     option idempotency_level = IDEMPOTENT;
