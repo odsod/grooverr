@@ -40,7 +40,8 @@ web/src/gen/                 generated: messages and services
 - `buf` needs the folders to match the package name.
 - **One type at the top of each file,** a message or an enum, and the file has its name. Two things
   can be beside it:
-  - an annotation that only this file uses, such as `simfile_value` in `steps_type.proto`;
+  - an annotation or a rule that is about this type, such as `simfile_value` in `steps_type.proto` and `known_sync` in
+    `sync.proto`;
   - the requests and responses of a service, in the file of the service.
 - `rules.proto` has the rules that many files use ([ADR-0013](0013-api.md#rules-in-the-schema)), and no
   type.
