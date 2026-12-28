@@ -21,6 +21,12 @@
   preferred songs.
 - Title, subtitle and artist each have a second field in Latin letters (`Translit`).
 
+## Song folders
+
+- `AdditionalSongFoldersReadOnly` and `AdditionalSongFoldersWritable` are settings here too. Each folder
+  is mounted at `/Songs`, together with the game's own (`src/StepMania.cpp`).
+- Not checked: which one wins if both have the same song.
+
 ## StepMania
 
 - [StepMania](https://github.com/stepmania/stepmania), commit `7cbaff8`, has the same model

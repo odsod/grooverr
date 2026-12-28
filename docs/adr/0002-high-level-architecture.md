@@ -39,17 +39,17 @@ Proposed
 
 ### Terms
 
-| Term         | Meaning                                                  |
-| ------------ | -------------------------------------------------------- |
-| **pack**     | A folder of songs, as its maker published it             |
-| **song**     | One folder in a pack: a simfile, audio and images        |
-| **chart**    | One set of steps in a song. Its hash is its identity     |
-| **original** | A pack in `packs/`. Its files are never edited           |
-| **view**     | A `Songs/` folder that a game reads, such as `arcade`    |
-| **player**   | A person who dances. Has favorites, playlists and scores |
-| **user**     | A person or agent with a login or key, and a role        |
-| **profile**  | The folder in which DeadSync keeps one player's data     |
-| **source**   | A place that offers packs, usually a website             |
+| Term         | Meaning                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------- |
+| **pack**     | A folder of songs, as its maker published it                                                       |
+| **song**     | One folder in a pack: a simfile, audio and images                                                  |
+| **chart**    | One set of steps in a song. Its hash is its identity                                               |
+| **original** | A pack as published, in `packs/` or an existing library. Grooverr never edits its files            |
+| **view**     | A folder of chosen songs that a game reads, such as `arcade`. The songs are links to the originals |
+| **player**   | A person who dances. Has favorites, playlists and scores                                           |
+| **user**     | A person or agent with a login or key, and a role                                                  |
+| **profile**  | The folder in which DeadSync keeps one player's data                                               |
+| **source**   | A place that offers packs, usually a website                                                       |
 
 ### Principles
 

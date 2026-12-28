@@ -16,6 +16,22 @@ How the game finds, reads and shows songs. Studied 2026-12-28. Overview and vers
   far ahead it reads is not checked.
 - With `FastLoad`, a normal start does not check cached songs for changes.
 
+## Several song folders
+
+Read in the source, commit `c0bff877`. The first three points are also tried with
+`scan_song_roots` and `merge_pack_scans`, on made-up folders.
+
+- **Packs with the same name become one.** If two folders have the same pack and song, the later
+  folder wins, for that song only. Its `Pack.ini` wins too. The order is: the game's own `songs/`, the
+  one beside the program, then the additional ones.
+- If the game's own `songs/` is not there, the others are still read.
+- A folder whose name starts with `._` is skipped. One that starts with only `.` is read as a pack.
+- The game's own `songs/` is always read. No setting turns it off or gives it another path.
+- **The game writes in simfiles.** When a player saves a change of the sync, it writes the offset
+  into the file in place (`save_song_offset_delta_to_simfile`), not in a new file. It skips folders in
+  `AdditionalSongFoldersReadOnly`.
+- The settings are in `deadsync.ini`, not on a screen of the game.
+
 ## Hiding songs
 
 We searched the source for settings, scan rules and tags. There is no way to

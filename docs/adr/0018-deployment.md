@@ -51,7 +51,8 @@ Proposed
 | `/data`   | `songs/` ([ADR-0004](0004-packs-and-views.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
 | `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                      |
 
-- `/data` is one mount, so that hardlinks work. Both paths are settings.
+- `/data` is one mount, so that hardlinks work. Both paths are settings, and so is each folder in
+  `/data`, for [existing libraries](0024-existing-libraries.md). There can be several song folders.
 - `/config` must be on a local disk. SQLite is not safe on a network disk
   ([research](../research/sqlite.md#network-disks)).
 
@@ -73,8 +74,9 @@ Proposed
 
 ### Start and stop
 
-- At start, grooverr tests that both folders exist and can be written, and that a hardlink
-  works inside `songs/`. An error names the folder, the user and the fix.
+- At start, `/config` must be writable. For all other folders, grooverr needs only to read. It tests
+  what it can write, and if a hardlink works from the songs to a view. What does not work turns off
+  only the features that need it, and `health` names the folder, the user and the fix.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
   files at the next start. The queue goes on where it was.
 

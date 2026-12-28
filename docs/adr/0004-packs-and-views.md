@@ -24,6 +24,8 @@ songs/packs/<Pack>/<Song>/     originals: as published, never edited
 songs/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
 ```
 
+- This is the layout of a new library. An existing one stays where it is, and needs no view
+  ([ADR-0024](0024-existing-libraries.md)).
 - **Selected means present.** A song is in a view if its folder is there. No
   other file or flag says so.
 - **Same path.** `arcade/X/Y` always comes from `packs/X/Y`.
@@ -31,7 +33,8 @@ songs/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
 - **Corrections live in the view.** `Pack.ini` is a real copy there. A
   corrected simfile is a new file ([ADR-0010](0010-sync-correction.md)).
 - **Never write in place.** A hardlink shares its bytes with the original. Write
-  a new file and rename it over the old one.
+  a new file and rename it over the old one. The game reads a view as read-only, because it does
+  write in place.
 - More views are possible, such as `keyboard`. Their names are settings.
 - A pack that we have only in part is marked as incomplete in the database.
 - The same song in two packs stays twice, also in a view: they are two releases. They

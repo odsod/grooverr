@@ -20,6 +20,12 @@ What the game keeps for each player. Studied 2026-12-28. Overview and version: [
 - **Options:** speed, noteskin and more in `profile.ini`, for each play style.
 - **Login keys:** `groovestats.ini` and `arrowcloud.ini`.
 
+## Profiles from ITGmania
+
+- DeadSync can make a profile from one of ITGmania, with its options, scores and favorites
+  (`docs/migrating-from-itgmania.md`, crate `deadsync-import`). The songs must be scanned first, because
+  ITGmania stores a score under the path of the song, not under a chart hash. Not tried.
+
 ## Courses
 
 - A course is songs played in a row, with rules such as lives. The game reads `.crs` files from
