@@ -17,14 +17,14 @@ Proposed
 
 ## Decision
 
-**Two SQLite files in `/config`. One can always be made again, and one is backed up.**
+**One SQLite file, `/config/grooverr.db`, with two groups of tables.**
 
-| File          | Holds                                | If it is lost                  |
-| ------------- | ------------------------------------ | ------------------------------ |
-| `index.db`    | What the files say, made for search  | It is built again at the start |
-| `grooverr.db` | What no file says, or costs too much | Restore a backup               |
+| Group       | Holds                                     | How it changes in a new version |
+| ----------- | ----------------------------------------- | ------------------------------- |
+| **Index**   | What the files say, made for search       | Emptied and built again         |
+| **Lasting** | What no file says, or costs too much time | Upgraded in steps               |
 
-### `index.db`
+### Index tables
 
 | Table            | One row for                  | Key                           | Main columns                                                                  |
 | ---------------- | ---------------------------- | ----------------------------- | ----------------------------------------------------------------------------- |
@@ -44,10 +44,10 @@ Proposed
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
 - `song` keeps the size and time of its files, so that only changed songs are read again.
-- **No upgrades.** The file has a version. If it is not the right one, or the file is
-  damaged, grooverr deletes it and builds it again.
+- The index has a version. If it is not the right one, grooverr empties these tables and
+  fills them from the files.
 
-### `grooverr.db`
+### Lasting tables
 
 | Table           | One row for                         | Main columns                                                              |
 | --------------- | ----------------------------------- | ------------------------------------------------------------------------- |
@@ -71,25 +71,28 @@ Proposed
   ([ADR-0018](0018-deployment.md#upgrades)).
 - The file is readable only by grooverr's own user, because it holds cookies.
 
-### Rules for both
+### Rules
 
-- **No link between the files.** `grooverr.db` names songs by pack and folder, and charts by
-  hash. It never holds a row number from `index.db`. A song that is gone is shown as gone.
-- **Order of a change:** save it in `grooverr.db` as started, write the files, update
-  `index.db`, then save it as done. At the next start, a change that was started and not
-  done is finished or marked as failed.
-- The index is updated from the files, never from what we meant to write.
-- One connection writes to each file, and several read. Write-ahead logging is on.
-- Tables are `STRICT`, and foreign keys are on. Times are UTC in RFC 3339.
-- SQL is only in one module for each file.
+- **A lasting table never points to an index table.** It names songs by pack and folder, and
+  charts by hash. A song that is gone is shown as gone. A test builds the index again and
+  checks that no lasting table changed.
+- **Order of a change:** save it as started, write the files, then update the index and save
+  it as done in one transaction. At the next start, a change that was started and not done
+  is finished or marked as failed.
+- The index is updated from the files, never from what we meant to write. A long update is
+  saved in small parts, so that others can write in between.
+- One connection writes, and several read. Write-ahead logging is on.
+- Tables are `STRICT`, and foreign keys are on inside each group. Times are UTC in RFC 3339.
+- SQL is only in the database module.
 - Finds and the state of short commands are kept in memory.
 
 ## Alternatives considered
 
-### One file
+### Two files, one for each group
 
-- One transaction could cover everything. But the backup would be larger, a damaged index
-  would damage the rest, and each change of the index would need an upgrade step.
+- The backup would be a little smaller, and a damaged index could not harm the rest. But a
+  change could not be saved in one transaction, and the code needs two connections. The
+  separate groups give most of the value.
 
 ### No index, only memory
 
@@ -102,6 +105,5 @@ Proposed
 ## Consequences
 
 - We can change the index freely in any release. The first start after it takes longer.
-- A query cannot join the two files by a key that the database checks. Our code and tests
-  do that.
-- Only `grooverr.db` needs a backup in `/config`.
+- The backup also holds the index, which is not needed.
+- The database does not check the links from lasting tables to songs. Our tests do.

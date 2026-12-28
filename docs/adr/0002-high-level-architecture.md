@@ -67,6 +67,8 @@ Proposed
    ([ADR-0004](0004-packs-and-views.md)).
 7. **Be a good guest.** Sources are run by volunteers. Download only when a
    person or an agent asks for it.
+8. **Keep it simple.** Choose the solution that gives most of the value for little of the
+   work. Add the rest only when a real need shows.
 
 ### Capabilities
 

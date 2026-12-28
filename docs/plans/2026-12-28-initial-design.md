@@ -128,6 +128,8 @@
 
 Newest first.
 
+- 2026-12-28: Changed ADR-0021 to one database file. New principle: keep it simple, and
+  choose the 80/20 solution.
 - 2026-12-28: Wrote ADR-0021. Decided: two database files, one that can be built again and
   one to back up. Split the DeadSync research into parts.
 - 2026-12-28: Moved duplicates from ADR-0019 to their own ADR-0020.

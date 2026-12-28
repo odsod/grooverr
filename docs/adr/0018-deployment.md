@@ -49,7 +49,7 @@ Proposed
 | Folder    | Holds                                                                                            |
 | --------- | ------------------------------------------------------------------------------------------------ |
 | `/data`   | `songs/` ([ADR-0004](0004-packs-and-views.md)) and `profiles/` ([ADR-0005](0005-player-data.md)) |
-| `/config` | The two databases ([ADR-0021](0021-database-model.md)), copies, and the preview cache            |
+| `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache             |
 
 - `/data` is one mount, so that hardlinks work. Both paths are settings.
 - `/config` must be on a local disk. SQLite is not safe on a network disk
@@ -89,7 +89,7 @@ Proposed
 
 - `/ping` needs no login and says if the server and its database work. The image uses it
   as its health check. Problems with advice are in `health` ([ADR-0013](0013-api.md)).
-- The guide says what to back up: `/data`, and `grooverr.db` in `/config`. For the database: a snapshot of
+- The guide says what to back up: `/data` and `/config`. For the database: a snapshot of
   the disk, a stop first, or SQLite's own backup command. A plain copy of a live database
   can be broken.
 

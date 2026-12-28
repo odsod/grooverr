@@ -15,6 +15,8 @@ Read first:
 
 - Write no code that lacks a PRD or an ADR behind it. If the design is missing,
   propose it there first.
+- **Keep it simple.** Propose the 80/20 solution first. Name what it leaves out, and why that
+  is fine for now.
 - **Keep it general.** This is an open source project. Write nothing about one
   person's setup: no names, hosts, devices, addresses, private repos or
   measurements of a private network.
