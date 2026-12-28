@@ -40,7 +40,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                               |                                                                              |
 |           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
 |           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
-|           | View        | `views/{id}`                                       | Get, List, Create, Delete                       |                                                                              |
+|           | View        | `views/{id}`                                       | Get, List, Create, Delete                       | FillView                                                                     |
 |           | ViewSong    | `views/{id}/songs/{id}`                            | Get, List, Create, Delete, both also in a batch |                                                                              |
 |           | Scan        | `scan`                                             | Get                                             | StartScan                                                                    |
 | Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
@@ -183,6 +183,8 @@ How an ID is made from a name:
 - **A download** has a state. To create it again for the same find gives the one that exists. To
   delete it also stops it.
 - **Login** creates a session, and logout deletes it.
+- **To fill a view** is a method with the filter of ListSongs, and not an option of CreateView. It works
+  at any time, and an agent does not have to send thousands of paths.
 - **A view never loses the last copy.** If the original of a song is gone, it cannot be removed from a
   view, also not with `force`.
 - **`force`** is needed to delete a pack or a view with songs, and a user with keys or sessions

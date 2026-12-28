@@ -55,7 +55,9 @@
 
 ### Existing libraries
 
-- How long does CreateView take with all songs of a large library on a slow disk? If it is more than
+- What can a user set for a view, and where is it kept? Now a view is only a folder. Candidates: a name,
+  which new songs it gets by itself, and to which sync it corrects.
+- How long does FillView take with all songs of a large library on a slow disk? If it is more than
   about 30 s, a call that waits is not good enough.
 - Should grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
   with only ITGmania gets the library and no player data.
@@ -137,7 +139,7 @@
 
 Newest first.
 
-- 2026-12-28: CreateView and DeleteView are in the schema. A view never loses the last copy of a song.
+- 2026-12-28: CreateView, FillView and DeleteView are in the schema. A view never loses the last copy of a song.
 - 2026-12-28: Decided: no modes for a library inside a game or on a server, and `views/` is the
   parent of all views ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
 - 2026-12-28: Decided: grooverr works beside an existing library, and a view is optional

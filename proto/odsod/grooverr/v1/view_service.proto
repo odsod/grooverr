@@ -19,9 +19,14 @@ service ViewService {
   rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a view: a new folder that a game can read. A person must then add the folder in the settings
+  // Makes an empty view: a new folder that a game can read. FillView puts songs in it. A person must then add the folder in the settings
   // of the game, as read-only. Needs Admin.
   rpc CreateView(CreateViewRequest) returns (View);
+  // Adds all songs that match a filter to a view: all or none. Songs that are there already stay, and
+  // songs with a `problem` are left out. Needs Edit.
+  rpc FillView(FillViewRequest) returns (View) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // Deletes a view and its folder. The originals stay, but which songs were chosen is lost. Fails with
   // `ORIGINAL_MISSING` if the view has the last copy of a song. Needs Admin.
   rpc DeleteView(DeleteViewRequest) returns (google.protobuf.Empty);
@@ -83,7 +88,7 @@ message ListViewsResponse {
 
 // The request of CreateView.
 message CreateViewRequest {
-  // What to make: `{}` for an empty view, or `{"all_songs": true}`.
+  // `{}`: a view has no fields to choose.
   View view = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
@@ -93,6 +98,26 @@ message CreateViewRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true,
     (buf.validate.field).string.(chosen_id) = true
+  ];
+}
+
+// The request of FillView.
+message FillViewRequest {
+  // Format: `views/{view_id}`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/view",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(view_path) = true
+  ];
+  // Which songs to add. The same filter as in ListSongs: use that first to see what it finds.
+  // Examples:
+  // - All songs, so that a game that read the originals looks the same with the view: `true`
+  // - All songs of a view that is there already: `in_view("views/arcade")`
+  // - All songs of a playlist: `in_playlist("playlists/party-0f3a1c")`
+  string filter = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
   ];
 }
 
