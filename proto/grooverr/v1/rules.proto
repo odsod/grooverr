@@ -202,16 +202,4 @@ extend buf.validate.EnumRules {
     message: "must be `SYNC_NULL` or `ITG`. If there is none, leave it out"
     expression: "!rule || this in [2, 3]"
   }];
-  // A role that a user or key can have.
-  bool real_role = 50002 [(buf.validate.predefined).cel = {
-    id: "enum.real_role"
-    message: "must be `MEMBER`, `EDITOR` or `ADMIN`"
-    expression: "!rule || this in [1, 2, 3]"
-  }];
-  // A difficulty that a chart can have.
-  bool real_difficulty = 50003 [(buf.validate.predefined).cel = {
-    id: "enum.real_difficulty"
-    message: "must be `BEGINNER`, `EASY`, `MEDIUM`, `HARD`, `CHALLENGE` or `EDIT`"
-    expression: "!rule || this in [1, 2, 3, 4, 5, 6]"
-  }];
 }

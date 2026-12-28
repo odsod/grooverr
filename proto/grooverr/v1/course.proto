@@ -176,7 +176,10 @@ message Course {
     // `rule` has parts, which say it with `DIFFICULTY` and `METER`.
     Difficulty difficulty = 5 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-      (buf.validate.field).enum.(real_difficulty) = true
+      (buf.validate.field).enum = {
+        defined_only: true
+        not_in: [0]
+      }
     ];
     // Which chart of the song is played: one from this level. Set only if the course asks for a level and not
     // for a slot. If several charts fit, the game picks one at random.

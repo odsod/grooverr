@@ -39,7 +39,10 @@ message User {
   // What they can do. `MEMBER` if not set in CreateUser.
   Role role = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).enum.(real_role) = true
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
   ];
   // The player that they are in the game: `players/me` means this one. Not set for a user who does not
   // dance, such as an agent for everybody.

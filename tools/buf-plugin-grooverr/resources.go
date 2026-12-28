@@ -131,8 +131,11 @@ func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f 
 		rules = rules.GetRepeated().GetItems()
 	}
 	// 0 is the default of a `view` (AEP-157).
-	if f.Kind() == protoreflect.EnumKind && f.Name() != "view" && !rules.HasEnum() {
-		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add an enum rule of `rules.proto` to `%s`, because 0 is never allowed", f.Name()))
+	if f.Kind() == protoreflect.EnumKind && f.Name() != "view" {
+		enum := rules.GetEnum()
+		if len(ownRules(req, enum)) == 0 && !(enum.GetDefinedOnly() && slices.Contains(enum.GetNotIn(), 0)) {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add the enum rule `defined_only: true, not_in: [0]` to `%s`, or one of `rules.proto`, because 0 is never allowed", f.Name()))
+		}
 	}
 	var fit []string
 	for _, ref := range info(f).GetResourceReference() {
@@ -146,7 +149,7 @@ func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f 
 	if len(fit) == 0 {
 		return nil
 	}
-	for _, name := range ownStringRules(req, rules.GetString()) {
+	for _, name := range ownRules(req, rules.GetString()) {
 		if slices.ContainsFunc(fit, func(s string) bool { return strings.HasSuffix(name, s) }) {
 			return nil
 		}

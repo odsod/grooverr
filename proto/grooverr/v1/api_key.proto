@@ -35,7 +35,10 @@ message ApiKey {
   Role role = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-    (buf.validate.field).enum.(real_role) = true
+    (buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }
   ];
   // The key itself. Only in the answer of CreateApiKey: grooverr does not keep it, so save it at once.
   string secret_value = 5 [

@@ -849,6 +849,31 @@ message DeleteWidgetRequest {
 		line: 13,
 	},
 	{
+		id: "GROOVERR_INPUT_RULES",
+		good: `
+enum Size {
+  SIZE_UNSPECIFIED = 0;
+  BIG = 1;
+}
+
+message GetWidgetRequest {
+  Size size = 1 [(buf.validate.field).enum = {defined_only: true, not_in: [0]}];
+}
+`,
+		bad: `
+enum Size {
+  SIZE_UNSPECIFIED = 0;
+  BIG = 1;
+}
+
+message GetWidgetRequest {
+  Size size = 1 [(buf.validate.field).enum = {defined_only: true}];
+}
+`,
+		want: "add the enum rule `defined_only: true, not_in: [0]` to `size`",
+		line: 7,
+	},
+	{
 		id: "GROOVERR_ONEOF_REQUIRED",
 		good: `
 message Thing {
