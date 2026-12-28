@@ -21,21 +21,21 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 
 ### Resources
 
-| Convention                                                        | Checked by                                             |
-| ----------------------------------------------------------------- | ------------------------------------------------------ |
-| A resource has a `path`, a type and a pattern                     | AEP 4, 122                                             |
-| Standard fields come first, in one order                          | `STANDARD_FIELDS`                                      |
-| Standard fields where one fits, such as `display_name`            | Partly AEP 122, 142, 148. If one fits is a judgment    |
-| Links go one way, in the order of ADR-0022                        | `RESOURCE_ORDER`                                       |
-| A link has the name of its resource at the end                    | `LINK_NAME`                                            |
-| A text with the name of a resource has a `resource_reference`     | `LINK_NAME`                                            |
-| A name from a file that points to nothing is `unresolved_<field>` | `UNRESOLVED`                                           |
-| What is wrong is `repeated Problem problems`                      | `PROBLEMS`                                             |
-| Slow work is a `state`, with the names of AEP-216                 | AEP 216, and `PROBLEMS` for `FAILED`                   |
-| Each field says who writes it                                     | `FIELD_BEHAVIOR`                                       |
-| Zero and "not set" are different                                  | `EDITION`. What "not set" means is in the comment only |
-| Input only is only for secrets                                    | No: what is a secret is a judgment                     |
-| A saved secret is never returned                                  | No: it is what the server does                         |
+| Convention                                                                               | Checked by                                             |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| A resource has a `path`, a type and a pattern                                            | AEP 4, 122                                             |
+| Standard fields come first, in one order                                                 | `STANDARD_FIELDS`                                      |
+| Standard fields where one fits, such as `display_name`                                   | Partly AEP 122, 142, 148. If one fits is a judgment    |
+| Links go one way, in the order of ADR-0022                                               | `RESOURCE_ORDER`                                       |
+| A link has the name of its resource at the end, or `resource` if it can be of many types | `LINK_NAME`                                            |
+| A text with the name of a resource has a `resource_reference`                            | `LINK_NAME`                                            |
+| A name from a file that points to nothing is `unresolved_<field>`                        | `UNRESOLVED`                                           |
+| What is wrong is `repeated Problem problems`                                             | `PROBLEMS`                                             |
+| Slow work is a `state`, with the names of AEP-216                                        | AEP 216, and `PROBLEMS` for `FAILED`                   |
+| Each field says who writes it                                                            | `FIELD_BEHAVIOR`                                       |
+| Zero and "not set" are different                                                         | `EDITION`. What "not set" means is in the comment only |
+| Input only is only for secrets                                                           | No: what is a secret is a judgment                     |
+| A saved secret is never returned                                                         | No: it is what the server does                         |
 
 ### Files and names
 

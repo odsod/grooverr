@@ -229,7 +229,7 @@ func updateRequest(_ context.Context, w check.ResponseWriter, _ check.Request, m
 	return nil
 }
 
-// LINK_NAME checks that a reference ends in the name of its resource, and that a text with such a name is a reference.
+// LINK_NAME checks that a reference ends in the name of its resource, or in `resource` if it can be of many types, and that a text with such a name is a reference.
 func linkName(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {
 	refs := info(f).GetResourceReference()
 	if len(refs) == 0 {
@@ -247,18 +247,19 @@ func linkName(_ context.Context, w check.ResponseWriter, req check.Request, f pr
 	if m := f.Parent().(protoreflect.MessageDescriptor); isRequest(m) && (f.Name() == "path" || f.Name() == "paths") {
 		return nil
 	}
-	want := ""
-	for _, ref := range refs {
-		want = trimType(ref)
-		if f.IsList() {
-			want += "s"
-			if r := resourceOfType(req, ref); r != nil {
-				want = r.GetPlural()
-			}
+	want := trimType(refs[0])
+	r := resourceOfType(req, refs[0])
+	if len(refs) > 1 {
+		want, r = "resource", nil
+	}
+	if f.IsList() {
+		want += "s"
+		if r != nil {
+			want = r.GetPlural()
 		}
-		if endsIn(f, want) {
-			return nil
-		}
+	}
+	if endsIn(f, want) {
+		return nil
 	}
 	w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("rename `%s` to end in `%s`", f.Name(), fieldName(want)))
 	return nil

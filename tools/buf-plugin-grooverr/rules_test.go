@@ -498,6 +498,21 @@ message Projection {
 		line: 2,
 	},
 	{
+		id: "GROOVERR_LINK_NAME",
+		good: `
+message Issue {
+  string resource = 1 [(aep.api.field_info) = {resource_reference: ["grooverr.odsod/pack", "grooverr.odsod/song"]}];
+}
+`,
+		bad: `
+message Issue {
+  string song = 1 [(aep.api.field_info) = {resource_reference: ["grooverr.odsod/pack", "grooverr.odsod/song"]}];
+}
+`,
+		want: "rename `song` to end in `resource`",
+		line: 2,
+	},
+	{
 		id: "GROOVERR_UNRESOLVED",
 		good: `
 message Score {

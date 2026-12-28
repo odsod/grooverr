@@ -74,8 +74,6 @@ message Activity {
     }
 
     // What was changed. It can be deleted since, or have a new path after a new name.
-    // It can be of many types, so the name is not that of one.
-    // buf:lint:ignore GROOVERR_LINK_NAME
     string resource = 3 [(aep.api.field_info) = {
       resource_reference: [
         "grooverr.odsod/pack",
