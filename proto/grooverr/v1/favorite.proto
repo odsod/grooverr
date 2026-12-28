@@ -33,36 +33,56 @@ message Favorite {
   // The title of a song with the chart, or the name of the pack or series. Not set if it is
   // unresolved.
   string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What has the heart. Exactly one.
+  // What has the heart. The server sets it from the field in `target`.
+  Type type = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // What a heart is on.
+  enum Type {
+    // Never used.
+    TYPE_UNSPECIFIED = 0;
+    // A chart: `chart`, or `unresolved_chart` if the library does not have it.
+    CHART = 1;
+    // A whole pack: `pack`, or `unresolved_pack` if the library does not have it.
+    PACK = 2;
+    // A whole series: `series`, or `unresolved_series` if the library does not have it.
+    SERIES = 3;
+  }
+
+  // What has the heart: the one field that belongs to `type`.
   oneof target {
     option (buf.validate.oneof).required = true;
     // A chart. The heart shows on each song that has it. For a heart on a whole song, make one for each of
     // its charts, from ListCharts. The game has no hearts on charts that it cannot play, those with
     // `grooverr-` in the path.
-    string chart = 4 [
+    string chart = 5 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.dance/chart",
       (buf.validate.field).string.(chart_path) = true,
       (buf.validate.field).string.not_contains = "grooverr-"
     ];
     // A whole pack.
-    string pack = 5 [
+    string pack = 6 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.dance/pack",
       (buf.validate.field).string.(pack_path) = true
     ];
     // A whole series.
-    string series = 6 [
+    string series = 7 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
       (aep.api.field_info).resource_reference = "grooverr.dance/series",
       (buf.validate.field).string.(series_path) = true
     ];
     // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
     // `4084bc61acb512d3`. The heart stays, and shows again when a song with the chart comes.
-    string unresolved_chart = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    string unresolved_chart = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
     // Set in place of `pack` if the library has no such pack. The text from the file: the folder of the pack.
-    string unresolved_pack = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    string unresolved_pack = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
     // Set in place of `series` if the library has no such series. The text from the file: its name.
-    string unresolved_series = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+    string unresolved_series = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   }
+  option (buf.validate.message).cel = {
+    id: "favorite.type"
+    message: "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or the same with `unresolved_`"
+    expression: "this.type == 0 || ((has(this.chart) || has(this.unresolved_chart)) == (this.type == 1) && (has(this.pack) || has(this.unresolved_pack)) == (this.type == 2) && (has(this.series) || has(this.unresolved_series)) == (this.type == 3))"
+  };
 }

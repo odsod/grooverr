@@ -39,7 +39,7 @@ Proposed
 | `favorite`        | A heart                              | `player`, `type`, `target`    | Type is chart, pack or series. The target is its hash or name                                                                                                          |
 | `playlist`        | A playlist                           | `owner`, `name`               | The owner is a player or everybody                                                                                                                                     |
 | `playlist_entry`  | A line of a playlist                 | `owner`, `name`, `position`   | Section, or pack and song                                                                                                                                              |
-| `score`           | A play                               | `player`, `hash`, `played_at` | Hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                                     |
+| `score`           | A play                               | `player`, `hash`, `played_at` | Type, hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                               |
 | `song_text`       | A song, for full text search         |                               | Titles and artists in both spellings, pack, and the credit, description and chart name of the steps                                                                    |
 
 - A series has no table. It is the `series` of its packs.

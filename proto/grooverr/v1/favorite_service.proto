@@ -66,6 +66,7 @@ message ListFavoritesRequest {
   // Which favorites to list, as a CEL expression.
   //
   // Supported:
+  // - Names of values: `type`. With `==`, `!=` and `in`.
   // - Paths: `chart`, `pack`, `series`. With `==`, `!=` and `in`. `null` finds those that are
   //   not set.
   // - Exact text: `unresolved_chart`, `unresolved_pack`, `unresolved_series`. As paths.
@@ -76,7 +77,7 @@ message ListFavoritesRequest {
   // Examples:
   // - Who has a heart on a song, with `players/-` as the parent and its charts:
   //   `chart in ["charts/4084bc61acb512d3", "charts/91c0d2a47be3f016"]`
-  // - Only hearts on packs: `pack != null`
+  // - Only hearts on packs: `type == "PACK"`
   // - Hearts on charts that the library does not have: `unresolved_chart != null`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }

@@ -29,40 +29,58 @@ message Score {
   // The title of the song or course. Not set if it is unresolved.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.
+  Type type = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // What a play is of.
+  enum Type {
+    // Never used.
+    TYPE_UNSPECIFIED = 0;
+    // A chart: `chart`, or `unresolved_chart` if the library does not have it.
+    CHART = 1;
+    // A course: `course`, or `unresolved_course` if the library does not have it.
+    COURSE = 2;
+  }
+
+  // What was played: the one field that belongs to `type`.
   oneof played {
     option (buf.validate.oneof).required = true;
     // The chart.
-    string chart = 3 [
+    string chart = 4 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
       (aep.api.field_info).resource_reference = "grooverr.dance/chart"
     ];
     // The course.
-    string course = 4 [
+    string course = 5 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
       (aep.api.field_info).resource_reference = "grooverr.dance/course"
     ];
     // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
     // `4084bc61acb512d3`.
-    string unresolved_chart = 5 [
+    string unresolved_chart = 6 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
       (buf.validate.field).string.pattern = "^[0-9a-f]{16}$"
     ];
     // Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash,
     // because the game does not save the name.
-    string unresolved_course = 6 [
+    string unresolved_course = 7 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
       (buf.validate.field).string.pattern = "^course-[0-9a-f]{16}$"
     ];
   }
+  option (buf.validate.message).cel = {
+    id: "score.type"
+    message: "`CHART` has a `chart`, and `COURSE` a `course`, or the same with `unresolved_`"
+    expression: "this.type == 0 || ((has(this.chart) || has(this.unresolved_chart)) == (this.type == 1) && (has(this.course) || has(this.unresolved_course)) == (this.type == 2))"
+  };
   // A song with that chart. Not set if `chart` is not.
-  string song = 7 [
+  string song = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
   // The game and the pads of the steps. Not set if `chart` is not.
-  StepsType steps_type = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  StepsType steps_type = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The level. Not set if `chart` is not.
-  int32 level = 9 [
+  int32 level = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
@@ -72,7 +90,7 @@ message Score {
     expression: "[has(this.song), has(this.steps_type), has(this.level)].all(x, x == has(this.chart))"
   };
   // The score, in percent.
-  double score_percent = 10 [
+  double score_percent = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
       gte: 0
@@ -81,7 +99,7 @@ message Score {
     }
   ];
   // The EX score, which is stricter, in percent.
-  double ex_score_percent = 11 [
+  double ex_score_percent = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
       gte: 0
@@ -90,7 +108,7 @@ message Score {
     }
   ];
   // The hard EX score, which is stricter still, in percent.
-  double hard_ex_score_percent = 12 [
+  double hard_ex_score_percent = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
       gte: 0
@@ -99,7 +117,7 @@ message Score {
     }
   ];
   // The grade in the game.
-  Grade grade = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Grade grade = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // The grade of a play, by its score. The names are those of the game, and the comments have what it shows.
   enum Grade {
@@ -146,9 +164,9 @@ message Score {
   }
 
   // The player reached the end.
-  bool passed = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  bool passed = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How far into the music the player failed. Not set if they passed, or if the game did not save it.
-  double fail_offset_seconds = 15 [
+  double fail_offset_seconds = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
       gte: 0
@@ -161,7 +179,7 @@ message Score {
     expression: "!this.passed || !has(this.fail_offset_seconds)"
   };
   // How each step was judged. Not set if the game did not save it.
-  Judgments judgments = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Judgments judgments = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How many steps got each judgment, from the best to the worst. Two arrows at once are one step.
   message Judgments {
@@ -194,7 +212,7 @@ message Score {
   }
 
   // The speed of the music. 1 is normal.
-  double music_rate = 17 [
+  double music_rate = 18 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
       gt: 0
@@ -202,5 +220,5 @@ message Score {
     }
   ];
   // When it was played.
-  google.protobuf.Timestamp play_time = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp play_time = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
