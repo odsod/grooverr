@@ -50,7 +50,8 @@ Proposed
   index to find it. `user`, `projection` and `source` have a fixed ID, and `api_key` keeps the one that it got when it was made.
 - The date added is the time of the folder, or the time of the origin if there is one.
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
-- `song` keeps the size and time of its files, so that only changed songs are read again.
+- `song` keeps the size and time of its files, so that only changed songs are read again. `pack`, `course` and `playlist`
+  keep the time too. The `update_time` of the API is that time, or the one of a later `pack_edit` or `sync_choice`.
 - The index has a version. If it is not the right one, grooverr empties these tables and
   fills them from the files.
 

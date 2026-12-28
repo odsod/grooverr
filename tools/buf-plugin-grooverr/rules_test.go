@@ -534,6 +534,41 @@ enum Sync {
 		line: 3,
 	},
 	{
+		id: "GROOVERR_UPDATE_TIME",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  google.protobuf.Timestamp update_time = 1;
+}
+
+service WidgetService {
+  rpc UpdateWidget(google.protobuf.Empty) returns (Widget);
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+  string path = 1;
+}
+
+service WidgetService {
+  rpc UpdateWidget(google.protobuf.Empty) returns (Widget);
+}
+`,
+		want: "add `update_time` to `Widget`, because `UpdateWidget` changes it",
+		line: 12,
+	},
+	{
 		id: "GROOVERR_IDEMPOTENCY",
 		good: `
 service ProjectionService {

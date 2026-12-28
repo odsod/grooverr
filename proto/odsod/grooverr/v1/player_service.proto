@@ -24,6 +24,8 @@ service PlayerService {
   rpc CreatePlayer(CreatePlayerRequest) returns (Player);
   // Gives a player another name. The path and all that the player has stay. Fails if another player has the name.
   // Needs Member for the own player, and Editor for others.
+  // The files of a profile change with each play, so their time says nothing about the name.
+  // buf:lint:ignore GROOVERR_UPDATE_TIME
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
     option idempotency_level = IDEMPOTENT;
   }

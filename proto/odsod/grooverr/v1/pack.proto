@@ -28,50 +28,52 @@ message Pack {
   ];
   // When it came into the library.
   google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When its folder last changed, or a user corrected it.
+  google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of its folder in `packs/`, exactly as on disk. Playlists of the game use it.
-  string folder_name = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string folder_name = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The series it belongs to, if any. To change it, write `series_display_name`.
-  string series = 5 [
+  string series = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/series"
   ];
   // The name of the series: the one that a user chose, or else that in `Pack.ini`. Packs with exactly the same
   // name are one series, and a new name makes a new one. ListSeries gives those that are there.
-  string series_display_name = 6 [
+  string series_display_name = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
   // The year: the one that a user chose, or else that in `Pack.ini`. Not set if there is none.
-  int32 year = 7 [
+  int32 year = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32.gte = 1
   ];
   // The sync that `Pack.ini` states. Not set if it does not.
-  Sync published_sync = 8 [
+  Sync published_sync = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).enum.(known_sync) = true
   ];
   // The sync that a user chose for all songs of the pack: `SYNC_NULL` or `ITG`. Not set if
   // nobody has. A choice for a single song goes before it.
-  Sync sync_choice = 9 [
+  Sync sync_choice = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true
   ];
   // How many songs it has.
-  int32 song_count = 10 [
+  int32 song_count = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
   // The steps types of its charts.
-  repeated StepsType steps_types = 11 [
+  repeated StepsType steps_types = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
   // Some songs of the published pack are missing. Not set if grooverr does not know what was published.
-  bool incomplete = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  bool incomplete = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if grooverr downloaded it.
-  string page_url = 13 [
+  string page_url = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];

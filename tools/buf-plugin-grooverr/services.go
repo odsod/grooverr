@@ -9,6 +9,15 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
+// UPDATE_TIME checks that a resource that can be updated says when it last changed.
+func updateTime(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MethodDescriptor) error {
+	res := m.Output()
+	if strings.HasPrefix(string(m.Name()), "Update") && resourceOpt(res) != nil && res.Fields().ByName("update_time") == nil {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("add `update_time` to `%s`, because `%s` changes it", res.Name(), m.Name()))
+	}
+	return nil
+}
+
 // IDEMPOTENCY checks the idempotency_level of each call.
 func idempotency(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MethodDescriptor) error {
 	name := string(m.Name())

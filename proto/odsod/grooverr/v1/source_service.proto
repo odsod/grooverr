@@ -19,6 +19,8 @@ service SourceService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Turns a source on or off, or sets its cookie. Needs Admin.
+  // It has only two settings, so the time of a change helps nobody.
+  // buf:lint:ignore GROOVERR_UPDATE_TIME
   rpc UpdateSource(UpdateSourceRequest) returns (Source) {
     option idempotency_level = IDEMPOTENT;
   }

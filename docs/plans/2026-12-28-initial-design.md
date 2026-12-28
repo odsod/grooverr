@@ -138,6 +138,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: what can be updated has an `update_time`, from its files if it has some
+  ([ADR-0013](../adr/0013-api.md)).
 - 2026-12-28: Decided: a folder of songs for a game is a projection. It was called a view. In a list, `view` says how
   much of each resource comes, and replaces `read_mask` ([ADR-0013](../adr/0013-api.md)).
 - 2026-12-28: Went through all fields again: what we know about valid values is a rule, also in answers. Tested with

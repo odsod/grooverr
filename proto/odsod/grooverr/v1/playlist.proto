@@ -5,6 +5,7 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/rules.proto";
 
 // Songs in order, in sections. The game shows it as a list.
@@ -27,13 +28,15 @@ message Playlist {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
     (buf.validate.field).string.(playlist_name) = true
   ];
+  // When the file last changed.
+  google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Changes with each edit. Send it back in an update, so that no edit of another is lost.
-  string etag = 3 [
+  string etag = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1
   ];
   // The songs. At most 2000. A list has it only with the view `FULL`.
-  repeated Section sections = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  repeated Section sections = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
   // A part of a playlist.
   message Section {
@@ -81,7 +84,7 @@ message Playlist {
   }
 
   // How many songs it has.
-  int32 song_count = 5 [
+  int32 song_count = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
