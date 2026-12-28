@@ -21,6 +21,4 @@ message Series {
   string display_name = 2;
   // How many packs it has.
   int32 pack_count = 3;
-  // Players with a heart on it.
-  repeated string favorited_by_players = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/player"];
 }

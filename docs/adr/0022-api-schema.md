@@ -59,6 +59,37 @@ custom method only where none fits.** No call stands without a resource.
 
 - Library and Players are in the schema. Discovery and Access follow.
 
+### Order
+
+**The resources have an order, and each one refers only to those before it.** So each can be
+understood, built and tested without what comes later.
+
+`Series → Pack → Song → Course → View → Player → Favorite → Playlist → Score`
+
+- Discovery and Access come after these. Their order is set with their schema.
+- **To refer** is to have a path of the other, or a fact about it. So a song does not say which views
+  show it, who likes it, or on which playlists it is.
+- **A resource can count its own contents**, such as the songs of a pack, or the hearts and scores of
+  a player in the summary.
+- **A song can name other songs**, such as its copies. The server finds them, so no client must write
+  a circle.
+- **The other direction is a question to the later resource.** Some more calls are the price, and we
+  accept it:
+
+| Question                               | Call                                                         |
+| -------------------------------------- | ------------------------------------------------------------ |
+| Which songs of a pack are in the game? | ListViewSongs, with a filter on the start of `song`          |
+| Who has a heart on this song?          | ListFavorites for `players/-`, with a filter on `chart_hash` |
+| Which playlists have this song?        | ListPlaylists, with the filter `has_song()`                  |
+| Who has played this chart?             | ListScores for `players/-`, with a filter on `chart_hash`    |
+
+- **The one exception is a filter.** Songs that a player has not played would otherwise need all songs
+  and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
+  has nothing of it, and the messages stay free of later resources.
+
+AEP-121 forbids circles only for fields that a client writes. We are stricter, because a field that
+only the server writes still ties the two resources together.
+
 ### Services
 
 **Each resource has its own service with its name**, such as `Song` and `SongService`. So nobody must
@@ -136,8 +167,8 @@ How an ID is made from a name:
   `include_copies` shows each.
 - **Songs of a list go into the game.** To take them out of a list does not remove them from
   the game.
-- **Before a removal**, a client looks at the song: `playlists`, `views` and `favorited_by_players` say who
-  else uses it. So no method needs a trial run.
+- **Before a removal**, a client asks who else uses the song, with the calls in [Order](#order). So no
+  method needs a trial run.
 - **Lost edits:** to write a playlist, a client sends the `etag` that it read. If the list has
   changed since then, the call fails.
 - **Level and taste:** a player has a summary, so that nobody must read all scores to choose songs.
@@ -162,6 +193,11 @@ How an ID is made from a name:
 
 - Four services show the parts of grooverr. But a caller must know that a score belongs to Players, the
   files get long, and settings and health fit nowhere.
+
+### Links in both directions
+
+- One call for a song shows its hearts, playlists and views. But then the library knows about players,
+  each new resource changes the old ones, and a song is out of date when somebody else sets a heart.
 
 ### Charts as resources of their own
 

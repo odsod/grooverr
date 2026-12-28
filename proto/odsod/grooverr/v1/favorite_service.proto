@@ -41,7 +41,7 @@ message GetFavoriteRequest {
 
 // The request of ListFavorites.
 message ListFavoritesRequest {
-  // Format: `players/{player_id}`.
+  // Format: `players/{player_id}`, or `players/-` for all players.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/favorite"
@@ -50,6 +50,19 @@ message ListFavoritesRequest {
   int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which favorites to list, as a CEL expression.
+  //
+  // Supported:
+  // - Exact text: `chart_hash`, `pack`, `series`. With `==`, `!=` and `in`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Who has a heart on a song, with `players/-` as the parent and the hashes of its charts:
+  //   `chart_hash in ["4084bc61acb512d3", "91c0d2a47be3f016"]`
+  // - Only hearts on packs: `pack != ""`
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListFavorites.

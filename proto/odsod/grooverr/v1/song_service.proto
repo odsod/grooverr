@@ -61,8 +61,12 @@ message ListSongsRequest {
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
   //   `sync == "SYNC_ITG"`.
-  // - Lists of paths: `views`, `playlists`, `favorited_by_players`, `played_by_players`. With `in`
-  //   and `size()`.
+  // - Questions about what uses the song, each with a path. `-` in it means any:
+  //   - `in_view("views/arcade")`: the view shows it.
+  //   - `in_playlist("playlists/-")` or `in_playlist("players/me/playlists/-")`: it or a copy is on
+  //     the playlist.
+  //   - `favorited_by("players/me")`: the player has a heart on one of its charts.
+  //   - `played_by("players/me")`: the player has played one of its charts.
   // - Charts: `charts.exists(c, ...)`, true if one chart fits all of it. In it: `c.hash`,
   //   `c.style`, `c.difficulty` and `c.step_artist` with `==` and `!=`, and `c.level` and all of
   //   `c.stats` as numbers.
@@ -72,9 +76,9 @@ message ListSongsRequest {
   //
   // Examples:
   // - Not yet played by a player, at level 5 to 8:
-  //   `charts.exists(c, c.style == "dance-single" && c.level >= 5 && c.level <= 8) && !("players/7c1e" in played_by_players)`
-  // - In the game, but on no playlist and without a heart:
-  //   `"views/arcade" in views && size(playlists) == 0 && size(favorited_by_players) == 0`
+  //   `charts.exists(c, c.style == "dance-single" && c.level >= 5 && c.level <= 8) && !played_by("players/me")`
+  // - In the game, but on no playlist of a player and without a heart:
+  //   `in_view("views/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
   // - Songs that cannot be read: `problem != ""`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as

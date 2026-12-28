@@ -52,7 +52,9 @@ message ListPacksRequest {
   // - Names of values: `published_sync`, `sync_choice`. With `==` and `!=`, such as
   //   `published_sync == "SYNC_ITG"`.
   // - Path: `series`. With `==` and `!=`.
-  // - Lists: `styles`, `favorited_by_players`. With `in` and `size()`.
+  // - List: `styles`. With `in` and `size()`.
+  // - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
+  //   player.
   // - True or false: `incomplete`.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is

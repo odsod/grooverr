@@ -28,7 +28,7 @@ message GetScoreRequest {
 
 // The request of ListScores.
 message ListScoresRequest {
-  // Format: `players/{player_id}`.
+  // Format: `players/{player_id}`, or `players/-` for all players.
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference_child_type = "grooverr.odsod/score"

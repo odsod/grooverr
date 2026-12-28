@@ -42,44 +42,24 @@ message Song {
   double max_bpm = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Its charts.
   repeated Chart charts = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The views that show it.
-  repeated string views = 13 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/view"
-  ];
-  // Players with a heart on any of its charts. Copies of the song share it.
-  repeated string favorited_by_players = 14 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/player"
-  ];
-  // Players who have played any of its charts. Copies of the song share it.
-  repeated string played_by_players = 15 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/player"
-  ];
-  // Playlists with this song or a copy of it.
-  repeated string playlists = 16 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/playlist"
-  ];
   // The same song in other packs: songs that share at least one chart.
-  repeated string copy_songs = 17 [
+  repeated string copy_songs = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // Songs with the same title and artist, but other steps.
-  repeated string similar_songs = 18 [
+  repeated string similar_songs = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/song"
   ];
   // The sync that grooverr uses.
-  Sync sync = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  Sync sync = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
-  SyncReason sync_reason = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  SyncReason sync_reason = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The sync that a user chose for this song.
-  Sync sync_choice = 21 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  Sync sync_choice = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Why the simfile cannot be read. Empty if all is well.
-  string problem = 22 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  string problem = 18 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // One set of steps of a song.
   message Chart {

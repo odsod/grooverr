@@ -38,23 +38,8 @@ message Pack {
   Sync sync_choice = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How many songs it has.
   int32 song_count = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many of its songs each view shows.
-  repeated ViewCount view_counts = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The dance styles of its charts, such as `dance-single`. A pack for keyboard has `kb7-single`.
-  repeated string styles = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Players with a heart on the whole pack.
-  repeated string favorited_by_players = 12 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/player"
-  ];
+  repeated string styles = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Some songs of the published pack are missing.
-  bool incomplete = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // The number of songs in one view.
-  message ViewCount {
-    // The view.
-    string view = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
-    // How many songs of the pack it shows.
-    int32 song_count = 2;
-  }
+  bool incomplete = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

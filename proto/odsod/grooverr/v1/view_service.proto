@@ -22,7 +22,7 @@ service ViewService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists the songs of a view. To search in them, use ListSongs with a filter such as
-  // `"views/arcade" in views`.
+  // `in_view("views/arcade")`.
   rpc ListViewSongs(ListViewSongsRequest) returns (ListViewSongsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -87,6 +87,20 @@ message ListViewSongsRequest {
   int32 max_page_size = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // From the last answer, to get the next page.
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which songs to list, as a CEL expression.
+  //
+  // Supported:
+  // - Path: `song`. With `==`, `in` and `startsWith()`.
+  // - True or false: `sync_corrected`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Which songs of a pack the game shows, with the number in `total_size`:
+  //   `song.startsWith("packs/itl-online-2024-e29c1c/")`
+  // - If the game shows a song: `song == "packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"`
+  string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListViewSongs.

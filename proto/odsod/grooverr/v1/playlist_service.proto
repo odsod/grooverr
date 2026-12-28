@@ -63,7 +63,8 @@ message GetPlaylistRequest {
 
 // The request of ListPlaylists.
 message ListPlaylistsRequest {
-  // Format: `players/{player_id}`, or empty for the playlists for everybody.
+  // Format: `players/{player_id}`, `players/-` for all players, or empty for the playlists for
+  // everybody.
   // buf:lint:ignore AEP_0132_REQUEST_PARENT_BEHAVIOR
   string parent = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
@@ -75,6 +76,19 @@ message ListPlaylistsRequest {
   string page_token = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // The fields to return. If not set, all but `sections`.
   google.protobuf.FieldMask read_mask = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which playlists to list, as a CEL expression.
+  //
+  // Supported:
+  // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
+  // - Number: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - `has_song("packs/...")`: the song or a copy of it is on the playlist.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Example, before a song is removed:
+  // `has_song("packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc")`
+  string filter = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListPlaylists.
