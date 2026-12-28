@@ -28,8 +28,8 @@ custom method only where none fits.** No call stands without a resource.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
 - **What exists once is a singleton:** the preview of a song, the library and the health.
-- Scores and hearts name a chart by its hash and not by a path, because the same chart is in several
-  songs.
+- **A chart is known by its content, and a song or pack by its place.** See
+  [Songs and charts](#songs-and-charts).
 
 ### Resources
 
@@ -40,7 +40,7 @@ custom method only where none fits.** No call stands without a resource.
 |           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                               |                                                                              |
 |           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
 |           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
-|           | Chart       | `packs/{id}/songs/{id}/charts/{id}`                | Get, List                                       |                                                                              |
+|           | Chart       | `charts/{id}`                                      | Get, List                                       |                                                                              |
 |           | View        | `views/{id}`                                       | Get, List, Create, Update, Delete               | RefreshView                                                                  |
 |           | Library     | `library`                                          | Get                                             | RefreshLibrary                                                               |
 | Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
@@ -73,15 +73,15 @@ understood, built and tested without what comes later.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
   accept it:
 
-| Question                                     | Call                                                         |
-| -------------------------------------------- | ------------------------------------------------------------ |
-| Which charts does this song have?            | ListCharts, with the song as the parent                      |
-| Which songs of a pack are in a view?         | ListSongs, with the filter `in_view()`                       |
-| Who has a heart on this song?                | ListFavorites for `players/-`, with a filter on `chart_hash` |
-| Which playlists have this song?              | ListPlaylists with no parent, and the filter `has_song()`    |
-| Which songs of a playlist are not in a view? | ListSongs, with `in_playlist()` and `!in_view()`             |
-| Who has played this chart?                   | ListScores for `players/-`, with a filter on `chart_hash`    |
-| Which download brought this pack?            | ListDownloads, with the filter `"packs/..." in packs`        |
+| Question                                     | Call                                                      |
+| -------------------------------------------- | --------------------------------------------------------- |
+| Which charts does this song have?            | ListCharts, with the filter `in_song()`                   |
+| Which songs of a pack are in a view?         | ListSongs, with the filter `in_view()`                    |
+| Who has a heart on this song?                | ListFavorites for `players/-`, with a filter on `chart`   |
+| Which playlists have this song?              | ListPlaylists with no parent, and the filter `has_song()` |
+| Which songs of a playlist are not in a view? | ListSongs, with `in_playlist()` and `!in_view()`          |
+| Who has played this chart?                   | ListScores for `players/-`, with a filter on `chart`      |
+| Which download brought this pack?            | ListDownloads, with the filter `"packs/..." in packs`     |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
@@ -113,21 +113,21 @@ guess or look up where a call is.
 
 **An ID is readable, in lower-kebab-case, and never changes while the thing keeps its name.**
 
-| Resource          | ID                                                 | Example                  |
-| ----------------- | -------------------------------------------------- | ------------------------ |
-| Pack, Song        | Name of the folder, and hash                       | `get-lucky-c86adc`       |
-| Series, Playlist  | Name, and hash                                     | `not-for-me-d81123`      |
-| Course            | Name of the file, and hash of its path             | `weekend-25014b`         |
-| Score             | Date in UTC, and hash of what and when             | `2026-12-28-c86adc`      |
-| Favorite          | `chart-`, `pack-` or `series-`, and its hash or ID | `chart-4084bc61acb512d3` |
-| Chart             | Steps type and difficulty                          | `dance-single-challenge` |
-| View              | Name of the folder                                 | `arcade`                 |
-| Player            | The `Guid` of the game                             |                          |
-| Key               | Name, and hash                                     | `laptop-agent-3f2a91`    |
-| User              | Chosen. It is the name to log in with              | `alice`                  |
-| Source            | Fixed, the name of the site                        | `stepmania-online`       |
-| Find              | Its ID at the source                               | `pack-1234`              |
-| Download, Session | A number                                           | `42`                     |
+| Resource          | ID                                         | Example                  |
+| ----------------- | ------------------------------------------ | ------------------------ |
+| Pack, Song        | Name of the folder, and hash               | `get-lucky-c86adc`       |
+| Series, Playlist  | Name, and hash                             | `not-for-me-d81123`      |
+| Course            | Name of the file, and hash of its path     | `weekend-25014b`         |
+| Score             | Date in UTC, and hash of what and when     | `2026-12-28-c86adc`      |
+| Favorite          | `chart-`, `pack-` or `series-`, and its ID | `chart-4084bc61acb512d3` |
+| Chart             | The chart hash of GrooveStats              | `4084bc61acb512d3`       |
+| View              | Name of the folder                         | `arcade`                 |
+| Player            | The `Guid` of the game                     |                          |
+| Key               | Name, and hash                             | `laptop-agent-3f2a91`    |
+| User              | Chosen. It is the name to log in with      | `alice`                  |
+| Source            | Fixed, the name of the site                | `stepmania-online`       |
+| Find              | Its ID at the source                       | `pack-1234`              |
+| Download, Session | A number                                   | `42`                     |
 
 How an ID is made from a name:
 
@@ -148,7 +148,7 @@ How an ID is made from a name:
   unseen.
 - If two names still give the same ID, `health` shows it and names both folders.
 - A client reads an ID from an answer and does not make one. Only Favorite can be put together,
-  from an ID or hash that the client has.
+  from an ID that the client has.
 
 ### One or many
 
@@ -167,18 +167,26 @@ How an ID is made from a name:
 
 DeadSync uses both, and so do we:
 
-| Works with              | Because                                                                 |
-| ----------------------- | ----------------------------------------------------------------------- |
-| **A chart, by hash**    | Hearts and scores: they are about steps, on every copy                  |
-| **A song, by its path** | Files, playlists, courses, views and sync: the game reads whole folders |
+| Works with  | Because                                                                 |
+| ----------- | ----------------------------------------------------------------------- |
+| **A chart** | Hearts and scores: they are about steps, on every copy                  |
+| **A song**  | Files, playlists, courses, views and sync: the game reads whole folders |
 
 - **A client searches charts to find something to play.** Level, hearts and scores are of a chart. "Not
   played, at level 5 to 8" cannot be asked about songs: a song with one played chart would be left out.
-- **A chart is a child of its song.** Level, difficulty and step artist are in the simfile of that song,
-  and copies can differ in them. The hash is a field, because a song can have the same chart twice
-  ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
-- A chart has the title and artist of its song, so that a list of charts can be read by itself.
-- A page with songs and their levels needs two calls: ListSongs, and ListCharts with `song in [...]`.
+- **A chart is its content.** The path has the hash of the steps, so the same steps are one chart, with the
+  same path on each server. A heart or score points at it with a path, as all links do.
+- **A song is a folder,** and its path is its place. It has no identity from its content: of 856 pairs of
+  copies, 347 do not have the same charts, and 95 differ in sync
+  ([research](../research/chart-hash.md#duplicates-in-a-real-library)). The game names songs by folder too.
+- **A chart can be in many songs,** so it is not a child of one. `entries` has each song, with the level,
+  slot and step artist there, because copies can differ in them. It also covers a song that has the same
+  steps two times.
+- A chart has the title and artist of its first song, so that a list of charts can be read by itself.
+- **DeadSync has no hash for steps that it cannot play.** Such a chart gets a hash from grooverr, with
+  `grooverr-` before it.
+- A page with songs and their levels needs two calls: ListSongs, and ListCharts with
+  `entries.exists(e, e.song in [...])`.
 
 ### Views are filters
 
@@ -193,8 +201,7 @@ DeadSync uses both, and so do we:
   `include_copies` shows each.
 - **Before a removal**, a client asks who else uses the song, with the calls in [Order](#order). So no
   method needs a trial run.
-- **A chart that DeadSync cannot play** is there like all others, with its steps type but
-  without a hash. DeadSync's parser leaves it out ([research](../research/steps-type.md)), so we read
+- **A chart that DeadSync cannot play** is there like all others, but without numbers about its steps. DeadSync's parser leaves it out ([research](../research/steps-type.md)), so we read
   these tags ourselves.
 - **Lost edits:** to write a playlist, a client must send the `etag` that it read. If the list has
   changed since then, the call fails.
@@ -254,10 +261,15 @@ DeadSync uses both, and so do we:
 - One call gives a song with all its levels. But a filter then finds songs and not charts, so the most
   common question, what to play next, has no exact answer.
 
-### A chart as a resource with only its hash
+### A chart as a child of its song
 
-- `charts/{hash}` is one thing for all copies, as in the game. But level and step artist can differ
-  between copies, a chart that DeadSync cannot play has no hash, and nobody could say which file it is.
+- `packs/{id}/songs/{id}/charts/{id}` has one level and one step artist, and says which file it is. But the
+  same steps then have several paths, so hearts and scores need the hash as a second way to name a chart.
+
+### Songs that belong to several packs
+
+- One song for all copies is how a person thinks. But copies differ, and the groups change when a pack
+  comes or goes, so the ID would not be stable. `copy_songs` connects them.
 
 ### Songs of a view as resources
 

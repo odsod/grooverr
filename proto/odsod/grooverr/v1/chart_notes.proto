@@ -7,8 +7,8 @@ import "odsod/grooverr/v1/steps_type.proto";
 
 // The notes of one chart, to show and play it.
 message ChartNotes {
-  // The hash of the chart.
-  string chart_hash = 1;
+  // Format: `charts/{chart_id}`. For a find, the library can have no such chart.
+  string chart = 1;
   // The game and the pads that the steps are for.
   StepsType steps_type = 2;
   // The slot in the game.

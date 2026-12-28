@@ -59,7 +59,7 @@ erDiagram
   SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   VIEW }o--o{ SONG : shows
-  SONG ||--o{ CHART : contains
+  SONG }o--o{ CHART : contains
   COURSE }o--o{ SONG : "plays in a row"
   SONG ||--o| SYNC : "can have"
   PACK ||--o| SYNC : "can have"
@@ -70,7 +70,7 @@ erDiagram
 | **Series**      | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it                                                                               | Name in `Pack.ini`                   | Files                                |
 | **Pack**        | A folder of songs, as published                                                                                                                                                    | Folder name                          | Files                                |
 | **Song**        | A folder in one pack                                                                                                                                                               | Pack and song folder                 | Files                                |
-| **Chart**       | One set of steps of a song. What a player chooses, likes and plays. The same steps in several songs have the same hash                                                             | Song, steps type and difficulty      | Files                                |
+| **Chart**       | One set of steps. What a player chooses, likes and plays. The same steps in several songs are one chart                                                                            | Hash of the steps                    | Files                                |
 | **Course**      | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random                                                                    | Path of its `.crs` file              | Files                                |
 | **View**        | A folder of songs that a game reads, chosen by a filter. The songs are links to the originals. A game can also read the originals itself ([ADR-0004](adr/0004-packs-and-views.md)) | Name of the folder, such as `arcade` | Files. The filter and sync: database |
 | **Sync choice** | What a person says about the sync of a song or a whole pack ([ADR-0010](adr/0010-sync-correction.md))                                                                              | Song or pack                         | Database                             |
@@ -93,9 +93,9 @@ erDiagram
   PLAYER ||--o{ FAVORITE : has
   PLAYER |o--o{ PLAYLIST : has
   PLAYER ||--o{ SCORE : has
-  FAVORITE }o--o{ CHART : "marks, by hash"
+  FAVORITE }o--o{ CHART : "marks"
   FAVORITE }o--o| PACK : "or marks"
-  SCORE }o--o{ CHART : "is a play of, by hash"
+  SCORE }o--o{ CHART : "is a play of"
   SCORE }o--o| COURSE : "or a play of"
   PLAYLIST }o--o{ SONG : "lists in order"
 ```
@@ -103,7 +103,7 @@ erDiagram
 | Entity       | Is                                                                | Identity                          | Home  |
 | ------------ | ----------------------------------------------------------------- | --------------------------------- | ----- |
 | **Player**   | A DeadSync profile                                                | `Guid`                            | Files |
-| **Favorite** | A heart on a chart, a pack or a series                            | Player, and chart hash or name    | Files |
+| **Favorite** | A heart on a chart, a pack or a series                            | Player, and chart, pack or series | Files |
 | **Playlist** | Songs in order, in sections. Belongs to a player, or to everybody | Player or everybody, and name     | Files |
 | **Score**    | One play of a chart or a course, passed or failed                 | Player, chart or course, and time | Files |
 

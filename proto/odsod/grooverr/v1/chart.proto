@@ -8,48 +8,51 @@ import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/difficulty.proto";
 import "odsod/grooverr/v1/steps_type.proto";
 
-// One set of steps of a song. This is what a player chooses to dance.
+// One set of steps. This is what a player chooses to dance. The same steps are one chart, in all songs and
+// packs that have them. So a heart or a score on it counts for each of these songs.
 message Chart {
   option (aep.api.resource) = {
     type: "grooverr.odsod/chart"
     singular: "chart"
     plural: "charts"
-    pattern: "packs/{pack_id}/songs/{song_id}/charts/{chart_id}"
-    parent: "grooverr.odsod/song"
+    pattern: "charts/{chart_id}"
   };
-  // Format: `packs/{pack_id}/songs/{song_id}/charts/{chart_id}`. The ID is the steps type and the
-  // difficulty, such as `dance-single-challenge`. The second one with both the same gets `-2`.
+  // Format: `charts/{chart_id}`, such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats
+  // and DeadSync, 16 digits, so it is the same on each server. A chart that DeadSync cannot play has no such
+  // hash, and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The title of its song.
+  // The title of the first song in `entries`.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When its song came into the library.
+  // When its first song came into the library.
   google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Its song. Playlists and views work with songs.
-  string song = 4 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
-  ];
-  // The artist of its song.
-  string artist = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The chart hash of GrooveStats and DeadSync, 16 digits. The same steps have the same hash in
-  // each song and pack, so hearts and scores use it. Not set if DeadSync cannot play the steps type.
-  string hash = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The artist of the first song in `entries`.
+  string artist = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The game and the pads that the steps are for.
-  StepsType steps_type = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The slot in the game.
-  Difficulty difficulty = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The level, such as 7. Higher is harder.
-  int32 level = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Who made the steps.
-  string step_artist = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The length of the music.
-  int32 length_seconds = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  StepsType steps_type = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The songs that have it, those with the lowest level first. A song is here two times if it has the same
+  // steps in two slots.
+  repeated Entry entries = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // The chart in one song. What the maker of that song says about it can differ from other songs.
+  message Entry {
+    // The song. Playlists and views work with songs.
+    string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
+    // The slot in the game.
+    Difficulty difficulty = 2;
+    // The level, such as 7. Higher is harder.
+    int32 level = 3;
+    // Who made the steps.
+    string step_artist = 4;
+  }
+
+  // The length of the music of the first song in `entries`.
+  int32 length_seconds = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The lowest tempo, in beats per minute. A chart can have another tempo than its song.
-  double min_bpm = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double min_bpm = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The highest tempo, in beats per minute.
-  double max_bpm = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Numbers about the steps. Not set if there is no hash.
-  Stats stats = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  double max_bpm = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Numbers about the steps. Not set if DeadSync cannot play the steps type.
+  Stats stats = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // Numbers about the steps.
   message Stats {

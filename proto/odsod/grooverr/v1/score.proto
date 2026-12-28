@@ -23,8 +23,8 @@ message Score {
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.
   oneof played {
-    // The hash of the chart.
-    string chart_hash = 3;
+    // The chart. The library can have no song with it any more.
+    string chart = 3 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
     // The course.
     string course = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/course"];
   }

@@ -50,7 +50,7 @@ message ListScoresRequest {
   //
   // Supported:
   // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
-  // - Exact text: `chart_hash`, `course`, `song`. With `==` and `!=`.
+  // - Paths: `chart`, `course`, `song`. With `==` and `!=`.
   // - Name of a value: `steps_type`. With `==` and `!=`, such as
   //   `steps_type == "DANCE_SINGLE"`.
   // - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`,
@@ -63,7 +63,7 @@ message ListScoresRequest {
   //
   // Examples:
   // - Passed at level 7 or higher: `level >= 7 && passed`
-  // - All plays of a chart: `chart_hash == "4084bc61acb512d3"`
+  // - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-score_percent`. Supported: `play_time`, `display_name`, `level`, `score_percent` and

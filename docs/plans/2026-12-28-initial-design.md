@@ -140,6 +140,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a chart is known by its content, as `charts/{hash}`, and can be in many songs. A song
+  stays a folder in one pack ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).
 - 2026-12-28: The schema now has all resources: Source, Find, Download, User, Key, Session and Health are
   new. There is no Settings, because nothing was left to set. The role `Edit` is now `Editor`. Songs have
   their `pack`, and hearts a name ([ADR-0022](../adr/0022-api-schema.md)).

@@ -22,6 +22,6 @@ message SongPreview {
   string audio_url = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Where the sample starts that the maker chose.
   double sample_offset_seconds = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The charts of the song that have a hash, the easiest first.
+  // The charts of the song that DeadSync can play, the easiest first.
   repeated ChartNotes charts = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

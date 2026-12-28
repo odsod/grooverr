@@ -17,18 +17,22 @@ message Favorite {
     parent: "grooverr.odsod/player"
   };
   // Format: `players/{player_id}/favorites/{favorite_id}`. The ID is `chart-`, `pack-` or
-  // `series-`, and the hash of the chart or the ID of the pack or series.
+  // `series-`, and the ID of the chart, pack or series, such as
+  // `chart-4084bc61acb512d3`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title of a song with the chart, or the name of the pack or series. Not set if the library has none.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What has the heart. Exactly one.
   oneof target {
     option (buf.validate.oneof).required = true;
-    // The hash of a chart. The heart shows on each song with that chart. For a heart on a whole
-    // song, make one for each of its charts, from ListCharts.
-    string chart_hash = 3 [
+    // A chart. The heart shows on each song that has it, and stays if the library has none. For a heart on
+    // a whole song, make one for each of its charts, from ListCharts. The game has no hearts on charts that
+    // it cannot play, those with `grooverr-` in the path.
+    string chart = 3 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (buf.validate.field).string.(chart_hash_format) = true
+      (aep.api.field_info).resource_reference = "grooverr.odsod/chart",
+      (buf.validate.field).string.(chart_path) = true,
+      (buf.validate.field).string.not_contains = "grooverr-"
     ];
     // A whole pack.
     string pack = 4 [
