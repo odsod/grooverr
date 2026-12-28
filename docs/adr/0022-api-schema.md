@@ -212,6 +212,12 @@ How an ID is made from a name:
 - One call adds a pack, or a heart to a whole song. But it needs its own form of answer, and hides
   that hearts and songs in a view are things with a path.
 
+### Batches with a list of things
+
+- `view_songs` in place of `requests` gives the parent only once, so it cannot differ, and a call is
+  about a third shorter. But [AIP](../research/aip.md) has `requests`, and there an item is the same as a
+  single call, also when that gets a new option. To change this is easy only before the first release.
+
 ### Favorites as a built-in playlist
 
 - One thing less, and to a person both are lists of songs. But a heart is on a chart, a pack or a

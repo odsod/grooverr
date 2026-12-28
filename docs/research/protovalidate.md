@@ -9,6 +9,8 @@ Studied 2026-12-28. Rules in a protobuf schema for the values of its fields, fro
 - `buf lint` checks that the rules are valid and that the CEL compiles.
 - In edition 2023, a rule is skipped if the field is not set. An empty text that a client sends is set, and
   so must fit the rule.
+- A CEL rule on a message always runs. A field that is not set then reads as its default value, so the
+  rule asks with `has()`.
 
 ## In Rust
 
