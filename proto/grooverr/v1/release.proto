@@ -82,7 +82,8 @@ message Release {
     message: "`song_count` is only for a release of the type `PACK`"
     expression: "this.type == 1 || !has(this.song_count)"
   };
-  // For `SONG`: the pack that it is in at the source.
+  // For `SONG`: the pack that it is in at the source. Not set if the source does not say. For all songs of a pack, use
+  // this in the filter of ListReleases.
   string pack_release = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/release"
