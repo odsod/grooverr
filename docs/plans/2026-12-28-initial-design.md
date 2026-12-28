@@ -88,7 +88,6 @@
 
 ### Deployment
 
-- Which port? It must not be one of the arr apps or Jellyfin.
 - Can one program file run on every Linux, also with DeadSync's crates and SQLite in it?
 - How does an Admin who forgot the password get in? Proposal: a command of the program.
 - The images on `ghcr.io` are private as long as the repo is. Until then, a server needs a
@@ -128,6 +127,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: the default port is 9481, made from the name.
 - 2026-12-28: Studied deployment of Jellyfin, Sonarr, Seerr and the LinuxServer.io images,
   and wrote ADR-0018. Decided: scheduled backups are out of scope, the container is the
   default, systemd works too, and GitHub Actions builds images and program files.
