@@ -10,7 +10,7 @@
 - One program with subcommands: server, background worker and administration.
 - The page is a single-page app, built to static files and served by the server. It uses
   the same public API as other clients, with a typed client made from the OpenAPI file.
-- One main crate, and 29 small ones in a flat `crates/` folder: one per outside service or
+- One main crate, and 28 small ones in a flat `crates/` folder: one per outside service or
   clear job, such as `crates_io_tarball` and `crates_io_worker`.
 - PostgreSQL through `diesel`. The job queue is a table in the database. A job can run
   twice without harm.

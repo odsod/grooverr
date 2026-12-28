@@ -75,7 +75,7 @@ web/                     the web page
 
 ### Many small crates, as in crates.io
 
-- [crates.io](../research/crates-io.md) has 29 beside its main one. Our program is much
+- [crates.io](../research/crates-io.md) has 28 beside its main one. Our program is much
   smaller.
 
 ### No panics at all
