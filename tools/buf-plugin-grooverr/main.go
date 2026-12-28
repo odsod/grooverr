@@ -24,6 +24,7 @@ var spec = func() *check.Spec {
 			rule("GROOVERR_REQUIRED", "Checks that REQUIRED and the rule required agree in requests.", checkutil.NewFieldRuleHandler(requiredAgrees, o)),
 			rule("GROOVERR_INPUT_RULES", "Checks that caller-written references and enums have rules.", checkutil.NewFieldRuleHandler(inputRules, o)),
 			rule("GROOVERR_NUMBER_RULES", "Checks that each number says its valid values, and is finite.", checkutil.NewFieldRuleHandler(numberRules, o)),
+			rule("GROOVERR_READ_MASK", "Checks that no request chooses fields with a mask. A view does that.", checkutil.NewFieldRuleHandler(readMask, o)),
 			rule("GROOVERR_CREATE_REQUEST", "Checks that a create request names the required resource fields.", checkutil.NewMessageRuleHandler(createRequest, o)),
 			rule("GROOVERR_UPDATE_REQUEST", "Checks that an update request mask and etag match its resource.", checkutil.NewMessageRuleHandler(updateRequest, o)),
 			rule("GROOVERR_LINK_NAME", "Checks that a field that refers to a resource has its name, and that a text with such a name refers to one.", checkutil.NewFieldRuleHandler(linkName, o)),

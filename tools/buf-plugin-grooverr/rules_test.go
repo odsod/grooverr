@@ -289,6 +289,21 @@ message Score {
 		line: 3,
 	},
 	{
+		id: "GROOVERR_READ_MASK",
+		good: `
+message UpdateThingRequest {
+  google.protobuf.FieldMask update_mask = 1;
+}
+`,
+		bad: `
+message ListThingsRequest {
+  google.protobuf.FieldMask read_mask = 1;
+}
+`,
+		want: "use an enum `view` with `BASIC` and `FULL` in place of `read_mask`",
+		line: 2,
+	},
+	{
 		id: "GROOVERR_CREATE_REQUEST",
 		good: `
 message Projection {

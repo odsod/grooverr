@@ -305,3 +305,12 @@ func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request,
 	w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("rename `%s` to `%s`", name, rest))
 	return nil
 }
+
+// READ_MASK checks that a FieldMask is only for updates. Which fields to return is a `view` (AEP-157).
+func readMask(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
+	mask := f.Message() != nil && f.Message().FullName() == "google.protobuf.FieldMask"
+	if f.Name() == "read_mask" || mask && f.Name() != "update_mask" {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("use an enum `view` with `BASIC` and `FULL` in place of `%s`", f.Name()))
+	}
+	return nil
+}

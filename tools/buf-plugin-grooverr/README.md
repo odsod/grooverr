@@ -62,6 +62,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | An update of a resource with an `etag` needs it                                 | `UPDATE_REQUEST`                                    |
 | A create says which fields must be there                                        | `CREATE_REQUEST`                                    |
 | Pages of at most 1000, `total_size`, and what a `filter` and `order_by` support | `LIST_CALL`, AEP 158                                |
+| What a list leaves out comes with a `view`, and never with a `read_mask`        | `READ_MASK`                                         |
 | The comment of a filter has the same fields as the code                         | No: a test of the server                            |
 | A batch has a single method beside it, a limit, and one place for all           | `BATCH_CALL`                                        |
 | To delete needs `force` if other resources go too                               | AEP 135                                             |
