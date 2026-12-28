@@ -20,7 +20,7 @@ message Course {
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Who made it.
   string maker = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many lives a player has. Not there if the course uses the life bar.
+  // How many lives a player has. Not set if the course uses the life bar.
   int32 life_count = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // It starts again after the last song.
   bool endless = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

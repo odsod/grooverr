@@ -51,11 +51,14 @@ message Chart {
   double min_bpm = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The highest tempo, in beats per minute.
   double max_bpm = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Numbers about the steps. Not set if DeadSync cannot play the steps type.
+  // Numbers about the steps. Not set if nothing was counted, because DeadSync cannot play the steps type.
   Stats stats = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // Numbers about the steps. The counts from `crossover_count` on come from which foot takes which arrow, as
-  // DeadSync works it out. They are set only for the steps types `DANCE_SINGLE` and `DANCE_DOUBLE`.
+  // Numbers about the steps. 0 means counted, and there are none. Not set means not counted: the chart can
+  // have some.
+  //
+  // The counts from `crossover_count` on need to know which foot takes which arrow. DeadSync works that out
+  // only for `DANCE_SINGLE` and `DANCE_DOUBLE`, so they are not set for other steps types.
   message Stats {
     // Moments with at least one arrow.
     int32 step_count = 1;
