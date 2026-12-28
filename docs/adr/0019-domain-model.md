@@ -21,19 +21,42 @@ Proposed
 
 ```mermaid
 flowchart TB
-  changes["<b>Changes</b><br/>change, item, rejection"]
-  access["<b>Access</b><br/>user, key, session"]
-  discovery["<b>Discovery</b><br/>source, find, download, origin"]
-  players["<b>Players</b><br/>player, favorite, playlist, score"]
-  library["<b>Library</b><br/>pack, song, chart, view, sync choice"]
+  subgraph changes["CHANGES: what users do and suggest"]
+    direction LR
+    change["Change"] ~~~ item["Item"] ~~~ rejection["Rejection"]
+  end
+  subgraph access["ACCESS: who can do what"]
+    direction LR
+    user["User"] ~~~ key["Key"] ~~~ session["Session"]
+  end
+  subgraph discovery["DISCOVERY: how songs get here"]
+    direction LR
+    source["Source"] ~~~ find["Find"] ~~~ download["Download"] ~~~ origin["Origin"]
+  end
+  subgraph players["PLAYERS: what someone likes and plays"]
+    direction LR
+    player["Player"] ~~~ favorite["Favorite"] ~~~ playlist["Playlist"] ~~~ score["Score"]
+  end
+  subgraph library["LIBRARY: what we have, and what the game shows"]
+    direction LR
+    pack["Pack"] ~~~ song["Song"] ~~~ chart["Chart"] ~~~ view["View"] ~~~ sync["Sync choice"]
+  end
   changes -- "made by" --> access
-  changes -- "downloads" --> discovery
+  changes -- "starts downloads" --> discovery
   changes -- "edits lists" --> players
   changes -- "chooses songs" --> library
   access -- "a user can be a player" --> players
+  players -- "likes and plays" --> library
   discovery -- "brings songs" --> library
-  players -- "likes and plays charts" --> library
+  classDef files fill:#dbeafe,stroke:#2563eb,color:#111
+  classDef db fill:#fef3c7,stroke:#d97706,color:#111
+  classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
+  class pack,song,chart,view,player,favorite,playlist,score files
+  class sync,source,download,origin,user,key,session,change,item,rejection db
+  class find memory
 ```
+
+**Blue** lives in files, **yellow** in the database, and **grey** only in memory.
 
 An arrow means "knows about". The library knows nobody, and nobody knows about changes. So
 each part can be understood and tested with only the parts below it.
