@@ -25,7 +25,7 @@ program contains the files and serves them.** There is no JavaScript server.
 | For                  | Use                                                        |
 | -------------------- | ---------------------------------------------------------- |
 | Pages and addresses  | TanStack Router                                            |
-| Data from the API    | TanStack Query                                             |
+| Data from the API    | TanStack Query, which also asks again for live data        |
 | Song tables          | TanStack Table, with TanStack Virtual for long lists       |
 | Keyboard             | TanStack Hotkeys                                           |
 | API types            | `openapi-typescript` and `openapi-fetch`, from our OpenAPI |

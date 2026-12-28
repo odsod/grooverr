@@ -33,7 +33,7 @@
 | Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
 | Domain model    | [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                       | In review |
 | Database model  | [ADR-0021](../adr/0021-database-model.md)                                                                            | In review |
-| API schema      | ADR: resources, fields and calls. Needs the domain model                                                             | Next      |
+| API schema      | [ADR-0022](../adr/0022-api-schema.md)                                                                                | In review |
 | First version   | A plan that orders the work. Only after all steps above are accepted                                                 | To do     |
 
 ## Open questions
@@ -48,10 +48,6 @@
 - Which files of a song go in the view? DeadSync ignores `.dwi` files. A folder
   with several `.ssc` or `.sm` files needs a test, because the game reads only
   one of them.
-- In a pack where almost all songs measure the same, does a song with an unclear
-  result follow the others?
-- `null-or-die-core` was not built or tested outside the game yet.
-- `null-or-die` reads only Ogg Vorbis by itself. Do we ship FFmpeg for other audio?
 
 ### Players
 
@@ -81,11 +77,17 @@
 - Does "Download Pack" on Zenius-I-vanisher work without a login?
 - When do we ask the owner of StepManiaOnline about the load?
 
+### Domain model
+
+- Notes on a song, such as "good for beginners"? ADR-0005 names them, but nothing uses them.
+  Proposal: leave them out. The reason in a change or a rejection covers most of it.
+- What a player wants, such as "nothing above level 9"? Proposal: leave it out at first. An
+  agent can read it from the scores.
+
 ### Users and API
 
 - Does Admin need a second step to delete an original?
 - Can a user without a login see anything, for example on a screen at a party?
-- How do clients hear about changes: by asking again, or by a stream of events?
 
 ### Deployment
 
@@ -128,6 +130,9 @@
 
 Newest first.
 
+- 2026-12-28: Ordered the domain model in ADR-0019 into five subdomains.
+- 2026-12-28: Wrote ADR-0022. Decided, to keep it simple: no measuring of sync, three
+  sources to start with, and clients ask again for live data.
 - 2026-12-28: Changed ADR-0021 to one database file. New principle: keep it simple, and
   choose the 80/20 solution.
 - 2026-12-28: Wrote ADR-0021. Decided: two database files, one that can be built again and

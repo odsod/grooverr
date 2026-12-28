@@ -18,6 +18,9 @@ PRD. The order of a playlist is PRD. Its file format is ADR.
 - State only what an ADR, the maintainer or research supports. Put the rest in
   the plan as an open question.
 - Say each thing once, and link to it.
+- Draw diagrams in Mermaid, inside the document. One diagram shows one thing, with about
+  seven boxes at most. Split a larger one into a map and its parts. Render it and look at it
+  before you publish.
 - Only the maintainer accepts a PRD or an ADR.
 - Change a document and the code that implements it in the same commit.
 

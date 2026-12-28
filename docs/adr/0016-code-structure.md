@@ -36,8 +36,9 @@ web/                     the web page
 | `grooverr`          | All                    | Rules that belong in `core`                 |
 
 - A test reads the dependencies from Cargo and fails if one breaks this table.
-- Inside `grooverr` there is one module per capability in
-  [ADR-0002](0002-high-level-architecture.md).
+- `grooverr` and `grooverr-core` have one module per subdomain in
+  [ADR-0019](0019-domain-model.md), with the same names. A module uses only the subdomains
+  that its own one knows about.
 - Add a crate only for a new border that the compiler must guard.
 
 ### Types
