@@ -33,8 +33,8 @@ and its `Guid` is the identity.
 
 - A favorite is a chart hash. The heart on a song sets all its charts, and shows on every
   copy of the song ([ADR-0020](0020-duplicates.md)).
-- The database holds what DeadSync has no format for: rejected suggestions,
-  notes and undo history.
+- The database holds what DeadSync has no format for: rejections and
+  history.
 
 ### Lost edits in favorites
 

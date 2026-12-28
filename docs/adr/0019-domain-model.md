@@ -238,6 +238,12 @@ erDiagram
 
 - Each has to describe the same actions, and they would come to differ.
 
+### Notes on songs, and rules for what a player wants
+
+- A rejection has a reason, a playlist can collect songs for beginners, and scores show the
+  level of a player. That covers most of it. Both can be added later without changing the
+  rest.
+
 ## Consequences
 
 - A folder that is renamed is a new song. Hearts and scores stay, because they belong to

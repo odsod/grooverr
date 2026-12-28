@@ -43,8 +43,7 @@
 - How does grooverr know that a pack is for keyboard? The catalogue type is
   missing for many packs
   ([research](../research/stepmaniaonline.md#keyboard-packs)).
-- Is a limit such as "too hard for me" part of the library or of a player?
-  Proposal: of a player.
+
 - Which files of a song go in the view? DeadSync ignores `.dwi` files. A folder
   with several `.ssc` or `.sm` files needs a test, because the game reads only
   one of them.
@@ -76,13 +75,6 @@
   songs, then chart hashes after the download.
 - Does "Download Pack" on Zenius-I-vanisher work without a login?
 - When do we ask the owner of StepManiaOnline about the load?
-
-### Domain model
-
-- Notes on a song, such as "good for beginners"? ADR-0005 names them, but nothing uses them.
-  Proposal: leave them out. The reason in a change or a rejection covers most of it.
-- What a player wants, such as "nothing above level 9"? Proposal: leave it out at first. An
-  agent can read it from the scores.
 
 ### Users and API
 
@@ -130,6 +122,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: no notes on songs, and no limits or other text for a player.
 - 2026-12-28: Ordered the domain model in ADR-0019 into five subdomains.
 - 2026-12-28: Wrote ADR-0022. Decided, to keep it simple: no measuring of sync, three
   sources to start with, and clients ask again for live data.
