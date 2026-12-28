@@ -137,6 +137,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: generated code is in git.
 - 2026-12-28: Wrote ADR-0023 and new API conventions in ADR-0013: AEP, protobuf, buf and Connect.
 - 2026-12-28: Tested protobuf, buf and Connect with Rust. Direction: use them, with AEP.
 - 2026-12-28: Compared API standards and tested AEP with Rust.

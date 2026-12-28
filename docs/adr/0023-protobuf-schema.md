@@ -39,9 +39,13 @@ web/src/gen/                 generated: messages and services
 ```
 
 - `buf` needs the folders to match the package name.
-- **Generated code is not in git.** Each command of
-  [ADR-0017](0017-feedback-loop.md) generates it first. It takes less than a second.
-- Nobody edits a file in a `gen/` folder.
+- **Generated code is in git.** The repo builds with only Cargo and Node, an editor works in a
+  fresh clone, and a search finds the types.
+- `mise run generate` makes it again, in less than a second. `mise run check` does this too, and
+  the gate in CI fails if the result differs from what is in git.
+- `.gitattributes` marks the `gen/` folders as generated, so that GitHub folds them in a diff. The
+  review is of the schema.
+- Nobody edits a file in a `gen/` folder. After a merge conflict there, generate again.
 - `mise` pins `buf` and its plugins. The plugins run on our own machine, not on a server of buf.
 
 ### Rust
@@ -67,10 +71,10 @@ web/src/gen/                 generated: messages and services
 - One step less, but the schema comes after the code, and a change that breaks clients is harder
   to find. An OpenAPI file is still generated, for tools that want one.
 
-### Generated code in git
+### Generated code outside git
 
-- The repo builds with only Cargo and Node, and a search finds the types. But the Rust code is
-  many times longer than the schema. It would fill each diff and cause conflicts between agents.
+- Smaller diffs and no conflicts in it, but nothing builds before the generator has run, and tools
+  that skip ignored files do not find the types.
 
 ### `protobuf-ts` in the web page
 
@@ -82,7 +86,8 @@ web/src/gen/                 generated: messages and services
 
 ## Consequences
 
-- A developer needs `mise` to build. After a fresh clone, an editor shows errors until the first
-  `mise run check`.
+- The generated Rust code is many times longer than the schema, so each change of the schema gives
+  a long diff.
+- Only a person who changes the schema needs `buf` and its plugins.
 - `connectrpc` is not yet 1.0. We pin it together with the version of `buffa` that it needs. The
   schema does not depend on it.

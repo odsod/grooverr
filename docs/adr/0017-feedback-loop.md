@@ -28,8 +28,8 @@ Proposed
 | To see it work   | `mise run dev`         | A running server with test data                 | 10 s  |
 | Before each push | `mise run build`       | Everything, server and web page. The same in CI | 60 s  |
 
-- The commands cover the server, the web page and the schema. Each first generates the code from
-  the schema ([ADR-0023](0023-protobuf-schema.md)).
+- The commands cover the server, the web page and the schema. `check` also makes the code
+  from the schema again ([ADR-0023](0023-protobuf-schema.md)).
 - The limits are for a second run on a normal developer computer. A command that is over
   its limit is a bug.
 - Output is short when all is well. A failure says what is wrong and where.
