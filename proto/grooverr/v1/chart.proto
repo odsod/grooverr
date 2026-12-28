@@ -51,8 +51,9 @@ message Chart {
     // description in an `.sm`, which has no `CREDIT` for a chart. It can name several people, one person can have
     // several spellings, and it can also be another note. Not set if the simfile does not say.
     string step_artist = 4;
-    // What the simfile says about the steps: `DESCRIPTION` of the chart in an `.ssc`. Free text, often the techniques in them, such as `BR+ FS XO-`, or
-    // the name of the step artist. Not set if there is none, or if it is the same as `step_artist`.
+    // What the simfile says about the steps: `DESCRIPTION` of the chart in an `.ssc`. Free text, often the
+    // techniques in them, such as `BR+ FS XO-`, or the name of the step artist. Not set if there is none, or if it
+    // is the same as `step_artist`.
     string description = 5;
   }
 

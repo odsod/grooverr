@@ -16,7 +16,10 @@ Studied 2026-12-28. Who made the steps of a chart, as simfiles say it. Our field
 ## How they read it
 
 - **ITGmania and DeadSync** take the one text of an `.sm` for all three: credit, description and chart name.
-- **Simply Love and DeadSync** show all three in turn, each text once.
+- **Simply Love** shows each of the three that is not empty for 2 seconds, in the order credit, description, chart
+  name. In a course it shows one text for each song: the description, or else the credit. A comment there says that the
+  description is "where stepartists seem to put chart info".
+- **DeadSync** does the same as Simply Love for a song, but shows a repeated text only once.
 
 ## In real files
 
