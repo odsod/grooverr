@@ -65,8 +65,9 @@ crates/grooverr/src/
 - **Work belongs to the resource that starts it,** also if it changes others: RefreshLibrary is in `library/`, and saves
   what it reads with functions of `pack`, `song` and `chart`.
 - **The order of the schema is the order of the code** ([ADR-0022](0022-api-schema.md#order)): a module uses only the
-  resources before it, and `server/`. A test checks it. The one exception is the filter of a projection, which asks for
-  hearts and playlists.
+  resources before it, and `server/`. A test checks it. So a call of `playlist.rs` can use `song.rs`, and never the other way.
+- **Filters are the one exception.** A function such as `in_playlist()` asks for something later. All of them are in
+  `server/filter.rs`, which turns a filter into SQL, so `song.rs` still knows nothing about playlists.
 - To wake a later one is a signal and not a call: after a refresh, the projections compare again.
 
 ### Types
