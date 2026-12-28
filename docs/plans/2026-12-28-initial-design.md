@@ -30,8 +30,8 @@
 | Users, API      | [suggestions](../prd/suggestions.md), [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)    | In review |
 | Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                               | In review |
 | Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                                 | In review |
-| Deployment      | ADR                                                                                                                  | Next      |
-| First version   | A plan that orders the work                                                                                          | To do     |
+| Deployment      | [ADR-0018](../adr/0018-deployment.md)                                                                                | In review |
+| First version   | A plan that orders the work                                                                                          | Next      |
 
 ## Open questions
 
@@ -88,8 +88,11 @@
 
 ### Deployment
 
-- There is no ADR yet for the container, folders, file owner, upgrades and backup of the
-  database.
+- Which port? It must not be one of the arr apps or Jellyfin.
+- Can one program file run on every Linux, also with DeadSync's crates and SQLite in it?
+- How does an Admin who forgot the password get in? Proposal: a command of the program.
+- The images on `ghcr.io` are private as long as the repo is. Until then, a server needs a
+  login to pull them.
 - Songs that a player installs in the game are not in grooverr. What does it show for a
   favorite or a score of such a song?
 
@@ -103,7 +106,7 @@
 
 ### Research to do
 
-- Jellyfin and Lidarr: users, root folders, container conventions.
+- Jellyfin and Lidarr: users and root folders.
 - ITGmania: where its formats differ from DeadSync's.
 - ArrowCloud: which API paths give details about packs.
 
@@ -125,6 +128,9 @@
 
 Newest first.
 
+- 2026-12-28: Studied deployment of Jellyfin, Sonarr, Seerr and the LinuxServer.io images,
+  and wrote ADR-0018. Decided: scheduled backups are out of scope, the container is the
+  default, systemd works too, and GitHub Actions builds images and program files.
 - 2026-12-28: Studied crates.io, Microsoft's Rust guidelines and the agent rules of four
   Rust projects. Wrote ADR-0016 and ADR-0017, and rewrote ADR-0011. Decided: four crates,
   and a feedback loop made for agents.

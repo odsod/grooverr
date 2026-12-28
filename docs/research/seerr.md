@@ -39,3 +39,12 @@
 - Events: pending, approved, declined, available, failed, auto-approved and the
   events of issues.
 - Sent by e-mail, web push, webhook, ntfy, Gotify, Discord, Slack and others.
+
+## Deployment
+
+- The image runs as the user `node` (ID 1000), never as root. The guide says to give the
+  config folder to that user first.
+- The container needs `init: true`, because the image has no init process.
+- **No built-in backup.** The guide says what to copy: use a snapshot of the disk, stop the
+  app first, or use `.backup` of SQLite.
+- The guide also has a systemd unit, with settings in `/etc/seerr/seerr.conf`.

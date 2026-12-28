@@ -78,5 +78,6 @@ Proposed
 ## Consequences
 
 - Each person needs an account before they can use the web page.
-- Users, keys, rejections and history are only in the database, so it needs a backup.
+- Users, keys, rejections and history are only in the database, so it needs a backup
+  ([ADR-0018](0018-deployment.md)).
   If it is lost, songs and player data are not affected.

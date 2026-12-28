@@ -1,0 +1,113 @@
+# ADR-0018: Deployment
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-28
+
+## Context
+
+- Grooverr runs on a home server, often beside the arr apps and Jellyfin. Their users know
+  Compose files, a `/config` folder and one mount for all media.
+- Hosts already have tools for backup, HTTPS, updates and monitoring.
+
+## Decision
+
+**We own what only grooverr can do correctly. The tools of the host do the rest.**
+
+| Ours                                       | Not ours                                         |
+| ------------------------------------------ | ------------------------------------------------ |
+| Container image and program file           | Installing new versions                          |
+| Example Compose file and systemd unit      | Kubernetes, app stores, system packages, Windows |
+| Checks at start, and clear errors          | HTTPS and access from the internet               |
+| Upgrade of the database, with a copy first | Scheduled backups                                |
+| `/ping`, `health` and logs                 | Monitoring and alerts                            |
+| A guide for all of this                    | File sync, and the settings of the game machine  |
+
+### Releases
+
+- GitHub Actions builds everything, from the same commit, after `mise run build` passes.
+- **Images** go to `ghcr.io`, for `amd64` and `arm64`. **Program files** for Linux go to
+  the release page of the repo, with checksums.
+- A tag `v1.2.3` makes a release, with the image tags `1.2.3`, `1.2`, `1` and `latest`.
+  Each change on `main` makes the image `edge`.
+- Versions follow semantic versioning. A change that needs work by the user is a new major
+  version.
+
+### Two ways to run it
+
+- **Container: the default.** The guide and the example start here.
+- **systemd: also supported.** It is the same program with the same settings.
+- The program knows nothing about either. It reads environment variables, writes logs to
+  standard output, and stops on `SIGTERM`.
+
+### Folders
+
+| Folder    | Holds                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------ |
+| `/data`   | `songs/` ([ADR-0004](0004-packs-and-views.md)) and `profiles/` ([ADR-0005](0005-player-data.md)) |
+| `/config` | The database, its copies, and the preview cache                                                  |
+
+- `/data` is one mount, so that hardlinks work. Both paths are settings.
+- `/config` must be on a local disk. SQLite is not safe on a network disk
+  ([research](../research/sqlite.md#network-disks)).
+
+### User and permissions
+
+- The program never runs as root. The image has the user 1000, and `user:` in Compose or
+  `User=` in systemd chooses another.
+- Files in `/data` get their permissions from the umask, also when they replace a private
+  file. `GROOVERR_UMASK` sets it. The default, 002, lets a shared group read and write, as
+  the arr apps advise.
+
+### Settings
+
+- Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
+  folders, umask and log level. Everything else is set on the web page.
+
+### Start and stop
+
+- At start, grooverr tests that both folders exist and can be written, and that a hardlink
+  works inside `songs/`. An error names the folder, the user and the fix.
+- On stop, it finishes or drops the file it writes. After a crash, it removes its half
+  files at the next start. The queue goes on where it was.
+
+### Upgrades
+
+- The new version upgrades the database at start. It first makes a safe copy in `/config`,
+  and keeps the last three.
+- If the upgrade fails, the database is as before, and the program stops with an error.
+- An older version refuses a newer database, and names the copy that fits.
+
+### Health and backup
+
+- `/ping` needs no login and says if the server and its database work. The image uses it
+  as its health check. Problems with advice are in `health` ([ADR-0013](0013-api.md)).
+- The guide says what to back up: `/data` and `/config`. For the database: a snapshot of
+  the disk, a stop first, or SQLite's own backup command. A plain copy of a live database
+  can be broken.
+
+## Alternatives considered
+
+### `PUID` and `PGID`
+
+- [Known from the arr images](../research/linuxserver.md), but the container must start as
+  root to change its user. `user:` does the same job without root.
+
+### Scheduled backups, as in Sonarr
+
+- A backup beside the original does not survive a lost disk, so a user needs another tool
+  anyway. [Seerr](../research/seerr.md#deployment) has none either.
+
+### A path below another site, such as `/grooverr`
+
+- The arr apps have it. A host name of its own works with any proxy, and needs no code.
+
+## Consequences
+
+- Users of the arr images must use `user:` in place of `PUID`.
+- We test two ways to run it. In CI, the image must start and answer `/ping`.
+- A user without any backup tool can lose users, keys and history.

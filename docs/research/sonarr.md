@@ -27,3 +27,17 @@ Download states: `Downloading`, `ImportPending`, `Importing`, `Imported`,
 
 - Add wanted items from other services.
 - An exclusion list keeps removed items from coming back.
+
+## Deployment
+
+Read 2026-12-28 at commit `f8e9c8e6`.
+
+- `GET /ping` needs no login. It reads the settings from the database and answers `OK` or
+  an error 500. `/health` in the API is a list of problems with advice, such as a missing
+  root folder.
+- Settings are in a file, and environment variables such as `SONARR__AUTH__RESETTOKEN`
+  replace them.
+- Backup: a zip of the database and settings every 7 days, kept for 28 days. It is also
+  made before Sonarr updates itself.
+- The systemd unit in the Debian package: its own user, `UMask=002`, and
+  `Restart=on-failure`.

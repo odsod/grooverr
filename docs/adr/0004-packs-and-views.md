@@ -20,8 +20,8 @@ Proposed
 ## Decision
 
 ```
-/songs/packs/<Pack>/<Song>/     originals: as published, never edited
-/songs/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
+songs/packs/<Pack>/<Song>/     originals: as published, never edited
+songs/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
 ```
 
 - **Selected means present.** A song is in a view if its folder is there. No
@@ -38,7 +38,8 @@ Proposed
 
 ### Deployment rule
 
-All folders are on one filesystem, under one container mount. Hardlinks and
+All folders are on one filesystem, under one container mount
+([ADR-0018](0018-deployment.md)). Hardlinks and
 renames fail across mounts. The arr apps have the same rule.
 
 ## Alternatives considered
