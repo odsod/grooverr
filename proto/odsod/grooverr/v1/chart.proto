@@ -54,7 +54,8 @@ message Chart {
   // Numbers about the steps. Not set if DeadSync cannot play the steps type.
   Stats stats = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // Numbers about the steps.
+  // Numbers about the steps. The counts from `crossover_count` on come from which foot takes which arrow, as
+  // DeadSync works it out. They are set only for the steps types `DANCE_SINGLE` and `DANCE_DOUBLE`.
   message Stats {
     // Moments with at least one arrow.
     int32 step_count = 1;
@@ -70,5 +71,17 @@ message Chart {
     int32 mine_count = 6;
     // The most notes in one second.
     double peak_notes_per_second = 7;
+    // Steps where the legs cross.
+    int32 crossover_count = 8;
+    // Up or down arrows in a row, each with the other foot.
+    int32 footswitch_count = 9;
+    // Left or right arrows in a row, each with the other foot.
+    int32 sideswitch_count = 10;
+    // Fast steps in a row on one arrow with the same foot.
+    int32 jack_count = 11;
+    // Two arrows at once with one foot.
+    int32 bracket_count = 12;
+    // Fast steps in a row on different arrows with the same foot.
+    int32 doublestep_count = 13;
   }
 }

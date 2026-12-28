@@ -47,3 +47,16 @@ library of about 10,000 songs on a network disk, with 16 threads.
 - `deadsync-online` builds without the game and parses the pack catalogue. Its
   public functions use global state, its single-song download is private to the
   crate, and it needs `deadsync-gameplay` and `deadsync-input`.
+
+## Crossovers and other counts of technique
+
+Read and tested on 2026-12-28, `rssp` commit `602e08d`, with 122 charts from test files of other projects.
+
+- `rssp::analyze` gives `tech_counts` for each chart: crossovers (half, full), footswitches (up, down),
+  sideswitches, jacks, brackets and doublesteps. It works out which foot takes each arrow.
+- DeadSync calculates them when it reads a song, and keeps them in its cache. ITGmania does the same, in
+  `#TECHCOUNTS` of its cache file. They are never in the simfile.
+- **Only for `dance-single` and `dance-double`.** For others, such as `pump-single`, all counts are 0. That
+  means "not known" and not "none".
+- Reading all 122 charts took 56 ms with the counts and 20 ms without.
+- Not compared with the counts of ITGmania.

@@ -140,6 +140,8 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a chart has counts of crossovers, footswitches, sideswitches, jacks, brackets and
+  doublesteps, from `rssp` ([research](../research/deadsync-code.md#crossovers-and-other-counts-of-technique)).
 - 2026-12-28: Decided: a chart is known by its content, as `charts/{hash}`, and can be in many songs. A song
   stays a folder in one pack ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).
 - 2026-12-28: The schema now has all resources: Source, Find, Download, User, Key, Session and Health are

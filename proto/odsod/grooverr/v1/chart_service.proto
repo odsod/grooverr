@@ -56,7 +56,7 @@ message ListChartsRequest {
   //   with `startsWith()`.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, and all of `stats`, such as
   //   `stats.jump_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `stats != null` finds
-  //   those that DeadSync can play.
+  //   those that DeadSync can play. A count that is not set fits no comparison with a number.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Questions about what uses the chart, each with a path. `-` in it means any:
   //   - `in_song("packs/...")`: the song has it. `packs/itl-online-2024-e29c1c/songs/-` means any song of
@@ -78,6 +78,8 @@ message ListChartsRequest {
   //   `entries.exists(e, e.song in ["packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"])`
   // - At level 7 in a pack: `entries.exists(e, e.level == 7 && e.song.startsWith("packs/itl-online-2024-e29c1c/"))`
   // - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
+  // - Level 9 without crossovers:
+  //   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && entries.exists(e, e.level == 9)`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-level`. Supported: `display_name`, `artist`, `level`, `length_seconds` and `create_time`. Or only
