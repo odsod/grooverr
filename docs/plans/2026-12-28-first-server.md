@@ -83,6 +83,7 @@ come first.
 - **An explicit delete takes the song out of all projections first,** so the rule that protects the last copy needs no exception (ADR-0004).
 - **Unfinished downloads are in the library,** in `._grooverr`, because a move to another disk is not complete or not at all (ADR-0024).
 - **A preview plays in the true sync,** and not in the one of a projection (ADR-0014).
+- **The 9 ms of a corrected offset are exact to 1 ms,** because we use the function of DeadSync, which rounds (catalog AC-7).
 - **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).
 - **The name of a course is not set if its file cannot be read,** as for a song (schema).
 
