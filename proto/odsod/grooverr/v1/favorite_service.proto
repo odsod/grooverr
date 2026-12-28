@@ -8,8 +8,7 @@ import "google/protobuf/empty.proto";
 import "odsod/grooverr/v1/favorite.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// The hearts of a player. A user can change those of their own player. For the hearts of others it
-// needs Editor.
+// The hearts of a player.
 service FavoriteService {
   // Gets a favorite.
   rpc GetFavorite(GetFavoriteRequest) returns (Favorite) {
@@ -20,16 +19,20 @@ service FavoriteService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Sets a heart. If it is set already, nothing changes.
+  // Needs Member for the own player, and Editor for others.
   rpc CreateFavorite(CreateFavoriteRequest) returns (Favorite) {
     option idempotency_level = IDEMPOTENT;
   }
   // Sets many hearts, such as one for each chart of a song: all or none.
+  // Needs Member for the own player, and Editor for others.
   rpc BatchCreateFavorites(BatchCreateFavoritesRequest) returns (BatchCreateFavoritesResponse) {
     option idempotency_level = IDEMPOTENT;
   }
   // Clears a heart.
+  // Needs Member for the own player, and Editor for others.
   rpc DeleteFavorite(DeleteFavoriteRequest) returns (google.protobuf.Empty);
   // Clears many hearts: all or none.
+  // Needs Member for the own player, and Editor for others.
   rpc BatchDeleteFavorites(BatchDeleteFavoritesRequest) returns (google.protobuf.Empty);
 }
 
@@ -89,7 +92,6 @@ message ListFavoritesResponse {
 }
 
 // The request of CreateFavorite. It has no `id`, because the ID is made from the target.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreateFavoriteRequest {
   option (buf.validate.message).cel = {
     id: "favorite.target_required"

@@ -26,29 +26,8 @@ message Download {
   google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When its state last changed.
   google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What to get. An uploaded file has only `file_name`.
-  oneof content {
-    // A pack or song of a source.
-    string find = 5 [
-      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (aep.api.field_info).resource_reference = "grooverr.odsod/find",
-      (buf.validate.field).string.(find_path) = true
-    ];
-    // The address of an archive with packs or songs, for what no source has.
-    string url = 6 [
-      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
-      (buf.validate.field).string.(web_url) = true
-    ];
-    // The name of the file that was uploaded. Only the server sets it. See DownloadService.
-    string file_name = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  }
-  // Who asked for it. Not set if the user is gone.
-  string user = 8 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.odsod/user"
-  ];
   // How far it is.
-  State state = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  State state = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How far a download is. More values can be added.
   enum State {
@@ -67,12 +46,33 @@ message Download {
     FAILED = 5;
   }
 
-  // How much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
-  int64 downloaded_bytes = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How much there is. Not set if the site does not say.
-  int64 size_bytes = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Why it failed. Empty if it did not.
-  repeated Problem problems = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What to get. An uploaded file has only `file_name`.
+  oneof content {
+    // A pack or song of a source.
+    string find = 7 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+      (aep.api.field_info).resource_reference = "grooverr.odsod/find",
+      (buf.validate.field).string.(find_path) = true
+    ];
+    // The address of an archive with packs or songs, for what no source has.
+    string url = 8 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+      (buf.validate.field).string.(web_url) = true
+    ];
+    // The name of the file that was uploaded. Only the server sets it. See DownloadService.
+    string file_name = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  }
+  // Who asked for it. Not set if the user is gone.
+  string user = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/user"
+  ];
+  // How much has come. With `size_bytes` it is the progress of `DOWNLOADING`.
+  int64 downloaded_bytes = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How much there is. Not set if the site does not say.
+  int64 size_bytes = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The packs of the library that it filled, without those that are gone. Set when it has succeeded.
   repeated string packs = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

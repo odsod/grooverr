@@ -29,44 +29,8 @@ message View {
   google.protobuf.Timestamp create_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When its settings were changed.
   google.protobuf.Timestamp update_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Which songs it has: the filter of ListSongs, but without `in_view()` and `players/me`. A song comes
-  // or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
-  // never in it.
-  //
-  // To see first what a new filter does, use it in ListSongs with `include_copies`. `total_size` is the
-  // number of songs:
-  // - All that the view will have: `<new filter>`
-  // - What comes: `(<new filter>) && !in_view("views/arcade")`
-  // - What goes: `in_view("views/arcade") && !(<new filter>)`
-  //
-  // Examples:
-  // - All songs: `true`
-  // - All that a player likes or has on a list:
-  //   `favorited_by("players/-") || in_playlist("players/-/playlists/-") || in_playlist("playlists/-")`
-  // - All songs with steps for four arrows, but not those on a playlist:
-  //   `charts.exists(c, c.steps_type == "DANCE_SINGLE") && !in_playlist("playlists/hidden-0d3f1a")`
-  //
-  // A heart on a chart counts for `favorited_by()`, and a heart on a pack or series does not.
-  string filter = 5 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
-    (buf.validate.field).cel = {
-      id: "view.filter"
-      message: "must not have `in_view()`, because a view cannot depend on a view, or `players/me`, because a view belongs to nobody. Name the player, or use `players/-`"
-      expression: "!this.contains('in_view(') && !this.contains('players/me')"
-    }
-  ];
-  // The sync that the game expects: `SYNC_NULL` or `ITG`. Songs that are known to have the other one get
-  // a corrected simfile in this view. If not set, all songs are as published.
-  Sync sync = 6 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).enum.(chosen_sync) = true
-  ];
-  // How many songs are in the folder now.
-  int32 song_count = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many songs must still come, go or change, until the folder is as asked. 0 if it is.
-  int32 pending_song_count = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How far the folder is. More values can be added.
-  State state = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  State state = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How far the folder is. In the states that end in `ING`, grooverr works, and tries again by itself
   // after an error.
@@ -89,5 +53,41 @@ message View {
   }
 
   // What went wrong in the last try, one for each cause. Empty if nothing did.
-  repeated Problem problems = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Problem problems = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Which songs it has: the filter of ListSongs, but without `in_view()` and `players/me`. A song comes
+  // or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
+  // never in it.
+  //
+  // To see first what a new filter does, use it in ListSongs with `include_copies`. `total_size` is the
+  // number of songs:
+  // - All that the view will have: `<new filter>`
+  // - What comes: `(<new filter>) && !in_view("views/arcade")`
+  // - What goes: `in_view("views/arcade") && !(<new filter>)`
+  //
+  // Examples:
+  // - All songs: `true`
+  // - All that a player likes or has on a list:
+  //   `favorited_by("players/-") || in_playlist("players/-/playlists/-") || in_playlist("playlists/-")`
+  // - All songs with steps for four arrows, but not those on a playlist:
+  //   `charts.exists(c, c.steps_type == "DANCE_SINGLE") && !in_playlist("playlists/hidden-0d3f1a")`
+  //
+  // A heart on a chart counts for `favorited_by()`, and a heart on a pack or series does not.
+  string filter = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).cel = {
+      id: "view.filter"
+      message: "must not have `in_view()`, because a view cannot depend on a view, or `players/me`, because a view belongs to nobody. Name the player, or use `players/-`"
+      expression: "!this.contains('in_view(') && !this.contains('players/me')"
+    }
+  ];
+  // The sync that the game expects: `SYNC_NULL` or `ITG`. Songs that are known to have the other one get
+  // a corrected simfile in this view. If not set, all songs are as published.
+  Sync sync = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).enum.(chosen_sync) = true
+  ];
+  // How many songs are in the folder now.
+  int32 song_count = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many songs must still come, go or change, until the folder is as asked. 0 if it is.
+  int32 pending_song_count = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

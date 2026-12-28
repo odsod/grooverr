@@ -9,8 +9,7 @@ import "google/protobuf/field_mask.proto";
 import "odsod/grooverr/v1/playlist.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// Lists of songs that the game shows. A view can also use a list to choose its songs. A user can change
-// the lists of their own player and those for everybody. For all lists it needs Editor.
+// Lists of songs that the game shows. A view can also use a list to choose its songs.
 //
 // To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
 // name of the section. First read their playlist `Not for me`, if there is one, and leave out what
@@ -28,31 +27,39 @@ service PlaylistService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Makes a playlist. Fails if there is one with the same name.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc CreatePlaylist(CreatePlaylistRequest) returns (Playlist);
   // Writes all sections of a playlist, such as for a new order.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc UpdatePlaylist(UpdatePlaylistRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
   // Gives a playlist another name, and so another path. A view with the old path in its filter is
   // `FAILED` and keeps its songs, until its filter is corrected.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
   // Deletes a playlist. The songs stay in the library.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);
   // Adds a song at the end of a section. If it is on the list already, nothing changes.
   // A view whose filter asks for the list gets the song too.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc AddPlaylistSong(AddPlaylistSongRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
   // Adds many songs, in order: all or none.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc BatchAddPlaylistSongs(BatchAddPlaylistSongsRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
   // Removes a song from a playlist. If it is not there, nothing changes. It stays in the library,
   // but can leave a view.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
   // Removes many songs from a playlist: all or none.
+  // Needs Member for a list of the own player or for everybody, and Editor for others.
   rpc BatchRemovePlaylistSongs(BatchRemovePlaylistSongsRequest) returns (Playlist) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -117,7 +124,6 @@ message ListPlaylistsResponse {
 }
 
 // The request of CreatePlaylist. It has no `id`, because the ID is made from the name.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreatePlaylistRequest {
   option (buf.validate.message).cel = {
     id: "playlist.display_name"

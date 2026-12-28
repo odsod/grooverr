@@ -71,6 +71,16 @@ web/src/gen/                 generated: messages and services
 
 - `buf lint` with the rules `STANDARD` and `COMMENTS` and the AEP plugin. A rule that does not fit is
   turned off in `buf.yaml` with the reason. For one place only, the exception is beside the field.
+- **Our own conventions are lint rules too,** in a small plugin for buf in
+  [`tools/buf-plugin-grooverr`](../../tools/buf-plugin-grooverr/README.md). Its README says for each convention
+  which rule checks it, or why none can.
+  - A convention becomes a rule if a machine can decide it, no rule of buf or AEP has it, and it needs at most
+    two exceptions. If it needs more, the convention is wrong.
+  - Each message says what to do, because an agent reads it.
+  - A rule on a comment checks that a part is there, and not how it is written.
+- **The plugin is in Go,** because buf has a library for plugins only in Go
+  ([research](../research/buf-plugins.md)). `buf lint` starts it with `go run`, so nobody installs it. Go is only
+  for this tool: the server is in Rust ([ADR-0011](0011-rust.md)).
 - `buf breaking` compares with the last release.
 
 ## Alternatives considered
@@ -81,6 +91,16 @@ web/src/gen/                 generated: messages and services
   and the files would be easier to survey. But a caller must then know that songs are in `library` and
   scores in `players`. With one package, the address of each call follows from the name of its resource.
 - The table in [ADR-0022](0022-api-schema.md#resources) shows the subdomains.
+
+### Scripts with `jq` for our conventions
+
+- No program to keep. But a script has no line numbers and no exception beside a field, and five of them are hard
+  to read. We had two, and the plugin has replaced them.
+
+### The plugin in Rust, or as WebAssembly
+
+- Rust has no library for it, so we would write the protocol of buf ourselves. A WebAssembly file is 20 MB in git
+  or one more build step, and it was slower.
 
 ### OpenAPI generated from the Rust code
 

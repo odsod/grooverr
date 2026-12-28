@@ -2,8 +2,8 @@ edition = "2023";
 
 package odsod.grooverr.v1;
 
-// What a user or key can do. Each role can also do all that is before it. The comment of a method says
-// which role it needs. If it says none, a Member can call it.
+// What a user or key can do. Each role can also do all that is before it. The comment of a method
+// that writes says which role it needs. For all that only read it is Member, if the comment says no other.
 enum Role {
   // Never used.
   ROLE_UNSPECIFIED = 0;

@@ -20,8 +20,10 @@ service KeyService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Makes a key. The answer has the `secret`, only this once.
+  // Needs Member for the own user, and Admin for others.
   rpc CreateKey(CreateKeyRequest) returns (Key);
   // Deletes a key. It stops working at once.
+  // Needs Member for the own user, and Admin for others.
   rpc DeleteKey(DeleteKeyRequest) returns (google.protobuf.Empty);
 }
 
@@ -65,7 +67,6 @@ message ListKeysResponse {
 }
 
 // The request of CreateKey. It has no `id`, because the ID is made from the name.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreateKeyRequest {
   option (buf.validate.message).cel = {
     id: "key.display_name_required"

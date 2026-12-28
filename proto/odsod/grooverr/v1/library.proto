@@ -18,16 +18,8 @@ message Library {
   };
   // Format: `library`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many packs it has.
-  int32 pack_count = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many songs it has.
-  int32 song_count = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many of the songs cannot be read. ListSongs with the filter `problems.size() > 0` names them.
-  int32 unreadable_song_count = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many new or changed songs must still be read. 0 if all are.
-  int32 pending_song_count = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // If answers are the same as the folders. More values can be added.
-  State state = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  State state = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // If answers are the same as the folders.
   enum State {
@@ -47,7 +39,15 @@ message Library {
   }
 
   // What went wrong in the last try, one for each cause. A song that cannot be read is not one of them.
-  repeated Problem problems = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Problem problems = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many packs it has.
+  int32 pack_count = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many songs it has.
+  int32 song_count = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many of the songs cannot be read. ListSongs with the filter `problems.size() > 0` names them.
+  int32 unreadable_song_count = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many new or changed songs must still be read. 0 if all are.
+  int32 pending_song_count = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When all folders were last read to the end. Not set before the first time.
   google.protobuf.Timestamp refresh_time = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

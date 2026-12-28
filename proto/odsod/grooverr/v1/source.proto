@@ -22,21 +22,8 @@ message Source {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the site.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The address of the site.
-  string site_url = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Grooverr may ask it. If not, it is left out of a search.
-  bool enabled = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only for a site
-  // that needs a login. It is never returned: `has_cookie` says if there is one.
-  string cookie = 5 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).string.(one_line) = true
-  ];
-  // There is a cookie.
-  bool has_cookie = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How the last call to the site went.
-  State state = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  State state = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How the last call to the site went.
   enum State {
@@ -51,7 +38,20 @@ message Source {
   }
 
   // What went wrong in the last call. Empty if nothing did.
-  repeated Problem problems = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  repeated Problem problems = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The address of the site.
+  string site_url = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Grooverr may ask it. If not, it is left out of a search.
+  bool enabled = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only for a site
+  // that needs a login. It is never returned: `has_cookie` says if there is one.
+  string cookie = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.(one_line) = true
+  ];
+  // There is a cookie.
+  bool has_cookie = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When grooverr asks it again. Only set in the state `SUSPENDED`.
   google.protobuf.Timestamp retry_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

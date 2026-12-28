@@ -19,10 +19,11 @@ service SessionService {
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Logs in, and needs no login itself. The answer sets a cookie, and the browser sends it with each
+  // Logs in. Needs no user before it. The answer sets a cookie, and the browser sends it with each
   // call. A wrong name or password fails with `WRONG_PASSWORD`.
   rpc CreateSession(CreateSessionRequest) returns (Session);
   // Logs out. `sessions/current` is this browser.
+  // Needs Member, only for the own sessions.
   rpc DeleteSession(DeleteSessionRequest) returns (google.protobuf.Empty);
 }
 
@@ -59,7 +60,6 @@ message ListSessionsResponse {
 }
 
 // The request of CreateSession. It has no `id`, because the ID is a number.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreateSessionRequest {
   option (buf.validate.message).cel = {
     id: "session.login_required"

@@ -67,7 +67,6 @@ message ListCoursesResponse {
 }
 
 // The request of CreateCourse. It has no `id`, because the ID is made from the name.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreateCourseRequest {
   option (buf.validate.message).cel = {
     id: "course.display_name"

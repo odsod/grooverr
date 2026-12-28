@@ -138,6 +138,9 @@
 
 Newest first.
 
+- 2026-12-28: Decided: conventions of the API that a machine can check are lint rules, in our own plugin for buf
+  ([ADR-0023](../adr/0023-protobuf-schema.md#checks)). `state` and `problems` are standard fields, and each method
+  that writes says which role it needs ([ADR-0013](../adr/0013-api.md)).
 - 2026-12-28: Decided: a user can correct the name, series and year of a pack, for the views
   ([ADR-0003](../adr/0003-upstream-formats-first.md)), and make and rename players
   ([ADR-0005](../adr/0005-player-data.md)).

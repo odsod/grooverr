@@ -39,6 +39,7 @@ service ViewService {
   // again after a person corrected what is outside, such as a full disk, or after somebody changed the
   // folder by hand. If it is at work already, nothing changes. To read the library again, use
   // RefreshLibrary: the views follow.
+  // Needs Member.
   rpc RefreshView(RefreshViewRequest) returns (View) {
     option idempotency_level = IDEMPOTENT;
   }

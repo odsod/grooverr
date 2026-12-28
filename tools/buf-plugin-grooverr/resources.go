@@ -1,0 +1,280 @@
+package main
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	aep "buf.build/gen/go/aep/api/protocolbuffers/go/aep/api"
+	"buf.build/go/bufplugin/check"
+	"google.golang.org/protobuf/reflect/protoreflect"
+)
+
+// RESOURCE_ORDER checks that each resource is in the order and refers only to those before it.
+func resourceOrder(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	name := resourceName(m)
+	if name == "" {
+		return nil
+	}
+	at := slices.Index(order, name)
+	if at < 0 {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("resource `%s` is not in the order. Add it to `order` in the code and in ADR-0022", name))
+		return nil
+	}
+	var walk func(protoreflect.MessageDescriptor)
+	walk = func(msg protoreflect.MessageDescriptor) {
+		for f := range each(msg.Fields()) {
+			for _, ref := range info(f).GetResourceReference() {
+				to := trimType(ref)
+				if t := slices.Index(order, to); t < 0 || t > at {
+					w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("`%s` refers to `%s`, which comes later in the order. Ask `%s` in place of it, such as with a filter", name, to, to))
+				}
+			}
+		}
+		for n := range each(msg.Messages()) {
+			if !n.IsMapEntry() {
+				walk(n)
+			}
+		}
+	}
+	walk(m)
+	return nil
+}
+
+// STANDARD_FIELDS checks that the standard fields come first, in order.
+func standardFields(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	if resourceOpt(m) == nil {
+		return nil
+	}
+	orderText := strings.Join(standardFieldsOrder, ", ")
+	last, lastField, other := -1, "", ""
+	for f := range each(m.Fields()) {
+		at := slices.Index(standardFieldsOrder, string(f.Name()))
+		if at < 0 {
+			if other == "" {
+				other = string(f.Name())
+			}
+			continue
+		}
+		if other != "" {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("move `%s` before `%s`. The order is: %s", f.Name(), other, orderText))
+		} else if at < last {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("move `%s` before `%s`. The order is: %s", f.Name(), lastField, orderText))
+		}
+		if at > last {
+			last, lastField = at, string(f.Name())
+		}
+	}
+	return nil
+}
+
+// PROBLEMS checks that problems use repeated Problem problems and text is not used for them.
+func problems(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	if resourceOpt(m) == nil {
+		return nil
+	}
+	bad := map[protoreflect.Name]bool{"problem": true, "problems": true, "error": true, "errors": true}
+	for f := range each(m.Fields()) {
+		isProblem := f.Kind() == protoreflect.MessageKind && f.Message() != nil && f.Message().Name() == "Problem"
+		if !isProblem && !(f.Kind() == protoreflect.StringKind && bad[f.Name()]) {
+			continue
+		}
+		if !isProblem || !f.IsList() || f.Name() != "problems" {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("use `repeated Problem problems` in place of `%s`", f.Name()))
+		} else if !hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessage("mark `problems` as `OUTPUT_ONLY`"))
+		}
+	}
+	if st := m.Fields().ByName("state"); st != nil && st.Enum() != nil && st.Enum().Values().ByName("FAILED") != nil && m.Fields().ByName("problems") == nil {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessage("add `repeated Problem problems`, because `state` has `FAILED`"))
+	}
+	return nil
+}
+
+// FIELD_BEHAVIOR checks that resource and request fields have a field_behavior.
+func fieldBehavior(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
+	m, ok := f.Parent().(protoreflect.MessageDescriptor)
+	if !ok || resourceOpt(m) == nil && !isRequest(m) {
+		return nil
+	}
+	if len(info(f).GetFieldBehavior()) == 0 {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("say who writes `%s`: add `field_behavior`", f.Name()))
+	} else if hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) && hasFieldRule(f) {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("remove the rule from `%s`, because it is `OUTPUT_ONLY`", f.Name()))
+	}
+	return nil
+}
+
+// REQUIRED checks that REQUIRED and the rule required agree in requests.
+func requiredAgrees(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
+	m, ok := f.Parent().(protoreflect.MessageDescriptor)
+	if !ok || !isRequest(m) {
+		return nil
+	}
+	if slices.Contains(info(f).GetFieldBehavior(), aep.FieldBehavior_FIELD_BEHAVIOR_REQUIRED) != fieldRules(f).GetRequired() {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("give `%s` both `FIELD_BEHAVIOR_REQUIRED` and the rule `required`, or none", f.Name()))
+	}
+	return nil
+}
+
+// INPUT_RULES checks that caller-written references and enums have rules.
+func inputRules(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {
+	if !isInputField(f) {
+		return nil
+	}
+	rules := fieldRules(f)
+	if f.Kind() == protoreflect.StringKind {
+		fi := info(f)
+		refs, child := fi.GetResourceReference(), fi.GetResourceReferenceChildType()
+		if len(refs) == 0 && len(child) == 0 {
+			return nil
+		}
+		ok := rules.HasString()
+		if f.IsList() {
+			ok = rules.GetRepeated().GetItems().HasString()
+		}
+		if ok {
+			return nil
+		}
+		example := "x_path"
+		if len(refs) > 0 {
+			example = fieldName(trimType(refs[0])) + "_path"
+		} else {
+			example = fieldName(trimType(child[0])) + "_parent"
+			if opt := resourceOfType(req, child[0]); opt != nil && len(opt.GetParent()) > 0 {
+				example = fieldName(trimType(opt.GetParent()[0])) + "_parent"
+			}
+		}
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add a rule of `rules.proto` to `%s`, such as `(%s)`", f.Name(), example))
+	} else if f.Kind() == protoreflect.EnumKind {
+		ok := rules.HasEnum()
+		if f.IsList() {
+			ok = rules.GetRepeated().GetItems().HasEnum()
+		}
+		if !ok {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add an enum rule of `rules.proto` to `%s`, because 0 is never allowed", f.Name()))
+		}
+	}
+	return nil
+}
+
+// CREATE_REQUEST checks that a create request names the required fields of its resource.
+func createRequest(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	name := string(m.Name())
+	rf := resourceField(m)
+	if !strings.HasPrefix(name, "Create") || !strings.HasSuffix(name, "Request") || rf == nil {
+		return nil
+	}
+	for f := range each(rf.Message().Fields()) {
+		text := string(rf.Name()) + "." + string(f.Name())
+		if hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_REQUIRED) && !celNames(m, text) {
+			w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("add a CEL rule to `%s` that `%s` must be there", name, text))
+		}
+	}
+	return nil
+}
+
+// UPDATE_REQUEST checks that an update request mask and etag match its resource.
+func updateRequest(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
+	name := string(m.Name())
+	rf := resourceField(m)
+	if !strings.HasPrefix(name, "Update") || !strings.HasSuffix(name, "Request") || rf == nil {
+		return nil
+	}
+	mask := m.Fields().ByName("update_mask")
+	if mask == nil {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("add `update_mask` to `%s`", name))
+		return nil
+	}
+	expected, actual, hasEtag := map[string]bool{}, map[string]bool{}, false
+	var expectedOrder []string
+	for f := range each(rf.Message().Fields()) {
+		if f.Name() == "etag" {
+			hasEtag = true
+		} else if !hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_OUTPUT_ONLY) && !hasBehavior(f, aep.FieldBehavior_FIELD_BEHAVIOR_IMMUTABLE) {
+			expected[string(f.Name())] = true
+			expectedOrder = append(expectedOrder, string(f.Name()))
+		}
+	}
+	for _, field := range fieldRules(mask).GetFieldMask().GetIn() {
+		actual[field] = true
+		if !expected[field] {
+			w.AddAnnotation(check.WithDescriptor(mask), check.WithMessagef("the mask must not have `%s`", field))
+		}
+	}
+	for _, field := range expectedOrder {
+		if !actual[field] {
+			w.AddAnnotation(check.WithDescriptor(mask), check.WithMessagef("the mask must also have `%s`", field))
+		}
+	}
+	if hasEtag && !celNames(m, string(rf.Name())+".etag") {
+		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef("add a CEL rule to `%s` that `%s.etag` must be there", name, rf.Name()))
+	}
+	return nil
+}
+
+// LINK_NAME checks that a resource reference field ends in the resource name.
+func linkName(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {
+	refs := info(f).GetResourceReference()
+	m, ok := f.Parent().(protoreflect.MessageDescriptor)
+	if len(refs) == 0 || !ok || isRequest(m) && (f.Name() == "path" || f.Name() == "paths") {
+		return nil
+	}
+	want := ""
+	for _, ref := range refs {
+		suffix := fieldName(trimType(ref))
+		if opt := resourceOfType(req, ref); opt != nil {
+			suffix = fieldName(opt.GetSingular())
+			if f.IsList() {
+				suffix = fieldName(opt.GetPlural())
+			}
+		} else if f.IsList() {
+			suffix += "s"
+		}
+		want = suffix
+		if string(f.Name()) == suffix || strings.HasSuffix(string(f.Name()), "_"+suffix) {
+			return nil
+		}
+	}
+	w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("rename `%s` to end in `%s`", f.Name(), want))
+	return nil
+}
+
+// UNRESOLVED checks that unresolved_x pairs with a reference field x.
+func unresolved(_ context.Context, w check.ResponseWriter, _ check.Request, f protoreflect.FieldDescriptor) error {
+	name := string(f.Name())
+	m, ok := f.Parent().(protoreflect.MessageDescriptor)
+	if !strings.HasPrefix(name, "unresolved_") || !ok || len(name) == len("unresolved_") {
+		return nil
+	}
+	xName := strings.TrimPrefix(name, "unresolved_")
+	fi := info(f)
+	if f.Kind() != protoreflect.StringKind || f.IsList() || f.IsMap() || len(fi.GetResourceReference()) > 0 || len(fi.GetResourceReferenceChildType()) > 0 {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("make `%s` one text without a reference", name))
+		return nil
+	}
+	x := m.Fields().ByName(protoreflect.Name(xName))
+	if x == nil || len(info(x).GetResourceReference()) == 0 {
+		w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add `%s` with a `resource_reference`", xName))
+		return nil
+	}
+	if x.ContainingOneof() != nil || f.ContainingOneof() != nil {
+		one := f.ContainingOneof()
+		if one == nil || x.ContainingOneof() == nil || one.FullName() != x.ContainingOneof().FullName() {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("put `%s` in the same `oneof` as `%s`", name, xName))
+		}
+	}
+	return nil
+}
+
+// ENUM_VALUE_PREFIX checks that enum values do not repeat the enum name.
+func enumValuePrefix(_ context.Context, w check.ResponseWriter, _ check.Request, v protoreflect.EnumValueDescriptor) error {
+	prefix := strings.ToUpper(snakeCase(string(v.Parent().Name()))) + "_"
+	name := string(v.Name())
+	rest := strings.TrimPrefix(name, prefix)
+	if rest == name || rest == "UNSPECIFIED" || rest == "UNKNOWN" {
+		return nil
+	}
+	w.AddAnnotation(check.WithDescriptor(v), check.WithMessagef("rename `%s` to `%s`", name, rest))
+	return nil
+}

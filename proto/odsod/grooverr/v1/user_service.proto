@@ -25,10 +25,10 @@ service UserService {
   rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a user. The first one needs no login, must have a password, and is always Admin. All others need
-  // Admin.
+  // Makes a user. The first one must have a password, and is always Admin. Needs no user for the first one, and
+  // Admin for all others.
   rpc CreateUser(CreateUserRequest) returns (User);
-  // Changes a user. A user can change their own name and password. All else needs Admin.
+  // Changes a user. Needs Member for the own name and password, and Admin for all else.
   //
   // A key cannot change a password: log in first. A new password ends all other sessions of the user. The
   // last Admin must keep the role and a password.

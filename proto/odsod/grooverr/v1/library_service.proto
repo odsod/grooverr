@@ -16,6 +16,7 @@ service LibraryService {
   // state `UPDATING`: call GetLibrary for the progress. The views follow by themselves. Grooverr also
   // does this by itself, so it is only needed if a change does not show, such as on a network disk. If
   // it is at work already, nothing changes.
+  // Needs Member.
   rpc RefreshLibrary(RefreshLibraryRequest) returns (Library) {
     option idempotency_level = IDEMPOTENT;
   }

@@ -9,6 +9,8 @@ lint:
     - STANDARD
     - COMMENTS
     - AEP
+    # Our own conventions (ADR-0023).
+    - GROOVERR
   except:
     # buf and AEP disagree: buf wants GetSong to return a GetSongResponse, and AEP-131 to 135 want
     # the resource itself, or Empty. We follow AEP.
@@ -19,6 +21,9 @@ lint:
     # We have no REST addresses. Connect makes the address from the name of the method.
     - AEP_0127_HTTP_ANNOTATION
     - AEP_0133_HTTP_URI_PARENT
+    # Most IDs come from the name of the file, or from the server, so the request does not have them
+    # (ADR-0022). A request that has an ID says so by itself.
+    - AEP_0133_REQUEST_ID_FIELD
     # Only for client libraries that Google generates.
     - AEP_0131_METHOD_SIGNATURE
     - AEP_0132_METHOD_SIGNATURE
@@ -36,3 +41,4 @@ breaking:
     - WIRE_JSON
 plugins:
   - plugin: buf-plugin-aep
+  - plugin: ["go", "-C", "tools/buf-plugin-grooverr", "run", "."]

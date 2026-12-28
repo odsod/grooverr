@@ -178,4 +178,10 @@ extend buf.validate.EnumRules {
     message: "must be `MEMBER`, `EDITOR` or `ADMIN`"
     expression: "!rule || this in [1, 2, 3]"
   }];
+  // A difficulty that a chart can have.
+  bool real_difficulty = 50003 [(buf.validate.predefined).cel = {
+    id: "enum.real_difficulty"
+    message: "must be `BEGINNER`, `EASY`, `MEDIUM`, `HARD`, `CHALLENGE` or `EDIT`"
+    expression: "!rule || this in [1, 2, 3, 4, 5, 6]"
+  }];
 }

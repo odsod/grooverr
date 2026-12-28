@@ -5,7 +5,12 @@ go = "1.27.5"
 
 [tasks.check]
 description = "Check the schema"
-run = ["buf format --diff --exit-code", "buf lint", { task = "check:required" }, { task = "check:order" }]
+run = ["buf format --diff --exit-code", "buf lint", { task = "check:plugin" }]
+
+[tasks."check:plugin"]
+description = "Check and test the lint rules for our conventions"
+dir = "tools/buf-plugin-grooverr"
+run = ["test -z \"$(gofmt -l .)\"", "go vet .", "go test ."]
 
 [tasks.format]
 description = "Format the schema"

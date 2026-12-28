@@ -87,7 +87,6 @@ message ListDownloadsResponse {
 }
 
 // The request of CreateDownload. It has no `id`, because the ID is a number.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreateDownloadRequest {
   option (buf.validate.message).cel = {
     id: "download.content_required"

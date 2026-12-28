@@ -23,7 +23,7 @@ service PlayerService {
   // To link a user to it, set `player` with UpdateUser. Needs Admin.
   rpc CreatePlayer(CreatePlayerRequest) returns (Player);
   // Gives a player another name. The path and all that the player has stay. Fails if another player has the name.
-  // A user can do this for their own player. For all others it needs Editor.
+  // Needs Member for the own player, and Editor for others.
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
     option idempotency_level = IDEMPOTENT;
   }
@@ -64,7 +64,6 @@ message ListPlayersResponse {
 }
 
 // The request of CreatePlayer. It has no `id`, because the ID is a new `Guid`.
-// buf:lint:ignore AEP_0133_REQUEST_ID_FIELD
 message CreatePlayerRequest {
   option (buf.validate.message).cel = {
     id: "player.display_name"

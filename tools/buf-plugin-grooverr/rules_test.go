@@ -1,0 +1,734 @@
+package main
+
+import (
+	"context"
+	"os"
+	"strings"
+	"testing"
+
+	descriptorv1 "buf.build/gen/go/bufbuild/bufplugin/protocolbuffers/go/buf/plugin/descriptor/v1"
+	"buf.build/go/bufplugin/check"
+	"buf.build/go/bufplugin/check/checktest"
+	"buf.build/go/bufplugin/descriptor"
+	"github.com/bufbuild/protocompile"
+	"github.com/bufbuild/protocompile/protoutil"
+	"github.com/bufbuild/protocompile/reporter"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+)
+
+const header = `edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+`
+
+type ruleCase struct {
+	id   string
+	good string
+	bad  string
+	want string
+	line int
+}
+
+var cases = []ruleCase{
+	{
+		id: "GROOVERR_EDITION",
+		good: `
+message Test {}
+`,
+		bad: `syntax = "proto3";
+
+package odsod.grooverr.v1;
+
+message Test {}
+`,
+		want: "set `edition = \"2023\"`",
+		line: 1,
+	},
+	{
+		id: "GROOVERR_FILE_LAYOUT",
+		good: `
+message Test {}
+`,
+		bad: `
+message Test {}
+
+message Extra {}
+`,
+		want: "move `Extra` to `extra.proto`",
+		line: 3,
+	},
+	{
+		id: "GROOVERR_SHARED_TYPE",
+		good: `
+message View {
+  Extra extra = 1;
+  message Extra {}
+}
+`,
+		bad: `
+message View {
+  Extra extra = 1;
+}
+
+message Extra {}
+`,
+		want: "nest `Extra` in `View`, because only `View` uses it",
+		line: 5,
+	},
+	{
+		id: "GROOVERR_NESTED_BELOW_USE",
+		good: `
+message Song {
+  State state = 1;
+  enum State {
+    STATE_UNSPECIFIED = 0;
+  }
+}
+`,
+		bad: `
+message Song {
+  State state = 1;
+  string name = 2;
+  enum State {
+    STATE_UNSPECIFIED = 0;
+  }
+}
+`,
+		want: "move `State` directly below the field `state`",
+		line: 4,
+	},
+	{
+		id: "GROOVERR_RESOURCE_ORDER",
+		good: `
+message Song {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/song"
+    singular: "song"
+    plural: "songs"
+    pattern: "songs/{song_id}"
+  };
+  string pack = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/pack"];
+}
+`,
+		bad: `
+message Song {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/song"
+    singular: "song"
+    plural: "songs"
+    pattern: "songs/{song_id}"
+  };
+  string view = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
+}
+`,
+		want: "`song` refers to `view`, which comes later in the order",
+		line: 8,
+	},
+	{
+		id: "GROOVERR_STANDARD_FIELDS",
+		good: `
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  string path = 1;
+  string display_name = 2;
+  string filter = 3;
+}
+`,
+		bad: `
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  string path = 1;
+  string filter = 2;
+  State state = 3;
+  enum State {
+    STATE_UNSPECIFIED = 0;
+  }
+}
+`,
+		want: "move `state` before `filter`",
+		line: 10,
+	},
+	{
+		id: "GROOVERR_PROBLEMS",
+		good: `
+message Problem {}
+
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  repeated Problem problems = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}
+`,
+		bad: `
+message Problem {}
+
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  string problem = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}
+`,
+		want: "use `repeated Problem problems` in place of `problem`",
+		line: 10,
+	},
+	{
+		id: "GROOVERR_FIELD_BEHAVIOR",
+		good: `
+message GetViewRequest {
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+`,
+		bad: `
+message GetViewRequest {
+  string path = 1;
+}
+`,
+		want: "say who writes `path`: add `field_behavior`",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_REQUIRED",
+		good: `
+message GetViewRequest {
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+}
+`,
+		bad: `
+message GetViewRequest {
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+`,
+		want: "give `path` both `FIELD_BEHAVIOR_REQUIRED` and the rule `required`, or none",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_INPUT_RULES",
+		good: `
+message GetSongRequest {
+  string song = 1 [
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song",
+    (buf.validate.field).string.min_len = 1
+  ];
+}
+`,
+		bad: `
+message GetSongRequest {
+  string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
+}
+`,
+		want: "add a rule of `rules.proto` to `song`, such as `(song_path)`",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_CREATE_REQUEST",
+		good: `
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  string filter = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+
+message CreateViewRequest {
+  option (buf.validate.message).cel = {
+    id: "view.filter"
+    message: "must have a filter"
+    expression: "has(this.view.filter)"
+  };
+  View view = 1;
+}
+`,
+		bad: `
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  string filter = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
+}
+
+message CreateViewRequest {
+  View view = 1;
+}
+`,
+		want: "add a CEL rule to `CreateViewRequest` that `view.filter` must be there",
+		line: 11,
+	},
+	{
+		id: "GROOVERR_UPDATE_REQUEST",
+		good: `
+message Pack {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/pack"
+    singular: "pack"
+    plural: "packs"
+    pattern: "packs/{pack_id}"
+  };
+  string display_name = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  int32 year = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+message UpdatePackRequest {
+  Pack pack = 1;
+  google.protobuf.FieldMask update_mask = 2 [
+    (buf.validate.field).field_mask = {
+      in: ["display_name", "year"]
+    }
+  ];
+}
+`,
+		bad: `
+message Pack {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/pack"
+    singular: "pack"
+    plural: "packs"
+    pattern: "packs/{pack_id}"
+  };
+  string display_name = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  int32 year = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+message UpdatePackRequest {
+  Pack pack = 1;
+  google.protobuf.FieldMask update_mask = 2 [
+    (buf.validate.field).field_mask = {
+      in: ["display_name"]
+    }
+  ];
+}
+`,
+		want: "the mask must also have `year`",
+		line: 14,
+	},
+	{
+		id: "GROOVERR_LINK_NAME",
+		good: `
+message View {
+  string owner_user = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/user"];
+}
+`,
+		bad: `
+message View {
+  string owner = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/user"];
+}
+`,
+		want: "rename `owner` to end in `user`",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_UNRESOLVED",
+		good: `
+message Score {
+  oneof played {
+    string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
+    string unresolved_chart = 2;
+  }
+}
+`,
+		bad: `
+message Score {
+  string unresolved_chart = 1;
+}
+`,
+		want: "add `chart`",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_ENUM_VALUE_PREFIX",
+		good: `
+enum Sync {
+  SYNC_UNSPECIFIED = 0;
+  SYNC_UNKNOWN = 1;
+  ITG = 3;
+}
+`,
+		bad: `
+enum Sync {
+  SYNC_UNSPECIFIED = 0;
+  SYNC_ITG = 1;
+}
+`,
+		want: "rename `SYNC_ITG` to `ITG`",
+		line: 3,
+	},
+	{
+		id: "GROOVERR_IDEMPOTENCY",
+		good: `
+service ViewService {
+  rpc GetView(google.protobuf.Empty) returns (google.protobuf.Empty) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+`,
+		bad: `
+service ViewService {
+  rpc GetView(google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+`,
+		want: "set `idempotency_level` to `NO_SIDE_EFFECTS` on `GetView`",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_LIST_CALL",
+		good: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+}
+
+message ListWidgetsRequest {
+  // Supported:
+  // - Text: ~display_name~.
+  string filter = 1;
+  // Supported: ~display_name~.
+  string order_by = 2 [(buf.validate.field).cel = {
+    id: "order_by"
+    message: "must be a field"
+    expression: "true"
+  }];
+  int32 max_page_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+message ListWidgetsResponse {
+  repeated Widget results = 1;
+  int32 total_size = 2;
+}
+
+service WidgetService {
+  rpc ListWidgets(ListWidgetsRequest) returns (ListWidgetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+`,
+		bad: `
+message Widget {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/widget"
+    singular: "widget"
+    plural: "widgets"
+    pattern: "widgets/{widget_id}"
+  };
+}
+
+message ListWidgetsRequest {
+  string filter = 1;
+}
+
+message ListWidgetsResponse {
+  repeated Widget results = 1;
+  int32 total_size = 2;
+}
+
+service WidgetService {
+  rpc ListWidgets(ListWidgetsRequest) returns (ListWidgetsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+`,
+		want: "say in the comment of `filter` what it supports, after `Supported:`",
+		line: 11,
+	},
+	{
+		id: "GROOVERR_BATCH_CALL",
+		good: `
+message Thing {}
+
+message BatchDeleteThingsRequest {
+  option (buf.validate.message).cel = {
+    id: "paths"
+    message: "must have paths"
+    expression: "this.paths.size() > 0"
+  };
+  repeated string paths = 1 [(buf.validate.field).repeated.max_items = 1000];
+}
+
+message BatchDeleteThingsResponse {}
+
+service ThingService {
+  rpc DeleteThing(Thing) returns (Thing);
+  rpc BatchDeleteThings(BatchDeleteThingsRequest) returns (BatchDeleteThingsResponse);
+}
+`,
+		bad: `
+message Thing {}
+
+message BatchDeleteThingsRequest {
+  option (buf.validate.message).cel = {
+    id: "paths"
+    message: "must have paths"
+    expression: "this.paths.size() > 0"
+  };
+  repeated string paths = 1;
+}
+
+message BatchDeleteThingsResponse {}
+
+service ThingService {
+  rpc DeleteThing(Thing) returns (Thing);
+  rpc BatchDeleteThings(BatchDeleteThingsRequest) returns (BatchDeleteThingsResponse);
+}
+`,
+		want: "set `max_items` on `paths`",
+		line: 9,
+	},
+	{
+		id: "GROOVERR_PATH_FORMAT",
+		good: `
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  // Format: ~views/{view_id}~.
+  string path = 1;
+}
+
+message GetViewRequest {
+  // Format: ~views/{view_id}~.
+  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
+}
+
+message Song {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/song"
+    singular: "song"
+    plural: "songs"
+    pattern: "packs/{pack_id}/songs/{song_id}"
+  };
+  // Format: ~packs/{pack_id}/songs/{song_id}~.
+  string path = 1;
+}
+
+message ListSongsRequest {
+  // Format: ~packs/{pack_id}~.
+  string parent = 1 [(aep.api.field_info).resource_reference_child_type = "grooverr.odsod/song"];
+}
+`,
+		bad: `
+message View {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view"
+    singular: "view"
+    plural: "views"
+    pattern: "views/{view_id}"
+  };
+  // Format: ~views/{view_id}~.
+  string path = 1;
+}
+
+message GetViewRequest {
+  // Format: ~views/{wrong_id}~.
+  string path = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/view"];
+}
+`,
+		want: "write ``Format: `views/{view_id}` `` in the comment of `path`",
+		line: 14,
+	},
+	{
+		id: "GROOVERR_ROLE",
+		good: `
+service ViewService {
+  // Needs Editor.
+  rpc UpdateView(google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+`,
+		bad: `
+service ViewService {
+  // Does a thing.
+  rpc UpdateView(google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+`,
+		want: "say who can use `UpdateView`, such as `Needs Editor.`",
+		line: 3,
+	},
+}
+
+func TestSpec(t *testing.T) {
+	checktest.SpecTest(t, spec)
+}
+
+func TestRules(t *testing.T) {
+	for _, tc := range cases {
+		t.Run(tc.id, func(t *testing.T) {
+			anns, _ := runRule(t, tc.id, tc.good)
+			if len(anns) != 0 {
+				t.Fatalf("good snippet gave %d annotations: %v", len(anns), anns)
+			}
+			anns, headerLines := runRule(t, tc.id, tc.bad)
+			if len(anns) != 1 {
+				t.Fatalf("bad snippet gave %d annotations, want 1: %v", len(anns), anns)
+			}
+			a := anns[0]
+			if a.RuleID() != tc.id {
+				t.Errorf("rule ID = %q, want %q", a.RuleID(), tc.id)
+			}
+			if !strings.Contains(a.Message(), tc.want) {
+				t.Errorf("message = %q, want it to contain %q", a.Message(), tc.want)
+			}
+			if a.FileLocation() == nil {
+				t.Fatal("annotation has no file location")
+			}
+			wantLine := headerLines + tc.line - 1
+			if got := a.FileLocation().StartLine(); got != wantLine {
+				t.Errorf("line = %d, want %d", got, wantLine)
+			}
+		})
+	}
+}
+
+func TestEveryRuleHasCase(t *testing.T) {
+	seen := map[string]bool{}
+	for _, tc := range cases {
+		seen[tc.id] = true
+	}
+	for _, r := range spec.Rules {
+		if !seen[r.ID] {
+			t.Errorf("rule %s has no case in the table", r.ID)
+		}
+	}
+}
+
+func TestOrderMatchesADR(t *testing.T) {
+	b, err := os.ReadFile("../../docs/adr/0022-api-schema.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var line string
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.Contains(l, "Series → Pack → Song") {
+			line = l
+			break
+		}
+	}
+	if line == "" {
+		t.Fatal("order line not found in ADR-0022")
+	}
+	start := strings.Index(line, "`")
+	end := strings.LastIndex(line, "`")
+	if start < 0 || end <= start {
+		t.Fatal("order line has no quoted order")
+	}
+	got := strings.Join(order, " ")
+	var wantNames []string
+	for _, name := range strings.FieldsFunc(line[start+1:end], func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9')
+	}) {
+		wantNames = append(wantNames, strings.ReplaceAll(snakeCase(name), "_", "-"))
+	}
+	want := strings.Join(wantNames, " ")
+	if got != want {
+		t.Errorf("order = %q, want %q", got, want)
+	}
+}
+
+func runRule(t *testing.T, id, snippet string) ([]check.Annotation, int) {
+	t.Helper()
+	ctx := context.Background()
+	snippet = strings.ReplaceAll(strings.TrimPrefix(snippet, "\n"), "~", "`")
+	src := header + snippet
+	headerLines := strings.Count(header, "\n")
+	if strings.Contains(snippet, "package ") {
+		src = snippet
+		headerLines = 0
+	}
+	const fileName = "test.proto"
+	srcs := map[string]string{fileName: src}
+	compiler := protocompile.Compiler{
+		Resolver: protocompile.WithStandardImports(protocompile.CompositeResolver{
+			&protocompile.SourceResolver{Accessor: protocompile.SourceAccessorFromMap(srcs)},
+			protocompile.ResolverFunc(func(path string) (protocompile.SearchResult, error) {
+				fd, err := protoregistry.GlobalFiles.FindFileByPath(path)
+				if err != nil {
+					return protocompile.SearchResult{}, err
+				}
+				return protocompile.SearchResult{Desc: fd}, nil
+			}),
+		}),
+		Reporter: reporter.NewReporter(
+			func(err reporter.ErrorWithPos) error { return err },
+			func(reporter.ErrorWithPos) {},
+		),
+		SourceInfoMode: protocompile.SourceInfoExtraOptionLocations,
+	}
+	files, err := compiler.Compile(ctx, fileName)
+	if err != nil {
+		t.Fatalf("compile: %v", err)
+	}
+	var protoFiles []*descriptorv1.FileDescriptor
+	seen := map[string]bool{}
+	var walk func(protoreflect.FileDescriptor)
+	walk = func(fd protoreflect.FileDescriptor) {
+		if seen[fd.Path()] {
+			return
+		}
+		seen[fd.Path()] = true
+		imports := fd.Imports()
+		for i := 0; i < imports.Len(); i++ {
+			walk(imports.Get(i).FileDescriptor)
+		}
+		protoFiles = append(protoFiles, descriptorv1.FileDescriptor_builder{
+			FileDescriptorProto: protoutil.ProtoFromFileDescriptor(fd),
+			IsImport:            fd.Path() != fileName,
+		}.Build())
+	}
+	walk(files[0])
+	fds, err := descriptor.FileDescriptorsForProtoFileDescriptors(protoFiles)
+	if err != nil {
+		t.Fatalf("descriptors: %v", err)
+	}
+	req, err := check.NewRequest(fds, check.WithRuleIDs(id))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	client, err := check.NewClientForSpec(spec)
+	if err != nil {
+		t.Fatalf("client: %v", err)
+	}
+	resp, err := client.Check(ctx, req)
+	if err != nil {
+		t.Fatalf("check: %v", err)
+	}
+	return resp.Annotations(), headerLines
+}

@@ -24,15 +24,21 @@ message Score {
   // What was played.
   oneof played {
     // The chart.
-    string chart = 3 [(aep.api.field_info).resource_reference = "grooverr.odsod/chart"];
+    string chart = 3 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (aep.api.field_info).resource_reference = "grooverr.odsod/chart"
+    ];
     // The course.
-    string course = 4 [(aep.api.field_info).resource_reference = "grooverr.odsod/course"];
+    string course = 4 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (aep.api.field_info).resource_reference = "grooverr.odsod/course"
+    ];
     // Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
     // `4084bc61acb512d3`.
-    string unresolved_chart = 5;
+    string unresolved_chart = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
     // Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash,
     // because the game does not save the name.
-    string unresolved_course = 6;
+    string unresolved_course = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   }
   // A song with that chart. Not set if `chart` is not.
   string song = 7 [
