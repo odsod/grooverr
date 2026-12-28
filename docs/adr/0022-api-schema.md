@@ -97,16 +97,21 @@ guess or look up where a call is.
 
 How an ID is made from a name:
 
-1. Take off accents, change to small letters, and leave out apostrophes.
-2. Put one `-` for all else that is not a letter `a` to `z` or a digit. Cut at the last whole word
-   within 40 characters.
-3. Add `-` and the first 6 characters of the SHA-256 of the name, in Unicode form NFC. If nothing is
-   left of the name, the hash is the ID: `14b37d`.
+1. Make a slug with the crate `slug`. It writes all scripts in Latin letters with the tables of
+   Unidecode, the usual way to do this, and puts one `-` between words: `Человек-Клубок` gets
+   `chelovek-klubok`.
+2. Cut it at the last whole word within 40 characters.
+3. Add `-` and the first 6 characters of the SHA-256 of the name, in Unicode form NFC. If the slug is
+   empty, the hash is the ID.
 
 - **The hash is always there.** `Sorry` and `Sorry!` in one pack need it. An ID that got a hash only
   after a clash would change when another folder comes.
 - **It comes from the name alone,** so it is the same after the index is built again. For a user, key
   or source the database keeps it, so it stays when the name changes.
+- The slug is a help to read and not a translation. Japanese in kanji gets its Chinese sound: `東京` is
+  `dong-jing`.
+- A test has a list of names with their IDs, so that a new version of the crate cannot change them
+  unseen.
 - If two names still give the same ID, `health` shows it and names both folders.
 - A client reads an ID from an answer and does not make one. Only Favorite and ViewSong can be put
   together, from IDs that the client has.
