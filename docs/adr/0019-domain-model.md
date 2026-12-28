@@ -12,7 +12,7 @@ Proposed
 
 - The database, the API and the code need one set of things, with clear identities and
   borders.
-- Suggestions, history, undo and `dryRun` all describe something that a user wants to
+- Suggestions, history and `dryRun` all describe something that a user wants to
   change.
 
 ## Decision
@@ -49,17 +49,18 @@ The library knows nobody, and nobody knows about changes. So each part can be un
 - **Kinds:** add to a view, remove from a view, set favorites, edit a playlist, get a pack or
   song, choose the sync. Settings, users and sources are not changes. They are normal calls.
 - **A change has** a kind, its songs, the user and key, the player, a reason, a state, and
-  what was there before.
+  what it did.
 - **All kinds take the same four steps:**
   1. **Plan:** work out exactly what will be different. `dryRun` stops here.
   2. **Check:** a user without the right gets a waiting change, which is a suggestion. After
      an approval, the plan is made again.
   3. **Do:** write the files.
-  4. **Record:** save the result for history and undo.
-- **Undo is a new change** that puts back what was there before. A song that somebody has
-  changed since then is left alone, and the answer names it. A download has no undo.
+  4. **Record:** save what was done, such as the songs that were added and the lines that
+     left a playlist.
+- **There is no undo.** To take back a change, make the opposite one. It can use the songs that
+  an earlier change really added, so 200 songs are as easy as one.
 - **State is never calculated from changes.** Files and tables hold it. If all changes are
-  lost, only history, suggestions and undo are gone.
+  lost, only history and suggestions are gone.
 - What happens in the game, or by hand in the folders, is read from the files. It is not a
   change.
 
@@ -69,7 +70,12 @@ The library knows nobody, and nobody knows about changes. So each part can be un
 
 - The game and people edit the files too, so the changes would never be complete.
 
-### Separate models for suggestions, history and undo
+### Undo for every kind
+
+- The kinds differ too much: the game may have changed a heart since then, a playlist may have
+  new songs, and a download cannot be taken back. Each kind would need its own rules.
+
+### Separate models for suggestions and history
 
 - Each has to describe the same actions, and they would come to differ.
 

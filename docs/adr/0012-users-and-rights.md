@@ -29,7 +29,7 @@ Proposed
 | **Admin**             | Also manage users, sources and settings, and delete originals                                                             |
 
 - To put a library song in a list that the user can edit also adds it to the game,
-  whatever the role. It costs no download and can be undone.
+  whatever the role. It costs no download, and the song can be removed again.
 - A key can edit the lists of its user's player. An agent that must only suggest gets its
   own user, without a player.
 - A user can be linked to one player, the DeadSync profile

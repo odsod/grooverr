@@ -124,6 +124,7 @@
 
 Newest first.
 
+- 2026-12-28: Decided: no undo. The opposite change takes the songs of an earlier one.
 - 2026-12-28: Moved the diagrams and entities from ADR-0019 to a page that changes with the
   model.
 - 2026-12-28: Compared the domain model with other games and Lidarr. Decided: the model covers

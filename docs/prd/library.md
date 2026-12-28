@@ -36,8 +36,7 @@
 - A song that is in several packs → one line in grooverr, with its packs. In the game, it is
   in each of them.
 - Open a song → its copies in other packs show, with what differs.
-- Undo → takes back an add or remove. A song that somebody changed since then is left
-  alone, and named.
+- Open a change in the history → all songs that it added can be removed from the game at once.
 
 ### When something fails
 

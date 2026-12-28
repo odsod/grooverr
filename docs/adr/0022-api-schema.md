@@ -78,8 +78,8 @@ POST /change
   `rejected`. Each song in it has its own state.
 - `editPlaylist` sends the version that the client read. If the list has changed since then,
   the call fails.
-- `/change/{id}/approve` and `/reject` take all songs or some of them. `/change/{id}/undo`
-  makes a new change.
+- `/change/{id}/approve` and `/reject` take all songs or some of them. In place of `songs`, a change can take
+  `songsOf` with the ID of an earlier change: the songs that it added.
 - `DELETE /rejection/{id}` allows a song again.
 
 ### Find
@@ -110,7 +110,7 @@ POST /change
 
 ### A path for each action, such as `POST /view/{name}/song`
 
-- More usual, but each path would need its own `dryRun`, suggestion, reason and undo.
+- More usual, but each path would need its own `dryRun`, suggestion and reason.
 
 ### Messages from the server (server-sent events)
 

@@ -40,7 +40,7 @@ The first answer wins:
 
 - We do not guess. "Not stated" is not ITG.
 - A choice can cover a whole pack at once.
-- The database keeps the answer and its reason. Any correction can be undone,
+- The database keeps the answer and its reason. The sync can be chosen again,
   because the original is there.
 
 ### Division of responsibility

@@ -27,7 +27,6 @@
 - Suggest a song that was rejected for that player → it is refused, with the earlier
   reason. This also counts for its copies in other packs. For another player it works.
 - A rejected song can be allowed again.
-- Undo → takes back an approval, except the download.
 
 ### When something fails
 
@@ -63,3 +62,4 @@
 
 - An agent inside grooverr. Agents are outside and use the API.
 - Votes and comments.
+- Undo. The opposite change takes the songs back out.

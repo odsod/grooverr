@@ -64,11 +64,11 @@ Proposed
 | `origin`        | Where a pack or song came from      | Pack, song, source, its ID there, time, whole pack or not                  |
 | `sync_choice`   | A choice by a person                | Pack, song, sync, user, time                                               |
 | `favorite_edit` | A heart that the game may overwrite | Player, kind, target, set or clear, time ([ADR-0005](0005-player-data.md)) |
-| `change`        | An action or suggestion             | Kind, user, key, player, reason, state, time, who decided, what it undoes  |
-| `change_item`   | One thing in a change               | Change, pack, song, chart hash, playlist, state, before, after             |
+| `change`        | An action or suggestion             | Kind, user, key, player, reason, state, time, who decided                  |
+| `change_item`   | One thing in a change               | Change, pack, song, chart hash, playlist, state, result                    |
 | `rejection`     | A chart or find that is not wanted  | Player or everybody, hash, or source and its ID there, change              |
 
-- `before` and `after` are JSON, because each kind of change stores something else.
+- `result` is JSON, because each kind of change does something else.
 - **Upgrades** are numbered steps, forward only. A copy is made first
   ([ADR-0018](0018-deployment.md#upgrades)).
 - The file is readable only by grooverr's own user, because it holds cookies.

@@ -32,7 +32,6 @@
 - Heart or unheart a song in the game → grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
   sync.
-- Undo → takes back the last change to a list.
 
 ### When something fails
 
