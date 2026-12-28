@@ -2,7 +2,6 @@ edition = "2024";
 
 package grooverr.v1;
 
-import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 
 // Something that is wrong with a resource, or with what grooverr needs, such as a disk. It stays until the
@@ -23,8 +22,9 @@ message Problem {
     // The filter names something that is gone, such as a playlist or a player: `missing_resource` says what. Change the
     // filter, or bring it back.
     UNRESOLVED_FILTER = 2;
-    // The original of a song is gone, and the projection has the last copy of its files. Do not try again. Tell
-    // the person to copy the folder in `folder` back to the library, or to delete it by hand.
+    // The original of a song or a pack is gone, and the projection has the last copy of its files. Do not try again.
+    // Tell the person to copy the folder in `folder` back to the library, or to delete it by hand. Each such folder is
+    // a problem of its own.
     ORIGINAL_MISSING = 3;
     // A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
     // it: `folder` says which.
@@ -58,14 +58,4 @@ message Problem {
     message: "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING` and `STORAGE_FAILED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none"
     expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.folder) == (this.reason in [3, 4]) && has(this.missing_resource) == (this.reason == 2))"
   };
-  // For a projection or download: how many songs it concerns. Not set if it is about the whole.
-  int32 song_count = 6 [(buf.validate.field).int32.gte = 1];
-  // Some of these songs, at most 10.
-  repeated string songs = 7 [
-    (aep.api.field_info).resource_reference = "grooverr.dance/song",
-    (buf.validate.field).repeated = {
-      max_items: 10
-      unique: true
-    }
-  ];
 }
