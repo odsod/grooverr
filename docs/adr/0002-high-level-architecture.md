@@ -74,7 +74,8 @@ Proposed
 | ----------- | ------------------------------------------- |
 | Library     | Keep packs, and choose what the game shows  |
 | Players     | Favorites, playlists and scores             |
-| Discovery   | Search sources, preview and download        |
+| Discovery   | Search sources and download                 |
+| Preview     | Hear a song and see its steps move          |
 | Suggestions | Propose a change that someone else approves |
 
 Each capability has one PRD in [`docs/prd/`](../prd/).

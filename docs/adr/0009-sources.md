@@ -22,7 +22,7 @@ Proposed
 ### One interface for all sources
 
 - Each source has a name, settings, a test, a status, and a list of what it can
-  do: `search`, `details`, `pack` and `song`.
+  do: `search`, `details`, `preview`, `pack` and `song`.
 - All sources return the same kind of result, with an ID that is used to download
   it.
 - A source is Rust code behind this interface.

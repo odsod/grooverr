@@ -53,6 +53,7 @@
 ### Covered by other PRDs
 
 - Choose which songs the game shows → the [library](library.md) PRD.
+- Hear and see a song before the download → the [preview](preview.md) PRD.
 - Suggest what to download → the [suggestions](suggestions.md) PRD.
 
 ### Not planned
