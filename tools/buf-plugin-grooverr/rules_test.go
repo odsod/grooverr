@@ -306,6 +306,38 @@ message Projection {
 		line: 10,
 	},
 	{
+		id: "GROOVERR_PROBLEMS",
+		good: `
+message Problem {}
+
+message Projection {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
+  };
+  string resource = 1;
+  Problem problem = 2;
+}
+`,
+		bad: `
+message Problem {}
+
+message Projection {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/projection"
+    singular: "projection"
+    plural: "projections"
+    pattern: "projections/{projection_id}"
+  };
+  Problem problem = 1;
+}
+`,
+		want: "use `repeated Problem problems` in place of `problem`",
+		line: 10,
+	},
+	{
 		id: "GROOVERR_FIELD_BEHAVIOR",
 		good: `
 message GetProjectionRequest {

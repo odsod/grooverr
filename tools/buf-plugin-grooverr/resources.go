@@ -68,7 +68,8 @@ func standardFields(_ context.Context, w check.ResponseWriter, _ check.Request, 
 	return nil
 }
 
-// PROBLEMS checks that problems use repeated Problem problems and text is not used for them.
+// PROBLEMS checks that problems use repeated Problem problems and text is not used for them. Only a resource that is a
+// problem of another one, and links to it with `resource`, has a single `problem`.
 func problems(_ context.Context, w check.ResponseWriter, _ check.Request, m protoreflect.MessageDescriptor) error {
 	if resourceOpt(m) == nil {
 		return nil
@@ -77,6 +78,9 @@ func problems(_ context.Context, w check.ResponseWriter, _ check.Request, m prot
 	for f := range each(m.Fields()) {
 		isProblem := f.Kind() == protoreflect.MessageKind && f.Message() != nil && f.Message().Name() == "Problem"
 		if !isProblem && !(f.Kind() == protoreflect.StringKind && bad[f.Name()]) {
+			continue
+		}
+		if isProblem && !f.IsList() && f.Name() == "problem" && m.Fields().ByName("resource") != nil {
 			continue
 		}
 		if !isProblem || !f.IsList() || f.Name() != "problems" {

@@ -24,7 +24,7 @@ Proposed
 | Example Compose file and systemd unit      | Kubernetes, app stores, system packages, Windows |
 | Checks at start, and clear errors          | HTTPS and access from the internet               |
 | Upgrade of the database, with a copy first | Scheduled backups                                |
-| `/ping`, `health` and logs                 | Monitoring and alerts                            |
+| `/ping`, health issues and logs            | Monitoring and alerts                            |
 | A guide for all of this                    | File sync, and the settings of the game machine  |
 
 ### Releases
@@ -77,7 +77,7 @@ Proposed
 
 - At start, `/config` must be writable. For all other folders, grooverr needs only to read. It tests
   what it can write, and if a hardlink works from the songs to a projection. What does not work turns off
-  only the features that need it, and `health` names the folder, the user and the fix.
+  only the features that need it, and a health issue names the folder, the user and the fix.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
   files at the next start. The queue goes on where it was.
 
@@ -90,8 +90,8 @@ Proposed
 
 ### Health and backup
 
-- `/ping` needs no login and says if the server and its database work. The image uses it
-  as its health check. Problems with advice are in `health` ([ADR-0013](0013-api.md)).
+- `/ping` needs no login and says if the server and its database work, and the version of grooverr. The image uses it
+  as its health check. Problems with advice are health issues ([ADR-0013](0013-api.md)).
 - The guide says what to back up: `/data` and `/config`. For the database: a snapshot of
   the disk, a stop first, or SQLite's own backup command. A plain copy of a live database
   can be broken.

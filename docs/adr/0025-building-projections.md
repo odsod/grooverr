@@ -88,13 +88,13 @@ stateDiagram-v2
 
 DeleteProjection works in every state.
 
-| State      | What a client does with it                                            |
-| ---------- | --------------------------------------------------------------------- |
-| `CREATING` | Tells the user to wait before the game gets the folder                |
-| `ACTIVE`   | Nothing                                                               |
-| `UPDATING` | Shows how many songs are left, from `pending_song_count`              |
-| `FAILED`   | Shows `problems`, and what a person must correct. `health` has it too |
-| `DELETING` | Waits until it is gone                                                |
+| State      | What a client does with it                                                 |
+| ---------- | -------------------------------------------------------------------------- |
+| `CREATING` | Tells the user to wait before the game gets the folder                     |
+| `ACTIVE`   | Nothing                                                                    |
+| `UPDATING` | Shows how many songs are left, from `pending_song_count`                   |
+| `FAILED`   | Shows `problems`, and what a person must correct. It is a health issue too |
+| `DELETING` | Waits until it is gone                                                     |
 
 - **Create, update and delete answer at once.** They check the request and save what is asked. A wrong
   filter is an error of the call. What goes wrong later is in the projection.

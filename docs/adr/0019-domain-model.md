@@ -42,7 +42,7 @@ download. So each part can be understood and tested with only the parts below it
 - **Chart and steps:** a chart is known by its hash, and steps are a chart as one song has it. Upstream calls
   that `Steps` too ([research](../research/itgmania.md)).
 - **Not entities:** a suggestion is a playlist. Copies are songs that share a
-  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. Health belongs to the program.
+  chart ([ADR-0020](0020-duplicates.md)). A preview is the notes and music of a song. A health issue belongs to the program.
 
 ### Suggestions are playlists
 

@@ -27,7 +27,7 @@ custom method only where none fits.** No call stands without a resource.
   pack, and the page on the web that a pack or song came from.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
-- **What exists once is a singleton:** the preview of a song, the library and the health.
+- **What exists once is a singleton:** the preview of a song, and the library.
 - **A chart is known by its content, and a song or pack by its place.** See
   [Songs and charts](#songs-and-charts).
 
@@ -54,7 +54,7 @@ custom method only where none fits.** No call stands without a resource.
 | Access    | User           | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete               |                                                                              |
 |           | ApiKey         | `users/{id}/api-keys/{id}`                         | Get, List, Create, Delete                       |                                                                              |
 |           | Session        | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete                       |                                                                              |
-|           | Health         | `health`                                           | Get                                             |                                                                              |
+|           | HealthIssue    | `health-issues/{id}`                               | Get, List                                       |                                                                              |
 |           | Activity       | `activities/{id}`                                  | Get, List                                       |                                                                              |
 
 ### Order
@@ -62,7 +62,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → Health → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → Projection → Player → Favorite → Playlist → Score → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
@@ -116,21 +116,22 @@ guess or look up where a call is.
 
 **An ID is readable, in lower-kebab-case, and never changes while the thing keeps its name.**
 
-| Resource                    | ID                                         | Example                  |
-| --------------------------- | ------------------------------------------ | ------------------------ |
-| Pack, Song                  | Name of the folder, and hash               | `get-lucky-c86adc`       |
-| Series, Playlist            | Name, and hash                             | `not-for-me-d81123`      |
-| Course                      | Name of the file, and hash of its path     | `weekend-25014b`         |
-| Score                       | Date in UTC, and hash of what and when     | `2026-12-28-c86adc`      |
-| Favorite                    | `chart-`, `pack-` or `series-`, and its ID | `chart-4084bc61acb512d3` |
-| Chart                       | The chart hash of GrooveStats              | `4084bc61acb512d3`       |
-| Projection                  | Name of the folder                         | `arcade`                 |
-| Player                      | The `Guid` of the game                     |                          |
-| ApiKey                      | Name, and hash                             | `laptop-agent-3f2a91`    |
-| User                        | Chosen. It is the name to log in with      | `alice`                  |
-| Source                      | Fixed, the name of the site                | `stepmania-online`       |
-| Release                     | Its ID at the source                       | `pack-1234`              |
-| Download, Session, Activity | A number                                   | `42`                     |
+| Resource                    | ID                                               | Example                      |
+| --------------------------- | ------------------------------------------------ | ---------------------------- |
+| Pack, Song                  | Name of the folder, and hash                     | `get-lucky-c86adc`           |
+| Series, Playlist            | Name, and hash                                   | `not-for-me-d81123`          |
+| Course                      | Name of the file, and hash of its path           | `weekend-25014b`             |
+| Score                       | Date in UTC, and hash of what and when           | `2026-12-28-c86adc`          |
+| Favorite                    | `chart-`, `pack-` or `series-`, and its ID       | `chart-4084bc61acb512d3`     |
+| Chart                       | The chart hash of GrooveStats                    | `4084bc61acb512d3`           |
+| Projection                  | Name of the folder                               | `arcade`                     |
+| Player                      | The `Guid` of the game                           |                              |
+| ApiKey                      | Name, and hash                                   | `laptop-agent-3f2a91`        |
+| User                        | Chosen. It is the name to log in with            | `alice`                      |
+| Source                      | Fixed, the name of the site                      | `stepmania-online`           |
+| HealthIssue                 | Reason, and hash of the problem and its resource | `source-needs-cookie-7d1e0c` |
+| Release                     | Its ID at the source                             | `pack-1234`                  |
+| Download, Session, Activity | A number                                         | `42`                         |
 
 How an ID is made from a name:
 
@@ -149,7 +150,7 @@ How an ID is made from a name:
   `dong-jing`.
 - A test has a list of names with their IDs, so that a new version of the crate cannot change them
   unseen.
-- If two names still give the same ID, `health` shows it and names both folders.
+- If two names still give the same ID, a health issue shows it and names both folders.
 - A client reads an ID from an answer and does not make one. Only Favorite can be put together,
   from an ID that the client has.
 
@@ -259,7 +260,7 @@ DeadSync uses both, and so do we:
   also stops it. It says which packs it filled.
 - **Where a pack came from** is an address on the web in the pack, and not a link to its source, which comes
   later in the order.
-- **Health** is read from the states of the library, projections, sources and downloads when somebody asks, and from
+- **Health issues** are read from the states of the library, projections, sources and downloads when somebody asks, and from
   checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session, and logout deletes `sessions/current`. A user sees only their own.
@@ -285,7 +286,7 @@ DeadSync uses both, and so do we:
 ### One service for each subdomain
 
 - Four services show the parts of grooverr. But a caller must know that a score belongs to Players, the
-  files get long, and health fits nowhere.
+  files get long, and health issues fit nowhere.
 
 ### Packs that are not downloaded yet, in place of releases
 

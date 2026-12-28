@@ -1,0 +1,65 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/health_issue.proto";
+import "grooverr/v1/rules.proto";
+
+// What a person must correct, on the whole server.
+service HealthIssueService {
+  // Gets a health issue. Fails with `NOT_FOUND` when it is corrected.
+  rpc GetHealthIssue(GetHealthIssueRequest) returns (HealthIssue) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists health issues: those of the server itself first, and then by the path of the resource.
+  rpc ListHealthIssues(ListHealthIssuesRequest) returns (ListHealthIssuesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetHealthIssue.
+message GetHealthIssueRequest {
+  // The health issue.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/health-issue",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(health_issue_path) = true
+  ];
+}
+
+// The request of ListHealthIssues.
+message ListHealthIssuesRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which health issues to list, as a CEL expression.
+  //
+  // Supported:
+  // - Path: `resource`. With `==`, `!=` and `startsWith()`. `null` finds those of the server itself.
+  // - Names of values: `problem.reason`. With `==`, `!=` and `in`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - All but downloads that failed: `resource == null || !resource.startsWith("downloads/")`
+  // - Sites that need a new cookie: `problem.reason == "SOURCE_NEEDS_COOKIE"`
+  string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListHealthIssues.
+message ListHealthIssuesResponse {
+  // One page of results.
+  repeated HealthIssue results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}

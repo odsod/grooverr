@@ -162,6 +162,12 @@ extend buf.validate.StringRules {
     message: "must be `activities/{activity_id}`, such as `activities/42`. ListActivities gives it"
     expression: "!rule || this.matches('^activities/[0-9]+$')"
   }];
+  // The path of a health issue.
+  bool health_issue_path = 50028 [(buf.validate.predefined).cel = {
+    id: "string.health_issue_path"
+    message: "must be `health-issues/{health_issue_id}`, such as `health-issues/source-needs-cookie-7d1e0c`. ListHealthIssues gives it"
+    expression: "!rule || this.matches('^health-issues/[a-z0-9][a-z0-9-]*$')"
+  }];
   // An address on the web.
   bool web_url = 50026 [(buf.validate.predefined).cel = {
     id: "string.web_url"

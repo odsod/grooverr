@@ -60,7 +60,7 @@ web/                     the web page
 - An error is never dropped. It is passed on, handled or logged.
 - A panic is only for a bug of ours. `expect` states why it cannot happen. `unwrap` is
   forbidden outside tests.
-- A panic in one request fails only that request, and shows as a problem in `health`.
+- A panic in one request fails only that request, and shows as a health issue.
 
 ### Rules
 

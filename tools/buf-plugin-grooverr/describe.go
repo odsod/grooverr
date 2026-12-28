@@ -15,7 +15,7 @@ import (
 )
 
 var standardFieldsOrder = strings.Fields("path create_time update_time display_name type etag state problems")
-var order = strings.Fields("series pack song chart song-preview course library projection player favorite playlist score user api-key session source release release-preview download health activity")
+var order = strings.Fields("series pack song chart song-preview course library projection player favorite playlist score user api-key session source release release-preview download health-issue activity")
 
 // each goes through a list of descriptors.
 func each[T any](list interface {
