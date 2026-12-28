@@ -5,7 +5,6 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
-import "google/rpc/status.proto";
 import "odsod/grooverr/v1/favorite.proto";
 import "odsod/grooverr/v1/player.proto";
 import "odsod/grooverr/v1/playlist.proto";
@@ -34,14 +33,18 @@ service PlayerService {
   rpc ListFavorites(ListFavoritesRequest) returns (ListFavoritesResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Sets a heart.
-  rpc CreateFavorite(CreateFavoriteRequest) returns (Favorite);
-  // Sets many hearts, such as one for each chart of a song.
-  rpc BatchCreateFavorites(BatchCreateFavoritesRequest) returns (BatchCreateFavoritesResponse);
+  // Sets a heart. If it is set already, nothing changes.
+  rpc CreateFavorite(CreateFavoriteRequest) returns (Favorite) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Sets many hearts, such as one for each chart of a song: all or none.
+  rpc BatchCreateFavorites(BatchCreateFavoritesRequest) returns (BatchCreateFavoritesResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // Clears a heart.
   rpc DeleteFavorite(DeleteFavoriteRequest) returns (google.protobuf.Empty);
-  // Clears many hearts.
-  rpc BatchDeleteFavorites(BatchDeleteFavoritesRequest) returns (BatchDeleteFavoritesResponse);
+  // Clears many hearts: all or none.
+  rpc BatchDeleteFavorites(BatchDeleteFavoritesRequest) returns (google.protobuf.Empty);
   // Gets a playlist with its songs.
   rpc GetPlaylist(GetPlaylistRequest) returns (Playlist) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -60,14 +63,23 @@ service PlayerService {
   rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist);
   // Deletes a playlist. The songs stay in the game.
   rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty);
-  // Adds a song at the end of a section. If the game does not show the song, it is added to it too.
-  rpc AddPlaylistSong(AddPlaylistSongRequest) returns (Playlist);
-  // Adds many songs, in order.
-  rpc BatchAddPlaylistSongs(BatchAddPlaylistSongsRequest) returns (BatchAddPlaylistSongsResponse);
-  // Removes a song from a playlist. It stays in the game.
-  rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist);
-  // Removes many songs from a playlist.
-  rpc BatchRemovePlaylistSongs(BatchRemovePlaylistSongsRequest) returns (BatchRemovePlaylistSongsResponse);
+  // Adds a song at the end of a section. If it is on the list already, nothing changes.
+  // If the game does not show the song, it is added to it too.
+  rpc AddPlaylistSong(AddPlaylistSongRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Adds many songs, in order: all or none.
+  rpc BatchAddPlaylistSongs(BatchAddPlaylistSongsRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes a song from a playlist. If it is not there, nothing changes. It stays in the game.
+  rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Removes many songs from a playlist: all or none.
+  rpc BatchRemovePlaylistSongs(BatchRemovePlaylistSongsRequest) returns (Playlist) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // Gets a score.
   rpc GetScore(GetScoreRequest) returns (Score) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -164,11 +176,8 @@ message BatchCreateFavoritesRequest {
 
 // The answer of BatchCreateFavorites.
 message BatchCreateFavoritesResponse {
-  // What was made, in the order of the request, without those that failed.
+  // What was made, in the order of the request.
   repeated Favorite results = 1;
-  // What failed: the position in the request, from 0, and the error that the single method would give.
-  // The others are done.
-  map<int32, google.rpc.Status> failed_requests = 2;
 }
 
 // The request of DeleteFavorite.
@@ -192,13 +201,6 @@ message BatchDeleteFavoritesRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/favorite"
   ];
-}
-
-// The answer of BatchDeleteFavorites.
-message BatchDeleteFavoritesResponse {
-  // What failed: the position in the request, from 0, and the error that the single method would give.
-  // The others are done.
-  map<int32, google.rpc.Status> failed_requests = 1;
 }
 
 // The request of GetPlaylist.
@@ -330,15 +332,6 @@ message BatchAddPlaylistSongsRequest {
   repeated AddPlaylistSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 
-// The answer of BatchAddPlaylistSongs.
-message BatchAddPlaylistSongsResponse {
-  // The playlist after the change.
-  Playlist playlist = 1;
-  // What failed: the position in the request, from 0, and the error that the single method would give.
-  // The others are done.
-  map<int32, google.rpc.Status> failed_requests = 2;
-}
-
 // The request of BatchRemovePlaylistSongs.
 message BatchRemovePlaylistSongsRequest {
   // Format: `players/{player_id}/playlists/{playlist_id}` or
@@ -349,15 +342,6 @@ message BatchRemovePlaylistSongsRequest {
   ];
   // One for each song. Their path can be empty. At most 1000.
   repeated RemovePlaylistSongRequest requests = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
-}
-
-// The answer of BatchRemovePlaylistSongs.
-message BatchRemovePlaylistSongsResponse {
-  // The playlist after the change.
-  Playlist playlist = 1;
-  // What failed: the position in the request, from 0, and the error that the single method would give.
-  // The others are done.
-  map<int32, google.rpc.Status> failed_requests = 2;
 }
 
 // The request of GetScore.

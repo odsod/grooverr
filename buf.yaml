@@ -3,7 +3,6 @@ modules:
   - path: proto
 deps:
   - buf.build/aep/api
-  - buf.build/googleapis/googleapis
 lint:
   use:
     - STANDARD

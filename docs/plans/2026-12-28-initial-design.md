@@ -125,8 +125,8 @@
 
 Newest first.
 
-- 2026-12-28: Decided: single methods with batch methods beside them, and partial success as in AIP.
-  No trial run (`dry_run`).
+- 2026-12-28: Decided: single methods with batch methods beside them, all or nothing. No trial run
+  (`dry_run`). Errors have a reason and all that a client needs to try again.
 - 2026-12-28: Mapped the domain model to resources (ADR-0022), and wrote the schema of Library and
   Players again after it. Copied the AEPs into `docs/aep`.
 - 2026-12-28: Wrote the schema of Library and Players, with `mise run check` for it.

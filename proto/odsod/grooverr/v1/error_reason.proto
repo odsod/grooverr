@@ -1,0 +1,45 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+// Why a call failed. The name of the value is the `reason` in the `google.rpc.ErrorInfo` of the
+// error, and in each field of a `google.rpc.BadRequest`. The comment says how to recover. New values
+// can be added.
+enum ErrorReason {
+  // Not used.
+  ERROR_REASON_UNSPECIFIED = 0;
+  // The request has a field that the schema does not have. Correct the name: `suggestion` has the
+  // nearest one.
+  ERROR_REASON_UNKNOWN_FIELD = 1;
+  // A field is missing or has a wrong value. Correct it: the description says what is allowed.
+  ERROR_REASON_INVALID_FIELD = 2;
+  // The filter or the order cannot be read, or names a field that it does not support. Correct it at
+  // `position`: `supported_fields` has the fields.
+  ERROR_REASON_INVALID_FILTER = 3;
+  // The page token is too old, or from a call with other values. Start again without it.
+  ERROR_REASON_INVALID_PAGE_TOKEN = 4;
+  // There is nothing with this `path`. A folder can have a new name, and so a new path. Find it with
+  // the method in `list_method`.
+  ERROR_REASON_NOT_FOUND = 5;
+  // There is one with this name already. Use the one in `path`, or choose another name.
+  ERROR_REASON_ALREADY_EXISTS = 6;
+  // Somebody changed it after you read it. Get it again, make your change in the new one, and send
+  // that with its `etag`.
+  ERROR_REASON_ETAG_MISMATCH = 7;
+  // The pack has songs. Send `force` only if they are meant to be deleted too.
+  ERROR_REASON_PACK_NOT_EMPTY = 8;
+  // There is no valid key or session. Do not try again without a new one.
+  ERROR_REASON_NOT_SIGNED_IN = 9;
+  // The user does not have the right. Do not try again. Tell the person that it needs the role in
+  // `required_role`.
+  ERROR_REASON_ROLE_TOO_LOW = 10;
+  // A folder is full, or cannot be read or written. Do not try again until a person has corrected
+  // it: `folder` says which.
+  ERROR_REASON_STORAGE_FAILED = 11;
+  // The server is busy, such as after a start. Try the same call again after the time in the
+  // `google.rpc.RetryInfo`.
+  ERROR_REASON_BUSY = 12;
+  // A fault in grooverr. Try once more, and then tell the person the `request_id`, which is also in
+  // the log.
+  ERROR_REASON_INTERNAL = 13;
+}

@@ -39,3 +39,10 @@
 
 - [`protoc-gen-connect-openapi`](https://github.com/connectrpc/protoc-gen-connect-openapi) writes
   an OpenAPI 3.1 file with our comments in it. Tested.
+
+## Error details, 2026-12-28
+
+- Method: a test server with `connectrpc` 0.10 that answers with a `google.rpc.BadRequest`, called
+  with `curl`.
+- Each detail has a `type`, a `value` in base64, and an optional `debug` with the same as JSON. The
+  server must fill in `debug` itself. Then `curl` shows it in the answer.

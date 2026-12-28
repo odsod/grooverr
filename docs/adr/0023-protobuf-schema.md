@@ -48,6 +48,8 @@ web/src/gen/                 generated: messages and services
 - Nobody edits a file in a `gen/` folder. After a merge conflict there, generate again.
 - `mise` pins `buf` and its plugins. The plugins run on our own machine, not on a server of buf.
 
+- Also generated: `google/rpc/error_details.proto`, for the errors in [ADR-0013](0013-api.md).
+
 ### Rust
 
 - `connectrpc` for the calls and `buffa` for the messages. They run inside the `axum` server.

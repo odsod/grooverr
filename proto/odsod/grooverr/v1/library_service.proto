@@ -5,7 +5,6 @@ package odsod.grooverr.v1;
 import "aep/api/field_info.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
-import "google/rpc/status.proto";
 import "odsod/grooverr/v1/course.proto";
 import "odsod/grooverr/v1/pack.proto";
 import "odsod/grooverr/v1/scan.proto";
@@ -82,14 +81,18 @@ service LibraryService {
   rpc ListViewSongs(ListViewSongsRequest) returns (ListViewSongsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Adds a song to a view, so that the game shows it. Needs Edit.
-  rpc CreateViewSong(CreateViewSongRequest) returns (ViewSong);
-  // Adds many songs to a view, such as a whole pack. Needs Edit.
-  rpc BatchCreateViewSongs(BatchCreateViewSongsRequest) returns (BatchCreateViewSongsResponse);
+  // Adds a song to a view, so that the game shows it. If it is there already, nothing changes. Needs Edit.
+  rpc CreateViewSong(CreateViewSongRequest) returns (ViewSong) {
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Adds many songs to a view, such as a whole pack: all or none. Needs Edit.
+  rpc BatchCreateViewSongs(BatchCreateViewSongsRequest) returns (BatchCreateViewSongsResponse) {
+    option idempotency_level = IDEMPOTENT;
+  }
   // Removes a song from a view. The original stays. Needs Edit.
   rpc DeleteViewSong(DeleteViewSongRequest) returns (google.protobuf.Empty);
-  // Removes many songs from a view. The originals stay. Needs Edit.
-  rpc BatchDeleteViewSongs(BatchDeleteViewSongsRequest) returns (BatchDeleteViewSongsResponse);
+  // Removes many songs from a view: all or none. The originals stay. Needs Edit.
+  rpc BatchDeleteViewSongs(BatchDeleteViewSongsRequest) returns (google.protobuf.Empty);
   // Gets the state of the scan.
   rpc GetScan(GetScanRequest) returns (Scan) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -365,11 +368,8 @@ message BatchCreateViewSongsRequest {
 
 // The answer of BatchCreateViewSongs.
 message BatchCreateViewSongsResponse {
-  // What was made, in the order of the request, without those that failed.
+  // What was made, in the order of the request.
   repeated ViewSong results = 1;
-  // What failed: the position in the request, from 0, and the error that the single method would give.
-  // The others are done.
-  map<int32, google.rpc.Status> failed_requests = 2;
 }
 
 // The request of DeleteViewSong.
@@ -393,13 +393,6 @@ message BatchDeleteViewSongsRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.odsod/view-song"
   ];
-}
-
-// The answer of BatchDeleteViewSongs.
-message BatchDeleteViewSongsResponse {
-  // What failed: the position in the request, from 0, and the error that the single method would give.
-  // The others are done.
-  map<int32, google.rpc.Status> failed_requests = 1;
 }
 
 // The request of GetScan.
