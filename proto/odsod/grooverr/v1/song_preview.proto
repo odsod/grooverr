@@ -21,7 +21,7 @@ message SongPreview {
   string audio_url = 2;
   // Where the sample starts that the maker chose.
   double sample_offset_seconds = 3;
-  // The charts of the song, in the same order as there.
+  // The charts of the song that have a hash, in the same order as there.
   repeated ChartNotes charts = 4;
 
   // The notes of one chart.

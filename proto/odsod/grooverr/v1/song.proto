@@ -52,13 +52,13 @@ message Song {
   double min_bpm = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The highest tempo, in beats per minute.
   double max_bpm = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Its charts.
+  // All charts in the simfile, also those that DeadSync cannot play.
   repeated Chart charts = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // One set of steps of a song.
   message Chart {
     // The chart hash of GrooveStats and DeadSync, 16 digits. The same steps have the same hash in
-    // each song and pack, so hearts and scores use it.
+    // each song and pack, so hearts and scores use it. Not set if DeadSync cannot play the steps type.
     string hash = 1;
     // The game and the pads that the steps are for.
     StepsType steps_type = 2;
@@ -87,7 +87,7 @@ message Song {
     int32 level = 4;
     // Who made the steps.
     string step_artist = 5;
-    // Numbers about the steps.
+    // Numbers about the steps. Not set if there is no hash.
     Stats stats = 6;
 
     // Numbers about the steps.

@@ -169,6 +169,9 @@ How an ID is made from a name:
   the game.
 - **Before a removal**, a client asks who else uses the song, with the calls in [Order](#order). So no
   method needs a trial run.
+- **A chart that DeadSync cannot play** is in the song like all others, with its steps type but
+  without a hash. DeadSync's parser leaves it out ([research](../research/steps-type.md)), so we read
+  these tags ourselves.
 - **Lost edits:** to write a playlist, a client sends the `etag` that it read. If the list has
   changed since then, the call fails.
 - **Level and taste:** a player has a summary, so that nobody must read all scores to choose songs.
