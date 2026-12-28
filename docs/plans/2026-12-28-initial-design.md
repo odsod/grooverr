@@ -23,7 +23,7 @@
 | Topic            | Documents                                                                                                                                                                                                           | State     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | Songs and packs  | [library](../prd/library.md), [ADR-0004](../adr/0004-packs-and-views.md)                                                                                                                                            | In review |
-| Existing library | [existing-library](../prd/existing-library.md), [ADR-0024](../adr/0024-existing-libraries.md)                                                                                                                       | In review |
+| Existing library | [existing-library](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)                                                                                                               | In review |
 | Player data      | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                                                                                | In review |
 | Sync             | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                                                                    | In review |
 | Upstream         | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                                                                                                                     | In review |
@@ -139,9 +139,9 @@
 Newest first.
 
 - 2026-12-28: Decided: no modes for a library inside a game or on a server, and `views/` is the
-  parent of all views ([ADR-0024](../adr/0024-existing-libraries.md#independent-parts-no-modes)).
+  parent of all views ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
 - 2026-12-28: Decided: grooverr works beside an existing library, and a view is optional
-  ([PRD](../prd/existing-library.md), [ADR-0024](../adr/0024-existing-libraries.md)).
+  ([PRD](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
 - 2026-12-28: Decided: rules in the schema with [protovalidate](../research/protovalidate.md).
 - 2026-12-28: Wrote down the principles of the API. By them, a song lists also the charts that DeadSync
   cannot play.

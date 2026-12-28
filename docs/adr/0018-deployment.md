@@ -52,7 +52,7 @@ Proposed
 | `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                                   |
 
 - `/data` is one mount, so that hardlinks work. Both paths are settings, and so is each folder in
-  `/data`, for [existing libraries](0024-existing-libraries.md). There can be several song folders.
+  `/data`, for [existing libraries](0024-inside-or-outside-the-game.md). There can be several song folders.
 - `/config` must be on a local disk. SQLite is not safe on a network disk
   ([research](../research/sqlite.md#network-disks)).
 

@@ -1,0 +1,127 @@
+# ADR-0024: Inside or outside the folder of the game
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-28
+
+## Context
+
+- **Inside:** most users have a library already, in the folder of a game. The game reads it, and also
+  writes in it: DeadSync puts downloads there, and changes the offset in a simfile when a player saves
+  the sync ([research](../research/deadsync-songs.md#several-song-folders)).
+- **Outside:** others keep the library on a server or NAS, and sync a part of it to the game.
+- Users also move from one to the other, for example when they get a second game machine.
+- Two modes in the program would mean two sets of rules, tests and pages for the same features.
+
+```
+Inside                                 Outside
+
+<folder of the game>/                  /data/
+  Songs/          originals              packs/        originals
+  views/arcade/   a view                 views/arcade/ a view  --- file sync --->  game machine
+  save/profiles/  players                profiles/     players <-- file sync -->
+```
+
+## Decision
+
+**Both work, and grooverr does not know which one it is.** It has independent parts, and each setup is
+only another answer to the same questions. **No code asks for the setup.** A feature that needs to know
+is designed wrong.
+
+| Question                         | Answered by                                   | Grooverr                                                  |
+| -------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| Where are the originals?         | A setting: one or more folders                | Reads them                                                |
+| Where do views go?               | A setting: one folder, for all views          | Makes a view when a user asks                             |
+| Where are the profiles?          | A setting: one folder                         | Reads and edits them                                      |
+| What can it write and link?      | A test of each folder                         | Turns off only what does not work, and says why           |
+| Which folder does the game read? | The user, in the game                         | Does not know                                             |
+| How do files get to the game?    | The user: the same disk, a mount or file sync | Does not know ([ADR-0006](0006-file-sync-is-external.md)) |
+
+### Rules that make both seamless
+
+What one setup needs holds for both. So there is no special case:
+
+1. **Take the library as it is, where it is.** Never move, rename or import it. `packs/` is only the name
+   in a new library.
+2. **A view is optional.** The first one starts with all songs that are there, so that a game that
+   changes over to it looks the same. For a new library, that is none.
+3. **Say "in the view `arcade`", never "in the game".** Only the user knows what the game reads.
+4. **Expect other writers.** "Never edited" is a promise about grooverr, not about the game or the user.
+   A changed simfile is read again at the next scan, and its corrected copy in a view is made again.
+5. **Write only for an action of a user,** and whole files only. No marks or files of our own beside
+   the songs.
+6. **Never open the login keys** in a profile, also if they are there.
+7. **Never keep a full path.** A pack and a song are known by their folder names, a chart by its hash and
+   a player by the `Guid`. So a library can move to another disk or machine, and only the settings change.
+
+### What grooverr writes, and where
+
+| Step             | In the folders of the user                                | In its own folders                                               |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| Look             | Nothing                                                   | Database and preview cache                                       |
+| Lists            | `playlists/*.txt` and the favorites files, in the profile |                                                                  |
+| Choose the songs | Nothing                                                   | A view: hardlinks, a `Pack.ini` per pack, and corrected simfiles |
+| Download         | The new pack, complete. Only if the folder is writable    | The unfinished download, in a hidden folder in `views/`          |
+
+- To remove grooverr is to delete its own folders.
+- `views/` is beside the originals, never in them: a game would read it as packs.
+
+### What the guide must explain
+
+These differences are in the game and the host, so the user does them, once:
+
+| The game reads the originals from | To use a view, the user                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| Its own `Songs/`                  | Renames that folder and adds the view. DeadSync always reads its own one                   |
+| An additional folder              | Puts the path of the view in its place                                                     |
+| Nowhere yet                       | Adds the view, and connects it with file sync or a mount if the game is on another machine |
+
+- The view goes in `AdditionalSongFoldersReadOnly`. **Never in the writable setting:** the game writes
+  in place, and a hardlink would carry that into the original.
+- The own folder of the game can be a second folder of originals. Then packs that a player gets inside
+  the game show in grooverr too. The game always shows them.
+- Grooverr does not change the settings of the game.
+
+## Alternatives considered
+
+### Two modes, with a setting
+
+- Texts could fit each setup better. But every feature gets two cases, a user must choose before they
+  know what it means, and a mix of the two fits neither.
+
+### Import into our layout, as Sonarr does
+
+- One layout is less to explain. But it moves or doubles a library that already works, and there is
+  no easy way back.
+
+### The game's folder is the view, and the originals move away
+
+- No setting in the game to change. But the folder that the user knows becomes ours, and a mistake
+  hits the only copy.
+
+### A view with only the corrected songs, beside the originals
+
+- In DeadSync, a song in an additional folder replaces the same song in the game's own folder. So
+  the sync can be corrected with no rename.
+- But nothing can be hidden this way, and a view would mean two things. It can come later.
+
+### Hide a song by a change to its original
+
+- For example, another file name for the simfile. It needs no view, but edits originals.
+
+## Consequences
+
+- To hide a song costs a user with a library inside the game one change in the game. All before that
+  costs none.
+- Hardlinks need the originals and `views/` on one filesystem **and** in one mount. Linux also lets
+  a program link only files that it owns or can write. A library that is connected as read-only must
+  be connected in another way before the first view.
+- After the change to a view, a pack that is copied in by hand is not in it until it is added.
+- Players need a DeadSync profile. With only ITGmania, grooverr shows no hearts, lists or scores.
+- Grooverr runs on Linux or in a container ([ADR-0018](0018-deployment.md)). A library on a Windows
+  machine must be shared or synced to it first.
+- The system tests run the same cases on both layouts.

@@ -25,7 +25,7 @@ views/arcade/<Pack>/<Song>/    a view: selected songs, read by the game
 ```
 
 - Each folder in `views/` is a view. The originals can also be the song folder of a game, where it is
-  ([ADR-0024](0024-existing-libraries.md)).
+  ([ADR-0024](0024-inside-or-outside-the-game.md)).
 - **Selected means present.** A song is in a view if its folder is there. No
   other file or flag says so.
 - **Same path.** `views/arcade/X/Y` always comes from `packs/X/Y`.

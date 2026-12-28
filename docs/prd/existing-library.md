@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Updated: 2026-12-28
-- Design: [ADR-0024](../adr/0024-existing-libraries.md),
+- Design: [ADR-0024](../adr/0024-inside-or-outside-the-game.md),
   [ADR-0004](../adr/0004-packs-and-views.md),
   [ADR-0018](../adr/0018-deployment.md)
 

@@ -58,7 +58,7 @@ before we invent our own.
 
 ## Consequences
 
-- An existing `Songs/` folder can be the originals as it is ([ADR-0024](0024-existing-libraries.md)).
+- An existing `Songs/` folder can be the originals as it is ([ADR-0024](0024-inside-or-outside-the-game.md)).
 - The wheel order follows the makers' titles, not a curated order.
 - A change of format in DeadSync can break us. We pin the version
   ([ADR-0007](0007-build-on-deadsync.md)).
