@@ -15,7 +15,6 @@ message View {
   };
   // Format: `views/{view_id}`, such as `views/arcade`. The ID is the name of the folder.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many songs it shows. To list them, use ListSongs with the filter
-  // `"views/arcade" in views`.
+  // How many songs it shows.
   int32 song_count = 2;
 }

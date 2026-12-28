@@ -33,28 +33,29 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Service   | Resource    | Path                                               | Standard methods                  | Custom methods                                        |
-| --------- | ----------- | -------------------------------------------------- | --------------------------------- | ----------------------------------------------------- |
-| Library   | Series      | `series/{id}`                                      | Get, List                         |                                                       |
-|           | Pack        | `packs/{id}`                                       | Get, List, Update, Delete         |                                                       |
-|           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                 |                                                       |
-|           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                               |                                                       |
-|           | Course      | `courses/{id}`                                     | Get, List                         |                                                       |
-|           | View        | `views/{id}`                                       | Get, List                         | AddViewSongs, RemoveViewSongs                         |
-|           | Scan        | `scan`                                             | Get                               | StartScan                                             |
-| Players   | Player      | `players/{id}`, `players/me`                       | Get, List                         |                                                       |
-|           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List                         | AddFavorites, RemoveFavorites                         |
-|           | Playlist    | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete | RenamePlaylist, AddPlaylistSongs, RemovePlaylistSongs |
-|           | Score       | `players/{id}/scores/{id}`                         | Get, List                         |                                                       |
-| Discovery | Source      | `sources/{id}`                                     | Get, List, Create, Update, Delete | TestSource                                            |
-|           | Find        | `sources/{id}/finds/{id}`                          | Get, List                         |                                                       |
-|           | FindPreview | `sources/{id}/finds/{id}/preview`                  | Get                               |                                                       |
-|           | Download    | `downloads/{id}`                                   | Get, List, Create, Delete         | RetryDownload                                         |
-| Access    | User        | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete |                                                       |
-|           | Key         | `users/{id}/keys/{id}`                             | Get, List, Create, Delete         |                                                       |
-|           | Session     | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete         |                                                       |
-|           | Settings    | `settings`                                         | Get, Update                       |                                                       |
-|           | Health      | `health`                                           | Get                               |                                                       |
+| Service   | Resource    | Path                                               | Standard methods                                | Custom methods                                                               |
+| --------- | ----------- | -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Library   | Series      | `series/{id}`                                      | Get, List                                       |                                                                              |
+|           | Pack        | `packs/{id}`                                       | Get, List, Update, Delete                       |                                                                              |
+|           | Song        | `packs/{id}/songs/{id}`                            | Get, List, Update                               |                                                                              |
+|           | SongPreview | `packs/{id}/songs/{id}/preview`                    | Get                                             |                                                                              |
+|           | Course      | `courses/{id}`                                     | Get, List                                       |                                                                              |
+|           | View        | `views/{id}`                                       | Get, List                                       |                                                                              |
+|           | ViewSong    | `views/{id}/songs/{id}`                            | Get, List, Create, Delete, both also in a batch |                                                                              |
+|           | Scan        | `scan`                                             | Get                                             | StartScan                                                                    |
+| Players   | Player      | `players/{id}`, `players/me`                       | Get, List                                       |                                                                              |
+|           | Favorite    | `players/{id}/favorites/{id}`                      | Get, List, Create, Delete, both also in a batch |                                                                              |
+|           | Playlist    | `players/{id}/playlists/{id}`, or `playlists/{id}` | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+|           | Score       | `players/{id}/scores/{id}`                         | Get, List                                       |                                                                              |
+| Discovery | Source      | `sources/{id}`                                     | Get, List, Create, Update, Delete               | TestSource                                                                   |
+|           | Find        | `sources/{id}/finds/{id}`                          | Get, List                                       |                                                                              |
+|           | FindPreview | `sources/{id}/finds/{id}/preview`                  | Get                                             |                                                                              |
+|           | Download    | `downloads/{id}`                                   | Get, List, Create, Delete                       | RetryDownload                                                                |
+| Access    | User        | `users/{id}`, `users/me`                           | Get, List, Create, Update, Delete               |                                                                              |
+|           | Key         | `users/{id}/keys/{id}`                             | Get, List, Create, Delete                       |                                                                              |
+|           | Session     | `sessions/{id}`, `sessions/current`                | Get, List, Create, Delete                       |                                                                              |
+|           | Settings    | `settings`                                         | Get, Update                                     |                                                                              |
+|           | Health      | `health`                                           | Get                                             |                                                                              |
 
 - Library and Players are in the schema. Discovery and Access follow.
 
@@ -67,11 +68,18 @@ custom method only where none fits.** No call stands without a resource.
 - `packs/-` as the parent means the songs of all packs. `me` and `current` stand for the user who
   calls.
 
-### Why these custom methods
+### One or many
 
-- **Add and Remove** put songs into a view, a playlist or the favorites. They take one item or many,
-  also whole packs, and answer for each. A whole song gets several hearts at once, which Create
-  cannot return. AEP has no rules yet to create or delete many.
+- Each batch method has a single one beside it, and works as in [ADR-0013](0013-api.md).
+- **A song in a view and a heart are resources.** They have an ID that a client can make itself, so
+  that it can delete one without a search.
+- **A song on a playlist is not.** It is a line in a list with an order, and has no identity of its
+  own. So a playlist has Add and Remove (AEP-144), and Update for a new order.
+- To add a whole pack to the game, list its songs and create them in a batch. A heart on a song is a
+  batch with one for each of its charts.
+
+### Other custom methods
+
 - **Rename**, **Start**, **Test** and **Retry** are actions. An update must not have such effects.
 
 ### How some things work
@@ -79,7 +87,9 @@ custom method only where none fits.** No call stands without a resource.
 - **Copies:** ListSongs shows copies as one song ([ADR-0020](0020-duplicates.md)), and
   `include_copies` shows each.
 - **Songs of a list go into the game.** To take them out of a list does not remove them from
-  the game. The answer names the songs that are now on no list and have no heart.
+  the game.
+- **Before a removal**, a client looks at the song: `playlists`, `views` and `favorited_by` say who
+  else uses it. So no method needs a trial run.
 - **Lost edits:** to write a playlist, a client sends the `etag` that it read. If the list has
   changed since then, the call fails.
 - **Level and taste:** a player has a summary, so that nobody must read all scores to choose songs.
@@ -104,14 +114,10 @@ custom method only where none fits.** No call stands without a resource.
 - Clean on paper, but nobody works with a chart without its song, and level and step artist belong to
   the song.
 
-### Create and Delete for each heart
+### Add and Remove for all sets, with songs, packs and hashes in one list
 
-- Only standard methods. But the usual action is a heart on a song, which is one heart for each of
-  its charts. A client would need many calls, or know the charts.
-
-### Songs in a view as resources
-
-- A view has thousands of songs, and people add whole packs.
+- One call adds a pack, or a heart to a whole song. But it needs its own form of answer, and hides
+  that hearts and songs in a view are things with a path.
 
 ### Folder names as IDs
 

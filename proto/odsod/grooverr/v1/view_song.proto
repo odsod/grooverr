@@ -1,0 +1,28 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+
+// A song in a view: its folder in the game.
+message ViewSong {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/view-song"
+    singular: "view-song"
+    plural: "view-songs"
+    pattern: "views/{view_id}/songs/{view_song_id}"
+    parent: "grooverr.odsod/view"
+  };
+  // Format: `views/{view_id}/songs/{view_song_id}`. The ID is the ID of the pack, `-` and the ID of
+  // the song.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The original.
+  string song = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/song"
+  ];
+  // The simfile here has another offset than the original, to correct the sync.
+  bool sync_corrected = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}
