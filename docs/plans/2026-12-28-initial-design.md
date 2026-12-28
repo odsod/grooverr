@@ -29,8 +29,8 @@
 | 9 ms sync       | [ADR-0010](../adr/0010-sync-correction.md)                                                                        | In review |
 | Users, API      | [suggestions](../prd/suggestions.md), [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md) | In review |
 | Preview         | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                            | In review |
-| Web page        | ADR for the stack                                                                                                 | Next      |
-| First version   | A plan that orders the work                                                                                       | To do     |
+| Web page        | [ADR-0015](../adr/0015-web-stack.md)                                                                              | In review |
+| First version   | A plan that orders the work                                                                                       | Next      |
 
 ## Open questions
 
@@ -88,7 +88,7 @@
 
 - ITGmania. Proposal: it can read a view, but favorites, playlists and scores
   work only with DeadSync at first.
-- The web page stack.
+- Does `openapi-typescript` work with TypeScript 7?
 - Is `grooverr` the final name?
 - When does the repo become public?
 
@@ -113,6 +113,7 @@
 
 - 2026-12-28: Tested DeadSync's crates outside the game. Wrote ADR-0001 to
   ADR-0007 and the library and players PRDs as proposals.
+- 2026-12-28: Wrote ADR-0015: React with TanStack Router, not Start.
 - 2026-12-28: Wrote ADR-0014 and the preview PRD. Decided: scrolling steps are in the
   first version. The page is mostly for planning on a computer, and must also work
   on a phone.
