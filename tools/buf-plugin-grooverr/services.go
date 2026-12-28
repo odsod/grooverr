@@ -93,7 +93,7 @@ func batchCall(_ context.Context, w check.ResponseWriter, _ check.Request, m pro
 			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("set `max_items` on `%s`", f.Name()))
 		}
 		if !celNames(input, string(f.Name())) {
-			w.AddAnnotation(check.WithDescriptor(input), check.WithMessagef("add a CEL rule to `%s` that names `%s`", input.Name(), f.Name()))
+			w.AddAnnotation(check.WithDescriptor(input), check.WithMessagef("add a CEL rule to `%s` that all `%s` have the same `parent` or `path` as the batch", input.Name(), f.Name()))
 		}
 	}
 	return nil

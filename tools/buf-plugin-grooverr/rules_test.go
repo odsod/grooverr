@@ -477,7 +477,7 @@ message BatchDeleteThingsRequest {
   option (buf.validate.message).cel = {
     id: "paths"
     message: "must have paths"
-    expression: "this.paths.size() > 0"
+    expression: "this.paths.all(p, p.startsWith(this.parent + '/'))"
   };
   repeated string paths = 1 [(buf.validate.field).repeated.max_items = 1000];
 }
@@ -496,7 +496,7 @@ message BatchDeleteThingsRequest {
   option (buf.validate.message).cel = {
     id: "paths"
     message: "must have paths"
-    expression: "this.paths.size() > 0"
+    expression: "this.paths.all(p, p.startsWith(this.parent + '/'))"
   };
   repeated string paths = 1;
 }
