@@ -28,7 +28,7 @@ message SongPreview {
   message ChartNotes {
     // The hash of the chart.
     string chart_hash = 1;
-    // How many columns the style has.
+    // How many columns the steps type has.
     int32 column_count = 2;
     // The notes, in order of time.
     repeated Note notes = 3;

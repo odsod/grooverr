@@ -30,7 +30,7 @@ Proposed
 | ---------------- | ---------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `pack`           | A folder in `packs/`         | `pack`                        | All of `Pack.ini`, such as title, series, year and published sync. Date added                                                      |
 | `song`           | A song folder                | `pack`, `song`                | Title, subtitle and artist, each also in Latin letters, length, tempo, offset, sample, simfile, music, date added, error, `copies` |
-| `chart`          | A chart in a song            | `pack`, `song`, `position`    | Hash, style, difficulty, level, step artist, counts of steps                                                                       |
+| `chart`          | A chart in a song            | `pack`, `song`, `position`    | Hash, steps type, difficulty, level, step artist, counts of steps                                                                  |
 | `course`         | A `.crs` file                | `course` (its path)           | Name, maker, kind, lives, error                                                                                                    |
 | `course_entry`   | A line of a course           | `course`, `position`          | Pack and song, or the rule that picks one, and the level                                                                           |
 | `view_song`      | A song in a view             | `view`, `pack`, `song`        | Sync that was written                                                                                                              |

@@ -41,7 +41,7 @@ message ListScoresRequest {
   //
   // Supported:
   // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
-  // - Exact text: `chart_hash`, `course`, `song`, `style`. With `==` and `!=`.
+  // - Exact text: `chart_hash`, `course`, `song`, `steps_type`. With `==` and `!=`.
   // - Numbers: `level`, `score_percent`, `ex_score_percent`, `music_rate`. With `==`, `!=`, `<`,
   //   `<=`, `>` and `>=`.
   // - Time: `play_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.

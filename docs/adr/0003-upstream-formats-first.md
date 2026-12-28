@@ -33,7 +33,8 @@ before we invent our own.
   we build first is another question ([ADR-0002](0002-high-level-architecture.md)). A model
   with holes is hard to extend later.
 - **Keep what we do not understand.** When grooverr edits a file, unknown lines and values stay.
-  Lists that can grow, such as dance styles, are text and not a fixed set.
+  Lists that can grow, such as steps types
+  ([research](../research/steps-type.md)), are text and not a fixed set.
 - When the games differ, DeadSync wins.
 - Pack and song folder names stay as published.
 - A mix of songs from several packs is a playlist, never an invented pack. The one

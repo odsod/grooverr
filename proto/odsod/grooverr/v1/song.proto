@@ -66,8 +66,11 @@ message Song {
     // The chart hash of GrooveStats and DeadSync, 16 digits. The same steps have the same hash in
     // each song and pack, so hearts and scores use it.
     string hash = 1;
-    // The dance style as the simfile names it, such as `dance-single` or `dance-double`.
-    string style = 2;
+    // The `StepsType` of the simfile: the game and the pads that the steps are for. Always in lower
+    // case with `-`. The common ones are `dance-single` (one pad), `dance-double` (one player on two
+    // pads), `dance-couple` and `dance-routine` (two players), and `pump-single`, `pump-double`,
+    // `pump-couple` and `pump-routine`. A simfile can have others.
+    string steps_type = 2;
     // The slot in the game.
     Difficulty difficulty = 3;
     // The level, such as 7. Higher is harder.

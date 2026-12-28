@@ -29,8 +29,8 @@ message Score {
   }
   // A song with that chart. Empty if the library has none.
   string song = 5 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
-  // The dance style.
-  string style = 6;
+  // The steps type, such as `dance-single`.
+  string steps_type = 6;
   // The level.
   int32 level = 7;
   // The score, in percent.

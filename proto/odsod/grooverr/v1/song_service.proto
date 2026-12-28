@@ -68,7 +68,7 @@ message ListSongsRequest {
   //   - `favorited_by("players/me")`: the player has a heart on one of its charts.
   //   - `played_by("players/me")`: the player has played one of its charts.
   // - Charts: `charts.exists(c, ...)`, true if one chart fits all of it. In it: `c.hash`,
-  //   `c.style`, `c.difficulty` and `c.step_artist` with `==` and `!=`, and `c.level` and all of
+  //   `c.steps_type`, `c.difficulty` and `c.step_artist` with `==` and `!=`, and `c.level` and all of
   //   `c.stats` as numbers.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -76,7 +76,7 @@ message ListSongsRequest {
   //
   // Examples:
   // - Not yet played by a player, at level 5 to 8:
-  //   `charts.exists(c, c.style == "dance-single" && c.level >= 5 && c.level <= 8) && !played_by("players/me")`
+  //   `charts.exists(c, c.steps_type == "dance-single" && c.level >= 5 && c.level <= 8) && !played_by("players/me")`
   // - In the game, but on no playlist of a player and without a heart:
   //   `in_view("views/arcade") && !in_playlist("players/-/playlists/-") && !favorited_by("players/-")`
   // - Songs that cannot be read: `problem != ""`

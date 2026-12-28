@@ -38,8 +38,9 @@ message Pack {
   Sync sync_choice = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // How many songs it has.
   int32 song_count = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The dance styles of its charts, such as `dance-single`. A pack for keyboard has `kb7-single`.
-  repeated string styles = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The steps types of its charts, such as `dance-single`. The values are those of `steps_type` in
+  // Chart.
+  repeated string steps_types = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Some songs of the published pack are missing.
   bool incomplete = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
