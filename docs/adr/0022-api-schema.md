@@ -208,6 +208,8 @@ DeadSync uses both, and so do we:
   steps two times.
 - **Steps are a chart as one song has it,** with difficulty, level and step artist. Upstream uses the same word:
   `Steps` in ITGmania belongs to a song, and has the hash. So `steps` is the field in a chart, a release and a preview.
+- **A step artist is text,** and no resource. Upstream has no ID or list of them, and to tell who is meant would be a
+  guess ([research](../research/step-artist.md)).
 - **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
   song, which are not in the hash. A song that a source offers often has no chart in the library, and has a preview.
 - A chart has the title and artist of its first song, so that a list of charts can be read by itself.

@@ -47,8 +47,12 @@ message Chart {
     Difficulty difficulty = 2;
     // The level, such as 7. Higher is harder.
     int32 level = 3 [(buf.validate.field).int32.gte = 0];
-    // Who made the steps.
+    // Who made the steps: free text, as in the simfile. It can name several people, one person can have several
+    // spellings, and it can also be another note. Not set if the simfile does not say.
     string step_artist = 4;
+    // What the simfile says about the steps: free text, often the techniques in them, such as `BR+ FS XO-`, or
+    // the name of the step artist. Not set if there is none, or if it is the same as `step_artist`.
+    string description = 5;
   }
 
   // The length of the music of the first song in `steps`.
