@@ -1,0 +1,73 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "odsod/grooverr/v1/change.proto";
+import "odsod/grooverr/v1/rules.proto";
+
+// Who changed what. A login, RefreshLibrary, RefreshProjection, RetryDownload and TestSource are not changes.
+service ChangeService {
+  // Gets a change.
+  rpc GetChange(GetChangeRequest) returns (Change) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists changes, the newest first. To see who changed something last, ask for one result with its path as
+  // `resource`.
+  rpc ListChanges(ListChangesRequest) returns (ListChangesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetChange.
+message GetChangeRequest {
+  // The change.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/change",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(change_path) = true
+  ];
+}
+
+// The request of ListChanges.
+message ListChangesRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which changes to list, as a CEL expression.
+  //
+  // Supported:
+  // - Text: `display_name`. With `==`, `!=`, `contains()` and `startsWith()`. Capitals count.
+  // - Names of values: `type`. With `==`, `!=` and `in`.
+  // - Time: `create_time`. With `==`, `!=`, `<`, `<=`, `>`, `>=` and `timestamp("2026-12-01T00:00:00Z")`.
+  // - Path: `user`. With `==` and `!=`.
+  // - Path: `api_key`. With `==` and `!=`, also `api_key != null` for all that programs did.
+  // - Path: `resource`. With `==`, `!=` and `startsWith()`.
+  // - List of names: `fields`. With `in` and `size()`.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - Who changed a projection: `resource == "projections/arcade"`
+  // - What an agent did since a day:
+  //   `api_key == "users/alice/api-keys/laptop-agent-3f2a91" && create_time >= timestamp("2026-12-28T00:00:00Z")`
+  // - Which playlists for everybody were deleted: `type == "DELETE" && resource.startsWith("playlists/")`
+  string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListChanges.
+message ListChangesResponse {
+  // One page of results.
+  repeated Change results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}

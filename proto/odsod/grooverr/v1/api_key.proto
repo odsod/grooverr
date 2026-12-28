@@ -9,18 +9,18 @@ import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/role.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// Lets a program, such as an agent, call as a user. It goes in the header `X-Api-Key` of each call.
-message Key {
+// An API key lets a program, such as an agent, call as a user. It goes in the header `X-Api-Key` of each call.
+message ApiKey {
   option (aep.api.resource) = {
-    type: "grooverr.odsod/key"
-    singular: "key"
-    plural: "keys"
-    pattern: "users/{user_id}/keys/{key_id}"
+    type: "grooverr.odsod/api-key"
+    singular: "api-key"
+    plural: "api-keys"
+    pattern: "users/{user_id}/api-keys/{api_key_id}"
     parent: "grooverr.odsod/user"
   };
   // The ID is made from the name, such as `laptop-agent-3f2a91`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What uses it, such as `Laptop agent`.
+  // What uses it, such as `Laptop agent`. Make one for each agent or program, so that ListChanges tells them apart.
   string display_name = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
@@ -36,7 +36,7 @@ message Key {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
     (buf.validate.field).enum.(real_role) = true
   ];
-  // The key itself. Only in the answer of CreateKey: grooverr does not keep it, so save it at once.
+  // The key itself. Only in the answer of CreateApiKey: grooverr does not keep it, so save it at once.
   string secret = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it was last used. Not set if never.
   google.protobuf.Timestamp last_use_time = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

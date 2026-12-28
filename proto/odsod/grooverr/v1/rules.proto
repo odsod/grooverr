@@ -138,11 +138,11 @@ extend buf.validate.StringRules {
     message: "must be `users/{user_id}`, or `users/me` for yourself. ListUsers gives it"
     expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*$')"
   }];
-  // The path of a key.
-  bool key_path = 50023 [(buf.validate.predefined).cel = {
-    id: "string.key_path"
-    message: "must be `users/{user_id}/keys/{key_id}`, such as `users/me/keys/laptop-agent-3f2a91`. ListKeys gives it"
-    expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*/keys/[a-z0-9][a-z0-9-]*$')"
+  // The path of an API key.
+  bool api_key_path = 50023 [(buf.validate.predefined).cel = {
+    id: "string.api_key_path"
+    message: "must be `users/{user_id}/api-keys/{api_key_id}`, such as `users/me/api-keys/laptop-agent-3f2a91`. ListApiKeys gives it"
+    expression: "!rule || this.matches('^users/[a-z0-9][a-z0-9-]*/api-keys/[a-z0-9][a-z0-9-]*$')"
   }];
   // The path of a player, without `me`.
   bool real_player_path = 50024 [(buf.validate.predefined).cel = {
@@ -155,6 +155,12 @@ extend buf.validate.StringRules {
     id: "string.session_path"
     message: "must be `sessions/{session_id}`, or `sessions/current` for the session of this call. ListSessions gives it"
     expression: "!rule || this.matches('^sessions/([0-9]+|current)$')"
+  }];
+  // The path of a change.
+  bool change_path = 50027 [(buf.validate.predefined).cel = {
+    id: "string.change_path"
+    message: "must be `changes/{change_id}`, such as `changes/42`. ListChanges gives it"
+    expression: "!rule || this.matches('^changes/[0-9]+$')"
   }];
   // An address on the web.
   bool web_url = 50026 [(buf.validate.predefined).cel = {

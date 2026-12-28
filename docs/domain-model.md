@@ -7,9 +7,9 @@ The things in grooverr and how they relate, as they are now. The reasons are in
 
 ```mermaid
 flowchart TB
-  subgraph access["ACCESS: who can do what"]
+  subgraph access["ACCESS: who can do what, and who did"]
     direction LR
-    user["User"] ~~~ key["Key"] ~~~ session["Session"]
+    user["User"] ~~~ apikey["API key"] ~~~ session["Session"] ~~~ change["Change"]
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
@@ -31,7 +31,7 @@ flowchart TB
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class series,pack,song,steps,chart,course,projection,player,favorite,playlist,score files
-  class sync,source,download,origin,user,key,session db
+  class sync,source,download,origin,user,apikey,session,change db
   class release memory
 ```
 
@@ -139,22 +139,26 @@ erDiagram
 
 ## Access
 
-Who can do what ([ADR-0012](adr/0012-users-and-rights.md)).
+Who can do what, and who did ([ADR-0012](adr/0012-users-and-rights.md)).
 
 ```mermaid
 erDiagram
   direction LR
   USER["User"]
-  KEY["Key"]
+  APIKEY["API key"]
   SESSION["Session"]
+  CHANGE["Change"]
   PLAYER["Player (Players)"]
-  USER ||--o{ KEY : has
+  USER ||--o{ APIKEY : has
   USER ||--o{ SESSION : has
+  USER ||--o{ CHANGE : makes
+  APIKEY |o--o{ CHANGE : "is used for"
   USER |o--o| PLAYER : "can be"
 ```
 
-| Entity      | Is                             | Identity                | Home     |
-| ----------- | ------------------------------ | ----------------------- | -------- |
-| **User**    | A person or agent, with a role | The name to log in with | Database |
-| **Key**     | Lets a program act as a user   | ID                      | Database |
-| **Session** | A login in a browser           | Number                  | Database |
+| Entity      | Is                                                         | Identity                | Home     |
+| ----------- | ---------------------------------------------------------- | ----------------------- | -------- |
+| **User**    | A person or agent, with a role                             | The name to log in with | Database |
+| **API key** | Lets a program act as a user                               | ID                      | Database |
+| **Session** | A login in a browser                                       | Number                  | Database |
+| **Change**  | What a user did to one thing, and when. Not the old values | Number                  | Database |

@@ -1,0 +1,83 @@
+edition = "2023";
+
+package odsod.grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// What a user changed with a call, and when. Grooverr writes one for each resource that a call makes, changes or
+// deletes, and keeps it for a year. It has no old values, so it cannot take a change back.
+//
+// What the game, file sync or a person does in the files is not here. Then the `update_time` of the resource is later
+// than its last change.
+message Change {
+  option (aep.api.resource) = {
+    type: "grooverr.odsod/change"
+    singular: "change"
+    plural: "changes"
+    pattern: "changes/{change_id}"
+  };
+  option (buf.validate.message).cel = {
+    id: "change.fields"
+    message: "`fields` is only for the type `UPDATE`"
+    expression: "this.type == 2 || this.fields.size() == 0"
+  };
+  // The ID is a number, such as `42`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of what was changed, as it was after the change. For a `DELETE`, its last name.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What was done.
+  Type type = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // What was done.
+  enum Type {
+    // Never used.
+    TYPE_UNSPECIFIED = 0;
+    // It was made.
+    CREATE = 1;
+    // It was changed: `fields` says what. Also a new name, or songs that came on or off a playlist.
+    UPDATE = 2;
+    // It was deleted.
+    DELETE = 3;
+  }
+
+  // When it was done.
+  google.protobuf.Timestamp create_time = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Who did it. The user can be deleted since. The first user made itself.
+  string user = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/user"
+  ];
+  // Which API key the call had, such as `users/alice/api-keys/laptop-agent-3f2a91`: so an agent did it. Not set for a
+  // call from a browser with a login. The key can be deleted since.
+  string api_key = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.odsod/api-key"
+  ];
+  // What was changed. It can be deleted since, or have a new path after a new name.
+  // It can be of many types, so the name is not that of one.
+  // buf:lint:ignore GROOVERR_LINK_NAME
+  string resource = 7 [(aep.api.field_info) = {
+    field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
+    resource_reference: [
+      "grooverr.odsod/pack",
+      "grooverr.odsod/song",
+      "grooverr.odsod/course",
+      "grooverr.odsod/projection",
+      "grooverr.odsod/player",
+      "grooverr.odsod/favorite",
+      "grooverr.odsod/playlist",
+      "grooverr.odsod/user",
+      "grooverr.odsod/api-key",
+      "grooverr.odsod/source",
+      "grooverr.odsod/download"
+    ]
+  }];
+  // The names of the fields that were written, such as `filter`. The values are not here, so a password never is.
+  repeated string fields = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
+  ];
+}

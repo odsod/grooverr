@@ -8,7 +8,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "odsod/grooverr/v1/rules.proto";
 
-// A login in a browser. A program uses a Key.
+// A login in a browser. A program uses an ApiKey.
 message Session {
   option (aep.api.resource) = {
     type: "grooverr.odsod/session"

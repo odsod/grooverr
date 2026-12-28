@@ -33,9 +33,11 @@ Proposed
 - A user without the right gets an error that names the role it needs. Nothing waits for
   approval.
 - **An agent suggests** by editing a playlist
-  ([ADR-0019](0019-domain-model.md#suggestions-are-playlists)). For one player it uses a key of
+  ([ADR-0019](0019-domain-model.md#suggestions-are-playlists)). For one player it uses an API key of
   that player's user. With only Member it cannot download, so it can tell the person what to
   get.
+- **Each agent or program has its own API key,** with a name such as `Laptop agent`. An agent for one person uses a key
+  of that person's user, so the changes say who, and with what.
 - A user can be linked to one player, the DeadSync profile
   ([ADR-0005](0005-player-data.md)). A user without a player is fine, such as an
   agent. So is a player without a user, such as a guest.
@@ -54,9 +56,23 @@ Proposed
 - **An API key belongs to a user** and has a name. Its role is the same as that of its
   user or lower. A new key gets Member.
 - A download keeps the name of the user who asked for it.
+- **All that users change is in one list,** the resource `Change`: who, with which API key, when, which resource, and the names of the
+  fields. All users can read it. It has no values, so no password or cookie, and cannot take a change back. What the
+  game or a person does in the files is not in it.
 - Passwords and keys are stored only as hashes. A key is shown once.
 
 ## Alternatives considered
+
+### Who made and changed it, as fields on each resource
+
+- One call less to show it. But it is the same fact in two places, says only the last change, and is gone with the
+  resource. Packs and playlists would have to know about users
+  ([ADR-0022](0022-api-schema.md#order)).
+
+### A user for each agent
+
+- Then the user alone says who did something. But an agent that works for a person needs that person's player and
+  rights, so there would be two users to keep the same. An API key has a name and its own role already.
 
 ### One shared login
 

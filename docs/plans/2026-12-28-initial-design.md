@@ -138,6 +138,9 @@
 
 Newest first.
 
+- 2026-12-28: Decided: a list of all that users change, the resource `Change`. It says the user and
+  the API key, so each agent or program has a key of its own
+  ([ADR-0012](../adr/0012-users-and-rights.md#login-and-keys)).
 - 2026-12-28: Decided: what can be updated has an `update_time`, from its files if it has some
   ([ADR-0013](../adr/0013-api.md)).
 - 2026-12-28: Decided: a folder of songs for a game is a projection. It was called a view. In a list, `view` says how

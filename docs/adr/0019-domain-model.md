@@ -55,8 +55,8 @@ download. So each part can be understood and tested with only the parts below it
 
 ### Actions are normal calls
 
-- A heart, a playlist, the filter of a projection and the sync are changed at once, and grooverr keeps
-  no history of it. A download is an entity, because it takes time and can fail.
+- A heart, a playlist, the filter of a projection and the sync are changed at once. Grooverr writes down
+  who changed what ([ADR-0012](0012-users-and-rights.md#login-and-keys)), but not the old values. A download is an entity, because it takes time and can fail.
 
 ## Alternatives considered
 
@@ -66,9 +66,9 @@ download. So each part can be understood and tested with only the parts below it
   playlists. Approval protects little, because a song in the game is only a link. If agents
   download too much, a download can get a state that waits for approval.
 
-### One record for every change, with history and undo
+### Changes that can be taken back
 
-- The game and people change the files too, so the history would never be complete. Undo needs
+- The game and people change the files too, so what we have of the past is never complete. Undo needs
   its own rules for hearts, playlists and downloads.
 
 ### Goals and tags

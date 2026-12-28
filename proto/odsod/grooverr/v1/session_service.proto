@@ -8,7 +8,7 @@ import "google/protobuf/empty.proto";
 import "odsod/grooverr/v1/rules.proto";
 import "odsod/grooverr/v1/session.proto";
 
-// Login and logout in a browser. A program does not need them: it sends a Key. Each user sees only
+// Login and logout in a browser. A program does not need them: it sends an ApiKey. Each user sees only
 // their own sessions.
 service SessionService {
   // Gets a session.
