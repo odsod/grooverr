@@ -40,8 +40,9 @@ lint:
     # ListSongs has `include_copies`, which AEP-132 does not know.
     AEP_0132_REQUEST_UNKNOWN_FIELDS:
       - proto/grooverr/v1/song_service.proto
-    # DeleteSong has no `force`, because a song has nothing below it but its preview.
+    # DeleteSong and DeleteProjection have no `force`: below them are only a preview and stats, which grooverr makes.
     AEP_0135_FORCE_FIELD:
+      - proto/grooverr/v1/projection_service.proto
       - proto/grooverr/v1/song_service.proto
   # All exceptions are in this file, and only for the rules of others. If one of ours does not fit, correct the rule
   # or the schema.

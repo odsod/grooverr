@@ -180,6 +180,12 @@ extend buf.validate.StringRules {
     message: "must be `root-folders/{root_folder_id}`, such as `root-folders/packs-4f1c22`. ListRootFolders gives it"
     expression: "!rule || this.matches('^root-folders/[a-z0-9][a-z0-9-]*$')"
   }];
+  // The path of the stats of a projection.
+  bool projection_stats_path = 50031 [(buf.validate.predefined).cel = {
+    id: "string.projection_stats_path"
+    message: "must be the path of a projection and `/stats`, such as `projections/arcade/stats`. ListProjections gives the path of the projection"
+    expression: "!rule || this.matches('^projections/[a-z0-9][a-z0-9-]*/stats$')"
+  }];
   // An address on the web.
   bool web_url = 50030 [(buf.validate.predefined).cel = {
     id: "string.web_url"

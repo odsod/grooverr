@@ -7,6 +7,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
 import "grooverr/v1/projection.proto";
+import "grooverr/v1/projection_stats.proto";
 import "grooverr/v1/rules.proto";
 
 // The folders of songs that games read. A projection has no list of songs to edit: to add or hide one song,
@@ -19,6 +20,10 @@ service ProjectionService {
   }
   // Lists projections, by name.
   rpc ListProjections(ListProjectionsRequest) returns (ListProjectionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Gets what is in a projection, in numbers, such as how many songs there are at each level.
+  rpc GetProjectionStats(GetProjectionStatsRequest) returns (ProjectionStats) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Makes a projection: a new folder that a game can read. Its songs take almost no space, except those of
@@ -79,6 +84,17 @@ message ListProjectionsResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of GetProjectionStats.
+message GetProjectionStatsRequest {
+  // The stats of the projection, such as `projections/arcade/stats`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/projection-stats",
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.(projection_stats_path) = true
+  ];
 }
 
 // The request of CreateProjection.

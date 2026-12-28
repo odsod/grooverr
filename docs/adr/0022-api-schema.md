@@ -33,37 +33,38 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Subdomain | Resource       | Path                                 | Standard methods                                | Custom methods                                                               |
-| --------- | -------------- | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Library   | Series         | `series/{id}`                        | Get, List                                       |                                                                              |
-|           | Pack           | `packs/{id}`                         | Get, List, Update, Delete                       |                                                                              |
-|           | Song           | `packs/{id}/songs/{id}`              | Get, List, Update, Delete                       |                                                                              |
-|           | SongPreview    | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                              |
-|           | Course         | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                              |
-|           | Chart          | `charts/{id}`                        | Get, List                                       |                                                                              |
-|           | Projection     | `projections/{id}`                   | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
-|           | RootFolder     | `root-folders/{id}`                  | Get, List, Create, Delete                       | RefreshRootFolder                                                            |
-| Players   | Player         | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                              |
-|           | Favorite       | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                              |
-|           | Playlist       | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
-|           | Score          | `players/{id}/scores/{id}`           | Get, List                                       |                                                                              |
-|           | PlayerStats    | `players/{id}/stats`                 | Get                                             |                                                                              |
-| Discovery | Source         | `sources/{id}`                       | Get, List, Update                               | TestSource                                                                   |
-|           | Release        | `sources/{id}/releases/{id}`         | Get, List                                       |                                                                              |
-|           | ReleasePreview | `sources/{id}/releases/{id}/preview` | Get                                             |                                                                              |
-|           | Download       | `downloads/{id}`                     | Get, List, Create, Delete                       | RetryDownload                                                                |
-| Access    | User           | `users/{id}`, `users/me`             | Get, List, Create, Update, Delete               |                                                                              |
-|           | ApiKey         | `users/{id}/api-keys/{id}`           | Get, List, Create, Delete                       |                                                                              |
-|           | Session        | `sessions/{id}`, `sessions/current`  | Get, List, Create, Delete                       |                                                                              |
-|           | HealthIssue    | `health-issues/{id}`                 | Get, List                                       |                                                                              |
-|           | Activity       | `activities/{id}`                    | Get, List                                       |                                                                              |
+| Subdomain | Resource        | Path                                 | Standard methods                                | Custom methods                                                               |
+| --------- | --------------- | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Library   | Series          | `series/{id}`                        | Get, List                                       |                                                                              |
+|           | Pack            | `packs/{id}`                         | Get, List, Update, Delete                       |                                                                              |
+|           | Song            | `packs/{id}/songs/{id}`              | Get, List, Update, Delete                       |                                                                              |
+|           | SongPreview     | `packs/{id}/songs/{id}/preview`      | Get                                             |                                                                              |
+|           | Course          | `courses/{id}`                       | Get, List, Create, Update, Delete               |                                                                              |
+|           | Chart           | `charts/{id}`                        | Get, List                                       |                                                                              |
+|           | Projection      | `projections/{id}`                   | Get, List, Create, Update, Delete               | RefreshProjection                                                            |
+|           | RootFolder      | `root-folders/{id}`                  | Get, List, Create, Delete                       | RefreshRootFolder                                                            |
+|           | ProjectionStats | `projections/{id}/stats`             | Get                                             |                                                                              |
+| Players   | Player          | `players/{id}`, `players/me`         | Get, List, Create, Update                       |                                                                              |
+|           | Favorite        | `players/{id}/favorites/{id}`        | Get, List, Create, Delete, both also in a batch |                                                                              |
+|           | Playlist        | `playlists/{id}`                     | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+|           | Score           | `players/{id}/scores/{id}`           | Get, List                                       |                                                                              |
+|           | PlayerStats     | `players/{id}/stats`                 | Get                                             |                                                                              |
+| Discovery | Source          | `sources/{id}`                       | Get, List, Update                               | TestSource                                                                   |
+|           | Release         | `sources/{id}/releases/{id}`         | Get, List                                       |                                                                              |
+|           | ReleasePreview  | `sources/{id}/releases/{id}/preview` | Get                                             |                                                                              |
+|           | Download        | `downloads/{id}`                     | Get, List, Create, Delete                       | RetryDownload                                                                |
+| Access    | User            | `users/{id}`, `users/me`             | Get, List, Create, Update, Delete               |                                                                              |
+|           | ApiKey          | `users/{id}/api-keys/{id}`           | Get, List, Create, Delete                       |                                                                              |
+|           | Session         | `sessions/{id}`, `sessions/current`  | Get, List, Create, Delete                       |                                                                              |
+|           | HealthIssue     | `health-issues/{id}`                 | Get, List                                       |                                                                              |
+|           | Activity        | `activities/{id}`                    | Get, List                                       |                                                                              |
 
 ### Order
 
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Projection → Player → Favorite → Playlist → Score → PlayerStats → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → RootFolder → Projection → ProjectionStats → Player → Favorite → Playlist → Score → PlayerStats → User → ApiKey → Session → Source → Release → ReleasePreview → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say which projections
@@ -101,7 +102,7 @@ only the server writes still ties the two resources together.
 guess or look up where a call is.
 
 - A resource that is only a part of its parent is in the service of the parent: SongPreview in
-  `SongService`, ReleasePreview in `ReleaseService`, and PlayerStats in `PlayerService`.
+  `SongService`, ReleasePreview in `ReleaseService`, PlayerStats in `PlayerService`, and ProjectionStats in `ProjectionService`.
 - The comment of a service has the habits that belong to it.
 - Subdomains are not in the names of the API. They say what can depend on what in the code
   ([ADR-0016](0016-code-structure.md)).
@@ -253,6 +254,8 @@ DeadSync uses both, and so do we:
   changed since then, the call fails.
 - **Level and taste:** PlayerStats has them, so that nobody must read all scores to choose songs. It is not in Player,
   because it is calculated from scores and hearts, and changes with each play.
+- **If a projection fits its players:** ProjectionStats has the number of songs at each level, in the same shape as the
+  levels in PlayerStats. It has nothing about hearts and plays, because players come later in the order.
 - **Search in sources** is ListReleases with the parent `sources/-`. The same in several sources is one result,
   with the others in `copy_releases`. The answer names sources that failed in `unreachable` (AEP-217), and
   GetSource says why. The ID of a release is that of the source, so it can be looked up later.
