@@ -29,6 +29,24 @@ Proposed
 
 So before a new lasting table, ask if a file can hold it. Most changes then need no migration.
 
+### Where the files are
+
+```
+crates/grooverr/
+├── db/
+│   ├── migrations/
+│   │   └── 01-initial/up.sql   the lasting tables, one folder for each migration
+│   ├── index.sql               the index tables
+│   └── schema.sql              generated: all tables as they are now, only to read
+├── src/
+│   ├── server/database.rs      opens and upgrades the database, and the migrations that need Rust
+│   └── song.rs, ...            the queries of each resource
+└── tests/databases/1.0.0.sql   a saved database of each release
+```
+
+- They are in the crate of the program, because it is the only one that uses the database. They are built into the program.
+- The tables are in one place and not beside each resource, because migrations have one order for the whole database.
+
 ### The index
 
 - It has a version: a hash of `index.sql`, and a number that goes up when the code reads files in another way, such as
