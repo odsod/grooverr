@@ -38,7 +38,7 @@ message Player {
       int32 play_count = 3;
       // How many of them were passed.
       int32 pass_count = 4;
-      // The middle score of the passed plays, in percent.
+      // The middle score of the passed plays, in percent. Not set if none was passed.
       double median_score_percent = 5;
       // The last play at this level.
       google.protobuf.Timestamp last_play_time = 6;

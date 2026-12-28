@@ -25,8 +25,8 @@
 
 - **A misspelled field is ignored.** `{"filtr": "x"}` gave all songs, with status 200. We found no
   setting to refuse it. A layer in front could check the names against the schema. Not tested.
-- **Zero, false and empty text are left out of JSON**, as protobuf's JSON rules say. A field that
-  is `optional` in the schema can show the difference. Not tested.
+- **Zero, false and empty text are left out of JSON** if the schema has no presence, as in `proto3` without
+  `optional`. With edition 2023 they are there, see [Zero and not set](#zero-and-not-set).
 - JSON names are `lowerCamelCase` in answers. Requests can use both forms.
 - A wrong type gives a clear error with the place of the mistake.
 
@@ -62,3 +62,18 @@ settings.
 - Answers have `lowerCamelCase`. That is the standard of protobuf, and AEP-140 wants `snake_case`.
 - `order_by` and `filter` are plain text for both libraries, so they check nothing in them.
 - `buf convert` also ignores an unknown field.
+
+## Zero and not set
+
+Tested on 2026-12-28 with our schema in edition 2023, with `buffa` and protobuf-es. Both gave the same, as JSON
+and after a trip through the binary form.
+
+| In                                    | Out                            |
+| ------------------------------------- | ------------------------------ |
+| `{"stats": {"crossoverCount": 0}}`    | The same                       |
+| `{"stats": {}}`                       | The same                       |
+| `{"stats": {"crossoverCount": null}}` | `{"stats": {}}`                |
+| `{"entries": []}`, a list             | `{}`: a list has no difference |
+
+In CEL (crate `cel` 0.16), a `null` works with `==` and `!=`, but `null < 5` is an error. So the server must
+handle `<` and `>` itself for fields that are not set.

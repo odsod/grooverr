@@ -52,7 +52,7 @@ message Song {
   ];
   // The name of its pack.
   string pack_display_name = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The length of the music.
+  // The length of the music. This and the tempo are not set if the song cannot be read, see `problem`.
   int32 length_seconds = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The lowest tempo, in beats per minute.
   double min_bpm = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

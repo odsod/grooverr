@@ -32,7 +32,7 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.odsod/series"
   ];
-  // The year in `Pack.ini`.
+  // The year in `Pack.ini`. Not set if it has none.
   int32 year = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The sync that `Pack.ini` states. Not set if it does not.
   Sync published_sync = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -46,7 +46,7 @@ message Pack {
   int32 song_count = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The steps types of its charts.
   repeated StepsType steps_types = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Some songs of the published pack are missing.
+  // Some songs of the published pack are missing. Not set if grooverr does not know what was published.
   bool incomplete = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if grooverr downloaded it.
   string page_url = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

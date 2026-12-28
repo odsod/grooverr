@@ -35,7 +35,7 @@ message Score {
   ];
   // The game and the pads of the steps.
   StepsType steps_type = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The level.
+  // The level. Not set if the library has no song with the chart, and for a course.
   int32 level = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The score, in percent.
   double score_percent = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
