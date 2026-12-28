@@ -59,7 +59,8 @@ message Playlist {
           (aep.api.field_info).resource_reference = "grooverr.odsod/song",
           (buf.validate.field).string.(song_path) = true
         ];
-        // The line in the file, if the library does not have the song.
+        // Set in place of `song` if the file names a song that the library does not have, so there is no path to
+        // give. It is the line in the file, such as `In The Groove/Anubis`. Send it back as it is to keep it.
         string missing_song = 3 [
           (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
           (buf.validate.field).string.(one_line) = true

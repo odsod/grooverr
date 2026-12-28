@@ -38,7 +38,7 @@ message Course {
   message Entry {
     // What is played.
     oneof pick {
-      // A song.
+      // A song of the library.
       string song = 1 [(aep.api.field_info).resource_reference = "grooverr.odsod/song"];
       // A rule that picks a song when the course starts.
       //
@@ -68,8 +68,9 @@ message Course {
       //   `GROUP=In The Groove,In The Groove 2:DIFFICULTY=Hard:SORT=FewestPlays,1`
       // - A song with a comma in its title: `TITLE=thank u\, next`
       string rule = 2;
-      // A song that is not in the library, such as `In The Groove/Anubis`: the folder of the pack and that of
-      // the song. Or only `Anubis`.
+      // Set in place of `song` if the course names a song that the library does not have, so there is no path to
+      // give. It is the name in the file, such as `In The Groove/Anubis`: the folder of the pack and that of the
+      // song, or only `Anubis`. The game skips it. To get the song, search for it with ListFinds.
       string missing_song = 3;
     }
     // Which chart of the song: a slot, such as `Challenge`, a level, such as `9`, or a range of levels with two
