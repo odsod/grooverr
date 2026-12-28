@@ -1,0 +1,7 @@
+//! The rules of grooverr, and values that have one.
+//!
+//! Nothing here reads a file, the network, the database or the clock, so a rule can be tested alone.
+
+pub mod id;
+pub mod steps_type;
+pub mod text;
