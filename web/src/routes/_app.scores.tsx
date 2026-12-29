@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
-import { keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@connectrpc/connect-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
@@ -9,15 +9,17 @@ import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PlayerService } from "@/gen/api/grooverr/v1/player_service_pb";
-import { ScoreService } from "@/gen/api/grooverr/v1/score_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
-import { byDay } from "@/scores/days";
 import { LevelChart } from "@/scores/level-chart";
+import { byDay, findWins, sumUp, trendOf } from "@/scores/progress";
 import { ScoreRow } from "@/scores/score-row";
+import { Trend } from "@/scores/trend";
+import { useAllScores } from "@/scores/use-all-scores";
 import { type OpenSearch, readOpenSearch } from "@/songs/open-search";
 
-const PAGE_SIZE = 200;
+/** How many rows show at first. */
+const ROWS = 200;
 
 /** `level` is the one whose plays show, in singles or `doubles`. Not set for all plays. */
 type ScoresSearch = OpenSearch & { level?: number | undefined; doubles?: true | undefined };
@@ -50,28 +52,17 @@ function Scores({ player }: { player: string }) {
 
   const stats = useQuery(PlayerService.method.getPlayerStats, { path: `${player}/stats` });
   const stepsType = doubles ? StepsType.DANCE_DOUBLE : StepsType.DANCE_SINGLE;
-  const list = useInfiniteQuery(
-    ScoreService.method.listScores,
-    {
-      parent: player,
-      filter: level === undefined ? "" : `level == ${level} && steps_type == "${StepsType[stepsType]}"`,
-      maxPageSize: PAGE_SIZE,
-      pageToken: "",
-    },
-    {
-      pageParamKey: "pageToken",
-      getNextPageParam: (page) => page.nextPageToken || undefined,
-      // The list stays until that of another level is there.
-      placeholderData: keepPreviousData,
-    },
-  );
-  const scores = list.data?.pages.flatMap((page) => page.results) ?? [];
-  const total = list.data?.pages.at(-1)?.totalSize;
+  const list = useAllScores(player);
+  const [count, setCount] = useState(ROWS);
+  // The wins need all plays, also those of another level.
+  const all = useMemo(() => findWins(list.data ?? []), [list.data]);
+  const plays =
+    level === undefined ? all : all.filter(({ score }) => score.level === level && score.stepsType === stepsType);
   const error = stats.error ?? list.error;
   return (
     <Page
       title="Scores"
-      note={total !== undefined && counted(total, "play")}
+      note={list.data && counted(plays.length, "play")}
       tools={<PlayerMenu />}
       details={chart && <OpenChart path={chart} onOpen={open} />}
     >
@@ -83,26 +74,25 @@ function Scores({ player }: { player: string }) {
           onChoose={(next) =>
             change({ level: next?.level, doubles: next?.stepsType === StepsType.DANCE_DOUBLE || undefined })
           }
-        />
+        >
+          <Trend points={trendOf(byDay(plays))} />
+        </LevelChart>
       )}
       {list.isPending && <Loading />}
-      {total === 0 && <Notice title="No plays yet">A play shows here soon after the game has saved it.</Notice>}
-      {scores.length > 0 && (
+      {list.data && plays.length === 0 && (
+        <Notice title="No plays yet">A play shows here soon after the game has saved it.</Notice>
+      )}
+      {plays.length > 0 && (
         <ListBox>
-          {byDay(scores).map(({ day, scores: plays }) => (
-            <ListSection key={day} name={day}>
-              {plays.map((score) => (
-                <ScoreRow key={score.path} score={score} open={chart} onOpen={open} />
+          {byDay(plays.slice(0, count)).map(({ day, plays: ofDay }) => (
+            <ListSection key={day} name={day} note={sumUp(ofDay)}>
+              {ofDay.map((play) => (
+                <ScoreRow key={play.score.path} {...play} open={chart} onOpen={open} />
               ))}
             </ListSection>
           ))}
-          {list.hasNextPage && (
-            <Button
-              variant="ghost"
-              className="my-1 w-full"
-              disabled={list.isFetching}
-              onClick={() => void list.fetchNextPage()}
-            >
+          {plays.length > count && (
+            <Button variant="ghost" className="my-1 w-full" onClick={() => setCount(count + ROWS)}>
               Show more
             </Button>
           )}

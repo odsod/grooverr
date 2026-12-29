@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import type { ReactNode } from "react";
 
 import type { PlayerStats_Level } from "@/gen/api/grooverr/v1/player_stats_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
@@ -15,10 +16,12 @@ type LevelChartProps = {
   isChosen: (level: PlayerStats_Level) => boolean;
   /** Not set for all plays. */
   onChoose: (level: PlayerStats_Level | undefined) => void;
+  /** More about the chosen level. */
+  children: ReactNode;
 };
 
 /** How many plays each level has, and how many of them were passed. A press shows only the plays of that level. */
-export function LevelChart({ levels, isChosen, onChoose }: LevelChartProps) {
+export function LevelChart({ levels, isChosen, onChoose, children }: LevelChartProps) {
   const kinds = KINDS.map(({ name, stepsType }) => ({
     name,
     bars: levels.filter((level) => level.stepsType === stepsType),
@@ -73,6 +76,7 @@ export function LevelChart({ levels, isChosen, onChoose }: LevelChartProps) {
         <Key color="bg-primary" name="Passed" />
         <Key color="bg-input" name="Failed" />
       </div>
+      {open && <div className="mt-2 border-t pt-2">{children}</div>}
     </section>
   );
 }

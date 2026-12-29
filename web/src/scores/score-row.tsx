@@ -1,14 +1,16 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { cn } from "cn";
+import { TrendingUpIcon } from "lucide-react";
 
 import { UNKNOWN } from "@/charts/format";
-import { type Score, Score_Type } from "@/gen/api/grooverr/v1/score_pb";
+import { Score_Type } from "@/gen/api/grooverr/v1/score_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import type { Play } from "@/scores/progress";
 
-type ScoreRowProps = { score: Score; open: string | undefined; onOpen: (chart: string) => void };
+type ScoreRowProps = Play & { open: string | undefined; onOpen: (chart: string) => void };
 
 /** One play. A press opens its chart, if the library has it. */
-export function ScoreRow({ score, open, onOpen }: ScoreRowProps) {
+export function ScoreRow({ score, win, open, onOpen }: ScoreRowProps) {
   const chart = score.played.case === "chart" ? score.played.value : undefined;
   const time = score.playTime && timestampDate(score.playTime);
   return (
@@ -21,9 +23,17 @@ export function ScoreRow({ score, open, onOpen }: ScoreRowProps) {
         className="wheel flex min-h-12 w-full cursor-pointer items-center gap-3 border-b px-3 text-left outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent aria-[current=true]:bg-accent"
       >
         <span className="w-7 shrink-0 text-center font-display text-lg tabular-nums">{score.level || UNKNOWN}</span>
-        <span className={cn("min-w-0 flex-1 truncate", score.displayName ? "font-medium" : "text-muted-foreground")}>
-          {score.displayName ||
-            (score.type === Score_Type.COURSE ? "A course that is gone" : "A song that is not in the library")}
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate", score.displayName ? "font-medium" : "text-muted-foreground")}>
+            {score.displayName ||
+              (score.type === Score_Type.COURSE ? "A course that is gone" : "A song that is not in the library")}
+          </span>
+          {win && (
+            <span className="flex items-center gap-1 text-xs text-primary">
+              <TrendingUpIcon className="size-3.5" />
+              {win.type === "best" ? `New best, +${win.by.toFixed(2)}` : "First pass"}
+            </span>
+          )}
         </span>
         {chart !== undefined && score.stepsType !== StepsType.DANCE_SINGLE && (
           <span className="rounded-sm border border-primary px-1.5 font-display text-xs whitespace-nowrap">

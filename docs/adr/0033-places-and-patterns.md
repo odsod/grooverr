@@ -40,7 +40,7 @@ flowchart LR
 | ------------ | -------------------------------------------------------------------------------------- | ----------------------- |
 | **Library**  | Series, their packs, and the songs of the open pack, all in one list                   | All folders, or one     |
 | **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody        | The player              |
-| **Scores**   | The plays of a player, and how many were passed at each level                          | The player              |
+| **Scores**   | The plays of a player, what got better, and how many were passed at each level         | The player              |
 | **Discover** | Popular packs, new packs and events that the library lacks. A search goes to all sites | All sites, or one       |
 
 - **A series is a line that divides the packs.** It folds, as on the wheel. Only one pack is open at a time.

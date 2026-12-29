@@ -5,7 +5,7 @@ export default (
     <ListSection name="">
       <li className="px-3 py-2">A row before the first heading</li>
     </ListSection>
-    <ListSection name="Calm end">
+    <ListSection name="Calm end" note="1 of 2 passed">
       <li className="px-3 py-2">A row below a heading</li>
     </ListSection>
   </div>

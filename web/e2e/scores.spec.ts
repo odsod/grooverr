@@ -30,6 +30,7 @@ test("the plays of a player, and those of one level", async ({ page, grooverr })
   await expect(page.getByText("2 plays")).toBeVisible();
   await expect(page.getByRole("region", { name: "2026-12-02" })).toContainText("Failed");
   await expect(page.getByRole("region", { name: "2026-12-01" })).toContainText("95.50 %");
+  await expect(page.getByRole("region", { name: "2026-12-01" })).toContainText("1 of 1 passed");
 
   await page.getByRole("button", { name: "Singles, Level 9: 1 of 1 passed" }).click();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
