@@ -44,7 +44,7 @@ test("hearts show, and leave the list when they are taken back", async ({ page, 
   await expect(songs).toHaveCount(1);
   await songs.getByRole("button", { name: "Neon Harbor" }).click();
   await page.getByRole("button", { name: "Heart on this chart" }).click();
-  await expect(page.getByText("No hearts yet")).toBeVisible();
+  await expect(page.getByText("No hearts in singles yet")).toBeVisible();
   // The chart stays open, so one press takes it back.
   await page.getByRole("button", { name: "Heart on this chart" }).click();
   await expect(songs).toHaveCount(1);

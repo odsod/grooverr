@@ -61,7 +61,7 @@ export function SongRow({ song, charts, open, onOpen, withPack = false, levels =
             <span>{formatLength(first)}</span>
           </span>
         ) : (
-          <span className="text-muted-foreground">No steps for one pad</span>
+          <span className="text-muted-foreground">No steps in this style</span>
         )}
         <span className="relative flex">
           {charts.map((chart) => {

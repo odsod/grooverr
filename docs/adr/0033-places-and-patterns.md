@@ -54,6 +54,8 @@ flowchart LR
   around it when it leaves something out or shows somebody else, and is not there if there is nothing to choose.
 - The menu for the player is there for those who can change the lists of others. A Member sees only their own. This hides nothing: a Member can
   read all ([ADR-0012](0012-users-and-rights.md)), and a link to the list of another works.
+- **Singles or doubles is one choice for all songs,** in Library and Picks, as the game asks before its songs show. A level means something
+  else in doubles, so a row never mixes them. The browser keeps the last choice.
 - **A button with several ways does the usual one, and has the others in a menu beside it.** So "Get" takes the default site.
 - Nothing asks a question that has a good answer already, such as into which folder a download goes.
 

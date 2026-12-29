@@ -15,6 +15,7 @@ import { PlaylistMenu } from "@/playlists/playlist-menu";
 import { useCanChange } from "@/playlists/use-can-change";
 import { usePlaylist, usePlaylistSongs, useWritePlaylist } from "@/playlists/use-playlists";
 import { readOpenSearch } from "@/songs/open-search";
+import { PlayStyleSwitch } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
 import { useSongKeys } from "@/songs/use-song-keys";
 
@@ -70,27 +71,29 @@ function PlaylistOf({ path }: { path: string }) {
       title={playlist.data?.displayName ?? "Playlist"}
       note={playlist.data && counted(playlist.data.songCount, "song")}
       tools={
-        playlist.data &&
-        canChange(playlist.data.player) && (
-          <div className="ml-auto flex gap-2">
-            {isEditing && (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  change([{ id: "new", type: "heading", name: "New heading" }, ...lines], "Added a heading")
-                }
-              >
-                <HeadingIcon />
-                Add heading
+        <>
+          <PlayStyleSwitch />
+          {playlist.data && canChange(playlist.data.player) && (
+            <div className="ml-auto flex gap-2">
+              {isEditing && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    change([{ id: "new", type: "heading", name: "New heading" }, ...lines], "Added a heading")
+                  }
+                >
+                  <HeadingIcon />
+                  Add heading
+                </Button>
+              )}
+              <Button variant={isEditing ? "default" : "outline"} onClick={() => setIsEditing(!isEditing)}>
+                {!isEditing && <PencilIcon />}
+                {isEditing ? "Done" : "Edit"}
               </Button>
-            )}
-            <Button variant={isEditing ? "default" : "outline"} onClick={() => setIsEditing(!isEditing)}>
-              {!isEditing && <PencilIcon />}
-              {isEditing ? "Done" : "Edit"}
-            </Button>
-            <PlaylistMenu playlist={playlist.data} />
-          </div>
-        )
+              <PlaylistMenu playlist={playlist.data} />
+            </div>
+          )}
+        </>
       }
       details={chart && <OpenChart path={chart} onOpen={open} />}
     >

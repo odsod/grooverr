@@ -11,6 +11,8 @@ import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { type Playlist, type Playlist_Section, PlaylistSchema } from "@/gen/api/grooverr/v1/playlist_pb";
 import { PlaylistService } from "@/gen/api/grooverr/v1/playlist_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
+import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import { usePlayStyle } from "@/songs/play-style";
 import { useSongs } from "@/songs/use-songs";
 
 /** All that is about playlists starts with this, so that a change asks for all of it again. */
@@ -152,18 +154,26 @@ export function usePlaylistsWith({ path: song, copySongs }: Song) {
 
 /** The songs of a playlist. A line can name a copy of a song, so the copies are here too. */
 export function usePlaylistSongs(playlist: string) {
+  const { style, stepsType } = usePlayStyle();
   const filter = `in_playlist(${quote(playlist)})`;
   return useSongs({
-    key: [...PLAYLISTS, "songs", playlist],
+    key: [...PLAYLISTS, "songs", playlist, style],
     songs: { parent: "packs/-", filter, includeCopies: true },
-    charts: `steps_type == "DANCE_SINGLE" && ${filter}`,
+    charts: `steps_type == ${quote(StepsType[stepsType])} && ${filter}`,
   });
 }
 
-/** The songs on which a player has a heart, each only with the charts that have one. */
+/** The songs on which a player has a heart in the chosen style, each only with the charts that have one. */
 export function useHeartSongs(player: string) {
+  const { style, stepsType } = usePlayStyle();
   const filter = `favorited_by(${quote(player)})`;
-  return useSongs({ key: ["hearts", player, "songs"], songs: { parent: "packs/-", filter }, charts: filter });
+  const { data, error } = useSongs({
+    key: ["hearts", player, "songs", style],
+    songs: { parent: "packs/-", filter },
+    charts: `steps_type == ${quote(StepsType[stepsType])} && ${filter}`,
+  });
+  // The heart of a song can be on a chart of the other style.
+  return { data: data?.filter(({ charts }) => charts.length > 0), error };
 }
 
 /** How many charts have a heart of a player. Not there for nobody. */

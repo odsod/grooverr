@@ -11,6 +11,7 @@ import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { chartFilter, type LibrarySearch, type ChartSort } from "@/library/search";
 import { shortcuts } from "@/shortcuts";
+import { usePlayStyle } from "@/songs/play-style";
 
 /** Large enough to go far at once, and still an answer of some milliseconds. */
 const PAGE_SIZE = 500;
@@ -23,10 +24,11 @@ type ChartResultsProps = {
 
 /** The charts of all packs that fit a search, one row for each, to compare them. */
 export function ChartResults({ search, onOpen, onSort }: ChartResultsProps) {
+  const { stepsType } = usePlayStyle();
   const list = useInfiniteQuery(
     ChartService.method.listCharts,
     {
-      filter: chartFilter(search),
+      filter: chartFilter(search, stepsType),
       orderBy: search.sort ?? "display_name,level",
       maxPageSize: PAGE_SIZE,
       pageToken: "",

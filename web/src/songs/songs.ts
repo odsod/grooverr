@@ -1,7 +1,7 @@
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 
-/** A song with its charts for one pad, the lowest level first. */
+/** A song with its charts of one style, the lowest level first. */
 export type SongWithCharts = { song: Song; charts: Chart[] };
 
 /** Puts the charts below their songs, in the order of the songs. One chart can be in several songs. */
