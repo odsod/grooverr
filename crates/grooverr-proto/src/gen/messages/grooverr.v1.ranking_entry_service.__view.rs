@@ -279,13 +279,12 @@ pub struct ListRankingEntriesRequestView<'a> {
     /// Which entries to list, as a CEL expression.
     ///
     /// Supported:
-    /// - Text: `display_name`, `artist`, `pack_display_name`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and
+    /// - Text: `display_name`, `artist`, `pack_display_name`. With `==`, `!=`, `in`, `contains()` and
     ///   `startsWith()`. Capitals count.
-    /// - Paths: `pack`, `song`, `chart`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
+    /// - Paths: `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
     ///   set.
     /// - List of paths: `releases`. With `in` and `size()`.
-    /// - Names of values: `steps_type`, `difficulty`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
-    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `level`. With `==`, `!=`, `<`, `<=`, `>` and
+    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and
     ///   `>=`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -293,7 +292,6 @@ pub struct ListRankingEntriesRequestView<'a> {
     ///
     /// Examples:
     /// - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
-    /// - Charts of an event that the library has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
     /// - The first ten: `position <= 10`
     ///
     /// Field 4: `filter`
@@ -613,13 +611,12 @@ impl ListRankingEntriesRequestOwnedView {
     /// Which entries to list, as a CEL expression.
     ///
     /// Supported:
-    /// - Text: `display_name`, `artist`, `pack_display_name`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and
+    /// - Text: `display_name`, `artist`, `pack_display_name`. With `==`, `!=`, `in`, `contains()` and
     ///   `startsWith()`. Capitals count.
-    /// - Paths: `pack`, `song`, `chart`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
+    /// - Paths: `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
     ///   set.
     /// - List of paths: `releases`. With `in` and `size()`.
-    /// - Names of values: `steps_type`, `difficulty`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
-    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `level`. With `==`, `!=`, `<`, `<=`, `>` and
+    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and
     ///   `>=`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -627,7 +624,6 @@ impl ListRankingEntriesRequestOwnedView {
     ///
     /// Examples:
     /// - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
-    /// - Charts of an event that the library has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
     /// - The first ten: `position <= 10`
     ///
     /// Field 4: `filter`

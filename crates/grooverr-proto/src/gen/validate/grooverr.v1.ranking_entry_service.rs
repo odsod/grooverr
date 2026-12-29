@@ -185,7 +185,7 @@ impl ::protovalidate_buffa::Validate for ListRankingEntriesRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(position|score|play_count|player_count|level|display_name)(, *-?(position|score|play_count|player_count|level|display_name))*)$",
+                                    "^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -216,7 +216,7 @@ impl ::protovalidate_buffa::Validate for ListRankingEntriesRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `level`, `display_name`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `display_name`",
                             ),
                             for_key: false,
                         });
@@ -327,7 +327,7 @@ for __buffa::view::ListRankingEntriesRequestView<'_> {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(position|score|play_count|player_count|level|display_name)(, *-?(position|score|play_count|player_count|level|display_name))*)$",
+                                    "^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -358,7 +358,7 @@ for __buffa::view::ListRankingEntriesRequestView<'_> {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `level`, `display_name`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `display_name`",
                             ),
                             for_key: false,
                         });

@@ -18,10 +18,10 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/ranking.proto.
  */
 export const file_grooverr_v1_ranking: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9yYW5raW5nLnByb3RvEgtncm9vdmVyci52MSLUBAoHUmFua2luZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSNQoJcmVhZF90aW1lGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEhsKC2Rlc2NyaXB0aW9uGAQgASgJQgaKTwMaAQMSOgoKZW50cnlfdHlwZRgFIAEoDjIeLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeS5UeXBlQgaKTwMaAQMSIgoLZW50cnlfY291bnQYBiABKAVCDbpIBBoCKACKTwMaAQMSIgoLcGVyaW9kX2RheXMYCyABKAVCDbpIBBoCKAGKTwMaAQMSNgoKc3RhcnRfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxI0CghlbmRfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwYWdlX3VybBgJIAEoCUIPukgGcgSQtRgBik8DGgEDOnOST3AKFmdyb292ZXJyLmRhbmNlL3JhbmtpbmcSK2luZGV4ZXJzL3tpbmRleGVyX2lkfS9yYW5raW5ncy97cmFua2luZ19pZH0aB3JhbmtpbmciCHJhbmtpbmdzKhZncm9vdmVyci5kYW5jZS9pbmRleGVyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9yYW5raW5nLnByb3RvEgtncm9vdmVyci52MSLmAwoHUmFua2luZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSNQoJcmVhZF90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEhsKC2Rlc2NyaXB0aW9uGAQgASgJQgaKTwMaAQMSOgoKZW50cnlfdHlwZRgFIAEoDjIeLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeS5UeXBlQgaKTwMaAQMSIgoLZW50cnlfY291bnQYBiABKAVCDbpIBBoCKACKTwMaAQMSIgoLcGVyaW9kX2RheXMYCSABKAVCDbpIBBoCKAGKTwMaAQMSIQoIcGFnZV91cmwYByABKAlCD7pIBnIEkLUYAYpPAxoBAzpzkk9wChZncm9vdmVyci5kYW5jZS9yYW5raW5nEitpbmRleGVycy97aW5kZXhlcl9pZH0vcmFua2luZ3Mve3JhbmtpbmdfaWR9GgdyYW5raW5nIghyYW5raW5ncyoWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlcmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_rules]);
 
 /**
- * A list that a site publishes, such as its most played packs, the charts of an event, or the step artists that people like.
+ * A list that a site publishes, such as its most played packs, or the step artists that people like.
  * The entries are in the order of the site: see ListRankingEntries.
  *
  * Use it to find something good to play. It is only to look at: nothing is downloaded because of it, and it changes
@@ -56,7 +56,7 @@ export type Ranking = Message<"grooverr.v1.Ranking"> & {
   /**
    * When Grooverr read it on the site, with its entries. An old one is still here if the site is down.
    *
-   * @generated from field: google.protobuf.Timestamp read_time = 10;
+   * @generated from field: google.protobuf.Timestamp read_time = 8;
    */
   readTime?: Timestamp | undefined;
 
@@ -82,31 +82,16 @@ export type Ranking = Message<"grooverr.v1.Ranking"> & {
   entryCount: number;
 
   /**
-   * The list counts only the last so many days, such as 7 for a week. Not set for a list that does not go by days, such as one of all time or
-   * of an event.
+   * The list counts only the last so many days, such as 7 for a week. Not set for a list that does not go by days, such as one of all time.
    *
-   * @generated from field: int32 period_days = 11;
+   * @generated from field: int32 period_days = 9;
    */
   periodDays: number;
 
   /**
-   * For an event: when it starts. Not set for other lists, or if the site does not say.
-   *
-   * @generated from field: google.protobuf.Timestamp start_time = 7;
-   */
-  startTime?: Timestamp | undefined;
-
-  /**
-   * For an event: when it ends. Not set for other lists, or if the site does not say.
-   *
-   * @generated from field: google.protobuf.Timestamp end_time = 8;
-   */
-  endTime?: Timestamp | undefined;
-
-  /**
    * The page about it on the site, for a person.
    *
-   * @generated from field: string page_url = 9;
+   * @generated from field: string page_url = 7;
    */
   pageUrl: string;
 };

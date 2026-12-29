@@ -7,7 +7,7 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/ranking_entry.proto";
 
-// See which packs, songs, charts or step artists are in one ranking. To see which rankings there are, use RankingService.
+// See which packs, songs or step artists are in one ranking. To see which rankings there are, use RankingService.
 service RankingEntryService {
   // Gets one entry of a ranking by its path, such as to see if the library has it now.
   rpc GetRankingEntry(GetRankingEntryRequest) returns (RankingEntry) {
@@ -49,13 +49,12 @@ message ListRankingEntriesRequest {
   // Which entries to list, as a CEL expression.
   //
   // Supported:
-  // - Text: `display_name`, `artist`, `pack_display_name`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and
+  // - Text: `display_name`, `artist`, `pack_display_name`. With `==`, `!=`, `in`, `contains()` and
   //   `startsWith()`. Capitals count.
-  // - Paths: `pack`, `song`, `chart`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
+  // - Paths: `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
   //   set.
   // - List of paths: `releases`. With `in` and `size()`.
-  // - Names of values: `steps_type`, `difficulty`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
-  // - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `level`. With `==`, `!=`, `<`, `<=`, `>` and
+  // - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and
   //   `>=`.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -63,7 +62,6 @@ message ListRankingEntriesRequest {
   //
   // Examples:
   // - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
-  // - Charts of an event that the library has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
   // - The first ten: `position <= 10`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, such as `-score`. By `position` if not set.
@@ -71,8 +69,8 @@ message ListRankingEntriesRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `level`, `display_name`"
-      expression: "this.matches('^(-?(position|score|play_count|player_count|level|display_name)(, *-?(position|score|play_count|player_count|level|display_name))*)$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `display_name`"
+      expression: "this.matches('^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)$')"
     }
   ];
 }

@@ -128,14 +128,14 @@ erDiagram
   ORIGIN |o--|| PACK : "tells where from"
 ```
 
-| Entity            | Is                                                                                               | Identity                 | Home     |
-| ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------ | -------- |
-| **Indexer**       | A site that offers songs or says what is good, on or off                                         | ID                       | Database |
-| **Release**       | A pack or song that an indexer offers                                                            | Indexer and its ID there | Database |
-| **Ranking**       | A list that a site publishes, such as popular packs or an event                                  | Indexer and its ID there | Database |
-| **Ranking entry** | One line in it: a pack, song, chart or step artist. A song or chart of the library is linked too | Ranking and its ID there | Database |
-| **Download**      | A release, link or uploaded file on its way into the library                                     | Number                   | Database |
-| **Origin**        | The page on the web that a pack or song came from, and if it is all there                        | Pack or song             | Database |
+| Entity            | Is                                                                                       | Identity                 | Home     |
+| ----------------- | ---------------------------------------------------------------------------------------- | ------------------------ | -------- |
+| **Indexer**       | A site that offers songs or says what is good, on or off                                 | ID                       | Database |
+| **Release**       | A pack or song that an indexer offers                                                    | Indexer and its ID there | Database |
+| **Ranking**       | A list that a site publishes, such as popular packs                                      | Indexer and its ID there | Database |
+| **Ranking entry** | One line in it: a pack, song or step artist. A pack or song of the library is linked too | Ranking and its ID there | Database |
+| **Download**      | A release, link or uploaded file on its way into the library                             | Number                   | Database |
+| **Origin**        | The page on the web that a pack or song came from, and if it is all there                | Pack or song             | Database |
 
 ## Access
 

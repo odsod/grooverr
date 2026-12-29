@@ -96,7 +96,7 @@ pub const RANKING_SERVICE_LIST_RANKINGS_SPEC: ::connectrpc::Spec = ::connectrpc:
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// See which rankings the sites have, such as of popular packs, events or step artists. To see what is in a list, use
+/// See which rankings the sites have, such as of popular packs or step artists. To see what is in a list, use
 /// RankingEntryService.
 ///
 /// # Implementing handlers

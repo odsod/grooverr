@@ -26,8 +26,8 @@ message Indexer {
     plural: "indexers"
     pattern: "indexers/{indexer_id}"
   };
-  // The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud`,
-  // `indexers/itgcontent` or `indexers/itl-online-2025`. More can be added, and ListIndexers has all of them.
+  // The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud` or
+  // `indexers/itgcontent`. More can be added, and ListIndexers has all of them.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When a user last changed it. Not set if nobody has.
   google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

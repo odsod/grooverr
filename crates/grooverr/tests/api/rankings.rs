@@ -26,8 +26,6 @@ const WEEK: &str = "indexers/arrowcloud/rankings/popular-packs-week";
 const SMO: &str = "indexers/stepmania-online";
 const ITGCONTENT: &str = "indexers/itgcontent";
 const ITG_ARTISTS: &str = "indexers/itgcontent/rankings/step-artists";
-const ITL: &str = "indexers/itl-online-2025";
-const ITL_CHARTS: &str = "indexers/itl-online-2025/rankings/charts";
 
 fn numbers(last: u64) -> Vec<u64> {
     let mut values = vec![999; 12];
@@ -137,7 +135,6 @@ fn zenius_handler(listing: String) -> impl Fn(&str) -> Reply + Send + Sync + 'st
 async fn server_with_all(
     arrowcloud: &str,
     itgcontent: &str,
-    itl: &str,
     stepmania: &str,
     zenius: &str,
     adjust: impl FnOnce(&mut Config),
@@ -149,7 +146,6 @@ async fn server_with_all(
         ("stepmania-online", stepmania.to_owned()),
         ("zenius-i-vanisher", zenius.to_owned()),
         ("itgcontent", itgcontent.to_owned()),
-        ("itl-online-2025", itl.to_owned()),
     ]
     .into();
     adjust(&mut config);
@@ -164,16 +160,7 @@ async fn server_with(
     adjust: impl FnOnce(&mut Config),
 ) -> TestServer {
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
-    server_with_all(
-        arrowcloud,
-        &itgcontent.url,
-        &itl.url,
-        stepmania,
-        zenius,
-        adjust,
-    )
-    .await
+    server_with_all(arrowcloud, &itgcontent.url, stepmania, zenius, adjust).await
 }
 
 async fn server_for(arrowcloud: &FakeSite) -> TestServer {
@@ -184,15 +171,6 @@ async fn server_for(arrowcloud: &FakeSite) -> TestServer {
 
 fn default_itg_authors() -> String {
     itg_authors_body(&[("Other", 10)])
-}
-
-fn default_itl_body() -> String {
-    itl_body(&[TestChart::new(
-        "1111111111111111",
-        100.0,
-        "Other Song",
-        "Other Pack",
-    )])
 }
 
 fn itg_authors_body(authors: &[(&str, i64)]) -> String {
@@ -265,76 +243,13 @@ fn itg_handler(authors: String, rips: String) -> impl Fn(&str) -> Reply + Send +
     }
 }
 
-struct TestChart<'a> {
-    hash: &'a str,
-    playstyle: i32,
-    points: f64,
-    title: &'a str,
-    title_romaji: &'a str,
-    artist: &'a str,
-    pack: &'a str,
-    difficulty: &'a str,
-    meter: i32,
-    updated: &'a str,
-}
-
-impl<'a> TestChart<'a> {
-    fn new(hash: &'a str, points: f64, title: &'a str, pack: &'a str) -> Self {
-        Self {
-            hash,
-            playstyle: 1,
-            points,
-            title,
-            title_romaji: "",
-            artist: "Bob",
-            pack,
-            difficulty: "Hard",
-            meter: 7,
-            updated: "2025-03-06T06:10:32.000Z",
-        }
-    }
-
-    fn json(&self) -> Json {
-        json!({
-            "id": 1,
-            "lastUpdated": self.updated,
-            "hash": self.hash,
-            "playstyle": self.playstyle,
-            "points": self.points,
-            "title": self.title,
-            "titleRomaji": self.title_romaji,
-            "subtitle": "(Intro)",
-            "artist": self.artist,
-            "pack": self.pack,
-            "difficulty": self.difficulty,
-            "meter": self.meter,
-            "totalTopScores": 5,
-            "averageEx": 98.5,
-            "totalQuads": 2,
-        })
-    }
-}
-
-fn itl_body(charts: &[TestChart<'_>]) -> String {
-    let charts = charts.iter().map(TestChart::json).collect::<Vec<_>>();
-    json!({"success": true, "message": "", "data": charts}).to_string()
-}
-
-fn itl_handler(body: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
-    move |path| match path {
-        "/api/chart/list" => Reply::ok(body.clone()),
-        _ => Reply::status(404),
-    }
-}
-
-async fn ranking_server(itgcontent: &FakeSite, itl: &FakeSite) -> TestServer {
+async fn ranking_server(itgcontent: &FakeSite) -> TestServer {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     server_with_all(
         &arrowcloud.url,
         &itgcontent.url,
-        &itl.url,
         &smo.url,
         &zenius.url,
         |_| {},
@@ -591,20 +506,6 @@ async fn filters_orders_and_pages_read_every_example() {
         .await
         .unwrap();
     assert_eq!(paths(&pack_rankings), vec![RANKING, WEEK]);
-    let events = server
-        .member()
-        .call(
-            "ListRankings",
-            list(
-                r#"start_time != null && (end_time == null || end_time > timestamp("2026-12-29T00:00:00Z"))"#,
-                "",
-                50,
-                "",
-            ),
-        )
-        .await
-        .unwrap();
-    assert_eq!(results(&events).len(), 0);
     let named = server
         .member()
         .call(
@@ -659,12 +560,8 @@ async fn entry_filters_orders_and_pages_read_every_example() {
         ("song_count >= 5", 2),
         (r#"display_name.startsWith("Pack")"#, 1),
         (r#"display_name.contains("One")"#, 1),
-        (r"unresolved_chart == null", 4),
-        (r#"steps_type != "DANCE_SINGLE""#, 4),
-        (r#"difficulty == "HARD""#, 0),
-        (r"chart == null && song == null", 4),
+        (r"song == null", 4),
         (r"size(releases) == 0", 4),
-        (r"chart != null && level >= 9 && level <= 11", 0),
     ] {
         let answer = server
             .member()
@@ -782,11 +679,8 @@ async fn a_ranking_site_that_is_down_is_in_unreachable() {
         .call("ListRankings", json!({"parent": "indexers/-"}))
         .await
         .unwrap();
-    assert_eq!(
-        paths(&list),
-        vec![ITL_CHARTS.to_owned(), ITG_ARTISTS.to_owned()]
-    );
-    assert_eq!(list["totalSize"], 2);
+    assert_eq!(paths(&list), vec![ITG_ARTISTS.to_owned()]);
+    assert_eq!(list["totalSize"], 1);
     assert_eq!(unreachable(&list), vec![ARROWCLOUD.to_owned()]);
     let failure = server
         .member()
@@ -940,8 +834,7 @@ async fn itgcontent_lists_step_artists_and_rips() {
         ),
     ]);
     let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
-    let server = ranking_server(&itgcontent, &itl).await;
+    let server = ranking_server(&itgcontent).await;
     let list = server
         .member()
         .call("ListRankings", json!({"parent": ITGCONTENT}))
@@ -1013,8 +906,7 @@ async fn itgcontent_lists_rip_entries() {
         ],
     )]);
     let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
-    let server = ranking_server(&itgcontent, &itl).await;
+    let server = ranking_server(&itgcontent).await;
     let answer = server
         .member()
         .call("ListRankingEntries", json!({"parent": ITG_ARTISTS}))
@@ -1079,123 +971,6 @@ async fn itgcontent_lists_rip_entries() {
 }
 
 #[tokio::test]
-async fn itl_lists_charts_by_points() {
-    let charts = [
-        TestChart {
-            difficulty: "Challenge",
-            ..TestChart::new("809b8448658a9d5f", 1000.0, "Song One", "Pack One")
-        },
-        TestChart {
-            playstyle: 2,
-            title: "Double Song",
-            artist: "Dana",
-            pack: "Pack Two",
-            meter: 9,
-            updated: "2025-04-01T12:00:00.000Z",
-            ..TestChart::new("1111111111111111", 1500.0, "Double Song", "Pack Two")
-        },
-        TestChart {
-            title: "",
-            title_romaji: "Romaji Song",
-            artist: "",
-            pack: "Pack Three",
-            difficulty: "Medium",
-            meter: 5,
-            updated: "2025-02-01T00:00:00.000Z",
-            ..TestChart::new("2222222222222222", 500.0, "", "Pack Three")
-        },
-    ];
-    let itl = FakeSite::start(itl_handler(itl_body(&charts))).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let server = ranking_server(&itgcontent, &itl).await;
-    let list = server
-        .member()
-        .call("ListRankings", json!({"parent": ITL}))
-        .await
-        .unwrap();
-    let ranking = &results(&list)[0];
-    assert_eq!(paths(&list), vec![ITL_CHARTS]);
-    assert_eq!(ranking["entryType"], "CHART");
-    assert_eq!(ranking["entryCount"], 3);
-    assert!(
-        ranking["updateTime"]
-            .as_str()
-            .unwrap()
-            .starts_with("2025-04-01T12:00:00")
-    );
-    assert!(ranking.get("startTime").is_none(), "{ranking}");
-    assert!(ranking.get("endTime").is_none(), "{ranking}");
-    assert!(ranking["description"].as_str().unwrap().contains("points"));
-    let asked = itl.asked();
-    assert_eq!(asked.len(), 1);
-    assert_eq!(asked[0].method, "GET");
-    assert_eq!(asked[0].path, "/api/chart/list");
-}
-
-#[tokio::test]
-async fn itl_lists_chart_entries() {
-    let charts = [
-        TestChart {
-            difficulty: "Challenge",
-            ..TestChart::new("809b8448658a9d5f", 1000.0, "Song One", "Pack One")
-        },
-        TestChart {
-            playstyle: 2,
-            title: "Double Song",
-            artist: "Dana",
-            pack: "Pack Two",
-            meter: 9,
-            updated: "2025-04-01T12:00:00.000Z",
-            ..TestChart::new("1111111111111111", 1500.0, "Double Song", "Pack Two")
-        },
-        TestChart {
-            title: "",
-            title_romaji: "Romaji Song",
-            artist: "",
-            pack: "Pack Three",
-            difficulty: "Medium",
-            meter: 5,
-            ..TestChart::new("2222222222222222", 500.0, "", "Pack Three")
-        },
-    ];
-    let itl = FakeSite::start(itl_handler(itl_body(&charts))).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let server = ranking_server(&itgcontent, &itl).await;
-    let answer = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ITL_CHARTS}))
-        .await
-        .unwrap();
-    let entries = results(&answer);
-    assert_eq!(
-        paths(&answer),
-        vec![
-            format!("{ITL_CHARTS}/entries/1111111111111111"),
-            format!("{ITL_CHARTS}/entries/809b8448658a9d5f"),
-            format!("{ITL_CHARTS}/entries/2222222222222222"),
-        ]
-    );
-    assert_eq!(entries[0]["position"], 1);
-    assert_eq!(entries[0]["score"], json!(1500.0));
-    assert_eq!(entries[0]["stepsType"], "DANCE_DOUBLE");
-    assert_eq!(entries[0]["difficulty"], "HARD");
-    assert_eq!(entries[0]["level"], 9);
-    assert_eq!(entries[0]["unresolvedChart"], "1111111111111111");
-    assert!(entries[0].get("chart").is_none(), "{}", entries[0]);
-    assert_eq!(entries[1]["stepsType"], "DANCE_SINGLE");
-    assert_eq!(entries[1]["difficulty"], "CHALLENGE");
-    assert_eq!(entries[1]["displayName"], "Song One");
-    assert_eq!(entries[2]["displayName"], "Romaji Song");
-    assert_eq!(entries[2]["score"], json!(500.0));
-    assert!(entries[2].get("artist").is_none(), "{}", entries[2]);
-    let text = answer.to_string();
-    for hidden in ["totalTopScores", "averageEx", "totalQuads"] {
-        assert!(!text.contains(hidden), "{hidden}: {text}");
-    }
-    assert_eq!(itl.asked().len(), 1);
-}
-
-#[tokio::test]
 async fn song_entries_link_to_the_library_and_filter_step_artists() {
     let song = TestSong::new("Song One")
         .with_artist("Bob")
@@ -1215,13 +990,11 @@ async fn song_entries_link_to_the_library_and_filter_step_artists() {
         ],
     )]);
     let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Pack One", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
     let server = server_with_all(
         &arrowcloud.url,
         &itgcontent.url,
-        &itl.url,
         &smo.url,
         &zenius.url,
         |_| {},
@@ -1278,115 +1051,14 @@ async fn song_entries_link_to_the_library_and_filter_step_artists() {
 }
 
 #[tokio::test]
-async fn chart_entries_link_to_the_library() {
-    let temp = tempfile::tempdir().unwrap();
-    let song = TestSong::new("Song One")
-        .with_artist("Bob")
-        .with_charts(vec![(
-            "dance-single",
-            "Challenge",
-            10,
-            "1000\n0100\n0010\n0001",
-        )]);
-    song.write(&temp.path().join("Pack One"));
-    let cache = tempfile::tempdir().unwrap();
-    let judged = deadsync_judge::load(temp.path(), cache.path()).unwrap();
-    let hash = judged[0].songs[0].charts[0].hash.clone();
-    let charts = [
-        TestChart {
-            difficulty: "Challenge",
-            meter: 10,
-            ..TestChart::new(&hash, 1000.0, "Song One", "Pack One")
-        },
-        TestChart {
-            playstyle: 2,
-            title: "Missing Chart",
-            artist: "Nobody",
-            pack: "Missing Pack",
-            difficulty: "Hard",
-            meter: 10,
-            ..TestChart::new("0000000000000000", 900.0, "Missing Chart", "Missing Pack")
-        },
-    ];
-    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let itl = FakeSite::start(itl_handler(itl_body(&charts))).await;
-    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Pack One", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &itl.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await;
-    song.write(&server.packs().join("Pack One"));
-    server.refresh().await;
-    let chart_path = server
-        .list("ListCharts", json!({}))
-        .await
-        .into_iter()
-        .find(|chart| chart["displayName"] == "Song One")
-        .unwrap()["path"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    assert_eq!(chart_path, format!("charts/{hash}"));
-    let releases = json!([
-        "indexers/stepmania-online/releases/pack-1",
-        "indexers/zenius-i-vanisher/releases/pack-10",
-    ]);
-
-    let answer = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ITL_CHARTS}))
-        .await
-        .unwrap();
-    let entries = results(&answer);
-    let found = entries
-        .iter()
-        .find(|entry| entry["unresolvedChart"].is_null())
-        .unwrap();
-    assert_eq!(found["chart"], chart_path);
-    assert_eq!(found["releases"], releases);
-    let missing = entries
-        .iter()
-        .find(|entry| entry["displayName"] == "Missing Chart")
-        .unwrap();
-    assert_eq!(missing["unresolvedChart"], "0000000000000000");
-    assert!(missing.get("chart").is_none(), "{missing}");
-    assert!(missing.get("releases").is_none(), "{missing}");
-
-    let filtered = server
-        .member()
-        .call(
-            "ListRankingEntries",
-            json!({
-                "parent": ITL_CHARTS,
-                "filter": r"chart != null && level >= 9 && level <= 11",
-            }),
-        )
-        .await
-        .unwrap();
-    assert_eq!(
-        paths(&filtered),
-        vec![format!("{ITL_CHARTS}/entries/{hash}")]
-    );
-}
-
-#[tokio::test]
 async fn testing_ranking_indexers_asks_one_small_request() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let server = server_with_all(
         &arrowcloud.url,
         &itgcontent.url,
-        &itl.url,
         &smo.url,
         &zenius.url,
         |_| {},
@@ -1399,7 +1071,6 @@ async fn testing_ranking_indexers_asks_one_small_request() {
             "/packs?page=1&limit=1&orderBy=popularity&orderDirection=desc",
         ),
         (ITGCONTENT, &itgcontent, "/booster/authors.json"),
-        (ITL, &itl, "/api/chart/list"),
     ];
     for (path, site, asked) in cases {
         let indexer = server
@@ -1414,12 +1085,11 @@ async fn testing_ranking_indexers_asks_one_small_request() {
 
 #[tokio::test]
 async fn a_bad_ranking_answer_is_changed() {
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let itl = FakeSite::start(|_| Reply::ok("not json")).await;
-    let server = ranking_server(&itgcontent, &itl).await;
+    let itgcontent = FakeSite::start(|_| Reply::ok("not json")).await;
+    let server = ranking_server(&itgcontent).await;
     let failure = server
         .member()
-        .call("GetRanking", json!({"path": ITL_CHARTS}))
+        .call("GetRanking", json!({"path": ITG_ARTISTS}))
         .await
         .unwrap_err();
     assert_eq!(failure.reason, "BLOCKED_BY_PROBLEM", "{failure}");
@@ -1433,7 +1103,7 @@ async fn a_bad_ranking_answer_is_changed() {
     );
     let indexer = server
         .member()
-        .call("GetIndexer", json!({"path": ITL}))
+        .call("GetIndexer", json!({"path": ITGCONTENT}))
         .await
         .unwrap();
     assert_eq!(indexer["state"], "FAILED", "{indexer}");
@@ -1490,12 +1160,10 @@ async fn ranking_library_server() -> (FakeSite, TestServer) {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(smo_pack_site("Pack One", 1)).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let server = server_with_all(
         &arrowcloud.url,
         &itgcontent.url,
-        &itl.url,
         &smo.url,
         &zenius.url,
         |_| {},
@@ -1586,7 +1254,7 @@ async fn list_rankings_sorts_by_display_name_by_default() {
     let list = server
         .call("ListRankings", json!({"parent": "indexers/-"}))
         .await;
-    assert_eq!(paths(&list), vec![ITL_CHARTS, RANKING, WEEK, ITG_ARTISTS]);
+    assert_eq!(paths(&list), vec![RANKING, WEEK, ITG_ARTISTS]);
 }
 
 #[tokio::test]
@@ -1595,11 +1263,9 @@ async fn step_artists_do_not_ask_for_packs() {
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
     let server = server_with_all(
         &arrowcloud.url,
         &itgcontent.url,
-        &itl.url,
         &smo.url,
         &zenius.url,
         |_| {},

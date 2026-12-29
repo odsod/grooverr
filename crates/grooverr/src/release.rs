@@ -537,16 +537,6 @@ impl<'a> Library<'a> {
         Ok(song_match(&self.songs[pack_path], title, artist))
     }
 
-    pub(crate) fn chart_by_hash(&self, hash: &str) -> Result<Option<String>, Error> {
-        let path = format!("charts/{hash}");
-        let found = self.conn.query_row(
-            "SELECT EXISTS (SELECT 1 FROM chart WHERE path = ?)",
-            [&path],
-            |row| row.get::<_, bool>(0),
-        )?;
-        Ok(found.then_some(path))
-    }
-
     fn decorate(&mut self, release: &mut Release) -> Result<(), Error> {
         match release.r#type.and_then(|value| value.as_known()) {
             Some(Type::PACK) => {

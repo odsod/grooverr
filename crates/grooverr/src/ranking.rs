@@ -7,9 +7,9 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
 use grooverr_indexers::{Info, RankingList};
 use grooverr_proto::v1::{
-    Difficulty, GetRankingEntryRequest, GetRankingRequest, ListRankingEntriesRequest,
+    GetRankingEntryRequest, GetRankingRequest, ListRankingEntriesRequest,
     ListRankingEntriesResponse, ListRankingsRequest, ListRankingsResponse, Ranking, RankingEntry,
-    RankingEntryService, RankingService, StepsType, ranking_entry::Type as EntryType,
+    RankingEntryService, RankingService, ranking_entry::Type as EntryType,
     release::Type as ReleaseType,
 };
 use rusqlite::Connection;
@@ -50,16 +50,6 @@ const RANKING_TABLE: Table = Table {
             sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.updateTime'))",
             kind: Kind::Time,
         },
-        Field {
-            name: "start_time",
-            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.startTime'))",
-            kind: Kind::Time,
-        },
-        Field {
-            name: "end_time",
-            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.endTime'))",
-            kind: Kind::Time,
-        },
     ],
     functions: &[],
     lists: &[],
@@ -81,10 +71,8 @@ const ENTRY_TABLE: Table = Table {
         json_field!("display_name", "displayName", Kind::Text),
         json_field!("artist", "artist", Kind::Text),
         json_field!("pack_display_name", "packDisplayName", Kind::Text),
-        json_field!("unresolved_chart", "unresolvedChart", Kind::Text),
         json_field!("pack", "pack", Kind::Path(Some(("pack", "path")))),
         json_field!("song", "song", Kind::Path(Some(("song", "path")))),
-        json_field!("chart", "chart", Kind::Path(Some(("chart", "path")))),
         Field {
             name: "releases",
             sql: "COALESCE(json_extract(value, '$.releases'), '[]')",
@@ -95,14 +83,11 @@ const ENTRY_TABLE: Table = Table {
             sql: "json_array_length(COALESCE(json_extract(value, '$.releases'), '[]'))",
             kind: Kind::Number,
         },
-        json_field!("steps_type", "stepsType", Kind::Name(names::<StepsType>)),
-        json_field!("difficulty", "difficulty", Kind::Name(names::<Difficulty>)),
         json_field!("position", "position", Kind::Number),
         json_field!("score", "score", Kind::Number),
         json_field!("play_count", "playCount", Kind::Number),
         json_field!("player_count", "playerCount", Kind::Number),
         json_field!("song_count", "songCount", Kind::Number),
-        json_field!("level", "level", Kind::Number),
     ],
     functions: &[],
     lists: &[],
@@ -113,7 +98,6 @@ const ENTRY_ORDERS: &[Order] = &[
     ("score", "json_extract(value, '$.score')"),
     ("play_count", "json_extract(value, '$.playCount')"),
     ("player_count", "json_extract(value, '$.playerCount')"),
-    ("level", "json_extract(value, '$.level')"),
     (
         "display_name",
         "json_extract(value, '$.displayName') COLLATE NOCASE",
@@ -251,19 +235,11 @@ fn link_entry(
                 entry.song = library.song_by_name(pack, title, entry.artist.as_deref())?;
             }
         }
-        Some(EntryType::CHART) => {
-            if let Some(hash) = entry.unresolved_chart.clone()
-                && let Some(chart) = library.chart_by_hash(&hash)?
-            {
-                entry.chart = Some(chart);
-                entry.unresolved_chart = None;
-            }
-        }
         _ => {}
     }
     let pack_name = match kind {
         Some(EntryType::PACK) => entry.display_name.as_deref(),
-        Some(EntryType::SONG | EntryType::CHART) => entry.pack_display_name.as_deref(),
+        Some(EntryType::SONG) => entry.pack_display_name.as_deref(),
         _ => None,
     };
     entry.releases = pack_name

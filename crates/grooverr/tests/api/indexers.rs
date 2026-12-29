@@ -58,17 +58,12 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 5);
+    assert_eq!(list.len(), 4);
     let expected = [
         (
             "indexers/arrowcloud",
             "ArrowCloud",
             "https://arrowcloud.dance/",
-        ),
-        (
-            "indexers/itl-online-2025",
-            "ITL Online 2025",
-            "https://itl2025.groovestats.com/",
         ),
         (INDEXER, "StepManiaOnline", "https://stepmaniaonline.net/"),
         (

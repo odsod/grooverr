@@ -10,7 +10,6 @@ import { type Offer, siteOf } from "@/discover/offer";
 import { type Opened, PackOffers } from "@/discover/release-rows";
 import { Unreachable } from "@/discover/unreachable";
 import { NEW, type PackList, useNewPacks, useRankings, useSiteNames } from "@/discover/use-releases";
-import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 
 type NewPacksProps = Omit<Opened, "onPack"> & {
@@ -27,13 +26,12 @@ type NewPacksProps = Omit<Opened, "onPack"> & {
   onRanking: (ranking: string) => void;
 };
 
-/** What the library does not have: first what is popular, then what is new, then what events are about. */
+/** What the library does not have: first what is popular, then what is new. */
 export function NewPacks({ site, list, onList, ranking, onRanking, from, pack, onPack, ...others }: NewPacksProps) {
   const rankings = useRankings();
   const nameOf = useSiteNames();
   const all = rankings.data?.results ?? [];
-  const ofPacks = all.filter(({ entryType }) => entryType === RankingEntry_Type.PACK);
-  const popular = [...Map.groupBy(ofPacks, ({ path }) => siteOf(path))].map(([ranked, of]) => {
+  const popular = [...Map.groupBy(all, ({ path }) => siteOf(path))].map(([ranked, of]) => {
     // What is popular now moves more than what always was.
     const ofSite = of.toSorted((a, b) => (a.periodDays || Infinity) - (b.periodDays || Infinity));
     const chosen = (ofSite.find(({ path }) => path === ranking) ?? ofSite[0])?.path ?? "";
@@ -48,14 +46,10 @@ export function NewPacks({ site, list, onList, ranking, onRanking, from, pack, o
       ),
     };
   });
-  const events = all
-    .filter(({ entryType }) => entryType === RankingEntry_Type.CHART)
-    .map(({ path }) => ({ id: path, source: path, isEvent: true, name: "Event", note: nameOf(siteOf(path)) }));
   // A ranking is of a site that has no files, so it is not what one site has.
   const lists: (PackList & { id: string; name: string; note?: string; tools?: ReactNode })[] = [
     ...(site === undefined ? popular : []),
     { id: NEW, source: NEW, name: "New", site },
-    ...(site === undefined ? events : []),
   ];
   const openedIn = (id: string): Opened => ({
     ...others,
@@ -98,17 +92,8 @@ function useAddedTo(offers: Offer[]): string {
   return sites.size === 0 ? "" : `added to ${[...sites].map(nameOf).join(" and ")}`;
 }
 
-function FirstOf({
-  source,
-  isEvent = false,
-  site,
-  name,
-  note,
-  tools,
-  onAll,
-  ...opened
-}: ListProps & { onAll: () => void }) {
-  const { data, error } = useNewPacks({ source, isEvent, site });
+function FirstOf({ source, site, name, note, tools, onAll, ...opened }: ListProps & { onAll: () => void }) {
+  const { data, error } = useNewPacks({ source, site });
   const [first] = data?.pages ?? [];
   const addedTo = useAddedTo(first?.offers ?? []);
   if (error) return <ErrorNotice error={error} />;
@@ -139,8 +124,8 @@ function FirstOf({
   );
 }
 
-function WholeList({ source, isEvent = false, site, name, note, tools, ...opened }: ListProps) {
-  const packs = useNewPacks({ source, isEvent, site });
+function WholeList({ source, site, name, note, tools, ...opened }: ListProps) {
+  const packs = useNewPacks({ source, site });
   const offers = packs.data?.pages.flatMap((page) => page.offers) ?? [];
   const addedTo = useAddedTo(offers);
   return (

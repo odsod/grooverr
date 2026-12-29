@@ -96,7 +96,7 @@ pub const RANKING_ENTRY_SERVICE_LIST_RANKING_ENTRIES_SPEC: ::connectrpc::Spec = 
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// See which packs, songs, charts or step artists are in one ranking. To see which rankings there are, use RankingService.
+/// See which packs, songs or step artists are in one ranking. To see which rankings there are, use RankingService.
 ///
 /// # Implementing handlers
 ///

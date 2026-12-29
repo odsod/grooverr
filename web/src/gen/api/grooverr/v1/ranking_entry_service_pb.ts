@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/ranking_entry_service.proto.
  */
 export const file_grooverr_v1_ranking_entry_service: GenFile = /*@__PURE__*/
-  fileDesc("Cidncm9vdmVyci92MS9yYW5raW5nX2VudHJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlIKFkdldFJhbmtpbmdFbnRyeVJlcXVlc3QSOAoEcGF0aBgBIAEoCUIqukgDyAEBik8hEhxncm9vdmVyci5kYW5jZS9yYW5raW5nLWVudHJ5GgECIpIEChlMaXN0UmFua2luZ0VudHJpZXNSZXF1ZXN0EjoKBnBhcmVudBgBIAEoCUIqukgDyAEBik8hGgECIhxncm9vdmVyci5kYW5jZS9yYW5raW5nLWVudHJ5EiQKDW1heF9wYWdlX3NpemUYAiABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgDIAEoCUIGik8DGgEBEhYKBmZpbHRlchgEIAEoCUIGik8DGgEBEt4CCghvcmRlcl9ieRgFIAEoCULLArpIwQK6Ab0CCghvcmRlcl9ieRKZAW11c3QgYmUgbmFtZXMgd2l0aCBgLGAgYmV0d2VlbiB0aGVtLCBhbmQgYC1gIGJlZm9yZSBvbmUgZm9yIHRoZSBoaWdoZXN0IGZpcnN0OiBgcG9zaXRpb25gLCBgc2NvcmVgLCBgcGxheV9jb3VudGAsIGBwbGF5ZXJfY291bnRgLCBgbGV2ZWxgLCBgZGlzcGxheV9uYW1lYBqUAXRoaXMubWF0Y2hlcygnXigtPyhwb3NpdGlvbnxzY29yZXxwbGF5X2NvdW50fHBsYXllcl9jb3VudHxsZXZlbHxkaXNwbGF5X25hbWUpKCwgKi0/KHBvc2l0aW9ufHNjb3JlfHBsYXlfY291bnR8cGxheWVyX2NvdW50fGxldmVsfGRpc3BsYXlfbmFtZSkpKikkJymKTwMaAQEiqAEKGkxpc3RSYW5raW5nRW50cmllc1Jlc3BvbnNlEjUKB3Jlc3VsdHMYASADKAsyGS5ncm9vdmVyci52MS5SYW5raW5nRW50cnlCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABIdCgt1bnJlYWNoYWJsZRgEIAMoCUIIukgFkgECGAEy5QEKE1JhbmtpbmdFbnRyeVNlcnZpY2USXAoPR2V0UmFua2luZ0VudHJ5EiMuZ3Jvb3ZlcnIudjEuR2V0UmFua2luZ0VudHJ5UmVxdWVzdBoZLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeSIJkAIBirUYAggBEnAKEkxpc3RSYW5raW5nRW50cmllcxImLmdyb292ZXJyLnYxLkxpc3RSYW5raW5nRW50cmllc1JlcXVlc3QaJy5ncm9vdmVyci52MS5MaXN0UmFua2luZ0VudHJpZXNSZXNwb25zZSIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_ranking_entry]);
+  fileDesc("Cidncm9vdmVyci92MS9yYW5raW5nX2VudHJ5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlIKFkdldFJhbmtpbmdFbnRyeVJlcXVlc3QSOAoEcGF0aBgBIAEoCUIqukgDyAEBik8hEhxncm9vdmVyci5kYW5jZS9yYW5raW5nLWVudHJ5GgECIv0DChlMaXN0UmFua2luZ0VudHJpZXNSZXF1ZXN0EjoKBnBhcmVudBgBIAEoCUIqukgDyAEBik8hGgECIhxncm9vdmVyci5kYW5jZS9yYW5raW5nLWVudHJ5EiQKDW1heF9wYWdlX3NpemUYAiABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgDIAEoCUIGik8DGgEBEhYKBmZpbHRlchgEIAEoCUIGik8DGgEBEskCCghvcmRlcl9ieRgFIAEoCUK2ArpIrAK6AagCCghvcmRlcl9ieRKQAW11c3QgYmUgbmFtZXMgd2l0aCBgLGAgYmV0d2VlbiB0aGVtLCBhbmQgYC1gIGJlZm9yZSBvbmUgZm9yIHRoZSBoaWdoZXN0IGZpcnN0OiBgcG9zaXRpb25gLCBgc2NvcmVgLCBgcGxheV9jb3VudGAsIGBwbGF5ZXJfY291bnRgLCBgZGlzcGxheV9uYW1lYBqIAXRoaXMubWF0Y2hlcygnXigtPyhwb3NpdGlvbnxzY29yZXxwbGF5X2NvdW50fHBsYXllcl9jb3VudHxkaXNwbGF5X25hbWUpKCwgKi0/KHBvc2l0aW9ufHNjb3JlfHBsYXlfY291bnR8cGxheWVyX2NvdW50fGRpc3BsYXlfbmFtZSkpKikkJymKTwMaAQEiqAEKGkxpc3RSYW5raW5nRW50cmllc1Jlc3BvbnNlEjUKB3Jlc3VsdHMYASADKAsyGS5ncm9vdmVyci52MS5SYW5raW5nRW50cnlCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABIdCgt1bnJlYWNoYWJsZRgEIAMoCUIIukgFkgECGAEy5QEKE1JhbmtpbmdFbnRyeVNlcnZpY2USXAoPR2V0UmFua2luZ0VudHJ5EiMuZ3Jvb3ZlcnIudjEuR2V0UmFua2luZ0VudHJ5UmVxdWVzdBoZLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeSIJkAIBirUYAggBEnAKEkxpc3RSYW5raW5nRW50cmllcxImLmdyb292ZXJyLnYxLkxpc3RSYW5raW5nRW50cmllc1JlcXVlc3QaJy5ncm9vdmVyci52MS5MaXN0UmFua2luZ0VudHJpZXNSZXNwb25zZSIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_ranking_entry]);
 
 /**
  * The request of GetRankingEntry.
@@ -69,13 +69,12 @@ export type ListRankingEntriesRequest = Message<"grooverr.v1.ListRankingEntriesR
    * Which entries to list, as a CEL expression.
    *
    * Supported:
-   * - Text: `display_name`, `artist`, `pack_display_name`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and
+   * - Text: `display_name`, `artist`, `pack_display_name`. With `==`, `!=`, `in`, `contains()` and
    *   `startsWith()`. Capitals count.
-   * - Paths: `pack`, `song`, `chart`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
+   * - Paths: `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
    *   set.
    * - List of paths: `releases`. With `in` and `size()`.
-   * - Names of values: `steps_type`, `difficulty`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
-   * - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `level`. With `==`, `!=`, `<`, `<=`, `>` and
+   * - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and
    *   `>=`.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -83,7 +82,6 @@ export type ListRankingEntriesRequest = Message<"grooverr.v1.ListRankingEntriesR
    *
    * Examples:
    * - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
-   * - Charts of an event that the library has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
    * - The first ten: `position <= 10`
    *
    * @generated from field: string filter = 4;
@@ -149,7 +147,7 @@ export const ListRankingEntriesResponseSchema: GenMessage<ListRankingEntriesResp
   messageDesc(file_grooverr_v1_ranking_entry_service, 2);
 
 /**
- * See which packs, songs, charts or step artists are in one ranking. To see which rankings there are, use RankingService.
+ * See which packs, songs or step artists are in one ranking. To see which rankings there are, use RankingService.
  *
  * @generated from service grooverr.v1.RankingEntryService
  */

@@ -55,8 +55,8 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.
-- [RankingEntryService](/docs/RankingEntryService): See which packs, songs, charts or step artists are in one ranking.
-- [RankingService](/docs/RankingService): See which rankings the sites have, such as of popular packs, events or step artists.
+- [RankingEntryService](/docs/RankingEntryService): See which packs, songs or step artists are in one ranking.
+- [RankingService](/docs/RankingService): See which rankings the sites have, such as of popular packs or step artists.
 - [ReleaseService](/docs/ReleaseService): Search the sites for packs and songs that the library does not have yet.
 - [ScoreService](/docs/ScoreService): See what players have played, when, and how well.
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.

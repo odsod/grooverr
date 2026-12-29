@@ -8,8 +8,6 @@ const SMO = "indexers/stepmania-online/releases";
 const ZIV = "indexers/zenius-i-vanisher/releases";
 const POPULAR = "indexers/arrowcloud/rankings/popular-packs";
 
-const EVENT = "indexers/itl-online-2025/rankings/charts";
-
 type Release = Record<string, unknown> & { path: string; displayName: string };
 
 const pack = (id: string, displayName: string, songCount: number): Release => ({
@@ -19,16 +17,6 @@ const pack = (id: string, displayName: string, songCount: number): Release => ({
   songCount,
   sizeBytes: "45000000",
   readTime: "2026-03-01T12:00:00Z",
-});
-
-/** A line of the event, whose site names the pack. */
-const chartOf = (of: Release, id: number) => ({
-  path: `${EVENT}/entries/${id}`,
-  displayName: `Song ${id}`,
-  type: "CHART",
-  position: id,
-  packDisplayName: of.displayName,
-  releases: [of.path],
 });
 
 const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index) => ({
@@ -84,14 +72,11 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
           entryCount: 1,
           periodDays: 7,
         },
-        { path: EVENT, displayName: "Made-up event charts", entryType: "CHART", entryCount: 3 },
       ],
     })(route),
   );
   const entry = { displayName: "Lantern Nights", type: "PACK", position: 1, songCount: 2 };
-  const charts = [chartOf(lantern, 1), chartOf(garden, 2), chartOf(garden, 3)];
   await on("RankingEntryService/ListRankingEntries", (route, { parent }) => {
-    if (parent === EVENT) return answer({ results: charts, totalSize: 3 })(route);
     return answer({
       results: [
         parent === POPULAR
