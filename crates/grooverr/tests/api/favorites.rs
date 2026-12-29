@@ -136,6 +136,36 @@ async fn players_ac7_heart_on_copies() {
     assert_eq!(server.call("ListSongs", liked).await["totalSize"], 0);
 }
 
+/// An Editor can delete those of others, but only of the player that the call names.
+#[tokio::test]
+async fn a_batch_deletes_only_hearts_of_its_player() {
+    let setup = with_chart().await;
+    let server = &setup.server;
+    let (editor, folder) = server.player("Eve", "users/editor").await;
+    let mut hearts = Vec::new();
+    for player in [&editor, &setup.player] {
+        let heart = json!({"parent": player, "favorite": {"chart": setup.chart}});
+        let made = server.editor().call("CreateFavorite", heart).await.unwrap();
+        hearts.push(made["path"].clone());
+    }
+    for paths in [json!(hearts), json!([hearts[1]])] {
+        let delete = json!({"parent": "players/me", "paths": paths});
+        let failure = server.editor().call("BatchDeleteFavorites", delete).await;
+        let failure = failure.unwrap_err();
+        assert_eq!(failure.reason, "INVALID_FIELD", "{failure}");
+    }
+    for folder in [&folder, &setup.folder] {
+        assert_eq!(deadsync_judge::favorites(folder).charts.len(), 1);
+    }
+    let own = json!({"parent": "players/me", "paths": [hearts[0]]});
+    server
+        .editor()
+        .call("BatchDeleteFavorites", own)
+        .await
+        .unwrap();
+    assert!(deadsync_judge::favorites(&folder).charts.is_empty());
+}
+
 #[tokio::test]
 async fn pack_and_series_hearts_are_in_their_files() {
     let server = TestServer::start().await;

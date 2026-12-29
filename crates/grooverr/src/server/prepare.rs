@@ -1,7 +1,7 @@
 //! What happens to each request before its method gets it (ADR-0027). The method gets a request that fits the schema.
 //!
-//! The order matters: names, fields that are output only, types and paths, the rules, `me` and `current`, and then whose it
-//! is.
+//! The order matters: names, fields that are output only, types and paths, the rules, `me` and `current`, the parent of a
+//! batch, and then whose it is.
 
 use std::sync::Arc;
 
@@ -75,6 +75,7 @@ pub fn prepare(
 
     let mut owners = Vec::new();
     resolve(schema, method.input, &mut request, caller, &mut owners)?;
+    check_parent(&request)?;
     let body = if format == CodecFormat::Json {
         request.to_string().into()
     } else {
@@ -277,6 +278,23 @@ fn resolve(
         }
     }
     Ok(())
+}
+
+/// Each of the `paths` of a batch must be below its `parent`. The rules of the schema cannot say that of `players/me`.
+fn check_parent(request: &Json) -> Result<(), Error> {
+    let (Some(parent), Some(paths)) = (request["parent"].as_str(), request["paths"].as_array())
+    else {
+        return Ok(());
+    };
+    let is_below = |path: &Json| {
+        let rest = path.as_str().and_then(|path| path.strip_prefix(parent));
+        rest.is_some_and(|rest| rest.starts_with('/'))
+    };
+    if paths.iter().all(is_below) {
+        return Ok(());
+    }
+    let why = format!("Each path must be of the `parent`, which is `{parent}`.");
+    Err(error::invalid_field("paths", &why))
 }
 
 /// The JSON of a mask has only `displayName`, but we take both.
