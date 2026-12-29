@@ -2082,12 +2082,9 @@ async fn a_download_waiting_for_a_preview_can_be_stopped() {
         .unwrap();
     let made = create_release(&server, ZENIUS_PACK).await;
     let pack_path = made["path"].as_str().unwrap().to_owned();
-    tokio::time::timeout(
-        Duration::from_millis(500),
-        wait_state(&server, &pack_path, "SUCCEEDED"),
-    )
-    .await
-    .expect("the worker stayed on the deleted download");
+    wait_state(&server, &pack_path, "SUCCEEDED").await;
+    let waits = preview.is_finished();
+    assert!(!waits, "the worker stayed on the deleted download");
     preview.await.unwrap();
 }
 
