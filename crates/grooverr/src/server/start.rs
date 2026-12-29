@@ -3,7 +3,14 @@
 use std::{net::SocketAddr, sync::Arc};
 
 use anyhow::{Context, Result};
-use axum::{Json, Router, extract::State, http::StatusCode, middleware, routing::get};
+use axum::{
+    Json, Router,
+    body::Body,
+    extract::{DefaultBodyLimit, Path, State},
+    http::{HeaderMap, StatusCode},
+    middleware,
+    routing::{get, post},
+};
 use connectrpc::ConnectRpcService;
 use rustix::{fs::Mode, process::umask};
 use serde_json::{Value, json};
@@ -52,6 +59,9 @@ pub async fn start(config: Config) -> Result<Running> {
     };
     delete_half_files(&app.config);
     app.prepare().await?;
+    app.start_downloads()
+        .await
+        .map_err(|error| anyhow::anyhow!("{error}"))?;
     let listener = TcpListener::bind(app.config.address).await;
     let listener = listener.with_context(|| format!("cannot listen on {}", app.config.address))?;
     let address = listener.local_addr()?;
@@ -90,8 +100,17 @@ fn routes(app: &App) -> Router {
         db: app.db.clone(),
     };
     let api = ConnectRpcService::new(app.services()).with_interceptor(before);
+    let upload_app = app.clone();
+    let upload = move |Path(file_name): Path<String>, headers: HeaderMap, body: Body| {
+        let app = upload_app.clone();
+        async move { app.upload_file(&headers, file_name, body).await }
+    };
     Router::new()
         .merge(media::router(app))
+        .route(
+            "/uploads/{file_name}",
+            post(upload).layer(DefaultBodyLimit::disable()),
+        )
         .route("/ping", get(ping).with_state(app.db.clone()))
         .fallback_service(api)
         .layer(middleware::from_fn(check_origin))
