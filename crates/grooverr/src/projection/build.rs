@@ -15,14 +15,14 @@ use grooverr_proto::v1::{Problem, Sync, problem::Reason, projection::State};
 use rusqlite::{Connection, params, params_from_iter};
 
 use super::folder::{
-    Fault, PresentPack, WantedPack, WantedSong, Workshop, is_song, list_projection,
+    Fault, PresentPack, WantedPack, WantedSong, Workshop, has_song, is_song, list_projection,
 };
 use crate::{
     app::App,
     server::{
         caller::Caller,
         error::{self, Error},
-        filter, problems, row,
+        filter, problems, row, small_files,
         work::blocking,
     },
     song,
@@ -38,20 +38,16 @@ const RETRY_AFTER: Duration = Duration::from_secs(10);
 /// The names of the folders of a pack and a song in it.
 type Folders = (String, String);
 
-/// What the worker knows from one round to the next. After a restart, it starts again.
-#[derive(Debug, Default)]
-pub struct Tries {
-    has_started: bool,
-    /// The projections with an error that can pass.
-    failing: HashMap<String, Failing>,
-    /// When the next try is due.
-    wait: Option<Duration>,
-}
+/// The projections with an error that can pass, by path. The worker knows them from one round to the next. After a restart, it
+/// starts again.
+pub type Tries = HashMap<String, Failing>;
 
+/// An error that can pass.
 #[derive(Debug)]
-struct Failing {
+pub struct Failing {
     since: Instant,
-    is_given_up: bool,
+    /// Not set after it was given up. Then it is tried when something changes.
+    next_try: Option<Instant>,
 }
 
 /// What a projection must be, and what is known about the songs.
@@ -65,6 +61,8 @@ struct Asked {
     must_delete: bool,
     /// By the folder of the pack.
     packs: BTreeMap<String, Pack>,
+    /// Why the index can lack playlists or hearts. Then no song goes because of the filter.
+    unread: Vec<Problem>,
     /// The songs in the folder when it was last looked at, with the folders of their originals.
     before: BTreeMap<Folders, Option<String>>,
 }
@@ -104,6 +102,23 @@ struct Difference {
     /// The songs in `steps`.
     pending: usize,
     faults: Vec<Fault>,
+    /// A song stays only because of [`Asked::unread`].
+    is_held: bool,
+}
+
+/// Deletes what a stop left where songs are built.
+///
+/// # Errors
+///
+/// Only after a fault of ours. What cannot be deleted is an error of the next song.
+pub async fn clean(app: &App) -> Result<(), Error> {
+    let files = app.files.lock().await;
+    let projections = app.config.projections_dir.clone();
+    let cleaned = blocking(move || Ok(Workshop::new(&files, &projections).clean())).await?;
+    if let Err(fault) = cleaned {
+        tracing::warn!(?fault, "cannot delete what a stop left");
+    }
+    Ok(())
 }
 
 /// Brings all projections up to date, one after the other. Gives the time until it must try again.
@@ -112,44 +127,38 @@ struct Difference {
 ///
 /// If the database cannot be used.
 pub async fn run(app: &App, tries: &mut Tries) -> Result<Option<Duration>, Error> {
-    if !tries.has_started {
-        // After an upgrade the index is empty. Without this, a filter would find no playlist and no heart, and all would go.
-        app.read_small_folders().await?;
-        let files = app.files.lock().await;
-        let projections = app.config.projections_dir.clone();
-        let cleaned = blocking(move || Ok(Workshop::new(&files, &projections).clean())).await?;
-        if let Err(fault) = cleaned {
-            tracing::warn!(?fault, "cannot delete what a stop left");
-        }
-        tries.has_started = true;
-    }
     while !app.signals.stop.is_cancelled() {
-        tries.wait = None;
         if round(app, tries).await? {
             break;
         }
     }
-    Ok(tries.wait)
+    let next = tries.values().filter_map(|failing| failing.next_try).min();
+    Ok(next.map(|next| next.saturating_duration_since(Instant::now())))
 }
 
 /// Says if it came to the end. If not, something has changed, and all is to be compared again.
 async fn round(app: &App, tries: &mut Tries) -> Result<bool, Error> {
-    let Some(paths) = app.db.read(to_build).await? else {
+    let Some(projections) = app.db.read(to_build).await? else {
         // The refresh wakes us when it is done.
         return Ok(true);
     };
-    tries.failing.retain(|path, _| paths.contains(path));
+    // Without a problem, it is another one with the same name, or somebody asked for a new try.
+    tries.retain(|path, _| projections.get(path) == Some(&true));
     let mut all = Vec::new();
-    for path in paths {
+    for path in projections.into_keys() {
         if app.signals.stop.is_cancelled() {
             return Ok(false);
+        }
+        let next_try = tries.get(&path).and_then(|failing| failing.next_try);
+        if next_try.is_some_and(|next| next > Instant::now()) {
+            continue;
         }
         match compare(app, &path, false).await {
             Ok(compared) => all.push(compared),
             Err(error) => fail(app, &path, &error).await?,
         }
     }
-    // One song on a list does not wait for a new projection of 10,000.
+    // One song on a list does not wait for a new projection of 10,000. On another disk, that one takes hours.
     all.sort_by_key(|(_, difference)| difference.pending);
     for (asked, mut difference) in all {
         match build(app, &asked, &mut difference).await {
@@ -161,16 +170,17 @@ async fn round(app: &App, tries: &mut Tries) -> Result<bool, Error> {
     Ok(true)
 }
 
-/// The projections, or nothing while a library is read for the first time: a song that is not in the index then is not gone.
-fn to_build(conn: &Connection) -> Result<Option<Vec<String>>, Error> {
+/// The projections, and if they have problems. Nothing while a library is read for the first time: a song that is not in the
+/// index then is not gone.
+fn to_build(conn: &Connection) -> Result<Option<BTreeMap<String, bool>>, Error> {
     let sql = "SELECT EXISTS (SELECT 1 FROM library LEFT JOIN library_state ON library_state.library = library.path
         WHERE ifnull(state, ?1) = ?1)";
     if conn.query_row(sql, [row::name(State::CREATING)], |row| row.get(0))? {
         return Ok(None);
     }
-    let mut paths = conn.prepare("SELECT path FROM projection ORDER BY create_time, path")?;
-    let paths = paths.query_map([], |row| row.get(0))?;
-    Ok(Some(paths.collect::<Result<_, _>>()?))
+    let mut projections = conn.prepare("SELECT path, problems <> '[]' FROM projection")?;
+    let projections = projections.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    Ok(Some(projections.collect::<Result<_, _>>()?))
 }
 
 /// Fails if a song in the folder is the last copy. Then the projection cannot be deleted.
@@ -243,6 +253,12 @@ fn asked(
         sync: projection.sync.and_then(|sync| sync.as_known()),
         must_delete,
         packs: BTreeMap::new(),
+        // One that must go does not go because of its filter.
+        unread: if must_delete {
+            Vec::new()
+        } else {
+            small_files::problems(conn)?
+        },
         before: before.collect::<Result<_, _>>()?,
         path,
     };
@@ -336,6 +352,10 @@ fn find_difference(asked: &Asked, present: &BTreeMap<String, PresentPack>) -> Di
         let there = present.get(name).unwrap_or(&empty);
         difference.add_pack(asked, name, there);
     }
+    if difference.is_held {
+        let unread = asked.unread.iter().cloned().map(Box::new);
+        difference.faults.extend(unread.map(Fault::Lasting));
+    }
     let is_song = |step: &&Step| matches!(step, Step::PutSong(..) | Step::RemoveSong(..));
     difference.pending = difference.steps.iter().filter(is_song).count();
     difference
@@ -381,7 +401,12 @@ impl Difference {
                 continue;
             }
             if let Some(original) = original.filter(|original| is_song(Path::new(original))) {
-                self.steps.push_back(Step::RemoveSong(folders, original));
+                if asked.unread.is_empty() {
+                    self.steps.push_back(Step::RemoveSong(folders, original));
+                } else {
+                    self.is_held = true;
+                    keeps_some = true;
+                }
                 continue;
             }
             keeps_some = true;
@@ -501,13 +526,13 @@ fn do_step(workshop: &Workshop<'_>, folder: &Path, step: &Step) -> Result<(), Fa
             workshop.remove(&place)
         }
         Step::RemovePack(name) => {
-            let present = list_projection(folder)
-                .map_err(|error| Fault::Storage(folder.to_owned(), error))?;
-            // A song of it could not leave.
-            if present.get(name).is_none_or(|pack| !pack.has_no_song()) {
-                return Ok(());
+            let place = folder.join(name);
+            match has_song(&place) {
+                // One of them could not leave.
+                Ok(true) => Ok(()),
+                Ok(false) => workshop.remove(&place),
+                Err(error) => Err(Fault::Storage(place, error)),
             }
-            workshop.remove(&folder.join(name))
         }
     }
 }
@@ -568,9 +593,9 @@ async fn finish(
     let can_pass = faults
         .iter()
         .any(|fault| matches!(fault, Fault::Storage(..)));
-    let goes_on = can_pass && tries.again(&asked, app.config.retry_for);
+    let goes_on = can_pass && try_again(tries, &asked.path, app.config.retry_for);
     if !can_pass {
-        tries.failing.remove(&asked.path);
+        tries.remove(&asked.path);
     }
     let state = match asked.state {
         _ if faults.is_empty() => State::ACTIVE,
@@ -582,29 +607,18 @@ async fn finish(
     save_state(app, asked, state, problems_of(faults)).await
 }
 
-impl Tries {
-    /// Says if an error that can pass gets one more try, and when: after longer and longer times, until `limit`.
-    fn again(&mut self, asked: &Asked, limit: Duration) -> bool {
-        // Somebody asked for one more after it was given up.
-        if asked.state != State::FAILED {
-            self.failing
-                .retain(|path, failing| *path != asked.path || !failing.is_given_up);
-        }
-        let failing = self.failing.entry(asked.path.clone());
-        let failing = failing.or_insert_with(|| Failing {
-            since: Instant::now(),
-            is_given_up: false,
-        });
-        let elapsed = failing.since.elapsed();
-        failing.is_given_up |= elapsed >= limit;
-        if failing.is_given_up {
-            return false;
-        }
-        // Each time as long as all before together. The first time is 1 s of 5 minutes.
-        let wait = elapsed.max(limit / 300);
-        self.wait = Some(self.wait.map_or(wait, |other| other.min(wait)));
-        true
-    }
+/// Says if an error that can pass gets one more try: after longer and longer times, until `limit`.
+fn try_again(tries: &mut Tries, path: &str, limit: Duration) -> bool {
+    let failing = tries.entry(path.to_owned()).or_insert_with(|| Failing {
+        since: Instant::now(),
+        next_try: None,
+    });
+    let elapsed = failing.since.elapsed();
+    // Each time as long as all before together. Of 5 minutes, that is 1 s at first and 1 minute at most, because a song that comes
+    // on a list in the meantime waits too.
+    let wait = elapsed.clamp(limit / 300, limit / 5);
+    failing.next_try = (elapsed < limit).then(|| Instant::now() + wait);
+    failing.next_try.is_some()
 }
 
 /// One for each cause. A full disk is one, however many songs it stops.

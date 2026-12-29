@@ -78,7 +78,7 @@ impl App {
     /// # Errors
     ///
     /// If the database cannot be written.
-    pub async fn add_first_library(&self) -> Result<()> {
+    async fn add_first_library(&self) -> Result<()> {
         let folder = &self.config.packs_dir;
         // A disk that is not there yet is not a reason to stop: the library says so.
         if let Err(error) = fs::create_dir_all(folder) {
@@ -90,6 +90,19 @@ impl App {
             .to_owned();
         let add = move |tx: &Transaction<'_>, _: &mut _| library::insert_first(tx, &folder);
         self.db.write(&Caller::server(), add).await?;
+        Ok(())
+    }
+
+    /// What must be done before the workers start. After an upgrade the index is empty: before the playlists and hearts are read, a
+    /// filter would find none, and a projection would lose its songs.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be used.
+    pub async fn prepare(&self) -> Result<()> {
+        self.add_first_library().await?;
+        self.read_small_folders().await?;
+        projection::build::clean(self).await?;
         Ok(())
     }
 

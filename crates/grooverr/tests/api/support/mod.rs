@@ -215,8 +215,14 @@ impl TestServer {
 
     /// The same server with the same users, after a stop and a start.
     pub async fn started_again(self) -> Self {
+        self.started_again_after(|| ()).await
+    }
+
+    /// Changes files while the server is stopped.
+    pub async fn started_again_after(self, change: impl FnOnce()) -> Self {
         let clients = [&self.admin, &self.editor, &self.member].map(Clone::clone);
         let folder = self.stop().await;
+        change();
         Self::again(folder, clients).await
     }
 

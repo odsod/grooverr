@@ -5,22 +5,22 @@ use rusqlite::Connection;
 
 use crate::server::error::{self, Error};
 
-/// Sets the problems with this key, in place of the older ones. An empty list takes them away.
+/// Sets the problems with this key, in place of the older ones. An empty list takes them away. Says if they are other ones now.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub fn set(conn: &Connection, key: &str, problems: &[Problem]) -> Result<(), Error> {
+pub fn set(conn: &Connection, key: &str, problems: &[Problem]) -> Result<bool, Error> {
     if problems.is_empty() {
-        conn.execute("DELETE FROM server_problem WHERE key = ?", [key])?;
-        return Ok(());
+        let deleted = conn.execute("DELETE FROM server_problem WHERE key = ?", [key])?;
+        return Ok(deleted > 0);
     }
-    conn.execute(
+    let changed = conn.execute(
         "INSERT INTO server_problem (key, problems) VALUES (?, ?)
-            ON CONFLICT (key) DO UPDATE SET problems = excluded.problems",
+            ON CONFLICT (key) DO UPDATE SET problems = excluded.problems WHERE problems <> excluded.problems",
         [key, &to_json(problems)?],
     )?;
-    Ok(())
+    Ok(changed > 0)
 }
 
 /// `STORAGE_FAILED`: a folder is not as it must be. `what` goes on after its name, such as `cannot be read`.

@@ -21,10 +21,16 @@ fn main() -> anyhow::Result<()> {
             .and_then(|name| name.to_str())
             .context("a PRD has a name")?;
         for (number, text) in criteria(&fs::read_to_string(&file)?) {
-            let prefix = format!("{}_ac{number}_", prd.replace('-', "_"));
+            let prefix = format!("{}_", prd.replace('-', "_"));
+            let criterion = format!("ac{number}");
             let tests = results
                 .iter()
-                .filter(|(name, _)| name.starts_with(&prefix))
+                .filter(|(name, _)| {
+                    // A test can prove more than one: `catalog_ac3_ac13_...`.
+                    let words = name.strip_prefix(&prefix).unwrap_or_default().split('_');
+                    let mut proved = words.take_while(|word| word.starts_with("ac"));
+                    proved.any(|word| word == criterion)
+                })
                 .collect::<Vec<_>>();
             let state = match tests.as_slice() {
                 [] if text.contains("_Check: manual._") => "by a person",

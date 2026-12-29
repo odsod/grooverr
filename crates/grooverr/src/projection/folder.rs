@@ -106,9 +106,11 @@ pub fn is_song(folder: &Path) -> bool {
 impl WantedSong {
     /// If the projection has all files of the original, with the corrections, and no others.
     pub fn is_in(&self, pack: &PresentPack, name: &str) -> Result<bool, Fault> {
-        let wanted = self.files()?;
-        let present = pack.songs.get(name);
-        Ok(present.is_some_and(|present| are_right(&wanted, &pack.folder.join(name), present)))
+        // The files of the original are only of interest if there is something to compare.
+        let Some(present) = pack.songs.get(name) else {
+            return Ok(false);
+        };
+        Ok(are_right(&self.files()?, &pack.folder.join(name), present))
     }
 
     fn files(&self) -> Result<Wanted, Fault> {
@@ -143,6 +145,10 @@ impl WantedSong {
 impl WantedPack {
     /// If the projection has all that the songs of the pack share, and nothing else beside the songs.
     pub fn is_in(&self, pack: &PresentPack) -> Result<bool, Fault> {
+        // A pack that is not there. One with nothing in it is no different.
+        if pack.songs.is_empty() && pack.shared.is_empty() {
+            return Ok(false);
+        }
         Ok(are_right(&self.files()?, &pack.folder, &pack.shared))
     }
 
@@ -181,11 +187,12 @@ impl PresentPack {
     pub fn songs(&self) -> impl Iterator<Item = &String> {
         self.songs.keys()
     }
+}
 
-    /// If nothing in it can be the last copy of a song.
-    pub fn has_no_song(&self) -> bool {
-        self.songs.is_empty() && !self.has_strange_simfile
-    }
+/// If something in a pack of a projection can be a song.
+pub fn has_song(pack: &Path) -> io::Result<bool> {
+    let pack = list_pack(pack, |_| false)?;
+    Ok(!pack.songs.is_empty() || pack.has_strange_simfile)
 }
 
 /// The packs in a projection, by the name of the folder. A folder that is not there has none.

@@ -50,7 +50,7 @@ pub async fn start(config: Config) -> Result<Running> {
         schema,
     };
     delete_half_files(&app.config);
-    app.add_first_library().await?;
+    app.prepare().await?;
     let listener = TcpListener::bind(app.config.address).await;
     let listener = listener.with_context(|| format!("cannot listen on {}", app.config.address))?;
     let address = listener.local_addr()?;

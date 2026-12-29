@@ -146,87 +146,94 @@ async fn catalog_ac2_a_song_takes_almost_no_space() {
 
 /// Stops the server at each change of a file, as a kill does, and starts it again.
 #[tokio::test]
-async fn catalog_ac13_after_a_kill_the_folder_becomes_the_same() {
-    let whole = |folder: &Path, packs: &Path| {
-        for song in songs_in(folder) {
-            let (there, original) = (tree(&folder.join(&song)), tree(&packs.join(&song)));
-            assert!(there.keys().eq(original.keys()), "half a song: {song}");
-        }
-    };
-    let server = two_songs().await;
-    let two = server.project(json!({"filter": "true"})).await;
-    assert_eq!(two["state"], "ACTIVE");
-    let filter = json!({"filter": "display_name == \"One\"", "sync": "NULL_SYNC"});
-    server.change(filter.clone(), None).await;
+async fn catalog_ac3_ac13_a_kill_leaves_no_half_song_and_changes_nothing_in_the_end() {
+    let mut server = two_songs().await;
+    TestSong::new("Three").write(&server.packs().join("Pack"));
+    TestSong::new("Four").write(&server.packs().join("Other"));
+    server.refresh().await;
+    // From one to the other, songs come, go and change, and so do packs.
+    let before = json!({"filter": "display_name in [\"One\", \"Two\"]", "sync": null});
+    let after =
+        json!({"filter": "display_name in [\"One\", \"Three\", \"Four\"]", "sync": "NULL_SYNC"});
+    let both = Some("filter,sync");
+    server.project(after.clone()).await;
     let expected = tree(&server.arcade());
-
-    let mut server = server;
+    assert_eq!(songs_in(&server.arcade()).len(), 3);
     for changes in 0.. {
-        server.change(json!({"filter": "true"}), None).await;
-        let all = json!({"sync": null});
-        server.change(all, Some("sync")).await;
-        assert_eq!(songs_in(&server.arcade()).len(), 2);
-
+        server.change(before.clone(), both).await;
+        assert_eq!(songs_in(&server.arcade()), ["Pack/One", "Pack/Two"]);
         server.running.app.files.stop_after(changes);
-        let request = json!({"path": "projections/arcade", "projection": filter});
-        server
-            .editor()
-            .call("UpdateProjection", request)
-            .await
-            .unwrap();
-        let settled = server.settled().await;
-        // AC-3: each song is complete or not there.
-        whole(&server.arcade(), &server.packs());
+        let settled = server.change(after.clone(), both).await;
+        for song in songs_in(&server.arcade()) {
+            let there = tree(&server.arcade().join(&song));
+            let original = tree(&server.packs().join(&song));
+            assert!(
+                there.keys().eq(original.keys()),
+                "{changes}: half of {song}"
+            );
+        }
         server = server.started_again().await;
         server
             .until(async || server.settled().await["state"] == "ACTIVE")
             .await;
         assert_eq!(tree(&server.arcade()), expected, "after {changes} changes");
         if settled["state"] == "ACTIVE" {
-            assert!(changes > 10, "it did not stop anywhere");
+            assert!(changes > 20, "it did not stop anywhere");
             return;
         }
     }
 }
 
-/// The same for the first time that songs come.
+/// An upgrade can empty the index at a moment when a disk is not there.
 #[tokio::test]
-async fn catalog_ac3_a_stop_leaves_each_song_complete_or_not_there() {
-    let mut server = two_songs().await;
-    for changes in 0.. {
-        server.running.app.files.stop_after(changes);
-        let made = server
-            .project(json!({"filter": "true", "sync": "NULL_SYNC"}))
-            .await;
-        for song in songs_in(&server.arcade()) {
-            assert_eq!(
-                tree(&server.arcade().join(&song)).len(),
-                2,
-                "{changes}: {song}"
-            );
-        }
-        if made["state"] == "ACTIVE" {
-            assert!(changes > 10, "it did not stop anywhere");
-            return;
-        }
-        server = server.started_again().await;
-        server.settled().await;
-        let path = json!({"path": "projections/arcade"});
+async fn no_song_leaves_while_the_players_or_playlists_cannot_be_read() {
+    for folder in ["profiles", "playlists"] {
+        let server = two_songs().await;
+        server.player("Ann", "users/member").await;
+        let player = if folder == "profiles" {
+            json!("players/me")
+        } else {
+            Json::Null
+        };
+        let playlist = json!({"display_name": "Mine", "player": player,
+            "sections": [{"entries": [{"unresolved_song": "Pack/One"}]}]});
+        let request = json!({"playlist": playlist});
         server
-            .admin()
-            .call("DeleteProjection", path.clone())
+            .member()
+            .call("CreatePlaylist", request)
             .await
             .unwrap();
         server
-            .until(async || {
-                server
-                    .member()
-                    .call("GetProjection", path.clone())
-                    .await
-                    .is_err()
-            })
+            .project(json!({"filter": "in_playlist(\"playlists/-\")"}))
             .await;
-        assert!(!server.arcade().exists());
+        assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
+
+        let (place, away) = (server.folder().join(folder), server.folder().join("away"));
+        let clear = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+            tx.execute_batch("UPDATE index_version SET version = 'old'")?;
+            Ok(())
+        };
+        let nobody = grooverr::server::caller::Caller::server();
+        server.running.app.db.write(&nobody, clear).await.unwrap();
+        let server = server
+            .started_again_after(|| fs::rename(&place, &away).unwrap())
+            .await;
+        server
+            .until(async || server.settled().await["state"] == "FAILED")
+            .await;
+        let problems = server.settled().await["problems"].clone();
+        assert_eq!(problems[0]["folder"], json!(place), "{problems}");
+        assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
+        // Others can come.
+        let more = json!({"filter": "in_playlist(\"playlists/-\") || display_name == \"Two\""});
+        server.change(more, None).await;
+        assert_eq!(songs_in(&server.arcade()).len(), 2);
+
+        fs::rename(&away, &place).unwrap();
+        server
+            .until(async || server.settled().await["state"] == "ACTIVE")
+            .await;
+        assert_eq!(songs_in(&server.arcade()).len(), 2);
     }
 }
 
@@ -440,7 +447,7 @@ async fn catalog_ac14_one_bad_song_does_not_stop_the_others() {
     symlink("nowhere", bad.join("movie.avi")).unwrap();
     let made = server.project(json!({"filter": "true"})).await;
     assert_eq!(made["state"], "FAILED");
-    assert_eq!(made["pendingSongCount"], 0);
+    assert_eq!(made["pendingSongCount"], 1);
     assert_eq!(made["problems"][0]["reason"], "STORAGE_FAILED");
     assert_eq!(made["problems"][0]["folder"], json!(bad));
     assert_eq!(songs_in(&server.arcade()), ["Pack/Two"]);

@@ -248,14 +248,14 @@ struct Read {
 /// If the database cannot be used.
 pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> {
     let read = move |conn: &Connection| folders_and_known(conn, players_there);
-    let (mut folders, known) = app.db.read(read).await?;
+    let (mut folders, known, made) = app.db.read(read).await?;
     folders.push(Folder {
         player: None,
         folder: app.config.playlists_dir.clone(),
     });
-    let read = blocking(move || Ok(read_all(&folders, &known))).await?;
+    let read = blocking(move || Ok(read_all(&folders, &known, &made))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        problems::set(tx, PROBLEMS, &read.server_problems)?;
+        let other_problems = small_files::set_problems(tx, PROBLEMS, &read.server_problems)?;
         let mut paths = tx.prepare_cached("SELECT path FROM playlist WHERE player IS NULL OR ?")?;
         let paths = paths.query_map([players_there], |row| row.get::<_, String>(0))?;
         let paths = paths.collect::<Result<Vec<_>, _>>()?.into_iter();
@@ -268,7 +268,7 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
             save(tx, playlist)?;
         }
         Ok(Found {
-            changed: !gone.is_empty() || !read.changed.is_empty(),
+            changed: !gone.is_empty() || !read.changed.is_empty() || other_problems,
             player_problems: read.player_problems,
         })
     };
@@ -278,7 +278,7 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
 fn folders_and_known(
     conn: &Connection,
     players_there: bool,
-) -> Result<(Vec<Folder>, Known), Error> {
+) -> Result<(Vec<Folder>, Known, Vec<String>), Error> {
     let mut folders = conn.prepare_cached("SELECT path, folder FROM player WHERE ?")?;
     let folders = folders.query_map([players_there], |row| {
         Ok(Folder {
@@ -293,13 +293,20 @@ fn folders_and_known(
         let file = PathBuf::from(row.get::<_, String>(1)?);
         Ok((row.get(0)?, (file, row.get(2)?)))
     })?;
-    Ok((folders, known.collect::<Result<_, _>>()?))
+    // Without the players, nobody knows which of them are theirs.
+    let made = if players_there {
+        created::list(conn, "playlists")?
+    } else {
+        Vec::new()
+    };
+    Ok((folders, known.collect::<Result<_, _>>()?, made))
 }
 
-fn read_all(folders: &[Folder], known: &Known) -> Read {
+/// `made` are the playlists that calls made. The index can lack them after an upgrade.
+fn read_all(folders: &[Folder], known: &Known, made: &[String]) -> Read {
     let mut read = Read::default();
     for folder in folders {
-        if let Err(what) = read_folder(folder, known, &mut read) {
+        if let Err(what) = read_folder(folder, known, made, &mut read) {
             let problem = problems::storage_failed(&folder.folder.display().to_string(), &what);
             // Nobody knows what is in it now, so the index keeps what it has.
             let theirs = known
@@ -321,16 +328,23 @@ impl Read {
     }
 }
 
-fn read_folder(folder: &Folder, known: &Known, read_so_far: &mut Read) -> Result<(), String> {
+fn read_folder(
+    folder: &Folder,
+    known: &Known,
+    made: &[String],
+    read_so_far: &mut Read,
+) -> Result<(), String> {
     let cannot = |error: io::Error| format!("cannot be read: {error}");
     let playlists = match &folder.player {
         Some(_) => small_files::child(&folder.folder, FOLDER).map_err(cannot)?,
         None => folder.folder.clone(),
     };
     let Some(files) = small_files::list(&playlists).map_err(cannot)? else {
+        // The folder for everybody is the last one, so the playlists of all players are known here.
         let had_some = known
             .values()
-            .any(|(file, _)| file.starts_with(&folder.folder));
+            .any(|(file, _)| file.starts_with(&folder.folder))
+            || made.iter().any(|path| !read_so_far.present.contains(path));
         if folder.player.is_none() && had_some {
             return Err("is gone, but had playlists before. Is its disk there".to_owned());
         }

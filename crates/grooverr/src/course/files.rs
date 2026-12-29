@@ -22,7 +22,7 @@ use crate::{
         error::{self, Error},
         files::relative_in,
         problems, row,
-        small_files::Found,
+        small_files::{self, Found},
         time,
         work::blocking,
     },
@@ -118,11 +118,13 @@ pub async fn read_files(app: &App) -> Result<Found, Error> {
                     .into_iter()
                     .map(|problem| *problem)
                     .collect::<Vec<_>>();
-                problems::set(tx, PROBLEMS, &problems)?;
-                return Ok(Found::default());
+                return Ok(Found {
+                    changed: small_files::set_problems(tx, PROBLEMS, &problems)?,
+                    ..Found::default()
+                });
             }
         };
-        problems::set(tx, PROBLEMS, &[])?;
+        let other_problems = small_files::set_problems(tx, PROBLEMS, &[])?;
         let mut paths = tx.prepare_cached("SELECT path FROM course")?;
         let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
         let gone = paths
@@ -137,7 +139,7 @@ pub async fn read_files(app: &App) -> Result<Found, Error> {
             save(tx, course)?;
         }
         Ok(Found {
-            changed: !gone.is_empty() || !read.changed.is_empty(),
+            changed: !gone.is_empty() || !read.changed.is_empty() || other_problems,
             ..Found::default()
         })
     };

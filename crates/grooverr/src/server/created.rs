@@ -48,3 +48,14 @@ pub fn get(conn: &Connection, path: &str) -> Result<Option<String>, Error> {
     let sql = "SELECT create_time FROM created WHERE path = ?";
     Ok(conn.query_row(sql, [path], |row| row.get(0)).optional()?)
 }
+
+/// Those that a call made and that are not known to be gone, such as all `players`. The index can lack them after an upgrade.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn list(conn: &Connection, collection: &str) -> Result<Vec<String>, Error> {
+    let mut paths = conn.prepare_cached("SELECT path FROM created WHERE path GLOB ? || '/*'")?;
+    let paths = paths.query_map([collection], |row| row.get(0))?;
+    Ok(paths.collect::<Result<_, _>>()?)
+}

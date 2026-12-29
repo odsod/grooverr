@@ -284,15 +284,17 @@ fn update(
     Ok(new)
 }
 
-/// The state while the worker has not looked yet. One that comes for the first time stays `CREATING`.
+/// The state while the worker has not looked yet. One that comes for the first time stays `CREATING`. Without the old problems, the
+/// worker tries at once.
 fn start_again(conn: &Connection, path: &str) -> Result<(), Error> {
     conn.execute(
-        "UPDATE projection SET state = iif(must_delete, ?, ?) WHERE path = ? AND (must_delete OR state <> ?)",
+        "UPDATE projection SET problems = '[]', state = CASE WHEN must_delete THEN ? WHEN state = ? THEN state ELSE ? END
+            WHERE path = ?",
         [
             row::name(State::DELETING),
+            row::name(State::CREATING),
             row::name(State::UPDATING),
             path,
-            row::name(State::CREATING),
         ],
     )?;
     Ok(())

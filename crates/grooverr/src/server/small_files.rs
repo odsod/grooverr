@@ -10,6 +10,9 @@ use std::{
 };
 
 use grooverr_proto::v1::Problem;
+use rusqlite::Connection;
+
+use crate::server::{error::Error, problems, row};
 
 /// What such a function found.
 #[derive(Debug, Default)]
@@ -26,6 +29,29 @@ impl Found {
         self.changed |= other.changed;
         self.player_problems.extend(other.player_problems);
     }
+}
+
+/// Sets what is wrong with one kind of these files, such as `players`, and not with those of one player. Says if it is something
+/// else now.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn set_problems(conn: &Connection, kind: &str, found: &[Problem]) -> Result<bool, Error> {
+    problems::set(conn, &format!("small-files/{kind}"), found)
+}
+
+/// What [`set_problems`] has set. While there is something, the index can lack playlists and hearts, so nothing may go because of
+/// them.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn problems(conn: &Connection) -> Result<Vec<Problem>, Error> {
+    let sql = "SELECT problems FROM server_problem WHERE key GLOB 'small-files/*' ORDER BY key";
+    let mut kinds = conn.prepare_cached(sql)?;
+    let kinds = kinds.query_map([], row::problems)?;
+    Ok(kinds.collect::<Result<Vec<_>, _>>()?.concat())
 }
 
 /// What is in a folder, sorted by name, so that the same thing comes first each time. Nothing if there is no such folder.

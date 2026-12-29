@@ -348,6 +348,8 @@ fn edit_type(is_name: bool) -> &'static str {
 struct Known {
     /// The time of each file, by the path of the player.
     file_times: HashMap<String, String>,
+    /// There were players, also if the index is new and has none.
+    had_some: bool,
     edits: HashMap<String, Vec<Edit>>,
 }
 
@@ -370,8 +372,8 @@ pub async fn read_files(app: &App, files: &FilesLock) -> Result<Option<Found>, E
             let sql = "DELETE FROM player_edit WHERE player = ? AND type = ?";
             tx.execute(sql, [path.as_str(), edit_type(is_name)])?;
         }
-        problems::set(tx, PROBLEMS, &found_problems)?;
-        let changed = players.map(|players| save_all(tx, &players));
+        let other_problems = small_files::set_problems(tx, PROBLEMS, &found_problems)?;
+        let changed = players.map(|players| Ok(save_all(tx, &players)? || other_problems));
         changed.transpose()
     };
     let changed = app.db.write(&Caller::server(), write).await?;
@@ -386,6 +388,10 @@ fn known(conn: &Connection) -> Result<Known, Error> {
     let mut players = conn.prepare_cached("SELECT path, file_time FROM player")?;
     let players = players.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
     known.file_times = players.collect::<Result<_, _>>()?;
+    let sql = "SELECT EXISTS (SELECT 1 FROM user WHERE player IS NOT NULL)";
+    known.had_some = !known.file_times.is_empty()
+        || !created::list(conn, "players")?.is_empty()
+        || conn.query_row(sql, [], |row| row.get(0))?;
     let sql =
         "SELECT player, type, value, old_value FROM player_edit WHERE type IN ('NAME', 'INITIALS')";
     let mut edits = conn.prepare_cached(sql)?;
@@ -414,7 +420,7 @@ fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
         }
         Ok(folders) => folders.unwrap_or_default(),
     };
-    if folders.is_empty() && !known.file_times.is_empty() {
+    if folders.is_empty() && known.had_some {
         let what = "is gone or empty, but had players before. Is its disk there";
         let problem = problems::storage_failed(&folder, what);
         return (None, Vec::new(), vec![problem]);
