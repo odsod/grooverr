@@ -5,7 +5,7 @@ import { counted } from "@/components/counted";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
-import { usePackSongs } from "@/library/use-library";
+import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
 import { useSongKeys } from "@/songs/use-song-keys";
@@ -21,7 +21,7 @@ type PackRowProps = {
 
 /** A pack, and its songs if it is open. */
 export function PackRow({ pack, isOpen, onToggle, chart, onChart }: PackRowProps) {
-  const { style } = usePlayStyle();
+  const { stepsType } = usePlayStyle();
   const row = useRef<HTMLLIElement>(null);
   // The pack that closes can be above this one, so the row would jump away.
   useEffect(() => {
@@ -44,10 +44,7 @@ export function PackRow({ pack, isOpen, onToggle, chart, onChart }: PackRowProps
           {pack.displayName}
         </span>
         {pack.year > 0 && <span className="hidden text-muted-foreground tabular-nums md:block">{pack.year}</span>}
-        {/* Nobody knows yet how many of them have doubles. */}
-        {style === "singles" && (
-          <span className="text-muted-foreground tabular-nums">{counted(pack.songCount, "song")}</span>
-        )}
+        <span className="text-muted-foreground tabular-nums">{counted(songsOfStyle(pack, stepsType), "song")}</span>
       </button>
       {isOpen && <PackSongs pack={pack} chart={chart} onChart={onChart} />}
     </li>
@@ -56,6 +53,7 @@ export function PackRow({ pack, isOpen, onToggle, chart, onChart }: PackRowProps
 
 function PackSongs({ pack, chart, onChart }: Pick<PackRowProps, "pack" | "chart" | "onChart">) {
   const { data: songs, error, refetch } = usePackSongs(pack.path);
+  const { stepsType } = usePlayStyle();
   useSongKeys(songs ?? [], chart, onChart);
   if (error)
     return (
@@ -69,7 +67,8 @@ function PackSongs({ pack, chart, onChart }: Pick<PackRowProps, "pack" | "chart"
       />
     );
   // As high as the songs will be, so that nothing jumps when they come.
-  if (!songs) return <div className="animate-pulse bg-muted" style={{ height: `${pack.songCount * 3}rem` }} />;
+  if (!songs)
+    return <div className="animate-pulse bg-muted" style={{ height: `${songsOfStyle(pack, stepsType) * 3}rem` }} />;
   return (
     <ul aria-label={`Songs of ${pack.displayName}`} className="border-l-4 border-primary">
       {songs.map(({ song, charts }) => (
