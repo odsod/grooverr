@@ -660,10 +660,11 @@ fn page_url(base: &str, path: &str) -> String {
 fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<Vec<Release>, String> {
     let document = Html::parse_document(html);
     let pack_name = document
-        .select(&selector("h1"))
+        .select(&selector("h5.card-title.mb-0.text-truncate"))
         .next()
         .map(|heading| element_text(&heading))
-        .filter(|text| !text.is_empty());
+        .filter(|text| !text.is_empty())
+        .ok_or_else(|| "the pack page has no name".to_owned())?;
     let rows = selector("tr");
     let cells = selector("td");
     let links = selector("a[href]");
@@ -722,7 +723,7 @@ fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<Vec<Release>,
             steps_types,
             page_url: Some(page_url(base, &format!("/song/{id}"))),
             pack_release: Some(format!("indexers/{ID}/releases/pack-{pack_id}")),
-            pack_display_name: pack_name.clone(),
+            pack_display_name: Some(pack_name.clone()),
             artist,
             steps: Vec::new(),
             has_preview: Some(true),
@@ -801,40 +802,53 @@ fn parse_song_page(html: &str, base: &str, id: u64) -> Result<Release, String> {
     if !found_tab || steps.is_empty() {
         return Err(format!("song {id} has no charts"));
     }
-    let (display_name, artist) = document
-        .select(&selector("h1"))
+    let heading = document
+        .select(&selector("h5.card-title.d-flex"))
         .next()
         .map(|heading| element_text(&heading))
         .filter(|text| !text.is_empty())
-        .map_or((None, None), |text| {
-            let Some((title, artist)) = text.rsplit_once(" / ") else {
-                return (Some(text), None);
-            };
+        .ok_or_else(|| format!("song {id} has no title"))?;
+    let (title, artist) = match heading.rsplit_once(" - ") {
+        Some((title, artist)) => {
             let title = title.trim();
             let artist = artist.trim();
             (
-                (!title.is_empty()).then(|| title.to_owned()),
+                title.to_owned(),
                 (!artist.is_empty()).then(|| artist.to_owned()),
             )
-        });
-    let pack_link = document.select(&links).find(|anchor| {
-        let value = href(anchor);
-        !value.contains("/download/") && id_after(value, "/pack/").is_some()
-    });
-    let pack_id = pack_link
-        .as_ref()
-        .and_then(|anchor| id_after(href(anchor), "/pack/"));
-    let pack_name = pack_link
-        .map(|anchor| element_text(&anchor))
-        .filter(|text| !text.is_empty());
+        }
+        None => (heading, None),
+    };
+    if title.is_empty() {
+        return Err(format!("song {id} has no title"));
+    }
+    let pack_link = document
+        .select(&links)
+        .find(|anchor| {
+            let value = href(anchor);
+            !value.contains("/download/") && id_after(value, "/pack/").is_some()
+        })
+        .ok_or_else(|| format!("song {id} has no pack"))?;
+    let pack_id =
+        id_after(href(&pack_link), "/pack/").ok_or_else(|| format!("song {id} has no pack ID"))?;
+    let raw_name = element_text(&pack_link).replace('←', "");
+    let raw_name = raw_name.trim();
+    let pack_name = raw_name
+        .strip_prefix("Back to ")
+        .unwrap_or(raw_name)
+        .trim()
+        .to_owned();
+    if pack_name.is_empty() {
+        return Err(format!("song {id} has no pack name"));
+    }
     let mut release = Release {
         path: Some(format!("indexers/{ID}/releases/song-{id}")),
-        display_name,
+        display_name: Some(title),
         r#type: Some(Type::SONG.into()),
         steps_types,
         page_url: Some(page_url(base, &format!("/song/{id}"))),
-        pack_release: pack_id.map(|pack| format!("indexers/{ID}/releases/pack-{pack}")),
-        pack_display_name: pack_name,
+        pack_release: Some(format!("indexers/{ID}/releases/pack-{pack_id}")),
+        pack_display_name: Some(pack_name),
         artist,
         steps,
         has_preview: Some(true),
@@ -889,17 +903,21 @@ mod tests {
     }
 
     const PACK_PAGE: &str = r#"
-        <h1>Vertex Pack</h1>
+        <h5 class="card-title mb-0 text-truncate">Vertex Pack</h5>
+        <h5 class="card-title">2026-12-29</h5>
         <table>
         <tr><th>Art</th><th>Song</th><th>Subtitle</th><th>Length</th><th>BPM</th><th>Credit</th><th>Styles</th><th>Meters</th></tr>
         <tr>
           <td><img src="/media/images/songs/12.png"></td>
           <td><a href="/song/91">Vertex &amp; Beta</a>
               <span class="small translatable text-gray-400">Kyzentun</span></td>
-          <td>subtitle</td><td>1:52</td><td>150-190</td>
+          <td>subtitle</td><td>3:03</td><td>150-190</td>
           <td>Alice<br>Bob,</td>
           <td data-sort="[&#x27;dance-double&#x27;, &#x27;dance-single&#x27;]"></td>
-          <td>3, 6, 9, 12</td>
+          <td>3,
+            6,
+            9,
+            12</td>
         </tr>
         <tr>
           <td><img src="/media/images/nobanner.png"></td>
@@ -910,17 +928,31 @@ mod tests {
         </table>"#;
 
     const SONG_PAGE: &str = r#"
-        <h1>Vertex &amp; Beta / Kyzentun</h1>
-        <a href="/pack/10">Vertex Pack</a>
+        <a class="btn btn-link btn-sm" href="/pack/10"><span class="me-2">←</span>Back to Vertex Pack</a>
+        <a href="/download/pack/10/">Download Pack</a>
+        <h5 class="card-title mb-0 d-flex align-items-center">Vertex &amp; Beta - Kyzentun</h5>
+        <label>Outside 99</label>
         <div class="tab-content" id="dance-singleStyleContent">
           <div class="tab-pane p-0 fade show active" id="dance-single" role="tablist">
-            <label for="button-1">Beginner 1</label>
-            <label for="button-2">Challenge 10</label>
+            <label class="
+             btn btn-sm btn-outline-primary
+             " for="button-1">
+             Beginner 1
+            </label>
+            <label class="
+             btn btn-sm btn-outline-primary
+             " for="button-2">
+             Challenge 10
+            </label>
           </div>
         </div>
         <div class="tab-content" id="dance-doubleStyleContent">
           <div class="tab-pane p-0 fade show" id="dance-double" role="tablist">
-            <label for="button-3">Hard 12</label>
+            <label class="
+             btn btn-sm btn-outline-primary
+             " for="button-3">
+             Hard 12
+            </label>
           </div>
         </div>"#;
 
@@ -935,7 +967,7 @@ mod tests {
         );
         assert_eq!(first.display_name.as_deref(), Some("Vertex & Beta"));
         assert_eq!(first.artist.as_deref(), Some("Kyzentun"));
-        assert_eq!(first.length_seconds, Some(112));
+        assert_eq!(first.length_seconds, Some(183));
         assert_eq!(first.min_bpm, Some(150.0));
         assert_eq!(first.max_bpm, Some(190.0));
         assert_eq!(first.credit.as_deref(), Some("Alice, Bob"));
@@ -998,7 +1030,9 @@ mod tests {
 
     #[test]
     fn a_step_without_a_level_has_no_level() {
-        let html = r#"<h1>Song / Artist</h1>
+        let html = r#"
+            <a class="btn btn-link" href="/pack/1"><span>←</span>Back to Pack</a>
+            <h5 class="card-title mb-0 d-flex align-items-center">Song - Artist</h5>
             <div class="tab-pane" id="dance-single">
             <label>Challenge</label><label>Easy 4</label></div>"#;
         let release = parse_song_page(html, "http://x", 1).unwrap();
@@ -1013,7 +1047,23 @@ mod tests {
     fn pages_without_markers_are_changed() {
         let _ = parse_pack_page("<html><body>gone</body></html>", "http://x", 1).unwrap_err();
         let _ = parse_song_page("<html><body>gone</body></html>", "http://x", 1).unwrap_err();
-        assert_eq!(parse_length("1:52"), Some(112));
+        let _ = parse_pack_page(
+            r#"<h5 class="card-title">2026-12-29</h5><table></table>"#,
+            "http://x",
+            1,
+        )
+        .unwrap_err();
+        let without_title = SONG_PAGE.replace(
+            r#"<h5 class="card-title mb-0 d-flex align-items-center">Vertex &amp; Beta - Kyzentun</h5>"#,
+            "",
+        );
+        let _ = parse_song_page(&without_title, "http://x", 91).unwrap_err();
+        let without_pack = SONG_PAGE.replace(
+            r#"<a class="btn btn-link btn-sm" href="/pack/10"><span class="me-2">←</span>Back to Vertex Pack</a>"#,
+            "",
+        );
+        let _ = parse_song_page(&without_pack, "http://x", 91).unwrap_err();
+        assert_eq!(parse_length("3:03"), Some(183));
         assert_eq!(parse_length("bad"), None);
         assert_eq!(parse_bpm("150-190"), Some((150.0, 190.0)));
         assert_eq!(parse_bpm("131"), Some((131.0, 131.0)));

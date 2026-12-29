@@ -148,7 +148,10 @@ fn smo_pack_page(name: &str, rows: &[SmoRow<'_>]) -> String {
         )
         .unwrap();
     }
-    format!("<html><body><h1>{name}</h1><table>{body}</table></body></html>")
+    format!(
+        r#"<html><body><h5 class="card-title mb-0 text-truncate">{name}</h5>
+        <h5 class="card-title">2026-12-29</h5><table>{body}</table></body></html>"#
+    )
 }
 
 fn smo_tab(style: &str, charts: &[(&str, i32)]) -> String {
@@ -156,7 +159,11 @@ fn smo_tab(style: &str, charts: &[(&str, i32)]) -> String {
     for (difficulty, level) in charts {
         write!(
             labels,
-            r#"<label for="button-0">{difficulty} {level}</label>"#
+            r#"<label class="
+             btn btn-sm
+             " for="button-0">
+             {difficulty} {level}
+            </label>"#
         )
         .unwrap();
     }
@@ -174,8 +181,11 @@ fn smo_song_page(
     tabs: &[String],
 ) -> String {
     format!(
-        r#"<html><body><h1>{title} / {artist}</h1>
-        <a href="/pack/{pack_id}">{pack_name}</a>{tabs}</body></html>"#,
+        r#"<html><body>
+        <a class="btn btn-link" href="/pack/{pack_id}"><span class="me-2">←</span>Back to {pack_name}</a>
+        <a href="/download/pack/{pack_id}/">Download Pack</a>
+        <h5 class="card-title mb-0 d-flex align-items-center">{title} - {artist}</h5>
+        <label>Outside 99</label>{tabs}</body></html>"#,
         tabs = tabs.concat()
     )
 }
@@ -2277,4 +2287,35 @@ async fn a_download_waiting_for_a_preview_can_be_stopped() {
     .await
     .expect("the worker stayed on the deleted download");
     preview.await.unwrap();
+}
+
+#[tokio::test]
+async fn stepmania_not_found_on_a_range_stays_active() {
+    for fail_span in [false, true] {
+        let inner = smo_alpha_site_with(Some(song_zip("Alpha", &["First Song", "Second Song"])));
+        let site = FakeSite::start_asked(move |asked| {
+            if asked.path == "/download/pack/1/" && asked.range.is_some() {
+                let suffix = asked.range.as_deref().unwrap().starts_with("bytes=-");
+                if !fail_span || !suffix {
+                    return Reply::status(404);
+                }
+            }
+            inner(&asked.path)
+        })
+        .await;
+        let server = server_for(&site).await;
+        server.refresh().await;
+        list_alpha_songs(&server).await;
+        let made = create_release(&server, "indexers/stepmania-online/releases/song-91").await;
+        let path = made["path"].as_str().unwrap().to_owned();
+        let failed = wait_state(&server, &path, "FAILED").await;
+        assert_eq!(failed["problems"][0]["reason"], "SITE_DOWN", "{failed}");
+        let indexer = server
+            .member()
+            .call("GetIndexer", json!({"path": INDEXER}))
+            .await
+            .unwrap();
+        assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+        let _ = server.stop().await;
+    }
 }

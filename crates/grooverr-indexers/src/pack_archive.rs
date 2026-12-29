@@ -106,7 +106,7 @@ pub(crate) async fn fetch_pack_end(
     for wanted in [TAIL_BYTES, LARGE_TAIL_BYTES] {
         let range = format!("bytes=-{wanted}");
         let response = client
-            .get_response(base, &path, cookie, false, Some(&range))
+            .get_response(base, &path, cookie, true, Some(&range))
             .await?;
         let mut bytes = Vec::new();
         let total = read_range(response, &range, &mut bytes).await?;
@@ -220,7 +220,7 @@ pub(crate) async fn song_archive(
         }
         let range = format!("bytes={start}-{}", end_offset - 1);
         let response = match client
-            .get_response(base, &path, cookie, false, Some(&range))
+            .get_response(base, &path, cookie, true, Some(&range))
             .await
         {
             Ok(response) => response,

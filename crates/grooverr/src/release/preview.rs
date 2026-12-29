@@ -73,7 +73,8 @@ pub(crate) async fn get(app: &App, path: String) -> Result<ReleasePreview, Error
             return prepare(app, &folder, &release, delta).await;
         }
     }
-    load(&folder, delta, &release_path).await
+    let (preview, _) = load(&folder, delta, &release_path).await?;
+    Ok(preview)
 }
 
 async fn prepare(
@@ -121,11 +122,15 @@ async fn prepare(
     })
     .await?;
 
-    let preview = load(&temp, delta, release_path).await?;
+    let (preview, music) = load(&temp, delta, release_path).await?;
     let temp_rename = temp.clone();
     let folder_rename = folder.to_owned();
     let root_evict = root.to_owned();
     blocking(move || {
+        if let Some(relative) = music {
+            let marker = temp_rename.join(MUSIC_FILE);
+            fs::write(&marker, relative).map_err(|error| storage_failed(&marker, &error))?;
+        }
         fs::rename(&temp_rename, &folder_rename)
             .map_err(|error| storage_failed(&folder_rename, &error))?;
         evict(&root_evict, PREVIEW_BYTES, &folder_rename)
@@ -254,9 +259,13 @@ async fn save_archive(
         .map_err(|error| storage_failed(&path, &error))
 }
 
-async fn load(folder: &Path, delta: f32, release_path: &str) -> Result<ReleasePreview, Error> {
+async fn load(
+    folder: &Path,
+    delta: f32,
+    release_path: &str,
+) -> Result<(ReleasePreview, Option<String>), Error> {
     let folder_buf = folder.to_owned();
-    let (simfile, sample_start_seconds, sample_length_seconds, has_music) = blocking(move || {
+    let (simfile, sample_start_seconds, sample_length_seconds, music) = blocking(move || {
         let song_folder = find_song_folder(&folder_buf)?;
         let simfile = grooverr_deadsync::scan::song_simfile(&song_folder)
             .ok_or_else(|| refused("The archive of the song has no simfile."))?;
@@ -278,30 +287,25 @@ async fn load(folder: &Path, delta: f32, release_path: &str) -> Result<ReleasePr
             })
             .filter(|music| music.is_file());
         let relative = music.and_then(|music| relative_in(&folder_buf, &music));
-        let marker = folder_buf.join(MUSIC_FILE);
-        if let Some(relative) = &relative {
-            fs::write(&marker, relative).map_err(|error| storage_failed(&marker, &error))?;
-        } else {
-            let _ = fs::remove_file(marker);
-        }
         let _ = touch(&folder_buf);
         Ok((
             simfile,
             read.media.sample_start_seconds,
             read.media.sample_length_seconds,
-            relative.is_some(),
+            relative,
         ))
     })
     .await?;
     let steps = song::preview::read_steps(simfile, delta).await?;
-    Ok(ReleasePreview {
+    let preview = ReleasePreview {
         path: Some(format!("{release_path}/preview")),
-        audio_url: has_music.then(|| media::url(release_path, "audio")),
+        audio_url: music.as_ref().map(|_| media::url(release_path, "audio")),
         sample_offset_seconds: sample_start_seconds,
         sample_length_seconds,
         steps,
         ..ReleasePreview::default()
-    })
+    };
+    Ok((preview, music))
 }
 
 fn find_song_folder(folder: &Path) -> Result<PathBuf, Error> {
