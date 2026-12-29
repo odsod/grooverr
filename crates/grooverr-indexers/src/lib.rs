@@ -1,16 +1,21 @@
 //! The websites that have songs, and how to ask them.
 
+mod pack_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
 
 use std::{
     collections::HashMap,
+    io::{Read, Seek, SeekFrom},
     sync::{Arc, Mutex, PoisonError},
     time::{Duration, Instant},
 };
 
 use bytes::Bytes;
 use grooverr_proto::v1::Release;
+use tokio::sync::Mutex as AsyncMutex;
+
+use pack_archive::PackEnd;
 
 /// What Grooverr knows about one indexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,25 +100,53 @@ pub enum Failure {
     NotFound,
     /// The site has no pack archive for this category.
     NoArchive,
+    /// The song is not a single folder in the archive of its pack.
+    NotInArchive(String),
+    /// A file of Grooverr could not be used.
+    Storage(String),
 }
 
 /// A download from a site, as a stream of chunks.
 #[derive(Debug)]
 pub struct Download {
-    response: reqwest::Response,
+    source: Source,
+    size: Option<u64>,
+}
+
+#[derive(Debug)]
+enum Source {
+    Response(reqwest::Response),
+    File(std::fs::File),
 }
 
 impl From<reqwest::Response> for Download {
     fn from(response: reqwest::Response) -> Self {
-        Self { response }
+        let size = response.content_length();
+        Self {
+            source: Source::Response(response),
+            size,
+        }
     }
 }
 
 impl Download {
+    pub(crate) fn file(mut file: std::fs::File) -> Result<Self, Failure> {
+        let size = file
+            .metadata()
+            .map_err(|error| temporary_file(&error))
+            .map(|metadata| metadata.len())?;
+        file.seek(SeekFrom::Start(0))
+            .map_err(|error| temporary_file(&error))?;
+        Ok(Self {
+            source: Source::File(file),
+            size: Some(size),
+        })
+    }
+
     /// The length that the site said it sends, if it said.
     #[must_use]
     pub fn size(&self) -> Option<u64> {
-        self.response.content_length()
+        self.size
     }
 
     /// The next chunk, or `None` at the end.
@@ -122,11 +155,28 @@ impl Download {
     ///
     /// `SITE_DOWN` if the connection stops before the file is complete.
     pub async fn chunk(&mut self) -> Result<Option<Bytes>, Failure> {
-        self.response.chunk().await.map_err(|error| Failure::Down {
-            retry_after: None,
-            message: format!("The site stopped sending the file: {error}."),
-        })
+        match &mut self.source {
+            Source::Response(response) => response.chunk().await.map_err(|error| Failure::Down {
+                retry_after: None,
+                message: format!("The site stopped sending the file: {error}."),
+            }),
+            Source::File(file) => {
+                let mut buffer = vec![0_u8; 64 * 1024];
+                let read = file
+                    .read(&mut buffer)
+                    .map_err(|error| temporary_file(&error))?;
+                if read == 0 {
+                    return Ok(None);
+                }
+                buffer.truncate(read);
+                Ok(Some(Bytes::from(buffer)))
+            }
+        }
     }
+}
+
+pub(crate) fn temporary_file(error: &std::io::Error) -> Failure {
+    Failure::Storage(format!("Grooverr could not use a temporary file: {error}."))
 }
 
 /// The HTTP client for the sites. A clone waits for the same turns.
@@ -137,6 +187,8 @@ pub struct Client {
     delay: Duration,
     /// When the next request to each site can be.
     turns: Arc<Mutex<HashMap<String, Instant>>>,
+    /// The ends of the last pack archives that a song was read from.
+    pack_ends: Arc<AsyncMutex<Vec<PackEnd>>>,
 }
 
 impl Client {
@@ -148,6 +200,7 @@ impl Client {
             sites,
             delay,
             turns: Arc::default(),
+            pack_ends: Arc::new(AsyncMutex::new(Vec::new())),
         }
     }
 
@@ -210,20 +263,44 @@ impl Client {
     /// If the site does not answer, changes, asks for a login, or no longer has it.
     pub async fn download(
         &self,
-        id: &str,
-        release_id: &str,
+        release: &Release,
         cookie: Option<&str>,
     ) -> Result<Download, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            stepmania_online::ID => {
-                stepmania_online::download(self, base, release_id, cookie).await
-            }
-            zenius_i_vanisher::ID => {
-                zenius_i_vanisher::download(self, base, release_id, cookie).await
-            }
+        let path = release.path.as_deref().ok_or(Failure::NotFound)?;
+        let rest = path.strip_prefix("indexers/").ok_or(Failure::NotFound)?;
+        let (id, _) = rest.split_once("/releases/").ok_or(Failure::NotFound)?;
+        let info = info(id).ok_or(Failure::NotFound)?;
+        let base = self.sites.get(info.id).ok_or(Failure::NotFound)?;
+        match info.id {
+            stepmania_online::ID => stepmania_online::download(self, base, release, cookie).await,
+            zenius_i_vanisher::ID => zenius_i_vanisher::download(self, base, release, cookie).await,
             _ => Err(Failure::NotFound),
         }
+    }
+
+    async fn pack_end(
+        &self,
+        base: &str,
+        pack_id: u64,
+        cookie: Option<&str>,
+    ) -> Result<PackEnd, Failure> {
+        let mut ends = self.pack_ends.lock().await;
+        if let Some(end) = ends.iter().find(|end| end.pack_id == pack_id) {
+            return Ok(end.clone());
+        }
+        let end = pack_archive::fetch_pack_end(self, base, pack_id, cookie).await?;
+        ends.push(end.clone());
+        if ends.len() > 4 {
+            ends.remove(0);
+        }
+        Ok(end)
+    }
+
+    async fn forget_pack_end(&self, pack_id: u64) {
+        self.pack_ends
+            .lock()
+            .await
+            .retain(|end| end.pack_id != pack_id);
     }
 
     /// Each request to a site takes the next turn there, and nobody waits because of another site.
@@ -245,6 +322,7 @@ impl Client {
         path: &str,
         cookie: Option<&str>,
         allow_not_found: bool,
+        range: Option<&str>,
     ) -> Result<reqwest::Response, Failure> {
         let url = format!("{}{}", base.trim_end_matches('/'), path);
         self.wait_turn(base).await;
@@ -252,7 +330,16 @@ impl Client {
         if let Some(cookie) = cookie {
             request = request.header(reqwest::header::COOKIE, cookie);
         }
-        self.send_response(request, allow_not_found).await
+        if let Some(range) = range {
+            request = request.header(reqwest::header::RANGE, range);
+        }
+        let response = self.send_response(request, allow_not_found).await?;
+        if range.is_some() && response.status().as_u16() != 206 {
+            return Err(Failure::NotInArchive(
+                "The site does not send parts of the archive.".to_owned(),
+            ));
+        }
+        Ok(response)
     }
 
     async fn post_form(
@@ -329,7 +416,7 @@ impl Client {
         cookie: Option<&str>,
         max: usize,
     ) -> Result<String, Failure> {
-        let response = self.get_response(base, path, cookie, false).await?;
+        let response = self.get_response(base, path, cookie, false, None).await?;
         read_text(response, max).await
     }
 }
@@ -391,6 +478,11 @@ pub(crate) fn fill_levels(release: &mut Release) {
     });
     release.min_level = Some(min);
     release.max_level = Some(max);
+}
+
+pub(crate) fn release_id(release: &Release) -> Option<&str> {
+    let (_, id) = release.path.as_deref()?.rsplit_once("/releases/")?;
+    Some(id)
 }
 
 pub(crate) fn percent_encode(value: &str) -> String {

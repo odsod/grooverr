@@ -10,7 +10,9 @@ use std::{
 use tokio_util::sync::CancellationToken;
 use zip::{ZipArchive, result::ZipError};
 
-use crate::server::files::FilesLock;
+use grooverr_proto::v1::{Problem, problem::Reason};
+
+use crate::server::{files::FilesLock, problems};
 
 /// The largest archive that a download accepts.
 pub(crate) const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024 * 1024;
@@ -62,6 +64,18 @@ pub(crate) enum Failure {
         /// The error of the system.
         error: io::Error,
     },
+}
+
+impl Failure {
+    pub(crate) fn problem(self) -> Problem {
+        match self {
+            Self::Refused(refused) => problems::new(Reason::ARCHIVE_REFUSED, refused.message),
+            Self::Storage { path, error } => {
+                let what = format!("cannot be used: {error}");
+                problems::storage_failed(&path.display().to_string(), &what)
+            }
+        }
+    }
 }
 
 fn refused(message: impl Into<String>) -> Failure {

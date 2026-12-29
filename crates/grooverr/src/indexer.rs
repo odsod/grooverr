@@ -70,6 +70,11 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
             "The site has no pack archive. Get its songs one at a time: use ListReleases with a filter on `pack_release`."
                 .to_owned(),
         ),
+        Failure::NotInArchive(message) => (
+            Reason::NOT_IN_ARCHIVE,
+            format!("{message} Get the whole pack in its place."),
+        ),
+        Failure::Storage(message) => (Reason::STORAGE_FAILED, message.clone()),
     };
     problems::new(reason, message)
 }
@@ -81,7 +86,10 @@ fn state_of(
     failure: Option<&Failure>,
 ) -> (State, Vec<Problem>, Option<String>) {
     let failure = match failure {
-        None | Some(Failure::NotFound | Failure::NoArchive) => {
+        None
+        | Some(
+            Failure::NotFound | Failure::NoArchive | Failure::NotInArchive(_) | Failure::Storage(_),
+        ) => {
             app.retries.reset(path);
             return (State::ACTIVE, Vec::new(), None);
         }

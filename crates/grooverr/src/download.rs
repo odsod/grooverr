@@ -3,7 +3,6 @@
 pub mod clean;
 mod commit;
 mod link;
-mod unpack;
 mod upload;
 pub mod worker;
 

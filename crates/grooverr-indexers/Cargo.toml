@@ -19,4 +19,6 @@ grooverr-proto.workspace = true
 reqwest.workspace = true
 scraper.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 tokio.workspace = true
+zip.workspace = true

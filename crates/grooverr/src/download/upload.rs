@@ -16,7 +16,7 @@ use futures_util::StreamExt;
 use grooverr_proto::v1::{Download, Role, download::Content};
 use tokio::sync::mpsc::Sender;
 
-use super::{HALF_UPLOAD, get, insert, unpack::MAX_ARCHIVE_BYTES, uploads, write_file};
+use super::{HALF_UPLOAD, get, insert, uploads, write_file};
 use crate::{
     app::App,
     library,
@@ -26,6 +26,7 @@ use crate::{
         error::{self, Error},
         files::file_name,
         secret,
+        unpack::MAX_ARCHIVE_BYTES,
         work::blocking,
     },
 };

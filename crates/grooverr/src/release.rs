@@ -1,5 +1,7 @@
 //! `ReleaseService`: search indexers, and get one release that an indexer offers.
 
+pub(crate) mod preview;
+
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -347,13 +349,11 @@ pub(crate) async fn get_release(app: &App, path: &str) -> Result<Release, Error>
 pub(crate) async fn download(
     app: &App,
     path: &str,
+    release: &Release,
 ) -> Result<grooverr_indexers::Download, FetchError> {
-    let (info, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
+    let (_, indexer_path, _) = parts(path).ok_or(FetchError::NotFound)?;
     let cookie = cookie(app, &indexer_path).await?;
-    let result = app
-        .indexers
-        .download(info.id, &release_id, cookie.as_deref())
-        .await;
+    let result = app.indexers.download(release, cookie.as_deref()).await;
     indexer::record(app, &indexer_path, result.as_ref().err()).await?;
     result.map_err(|failure| failure_error(&failure))
 }
@@ -437,16 +437,13 @@ impl ReleaseService for App {
         Response::ok(self.db.read(read).await?)
     }
 
-    #[expect(
-        clippy::unused_async_trait_impl,
-        reason = "the method is not built yet"
-    )]
     async fn get_release_preview(
         &self,
         _: RequestContext,
-        _: ServiceRequest<'_, GetReleasePreviewRequest>,
+        request: ServiceRequest<'_, GetReleasePreviewRequest>,
     ) -> ServiceResult<ReleasePreview> {
-        Err(error::not_built())
+        let path = request.to_owned_message().path.expect("required");
+        Response::ok(preview::get(self, path).await?)
     }
 }
 

@@ -7,11 +7,11 @@ use std::{
 
 use tokio_util::sync::CancellationToken;
 
-use super::{
+use super::worker::{Halt, at};
+use crate::server::{
+    files::{FilesLock, child, list},
     unpack::Plan,
-    worker::{Halt, at},
 };
-use crate::server::files::{FilesLock, child, list};
 
 /// Where a pack goes.
 pub(super) struct Destination {

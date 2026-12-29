@@ -1,6 +1,6 @@
 //! `SongService`: the songs of all packs, and what a filter can ask about them.
 
-mod preview;
+pub(crate) mod preview;
 
 use std::path::{Path, PathBuf};
 

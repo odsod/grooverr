@@ -17,7 +17,7 @@ use crate::support::{
     TestServer, config as test_config,
     files::{files_under, wait_state},
     site::{Asked, FakeSite, Reply},
-    songs::{TestSong, song_zip, zip_tree},
+    songs::{TestSong, song_zip, zip_tree, zip_with},
 };
 
 const INDEXER: &str = "indexers/stepmania-online";
@@ -1026,7 +1026,7 @@ async fn zenius_search_uses_three_delayed_requests() {
     assert_eq!(song["artist"], "Artist One");
     assert_eq!(song["packDisplayName"], "First Pack");
     assert_eq!(song["packRelease"], ZENIUS_PACK);
-    assert_eq!(song["hasPreview"], false);
+    assert_eq!(song["hasPreview"], true);
     assert_eq!(song["minLevel"], 2);
     assert_eq!(song["maxLevel"], 8);
     assert_eq!(song["steps"].as_array().unwrap().len(), 6);
@@ -1273,6 +1273,10 @@ async fn discovery_ac5_song_then_pack_from_indexer_same_files() {
 }
 
 fn smo_alpha_site() -> impl Fn(&str) -> Reply + Send + Sync + 'static {
+    smo_alpha_site_with(None)
+}
+
+fn smo_alpha_site_with(archive: Option<Vec<u8>>) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
     let pack_page = smo_pack_page(
         "Alpha",
         &[
@@ -1308,17 +1312,27 @@ fn smo_alpha_site() -> impl Fn(&str) -> Reply + Send + Sync + 'static {
             smo_tab("dance-double", &[("Hard", 9)]),
         ],
     );
-    handler(SiteData {
+    let mut data = SiteData {
         pages: vec![
             ("/pack/1".to_owned(), pack_page),
             ("/song/91".to_owned(), song_page),
         ],
         ..SiteData::default()
-    })
+    };
+    if let Some(archive) = archive {
+        data.archive = archive;
+    }
+    handler(data)
 }
 
 async fn smo_alpha() -> (FakeSite, TestServer) {
     let site = FakeSite::start(smo_alpha_site()).await;
+    let server = server_for(&site).await;
+    (site, server)
+}
+
+async fn smo_alpha_with(archive: Vec<u8>) -> (FakeSite, TestServer) {
+    let site = FakeSite::start(smo_alpha_site_with(Some(archive))).await;
     let server = server_for(&site).await;
     (site, server)
 }
@@ -1355,7 +1369,7 @@ async fn discovery_ac7_listing_pack_songs_reads_no_archive() {
         "indexers/stepmania-online/releases/pack-1"
     );
     assert_eq!(first["packDisplayName"], "Alpha");
-    assert_eq!(first["hasPreview"], false);
+    assert_eq!(first["hasPreview"], true);
     assert_eq!(first["stepsTypes"].as_array().unwrap().len(), 2);
     assert!(first.get("steps").is_none(), "{first}");
     assert!(first["pageUrl"].as_str().unwrap().ends_with("/song/91"));
@@ -1713,4 +1727,554 @@ async fn list_releases_merges_packs_from_two_indexers() {
     );
     assert_eq!(results(&answer)[0]["copyReleases"], json!([ZENIUS_PACK]));
     assert_eq!(answer["totalSize"], 1);
+}
+
+async fn list_alpha_songs(server: &TestServer) {
+    server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/stepmania-online/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+}
+
+async fn download_song(server: &TestServer, song: &str) -> Json {
+    let made = create_release(server, song).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(server, &path, "SUCCEEDED").await
+}
+
+fn pack_ranges(site: &FakeSite) -> Vec<Option<String>> {
+    site.asked()
+        .into_iter()
+        .filter(|asked| asked.path == "/download/pack/1/")
+        .map(|asked| asked.range)
+        .collect()
+}
+
+#[tokio::test]
+async fn stepmania_song_download_makes_a_zip_of_one_folder() {
+    let archive = song_zip("Alpha", &["First Song", "Second Song"]);
+    let (site, server) = smo_alpha_with(archive).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let song = "indexers/stepmania-online/releases/song-91";
+    download_song(&server, song).await;
+    assert!(server.packs().join("Alpha/First Song/song.sm").is_file());
+    assert!(!server.packs().join("Alpha/Second Song").exists());
+    let ranges = pack_ranges(&site);
+    assert_eq!(ranges.len(), 2, "{ranges:?}");
+    assert_eq!(ranges[0].as_deref(), Some("bytes=-1048576"));
+    assert!(ranges[1].as_deref().unwrap().starts_with("bytes="));
+}
+
+#[tokio::test]
+async fn stepmania_second_song_of_a_pack_asks_one_range() {
+    let archive = song_zip("Alpha", &["First Song", "Second Song"]);
+    let (site, server) = smo_alpha_with(archive).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    download_song(&server, "indexers/stepmania-online/releases/song-91").await;
+    let after_first = pack_ranges(&site).len();
+    download_song(&server, "indexers/stepmania-online/releases/song-92").await;
+    let ranges = pack_ranges(&site);
+    assert_eq!(ranges.len(), after_first + 1, "{ranges:?}");
+    assert_eq!(ranges[0].as_deref(), Some("bytes=-1048576"));
+    assert!(server.packs().join("Alpha/Second Song/song.sm").is_file());
+}
+
+#[tokio::test]
+async fn stepmania_not_in_archive_keeps_indexer_active() {
+    let archive = zip_with(&[("Alpha/Other/song.sm".to_owned(), b"not the song".to_vec())]);
+    let (site, server) = smo_alpha_with(archive).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let made = create_release(&server, "indexers/stepmania-online/releases/song-91").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "NOT_IN_ARCHIVE",
+        "{failed}"
+    );
+    assert!(
+        failed["problems"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Get the whole pack")
+    );
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+    assert!(indexer.get("problems").is_none(), "{indexer}");
+    assert!(pack_ranges(&site).len() <= 2);
+}
+
+#[tokio::test]
+async fn stepmania_two_folders_that_fit_are_not_in_archive() {
+    let archive = zip_with(&[
+        ("Alpha/First Song/song.sm".to_owned(), b"one".to_vec()),
+        ("Alpha/First Song (2)/song.sm".to_owned(), b"two".to_vec()),
+    ]);
+    let (_site, server) = smo_alpha_with(archive).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let made = create_release(&server, "indexers/stepmania-online/releases/song-91").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "NOT_IN_ARCHIVE",
+        "{failed}"
+    );
+}
+
+#[tokio::test]
+async fn stepmania_without_ranges_is_not_in_archive() {
+    let archive = song_zip("Alpha", &["First Song", "Second Song"]);
+    let inner = smo_alpha_site_with(Some(archive));
+    let site = FakeSite::start(move |path| {
+        let reply = inner(path);
+        if path.starts_with("/download/pack/") {
+            reply.ignore_range()
+        } else {
+            reply
+        }
+    })
+    .await;
+    let server = server_for(&site).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let made = create_release(&server, "indexers/stepmania-online/releases/song-91").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "NOT_IN_ARCHIVE",
+        "{failed}"
+    );
+}
+
+#[tokio::test]
+async fn stepmania_two_songs_at_once_ask_the_end_once() {
+    use grooverr_proto::v1::{Release, release::Type};
+    use std::time::Duration;
+
+    let archive = song_zip("Alpha", &["First Song", "Second Song"]);
+    let site = FakeSite::start(smo_alpha_site_with(Some(archive))).await;
+    let client = grooverr_indexers::Client::new(
+        reqwest::Client::new(),
+        [("stepmania-online", site.url.clone())].into(),
+        Duration::ZERO,
+    );
+    let release = |id: &str, title: &str| Release {
+        path: Some(format!("indexers/stepmania-online/releases/song-{id}")),
+        display_name: Some(title.to_owned()),
+        r#type: Some(Type::SONG.into()),
+        pack_release: Some("indexers/stepmania-online/releases/pack-1".to_owned()),
+        ..Release::default()
+    };
+    let first_release = release("91", "First Song");
+    let second_release = release("92", "Second Song");
+    let (first, second) = tokio::join!(
+        client.download(&first_release, None),
+        client.download(&second_release, None),
+    );
+    let mut first = first.unwrap();
+    let mut second = second.unwrap();
+    while first.chunk().await.unwrap().is_some() {}
+    while second.chunk().await.unwrap().is_some() {}
+    let ranges = pack_ranges(&site);
+    assert_eq!(ranges.len(), 3, "{ranges:?}");
+    assert_eq!(
+        ranges
+            .iter()
+            .filter(|range| range.as_deref() == Some("bytes=-1048576"))
+            .count(),
+        1,
+        "{ranges:?}"
+    );
+}
+
+async fn release_preview(server: &TestServer, release: &str) -> Json {
+    server
+        .member()
+        .call(
+            "GetReleasePreview",
+            json!({"path": format!("{release}/preview")}),
+        )
+        .await
+        .unwrap()
+}
+
+fn sample_alpha_archive() -> Vec<u8> {
+    let tmp = tempfile::tempdir().unwrap();
+    let folder = tmp.path().join("Alpha");
+    TestSong::new("First Song").write(&folder);
+    TestSong::new("Second Song").write(&folder);
+    let simfile = folder.join("First Song/song.sm");
+    let text = fs::read_to_string(&simfile)
+        .unwrap()
+        .replace("#BPMS:", "#SAMPLESTART:0.5;\n#SAMPLELENGTH:1.0;\n#BPMS:");
+    fs::write(&simfile, text).unwrap();
+    zip_tree(tmp.path())
+}
+
+#[tokio::test]
+async fn discovery_ac8_preview_then_download_asks_no_file() {
+    let (site, server) = smo_alpha_with(sample_alpha_archive()).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let song = "indexers/stepmania-online/releases/song-91";
+    let preview = release_preview(&server, song).await;
+    assert_eq!(preview["path"], format!("{song}/preview"));
+    assert_eq!(preview["audioUrl"], format!("/media/{song}/audio"));
+    assert_eq!(preview["sampleOffsetSeconds"], 0.5);
+    assert_eq!(preview["sampleLengthSeconds"], 1.0);
+    assert_eq!(preview["steps"].as_array().unwrap().len(), 1);
+    assert!(
+        server
+            .folder()
+            .join("config/previews/stepmania-online--song-91/archive.zip")
+            .is_file()
+    );
+    let before = site
+        .asked()
+        .iter()
+        .filter(|asked| asked.path == "/download/pack/1/")
+        .count();
+    assert_eq!(before, 2, "{:?}", site.asked());
+    download_song(&server, song).await;
+    let after = site
+        .asked()
+        .iter()
+        .filter(|asked| asked.path == "/download/pack/1/")
+        .count();
+    assert_eq!(after, before, "{:?}", site.asked());
+    assert!(server.packs().join("Alpha/First Song/song.sm").is_file());
+}
+
+#[tokio::test]
+async fn preview_ac5_preview_adds_nothing_to_catalog() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    server.refresh().await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let preview = release_preview(&server, ZENIUS_SONG).await;
+    assert_eq!(preview["steps"].as_array().unwrap().len(), 1);
+    assert_eq!(server.list("ListPacks", json!({})).await.len(), 0);
+    assert_eq!(
+        server
+            .list("ListSongs", json!({"parent": "packs/-"}))
+            .await
+            .len(),
+        0
+    );
+    assert_eq!(server.list("ListCharts", json!({})).await.len(), 0);
+}
+
+#[tokio::test]
+async fn preview_ac4_listing_songs_fetches_no_preview() {
+    let (site, server) = smo_alpha_with(sample_alpha_archive()).await;
+    list_alpha_songs(&server).await;
+    assert!(
+        !site
+            .paths()
+            .iter()
+            .any(|path| path.starts_with("/download/")),
+        "{:?}",
+        site.paths()
+    );
+    assert!(!server.folder().join("config/previews").exists());
+}
+
+async fn preview_audio(server: &TestServer, release: &str) -> (String, usize) {
+    let preview = release_preview(server, release).await;
+    let audio = preview["audioUrl"].as_str().unwrap().to_owned();
+    (audio, preview["steps"].as_array().unwrap().len())
+}
+
+#[tokio::test]
+async fn release_preview_audio_needs_login_and_serves_ranges() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let (audio, steps) = preview_audio(&server, ZENIUS_SONG).await;
+    assert!(steps > 0);
+    assert_eq!(server.nobody().get(&audio).await.status(), 401);
+    let full = server.member().get(&audio).await;
+    assert_eq!(full.status(), 200);
+    let response = server
+        .member()
+        .with(reqwest::header::RANGE, "bytes=0-3")
+        .get(&audio)
+        .await;
+    assert_eq!(response.status(), 206);
+    assert!(
+        response.headers()["content-range"]
+            .to_str()
+            .unwrap()
+            .starts_with("bytes 0-3/")
+    );
+    assert_eq!(response.bytes().await.unwrap().as_ref(), b"RIFF");
+
+    let preview_folder = server
+        .folder()
+        .join("config/previews/zenius-i-vanisher--song-101");
+    fs::remove_dir_all(preview_folder).unwrap();
+    let before = site.asked().len();
+    assert_eq!(server.member().get(&audio).await.status(), 404);
+    assert_eq!(site.asked().len(), before);
+}
+
+#[tokio::test]
+async fn release_preview_of_a_pack_asks_no_site() {
+    let site = FakeSite::start(smo_alpha_site()).await;
+    let server = server_for(&site).await;
+    let failure = server
+        .member()
+        .call(
+            "GetReleasePreview",
+            json!({"path": "indexers/stepmania-online/releases/pack-1/preview"}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(failure.reason, "INVALID_FIELD", "{failure}");
+    assert_eq!(site.asked().len(), 0);
+}
+
+#[tokio::test]
+async fn two_preview_calls_at_once_ask_once() {
+    let inner = zenius_handler(ZeniusData::new());
+    let site = FakeSite::start_asked(move |asked| {
+        let reply = inner(asked);
+        if asked.path.starts_with("/download.php?type=ddrsimfile") {
+            reply.slow(4, Duration::from_millis(50))
+        } else {
+            reply
+        }
+    })
+    .await;
+    let server = zenius_server(&site).await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let first = server.member().clone();
+    let second = server.member().clone();
+    let path = format!("{ZENIUS_SONG}/preview");
+    let (one, two) = tokio::join!(
+        first.call("GetReleasePreview", json!({"path": path})),
+        second.call("GetReleasePreview", json!({"path": path})),
+    );
+    assert_eq!(one.unwrap(), two.unwrap());
+    let files = site
+        .asked()
+        .iter()
+        .filter(|asked| asked.path == "/download.php?type=ddrsimfile&simfileid=101")
+        .count();
+    assert_eq!(files, 1, "{:?}", site.asked());
+}
+
+#[tokio::test]
+async fn release_preview_refuses_an_unsafe_archive() {
+    let archive = zip_with(&[("Song/../evil.sm".to_owned(), b"unsafe".to_vec())]);
+    let data = ZeniusData {
+        song_archive: archive,
+        ..ZeniusData::new()
+    };
+    let site = FakeSite::start_asked(zenius_handler(data)).await;
+    let server = zenius_server(&site).await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let failure = server
+        .member()
+        .call(
+            "GetReleasePreview",
+            json!({"path": format!("{ZENIUS_SONG}/preview")}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(failure.reason, "BLOCKED_BY_PROBLEM", "{failure}");
+    assert_eq!(
+        failure.json["details"][1]["debug"]["reason"], "ARCHIVE_REFUSED",
+        "{failure}"
+    );
+}
+
+#[tokio::test]
+async fn discovery_ac5_stepmania_song_then_pack_same_files() {
+    let archive = song_zip("Alpha", &["First Song", "Second Song"]);
+    let (_, server) = smo_alpha_with(archive.clone()).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    download_song(&server, "indexers/stepmania-online/releases/song-91").await;
+    let made = create_release(&server, RELEASE).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let one_then_pack = files_under(&server.packs());
+    let _ = server.stop().await;
+
+    let (_, server) = smo_alpha_with(archive).await;
+    server.refresh().await;
+    let made = create_release(&server, RELEASE).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let pack_at_once = files_under(&server.packs());
+    let _ = server.stop().await;
+    assert_eq!(one_then_pack, pack_at_once);
+}
+
+#[tokio::test]
+async fn release_preview_removes_a_leftover_temp_folder() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let root = server.folder().join("config/previews");
+    let leftover = root.join(".tmp-zenius-i-vanisher--song-101");
+    fs::create_dir_all(&leftover).unwrap();
+    fs::write(leftover.join("part"), b"x").unwrap();
+    let preview = release_preview(&server, ZENIUS_SONG).await;
+    assert_eq!(preview["steps"].as_array().unwrap().len(), 1);
+    assert!(!leftover.exists());
+}
+
+fn zenius_with_slow_song(slow_id: u64) -> impl Fn(&Asked) -> Reply + Send + Sync + 'static {
+    let inner = zenius_handler(ZeniusData::new());
+    move |asked| {
+        let reply = inner(asked);
+        if asked.path.starts_with(&format!(
+            "/download.php?type=ddrsimfile&simfileid={slow_id}"
+        )) {
+            reply.slow(20, Duration::from_millis(100))
+        } else {
+            reply
+        }
+    }
+}
+
+#[tokio::test]
+async fn preview_audio_does_not_wait_for_another_preview() {
+    let site = FakeSite::start_asked(zenius_with_slow_song(102)).await;
+    let server = zenius_server(&site).await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let first = release_preview(&server, ZENIUS_SONG).await;
+    let audio = first["audioUrl"].as_str().unwrap().to_owned();
+    let client = server.member().clone();
+    let slow_path = format!("{ZENIUS}/releases/song-102/preview");
+    let preview = tokio::spawn(async move {
+        let _ = client
+            .call("GetReleasePreview", json!({"path": slow_path}))
+            .await;
+    });
+    server
+        .until(async || {
+            site.asked()
+                .iter()
+                .any(|asked| asked.path == "/download.php?type=ddrsimfile&simfileid=102")
+        })
+        .await;
+    let response = tokio::time::timeout(Duration::from_millis(200), server.member().get(&audio))
+        .await
+        .expect("the audio waited for the other preview");
+    assert_eq!(response.status(), 200);
+    preview.await.unwrap();
+}
+
+fn archive_with_sm_and_ssc() -> Vec<u8> {
+    let tmp = tempfile::tempdir().unwrap();
+    TestSong::new("One").write(tmp.path());
+    let ssc = "\
+#VERSION:0.83;\n#TITLE:First Song;\n#ARTIST:Artist One;\n#MUSIC:song.wav;\n\
+#OFFSET:0;\n#BPMS:0=120;\n#STOPS:;\n#NOTEDATA:;\n#STEPSTYPE:dance-single;\n\
+#DIFFICULTY:Easy;\n#METER:2;\n#NOTES:\n1000\n0000\n0000\n0000\n;\n";
+    fs::write(tmp.path().join("One/song.ssc"), ssc).unwrap();
+    zip_tree(tmp.path())
+}
+
+#[tokio::test]
+async fn preview_uses_the_library_simfile_not_the_first_name() {
+    let data = ZeniusData {
+        song_archive: archive_with_sm_and_ssc(),
+        ..ZeniusData::new()
+    };
+    let site = FakeSite::start_asked(zenius_handler(data)).await;
+    let server = zenius_server(&site).await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let preview = release_preview(&server, ZENIUS_SONG).await;
+    let steps = preview["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 1, "{preview}");
+    assert_eq!(steps[0]["difficulty"], "EASY", "{preview}");
+    assert_eq!(steps[0]["level"], 2, "{preview}");
+}
+
+#[tokio::test]
+async fn a_download_waiting_for_a_preview_can_be_stopped() {
+    let site = FakeSite::start_asked(zenius_with_slow_song(101)).await;
+    let server = zenius_server(&site).await;
+    server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let client = server.member().clone();
+    let preview_path = format!("{ZENIUS_SONG}/preview");
+    let preview = tokio::spawn(async move {
+        let _ = client
+            .call("GetReleasePreview", json!({"path": preview_path}))
+            .await;
+    });
+    server
+        .until(async || {
+            site.asked()
+                .iter()
+                .any(|asked| asked.path == "/download.php?type=ddrsimfile&simfileid=101")
+        })
+        .await;
+    let waiting = create_release(&server, ZENIUS_SONG).await;
+    let waiting_path = waiting["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &waiting_path, "DOWNLOADING").await;
+    server
+        .editor()
+        .call("DeleteDownload", json!({"path": waiting_path}))
+        .await
+        .unwrap();
+    let made = create_release(&server, ZENIUS_PACK).await;
+    let pack_path = made["path"].as_str().unwrap().to_owned();
+    tokio::time::timeout(
+        Duration::from_millis(500),
+        wait_state(&server, &pack_path, "SUCCEEDED"),
+    )
+    .await
+    .expect("the worker stayed on the deleted download");
+    preview.await.unwrap();
 }

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use grooverr_core::sync;
 use grooverr_deadsync::preview::read_preview;
-use grooverr_proto::v1::{Problem, SongPreview, Sync, problem::Reason};
+use grooverr_proto::v1::{Problem, SongPreview, Steps, Sync, problem::Reason};
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::{
@@ -44,25 +44,13 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
     let Some(found) = found else {
         return Err(error::not_found(&path));
     };
-    let delta = found
-        .sync
-        .and_then(|sync| sync::correction_delta(sync, Sync::NULL_SYNC))
-        .unwrap_or(0.0);
+    let delta = delta(found.sync);
     let root = PathBuf::from(&found.library_folder);
     let simfile = root.join(&found.simfile);
     if relative_in(&root, &simfile).is_none() {
         return Err(error::not_found(&path));
     }
-    let shown_file = simfile.display().to_string();
-    let steps = blocking(move || {
-        read_preview(&simfile, delta).map_err(|cause| {
-            error::blocked_by_problem(Problem {
-                file: Some(shown_file),
-                ..problems::new(Reason::INVALID_FILE, format!("{cause}."))
-            })
-        })
-    })
-    .await?;
+    let steps = read_steps(simfile, delta).await?;
     Ok(SongPreview {
         path: Some(path),
         audio_url: found.has_music.then(|| media::url(&found.path, "audio")),
@@ -71,6 +59,24 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
         steps,
         ..SongPreview::default()
     })
+}
+
+pub(crate) fn delta(sync: Option<Sync>) -> f32 {
+    sync.and_then(|sync| sync::correction_delta(sync, Sync::NULL_SYNC))
+        .unwrap_or(0.0)
+}
+
+pub(crate) async fn read_steps(simfile: PathBuf, delta: f32) -> Result<Vec<Steps>, Error> {
+    let shown_file = simfile.display().to_string();
+    blocking(move || {
+        read_preview(&simfile, delta).map_err(|cause| {
+            error::blocked_by_problem(Problem {
+                file: Some(shown_file),
+                ..problems::new(Reason::INVALID_FILE, format!("{cause}."))
+            })
+        })
+    })
+    .await
 }
 
 fn find(conn: &Connection, path: &str) -> Result<Option<Found>, Error> {

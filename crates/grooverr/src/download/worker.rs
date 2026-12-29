@@ -22,14 +22,15 @@ use tokio_util::sync::CancellationToken;
 use super::{
     clean::clean,
     commit::{Committed, Destination, commit},
-    link, staging, unpack, uploads,
+    link, staging, uploads,
 };
 use crate::{
     app::App,
     indexer, library,
     release::{self, FetchError},
     server::{
-        caller::Caller, database::Changes, error::Error, problems, row, time, work::blocking,
+        caller::Caller, database::Changes, error::Error, problems, row, time, unpack,
+        work::blocking,
     },
 };
 
@@ -87,12 +88,7 @@ impl From<Error> for Halt {
 
 impl From<unpack::Failure> for Halt {
     fn from(failure: unpack::Failure) -> Self {
-        match failure {
-            unpack::Failure::Refused(refused) => {
-                failed(problems::new(Reason::ARCHIVE_REFUSED, refused.message))
-            }
-            unpack::Failure::Storage { path, error } => cannot_use(&path, &error),
-        }
+        failed(failure.problem())
     }
 }
 

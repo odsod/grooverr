@@ -17,13 +17,14 @@ If the person gave a direct archive URL, skip to step 3.
 
 ## 2. Search indexers
 
-Page: `/docs/ListReleases,GetRelease,GetIndexer`
+Page: `/docs/ListReleases,GetRelease,GetReleasePreview,GetIndexer`
 
 Call `ListReleases` with `parent: "indexers/-"` and `filter: 'search("...")'`.
 
 - On a `SONG` release, check `song` (`pack` only means its pack is in the catalog). On a `PACK` release, check `pack`; if it is set, call `GetPack` to see if `incomplete` is true.
 - Check `unreachable`: if an indexer failed, call `GetIndexer` to see why and tell the person. The other results are still valid.
 - To see the songs inside a pack without downloading it, call `ListReleases` with `filter: 'packRelease == "indexers/.../releases/..."'`. Call `GetRelease` on a song release if you need its full `steps`.
+- If a person wants to hear or see a song first, call `GetReleasePreview` with the path of the song release and `/preview`. It can take some seconds, because the server gets the song from the site. A download of it after that asks the site for no file.
 
 ## 3. Confirm before a large download
 

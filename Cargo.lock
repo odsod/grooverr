@@ -1146,7 +1146,9 @@ dependencies = [
  "reqwest",
  "scraper",
  "serde_json",
+ "tempfile",
  "tokio",
+ "zip",
 ]
 
 [[package]]

@@ -51,6 +51,8 @@ pub struct App {
     pub indexers: grooverr_indexers::Client,
     /// Releases that a search or a get gave, for a short time.
     pub releases: release::Cache,
+    /// The cache of previews of releases.
+    pub previews: release::preview::PreviewCache,
     /// How many failures in a row each indexer had, in memory.
     pub retries: indexer::Retries,
     /// Gets the files of links.
@@ -88,6 +90,7 @@ impl App {
             schema,
             indexers,
             releases: release::Cache::default(),
+            previews: release::preview::PreviewCache::default(),
             retries: indexer::Retries::default(),
             web,
         })
@@ -239,6 +242,9 @@ impl App {
     /// `NOT_FOUND`.
     pub async fn media_file(&self, path: &str, kind: &str) -> Result<MediaFile, Error> {
         let missing = error::not_found(path);
+        if let Some(found) = release::preview::media_file(self, path, kind).await? {
+            return Ok(found);
+        }
         let courses = self.config.courses_dir.clone();
         let (path, kind) = (path.to_owned(), kind.to_owned());
         let find = move |conn: &Connection| match path.split('/').collect::<Vec<_>>().as_slice() {

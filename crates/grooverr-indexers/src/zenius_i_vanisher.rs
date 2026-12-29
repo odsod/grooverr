@@ -81,9 +81,10 @@ pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> R
 pub(crate) async fn download(
     client: &Client,
     base: &str,
-    release_id: &str,
+    release: &Release,
     cookie: Option<&str>,
 ) -> Result<crate::Download, Failure> {
+    let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
     let (path, is_pack) = if let Some(id) = pack_id_of(release_id) {
         (format!("/download.php?type=ddrpack&categoryid={id}"), true)
     } else if let Some(id) = song_id_of(release_id) {
@@ -94,7 +95,7 @@ pub(crate) async fn download(
     } else {
         return Err(Failure::NotFound);
     };
-    let response = client.get_response(base, &path, cookie, true).await?;
+    let response = client.get_response(base, &path, cookie, true, None).await?;
     let content_type = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -109,7 +110,7 @@ pub(crate) async fn download(
             ))
         };
     }
-    Ok(crate::Download { response })
+    Ok(crate::Download::from(response))
 }
 
 async fn search(
@@ -498,7 +499,7 @@ fn song_release(
         pack_display_name: pack_name.map(ToOwned::to_owned),
         artist: song.artist,
         steps,
-        has_preview: Some(false),
+        has_preview: Some(true),
         ..Release::default()
     };
     fill_levels(&mut release);
@@ -701,7 +702,7 @@ mod tests {
             Some("indexers/zenius-i-vanisher/releases/pack-10")
         );
         assert_eq!(release.pack_display_name.as_deref(), Some("Pack One"));
-        assert_eq!(release.has_preview, Some(false));
+        assert_eq!(release.has_preview, Some(true));
     }
 
     #[test]
@@ -793,7 +794,7 @@ mod tests {
         assert_eq!(release.max_level, Some(9));
         assert_eq!(release.min_bpm, Some(131.0));
         assert_eq!(release.max_bpm, Some(190.0));
-        assert_eq!(release.has_preview, Some(false));
+        assert_eq!(release.has_preview, Some(true));
     }
 
     #[test]

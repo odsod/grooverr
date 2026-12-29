@@ -28,6 +28,7 @@ pub struct Reply {
     pub body: Vec<u8>,
     pub chunks: usize,
     pub delay: Duration,
+    pub ranges: bool,
 }
 
 impl Reply {
@@ -38,6 +39,7 @@ impl Reply {
             body: body.into(),
             chunks: 1,
             delay: Duration::ZERO,
+            ranges: true,
         }
     }
 
@@ -58,6 +60,11 @@ impl Reply {
         self.delay = delay;
         self
     }
+
+    pub fn ignore_range(mut self) -> Self {
+        self.ranges = false;
+        self
+    }
 }
 
 /// A request that a fake site received.
@@ -66,6 +73,7 @@ pub struct Asked {
     pub method: String,
     pub path: String,
     pub body: String,
+    pub range: Option<String>,
 }
 
 async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
@@ -91,6 +99,11 @@ async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
             .flatten()
     });
     let length = length.unwrap_or(0);
+    let range = head.lines().find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        name.eq_ignore_ascii_case("range")
+            .then(|| value.trim().to_owned())
+    });
     let mut body = raw[end..].to_vec();
     while body.len() < length {
         let read = stream.read(&mut buffer).await.ok()?;
@@ -104,15 +117,69 @@ async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
         method,
         path,
         body: String::from_utf8_lossy(&body).into_owned(),
+        range,
     })
 }
 
-async fn write_reply(stream: &mut TcpStream, reply: Reply) {
+fn parse_range(value: &str, total: usize) -> Option<(usize, usize)> {
+    if total == 0 {
+        return None;
+    }
+    let spec = value.trim().strip_prefix("bytes=")?;
+    if spec.contains(',') {
+        return None;
+    }
+    let (start, end) = spec.split_once('-')?;
+    if start.is_empty() {
+        let suffix = end.parse::<usize>().ok()?;
+        if suffix == 0 {
+            return None;
+        }
+        return Some((total.saturating_sub(suffix), total - 1));
+    }
+    let start = start.parse::<usize>().ok()?;
+    if start >= total {
+        return None;
+    }
+    let end = if end.is_empty() {
+        total - 1
+    } else {
+        end.parse::<usize>().ok()?.min(total - 1)
+    };
+    (end >= start).then_some((start, end))
+}
+
+async fn write_reply(stream: &mut TcpStream, asked: &Asked, mut reply: Reply) {
+    if reply.ranges
+        && reply.status == 200
+        && let Some(range) = asked.range.as_deref()
+    {
+        let total = reply.body.len();
+        if let Some((start, end)) = parse_range(range, total) {
+            reply.status = 206;
+            reply.body = reply.body[start..=end].to_vec();
+            reply.headers.push((
+                "Content-Range".to_owned(),
+                format!("bytes {start}-{end}/{total}"),
+            ));
+            reply
+                .headers
+                .push(("Accept-Ranges".to_owned(), "bytes".to_owned()));
+        } else {
+            reply.status = 416;
+            reply.body.clear();
+            reply
+                .headers
+                .push(("Content-Range".to_owned(), format!("bytes */{total}")));
+        }
+    }
     let reason = match reply.status {
         200 => "OK",
+        206 => "Partial Content",
         302 => "Found",
         401 => "Unauthorized",
         404 => "Not Found",
+        416 => "Range Not Satisfiable",
         429 => "Too Many Requests",
         500 => "Internal Server Error",
         503 => "Service Unavailable",
@@ -176,7 +243,7 @@ impl FakeSite {
                         .unwrap_or_else(PoisonError::into_inner)
                         .push((asked.clone(), Instant::now()));
                     let reply = handler(&asked);
-                    write_reply(&mut stream, reply).await;
+                    write_reply(&mut stream, &asked, reply).await;
                 });
             }
         });

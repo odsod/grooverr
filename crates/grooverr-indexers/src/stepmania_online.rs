@@ -95,13 +95,26 @@ pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> R
 pub(crate) async fn download(
     client: &Client,
     base: &str,
-    release_id: &str,
+    release: &Release,
     cookie: Option<&str>,
 ) -> Result<crate::Download, Failure> {
-    let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
-    let path = format!("/download/pack/{id}/");
-    let response = client.get_response(base, &path, cookie, true).await?;
-    Ok(crate::Download { response })
+    let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
+    if let Some(id) = pack_id_of(release_id) {
+        let path = format!("/download/pack/{id}/");
+        let response = client.get_response(base, &path, cookie, true, None).await?;
+        return Ok(crate::Download::from(response));
+    }
+    if song_id_of(release_id).is_some() {
+        let pack_path = release.pack_release.as_deref().ok_or(Failure::NotFound)?;
+        let (_, pack_release_id) = pack_path
+            .rsplit_once("/releases/")
+            .ok_or(Failure::NotFound)?;
+        let pack_id = pack_id_of(pack_release_id).ok_or(Failure::NotFound)?;
+        let title = release.display_name.as_deref().unwrap_or_default();
+        let file = crate::pack_archive::song_archive(client, base, pack_id, title, cookie).await?;
+        return crate::Download::file(file);
+    }
+    Err(Failure::NotFound)
 }
 
 async fn newest(
@@ -712,7 +725,7 @@ fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<Vec<Release>,
             pack_display_name: pack_name.clone(),
             artist,
             steps: Vec::new(),
-            has_preview: Some(false),
+            has_preview: Some(true),
             length_seconds: parse_length(&element_text(&row_cells[3])),
             min_bpm: bpm.map(|(min, _)| min),
             max_bpm: bpm.map(|(_, max)| max),
@@ -824,7 +837,7 @@ fn parse_song_page(html: &str, base: &str, id: u64) -> Result<Release, String> {
         pack_display_name: pack_name,
         artist,
         steps,
-        has_preview: Some(false),
+        has_preview: Some(true),
         ..Release::default()
     };
     fill_levels(&mut release);
@@ -937,7 +950,7 @@ mod tests {
             first.page_url.as_deref(),
             Some("http://example.test/song/91")
         );
-        assert_eq!(first.has_preview, Some(false));
+        assert_eq!(first.has_preview, Some(true));
         assert_eq!(first.steps.len(), 0);
         let mut kinds = Vec::new();
         for kind in &first.steps_types {
@@ -972,7 +985,7 @@ mod tests {
             release.page_url.as_deref(),
             Some("http://example.test/song/91")
         );
-        assert_eq!(release.has_preview, Some(false));
+        assert_eq!(release.has_preview, Some(true));
         let mut kinds = Vec::new();
         for kind in &release.steps_types {
             kinds.push(kind.as_known());

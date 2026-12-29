@@ -325,7 +325,6 @@ async fn the_methods_that_are_not_built_are_the_ones_that_say_so() {
         "ListRankings",
         "GetRankingEntry",
         "ListRankingEntries",
-        "GetReleasePreview",
     ]
     .map(ToOwned::to_owned)
     .into_iter()
@@ -346,10 +345,6 @@ async fn the_methods_that_are_not_built_are_the_ones_that_say_so() {
         (
             "ListRankingEntries",
             json!({"parent": "indexers/stepmania-online/rankings/popular-packs"}),
-        ),
-        (
-            "GetReleasePreview",
-            json!({"path": "indexers/stepmania-online/releases/pack-1/preview"}),
         ),
     ];
     for (method, request) in requests {
