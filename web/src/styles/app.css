@@ -1,0 +1,104 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Only our tokens: `initial` removes the colors, fonts and shadows of Tailwind. */
+@theme inline {
+  --color-*: initial;
+  --font-*: initial;
+  --shadow-*: initial;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-heart: var(--heart);
+  --color-difficulty-beginner: var(--difficulty-beginner);
+  --color-difficulty-easy: var(--difficulty-easy);
+  --color-difficulty-medium: var(--difficulty-medium);
+  --color-difficulty-hard: var(--difficulty-hard);
+  --color-difficulty-challenge: var(--difficulty-challenge);
+  --color-difficulty-edit: var(--difficulty-edit);
+  --color-difficulty-foreground: var(--difficulty-foreground);
+
+  --font-logo: var(--font-logo);
+  --font-title: var(--font-title);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+
+  /* The light around what is selected and around the main button. In light mode it is only a line. */
+  --shadow-glow: 0 0 0.875rem var(--glow);
+  --shadow-popover: 0 0.5rem 1.5rem var(--glow);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background font-sans text-sm text-foreground;
+  }
+}
+
+/* The loud frame. All of it is here, so that the data in it stays calm. */
+
+/* The grid and the sky behind a page. */
+@utility backdrop {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    radial-gradient(ellipse at 75% 0, var(--sky), transparent 60%);
+  background-size:
+    40px 40px,
+    40px 40px,
+    auto;
+}
+
+/* The same, but the grid moves. Only for a page without data, such as the login. */
+@utility backdrop-moving {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: backdrop 4s linear infinite;
+  }
+}
+@keyframes backdrop {
+  to {
+    background-position:
+      0 40px,
+      40px 0,
+      0 0;
+  }
+}
+
+/* The chip of a level, as the difficulty icons of the game. */
+@utility slant {
+  clip-path: polygon(0 0, 82% 0, 100% 100%, 18% 100%);
+}
+
+/* Light from above on a color. */
+@utility gloss {
+  background-image: linear-gradient(var(--gloss), transparent 45%);
+}
+
+/* The bar of a song: round at its right end, as in the song wheel. */
+@utility wheel {
+  border-radius: var(--radius) 999px 999px var(--radius);
+}

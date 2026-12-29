@@ -1,0 +1,144 @@
+import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+
+import { PASSWORD, test } from "./server.ts";
+
+async function logIn(page: Page) {
+  await page.getByLabel("Name").fill("alice");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+}
+
+/** The browser refuses what `Content-Security-Policy` does not allow, and says it only in its console. */
+test.beforeEach(({ page }) => {
+  page.on("console", (message) => expect(message.text()).not.toContain("Content Security Policy"));
+});
+
+const openMenu = (page: Page) => page.getByRole("banner").getByRole("button").click();
+
+test("the first person makes the first user in one form, and gets to the songs", async ({ page, grooverr }) => {
+  await page.goto(grooverr.url);
+  await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
+  await page.getByLabel("Name").fill("alice");
+  await page.getByLabel("Password").fill("short");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByLabel("Password")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page).toHaveURL(/\/charts$/);
+  await openMenu(page);
+  await expect(page.getByText("Admin", { exact: true })).toBeVisible();
+});
+
+test("a login leads to the page that was asked for", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/charts?min=9");
+  await expect(page).toHaveURL(/\/login/);
+  await page.getByLabel("Name").fill("alice");
+  await page.getByLabel("Password").fill("wrong horse");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toContainText("The name or the password is wrong");
+  await logIn(page);
+  await expect(page).toHaveURL(/\/charts\?min=9$/);
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+});
+
+test("a login does not lead to another site", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/login?next=https://example.com/");
+  await logIn(page);
+  await expect(page).toHaveURL(`${grooverr.url}/charts`);
+});
+
+test("a logout in one tab ends the other tab too", async ({ page, context, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/login");
+  await logIn(page);
+  await expect(page.getByRole("listitem")).toHaveCount(6);
+  const other = await context.newPage();
+  await other.goto("/charts");
+  await expect(other.getByRole("listitem")).toHaveCount(6);
+
+  await openMenu(page);
+  await page.getByRole("menuitem", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await other.getByLabel("Search charts").fill("neon");
+  await expect(other).toHaveURL(/\/login\?next=/);
+});
+
+test("find a chart with the filter, and set a heart that the server keeps", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/login");
+  await logIn(page);
+  await page.getByLabel("Lowest level").fill("9");
+  await page.getByLabel("Search charts").fill("glass");
+  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Heart on Glass Runner" }).click();
+  await expect(page.getByRole("button", { name: "Heart on Glass Runner" })).toHaveAttribute("aria-pressed", "true");
+  const count = async () => (await grooverr.call("FavoriteService/ListFavorites", { parent: "players/me" })).totalSize;
+  await expect.poll(count).toBe(1);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Heart on Glass Runner" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the keyboard moves in the list, opens a chart and sets a heart", async ({ page, grooverr, isMobile }) => {
+  test.skip(isMobile, "a phone has no keyboard");
+  await grooverr.setUp();
+  await page.goto("/login");
+  await logIn(page);
+  await expect(page.getByRole("listitem")).toHaveCount(6);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("j");
+  await expect(page.getByRole("region", { name: "Glass Runner" })).toBeVisible();
+  await page.keyboard.press("f");
+  const heart = page.getByRole("button", { name: "Heart on this chart" });
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("f");
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("/");
+  await page.keyboard.type("jk");
+  await expect(page.getByLabel("Search charts")).toHaveValue("jk");
+  await page.keyboard.press("?");
+});
+
+test.describe("a long list", () => {
+  const songs = Array.from({ length: 600 }, (_, index) => {
+    const title = `Song ${String(index).padStart(3, "0")}`;
+    return { title, artist: "Tester", easy: 3, hard: 9 };
+  });
+  test.use({ songs: { list: songs } });
+
+  test("has only what shows in the page, and loads the rest on the way", async ({ page, grooverr }) => {
+    await grooverr.setUp();
+    await page.goto("/login");
+    await logIn(page);
+    await expect(page.getByRole("status")).toHaveText("1,200");
+    await page.getByTestId("charts").evaluate((list) => list.scrollTo(0, list.scrollHeight));
+    await expect(page.getByText("Song 599").last()).toBeVisible();
+    expect(await page.getByRole("listitem").count()).toBeLessThan(60);
+  });
+});
+
+test("the server gives the files of the page, and leaves the API alone", async ({ request, grooverr: _grooverr }) => {
+  const page = await request.get("/charts?min=9");
+  expect(page.headers()).toMatchObject({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
+  const again = await request.get("/", { headers: { "If-None-Match": page.headers().etag ?? "" } });
+  expect(again.status()).toBe(304);
+
+  const script = /assets\/index-[^"]+\.js/.exec(await page.text())?.[0] ?? "no script";
+  const headers = (await request.get(script)).headers();
+  expect(headers).toMatchObject({ "content-encoding": "gzip", "cache-control": "public, max-age=31536000, immutable" });
+  // An old page must not get HTML for a script that is gone.
+  expect((await request.get("/assets/index-old.js")).status()).toBe(404);
+  expect((await request.get("/grooverr.v1.UserService/NoSuchMethod")).headers()["content-type"]).not.toContain("html");
+});
+
+test("a page that found no server works again with one press", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.route("**/grooverr.v1.*/**", (route) => route.abort());
+  await page.goto("/charts");
+  await expect(page.getByRole("alert")).toContainText("Grooverr does not answer");
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+});

@@ -1,0 +1,61 @@
+import { useMutation } from "@connectrpc/connect-query";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+
+import { isSignedOut, meQuery, onSessionEnd } from "@/api/client";
+import { ShortcutList } from "@/components/shortcut-list";
+import { TopBar } from "@/components/top-bar";
+import { SessionService } from "@/gen/api/grooverr/v1/session_service_pb";
+import { shortcuts } from "@/shortcuts";
+
+/** All pages with data are below this route, so nobody sees one without a login. */
+export const Route = createFileRoute("/_app")({
+  beforeLoad: async ({ context, location }) => {
+    try {
+      await context.queryClient.ensureQueryData(meQuery);
+    } catch (error) {
+      if (isSignedOut(error)) throw redirect({ to: "/login", search: { next: location.href } });
+      throw error;
+    }
+  },
+  component: App,
+});
+
+function App() {
+  const router = useRouter();
+  // Another tab can log out, or log in as somebody else.
+  const { data: me } = useSuspenseQuery({ ...meQuery, refetchOnWindowFocus: "always" });
+  const [helpIsOpen, setHelpIsOpen] = useState(false);
+  useHotkey(shortcuts.help, () => setHelpIsOpen(true));
+
+  // The data on the page is that of one user, so another one starts with none.
+  const [user] = useState(me.path);
+  useEffect(() => {
+    if (user !== me.path) window.location.reload();
+  }, [user, me.path]);
+
+  // A new load of the page forgets the data of this user.
+  const leave = useCallback(
+    (next?: string) => {
+      const search = next === undefined ? {} : { next };
+      window.location.assign(router.buildLocation({ to: "/login", search }).href);
+    },
+    [router],
+  );
+  useEffect(() => onSessionEnd(() => leave(router.state.location.href)), [leave, router]);
+
+  const logout = useMutation(SessionService.method.deleteSession, { onSuccess: () => leave() });
+  return (
+    <div className="backdrop flex h-dvh flex-col">
+      <TopBar
+        user={me}
+        onHelp={() => setHelpIsOpen(true)}
+        onLogout={() => logout.mutate({ path: "users/me/sessions/current" })}
+      />
+      <Outlet />
+      <ShortcutList open={helpIsOpen} onOpenChange={setHelpIsOpen} />
+    </div>
+  );
+}

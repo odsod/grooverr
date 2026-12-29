@@ -15,6 +15,7 @@ use connectrpc::ConnectRpcService;
 use rustix::{fs::Mode, process::umask};
 use serde_json::{Value, json};
 use tokio::{net::TcpListener, task::JoinHandle};
+use tower_http::compression::CompressionLayer;
 
 use crate::{
     app::App,
@@ -26,6 +27,7 @@ use crate::{
         log::log_call,
         media,
         schema::Schema,
+        web,
     },
 };
 
@@ -96,6 +98,11 @@ fn routes(app: &App) -> Router {
         let app = upload_app.clone();
         async move { app.upload_file(&headers, file_name, body).await }
     };
+    // It compresses the page. The API does that itself, and nothing is compressed twice.
+    let page_or_api = Router::new()
+        .fallback_service(api)
+        .layer(middleware::from_fn(web::serve))
+        .layer(CompressionLayer::new());
     Router::new()
         .merge(media::router(app))
         .merge(docs::router(Arc::clone(&app.schema)))
@@ -104,7 +111,7 @@ fn routes(app: &App) -> Router {
             post(upload).layer(DefaultBodyLimit::disable()),
         )
         .route("/ping", get(ping).with_state(app.db.clone()))
-        .fallback_service(api)
+        .fallback_service(page_or_api)
         .layer(middleware::from_fn(check_origin))
         .layer(middleware::from_fn_with_state(app.db.clone(), catch_panic))
         .layer(middleware::from_fn(log_call))

@@ -1,5 +1,13 @@
 # The image of Grooverr (ADR-0018). `docker build --tag grooverr .`
 
+FROM node:26-trixie-slim AS web
+RUN npm install --global pnpm@12.31.0
+WORKDIR /web
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY web .
+RUN pnpm run build
+
 FROM debian:trixie-slim AS build
 # The code of DeadSync links with `libdbus-1` and `libxcb`. The program does not need them.
 RUN apt-get update \
@@ -15,6 +23,8 @@ COPY Cargo.lock ./
 COPY tools/fetch-deadsync.sh tools/
 RUN tools/fetch-deadsync.sh
 COPY . .
+# The program contains the page (ADR-0015).
+COPY --from=web /web/dist web/dist
 # The version of a release. `/ping` shows it.
 ARG GROOVERR_VERSION=0.0.0
 RUN GROOVERR_VERSION=$GROOVERR_VERSION cargo build --locked --release --package grooverr

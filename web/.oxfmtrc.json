@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "sortImports": {},
+  "ignorePatterns": ["src/gen", "src/routeTree.gen.ts", "dist", "pnpm-lock.yaml"]
+}

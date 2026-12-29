@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/react-cosmos/config.schema.json",
+  "plugins": ["react-cosmos-plugin-vite"],
+  "globalImports": ["src/styles/app.css"],
+  "watchDirs": ["src"],
+  "port": 9482,
+  "portRetries": 0
+}

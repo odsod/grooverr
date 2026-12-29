@@ -25,3 +25,9 @@ plugins:
   - local: protoc-gen-protovalidate-buffa
     out: crates/grooverr-proto/src/gen/validate
     strategy: all
+  # The messages and services for the web page. The program comes from the lock file of `web/`.
+  - local: web/node_modules/.bin/protoc-gen-es
+    out: web/src/gen/api
+    opt: [target=ts]
+    strategy: all
+    include_imports: true

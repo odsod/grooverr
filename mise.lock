@@ -77,3 +77,26 @@ tree_source = "mise-versions"
 version = "0.1.0"
 backend = "go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep"
 specifiers = ["0.1.0"]
+
+[[tools.node]]
+version = "26.15.1"
+backend = "core:node"
+specifiers = ["26.15.1"]
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
+tree = "v1-sha256:9de857c02c89981c479ad04d4f28ae3ac085aec34548f5d2381fda19cebcd3eb"
+tree_source = "mise-versions"
+
+[[tools.pnpm]]
+version = "12.31.0"
+backend = "aqua:pnpm/pnpm"
+specifiers = ["12.31.0"]
+
+[tools.pnpm."platforms.linux-x64"]
+checksum = "sha256:d944b01e5fd762fef32b70e8ffcfbf52ff59d3c4d68f3c0b0122a4d24ca07c6a"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/937693412"
+provenance = "github-attestations"
+tree = "v1-sha256:19f601032ab58ae2760ffec778438e18da8092bf025816da4431fd567f1a7734"

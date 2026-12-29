@@ -18,6 +18,8 @@ if [[ $health != healthy ]]; then
 fi
 docker exec "$container" curl --fail --silent http://localhost:9481/ping
 echo
+# Without its page, the program says so with an error.
+docker exec "$container" curl --fail --silent --show-error http://localhost:9481/ | grep --quiet '<div id="root">'
 docker stop --timeout 30 "$container" >/dev/null
 # 0 only if it stopped by itself.
 exit "$(docker inspect --format '{{.State.ExitCode}}' "$container")"

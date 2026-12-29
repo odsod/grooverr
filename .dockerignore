@@ -7,3 +7,6 @@
 !skills
 !guides
 !tools/fetch-deadsync.sh
+!web
+web/node_modules
+web/dist

@@ -1,0 +1,72 @@
+import { KeyboardIcon, LogOutIcon, UserIcon } from "lucide-react";
+import { useState } from "react";
+
+import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Role } from "@/gen/api/grooverr/v1/role_pb";
+import type { User } from "@/gen/api/grooverr/v1/user_pb";
+import { type Mode, MODES, savedMode, setMode } from "@/mode";
+
+const ROLE_NAMES: Record<Role, string> = {
+  [Role.ROLE_UNSPECIFIED]: "No role",
+  [Role.MEMBER]: "Member",
+  [Role.EDITOR]: "Editor",
+  [Role.ADMIN]: "Admin",
+};
+
+const MODE_NAMES: Record<Mode, string> = { system: "As the system", light: "Light", dark: "Dark" };
+
+type TopBarProps = { user: User; onHelp: () => void; onLogout: () => void };
+
+/** The top of each page: the logo, and what belongs to the person. */
+export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
+  const [mode, changeMode] = useState(savedMode);
+  const change = (value: string) => {
+    const next = MODES.find((known) => known === value) ?? "system";
+    setMode(next);
+    changeMode(next);
+  };
+  return (
+    <header className="flex h-11 shrink-0 items-center justify-between border-b border-primary bg-card px-3 shadow-glow md:px-4">
+      <Logo className="h-8" />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost">
+            <UserIcon />
+            {user.displayName}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>{ROLE_NAMES[user.role]}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuRadioGroup value={mode} onValueChange={change}>
+            {MODES.map((choice) => (
+              <DropdownMenuRadioItem key={choice} value={choice}>
+                {MODE_NAMES[choice]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={onHelp}>
+            <KeyboardIcon />
+            Shortcuts
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onLogout}>
+            <LogOutIcon />
+            Log out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
+  );
+}
