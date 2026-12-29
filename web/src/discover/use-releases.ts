@@ -96,12 +96,13 @@ export function usePackReleaseSongs(pack: string) {
 }
 
 /** One release, with all that its site says about it. */
-export function useRelease(path: string) {
+export function useRelease(path: string | undefined) {
   const transport = useTransport();
   const client = useMemo(() => createClient(ReleaseService, transport), [transport]);
   return useQuery({
     queryKey: ["releases", "one", path],
+    enabled: path !== undefined,
     staleTime: STALE_MS,
-    queryFn: ({ signal }) => client.getRelease({ path }, { signal }),
+    queryFn: ({ signal }) => client.getRelease({ path: path ?? "" }, { signal }),
   });
 }

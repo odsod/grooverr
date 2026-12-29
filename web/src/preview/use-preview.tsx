@@ -1,9 +1,16 @@
 import { createContext, type ReactNode, use, useMemo, useState, useSyncExternalStore } from "react";
 
+import type { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
 import { Playback } from "@/preview/playback";
 
-/** The paths of what plays. */
-type Previewed = { song: string; chart: string };
+export type Previewed = {
+  /** The path of a song in the library, or of a release that a site has. */
+  song: string;
+  /** The chosen steps, by `keyOf`. If not set, those of `difficulty`. */
+  chart?: string | undefined;
+  /** It stays from song to song. */
+  difficulty?: Difficulty | undefined;
+};
 
 type Preview = {
   previewed: Previewed | undefined;
@@ -23,7 +30,7 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
     const show = (next: Previewed | undefined) => {
       if (!next) playback.stop();
       else if (next.song !== previewed?.song) playback.wait();
-      setPreviewed(next);
+      setPreviewed(next && { ...next, difficulty: next.difficulty ?? previewed?.difficulty });
     };
     return { previewed, show, playback };
   }, [previewed, playback]);

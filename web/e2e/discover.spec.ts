@@ -62,6 +62,51 @@ test("a search asks all sites, and says which one does not answer", async ({ pag
   await expect(page.getByRole("region", { name: "New" })).toBeVisible();
 });
 
+test("hear a song before it is downloaded, and the next one with one press", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const sites = await useMadeUpSites(page, grooverr);
+  await page.goto("/discover?q=silver");
+  await logIn(page);
+  await page.getByRole("button", { name: /^Silver Kite/ }).click();
+  await expect(page.getByRole("region", { name: "Silver Kite" })).toContainText("1:35");
+  // A site can count it as a download, so nothing asks for it before a person does.
+  expect(sites.previewed()).toEqual([]);
+  await page.getByRole("button", { name: "Play this song" }).click();
+  const bar = page.getByRole("region", { name: "Preview" });
+  await expect(bar).toContainText("Silver Kite");
+  await expect(bar).toContainText("0:20");
+  const arrows = page.getByRole("region", { name: "Arrows" });
+  const hard = arrows.getByRole("button", { name: "Hard 9" });
+  await expect(hard).not.toHaveAttribute("aria-current", "true");
+  await hard.click();
+  await expect(hard).toHaveAttribute("aria-current", "true");
+
+  await bar.getByRole("button", { name: "Arrows" }).click();
+  await page.getByLabel("Search all sites").fill("lantern");
+  await page.getByRole("button", { name: /^Slow Lantern/ }).click();
+  await expect(bar).toContainText("Slow Lantern");
+  await bar.getByRole("button", { name: "Arrows" }).click();
+  await expect(hard).toHaveAttribute("aria-current", "true");
+  expect(sites.previewed()).toHaveLength(2);
+});
+
+test("a song that its site cannot give says why", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await useMadeUpSites(page, grooverr);
+  await page.route("**/grooverr.v1.ReleaseService/GetReleasePreview", (route) =>
+    route.fulfill({
+      status: 400,
+      json: { code: "failed_precondition", message: "The site has no file of this song." },
+    }),
+  );
+  await page.goto("/discover?q=silver");
+  await logIn(page);
+  await page.getByRole("button", { name: /^Silver Kite/ }).click();
+  await page.getByRole("button", { name: "Play this song" }).click();
+  const bar = page.getByRole("region", { name: "Preview" });
+  await expect(bar.getByRole("status")).toHaveText("The site has no file of this song.");
+});
+
 test("ask the sites again, and see an old answer if one is down", async ({ page, grooverr }) => {
   await grooverr.setUp();
   const sites = await useMadeUpSites(page, grooverr);

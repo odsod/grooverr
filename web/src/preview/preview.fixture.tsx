@@ -44,12 +44,15 @@ export default (
     <PreviewBar {...bar} isPlaying={false} arrows={false} note="This song has no music.">
       <StepGraph steps={undefined} seconds={95} playback={playback} />
     </PreviewBar>
+    <PreviewBar {...bar} isPlaying arrows wait="Getting the song from its site…">
+      {null}
+    </PreviewBar>
     <div className="flex h-120 flex-wrap gap-4">
-      <Lanes {...lanes} steps={singles} levels={[singles]} />
+      <Lanes {...lanes} steps={singles} levels={[singles]} chosen="charts/1" />
       <div className="w-120">
-        <Lanes {...lanes} steps={doubles} levels={[doubles]} />
+        <Lanes {...lanes} steps={doubles} levels={[doubles]} chosen="charts/2" />
       </div>
-      <Lanes {...lanes} steps={undefined} levels={[]} />
+      <Lanes {...lanes} steps={undefined} levels={[]} chosen={undefined} />
     </div>
   </div>
 );

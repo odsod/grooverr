@@ -30,6 +30,26 @@ Hard:
 ;
 `;
 
+/** Twenty seconds of a quiet tone, as a WAV file. */
+export function tone(): Buffer {
+  const rate = 8000;
+  const samples = Buffer.from(Array.from({ length: 20 * rate }, (_, at) => 128 + Math.round(9 * Math.sin(at / 3))));
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + samples.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate, 28);
+  header.writeUInt16LE(1, 32);
+  header.writeUInt16LE(8, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(samples.length, 40);
+  return Buffer.concat([header, samples]);
+}
+
 /** A program of its own for one test, with its own folder, database and port. */
 export type Grooverr = {
   url: string;

@@ -1,5 +1,10 @@
 import { type Steps, Steps_Note_Type, type Steps_Note } from "@/gen/api/grooverr/v1/steps_pb";
 
+/** Names one of the steps of a song. A chart that the library does not have has no path, and then its place does it. */
+export function keyOf({ chart }: Pick<Steps, "chart">, index: number): string {
+  return chart || String(index);
+}
+
 /** When the last arrow ends. */
 export function endOf(notes: Steps_Note[]): number {
   return notes.reduce((end, note) => Math.max(end, note.startOffsetSeconds, note.endOffsetSeconds), 0);
