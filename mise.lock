@@ -73,11 +73,6 @@ url = "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz"
 tree = "v1-sha256:361c27ddaf4831674e01abc7d18f98ddc3ca35849a8034d0d78565305c659ee8"
 tree_source = "mise-versions"
 
-[[tools."go:connectrpc.com/protoc-gen-connect-openapi"]]
-version = "0.31.0"
-backend = "go:connectrpc.com/protoc-gen-connect-openapi"
-specifiers = ["0.31.0"]
-
 [[tools."go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep"]]
 version = "0.1.0"
 backend = "go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep"

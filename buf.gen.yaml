@@ -25,8 +25,3 @@ plugins:
   - local: protoc-gen-protovalidate-buffa
     out: crates/grooverr-proto/src/gen/validate
     strategy: all
-  # For tools that want one.
-  - local: protoc-gen-connect-openapi
-    out: crates/grooverr-proto/src/gen/openapi
-    strategy: all
-    opt: [path=grooverr.openapi.yaml, base=buf.openapi.yaml]
