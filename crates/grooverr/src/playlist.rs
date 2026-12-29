@@ -106,7 +106,7 @@ impl PlaylistService for App {
     ) -> ServiceResult<Playlist> {
         let playlist = request.to_owned_message().playlist;
         let playlist = playlist.into_option().expect("required");
-        let name = check_name(playlist.display_name.as_deref())?;
+        let name = crate::server::files::file_name(playlist.display_name.as_deref())?;
         let files = self.files.lock().await;
         let everybody = self.config.playlists_dir.clone();
         let player = playlist.player.clone();
@@ -158,7 +158,7 @@ impl PlaylistService for App {
     ) -> ServiceResult<Playlist> {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
-        let name = check_name(request.display_name.as_deref())?;
+        let name = crate::server::files::file_name(request.display_name.as_deref())?;
         let files = self.files.lock().await;
         let wanted = name.clone();
         let read = self.db.read(move |conn| {
@@ -435,20 +435,6 @@ fn list(
         total_size: Some(page::total_size(total)),
         ..ListPlaylistsResponse::default()
     })
-}
-
-/// The name, as the game reads it from the name of the file.
-fn check_name(name: Option<&str>) -> Result<String, Error> {
-    // The most bytes that a file name can have on Linux, without what we put after it.
-    const MAX_BYTES: usize = 200;
-    let name = name.unwrap_or_default().trim();
-    if name.is_empty() || name.len() > MAX_BYTES {
-        let why = format!(
-            "It must have 1 to {MAX_BYTES} bytes without the spaces around it, because it is the name of a file."
-        );
-        return Err(error::invalid_field("display_name", &why));
-    }
-    Ok(name.to_owned())
 }
 
 /// The path of the playlist with this name. Two players can have the same name for one.

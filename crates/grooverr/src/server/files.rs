@@ -17,6 +17,8 @@ use rustix::{
 };
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
+use crate::server::error::{self, Error};
+
 /// Our half files end with this. The next start deletes those that a crash left.
 const HALF_FILE: &str = ".grooverr-part";
 
@@ -26,6 +28,24 @@ pub struct Files {
     lock: Arc<Mutex<()>>,
     /// How many changes can still be made, plus one. 0 is no limit.
     changes_left: Arc<AtomicUsize>,
+}
+
+/// The name of a new file from its `display_name`, without the spaces around it.
+///
+/// # Errors
+///
+/// `INVALID_FIELD` if it is empty, too long, or has a path part.
+pub fn file_name(name: Option<&str>) -> Result<String, Error> {
+    // The most bytes that a file name can have on Linux, without what we put after it.
+    const MAX_BYTES: usize = 200;
+    let name = name.unwrap_or_default().trim();
+    if name.is_empty() || name.len() > MAX_BYTES || name.contains(['/', '\\', '\0']) {
+        let why = format!(
+            "It must have 1 to {MAX_BYTES} bytes without the spaces around it, and no `/`, `\\` or NUL, because it is the name of a file."
+        );
+        return Err(error::invalid_field("display_name", &why));
+    }
+    Ok(name.to_owned())
 }
 
 /// The right to change files, until it and its clones are dropped.
