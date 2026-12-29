@@ -96,6 +96,8 @@ come first.
 - **Only StepManiaOnline is an indexer.** Nobody has seen the pages of Zenius -I- vanisher yet, so a parser would be a guess.
 - **Migrations need fewer tools.** `schema.sql`, `db:migration`, `db:release` and the check for frozen files are gone from ADR-0026. Saved
   databases start with the first release, because until then migration 1 is edited freely.
+- **A note of a preview can be before the music, and `fake` is a field and not a type.** The game plays 22 songs of the test library that
+  way, and any type of note can be only to look at.
 - **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).
 - **The name of a course is not set if its file cannot be read,** as for a song (schema).
 
