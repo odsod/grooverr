@@ -4,7 +4,8 @@ use std::path::Path;
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
-    GetSeriesRequest, ListSeriesRequest, ListSeriesResponse, Series, SeriesService, StepsType,
+    GetSeriesRequest, ListSeriesRequest, ListSeriesResponse, OrderSeriesRequest,
+    OrderSeriesResponse, Series, SeriesService, StepsType,
 };
 use rusqlite::{Connection, OptionalExtension, Row};
 
@@ -23,8 +24,13 @@ use crate::{
 
 /// As a table, for the filter too.
 const FROM: &str = "(SELECT pack.series AS path, min(pack.series_display_name) AS display_name,
-        count(DISTINCT pack.id) AS pack_count, count(song.id) AS song_count, max(pack.banner IS NOT NULL) AS has_banner
+        count(DISTINCT pack.id) AS pack_count, count(song.id) AS song_count, max(pack.banner IS NOT NULL) AS has_banner,
+        min(pack.series_position) AS position
     FROM pack LEFT JOIN song ON song.pack = pack.id WHERE pack.series IS NOT NULL GROUP BY pack.series) series";
+
+/// That of the game.
+const ORDER: &str =
+    "series.position IS NULL, series.position, series.display_name COLLATE NOCASE, series.path";
 
 const STEPS_TYPES: &str = "(SELECT json_group_array(DISTINCT chart.steps_type) FROM pack JOIN song ON song.pack = pack.id
     JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE pack.series = series.path)";
@@ -44,6 +50,11 @@ const TABLE: Table = Table {
         Field {
             name: "song_count",
             sql: "series.song_count",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "position",
+            sql: "series.position",
             kind: Kind::Number,
         },
         Field {
@@ -92,6 +103,15 @@ impl SeriesService for App {
         let read = move |conn: &Connection| list(conn, &caller, &filter, &page);
         Response::ok(self.db.read(read).await?)
     }
+
+    async fn order_series(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, OrderSeriesRequest>,
+    ) -> ServiceResult<OrderSeriesResponse> {
+        let request = request.to_owned_message();
+        Response::ok(crate::app::order_series(self, Caller::of(&ctx), request).await?)
+    }
 }
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Series> {
@@ -103,9 +123,21 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Series> {
         song_count: row.get("song_count")?,
         steps_types: row::values::<StepsType>(row, "steps_types")?,
         banner_url: has_banner.then(|| media::url(&path, "banner")),
+        position: row.get("position")?,
         path: Some(path),
         ..Series::default()
     })
+}
+
+/// Reads all series, in the order of the game.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn all(conn: &Connection) -> Result<Vec<Series>, Error> {
+    let sql = format!("SELECT series.*, {STEPS_TYPES} AS steps_types FROM {FROM} ORDER BY {ORDER}");
+    let mut series = conn.prepare(&sql)?;
+    Ok(series.query_map([], from_row)?.collect::<Result<_, _>>()?)
 }
 
 /// Reads one series.
@@ -150,7 +182,7 @@ fn list(
     let limit = page.limit();
     let sql = format!(
         "SELECT series.*, {STEPS_TYPES} AS steps_types FROM {FROM} WHERE {}
-            ORDER BY series.display_name COLLATE NOCASE, series.path {limit}",
+            ORDER BY {ORDER} {limit}",
         condition.sql
     );
     let found = page.read(conn, &count, &sql, &condition.values, from_row)?;

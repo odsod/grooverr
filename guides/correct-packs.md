@@ -23,7 +23,7 @@ Call `UpdatePack` with only the fields to correct:
 { "path": "packs/itl-online-2024-e29c1c", "pack": { "seriesDisplayName": "ITL" } }
 ```
 
-Packs with exactly the same `seriesDisplayName` are one series. Look in `ListSeries` first, and use a name that is there if it fits. For several packs, call `UpdatePack` once for each.
+Packs with exactly the same `seriesDisplayName` are one series. Look in `ListSeries` first, and use a name that is there if it fits. For several packs, call `UpdatePack` once for each. To choose which series the game shows first, see `/docs/guides/order-series`.
 
 ## 3. Correct the sync
 

@@ -4,6 +4,7 @@
 //! A stop in the middle is no harm. The next start does the same download again, and what is in its place already stays.
 
 use std::{
+    collections::HashMap,
     io,
     path::{Path, PathBuf},
     time::Duration,
@@ -229,7 +230,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
         blocking(move || Ok(unpack::inspect(&archive, pack_name.as_deref()))).await??
     };
     origin.is_complete = Some(origin.is_complete.unwrap_or(plan.has_pack_folder()));
-    let destination = destination(app, &plan.pack_folder).await?;
+    let mut destination = destination(app, &plan.pack_folder).await?;
     let tree = staging(&destination.directory)
         .join(id.to_string())
         .join("tree");
@@ -246,6 +247,8 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     })
     .await?;
     let files = app.files.lock().await;
+    // Their order can have changed while it unpacked.
+    destination.series_texts = app.db.read(crate::pack::series_texts).await?;
     let committed = {
         let files = files.clone();
         work_while_active(app, id, move |stop| {
@@ -382,6 +385,7 @@ async fn destination(app: &App, pack_folder: &str) -> Result<Destination, Halt> 
     Ok(Destination {
         pack: app.db.read(find).await?,
         directory,
+        series_texts: HashMap::new(),
     })
 }
 

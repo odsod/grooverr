@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/series_service.proto.
  */
 export const file_grooverr_v1_series_service: GenFile = /*@__PURE__*/
-  fileDesc("CiBncm9vdmVyci92MS9zZXJpZXNfc2VydmljZS5wcm90bxILZ3Jvb3ZlcnIudjEiRQoQR2V0U2VyaWVzUmVxdWVzdBIxCgRwYXRoGAEgASgJQiO6SAPIAQGKTxoSFWdyb292ZXJyLmRhbmNlL3NlcmllcxoBAiJtChFMaXN0U2VyaWVzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBASJ7ChJMaXN0U2VyaWVzUmVzcG9uc2USLwoHcmVzdWx0cxgBIAMoCzITLmdyb292ZXJyLnYxLlNlcmllc0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAMrUBCg1TZXJpZXNTZXJ2aWNlEkoKCUdldFNlcmllcxIdLmdyb292ZXJyLnYxLkdldFNlcmllc1JlcXVlc3QaEy5ncm9vdmVyci52MS5TZXJpZXMiCZACAYq1GAIIARJYCgpMaXN0U2VyaWVzEh4uZ3Jvb3ZlcnIudjEuTGlzdFNlcmllc1JlcXVlc3QaHy5ncm9vdmVyci52MS5MaXN0U2VyaWVzUmVzcG9uc2UiCZACAYq1GAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_series]);
+  fileDesc("CiBncm9vdmVyci92MS9zZXJpZXNfc2VydmljZS5wcm90bxILZ3Jvb3ZlcnIudjEiRQoQR2V0U2VyaWVzUmVxdWVzdBIxCgRwYXRoGAEgASgJQiO6SAPIAQGKTxoSFWdyb292ZXJyLmRhbmNlL3NlcmllcxoBAiJtChFMaXN0U2VyaWVzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBASJ7ChJMaXN0U2VyaWVzUmVzcG9uc2USLwoHcmVzdWx0cxgBIAMoCzITLmdyb292ZXJyLnYxLlNlcmllc0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIq8BChJPcmRlclNlcmllc1JlcXVlc3QSNwoGc2VyaWVzGAEgAygJQie6SAeSAQQQYxgBik8aEhVncm9vdmVyci5kYW5jZS9zZXJpZXMaAQESQQoQdW5vcmRlcmVkX3NlcmllcxgCIAMoCUInukgHkgEEEGMYAYpPGhIVZ3Jvb3ZlcnIuZGFuY2Uvc2VyaWVzGgEBEh0KDXZhbGlkYXRlX29ubHkYAyABKAhCBopPAxoBASJpChNPcmRlclNlcmllc1Jlc3BvbnNlEi0KBnNlcmllcxgBIAMoCzITLmdyb292ZXJyLnYxLlNlcmllc0IIukgFkgECEGMSIwoSY2hhbmdlZF9wYWNrX2NvdW50GAIgASgFQge6SAQaAigAMpICCg1TZXJpZXNTZXJ2aWNlEkoKCUdldFNlcmllcxIdLmdyb292ZXJyLnYxLkdldFNlcmllc1JlcXVlc3QaEy5ncm9vdmVyci52MS5TZXJpZXMiCZACAYq1GAIIARJYCgpMaXN0U2VyaWVzEh4uZ3Jvb3ZlcnIudjEuTGlzdFNlcmllc1JlcXVlc3QaHy5ncm9vdmVyci52MS5MaXN0U2VyaWVzUmVzcG9uc2UiCZACAYq1GAIIARJbCgtPcmRlclNlcmllcxIfLmdyb292ZXJyLnYxLk9yZGVyU2VyaWVzUmVxdWVzdBogLmdyb292ZXJyLnYxLk9yZGVyU2VyaWVzUmVzcG9uc2UiCZACAoq1GAIIAmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_series]);
 
 /**
  * The request of GetSeries.
@@ -65,7 +65,8 @@ export type ListSeriesRequest = Message<"grooverr.v1.ListSeriesRequest"> & {
    * - `search("words")`: all words are in the name, in any order. Capitals and accents do not
    *   count.
    * - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-   * - Numbers: `pack_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+   * - Numbers: `pack_count`, `song_count`, `position`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `position == null` finds those
+   *   without a place.
    * - List of names of values: `steps_types`. With `in` and `size()`.
    * - `favorited_by("players/me")`: the player has a heart on the series itself. `players/-` means any
    *   player.
@@ -123,7 +124,71 @@ export const ListSeriesResponseSchema: GenMessage<ListSeriesResponse> = /*@__PUR
   messageDesc(file_grooverr_v1_series_service, 2);
 
 /**
- * Find packs that belong together, such as the yearly packs of one maker.
+ * The request of OrderSeries.
+ *
+ * @generated from message grooverr.v1.OrderSeriesRequest
+ */
+export type OrderSeriesRequest = Message<"grooverr.v1.OrderSeriesRequest"> & {
+  /**
+   * The series that come first, in this order. All others that have a `position` follow after them, in the order that they
+   * have now. Name all of them for a complete new order.
+   *
+   * @generated from field: repeated string series = 1;
+   */
+  series: string[];
+
+  /**
+   * The series that lose their `position`. The game then sorts them by name, after all that have one.
+   *
+   * @generated from field: repeated string unordered_series = 2;
+   */
+  unorderedSeries: string[];
+
+  /**
+   * Only says what would change. The answer is the same as without it, and nothing is written.
+   *
+   * @generated from field: bool validate_only = 3;
+   */
+  validateOnly: boolean;
+};
+
+/**
+ * Describes the message grooverr.v1.OrderSeriesRequest.
+ * Use `create(OrderSeriesRequestSchema)` to create a new message.
+ */
+export const OrderSeriesRequestSchema: GenMessage<OrderSeriesRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_series_service, 3);
+
+/**
+ * The answer of OrderSeries.
+ *
+ * @generated from message grooverr.v1.OrderSeriesResponse
+ */
+export type OrderSeriesResponse = Message<"grooverr.v1.OrderSeriesResponse"> & {
+  /**
+   * All series that have a `position` after the call, in that order. Those without one follow by name.
+   *
+   * @generated from field: repeated grooverr.v1.Series series = 1;
+   */
+  series: Series[];
+
+  /**
+   * How many packs have a new number in their `Pack.ini`. 0 if all was in this order already.
+   *
+   * @generated from field: int32 changed_pack_count = 2;
+   */
+  changedPackCount: number;
+};
+
+/**
+ * Describes the message grooverr.v1.OrderSeriesResponse.
+ * Use `create(OrderSeriesResponseSchema)` to create a new message.
+ */
+export const OrderSeriesResponseSchema: GenMessage<OrderSeriesResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_series_service, 4);
+
+/**
+ * Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
  *
  * @generated from service grooverr.v1.SeriesService
  */
@@ -139,7 +204,8 @@ export const SeriesService: GenService<{
     output: typeof SeriesSchema;
   },
   /**
-   * Finds series, such as by name or number of packs. They are sorted by name.
+   * Finds series, such as by name or number of packs. They are in the order of the game: by `position`, then those
+   * without one by name.
    *
    * @generated from rpc grooverr.v1.SeriesService.ListSeries
    */
@@ -147,6 +213,25 @@ export const SeriesService: GenService<{
     methodKind: "unary";
     input: typeof ListSeriesRequestSchema;
     output: typeof ListSeriesResponseSchema;
+  },
+  /**
+   * Puts series first in the list of the game, in an order that you choose. All that you do not name keep their order, after
+   * those that you name. So one call with one series moves it to the top.
+   *
+   * It writes a number into the `Pack.ini` of each pack that needs another one, and moves the hearts of all players with it.
+   * The originals are kept. Either all packs change or none. The game shows it at its next start, when it has the files.
+   *
+   * A pack that a person copied into the library is not in its series in the game until the next call. One without any
+   * series brings it in, and changes no order.
+   *
+   * Call it with `validate_only` first, show the person the answer, and call it again without when they agree.
+   *
+   * @generated from rpc grooverr.v1.SeriesService.OrderSeries
+   */
+  orderSeries: {
+    methodKind: "unary";
+    input: typeof OrderSeriesRequestSchema;
+    output: typeof OrderSeriesResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_grooverr_v1_series_service, 0);

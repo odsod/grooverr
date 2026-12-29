@@ -38,7 +38,8 @@ date: 2026-12-28
 | `score`          | A play                       | `player`, `hash`, `played_at` | Type, hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                                                                        |
 | `song_text`      | A song, for full text search |                               | Titles and artists in both spellings, pack, and the credit, description and chart name of the steps                                                                                                             |
 
-- A series has no table. It is the `series` of its packs, and its counts are theirs added up.
+- A series has no table. It is the `series` of its packs, its counts are theirs added up, and its place is their lowest
+  number.
 - `steps` has an index on `chart`. It connects hearts, scores and copies.
 - The key of `steps` has the position and not the chart, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).

@@ -11,16 +11,19 @@
 /// It has no file of its own, so nobody makes or deletes it: it exists as long as a pack has its name. The name is
 /// from a correction by a user, or else from `Pack.ini`, or else from the folder that the pack is in. To put a pack into
 /// a series, or to give a series another name, write `series_display_name` with UpdatePack.
+///
+/// The game sorts series by name. To put some of them first, use OrderSeries: it writes a number into the files, such as
+/// `03 ITL`, that is not in `display_name`.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct Series {
-    /// The ID is made from the name, such as `itl-59f606`.
+    /// The ID is made from the name, such as `itl-59f606`. It stays the same when the order changes.
     ///
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
+    /// The name, from its packs, without the number of its `position`. To change it, write `series_display_name` of each with UpdatePack.
     ///
     /// Field 2: `display_name`
     #[serde(
@@ -69,6 +72,16 @@ pub struct Series {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub banner_url: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The place that OrderSeries gave it, from 1 on. The game shows these first. Not set if it has none: then it is sorted
+    /// by name, after all that have one.
+    ///
+    /// Field 7: `position`
+    #[serde(
+        rename = "position",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub position: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -82,6 +95,7 @@ impl ::core::fmt::Debug for Series {
             .field("song_count", &self.song_count)
             .field("steps_types", &self.steps_types)
             .field("banner_url", &self.banner_url)
+            .field("position", &self.position)
             .finish()
     }
 }
@@ -135,6 +149,13 @@ impl Series {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.banner_url = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::position`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_position(mut self, value: i32) -> Self {
+        self.position = Some(value);
         self
     }
 }
@@ -235,6 +256,9 @@ impl ::buffa::Message for Series {
         if let Some(ref v) = self.banner_url {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.position {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -270,6 +294,9 @@ impl ::buffa::Message for Series {
         }
         if let Some(ref v) = self.banner_url {
             ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        if let Some(v) = self.position {
+            ::buffa::types::put_int32_field(7u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -374,6 +401,15 @@ impl ::buffa::Message for Series {
                     buf,
                 )?;
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.position = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -388,6 +424,7 @@ impl ::buffa::Message for Series {
         self.song_count = ::core::option::Option::None;
         self.steps_types.clear();
         self.banner_url = ::core::option::Option::None;
+        self.position = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

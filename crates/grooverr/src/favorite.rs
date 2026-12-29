@@ -14,6 +14,7 @@ use grooverr_proto::v1::{
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
+pub(crate) use self::files::check_series;
 pub use self::files::read_files;
 use crate::{
     app::App,
@@ -80,7 +81,7 @@ const TABLE: Table = Table {
 pub(super) struct Change {
     /// The kind of heart.
     pub(super) kind: Type,
-    /// The chart hash, pack name or series name.
+    /// The chart hash, pack name or series name without its number.
     pub(super) target: String,
     /// True to add the heart, false to remove it.
     pub(super) set: bool,
@@ -92,6 +93,8 @@ struct Edit {
     player: Folder,
     /// The hearts to change.
     changes: Vec<Change>,
+    /// The series of the library.
+    series: files::SeriesTexts,
 }
 
 #[expect(
@@ -197,7 +200,12 @@ impl App {
                     .iter()
                     .map(|favorite| change_for(conn, favorite))
                     .collect::<Result<Vec<_>, _>>()?;
-                Ok(Edit { player, changes })
+                let series = files::SeriesTexts::read(conn)?;
+                Ok(Edit {
+                    player,
+                    changes,
+                    series,
+                })
             })
             .await?;
         let paths = edit
@@ -205,7 +213,7 @@ impl App {
             .iter()
             .map(|change| path_of(&edit.player.path, change.kind, &change.target))
             .collect::<Vec<_>>();
-        self.edit_hearts(ctx, &edit.player, edit.changes).await?;
+        self.edit_hearts(ctx, edit).await?;
         let paths = move |conn: &Connection| {
             paths
                 .iter()
@@ -245,23 +253,28 @@ impl App {
                         })
                     })
                     .collect::<Result<Vec<_>, Error>>()?;
-                Ok(Edit { player, changes })
+                let series = files::SeriesTexts::read(conn)?;
+                Ok(Edit {
+                    player,
+                    changes,
+                    series,
+                })
             })
             .await?;
-        self.edit_hearts(ctx, &edit.player, edit.changes).await
+        self.edit_hearts(ctx, edit).await
     }
 
     /// Changes the favorite files of a player, and the index with them.
-    async fn edit_hearts(
-        &self,
-        ctx: &RequestContext,
-        player: &Folder,
-        changes: Vec<Change>,
-    ) -> Result<(), Error> {
+    async fn edit_hearts(&self, ctx: &RequestContext, edit: Edit) -> Result<(), Error> {
+        let Edit {
+            player,
+            changes,
+            series,
+        } = edit;
         let files = self.files.lock().await;
         let folder = player.folder.clone();
-        let written = blocking(move || files::write_changes(&files, &folder, &changes)).await?;
-        let player = player.clone();
+        let written =
+            blocking(move || files::write_changes(&files, &folder, &changes, &series)).await?;
         self.db
             .write(Caller::of(ctx), move |tx, changes_log| {
                 for hearts in &written.after {

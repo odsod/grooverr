@@ -8,7 +8,7 @@ test.use({
     list: [
       { title: "Neon Harbor", artist: "Kite Parade", easy: 3, hard: 9, pack: "10 Late Pack" },
       { title: "Paper Comet", artist: "Ida Volt", easy: 5, hard: 10, pack: "10 Late Pack" },
-      { title: "Glass Runner", artist: "The Low Tides", easy: 4, hard: 12, pack: "2 Early Pack" },
+      { title: "Glass Runner", artist: "The Low Tides", easy: 4, hard: 12, pack: "02 Early Pack" },
       { title: "Little Lanterns", artist: "Oda North", easy: 2, hard: 7 },
     ],
   },
@@ -41,7 +41,7 @@ test("go from series to pack to song, and find the same after a reload", async (
   await expect(details.getByRole("button", { name: "Heart on this chart" })).toHaveAttribute("aria-pressed", "true");
 
   // Another pack closes the first one, and what was open in it.
-  await page.getByRole("button", { name: "2 Early Pack" }).click();
+  await page.getByRole("button", { name: "02 Early Pack" }).click();
   await expect(page.getByRole("button", { name: "Glass Runner" })).toBeVisible();
   await expect(songs).toHaveCount(0);
   await expect(details).toBeHidden();
@@ -54,7 +54,7 @@ test("a series that is closed stays closed", async ({ page, grooverr }) => {
   await page.getByRole("button", { name: "Late Series" }).click();
   await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("button", { name: "2 Early Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
   await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeHidden();
   await page.getByRole("button", { name: "Open all series" }).click();
   await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
@@ -92,12 +92,12 @@ test("a search finds packs and songs, and its end shows the library again", asyn
   await page.getByRole("list", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
   await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page.getByRole("button", { name: "2 Early Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "02 Early Pack" })).toBeVisible();
   await expect(field).toHaveValue("");
 
   await field.fill("early");
   // The song also says its pack.
-  await page.getByRole("region", { name: "Packs" }).getByRole("button", { name: "2 Early Pack" }).click();
+  await page.getByRole("region", { name: "Packs" }).getByRole("button", { name: "02 Early Pack" }).click();
   await expect(page.getByRole("tab", { name: "Packs 1" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Glass Runner" })).toBeVisible();
   await page.getByRole("link", { name: "Grooverr, start page" }).click();

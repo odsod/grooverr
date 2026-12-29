@@ -11,13 +11,16 @@
 /// It has no file of its own, so nobody makes or deletes it: it exists as long as a pack has its name. The name is
 /// from a correction by a user, or else from `Pack.ini`, or else from the folder that the pack is in. To put a pack into
 /// a series, or to give a series another name, write `series_display_name` with UpdatePack.
+///
+/// The game sorts series by name. To put some of them first, use OrderSeries: it writes a number into the files, such as
+/// `03 ITL`, that is not in `display_name`.
 #[derive(Clone, Debug, Default)]
 pub struct SeriesView<'a> {
-    /// The ID is made from the name, such as `itl-59f606`.
+    /// The ID is made from the name, such as `itl-59f606`. It stays the same when the order changes.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
+    /// The name, from its packs, without the number of its `position`. To change it, write `series_display_name` of each with UpdatePack.
     ///
     /// Field 2: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
@@ -41,6 +44,11 @@ pub struct SeriesView<'a> {
     ///
     /// Field 6: `banner_url`
     pub banner_url: ::core::option::Option<&'a str>,
+    /// The place that OrderSeries gave it, from 1 on. The game shows these first. Not set if it has none: then it is sorted
+    /// by name, after all that have one.
+    ///
+    /// Field 7: `position`
+    pub position: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for SeriesView<'a> {
@@ -108,6 +116,13 @@ impl<'a> ::buffa::MessageView<'a> for SeriesView<'a> {
                 )?;
                 view.banner_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.position = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
             5u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
                     let payload = ::buffa::types::borrow_bytes(&mut cur)?;
@@ -165,6 +180,7 @@ impl<'a> ::buffa::MessageView<'a> for SeriesView<'a> {
             song_count: self.song_count,
             steps_types: self.steps_types.to_vec(),
             banner_url: self.banner_url.map(|s| s.to_string()),
+            position: self.position,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -198,6 +214,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SeriesView<'a> {
         }
         if let Some(ref v) = self.banner_url {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.position {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -235,6 +254,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SeriesView<'a> {
         }
         if let Some(ref v) = self.banner_url {
             ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        if let Some(v) = self.position {
+            ::buffa::types::put_int32_field(7u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -278,6 +300,9 @@ impl<'__a> ::serde::Serialize for SeriesView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.banner_url {
             __map.serialize_entry("bannerUrl", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.position {
+            __map.serialize_entry("position", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         __map.end()
     }
@@ -366,14 +391,14 @@ impl SeriesOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The ID is made from the name, such as `itl-59f606`.
+    /// The ID is made from the name, such as `itl-59f606`. It stays the same when the order changes.
     ///
     /// Field 1: `path`
     #[must_use]
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
+    /// The name, from its packs, without the number of its `position`. To change it, write `series_display_name` of each with UpdatePack.
     ///
     /// Field 2: `display_name`
     #[must_use]
@@ -410,6 +435,14 @@ impl SeriesOwnedView {
     #[must_use]
     pub fn banner_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().banner_url
+    }
+    /// The place that OrderSeries gave it, from 1 on. The game shows these first. Not set if it has none: then it is sorted
+    /// by name, after all that have one.
+    ///
+    /// Field 7: `position`
+    #[must_use]
+    pub fn position(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().position
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<SeriesView<'static>>> for SeriesOwnedView {

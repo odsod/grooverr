@@ -14,6 +14,14 @@ pub type OwnedListSeriesRequestView = ::buffa::view::OwnedView<
 pub type OwnedListSeriesResponseView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::ListSeriesResponseView<'static>,
 >;
+///Shorthand for `OwnedView<OrderSeriesRequestView<'static>>`.
+pub type OwnedOrderSeriesRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::OrderSeriesRequestView<'static>,
+>;
+///Shorthand for `OwnedView<OrderSeriesResponseView<'static>>`.
+pub type OwnedOrderSeriesResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::OrderSeriesResponseView<'static>,
+>;
 impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Series>
 for crate::messages::grooverr::v1::__buffa::view::SeriesView<'_> {
     fn encode(
@@ -82,6 +90,40 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::OrderSeriesResponse>
+for crate::messages::grooverr::v1::__buffa::view::OrderSeriesResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::OrderSeriesResponse>
+for ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::OrderSeriesResponseView<'static>,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const SERIES_SERVICE_SERVICE_NAME: &str = "grooverr.v1.SeriesService";
 /// Static [`Spec`](::connectrpc::Spec) for the `GetSeries` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -96,7 +138,13 @@ pub const SERIES_SERVICE_LIST_SERIES_SPEC: ::connectrpc::Spec = ::connectrpc::Sp
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Find packs that belong together, such as the yearly packs of one maker.
+/// Static [`Spec`](::connectrpc::Spec) for the `OrderSeries` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SERIES_SERVICE_ORDER_SERIES_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SeriesService/OrderSeries",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 ///
 /// # Implementing handlers
 ///
@@ -170,7 +218,8 @@ pub trait SeriesService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Finds series, such as by name or number of packs. They are sorted by name.
+    /// Finds series, such as by name or number of packs. They are in the order of the game: by `position`, then those
+    /// without one by name.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -190,6 +239,38 @@ pub trait SeriesService: ::std::marker::Send + ::std::marker::Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::messages::grooverr::v1::ListSeriesResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Puts series first in the list of the game, in an order that you choose. All that you do not name keep their order, after
+    /// those that you name. So one call with one series moves it to the top.
+    ///
+    /// It writes a number into the `Pack.ini` of each pack that needs another one, and moves the hearts of all players with it.
+    /// The originals are kept. Either all packs change or none. The game shows it at its next start, when it has the files.
+    ///
+    /// A pack that a person copied into the library is not in its series in the game until the next call. One without any
+    /// series brings it in, and changes no order.
+    ///
+    /// Call it with `validate_only` first, show the person the answer, and call it again without when they agree.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn order_series<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::OrderSeriesRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::OrderSeriesResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -281,6 +362,35 @@ impl<S: SeriesService> SeriesServiceExt for S {
                 },
             )
             .with_spec(SERIES_SERVICE_LIST_SERIES_SPEC)
+            .route_view(
+                SERIES_SERVICE_SERVICE_NAME,
+                "OrderSeries",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::OrderSeriesRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::OrderSeriesRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.order_series(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::messages::grooverr::v1::OrderSeriesResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(SERIES_SERVICE_ORDER_SERIES_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -347,6 +457,12 @@ impl<T: SeriesService> ::connectrpc::Dispatcher for SeriesServiceServer<T> {
                         .with_spec(SERIES_SERVICE_LIST_SERIES_SPEC),
                 )
             }
+            "OrderSeries" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(SERIES_SERVICE_ORDER_SERIES_SPEC),
+                )
+            }
             _ => ::std::option::Option::None,
         }
     }
@@ -402,6 +518,28 @@ impl<T: SeriesService> ::connectrpc::Dispatcher for SeriesServiceServer<T> {
                         .await?
                         .encode::<
                             crate::messages::grooverr::v1::ListSeriesResponse,
+                        >(format)
+                })
+            }
+            "OrderSeries" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::OrderSeriesRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::OrderSeriesRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::OrderSeriesRequest,
+                    >::from_parts(&req, &body);
+                    svc.order_series(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::messages::grooverr::v1::OrderSeriesResponse,
                         >(format)
                 })
             }
@@ -624,6 +762,51 @@ where
                 &self.transport,
                 &self.config,
                 SERIES_SERVICE_LIST_SERIES_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the OrderSeries RPC. Sends a request to /grooverr.v1.SeriesService/OrderSeries.
+    pub async fn order_series(
+        &self,
+        request: crate::messages::grooverr::v1::OrderSeriesRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::OrderSeriesResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.order_series_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the OrderSeries RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn order_series_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::OrderSeriesRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::OrderSeriesResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                SERIES_SERVICE_ORDER_SERIES_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

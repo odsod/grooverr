@@ -24,6 +24,7 @@ mod preview;
 mod rankings;
 mod schema;
 mod scores;
+mod series_order;
 mod server;
 mod stats;
 mod structure;
