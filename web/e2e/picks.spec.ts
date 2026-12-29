@@ -214,8 +214,71 @@ test("make a course from a playlist, add a level to it, and delete it", async ({
   await page.getByRole("link", { name: "Picks" }).first().click();
   await page.getByRole("link", { name: "Friday 2 songs" }).click();
   await expect(songs).toHaveText([/Paper Comet/, /Neon Harbor/]);
-  await page.getByRole("button", { name: "Delete the course" }).click();
-  await dialog.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await dialog.getByRole("button", { name: "Delete the course" }).click();
   await expect(page.getByRole("link", { name: "Warm-up" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Friday" })).toBeHidden();
+});
+
+test("change the order, the levels, the songs and the lives of a course", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  const { results: songs } = await grooverr.call("SongService/ListSongs", { parent: "packs/-" });
+  const entries = ["Paper Comet", "Neon Harbor"].map((name) => ({ song: find(songs, name).path, difficulty: "HARD" }));
+  const { path } = await grooverr.call("CourseService/CreateCourse", { course: { displayName: "Friday", entries } });
+  const saved = async () => JSON.stringify(await grooverr.call("CourseService/GetCourse", { path }));
+
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("link", { name: "Friday 2 songs" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Move Neon Harbor", exact: true }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Now at line 2 of 2")).toBeAttached();
+  // The list measures its lines first. At the top, one more press changes nothing.
+  await expect(async () => {
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByText("Now at line 1 of 2")).toBeAttached({ timeout: 200 });
+  }).toPass();
+  await page.keyboard.press("Space");
+  await expect.poll(saved).toMatch(/Neon Harbor.*Paper Comet/);
+
+  const level = page.getByLabel("Level of Neon Harbor");
+  const other = level.getByRole("option", { selected: false }).first();
+  await level.selectOption((await other.textContent()) ?? "");
+  await expect.poll(saved).not.toMatch(/Neon Harbor[^}]*HARD/);
+
+  await page.getByRole("button", { name: "Add a surprise" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("From level").fill("6");
+  await dialog.getByLabel("To level").fill("9");
+  await dialog.getByRole("combobox").selectOption({ index: 1 });
+  await dialog.getByRole("button", { name: "Add" }).click();
+  await expect.poll(saved).toMatch(/"minLevel":6,"maxLevel":9,"rule":"Made-up Pack\/\*"/);
+
+  await page.getByRole("button", { name: "Remove Paper Comet" }).click();
+  await expect.poll(saved).not.toContain("Paper Comet");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(saved).toContain("Paper Comet");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem")).toHaveText([
+    /Neon Harbor/,
+    /Paper Comet/,
+    /Any song.*6-9/,
+  ]);
+
+  const setLives = async (choice: string) => {
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Name and lives" }).click();
+    await dialog.getByLabel("Name", { exact: true }).fill("Saturday");
+    await dialog.getByLabel("The course ends").selectOption(choice);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await setLives("when 3 lives are gone");
+  await expect(page.getByRole("heading", { name: "Saturday" })).toBeVisible();
+  await expect(page.getByText("3 lives")).toBeVisible();
+  await setLives("when the life bar is empty");
+  await expect(page.getByText("3 lives")).toBeHidden();
 });

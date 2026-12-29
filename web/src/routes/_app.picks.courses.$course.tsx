@@ -1,16 +1,20 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Trash2Icon } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PencilIcon, ShuffleIcon } from "lucide-react";
 import { useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { UndoBar } from "@/components/undo-bar";
+import { CourseMenu } from "@/courses/course-menu";
+import { EntryEditor } from "@/courses/entry-editor";
+import { NewSurprise } from "@/courses/new-surprise";
 import { StageBars, StageRow } from "@/courses/stage-row";
 import { sumUp, toRows } from "@/courses/stages";
-import { useCourse, useCourseCharts, useDeleteCourse } from "@/courses/use-courses";
-import type { Course } from "@/gen/api/grooverr/v1/course_pb";
+import { useCourse, useCourseCharts, useWriteEntries } from "@/courses/use-courses";
+import type { Course_Entry } from "@/gen/api/grooverr/v1/course_pb";
 import { useCanChange } from "@/playlists/use-can-change";
 import { readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
@@ -20,9 +24,14 @@ export const Route = createFileRoute("/_app/picks/courses/$course")({
   component: CoursePage,
 });
 
-/** The songs of a course in the order of play, and the rules that pick one in the game. */
 function CoursePage() {
   const path = `courses/${Route.useParams().course}`;
+  // Another course starts without the undo of this one.
+  return <CourseOf key={path} path={path} />;
+}
+
+/** The songs of a course in the order of play, and the rules that pick one in the game. */
+function CourseOf({ path }: { path: string }) {
   const { chart } = Route.useSearch();
   const navigate = Route.useNavigate();
   const open = (next: string | undefined) => void navigate({ search: { chart: next }, replace: true });
@@ -30,8 +39,17 @@ function CoursePage() {
   const course = useCourse(path);
   const charts = useCourseCharts(course.data, stepsType);
   const canChange = useCanChange()("");
-  const rows = toRows(course.data?.entries ?? [], charts.data ?? []);
-  const error = course.error ?? charts.error;
+  const entries = course.data?.entries ?? [];
+  const rows = toRows(entries, charts.data ?? []);
+  const write = useWriteEntries(path);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [undo, setUndo] = useState<{ what: string; before: Course_Entry[] }>();
+  const changeEntries = (next: Course_Entry[], what: string) => {
+    setUndo({ what, before: entries });
+    write.mutate(next);
+  };
+  const error = write.error ?? course.error ?? charts.error;
   const isReady = course.data && !charts.isLoading;
   return (
     <Page
@@ -41,7 +59,21 @@ function CoursePage() {
       tools={
         <>
           <PlayStyleSwitch />
-          {course.data && canChange && <DeleteCourse course={course.data} />}
+          {course.data && canChange && (
+            <div className="ml-auto flex gap-2">
+              {isEditing && (
+                <Button variant="outline" onClick={() => setIsAdding(true)}>
+                  <ShuffleIcon />
+                  Add a surprise
+                </Button>
+              )}
+              <Button variant={isEditing ? "default" : "outline"} onClick={() => setIsEditing(!isEditing)}>
+                {!isEditing && <PencilIcon />}
+                {isEditing ? "Done" : "Edit"}
+              </Button>
+              <CourseMenu course={course.data} />
+            </div>
+          )}
         </>
       }
       details={chart && <OpenChart path={chart} onOpen={open} />}
@@ -56,49 +88,36 @@ function CoursePage() {
         <>
           <StageBars rows={rows} />
           <ListBox>
-            <ol aria-label="Songs">
-              {rows.map((row, index) => (
-                // The same song can come twice, so the place is what tells them apart.
-                <StageRow key={index} number={index + 1} row={row} open={chart} onOpen={open} />
-              ))}
-            </ol>
+            {isEditing ? (
+              <EntryEditor entries={entries} rows={rows} charts={charts.data ?? []} onChange={changeEntries} />
+            ) : (
+              <ol aria-label="Songs">
+                {rows.map((row, index) => (
+                  // The same song can come twice, so the place is what tells them apart.
+                  <StageRow key={index} number={index + 1} row={row} open={chart} onOpen={open} />
+                ))}
+              </ol>
+            )}
           </ListBox>
         </>
       )}
-    </Page>
-  );
-}
-
-/** A deleted course cannot come back, so this asks first (ADR-0033). */
-function DeleteCourse({ course: { path, displayName } }: { course: Course }) {
-  const [isAsking, setIsAsking] = useState(false);
-  const navigate = useNavigate();
-  const remove = useDeleteCourse();
-  return (
-    <>
-      <Button
-        variant="outline"
-        size="icon"
-        aria-label="Delete the course"
-        title="Delete the course"
-        className="ml-auto"
-        onClick={() => setIsAsking(true)}
-      >
-        <Trash2Icon />
-      </Button>
-      <Dialog open={isAsking} onOpenChange={setIsAsking}>
-        <DialogContent title={`Delete ${displayName}?`}>
-          <p>The course goes away for everybody, also in the game, and cannot come back. The songs and scores stay.</p>
-          {remove.error && <ErrorNotice error={remove.error} />}
-          <Button
-            className="justify-self-end"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate({ path }, { onSuccess: () => void navigate({ to: "/picks" }) })}
-          >
-            Delete
-          </Button>
-        </DialogContent>
+      {undo && (
+        <UndoBar
+          what={undo.what}
+          onUndo={() => {
+            write.mutate(undo.before);
+            setUndo(undefined);
+          }}
+        />
+      )}
+      <Dialog open={isAdding} onOpenChange={setIsAdding}>
+        <NewSurprise
+          onAdd={(entry) => {
+            setIsAdding(false);
+            changeEntries([...entries, entry], "Added a surprise at the end");
+          }}
+        />
       </Dialog>
-    </>
+    </Page>
   );
 }

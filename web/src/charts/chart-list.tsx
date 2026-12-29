@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { ChartRow, COLUMNS, ROW_HEIGHT } from "@/charts/chart-row";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
-import type { ChartSort } from "@/library/search";
+import type { ChartSort, SortField } from "@/library/search";
 
 /** The next charts are asked for when so few are left, so that nobody waits while they scroll. */
 const AHEAD = 100;
@@ -51,7 +51,7 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
       <div className={`${COLUMNS} h-8 shrink-0 border-b text-xs text-muted-foreground`}>
         <SortButton name="Level" field="level" sort={sort} onSort={onSort} />
         <SortButton name="Song" field="display_name" sort={sort} onSort={onSort} />
-        <span className="hidden text-right md:block">BPM</span>
+        <SortButton name="BPM" field="max_bpm" sort={sort} onSort={onSort} className="hidden text-right md:block" />
         <SortButton
           name="Length"
           field="length_seconds"
@@ -59,9 +59,14 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
           onSort={onSort}
           className="hidden text-right md:block"
         />
-        <span className="hidden text-right md:block" title="The most notes in one second">
-          Peak
-        </span>
+        <SortButton
+          name="Peak"
+          title="The most notes in one second"
+          field="stats.peak_notes_per_second"
+          sort={sort}
+          onSort={onSort}
+          className="hidden text-right md:block"
+        />
       </div>
       <div ref={scroller} data-testid="charts" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <ul className="relative" style={{ height: rows.getTotalSize() }}>
@@ -97,20 +102,27 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
 
 type SortButtonProps = {
   name: string;
-  field: "level" | "display_name" | "length_seconds";
+  title?: string;
+  field: SortField;
   sort: ChartSort | undefined;
   onSort: ((sort: ChartSort) => void) | undefined;
   className?: string;
 };
 
 /** The name of a column. A press sorts by it, and one more turns the order around. */
-function SortButton({ name, field, sort, onSort, className }: SortButtonProps) {
-  if (!onSort) return <span className={className}>{name}</span>;
+function SortButton({ name, title, field, sort, onSort, className }: SortButtonProps) {
+  if (!onSort)
+    return (
+      <span title={title} className={className}>
+        {name}
+      </span>
+    );
   const isUp = sort === field;
   const isDown = sort === `-${field}`;
   return (
     <button
       type="button"
+      title={title}
       onClick={() => onSort(isUp ? `-${field}` : field)}
       className={cn(
         "cursor-pointer text-left whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",

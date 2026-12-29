@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { counted } from "@/components/counted";
 import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
+import { Select } from "@/components/select";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { planCourse, shuffled } from "@/courses/plan";
@@ -67,17 +68,13 @@ export function NewCourse({ playlists }: NewCourseProps) {
         <Field label="Name of the new course" name="name" required autoComplete="off" error={problem} />
         <label className="grid gap-1.5">
           Songs from
-          <select
-            value={path}
-            onChange={({ target }) => setPath(target.value)}
-            className="h-9 w-full min-w-0 rounded-md border border-input bg-card px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
+          <Select value={path} onChange={({ target }) => setPath(target.value)}>
             {playlists.map((each) => (
               <option key={each.path} value={each.path}>
                 {each.displayName}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className="grid grid-cols-2 gap-4">
           <Field

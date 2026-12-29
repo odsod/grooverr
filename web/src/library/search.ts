@@ -23,8 +23,10 @@ export const LENGTHS = {
 const PLAYED = { yes: 'played_by("players/me")', no: '!played_by("players/me")' };
 
 /** The orders of ListCharts that the list offers. `-` has the highest first. */
-const SORTS = ["display_name", "-display_name", "level", "-level", "length_seconds", "-length_seconds"] as const;
-export type ChartSort = (typeof SORTS)[number];
+const FIELDS = ["display_name", "level", "max_bpm", "length_seconds", "stats.peak_notes_per_second"] as const;
+export type SortField = (typeof FIELDS)[number];
+export type ChartSort = SortField | `-${SortField}`;
+const SORTS = FIELDS.flatMap((field): ChartSort[] => [field, `-${field}`]);
 
 /** What the address of the library says: what to search for, and what is open. */
 export type LibrarySearch = {

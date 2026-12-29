@@ -18,7 +18,7 @@ test("go from series to pack to song, and find the same after a reload", async (
   await page.goto("/");
   await logIn(page);
   await expect(page.getByRole("status")).toHaveText("3 packs");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([/2 Early Series/, /10 Late Series/, /No series/]);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Early Series/, /^Late Series/, /No series/]);
 
   await page.getByRole("button", { name: "10 Late Pack" }).click();
   const songs = page.getByRole("list", { name: "Songs of 10 Late Pack" }).getByRole("listitem");
@@ -50,7 +50,7 @@ test("a series that is closed stays closed", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await page.goto("/library");
   await logIn(page);
-  await page.getByRole("button", { name: "10 Late Series" }).click();
+  await page.getByRole("button", { name: "Late Series" }).click();
   await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeHidden();
   await page.reload();
   await expect(page.getByRole("button", { name: "2 Early Pack" })).toBeVisible();

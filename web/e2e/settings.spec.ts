@@ -1,27 +1,10 @@
 import { expect } from "@playwright/test";
 
-import { logIn, test } from "./server.ts";
-
-const SONG = `#TITLE:Slow Tide;
-#ARTIST:Ada Reef;
-#OFFSET:0;
-#BPMS:0=120;
-#NOTES:
-dance-single:
-:
-Hard:
-6:
-0,0,0,0,0:
-1001
-0110
-1001
-0110
-;
-`;
+import { logIn, SLOW_TIDE, test } from "./server.ts";
 
 test("add a folder, take it out of the library, and take that back", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  await grooverr.addFiles({ "more/New Pack/Slow Tide/song.sm": Buffer.from(SONG) });
+  await grooverr.addFiles({ "more/New Pack/Slow Tide/song.sm": Buffer.from(SLOW_TIDE) });
   const { results } = await grooverr.call("FolderService/ListFolders", {});
   if (!Array.isArray(results)) throw new Error("no folders");
   const first = String(results[0].directory);

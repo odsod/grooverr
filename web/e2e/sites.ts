@@ -1,0 +1,126 @@
+import { crc32 } from "node:zlib";
+
+import type { Page, Route } from "@playwright/test";
+
+import type { Grooverr } from "./server.ts";
+
+const SMO = "indexers/stepmania-online/releases";
+const ZIV = "indexers/zenius-i-vanisher/releases";
+const POPULAR = "indexers/arrowcloud/rankings/popular-packs";
+
+type Release = Record<string, unknown> & { path: string; displayName: string };
+
+const pack = (id: string, displayName: string, songCount: number): Release => ({
+  path: `${SMO}/${id}`,
+  displayName,
+  type: "PACK",
+  songCount,
+  sizeBytes: "45000000",
+});
+
+const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index) => ({
+  path: `${SMO}/song-${index + 1}`,
+  displayName,
+  type: "SONG",
+  artist: "Mira Vale",
+  packRelease: `${SMO}/pack-1`,
+  packDisplayName: "Lantern Nights",
+  lengthSeconds: 95,
+  minBpm: 140,
+  maxBpm: 140,
+  steps: [{ stepsType: "DANCE_SINGLE", difficulty: "HARD", level: 9 }],
+}));
+
+const answer = (value: object) => (route: Route) => route.fulfill({ json: value });
+
+/** Puts made-up answers in the place of all sites, so that no test asks one. */
+export async function useMadeUpSites(page: Page, { call }: Grooverr) {
+  // The program itself must not ask one either.
+  const { results: indexers } = await call("IndexerService/ListIndexers", {});
+  if (!Array.isArray(indexers)) throw new Error("no indexers");
+  for (const { path } of indexers) await call("IndexerService/UpdateIndexer", { path, indexer: { enabled: false } });
+
+  const lantern = { ...pack("pack-1", "Lantern Nights", 2), copyReleases: [`${ZIV}/pack-7`] };
+  const packs = [lantern, pack("pack-2", "Copper Garden", 12)];
+  const on = (method: string, handler: (route: Route, request: Record<string, unknown>) => unknown) =>
+    page.route(`**/grooverr.v1.${method}`, async (route) => {
+      await handler(route, route.request().postDataJSON());
+    });
+  await on("RankingService/ListRankings", (route) =>
+    answer({ results: [{ path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 }] })(route),
+  );
+  const entry = { displayName: "Lantern Nights", type: "PACK", position: 1, songCount: 2 };
+  await on("RankingEntryService/ListRankingEntries", (route) =>
+    answer({
+      results: [{ ...entry, path: `${POPULAR}/entries/1`, releases: [lantern.path, ...lantern.copyReleases] }],
+      totalSize: 1,
+    })(route),
+  );
+  await on("ReleaseService/ListReleases", (route, { filter }) => {
+    if (String(filter).startsWith("pack_release")) return answer({ results: SONGS, totalSize: 2 })(route);
+    if (!String(filter).startsWith("search")) return answer({ results: packs, totalSize: 2 })(route);
+    const words = /"(.*)"/.exec(String(filter))?.[1]?.toLowerCase() ?? "";
+    const results = [...packs, ...SONGS].filter((each) => each.displayName.toLowerCase().includes(words));
+    return answer({ results, totalSize: results.length, unreachable: ["indexers/zenius-i-vanisher"] })(route);
+  });
+  await on("ReleaseService/GetRelease", (route, { path }) =>
+    answer(SONGS.find((song) => song.path === path) ?? {})(route),
+  );
+
+  // A queue whose downloads go one step further with each look at it.
+  const steps = [
+    { state: "PENDING" },
+    { state: "DOWNLOADING", downloadedBytes: "18000000", sizeBytes: "45000000" },
+    { state: "FAILED", problems: [{ reason: "SITE_DOWN", message: "The site does not answer." }] },
+  ];
+  let download: { release: string; step: number } | undefined;
+  const show = () =>
+    download && {
+      path: "downloads/1",
+      displayName: "Lantern Nights",
+      type: "RELEASE",
+      release: download.release,
+      ...steps[Math.min(download.step, steps.length - 1)],
+    };
+  await on("DownloadService/CreateDownload", (route, request) => {
+    const release = /indexers\/[^"]+/.exec(JSON.stringify(request))?.[0] ?? "";
+    download = { release, step: 0 };
+    return answer(show() ?? {})(route);
+  });
+  await on("DownloadService/ListDownloads", async (route) => {
+    if (!download) return route.continue();
+    const results = [show()];
+    download.step += 1;
+    return answer({ results, totalSize: 1 })(route);
+  });
+  return { wanted: () => download?.release };
+}
+
+/** A zip file without compression, as small as the format allows. */
+export function zipOf(files: Record<string, string>): Buffer {
+  const parts: Buffer[] = [];
+  const directory: Buffer[] = [];
+  let offset = 0;
+  for (const [path, text] of Object.entries(files)) {
+    const [name, content] = [Buffer.from(path), Buffer.from(text)];
+    const facts = Buffer.alloc(26);
+    facts.writeUInt16LE(20, 0);
+    facts.writeUInt32LE(crc32(content), 10);
+    facts.writeUInt32LE(content.length, 14);
+    facts.writeUInt32LE(content.length, 18);
+    facts.writeUInt16LE(name.length, 22);
+    const place = Buffer.alloc(14);
+    place.writeUInt32LE(offset, 10);
+    const local = Buffer.concat([Buffer.from("PK\x03\x04"), facts, name, content]);
+    directory.push(Buffer.concat([Buffer.from("PK\x01\x02\x14\x00"), facts, place, name]));
+    parts.push(local);
+    offset += local.length;
+  }
+  const list = Buffer.concat(directory);
+  const end = Buffer.alloc(18);
+  end.writeUInt16LE(directory.length, 4);
+  end.writeUInt16LE(directory.length, 6);
+  end.writeUInt32LE(list.length, 8);
+  end.writeUInt32LE(offset, 12);
+  return Buffer.concat([...parts, list, Buffer.from("PK\x05\x06"), end]);
+}

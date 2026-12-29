@@ -1,13 +1,14 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
 import { useTransport } from "@connectrpc/connect-query";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
+import { change } from "@/api/message";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
-import type { Course, Course_EntrySchema, CourseSchema } from "@/gen/api/grooverr/v1/course_pb";
+import { type Course, type Course_Entry, type Course_EntrySchema, CourseSchema } from "@/gen/api/grooverr/v1/course_pb";
 import { CourseService } from "@/gen/api/grooverr/v1/course_service_pb";
 import type { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
@@ -49,6 +50,8 @@ export function useCourseCharts(course: Course | undefined, stepsType: StepsType
     enabled: songs.length > 0,
     queryFn: ({ signal }) =>
       allPages((pageToken) => client.listCharts({ filter, maxPageSize: LARGEST_PAGE, pageToken }, { signal })),
+    // An edit changes the songs. Those that stay must not go away while it is read.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -68,6 +71,55 @@ export function useDeleteCourse() {
     mutationFn: (request: { path: string }) => client.deleteCourse(request),
     // Not the course that is gone, which nobody can read any more.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: COURSES, refetchType: "none" }),
+  });
+}
+
+/** What concerns the whole course. */
+export type CourseRules = {
+  displayName: string;
+  /** 0 for the life bar. */
+  lives: number;
+  endless: boolean;
+};
+
+export function useChangeRules({ path, etag }: Course) {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ displayName, lives, endless }: CourseRules) =>
+      client.updateCourse({
+        path,
+        course: { etag, displayName, endless, ...(lives > 0 && { lifeCount: lives }) },
+        // With `life_count` here and not in the course, it goes back to the life bar.
+        updateMask: { paths: ["display_name", "life_count", "endless"] },
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: COURSES }),
+  });
+}
+
+/** Writes all entries of a course, such as in a new order. It shows at once. If it fails, those of the server come back. */
+export function useWriteEntries(path: string) {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const key = [...COURSES, "one", path];
+  return useMutation({
+    mutationKey: key,
+    // One after the other, because each needs the `etag` of the one before.
+    scope: { id: "courses" },
+    mutationFn: (entries: Course_Entry[]) => {
+      const etag = queryClient.getQueryData<Course>(key)?.etag ?? "";
+      return client.updateCourse({ path, course: { etag, entries } });
+    },
+    onMutate: async (entries) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<Course>(key, (old) => old && change(CourseSchema, old, { entries }));
+    },
+    // Only the `etag`, because a newer change can show already.
+    onSuccess: ({ etag }) => queryClient.setQueryData<Course>(key, (old) => old && change(CourseSchema, old, { etag })),
+    onSettled: async () => {
+      if (queryClient.isMutating({ mutationKey: key }) > 1) return;
+      await queryClient.invalidateQueries({ queryKey: COURSES });
+    },
   });
 }
 

@@ -8,6 +8,7 @@ import { ListSection } from "@/components/list-section";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { UndoBar } from "@/components/undo-bar";
 import type { Playlist_Section, Playlist_Section_Entry } from "@/gen/api/grooverr/v1/playlist_pb";
 import { LineEditor } from "@/playlists/line-editor";
 import { type Line, toLines, toSections } from "@/playlists/lines";
@@ -118,18 +119,13 @@ function PlaylistOf({ path }: { path: string }) {
         </ListBox>
       )}
       {undo && (
-        <output className="flex items-center justify-between gap-3 rounded-lg border bg-card py-1.5 pr-2 pl-4">
-          <span className="truncate">{undo.what}</span>
-          <Button
-            variant="outline"
-            onClick={() => {
-              write.mutate(undo.before);
-              setUndo(undefined);
-            }}
-          >
-            Undo
-          </Button>
-        </output>
+        <UndoBar
+          what={undo.what}
+          onUndo={() => {
+            write.mutate(undo.before);
+            setUndo(undefined);
+          }}
+        />
       )}
     </Page>
   );

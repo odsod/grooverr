@@ -8,6 +8,7 @@ import { Field, textOf } from "@/components/field";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { UndoBar } from "@/components/undo-bar";
 import type { Folder } from "@/gen/api/grooverr/v1/folder_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { FolderCard } from "@/settings/folder-card";
@@ -32,18 +33,11 @@ function Folders() {
         {error && <ErrorNotice error={error} />}
         {folders.isPending && <Loading />}
         {removed && (
-          <output className="flex items-center justify-between gap-3 rounded-lg border bg-card py-1.5 pr-2 pl-4">
-            <span className="wrap-anywhere">
-              Removed {removed.directory} from the library. Its files stay as they are.
-            </span>
-            <Button
-              variant="outline"
-              disabled={add.isPending}
-              onClick={() => add.mutate(removed.directory, { onSuccess: () => setRemoved(undefined) })}
-            >
-              Undo
-            </Button>
-          </output>
+          <UndoBar
+            what={`Removed ${removed.directory} from the library. Its files stay as they are.`}
+            disabled={add.isPending}
+            onUndo={() => add.mutate(removed.directory, { onSuccess: () => setRemoved(undefined) })}
+          />
         )}
         {folders.data?.length === 0 && <Notice title="No folders">Add the folder that has your packs.</Notice>}
         <ul aria-label="Folders" className="grid gap-3">

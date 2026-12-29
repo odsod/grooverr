@@ -157,11 +157,16 @@ function Rows({ playlists }: { playlists: Playlist[] }) {
 }
 
 function CourseRows({ courses }: { courses: Course[] }) {
-  return courses.map(({ path, displayName, entries }) => (
+  return courses.map(({ path, displayName, entries, lengthSeconds }) => (
     <li key={path}>
       <Link to="/picks/courses/$course" params={{ course: path.slice("courses/".length) }} className={ROW}>
         <RouteIcon className="size-5 text-muted-foreground" />
-        <RowText name={displayName} note={counted(entries.length, "song")} />
+        <RowText
+          name={displayName}
+          note={[counted(entries.length, "song"), lengthSeconds > 0 && `${Math.round(lengthSeconds / 60)} min`]
+            .filter(Boolean)
+            .join(" · ")}
+        />
       </Link>
     </li>
   ));
