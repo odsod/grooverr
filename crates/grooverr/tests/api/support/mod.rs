@@ -50,6 +50,15 @@ pub struct Failure {
     pub json: Json,
 }
 
+/// The hash of a chart, from its path such as `charts/4084bc61acb512d3`.
+pub fn hash_of(chart: &Json) -> &str {
+    chart["path"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("charts/")
+        .unwrap()
+}
+
 /// The settings of a server that has all its files in `folder`.
 pub fn config(folder: &Path) -> Config {
     Config {
@@ -169,6 +178,32 @@ impl TestServer {
         self.admin.call("UpdateUserAccess", access).await.unwrap();
         let path = player["path"].as_str().unwrap().to_owned();
         (path, self.folder.path().join("profiles").join(name))
+    }
+
+    /// Calls a method as the member, and stops on an error.
+    pub async fn call(&self, method: &str, request: Json) -> Json {
+        self.member.call(method, request).await.unwrap()
+    }
+
+    /// Runs an action while nobody reads or writes the files.
+    pub async fn locked(&self, action: impl FnOnce()) {
+        let _files = self.running.app.files.lock().await;
+        action();
+    }
+
+    /// Calls a method as the member, and gives the failure.
+    pub async fn call_err(&self, method: &str, request: Json) -> Failure {
+        self.member.call(method, request).await.unwrap_err()
+    }
+
+    /// Writes a song in `Pack`, refreshes, and gives the paths of its song and chart.
+    pub async fn song(&self) -> (String, String) {
+        songs::TestSong::new("Song").write(&self.packs().join("Pack"));
+        self.refresh().await;
+        let songs = self.list("ListSongs", json!({"parent": "packs/-"})).await;
+        let charts = self.list("ListCharts", json!({})).await;
+        let path = |item: &Json| item["path"].as_str().unwrap().to_owned();
+        (path(&songs[0]), path(&charts[0]))
     }
 
     /// The results of a list, as the member gets them.

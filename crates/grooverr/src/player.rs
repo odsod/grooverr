@@ -204,6 +204,47 @@ pub fn folder_of(conn: &Connection, path: &str) -> Result<String, Error> {
     folder.ok_or_else(|| error::not_found(path))
 }
 
+/// A player, and the folder of its profile.
+#[derive(Debug, Clone)]
+pub struct Folder {
+    /// The ID in the database.
+    pub id: i64,
+    /// Such as `players/ann`.
+    pub path: String,
+    /// Where the profile files are.
+    pub folder: PathBuf,
+}
+
+/// One player, and the folder of its profile.
+///
+/// # Errors
+///
+/// `NOT_FOUND`.
+pub fn folder(conn: &Connection, path: &str) -> Result<Folder, Error> {
+    folders(conn)?
+        .into_iter()
+        .find(|player| player.path == path)
+        .ok_or_else(|| error::not_found(path))
+}
+
+/// All players, by their path.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn folders(conn: &Connection) -> Result<Vec<Folder>, Error> {
+    let sql = "SELECT id, path, folder FROM player ORDER BY path";
+    let mut players = conn.prepare_cached(sql)?;
+    let players = players.query_map([], |row| {
+        Ok(Folder {
+            id: row.get(0)?,
+            path: row.get(1)?,
+            folder: row.get::<_, String>(2)?.into(),
+        })
+    })?;
+    Ok(players.collect::<Result<_, _>>()?)
+}
+
 fn list(conn: &Connection, page: &Page) -> Result<ListPlayersResponse, Error> {
     let total = conn.query_row("SELECT count(*) FROM player", [], |row| row.get(0))?;
     let sql = format!(

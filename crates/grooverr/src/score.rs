@@ -2,7 +2,7 @@
 //! writes (ADR-0005).
 
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, HashMap},
     path::PathBuf,
 };
 
@@ -18,6 +18,7 @@ use rusqlite::{Connection, OptionalExtension, Row, Transaction, params, params_f
 
 use crate::{
     app::App,
+    player::{self, Folder},
     server::{
         caller::Caller,
         database::Changes,
@@ -191,7 +192,7 @@ const FIELDS: &[Field] = &[
 ];
 
 /// What a filter for scores supports.
-pub const SCORE_FILTER: Table = Table {
+const TABLE: Table = Table {
     fields: FIELDS,
     functions: &[],
     lists: &[],
@@ -314,9 +315,9 @@ fn list(
     page: &Page,
 ) -> Result<ListScoresResponse, Error> {
     if parent != "players/-" {
-        check_parent(conn, parent)?;
+        player::get(conn, parent)?;
     }
-    let condition = filter::compile(conn, &SCORE_FILTER, caller, Some(filter))?;
+    let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
     let mut values = Vec::new();
     let mut where_sql = String::new();
     if parent != "players/-" {
@@ -342,35 +343,17 @@ fn list(
     })
 }
 
-fn check_parent(conn: &Connection, parent: &str) -> Result<(), Error> {
-    let sql = "SELECT EXISTS (SELECT 1 FROM player WHERE path = ?)";
-    if conn.query_row(sql, [parent], |row| row.get::<_, bool>(0))? {
-        Ok(())
-    } else {
-        Err(error::not_found(parent))
-    }
-}
-
-/// A player and the folder of their profile.
-#[derive(Debug, Clone)]
-struct PlayerFolder {
-    id: i64,
-    path: String,
-    folder: PathBuf,
-}
-
 /// What the index has of the scores of all players.
 #[derive(Default)]
 struct Known {
-    players: Vec<PlayerFolder>,
+    players: Vec<Folder>,
     /// The path of each score row, by player, hash and time of the play.
-    scores: HashMap<(String, String, i64), String>,
-    by_player: HashMap<String, Vec<(String, i64, String)>>,
+    scores: HashMap<String, HashMap<(String, i64), String>>,
 }
 
 /// A score that a file gave, before it is in the index.
 struct FoundScore {
-    player: PlayerFolder,
+    player: Folder,
     hash: String,
     played_at_ms: i64,
     score: Score,
@@ -380,7 +363,6 @@ struct Plan {
     inserts: Vec<FoundScore>,
     deletes: Vec<String>,
     player_problems: Vec<(String, Problem)>,
-    changed: bool,
 }
 
 /// Reads the score files of all players and writes the new and gone scores into the index. Score files are never written.
@@ -400,8 +382,14 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
         inserts,
         deletes,
         player_problems,
-        changed,
     } = plan;
+    let changed = !inserts.is_empty() || !deletes.is_empty();
+    if !changed {
+        return Ok(Found {
+            changed: false,
+            player_problems,
+        });
+    }
     let write = move |tx: &Transaction<'_>, _: &mut Changes| {
         for path in &deletes {
             tx.execute("DELETE FROM score WHERE path = ?", [path])?;
@@ -409,9 +397,9 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
         for found in &inserts {
             insert(tx, found)?;
         }
-        Ok(changed)
+        Ok(())
     };
-    let changed = app.db.write(&Caller::server(), write).await?;
+    app.db.write(&Caller::server(), write).await?;
     Ok(Found {
         changed,
         player_problems,
@@ -419,17 +407,10 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
 }
 
 fn known(conn: &Connection) -> Result<Known, Error> {
-    let mut known = Known::default();
-    let sql = "SELECT id, path, folder FROM player ORDER BY path";
-    let mut players = conn.prepare_cached(sql)?;
-    let players = players.query_map([], |row| {
-        Ok(PlayerFolder {
-            id: row.get(0)?,
-            path: row.get(1)?,
-            folder: PathBuf::from(row.get::<_, String>(2)?),
-        })
-    })?;
-    known.players = players.collect::<Result<_, _>>()?;
+    let mut known = Known {
+        players: player::folders(conn)?,
+        ..Known::default()
+    };
     let sql = "SELECT player.path, score.hash, score.play_time, score.path
         FROM score JOIN player ON player.id = score.player";
     let mut scores = conn.prepare_cached(sql)?;
@@ -449,12 +430,9 @@ fn known(conn: &Connection) -> Result<Known, Error> {
         let played_at_ms = time.as_millisecond();
         known
             .scores
-            .insert((player.clone(), hash.clone(), played_at_ms), path.clone());
-        known
-            .by_player
             .entry(player)
             .or_default()
-            .push((hash, played_at_ms, path));
+            .insert((hash, played_at_ms), path);
     }
     Ok(known)
 }
@@ -464,7 +442,6 @@ fn read_all(known: &Known) -> Plan {
         inserts: Vec::new(),
         deletes: Vec::new(),
         player_problems: Vec::new(),
-        changed: false,
     };
     for player in &known.players {
         let dir = files::local_dir(&player.folder);
@@ -478,21 +455,13 @@ fn read_all(known: &Known) -> Plan {
                 continue;
             }
         };
-        let existing = known
-            .by_player
-            .get(&player.path)
-            .cloned()
-            .unwrap_or_default();
-        let existing_keys = existing
-            .iter()
-            .map(|(hash, played_at_ms, _)| (hash.clone(), *played_at_ms))
-            .collect::<HashSet<_>>();
+        let existing = known.scores.get(&player.path);
         let mut seen = BTreeMap::<(String, i64), PathBuf>::new();
         for (hash, played_at_ms, path) in scan {
             seen.entry((hash, played_at_ms)).or_insert(path);
         }
         for (key, path) in &seen {
-            if existing_keys.contains(key) {
+            if existing.is_some_and(|known| known.contains_key(key)) {
                 continue;
             }
             let (hash, played_at_ms) = key;
@@ -515,13 +484,12 @@ fn read_all(known: &Known) -> Plan {
                 }
             }
         }
-        for (hash, played_at_ms, path) in existing {
-            if !seen.contains_key(&(hash, played_at_ms)) {
-                plan.deletes.push(path);
+        for (key, path) in existing.into_iter().flatten() {
+            if !seen.contains_key(key) {
+                plan.deletes.push(path.clone());
             }
         }
     }
-    plan.changed = !plan.inserts.is_empty() || !plan.deletes.is_empty();
     plan
 }
 

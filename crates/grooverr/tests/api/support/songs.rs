@@ -19,6 +19,21 @@ impl TestSong {
         }
     }
 
+    /// The song with another artist.
+    pub fn with_artist(mut self, artist: &'static str) -> Self {
+        self.artist = artist;
+        self
+    }
+
+    /// The song with these charts, in place of the default one.
+    pub fn with_charts(
+        mut self,
+        charts: Vec<(&'static str, &'static str, u32, &'static str)>,
+    ) -> Self {
+        self.charts = charts;
+        self
+    }
+
     /// Writes the simfile and a second of silence.
     pub fn write(&self, pack: &Path) {
         let folder = pack.join(self.title);

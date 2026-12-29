@@ -4,7 +4,7 @@ use std::{fs, path::Path, time::Duration};
 
 use serde_json::{Value as Json, json};
 
-use crate::support::{PASSWORD, TestServer};
+use crate::support::{PASSWORD, TestServer, hash_of, songs::TestSong};
 
 #[tokio::test]
 async fn players_ac9_key_same_as_person() {
@@ -357,42 +357,71 @@ async fn two_players_do_not_have_one_name() {
 #[tokio::test]
 async fn a_folder_of_players_that_is_gone_keeps_them() {
     let server = TestServer::start().await;
-    server.player("Ann", "users/member").await;
+    let (player, folder) = server.player("Ann", "users/member").await;
+    TestSong::new("Song").write(&server.packs().join("Pack"));
+    server.refresh().await;
+    let charts = server.list("ListCharts", json!({})).await;
+    let chart = charts[0]["path"].as_str().unwrap().to_owned();
+    let fav = json!({"parent": player, "favorite": {"chart": chart}});
+    server.call("CreateFavorite", fav).await;
+    let hash = hash_of(&json!({"path": chart})).to_owned();
+    deadsync_judge::write_score(&folder, &hash, &deadsync_judge::ScoreFile::default()).unwrap();
+    server.read_small_folders().await;
     for player in [json!("players/me"), Json::Null] {
         let playlist = json!({"playlist": {"display_name": "Mine", "player": player}});
-        server
-            .member()
-            .call("CreatePlaylist", playlist)
-            .await
-            .unwrap();
+        server.call("CreatePlaylist", playlist).await;
     }
     let all = async || {
         let playlists = server.list("ListPlaylists", json!({})).await;
-        (server.list("ListPlayers", json!({})).await, playlists)
+        let favorites = server
+            .list("ListFavorites", json!({"parent": &player}))
+            .await;
+        let scores = server.list("ListScores", json!({"parent": &player})).await;
+        (
+            server.list("ListPlayers", json!({})).await,
+            playlists,
+            favorites,
+            scores,
+        )
     };
     let before = all().await;
-    assert_eq!((before.0.len(), before.1.len()), (1, 2));
+    assert_eq!(
+        (
+            before.0.len(),
+            before.1.len(),
+            before.2.len(),
+            before.3.len()
+        ),
+        (1, 2, 1, 1)
+    );
     let (profiles, away) = (
         server.folder().join("profiles"),
         server.folder().join("away"),
     );
-    fs::rename(&profiles, &away).unwrap();
+    server
+        .locked(|| fs::rename(&profiles, &away).unwrap())
+        .await;
     server.read_small_folders().await;
     assert_eq!(all().await, before);
     // A disk that is not mounted is an empty folder.
-    fs::create_dir(&profiles).unwrap();
+    server.locked(|| fs::create_dir(&profiles).unwrap()).await;
     server.read_small_folders().await;
     assert_eq!(all().await, before);
     // Those for everybody are somewhere else, and still read.
-    fs::remove_file(server.folder().join("playlists/Mine.txt")).unwrap();
+    let file = server.folder().join("playlists/Mine.txt");
+    server.locked(|| fs::remove_file(file).unwrap()).await;
     server.read_small_folders().await;
     assert_eq!(all().await.1.len(), 1);
 
-    fs::remove_dir(&profiles).unwrap();
-    fs::rename(&away, &profiles).unwrap();
+    server
+        .locked(|| {
+            fs::remove_dir(&profiles).unwrap();
+            fs::rename(&away, &profiles).unwrap();
+        })
+        .await;
     server.read_small_folders().await;
     let after = all().await;
-    assert_eq!(after.0, before.0);
+    assert_eq!((after.0, after.2, after.3), (before.0, before.2, before.3));
     // Also with the same times.
     assert!(before.1.contains(&after.1[0]), "{:?}", after.1);
 }

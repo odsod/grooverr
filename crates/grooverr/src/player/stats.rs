@@ -1,8 +1,5 @@
 //! What a player dances and likes, worked out from the scores and hearts in the index.
 
-use std::time::SystemTime;
-
-use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{PlayerStats, StepsType, player_stats::Level};
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -62,7 +59,7 @@ const TOP_ARTISTS: &str = "WITH liked AS (
     )
     GROUP BY artist ORDER BY count DESC, artist COLLATE NOCASE, artist LIMIT 10";
 
-const LAST_PLAY: &str = "SELECT max(play_time) FROM score WHERE player = ?1";
+const LAST_PLAY: &str = "SELECT max(play_time) AS last_play_time FROM score WHERE player = ?1";
 
 /// Reads what a player dances and likes.
 ///
@@ -88,9 +85,8 @@ pub fn get(conn: &Connection, path: &str) -> Result<PlayerStats, Error> {
         artists.collect::<Result<Vec<_>, _>>()?
     };
     let last_play_time = conn.query_row(LAST_PLAY, params![id], |row| {
-        row.get::<_, Option<String>>(0)
+        row::time(row, "last_play_time")
     })?;
-    let last_play_time = last_play_time.map(|time| timestamp(&time)).transpose()?;
     Ok(PlayerStats {
         path: Some(format!("{player}/stats")),
         levels,
@@ -115,12 +111,4 @@ fn levels(conn: &Connection, player: i64) -> Result<Vec<Level>, Error> {
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
-}
-
-fn timestamp(text: &str) -> Result<Timestamp, Error> {
-    let time = text
-        .parse::<jiff::Timestamp>()
-        .map_err(|error| error::internal(&error))?;
-    let time = SystemTime::try_from(time).map_err(|error| error::internal(&error))?;
-    Ok(time.into())
 }

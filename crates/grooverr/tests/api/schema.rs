@@ -140,7 +140,6 @@ fn writes(
     player: &str,
     song: &str,
     chart: &str,
-    pack: &str,
 ) -> Vec<(&'static str, Json, Vec<String>)> {
     let folder = server.folder().join("more");
     fs::create_dir(&folder).unwrap();
@@ -154,11 +153,6 @@ fn writes(
         "{player}/favorites/chart-{}",
         chart.strip_prefix("charts/").unwrap()
     );
-    let pack_favorite = format!(
-        "{player}/favorites/pack-{}",
-        pack.strip_prefix("packs/").unwrap()
-    );
-    let _ = &pack_favorite;
     let writes = [
         (
             "CreateSession",
@@ -377,7 +371,6 @@ async fn every_write_makes_an_activity() {
         .find(|song| song["displayName"] == "Song")
         .unwrap();
     let song_path = song["path"].as_str().unwrap();
-    let pack = song["pack"].as_str().unwrap();
     let chart = server
         .list(
             "ListCharts",
@@ -385,7 +378,7 @@ async fn every_write_makes_an_activity() {
         )
         .await;
     let chart = chart[0]["path"].as_str().unwrap();
-    let writes = writes(&server, &player, song_path, chart, pack);
+    let writes = writes(&server, &player, song_path, chart);
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;

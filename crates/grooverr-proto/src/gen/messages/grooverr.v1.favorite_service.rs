@@ -228,7 +228,8 @@ pub struct ListFavoritesRequest {
     /// - Names of values: `type`. With `==`, `!=` and `in`.
     /// - Paths: `chart`, `pack`, `series`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are
     ///   not set.
-    /// - Exact text: `unresolved_chart`, `unresolved_pack`, `unresolved_series`. As paths.
+    /// - Text: `unresolved_chart`, `unresolved_pack`, `unresolved_series`. With `==`, `!=`, `in`, `contains()` and
+    ///   `startsWith()`. Capitals count.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.

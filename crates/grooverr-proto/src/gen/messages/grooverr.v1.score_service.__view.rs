@@ -271,9 +271,9 @@ pub struct ListScoresRequestView<'a> {
     /// Which plays to list, as a CEL expression.
     ///
     /// Supported:
-    /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+    /// - Text: `display_name`, `unresolved_chart`, `unresolved_course`. With `==`, `!=`, `in`, `contains()` and
+    ///   `startsWith()`. Capitals count.
     /// - Paths: `chart`, `course`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
-    /// - Exact text: `unresolved_chart`, `unresolved_course`. As paths.
     /// - Names of values: `type`, `steps_type` and `grade`. With `==`, `!=` and `in`, such as
     ///   `steps_type == "DANCE_SINGLE"`.
     /// - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
@@ -605,9 +605,9 @@ impl ListScoresRequestOwnedView {
     /// Which plays to list, as a CEL expression.
     ///
     /// Supported:
-    /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+    /// - Text: `display_name`, `unresolved_chart`, `unresolved_course`. With `==`, `!=`, `in`, `contains()` and
+    ///   `startsWith()`. Capitals count.
     /// - Paths: `chart`, `course`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
-    /// - Exact text: `unresolved_chart`, `unresolved_course`. As paths.
     /// - Names of values: `type`, `steps_type` and `grade`. With `==`, `!=` and `in`, such as
     ///   `steps_type == "DANCE_SINGLE"`.
     /// - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
