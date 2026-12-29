@@ -345,6 +345,16 @@ impl Error {
     }
 }
 
+impl Error {
+    /// The path that is not there, if that is why the call failed.
+    #[must_use]
+    pub fn missing_path(&self) -> Option<&str> {
+        let is_missing = self.0.reason == ErrorReason::NOT_FOUND;
+        let (_, path) = self.0.metadata.iter().find(|(key, _)| *key == "path")?;
+        is_missing.then_some(path)
+    }
+}
+
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0.message)

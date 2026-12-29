@@ -201,8 +201,9 @@ CREATE TABLE projection_song (
   projection TEXT NOT NULL,
   pack_folder TEXT NOT NULL,
   song_folder TEXT NOT NULL,
-  -- The sync that was written. Not set if nobody knows it.
-  sync TEXT,
+  -- The full path of the folder of its original. It still says where to look when the library was taken out of the catalog.
+  -- Not set if nobody knows it.
+  original TEXT,
   PRIMARY KEY (projection, pack_folder, song_folder)
 ) STRICT, WITHOUT ROWID;
 

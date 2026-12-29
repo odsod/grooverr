@@ -14,7 +14,7 @@ use rusqlite::Transaction;
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    course, library, player, playlist,
+    course, library, player, playlist, projection,
     server::{
         caller::Caller,
         config::Config,
@@ -114,11 +114,17 @@ impl App {
             app.read_small_folders().await?;
             Ok(Some(app.config.small_folders_every))
         };
+        let tries = Arc::new(Mutex::new(projection::build::Tries::default()));
+        let projections = move |app: Self| {
+            let tries = Arc::clone(&tries);
+            async move { projection::build::run(&app, &mut *tries.lock().await).await }
+        };
         let signals = &self.signals;
         vec![
             self.start_worker("refresh", &signals.refresh, refresh),
             self.start_worker("library changes", &signals.library_change, quiet),
             self.start_worker("small folders", &signals.small_folders, small),
+            self.start_worker("projections", &signals.projections, projections),
         ]
     }
 

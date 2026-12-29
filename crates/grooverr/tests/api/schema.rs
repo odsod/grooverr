@@ -10,26 +10,22 @@ use serde_json::{Value as Json, json};
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 /// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 20] = [
+const NOT_BUILT: [&str; 16] = [
     "BatchCreateFavorites",
     "BatchDeleteFavorites",
     "CreateCourse",
     "CreateDownload",
     "CreateFavorite",
-    "CreateProjection",
     "DeleteCourse",
     "DeleteDownload",
     "DeleteFavorite",
     "DeletePack",
-    "DeleteProjection",
     "DeleteSong",
-    "RefreshProjection",
     "RetryDownload",
     "TestIndexer",
     "UpdateCourse",
     "UpdateIndexer",
     "UpdatePack",
-    "UpdateProjection",
     "UpdateSong",
 ];
 
@@ -243,6 +239,27 @@ fn writes(server: &TestServer, player: &str, song: &str) -> Vec<(&'static str, J
             "DeletePlaylist",
             json!({"path": goal}),
             &format!("DELETE {goal}"),
+        ),
+        (
+            "CreateProjection",
+            json!({"id": "arcade", "projection": {"filter": "true"}}),
+            "CREATE projections/arcade",
+        ),
+        (
+            "UpdateProjection",
+            json!({"path": "projections/arcade", "projection": {"sync": "NULL_SYNC"}}),
+            "UPDATE projections/arcade",
+        ),
+        // It changes the folder, and not what was asked.
+        (
+            "RefreshProjection",
+            json!({"path": "projections/arcade"}),
+            "",
+        ),
+        (
+            "DeleteProjection",
+            json!({"path": "projections/arcade"}),
+            "DELETE projections/arcade",
         ),
     ];
     let writes = writes.into_iter().map(|(method, request, change)| {

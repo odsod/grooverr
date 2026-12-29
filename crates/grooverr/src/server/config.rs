@@ -39,6 +39,8 @@ pub struct Config {
     pub small_folders_every: Duration,
     /// How long a worker waits after a panic. Tests set it to almost nothing.
     pub restart_after: Duration,
+    /// How long a projection tries again by itself after an error that can pass. The first time is after a small part of it.
+    pub retry_for: Duration,
 }
 
 impl Config {
@@ -75,6 +77,7 @@ impl Config {
             quiet_time: Duration::from_secs(10),
             small_folders_every: Duration::from_secs(30),
             restart_after: Duration::from_mins(1),
+            retry_for: Duration::from_mins(5),
         })
     }
 }

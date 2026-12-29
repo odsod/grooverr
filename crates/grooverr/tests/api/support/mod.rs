@@ -63,6 +63,7 @@ pub fn config(folder: &Path) -> Config {
         quiet_time: Duration::from_millis(50),
         small_folders_every: Duration::from_millis(50),
         restart_after: Duration::ZERO,
+        retry_for: Duration::from_millis(50),
     }
 }
 
@@ -80,6 +81,16 @@ pub async fn new_server() -> (Running, TempDir) {
 impl TestServer {
     pub async fn start() -> Self {
         let (running, folder) = new_server().await;
+        Self::with(running, folder).await
+    }
+
+    /// The same with files that are there already, but no database.
+    pub async fn start_in(folder: TempDir) -> Self {
+        Self::with(start(config(folder.path())).await.unwrap(), folder).await
+    }
+
+    /// Adds the users to a server that has none.
+    pub async fn with(running: Running, folder: TempDir) -> Self {
         let nobody = Client::new(&running);
         nobody
             .call(
@@ -199,6 +210,20 @@ impl TestServer {
     pub async fn restart(self) -> (Running, TempDir) {
         let folder = self.stop().await;
         (start(config(folder.path())).await.unwrap(), folder)
+    }
+
+    /// The same server with the same users, after a stop and a start.
+    pub async fn started_again(self) -> Self {
+        let clients = [&self.admin, &self.editor, &self.member].map(Clone::clone);
+        let (running, folder) = self.restart().await;
+        let [admin, editor, member] = clients.map(|client| client.at(&running));
+        Self {
+            running,
+            folder,
+            admin,
+            editor,
+            member,
+        }
     }
 }
 

@@ -13,6 +13,7 @@ mod courses;
 mod existing_library;
 mod players;
 mod playlists;
+mod projections;
 mod schema;
 mod server;
 mod structure;
