@@ -31,10 +31,10 @@ Proposed
 
 ### Songs that are not in the catalog
 
-- If an indexer can give the simfile and music of one song, the server fetches only
-  those, or the archive of that song if there is one. Each result of a search says if it has a preview ([ADR-0009](0009-indexers.md)).
-- They go into a cache with a size limit, not into `packs/`. A download uses the cache
-  where it can.
+- The server fetches the archive of that song, with all its files ([ADR-0009](0009-indexers.md)). Pictures are a small part of it, and a download
+  then needs no other request. Each result of a search says if it has a preview.
+- The archive goes into a cache with a size limit, not into `packs/`. The oldest goes first. A download uses the cache where it can.
+- The answer comes when the music and the steps are both there.
 - A preview is fetched only when somebody opens it, because a site can count it as a download. Lists never load previews ahead, and an agent
   chooses from the list first.
 

@@ -88,6 +88,8 @@ message Release {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/release"
   ];
+  // For `SONG`: the name of that pack. Not set if the indexer does not say.
+  string pack_display_name = 23 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // For `SONG`: the artist.
   string artist = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // For `SONG`: its steps, if the indexer says. GetRelease can have them when ListReleases does not, because it asks for the
@@ -156,7 +158,7 @@ message Release {
   string credit = 22 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
     id: "release.song_only"
-    message: "`pack_release`, `artist`, `steps`, `has_preview`, `song`, `length_seconds`, the tempo, the levels and `credit` are only for a release of the type `SONG`"
-    expression: "this.type == 2 || !(has(this.pack_release) || has(this.artist) || this.steps.size() > 0 || this.has_preview || has(this.song) || has(this.length_seconds) || has(this.min_bpm) || has(this.min_level) || has(this.credit))"
+    message: "`pack_release`, `pack_display_name`, `artist`, `steps`, `has_preview`, `song`, `length_seconds`, the tempo, the levels and `credit` are only for a release of the type `SONG`"
+    expression: "this.type == 2 || !(has(this.pack_release) || has(this.pack_display_name) || has(this.artist) || this.steps.size() > 0 || this.has_preview || has(this.song) || has(this.length_seconds) || has(this.min_bpm) || has(this.min_level) || has(this.credit))"
   };
 }

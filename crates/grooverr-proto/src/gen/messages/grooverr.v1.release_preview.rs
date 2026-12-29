@@ -31,9 +31,19 @@ pub struct ReleasePreview {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub sample_offset_seconds: ::core::option::Option<f64>,
+    /// How long the sample is. Not set if the maker chose none.
+    ///
+    /// Field 4: `sample_length_seconds`
+    #[serde(
+        rename = "sampleLengthSeconds",
+        alias = "sample_length_seconds",
+        with = "::buffa::json_helpers::opt_double",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub sample_length_seconds: ::core::option::Option<f64>,
     /// The steps of the song that DeadSync can play, the easiest first.
     ///
-    /// Field 4: `steps`
+    /// Field 5: `steps`
     #[serde(
         rename = "steps",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
@@ -50,6 +60,7 @@ impl ::core::fmt::Debug for ReleasePreview {
             .field("path", &self.path)
             .field("audio_url", &self.audio_url)
             .field("sample_offset_seconds", &self.sample_offset_seconds)
+            .field("sample_length_seconds", &self.sample_length_seconds)
             .field("steps", &self.steps)
             .finish()
     }
@@ -87,6 +98,13 @@ impl ReleasePreview {
     ///Sets [`Self::sample_offset_seconds`] to `Some(value)`, consuming and returning `self`.
     pub fn with_sample_offset_seconds(mut self, value: f64) -> Self {
         self.sample_offset_seconds = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::sample_length_seconds`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_sample_length_seconds(mut self, value: f64) -> Self {
+        self.sample_length_seconds = Some(value);
         self
     }
 }
@@ -173,6 +191,9 @@ impl ::buffa::Message for ReleasePreview {
         if self.sample_offset_seconds.is_some() {
             size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
         }
+        if self.sample_length_seconds.is_some() {
+            size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
         for v in &self.steps {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
@@ -200,9 +221,12 @@ impl ::buffa::Message for ReleasePreview {
         if let Some(v) = self.sample_offset_seconds {
             ::buffa::types::put_double_field(3u32, v, buf);
         }
+        if let Some(v) = self.sample_length_seconds {
+            ::buffa::types::put_double_field(4u32, v, buf);
+        }
         for v in &self.steps {
             ::buffa::types::put_len_delimited_header(
-                4u32,
+                5u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
@@ -255,6 +279,15 @@ impl ::buffa::Message for ReleasePreview {
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                self.sample_length_seconds = ::core::option::Option::Some(
+                    ::buffa::types::decode_double(buf)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 let mut elem = ::core::default::Default::default();
@@ -275,6 +308,7 @@ impl ::buffa::Message for ReleasePreview {
         self.path = ::core::option::Option::None;
         self.audio_url = ::core::option::Option::None;
         self.sample_offset_seconds = ::core::option::Option::None;
+        self.sample_length_seconds = ::core::option::Option::None;
         self.steps.clear();
         self.__buffa_unknown_fields.clear();
     }

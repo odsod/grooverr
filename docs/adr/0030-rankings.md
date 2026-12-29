@@ -41,6 +41,7 @@ Proposed
   score mean.
 - **A week and all time are two rankings.** So each number in an entry has one meaning, and no call needs a period.
 - **All entries of a ranking are of one type.**
+- **An indexer reads all rankings of its site at once, with their entries,** because a site gives them in a few requests.
 - **An entry has its own resource,** because a list can be long, and the usual question is a filter on it.
 
 ### From an entry to a song

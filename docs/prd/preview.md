@@ -1,7 +1,7 @@
 # PRD: Preview
 
 - Status: Draft
-- Updated: 2026-12-28
+- Updated: 2026-12-29
 - Design: [ADR-0014](../adr/0014-chart-preview.md),
   [ADR-0009](../adr/0009-indexers.md)
 
@@ -32,8 +32,7 @@
 - The music cannot be played in this browser → the arrows still scroll, and a message
   says why there is no sound.
 - The chart cannot be read → the reason shows, and the music still plays.
-- The indexer is slow → the arrows show when the chart is there, and a message says that
-  the music is loading.
+- The indexer is slow → a message says that the song is loading. The arrows and the music start together.
 
 ## Acceptance criteria
 

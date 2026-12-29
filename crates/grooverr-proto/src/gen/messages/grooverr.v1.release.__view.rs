@@ -60,6 +60,10 @@ pub struct ReleaseView<'a> {
     ///
     /// Field 12: `pack_release`
     pub pack_release: ::core::option::Option<&'a str>,
+    /// For `SONG`: the name of that pack. Not set if the indexer does not say.
+    ///
+    /// Field 23: `pack_display_name`
+    pub pack_display_name: ::core::option::Option<&'a str>,
     /// For `SONG`: the artist.
     ///
     /// Field 13: `artist`
@@ -223,6 +227,13 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.pack_release = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            23u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.pack_display_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             13u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -389,6 +400,7 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
             copy_releases: self.copy_releases.iter().map(|s| s.to_string()).collect(),
             song_count: self.song_count,
             pack_release: self.pack_release.map(|s| s.to_string()),
+            pack_display_name: self.pack_display_name.map(|s| s.to_string()),
             artist: self.artist.map(|s| s.to_string()),
             steps: self
                 .steps
@@ -495,6 +507,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
         if let Some(ref v) = self.credit {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.pack_display_name {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -590,6 +605,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
         if let Some(ref v) = self.credit {
             ::buffa::types::put_string_field(22u32, v, buf);
         }
+        if let Some(ref v) = self.pack_display_name {
+            ::buffa::types::put_string_field(23u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -652,6 +670,9 @@ impl<'__a> ::serde::Serialize for ReleaseView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.pack_release {
             __map.serialize_entry("packRelease", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.pack_display_name {
+            __map.serialize_entry("packDisplayName", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.artist {
             __map.serialize_entry("artist", __v)?;
@@ -871,6 +892,13 @@ impl ReleaseOwnedView {
     #[must_use]
     pub fn pack_release(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().pack_release
+    }
+    /// For `SONG`: the name of that pack. Not set if the indexer does not say.
+    ///
+    /// Field 23: `pack_display_name`
+    #[must_use]
+    pub fn pack_display_name(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().pack_display_name
     }
     /// For `SONG`: the artist.
     ///

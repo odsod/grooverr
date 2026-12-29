@@ -1,7 +1,7 @@
 # PRD: Discovery
 
 - Status: Draft
-- Updated: 2026-12-28
+- Updated: 2026-12-29
 - Design: [ADR-0009](../adr/0009-indexers.md),
   [ADR-0004](../adr/0004-packs-and-projections.md)
 
@@ -33,6 +33,7 @@
 - An indexer is down → the other results still show, and the indexer is named with
   the reason.
 - A site needs a login → the indexer says so, and asks for a cookie.
+- A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
 - An archive has no songs, or is not safe to open → it stays in the queue with the
   reason, and nothing is added to the catalog.
