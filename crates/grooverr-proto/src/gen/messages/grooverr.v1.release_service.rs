@@ -227,8 +227,10 @@ pub struct ListReleasesRequest {
     /// Supported:
     /// - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
     ///   names, titles and artists, each in its own way.
+    /// - Text: `display_name`, `artist`, `credit`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
-    /// - Numbers: `song_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+    /// - Numbers: `song_count`, `size_bytes`, `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`. With `==`, `!=`, `<`,
+    ///   `<=`, `>` and `>=`.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     /// - True or false: `has_preview`.
@@ -240,6 +242,8 @@ pub struct ListReleasesRequest {
     /// Examples:
     /// - Packs that the catalog does not have: `search("in the groove") && type == "PACK" && pack == null`
     /// - The songs of a pack: `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234"`
+    /// - Those that can have steps between 9 and 11, and that the catalog does not have:
+    ///   `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
     ///
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]

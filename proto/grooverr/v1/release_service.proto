@@ -25,8 +25,8 @@ service ReleaseService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Gets the music and the notes of a song that an indexer offers, to show and play it before a download.
-  // Nothing comes into the catalog. Call it only when a person wants to hear the song, because it costs the
-  // site as much as a download.
+  // Nothing comes into the catalog. Call it only for a song that somebody chose, and never for a whole list: the site can count
+  // it as a download. A later download of the song uses what the preview got.
   rpc GetReleasePreview(GetReleasePreviewRequest) returns (ReleasePreview) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -63,8 +63,10 @@ message ListReleasesRequest {
   // Supported:
   // - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
   //   names, titles and artists, each in its own way.
+  // - Text: `display_name`, `artist`, `credit`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
   // - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
-  // - Numbers: `song_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Numbers: `song_count`, `size_bytes`, `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`. With `==`, `!=`, `<`,
+  //   `<=`, `>` and `>=`.
   // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - List of names of values: `steps_types`. With `in` and `size()`.
   // - True or false: `has_preview`.
@@ -76,6 +78,8 @@ message ListReleasesRequest {
   // Examples:
   // - Packs that the catalog does not have: `search("in the groove") && type == "PACK" && pack == null`
   // - The songs of a pack: `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234"`
+  // - Those that can have steps between 9 and 11, and that the catalog does not have:
+  //   `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
   // `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,

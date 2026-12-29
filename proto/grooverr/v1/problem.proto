@@ -49,6 +49,8 @@ message Problem {
     // The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
     // on `pack_release` for this pack. Do not try again.
     NO_ARCHIVE = 11;
+    // The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
+    NOT_IN_ARCHIVE = 12;
   }
 
   // What is wrong, for a person, with the name of the folder or file.

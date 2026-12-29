@@ -100,6 +100,46 @@ const PUBLISH_TIME: &str =
 const TABLE: Table = Table {
     fields: &[
         Field {
+            name: "display_name",
+            sql: "json_extract(release.value, '$.displayName')",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "artist",
+            sql: "json_extract(release.value, '$.artist')",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "credit",
+            sql: "json_extract(release.value, '$.credit')",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "length_seconds",
+            sql: "json_extract(release.value, '$.lengthSeconds')",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "min_bpm",
+            sql: "json_extract(release.value, '$.minBpm')",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "max_bpm",
+            sql: "json_extract(release.value, '$.maxBpm')",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "min_level",
+            sql: "json_extract(release.value, '$.minLevel')",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "max_level",
+            sql: "json_extract(release.value, '$.maxLevel')",
+            kind: Kind::Number,
+        },
+        Field {
             name: "type",
             sql: "json_extract(release.value, '$.type')",
             kind: Kind::Name(names::<Type>),

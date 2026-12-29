@@ -64,14 +64,15 @@ pub struct ReleaseView<'a> {
     ///
     /// Field 13: `artist`
     pub artist: ::core::option::Option<&'a str>,
-    /// For `SONG`: its steps, if the indexer says.
+    /// For `SONG`: its steps, if the indexer says. GetRelease can have them when ListReleases does not, because it asks for the
+    /// page of the song. `min_level` and `max_level` are often in both.
     ///
     /// Field 14: `steps`
     pub steps: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::release::StepsView<'a>,
     >,
-    /// For `SONG`: GetReleasePreview works for it.
+    /// For `SONG`: GetReleasePreview works for it. If `song` is set, use GetSongPreview: it asks no site.
     ///
     /// Field 15: `has_preview`
     pub has_preview: ::core::option::Option<bool>,
@@ -79,6 +80,30 @@ pub struct ReleaseView<'a> {
     ///
     /// Field 16: `song`
     pub song: ::core::option::Option<&'a str>,
+    /// For `SONG`: the length of the music. Not set if the indexer does not say.
+    ///
+    /// Field 17: `length_seconds`
+    pub length_seconds: ::core::option::Option<i32>,
+    /// For `SONG`: the lowest tempo, in beats per minute. Not set if the indexer does not say.
+    ///
+    /// Field 18: `min_bpm`
+    pub min_bpm: ::core::option::Option<f64>,
+    /// For `SONG`: the highest tempo, in beats per minute.
+    ///
+    /// Field 19: `max_bpm`
+    pub max_bpm: ::core::option::Option<f64>,
+    /// For `SONG`: the lowest level of its steps. Not set if the indexer does not say.
+    ///
+    /// Field 20: `min_level`
+    pub min_level: ::core::option::Option<i32>,
+    /// For `SONG`: the highest level of its steps.
+    ///
+    /// Field 21: `max_level`
+    pub max_level: ::core::option::Option<i32>,
+    /// For `SONG`: who made it, as the indexer has it: free text, often several names. Not set if the indexer does not say.
+    ///
+    /// Field 22: `credit`
+    pub credit: ::core::option::Option<&'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
@@ -220,6 +245,48 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
                 )?;
                 view.song = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            17u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.length_seconds = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            18u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                view.min_bpm = Some(::buffa::types::decode_double(&mut cur)?);
+            }
+            19u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                view.max_bpm = Some(::buffa::types::decode_double(&mut cur)?);
+            }
+            20u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.min_level = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            21u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.max_level = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            22u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.credit = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             5u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
                     let payload = ::buffa::types::borrow_bytes(&mut cur)?;
@@ -330,6 +397,12 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             has_preview: self.has_preview,
             song: self.song.map(|s| s.to_string()),
+            length_seconds: self.length_seconds,
+            min_bpm: self.min_bpm,
+            max_bpm: self.max_bpm,
+            min_level: self.min_level,
+            max_level: self.max_level,
+            credit: self.credit.map(|s| s.to_string()),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -402,6 +475,24 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         if let Some(ref v) = self.song {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.length_seconds {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if self.min_bpm.is_some() {
+            size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
+        if self.max_bpm.is_some() {
+            size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
+        if let Some(v) = self.min_level {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.max_level {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(ref v) = self.credit {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -481,6 +572,24 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
         if let Some(ref v) = self.song {
             ::buffa::types::put_string_field(16u32, v, buf);
         }
+        if let Some(v) = self.length_seconds {
+            ::buffa::types::put_int32_field(17u32, v, buf);
+        }
+        if let Some(v) = self.min_bpm {
+            ::buffa::types::put_double_field(18u32, v, buf);
+        }
+        if let Some(v) = self.max_bpm {
+            ::buffa::types::put_double_field(19u32, v, buf);
+        }
+        if let Some(v) = self.min_level {
+            ::buffa::types::put_int32_field(20u32, v, buf);
+        }
+        if let Some(v) = self.max_level {
+            ::buffa::types::put_int32_field(21u32, v, buf);
+        }
+        if let Some(ref v) = self.credit {
+            ::buffa::types::put_string_field(22u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -555,6 +664,28 @@ impl<'__a> ::serde::Serialize for ReleaseView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.song {
             __map.serialize_entry("song", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.length_seconds {
+            __map
+                .serialize_entry(
+                    "lengthSeconds",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.min_bpm {
+            __map.serialize_entry("minBpm", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.max_bpm {
+            __map.serialize_entry("maxBpm", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.min_level {
+            __map.serialize_entry("minLevel", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.max_level {
+            __map.serialize_entry("maxLevel", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.credit {
+            __map.serialize_entry("credit", __v)?;
         }
         __map.end()
     }
@@ -748,7 +879,8 @@ impl ReleaseOwnedView {
     pub fn artist(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().artist
     }
-    /// For `SONG`: its steps, if the indexer says.
+    /// For `SONG`: its steps, if the indexer says. GetRelease can have them when ListReleases does not, because it asks for the
+    /// page of the song. `min_level` and `max_level` are often in both.
     ///
     /// Field 14: `steps`
     #[must_use]
@@ -760,7 +892,7 @@ impl ReleaseOwnedView {
     > {
         &self.0.reborrow().steps
     }
-    /// For `SONG`: GetReleasePreview works for it.
+    /// For `SONG`: GetReleasePreview works for it. If `song` is set, use GetSongPreview: it asks no site.
     ///
     /// Field 15: `has_preview`
     #[must_use]
@@ -773,6 +905,48 @@ impl ReleaseOwnedView {
     #[must_use]
     pub fn song(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().song
+    }
+    /// For `SONG`: the length of the music. Not set if the indexer does not say.
+    ///
+    /// Field 17: `length_seconds`
+    #[must_use]
+    pub fn length_seconds(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().length_seconds
+    }
+    /// For `SONG`: the lowest tempo, in beats per minute. Not set if the indexer does not say.
+    ///
+    /// Field 18: `min_bpm`
+    #[must_use]
+    pub fn min_bpm(&self) -> ::core::option::Option<f64> {
+        self.0.reborrow().min_bpm
+    }
+    /// For `SONG`: the highest tempo, in beats per minute.
+    ///
+    /// Field 19: `max_bpm`
+    #[must_use]
+    pub fn max_bpm(&self) -> ::core::option::Option<f64> {
+        self.0.reborrow().max_bpm
+    }
+    /// For `SONG`: the lowest level of its steps. Not set if the indexer does not say.
+    ///
+    /// Field 20: `min_level`
+    #[must_use]
+    pub fn min_level(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().min_level
+    }
+    /// For `SONG`: the highest level of its steps.
+    ///
+    /// Field 21: `max_level`
+    #[must_use]
+    pub fn max_level(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().max_level
+    }
+    /// For `SONG`: who made it, as the indexer has it: free text, often several names. Not set if the indexer does not say.
+    ///
+    /// Field 22: `credit`
+    #[must_use]
+    pub fn credit(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().credit
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<ReleaseView<'static>>>
