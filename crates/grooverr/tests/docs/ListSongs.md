@@ -50,13 +50,16 @@ interface ListSongsRequest {
    *     does not count.
    *   - `played_by("players/me")`: the player has played one of its charts. ListCharts asks for each.
    * - Its steps: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.stepsType` and
-   *   `s.difficulty` with `==`, `!=` and `in`, and `s.level` as a number.
+   *   `s.difficulty` with `==`, `!=` and `in`, and as numbers `s.level` and all numbers of `stats` of its chart, such as
+   *   `s.stats.handShare`.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
    * supported.
    *
    * Examples:
    * - Songs with steps for four arrows: `steps.exists(s, s.stepsType == "DANCE_SINGLE")`
+   * - With a chart for feet, up to level 9:
+   *   `steps.exists(s, s.stepsType == "DANCE_SINGLE" && s.level <= 9 && s.stats.handShare <= 0.1)`
    * - In a projection, but on no playlist of a player and without a heart:
    *   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
    * - Songs that cannot be read: `problems.size() > 0`

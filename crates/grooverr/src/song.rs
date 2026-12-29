@@ -37,6 +37,214 @@ const SELECT: &str =
             WHERE copy.copies = song.copies AND copy.id <> song.id) AS copy_songs
     FROM song JOIN pack ON pack.id = song.pack";
 
+/// All numbers of a chart, for the filter of charts and of songs.
+pub const STATS: &[Field] = &[
+    Field {
+        name: "stats.step_count",
+        sql: "chart.stats ->> '$.stepCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.jump_count",
+        sql: "chart.stats ->> '$.jumpCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.hand_count",
+        sql: "chart.stats ->> '$.handCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.hold_count",
+        sql: "chart.stats ->> '$.holdCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.roll_count",
+        sql: "chart.stats ->> '$.rollCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.mine_count",
+        sql: "chart.stats ->> '$.mineCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.lift_count",
+        sql: "chart.stats ->> '$.liftCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.fake_count",
+        sql: "chart.stats ->> '$.fakeCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.arrow_count",
+        sql: "chart.stats ->> '$.arrowCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.peak_notes_per_second",
+        sql: "chart.stats ->> '$.peakNotesPerSecond'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.measure_count",
+        sql: "chart.stats ->> '$.measureCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.stream_measure_count",
+        sql: "chart.stats ->> '$.streamMeasureCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.matrix_rating",
+        sql: "chart.stats ->> '$.matrixRating'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.crossover_count",
+        sql: "chart.stats ->> '$.crossoverCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.half_crossover_count",
+        sql: "chart.stats ->> '$.halfCrossoverCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.full_crossover_count",
+        sql: "chart.stats ->> '$.fullCrossoverCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.footswitch_count",
+        sql: "chart.stats ->> '$.footswitchCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.up_footswitch_count",
+        sql: "chart.stats ->> '$.upFootswitchCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.down_footswitch_count",
+        sql: "chart.stats ->> '$.downFootswitchCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.sideswitch_count",
+        sql: "chart.stats ->> '$.sideswitchCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.jack_count",
+        sql: "chart.stats ->> '$.jackCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.bracket_count",
+        sql: "chart.stats ->> '$.bracketCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.doublestep_count",
+        sql: "chart.stats ->> '$.doublestepCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.anchor_count",
+        sql: "chart.stats ->> '$.patterns.anchorCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.triangle_count",
+        sql: "chart.stats ->> '$.patterns.triangleCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.box_count",
+        sql: "chart.stats ->> '$.patterns.boxCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.tower_count",
+        sql: "chart.stats ->> '$.patterns.towerCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.dorito_count",
+        sql: "chart.stats ->> '$.patterns.doritoCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.hip_breaker_count",
+        sql: "chart.stats ->> '$.patterns.hipBreakerCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.copter_count",
+        sql: "chart.stats ->> '$.patterns.copterCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.spiral_count",
+        sql: "chart.stats ->> '$.patterns.spiralCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.staircase_count",
+        sql: "chart.stats ->> '$.patterns.staircaseCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.sweep_count",
+        sql: "chart.stats ->> '$.patterns.sweepCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.candle_count",
+        sql: "chart.stats ->> '$.patterns.candleCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.patterns.mono_count",
+        sql: "chart.stats ->> '$.patterns.monoCount'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.hand_share",
+        sql: "chart.stats ->> '$.handShare'",
+        kind: Kind::Number,
+    },
+    Field {
+        name: "stats.jump_share",
+        sql: "chart.stats ->> '$.jumpShare'",
+        kind: Kind::Number,
+    },
+];
+
+/// The fields of one of the `steps`, without the numbers of its chart.
+const STEPS: &[Field] = &[
+    Field {
+        name: "steps_type",
+        sql: "chart.steps_type",
+        kind: Kind::Name(filter::names::<StepsType>),
+    },
+    Field {
+        name: "difficulty",
+        sql: "steps.difficulty",
+        kind: Kind::Name(filter::names::<Difficulty>),
+    },
+    Field {
+        name: "level",
+        sql: "steps.level",
+        kind: Kind::Number,
+    },
+];
+
 /// What a filter for songs supports. A projection has one too.
 pub const TABLE: Table = Table {
     fields: &[
@@ -136,23 +344,7 @@ pub const TABLE: Table = Table {
         List {
             name: "steps",
             sql: "song.id IN (SELECT steps.song FROM steps JOIN chart ON chart.id = steps.chart WHERE {})",
-            fields: &[
-                Field {
-                    name: "steps_type",
-                    sql: "chart.steps_type",
-                    kind: Kind::Name(filter::names::<StepsType>),
-                },
-                Field {
-                    name: "difficulty",
-                    sql: "steps.difficulty",
-                    kind: Kind::Name(filter::names::<Difficulty>),
-                },
-                Field {
-                    name: "level",
-                    sql: "steps.level",
-                    kind: Kind::Number,
-                },
-            ],
+            fields: &filter::join::<{ STEPS.len() + STATS.len() }>(STEPS, STATS),
         },
         List {
             name: "problems",

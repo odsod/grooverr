@@ -36,7 +36,7 @@ pub struct Table {
 }
 
 /// A field that a filter can name.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Field {
     /// Such as `stats.jump_count`. The size of a list is a field too: `problems.size()`.
     pub name: &'static str,
@@ -44,6 +44,22 @@ pub struct Field {
     pub sql: &'static str,
     /// What can be done with it.
     pub kind: Kind,
+}
+
+/// Two lists of fields as one, for a table that shares some with another. `N` is how many both have.
+#[must_use]
+pub const fn join<const N: usize>(first: &[Field], second: &[Field]) -> [Field; N] {
+    let mut all = [first[0]; N];
+    let mut i = 0;
+    while i < N {
+        all[i] = if i < first.len() {
+            first[i]
+        } else {
+            second[i - first.len()]
+        };
+        i += 1;
+    }
+    all
 }
 
 /// What can be done with a field. All of one kind have the same operators.

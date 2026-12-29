@@ -2175,6 +2175,178 @@ impl ::protovalidate_buffa::Validate for chart::Stats {
                 }
             }
         }
+        if let Some(v) = self.hand_share {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= ::core::primitive::f64::from_bits(0u64)
+                    && ((v))
+                        <= ::core::primitive::f64::from_bits(4607182418800017408u64))
+                {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(26i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("hand_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.gte_lte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.gte_lte",
+                            ),
+                            for_key: false,
+                        });
+                }
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((v)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(26i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("hand_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
+        if let Some(v) = self.jump_share {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= ::core::primitive::f64::from_bits(0u64)
+                    && ((v))
+                        <= ::core::primitive::f64::from_bits(4607182418800017408u64))
+                {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(27i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("jump_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.gte_lte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.gte_lte",
+                            ),
+                            for_key: false,
+                        });
+                }
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((v)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(27i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("jump_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         ::protovalidate_buffa::__private::validation_result(violations)
     }
 }
@@ -3356,6 +3528,178 @@ impl ::protovalidate_buffa::Validate for __buffa::view::chart::StatsView<'_> {
                             rule_id: ::std::borrow::Cow::Borrowed("int32.gte"),
                             message: ::std::borrow::Cow::Borrowed(
                                 "value must satisfy int32.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
+        if let Some(v) = self.hand_share {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= ::core::primitive::f64::from_bits(0u64)
+                    && ((v))
+                        <= ::core::primitive::f64::from_bits(4607182418800017408u64))
+                {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(26i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("hand_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.gte_lte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.gte_lte",
+                            ),
+                            for_key: false,
+                        });
+                }
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((v)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(26i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("hand_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
+        if let Some(v) = self.jump_share {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !(((v)) >= ::core::primitive::f64::from_bits(0u64)
+                    && ((v))
+                        <= ::core::primitive::f64::from_bits(4607182418800017408u64))
+                {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(27i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("jump_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(5i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("gte")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.gte_lte"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.gte_lte",
+                            ),
+                            for_key: false,
+                        });
+                }
+                #[allow(
+                    unused_comparisons,
+                    reason = "schema bounds may coincide with type limits"
+                )]
+                if !((v)).is_finite() {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(27i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("jump_share")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::Double), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(2i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("double")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, },
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(8i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("finite")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                    None, value_type : None, subscript : None, }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("double.finite"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "value must satisfy double.finite",
                             ),
                             for_key: false,
                         });
