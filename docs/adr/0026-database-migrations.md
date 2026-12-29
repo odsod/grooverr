@@ -67,14 +67,15 @@ crates/grooverr/
 
 **A changed table must not cost the users, keys and projections, and must leave no old code behind.**
 
-- The database has a hash of `up.sql`. If it differs, Grooverr makes the copy from [the start](#at-start), makes a new database, and fills it from the copy.
+- At start, Grooverr compares the tables in the database with those of `up.sql`. If one differs, it makes the copy from
+  [the start](#at-start), makes all lasting tables again, and fills them from the copy.
 - **What has the same name is carried over:** each table and column that both have. A new column gets its default.
 - **What does not fit is left out and named** in the log, with the table and the reason. A table is carried over as a whole or not at all, so no half
   of it is there.
 - **A change that would lose something of worth,** such as a new name for a column, has a step in the same change. The step is deleted when it has
   run, because there is only one server to care for.
 - Songs, playlists, hearts and scores are read from the files, as always.
-- It is in the same transaction as a migration. If it fails, the old database stays, and the program says why.
+- All of it is one transaction. If it fails, the old database stays, and the program says why.
 
 ### At start
 

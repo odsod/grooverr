@@ -1,6 +1,7 @@
 //! The database: one SQLite file with one connection that writes and a few that read (ADR-0021, ADR-0026).
 
 use std::{
+    collections::HashSet,
     fs::{self, File, OpenOptions, Permissions, TryLockError},
     io,
     ops::Deref,
@@ -372,6 +373,11 @@ fn open_writer(file: &Path, migrations: &[M<'_>]) -> Result<Connection> {
     Migrations::from_slice(migrations)
         .to_latest(&mut conn)
         .context("the upgrade failed, and nothing was changed")?;
+    if version == newest && !has_newest_tables(&conn, migrations)? {
+        copy(&conn, file, version)?;
+        carry_over(&mut conn, &copy_file(file, version), migrations)
+            .context("the tables have changed, and the data cannot be carried over")?;
+    }
     make_index(&mut conn, migrations).context("cannot make the index")?;
     conn.pragma_update(None, "foreign_keys", true)?;
     conn.execute("DELETE FROM server_problem", [])?;
@@ -419,6 +425,95 @@ fn copy(conn: &Connection, file: &Path, version: usize) -> Result<()> {
     Ok(())
 }
 
+/// The lasting tables in an empty database, as this version wants them.
+fn newest_tables(migrations: &[M<'_>]) -> Result<Connection> {
+    let mut newest = Connection::open_in_memory()?;
+    Migrations::from_slice(migrations).to_latest(&mut newest)?;
+    Ok(newest)
+}
+
+/// Says if each lasting table and its indexes are written in the same way as in the migrations. A released migration never
+/// changes, so this is only of use while the project is unstable (ADR-0026).
+fn has_newest_tables(conn: &Connection, migrations: &[M<'_>]) -> Result<bool> {
+    let sql = "SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL";
+    let all = |conn: &Connection| -> rusqlite::Result<HashSet<String>> {
+        conn.prepare(sql)?
+            .query_map([], |row| row.get(0))?
+            .collect()
+    };
+    Ok(all(&newest_tables(migrations)?)?.is_subset(&all(conn)?))
+}
+
+/// Makes the lasting tables again, and fills them from the copy: each table and column that both have. A table that does not fit
+/// stays empty, and the log says so.
+fn carry_over(conn: &mut Connection, copy: &Path, migrations: &[M<'_>]) -> Result<()> {
+    let copy = copy
+        .to_str()
+        .context("the copy must have a name in UTF-8")?;
+    let newest = newest_tables(migrations)?;
+    conn.execute("ATTACH ? AS old", [copy])?;
+    let tx = conn.transaction()?;
+    // An index table can have the name of a new lasting one. So `make_index` makes all of them again.
+    tx.execute_batch("DROP TABLE IF EXISTS index_version")?;
+    for table in tables(&newest)? {
+        tx.execute_batch(&format!("DROP TABLE IF EXISTS main.\"{table}\""))?;
+    }
+    // In their order, so a table comes after those that it points to.
+    let sql =
+        "SELECT type, name, sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY rowid";
+    let mut parts = newest.prepare(sql)?;
+    let mut parts = parts.query([])?;
+    while let Some(part) = parts.next()? {
+        tx.execute_batch(&part.get::<_, String>("sql")?)?;
+        if part.get::<_, String>("type")? == "table" {
+            fill(&tx, &part.get::<_, String>("name")?)?;
+        }
+    }
+    tx.commit()?;
+    conn.execute("DETACH old", [])?;
+    Ok(())
+}
+
+/// Fills one table from the one with the same name in `old`.
+fn fill(tx: &Transaction<'_>, table: &str) -> Result<()> {
+    let columns = |database: &str| -> rusqlite::Result<Vec<String>> {
+        // It leaves out the columns that SQLite fills itself.
+        tx.prepare("SELECT name FROM pragma_table_info(?, ?)")?
+            .query_map([table, database], |row| row.get(0))?
+            .collect()
+    };
+    let (new, old) = (columns("main")?, columns("old")?);
+    let (kept, gone): (Vec<_>, Vec<_>) = old.into_iter().partition(|column| new.contains(column));
+    if !gone.is_empty() {
+        tracing::warn!(
+            table,
+            columns = gone.join(", "),
+            "not carried over, because the new database does not have them"
+        );
+    }
+    if kept.is_empty() {
+        return Ok(());
+    }
+    let kept = format!("\"{}\"", kept.join("\", \""));
+    let filled = tx.execute(
+        &format!("INSERT INTO main.\"{table}\" ({kept}) SELECT {kept} FROM old.\"{table}\""),
+        [],
+    );
+    if let Err(error) = filled {
+        tracing::warn!(table, %error, "the table stays empty, because its rows do not fit the new one");
+        return Ok(());
+    }
+    let sql = "SELECT count(*) FROM pragma_foreign_key_check(?)";
+    if tx.query_row(sql, [table], |row| row.get::<_, i64>(0))? > 0 {
+        tracing::warn!(
+            table,
+            "the table stays empty, because it points to rows that are gone"
+        );
+        tx.execute(&format!("DELETE FROM main.\"{table}\""), [])?;
+    }
+    Ok(())
+}
+
 /// Drops all tables that are not lasting and makes them again, if `index.sql` or the reader has changed.
 fn make_index(conn: &mut Connection, migrations: &[M<'_>]) -> Result<()> {
     let version = format!("{INDEX_READER}-{}", sha256(INDEX.as_bytes()));
@@ -431,9 +526,7 @@ fn make_index(conn: &mut Connection, migrations: &[M<'_>]) -> Result<()> {
             return Ok(());
         }
     }
-    let mut lasting = Connection::open_in_memory()?;
-    Migrations::from_slice(migrations).to_latest(&mut lasting)?;
-    let lasting = tables(&lasting)?;
+    let lasting = tables(&newest_tables(migrations)?)?;
     let tx = conn.transaction()?;
     // A virtual table comes first, and takes its own tables with it. So look again after each one.
     while let Some(table) = tables(&tx)?
@@ -581,6 +674,62 @@ mod tests {
         let copy = copy_file(&file, old.0);
         assert_eq!(state_of(&Connection::open(copy).unwrap()), old);
         open_writer(&file, MIGRATIONS).unwrap();
+    }
+
+    /// The first migration with another text in it, as while the project is unstable.
+    fn edited(edits: &[(&str, &str)]) -> Vec<M<'static>> {
+        let mut sql = include_str!("../../db/migrations/01-initial/up.sql").to_owned();
+        for (old, new) in edits {
+            assert!(sql.contains(old), "{old}");
+            sql = sql.replacen(old, new, 1);
+        }
+        vec![M::up(String::leak(sql)).foreign_key_check()]
+    }
+
+    #[test]
+    fn a_changed_table_keeps_what_fits() {
+        let (_folder, file, _) = before_an_upgrade("");
+        let old = state_of(&Connection::open(&file).unwrap());
+        // A new column, one that is gone, and a table that is gone.
+        let newer = edited(&[
+            ("  player TEXT,", "  nickname TEXT NOT NULL DEFAULT 'none',"),
+            ("CREATE TABLE player_edit (", "CREATE TABLE of_player ("),
+        ]);
+        let conn = open_writer(&file, &newer).unwrap_or_else(|error| panic!("{error:#}"));
+        let new = state_of(&conn);
+        assert_eq!((new.0, new.2, new.3), (old.0, 1, 1));
+        assert!(
+            new.1.contains("nickname") && !new.1.contains("player"),
+            "{}",
+            new.1
+        );
+        let hash = "SELECT secret_hash FROM api_key";
+        let hash = conn.query_row(hash, [], |row| row.get::<_, String>(0));
+        assert_eq!(hash.unwrap(), "hash");
+        let names = tables(&conn).unwrap();
+        assert!(names.contains(&"song".to_owned()) && !names.contains(&"player_edit".to_owned()));
+        assert_eq!(
+            state_of(&Connection::open(copy_file(&file, old.0)).unwrap()),
+            old
+        );
+        drop(conn);
+
+        // Nothing is left to do at the next start, so the copy stays as it is.
+        fs::remove_file(copy_file(&file, old.0)).unwrap();
+        assert_eq!(state_of(&open_writer(&file, &newer).unwrap()), new);
+        assert!(!copy_file(&file, old.0).exists());
+    }
+
+    #[test]
+    fn a_table_that_does_not_fit_stays_empty_as_a_whole() {
+        let (_folder, file, _) = before_an_upgrade("");
+        // The rows of the users have no value for it, and those of the keys point to a user.
+        let newer = edited(&[("  player TEXT,", "  nickname TEXT NOT NULL,")]);
+        let conn = open_writer(&file, &newer).unwrap_or_else(|error| panic!("{error:#}"));
+        let (_, _, users, keys) = state_of(&conn);
+        assert_eq!((users, keys), (0, 0));
+        let old = state_of(&Connection::open(copy_file(&file, 1)).unwrap());
+        assert_eq!((old.2, old.3), (1, 1));
     }
 
     #[test]
