@@ -20,7 +20,7 @@ use crate::{
         caller::Caller,
         created,
         error::{self, Error},
-        files::{FilesLock, etag, relative_in},
+        files::{FilesLock, etag, list, relative_in},
         problems, row,
         small_files::{self, Found},
         time,
@@ -48,18 +48,6 @@ pub(crate) struct OnDisk {
     pub(crate) bytes: Vec<u8>,
     banner: Option<String>,
     background: Option<String>,
-}
-
-/// One `.crs` file in the folder of the courses.
-struct FoundFile {
-    /// The path of the file from the folder of the courses, with `/`.
-    relative_path: String,
-    /// The file.
-    path: PathBuf,
-    /// Its size in bytes.
-    file_size: i64,
-    /// When it last changed.
-    file_time: String,
 }
 
 /// The path of a course, from its place in the folder of the courses.
@@ -118,43 +106,30 @@ fn known_all(conn: &Connection) -> Result<Known, Error> {
 struct Read {
     /// New or changed.
     changed: Vec<OnDisk>,
-    /// All that are there now, so the others are gone.
+    /// All that are there or cannot be read now, so the others are gone.
     present: HashSet<String>,
+    problems: Vec<Problem>,
 }
 
 /// Brings the courses up to date with their files.
 ///
-/// A folder that is gone or cannot be read keeps its rows, and is a problem of the server.
+/// What is gone or cannot be read keeps its rows, and is a problem of the server.
 ///
 /// # Errors
 ///
 /// If the database cannot be used.
 pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
-    let known = app.db.read(known_all).await?;
+    let read = |conn: &Connection| Ok((known_all(conn)?, created::list(conn, "courses")?));
+    let (known, made) = app.db.read(read).await?;
     let root = app.config.courses_dir.clone();
-    let read = blocking(move || Ok(read_all(&root, &known))).await?;
+    let read = blocking(move || Ok(read_all(&root, &known, &made))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        let read = match read {
-            Ok(read) => read,
-            Err(problem) => {
-                let problems = problem
-                    .into_iter()
-                    .map(|problem| *problem)
-                    .collect::<Vec<_>>();
-                return Ok(Found {
-                    changed: small_files::set_problems(tx, PROBLEMS, &problems)?,
-                    ..Found::default()
-                });
-            }
-        };
-        let other_problems = small_files::set_problems(tx, PROBLEMS, &[])?;
+        let other_problems = small_files::set_problems(tx, PROBLEMS, &read.problems)?;
         let mut paths = tx.prepare_cached("SELECT path FROM course")?;
         let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
-        let gone = paths
-            .collect::<Result<Vec<_>, _>>()?
-            .into_iter()
-            .filter(|path| !read.present.contains(path))
-            .collect::<Vec<_>>();
+        let paths = paths.collect::<Result<Vec<_>, _>>()?.into_iter();
+        let gone = paths.filter(|path| !read.present.contains(path));
+        let gone = gone.collect::<Vec<_>>();
         for path in &gone {
             forget(tx, path)?;
         }
@@ -169,117 +144,84 @@ pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
     app.db.write(&Caller::server(), write).await
 }
 
-/// Finds all `.crs` files in `root` and below it, as DeadSync does.
-///
-/// # Errors
-///
-/// If the folder of the courses cannot be opened. Folders below it that cannot be read are left out.
-fn scan(root: &Path) -> io::Result<Vec<FoundFile>> {
-    fs::read_dir(root)?;
-    let mut found = Vec::new();
-    let mut folders = vec![root.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        let Ok(entries) = fs::read_dir(&folder) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let is_dir = match entry.file_type() {
-                Ok(kind) if !kind.is_symlink() => kind.is_dir(),
-                _ => path.is_dir(),
-            };
-            if is_dir {
-                folders.push(path);
-                continue;
-            }
-            let is_course = path
-                .extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("crs"));
-            if !is_course {
-                continue;
-            }
-            let relative_path = path
-                .strip_prefix(root)
-                .ok()
-                .and_then(|path| path.to_str())
-                .map(|path| path.replace('\\', "/"));
-            let (Some(relative_path), Ok(metadata)) = (relative_path, fs::metadata(&path)) else {
-                continue;
-            };
-            found.push(FoundFile {
-                relative_path,
-                path,
-                file_size: i64::try_from(metadata.len()).unwrap_or(i64::MAX),
-                file_time: time::of_file(&metadata),
-            });
-        }
-    }
-    // Again, because a disk can go away in the middle, and then its files look deleted.
-    fs::read_dir(root)?;
-    found.sort_by_cached_key(|file| file.path.to_string_lossy().to_ascii_lowercase());
-    Ok(found)
-}
-
-fn read_all(root: &Path, known: &Known) -> Result<Read, Option<Box<Problem>>> {
-    let files = match scan(root) {
-        Ok(files) => files,
-        Err(source) => {
-            let what = match source.kind() {
-                io::ErrorKind::NotFound if known.is_empty() => return Err(None),
-                io::ErrorKind::NotFound => {
-                    "is gone, but had courses before. Is its disk there".to_owned()
-                }
-                _ => format!("cannot be read: {source}"),
-            };
-            return Err(Some(Box::new(problems::storage_failed(
-                &root.display().to_string(),
-                &what,
-            ))));
-        }
-    };
+/// `made` are the courses that calls made. The index can lack them after an upgrade.
+fn read_all(root: &Path, known: &Known, made: &[String]) -> Read {
     let mut read = Read::default();
-    for file in files {
-        let path = path_of(&file.relative_path);
-        let same = known.get(&path).is_some_and(|old| {
-            old.file == file.relative_path
-                && old.file_size == file.file_size
-                && old.file_time == file.file_time
-        });
-        if !same {
-            read.changed.push(read_file(&file, root, path.clone()));
-        }
-        read.present.insert(path);
+    read_folder(root, root, known, &mut read);
+    // Only now, because a disk can go away in the middle, and then its files look deleted.
+    let had_some = !known.is_empty() || !made.is_empty();
+    if had_some && !root.is_dir() {
+        let what = "is gone, but had courses before. Is its disk there";
+        read.keep(root, root, known, what);
     }
-    Ok(read)
+    read
 }
 
-fn read_file(file: &FoundFile, root: &Path, path: String) -> OnDisk {
-    let (bytes, failed) = match fs::read(&file.path) {
-        Ok(bytes) => (bytes, None),
-        Err(source) => (Vec::new(), Some(source)),
-    };
-    let (etag, course, banner, background) = match failed {
-        Some(source) => (
-            etag(&[]),
-            invalid_course(&file.path, &format!("cannot be read: {source}")),
-            None,
-            None,
-        ),
-        None => parse_bytes(&file.path, root, &bytes),
-    };
-    OnDisk {
-        path,
-        relative: file.relative_path.clone(),
-        file: file.path.clone(),
-        root: root.to_owned(),
-        file_size: file.file_size,
-        file_time: file.file_time.clone(),
-        etag,
-        course,
-        bytes,
-        banner,
-        background,
+impl Read {
+    /// Nobody knows what is in the folder now, so the index keeps what it has.
+    fn keep(&mut self, folder: &Path, root: &Path, known: &Known, what: &str) {
+        let theirs = known
+            .iter()
+            .filter(|(_, old)| root.join(&old.file).starts_with(folder));
+        self.present.extend(theirs.map(|(path, _)| path.clone()));
+        let problem = problems::storage_failed(&folder.display().to_string(), what);
+        self.problems.push(problem);
     }
+}
+
+/// Reads all `.crs` files in `folder` and below it, as DeadSync does.
+fn read_folder(folder: &Path, root: &Path, known: &Known, read_so_far: &mut Read) {
+    let files = match list(folder) {
+        Ok(files) => files.unwrap_or_default(),
+        Err(error) => {
+            return read_so_far.keep(folder, root, known, &format!("cannot be read: {error}"));
+        }
+    };
+    for file in files {
+        if file.is_dir() {
+            read_folder(&file, root, known, read_so_far);
+            continue;
+        }
+        let is_course = file
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("crs"));
+        if !is_course {
+            continue;
+        }
+        if let Err(what) = read_file(&file, root, known, read_so_far) {
+            let problem = problems::invalid_file(&file.display().to_string(), &what);
+            read_so_far.problems.push(problem);
+        }
+    }
+}
+
+fn read_file(
+    file: &Path,
+    root: &Path,
+    known: &Known,
+    read_so_far: &mut Read,
+) -> Result<(), String> {
+    let relative = relative_in(root, file).ok_or("has a name that is not UTF-8")?;
+    let path = path_of(&relative);
+    // Also if it cannot be read, because then nobody knows what is in it now.
+    read_so_far.present.insert(path.clone());
+    let cannot = |error: io::Error| format!("cannot be read: {error}");
+    let metadata = fs::metadata(file).map_err(cannot)?;
+    let same = known.get(&path).is_some_and(|old| {
+        old.file == relative
+            && old.file_size == size_of(&metadata)
+            && old.file_time == time::of_file(&metadata)
+    });
+    if !same {
+        read_so_far
+            .changed
+            .push(load(file, root, path, relative).map_err(cannot)?);
+    }
+    Ok(())
+}
+
+fn size_of(file: &fs::Metadata) -> i64 {
+    i64::try_from(file.len()).unwrap_or(i64::MAX)
 }
 
 fn load(file: &Path, root: &Path, path: String, relative: String) -> io::Result<OnDisk> {
@@ -291,7 +233,7 @@ fn load(file: &Path, root: &Path, path: String, relative: String) -> io::Result<
         relative,
         file: file.to_owned(),
         root: root.to_owned(),
-        file_size: i64::try_from(metadata.len()).unwrap_or(i64::MAX),
+        file_size: size_of(&metadata),
         file_time: time::of_file(&metadata),
         etag,
         course,

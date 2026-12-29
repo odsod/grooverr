@@ -10,7 +10,10 @@ use std::{
 use grooverr::server::start::start;
 use serde_json::{Value as Json, json};
 
-use crate::support::{TestServer, config, songs::TestSong};
+use crate::{
+    players::write_later,
+    support::{TestServer, config, songs::TestSong},
+};
 
 /// The content of all files in a folder, by their paths in it. A folder has none.
 type Tree = BTreeMap<PathBuf, Option<Vec<u8>>>;
@@ -220,12 +223,22 @@ async fn playlist_with_one(server: &TestServer, player: Json) {
 /// An upgrade can empty the index at a moment when a disk is not there.
 #[tokio::test]
 async fn no_song_leaves_while_a_folder_is_gone() {
-    for folder in ["profiles", "playlists"] {
+    for folder in ["profiles", "playlists", "courses"] {
         let server = two_songs().await;
         server.player("Ann", "users/member").await;
         match folder {
             "profiles" => playlist_with_one(&server, json!("players/me")).await,
-            _ => playlist_with_one(&server, Json::Null).await,
+            "playlists" => playlist_with_one(&server, Json::Null).await,
+            _ => {
+                let songs = json!({"parent": "packs/-", "filter": "display_name == \"One\""});
+                let song = server.list("ListSongs", songs).await.remove(0);
+                let entry = json!({"song": song["path"], "difficulty": "HARD"});
+                let course = json!({"display_name": "Mine", "entries": [entry]});
+                let made = server
+                    .editor()
+                    .call("CreateCourse", json!({"course": course}));
+                made.await.unwrap();
+            }
         }
         server.project(json!({"filter": ON_A_LIST})).await;
         assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
@@ -263,6 +276,53 @@ async fn no_song_leaves_while_a_file_of_a_player_cannot_be_read() {
     assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
 
     // Now it is really gone, and not only out of reach.
+    fs::remove_file(&file).unwrap();
+    assert_eq!(first_problem(&server, "ACTIVE").await, Json::Null);
+    assert_eq!(songs_in(&server.arcade()), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn no_song_leaves_while_a_course_cannot_be_read() {
+    let server = two_songs().await;
+    let folder = server.folder().join("courses/Nested");
+    let file = folder.join("Mine.crs");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(&file, "#COURSE:Mine;\n#SONG:Pack/One:Hard:;\n").unwrap();
+    server.read_small_folders().await;
+    server.project(json!({"filter": ON_A_LIST})).await;
+    assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
+    let courses = server.list("ListCourses", json!({})).await;
+
+    // The index keeps what it has, so there is nothing to hold.
+    let wrong = async |field: &str, place: &Path| {
+        server.read_small_folders().await;
+        let issues = server.list("ListHealthIssues", json!({})).await;
+        assert_eq!(issues[0]["problem"][field], json!(place), "{issues:?}");
+        assert_eq!(server.list("ListCourses", json!({})).await, courses);
+        assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
+    };
+    set_mode(&folder, 0o000);
+    wrong("folder", &folder).await;
+    set_mode(&folder, 0o755);
+    let change = || {
+        write_later(&file, "#COURSE:Mine;\n#SONG:Pack/One:Easy:;\n");
+        set_mode(&file, 0o000);
+    };
+    server.locked(change).await;
+    wrong("file", &file).await;
+    set_mode(&file, 0o644);
+    server.read_small_folders().await;
+    assert_eq!(
+        server.list("ListHealthIssues", json!({})).await,
+        Vec::<Json>::new()
+    );
+
+    // A person is in the middle of an edit.
+    write_later(&file, "#COURSE");
+    let problem = first_problem(&server, "FAILED").await;
+    assert_eq!(problem["file"], json!(file), "{problem}");
+    assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
+
     fs::remove_file(&file).unwrap();
     assert_eq!(first_problem(&server, "ACTIVE").await, Json::Null);
     assert_eq!(songs_in(&server.arcade()), Vec::<String>::new());
