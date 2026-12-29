@@ -88,6 +88,12 @@ come first.
 - **A library that is not there makes its projections `FAILED` too** after 5 minutes. No song leaves, but a person sees one cause several
   times (ADR-0025).
 - **An offset that lacks its `;` is corrected in the projection.** DeadSync plays such a song, but its own correction refuses it.
+- **What cannot be read is not gone.** Songs, hearts, scores and playlists stay in the index while a disk or a file cannot be read, and
+  the problem shows. Without it, a disk with faults took songs out of a projection (ADR-0004).
+- **A delete finds its folders with the scan of the refresh.** A pack that DeadSync does not take cannot be deleted through the API.
+- **Courses have no comments.** DeadSync plays a line behind `//`, so grooverr shows it. `gain_seconds` is a whole number, as in the
+  game.
+- **Only StepManiaOnline is an indexer.** Nobody has seen the pages of Zenius -I- vanisher yet, so a parser would be a guess.
 - **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).
 - **The name of a course is not set if its file cannot be read,** as for a song (schema).
 
