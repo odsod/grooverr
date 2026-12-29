@@ -402,8 +402,6 @@ fn filter_comments() -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-<<<<<<< conflict 3 of 3
-+++++++ olrkwrno 713b4448 "refactor: tighten preview timing types" (rebased revision)
 const FILTERS: [&str; 7] = [
     "ListActivities",
     "ListCharts",

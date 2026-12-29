@@ -88,16 +88,8 @@ async fn existing_library_ac9_lists_unchanged() {
 
 /// The files of the players and the playlists.
 fn files_in(folder: &Path) -> BTreeMap<String, Vec<u8>> {
-    [folder.join("profiles"), folder.join("playlists")]
-        .into_iter()
-        .flat_map(|folder| tree(&folder))
-        .collect()
-}
-
-/// All files below a folder.
-fn tree(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut found = BTreeMap::new();
-    let mut folders = vec![folder.to_owned()];
+    let mut folders = vec![folder.join("profiles"), folder.join("playlists")];
     while let Some(folder) = folders.pop() {
         for entry in fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();
@@ -129,6 +121,9 @@ async fn an_empty_library_removes_no_song() {
     assert_eq!(before.len(), 2);
 
     fs::remove_dir_all(server.packs().join("Pack")).unwrap();
+    server.refresh().await;
+    // The watcher starts one more refresh after the removal.
+    tokio::time::sleep(server.running.app.config.quiet_time * 2).await;
     server.refresh().await;
     assert_eq!(songs().await, before);
     let states = server.libraries().await;

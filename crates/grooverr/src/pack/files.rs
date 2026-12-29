@@ -1,10 +1,11 @@
 //! The files that an explicit delete removes (ADR-0004).
 
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 
+use grooverr_deadsync::scan::scan;
 use rusqlite::Connection;
 
 use crate::server::{
@@ -34,11 +35,12 @@ pub async fn remove_original(
     let projections_dir = config.projections_dir.clone();
     let pack_folder = pack_folder.to_owned();
     let song_folder = song_folder.map(ToOwned::to_owned);
-    let (libraries, projections) = db
+    let (wanted_pack, wanted_song) = (pack_folder.clone(), song_folder.clone());
+    let (libraries, projections, songs) = db
         .read(move |conn| {
             let libraries = libraries(conn)?;
-            let mut projections = conn.prepare("SELECT path FROM projection")?;
-            let projections = projections.query_map([], |row| row.get::<_, String>(0))?;
+            let mut query = conn.prepare("SELECT path FROM projection")?;
+            let projections = query.query_map([], |row| row.get::<_, String>(0))?;
             let projections = projections
                 .collect::<Result<Vec<_>, _>>()?
                 .into_iter()
@@ -47,7 +49,15 @@ pub async fn remove_original(
                         .map(|name| projections_dir.join(name))
                 })
                 .collect::<Vec<_>>();
-            Ok((libraries, projections))
+            let songs = if let Some(song) = &wanted_song {
+                vec![song.clone()]
+            } else {
+                let mut songs = conn
+                    .prepare("SELECT folder_name FROM song WHERE pack_folder = ? ORDER BY path")?;
+                let songs = songs.query_map([&wanted_pack], |row| row.get::<_, String>(0))?;
+                songs.collect::<Result<Vec<_>, _>>()?
+            };
+            Ok((libraries, projections, songs))
         })
         .await?;
     let files = files.clone();
@@ -57,6 +67,7 @@ pub async fn remove_original(
             &projections,
             &pack_folder,
             song_folder.as_deref(),
+            &songs,
             &files,
         )
     })
@@ -89,6 +100,7 @@ fn remove_original_now(
     projections: &[PathBuf],
     pack_folder: &str,
     song_folder: Option<&str>,
+    songs: &[String],
     files: &FilesLock,
 ) -> Result<(), Error> {
     // Check every folder before the first one goes.
@@ -100,34 +112,50 @@ fn remove_original_now(
                 "is not available",
             ));
         }
-        let root = Path::new(&library.folder);
-        let Some(pack) =
-            find_pack(root, pack_folder).map_err(|cause| error::storage_failed(root, &cause))?
-        else {
+        let root = PathBuf::from(&library.folder);
+        let scanned = scan(std::slice::from_ref(&root));
+        if let Some(refused) = scanned.refused.iter().find(|refused| {
+            refused.folder == root
+                || refused
+                    .folder
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| name.eq_ignore_ascii_case(pack_folder))
+        }) {
+            let what = format!("is not used by DeadSync: {}", refused.reason);
+            return Err(blocked_folder(&refused.folder, &what));
+        }
+        let Some(pack) = scanned.packs.iter().find(|pack| {
+            pack.pack
+                .folder_name
+                .as_deref()
+                .is_some_and(|name| name.eq_ignore_ascii_case(pack_folder))
+        }) else {
             continue;
         };
         let folder = match song_folder {
             Some(song_folder) => {
-                let Some(song) = find_child(&pack, song_folder)
-                    .map_err(|cause| error::storage_failed(&pack, &cause))?
+                let Some(song) = pack
+                    .songs
+                    .iter()
+                    .find(|song| song.name().eq_ignore_ascii_case(song_folder))
                 else {
                     continue;
                 };
-                song
+                song.folder.clone()
             }
-            None => pack,
+            None => pack.folder.clone(),
         };
         if !library.writable {
-            return Err(blocked_folder(root, "is not writable"));
+            return Err(blocked_folder(&root, "is not writable"));
         }
         originals.push(folder);
     }
+    // Projections go first, then the originals (ADR-0004).
     for projection in projections {
-        let folder = match song_folder {
-            Some(song_folder) => projection.join(pack_folder).join(song_folder),
-            None => projection.join(pack_folder),
-        };
-        remove_if_there(files, &folder)?;
+        for song in songs {
+            remove_if_there(files, &projection.join(pack_folder).join(song))?;
+        }
     }
     for folder in originals {
         remove_if_there(files, &folder)?;
@@ -146,41 +174,4 @@ fn remove_if_there(files: &FilesLock, folder: &Path) -> Result<(), Error> {
 fn blocked_folder(folder: &Path, what: &str) -> Error {
     let folder = folder.display().to_string();
     error::blocked_by_problem(problems::storage_failed(&folder, what))
-}
-
-/// A pack can be flat, or one folder down in a series folder.
-fn find_pack(root: &Path, name: &str) -> io::Result<Option<PathBuf>> {
-    if let Some(found) = find_child(root, name)? {
-        return Ok(Some(found));
-    }
-    for entry in fs::read_dir(root)? {
-        let entry = entry?;
-        if !entry.path().is_dir() {
-            continue;
-        }
-        match find_child(&entry.path(), name) {
-            Ok(Some(found)) => return Ok(Some(found)),
-            Ok(None) => {}
-            Err(cause) if cause.kind() == io::ErrorKind::NotFound => {}
-            Err(cause) => return Err(cause),
-        }
-    }
-    Ok(None)
-}
-
-fn find_child(parent: &Path, name: &str) -> io::Result<Option<PathBuf>> {
-    for entry in fs::read_dir(parent)? {
-        let entry = entry?;
-        if !entry.path().is_dir() {
-            continue;
-        }
-        if entry
-            .file_name()
-            .to_str()
-            .is_some_and(|found| found.eq_ignore_ascii_case(name))
-        {
-            return Ok(Some(entry.path()));
-        }
-    }
-    Ok(None)
 }

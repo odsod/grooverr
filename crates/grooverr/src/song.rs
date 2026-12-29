@@ -266,6 +266,7 @@ impl SongService for App {
         request: ServiceRequest<'_, DeleteSongRequest>,
     ) -> ServiceResult<Empty> {
         let path = request.to_owned_message().path.expect("required");
+        let refreshing = self.refreshing.lock().await;
         let files = self.files.lock().await;
         let wanted = path.clone();
         let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
@@ -284,6 +285,7 @@ impl SongService for App {
         });
         deleted.await?;
         drop(files);
+        drop(refreshing);
         self.refresh().await?;
         Response::ok(Empty::default())
     }

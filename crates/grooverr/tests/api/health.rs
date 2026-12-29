@@ -16,6 +16,9 @@ async fn health_issues_from_resources_and_server() {
     let away = server.packs().with_file_name("away");
     fs::rename(server.packs(), &away).unwrap();
     server.refresh().await;
+    // The watcher starts one more refresh after the rename.
+    tokio::time::sleep(server.running.app.config.quiet_time * 2).await;
+    server.refresh().await;
 
     let (player, folder) = server.player("Broken", "users/editor").await;
     fs::create_dir_all(folder.join("Playlists")).unwrap();

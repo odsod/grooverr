@@ -182,6 +182,7 @@ impl PackService for App {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
+        let refreshing = self.refreshing.lock().await;
         let files = self.files.lock().await;
         let wanted = path.clone();
         let pack = self.db.read(move |conn| get(conn, &wanted)).await?;
@@ -205,6 +206,7 @@ impl PackService for App {
         });
         deleted.await?;
         drop(files);
+        drop(refreshing);
         self.refresh().await?;
         Response::ok(Empty::default())
     }
