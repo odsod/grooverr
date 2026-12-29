@@ -96,7 +96,7 @@ pub const SCORE_SERVICE_LIST_SCORES_SPEC: ::connectrpc::Spec = ::connectrpc::Spe
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// What players have played.
+/// See what players have played, when, and how well.
 ///
 /// # Implementing handlers
 ///
@@ -170,7 +170,7 @@ pub trait ScoreService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists plays.
+    /// Finds plays, such as by level, grade or time, or all plays of a chart.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

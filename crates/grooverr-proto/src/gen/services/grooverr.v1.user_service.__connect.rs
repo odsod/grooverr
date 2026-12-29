@@ -184,7 +184,7 @@ pub const USER_SERVICE_DELETE_USER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The people and agents that use Grooverr.
+/// Manage the people and agents that use Grooverr, and what each one can do.
 ///
 /// An agent that works for one person needs no user of its own: make a key for the user of that person. Then
 /// `players/me` is their player, and the agent can write their `Suggestions` with the role Member.
@@ -287,7 +287,7 @@ pub trait UserService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Gets what a user can do. GetUser says it too.
+    /// Gets what a user can do, which GetUser says too.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

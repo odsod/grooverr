@@ -11,7 +11,7 @@ import "grooverr/v1/rules.proto";
 import "grooverr/v1/user.proto";
 import "grooverr/v1/user_access.proto";
 
-// The people and agents that use Grooverr.
+// Manage the people and agents that use Grooverr, and what each one can do.
 //
 // An agent that works for one person needs no user of its own: make a key for the user of that person. Then
 // `players/me` is their player, and the agent can write their `Suggestions` with the role Member.
@@ -29,7 +29,7 @@ service UserService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Gets what a user can do. GetUser says it too.
+  // Gets what a user can do, which GetUser says too.
   rpc GetUserAccess(GetUserAccessRequest) returns (UserAccess) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

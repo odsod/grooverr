@@ -11,9 +11,9 @@ import "grooverr/v1/projection.proto";
 import "grooverr/v1/projection_stats.proto";
 import "grooverr/v1/rules.proto";
 
-// The folders of songs that games read. A projection has no list of songs to edit: to add or hide one song,
-// put it on a playlist that the filter of the projection asks for. To see the songs of a projection, use ListSongs
-// with the filter `in_projection("projections/arcade")`.
+// Choose which songs a game has: a projection is a folder of songs that games read. A projection has no list of songs
+// to edit: to add or hide one song, put it on a playlist that the filter of the projection asks for. To see the songs
+// of a projection, use ListSongs with the filter `in_projection("projections/arcade")`.
 service ProjectionService {
   // Gets a projection.
   rpc GetProjection(GetProjectionRequest) returns (Projection) {
@@ -38,17 +38,18 @@ service ProjectionService {
   rpc CreateProjection(CreateProjectionRequest) returns (Projection) {
     option (access).role = ADMIN;
   }
-  // Changes the name, the filter or the sync. The answer comes at once, with the state `UPDATING` if songs must come,
-  // go or change. A change while it is still at work is fine: the last one counts.
+  // Changes the name, the filter or the sync of a projection, and so which songs the game has. The answer comes at
+  // once, with the state `UPDATING` if songs must come, go or change. A change while it is still at work is fine: the
+  // last one counts.
   rpc UpdateProjection(UpdateProjectionRequest) returns (Projection) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Reads the folder of a projection again, compares it with what is asked, and corrects it at once. The answer comes
-  // at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr does this by itself when
-  // something changes, so it is not needed after UpdateProjection. Use it to try again after a person corrected what is
-  // outside, such as a full disk, or after somebody changed the folder by hand. If it is at work already, nothing
-  // changes. To read the originals again, use RefreshLibrary: the projections follow.
+  // Reads the folder of a projection again and corrects it, which is only needed after a problem or a change outside
+  // Grooverr. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr
+  // does this by itself when something changes, so it is not needed after UpdateProjection. Use it to try again after
+  // a person corrected what is outside, such as a full disk, or after somebody changed the folder by hand. If it is
+  // at work already, nothing changes. To read the originals again, use RefreshLibrary: the projections follow.
   rpc RefreshProjection(RefreshProjectionRequest) returns (Projection) {
     option (access).role = MEMBER;
     option idempotency_level = IDEMPOTENT;

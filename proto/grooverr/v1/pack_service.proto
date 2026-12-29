@@ -9,14 +9,14 @@ import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/pack.proto";
 
-// The packs of the catalog, as their makers published them.
+// Find the packs of the catalog, correct their name, series, year or sync, and delete them.
 service PackService {
   // Gets a pack.
   rpc GetPack(GetPackRequest) returns (Pack) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists packs.
+  // Finds packs, such as by name, year, series, or when they came into the catalog.
   rpc ListPacks(ListPacksRequest) returns (ListPacksResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

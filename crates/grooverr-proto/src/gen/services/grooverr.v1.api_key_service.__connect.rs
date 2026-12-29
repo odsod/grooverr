@@ -120,8 +120,8 @@ pub const API_KEY_SERVICE_DELETE_API_KEY_SPEC: ::connectrpc::Spec = ::connectrpc
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The API keys of a user. A user has only their own, and an Admin those of all. A call with a key cannot
-/// make or delete one with a higher role than its own.
+/// Make, list and delete the API keys that programs and agents call with. A user has only their own, and an Admin
+/// those of all. A call with a key cannot make or delete one with a higher role than its own.
 ///
 /// # Implementing handlers
 ///

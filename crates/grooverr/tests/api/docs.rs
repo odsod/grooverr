@@ -212,9 +212,13 @@ fn a_service_has_a_page_with_its_method_lines() {
     let schema = Schema::load().unwrap();
     let page = docs::page(&schema, "SongService").unwrap();
     assert!(page.starts_with("# SongService\n\n"));
-    assert!(page.contains("The songs of the catalog."));
+    assert!(page.contains("Find the songs of the catalog by title"));
     assert!(page.contains("- [GetSong](/docs/GetSong): Needs Member. Gets a song.\n"));
-    assert!(page.contains("- [ListSongs](/docs/ListSongs): Needs Member. Lists songs.\n"));
+    assert!(
+        page.contains(
+            "- [ListSongs](/docs/ListSongs): Needs Member. Finds songs, such as by title"
+        )
+    );
     assert!(!page.contains("```ts"));
     let index = docs::index(&schema).unwrap();
     assert!(index.contains("### [SongService](/docs/SongService)"));

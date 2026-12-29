@@ -8,14 +8,14 @@ import "google/protobuf/empty.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/favorite.proto";
 
-// The hearts of a player.
+// Read, set and clear the hearts of a player on charts, packs and series.
 service FavoriteService {
   // Gets a favorite.
   rpc GetFavorite(GetFavoriteRequest) returns (Favorite) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists the favorites of a player.
+  // Finds the hearts of one player, or of all players.
   rpc ListFavorites(ListFavoritesRequest) returns (ListFavoritesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

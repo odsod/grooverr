@@ -8,7 +8,7 @@ import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/indexer.proto";
 
-// The sites where Grooverr searches. To search them, use ReleaseService.
+// Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
 service IndexerService {
   // Gets an indexer.
   rpc GetIndexer(GetIndexerRequest) returns (Indexer) {
@@ -25,8 +25,8 @@ service IndexerService {
     option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
   }
-  // Asks the site one time now, also if it is off or suspended, and answers when it is done: `state` says if it works.
-  // Use it after a new cookie.
+  // Checks now if a site works, such as after a new cookie. It asks the site one time, also if it is off or
+  // suspended, and answers when it is done: `state` says if it works.
   rpc TestIndexer(TestIndexerRequest) returns (Indexer) {
     option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;

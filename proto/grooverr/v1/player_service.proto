@@ -9,8 +9,8 @@ import "grooverr/v1/access.proto";
 import "grooverr/v1/player.proto";
 import "grooverr/v1/player_stats.proto";
 
-// The people who dance. A player cannot be deleted here, because their scores and login keys would be gone: do
-// that in the game.
+// Find the people who dance, and what each one dances and likes. A player cannot be deleted here, because their
+// scores and login keys would be gone: do that in the game.
 service PlayerService {
   // Gets a player.
   rpc GetPlayer(GetPlayerRequest) returns (Player) {

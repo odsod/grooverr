@@ -10,15 +10,16 @@ import "grooverr/v1/access.proto";
 import "grooverr/v1/song.proto";
 import "grooverr/v1/song_preview.proto";
 
-// The songs of the catalog. Their charts are in ChartService: search there for something to play at a
-// level, or that a player has not played.
+// Find the songs of the catalog by title, artist or what uses them, choose their sync, and delete them. Their charts
+// are in ChartService: search there for something to play at a level, or that a player has not played.
 service SongService {
   // Gets a song.
   rpc GetSong(GetSongRequest) returns (Song) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists songs. Copies of a song in several packs are listed as one.
+  // Finds songs, such as by title, artist, tempo, or the playlist or projection that has them. Copies of a song in
+  // several packs are listed as one.
   //
   // Use `packs/-` as the parent to list the songs of all packs.
   rpc ListSongs(ListSongsRequest) returns (ListSongsResponse) {

@@ -2,7 +2,8 @@
 
 `POST /grooverr.v1.SongService/ListSongs` with `ListSongsRequest`. Answers `ListSongsResponse`. Needs Member.
 
-Lists songs. Copies of a song in several packs are listed as one.
+Finds songs, such as by title, artist, tempo, or the playlist or projection that has them. Copies of a song in
+several packs are listed as one.
 
 Use `packs/-` as the parent to list the songs of all packs.
 

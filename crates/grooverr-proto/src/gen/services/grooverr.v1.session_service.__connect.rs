@@ -116,8 +116,8 @@ pub const SESSION_SERVICE_DELETE_SESSION_SPEC: ::connectrpc::Spec = ::connectrpc
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Login and logout in a browser. A program does not need them: it sends an ApiKey. A user has only
-/// their own sessions, and an Admin those of all.
+/// Log in and out in a browser, which a program with an API key does not need. A user has only their own sessions, and
+/// an Admin those of all.
 ///
 /// # Implementing handlers
 ///

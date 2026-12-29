@@ -7,7 +7,8 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/ranking.proto";
 
-// What sites recommend: popular packs, events, step artists. To see what is in a list, use RankingEntryService.
+// See which rankings the sites have, such as of popular packs, events or step artists. To see what is in a list, use
+// RankingEntryService.
 service RankingService {
   // Not built yet, so do not call it: gets a ranking. If Grooverr has forgotten it, it asks the site again.
   rpc GetRanking(GetRankingRequest) returns (Ranking) {

@@ -8,8 +8,8 @@ import "google/protobuf/empty.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/session.proto";
 
-// Login and logout in a browser. A program does not need them: it sends an ApiKey. A user has only
-// their own sessions, and an Admin those of all.
+// Log in and out in a browser, which a program with an API key does not need. A user has only their own sessions, and
+// an Admin those of all.
 service SessionService {
   // Gets a session.
   rpc GetSession(GetSessionRequest) returns (Session) {

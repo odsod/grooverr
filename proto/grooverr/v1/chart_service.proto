@@ -7,15 +7,16 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/chart.proto";
 
-// The charts of the catalog. To find something to play, search here and not in SongService: level,
-// hearts and scores belong to a chart. All charts are here, also those that DeadSync cannot play.
+// Find something to play: charts by level, patterns, hearts, or what a player has not played. All charts are here,
+// also those that DeadSync cannot play.
 service ChartService {
   // Gets a chart.
   rpc GetChart(GetChartRequest) returns (Chart) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists charts. A chart that is in several songs is one result, with all of them in `steps`.
+  // Finds charts, such as by level, steps type, pattern, or what a player has not played. A chart that is in several
+  // songs is one result, with all of them in `steps`.
   rpc ListCharts(ListChartsRequest) returns (ListChartsResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

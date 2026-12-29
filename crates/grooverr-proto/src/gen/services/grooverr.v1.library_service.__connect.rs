@@ -126,7 +126,7 @@ pub const LIBRARY_SERVICE_DELETE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The libraries: the folders with the original songs. All together are the catalog.
+/// Choose the folders with the original songs, which together are the catalog.
 ///
 /// # Implementing handlers
 ///
@@ -248,10 +248,10 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Looks through a library, and reads what is new or changed. The answer comes at once, with the state `UPDATING`:
-    /// `pending_song_count` is the progress. The projections follow by themselves. Grooverr also does this by itself, so
-    /// it is only needed if a change does not show, such as on a network disk, or after a correction of what made it
-    /// `FAILED`. If it is at work already, nothing changes.
+    /// Looks for new and changed songs in a library, which is only needed if a change does not show by itself. The
+    /// answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. The projections follow by
+    /// themselves. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a
+    /// network disk, or after a correction of what made it `FAILED`. If it is at work already, nothing changes.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

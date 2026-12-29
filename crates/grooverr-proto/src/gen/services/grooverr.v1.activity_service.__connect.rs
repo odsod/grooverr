@@ -96,7 +96,7 @@ pub const ACTIVITY_SERVICE_LIST_ACTIVITIES_SPEC: ::connectrpc::Spec = ::connectr
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// What users did, for a page with recent activity, and to see who changed something.
+/// See what users and their programs did, and who changed something.
 ///
 /// A user sees an activity if they can read what it changed. So all see that of packs and playlists, but that of API
 /// keys and logins only the user themselves. An Admin sees all.
@@ -176,7 +176,7 @@ pub trait ActivityService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists activities, the newest first.
+    /// Finds activities, such as by user, API key, or what was changed. The newest are first.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

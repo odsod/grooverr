@@ -7,7 +7,7 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/ranking_entry.proto";
 
-// What is in a ranking. To see which rankings there are, use RankingService.
+// See which packs, songs, charts or step artists are in one ranking. To see which rankings there are, use RankingService.
 service RankingEntryService {
   // Not built yet, so do not call it: gets one entry of a ranking.
   rpc GetRankingEntry(GetRankingEntryRequest) returns (RankingEntry) {

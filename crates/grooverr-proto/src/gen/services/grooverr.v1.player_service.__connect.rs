@@ -164,8 +164,8 @@ pub const PLAYER_SERVICE_UPDATE_PLAYER_SPEC: ::connectrpc::Spec = ::connectrpc::
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// The people who dance. A player cannot be deleted here, because their scores and login keys would be gone: do
-/// that in the game.
+/// Find the people who dance, and what each one dances and likes. A player cannot be deleted here, because their
+/// scores and login keys would be gone: do that in the game.
 ///
 /// # Implementing handlers
 ///

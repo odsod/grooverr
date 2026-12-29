@@ -7,7 +7,7 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/health_issue.proto";
 
-// What a person must correct, on the whole server.
+// See what is wrong on the server, and what a person must correct.
 service HealthIssueService {
   // Gets a health issue. Fails with `NOT_FOUND` when it is corrected.
   rpc GetHealthIssue(GetHealthIssueRequest) returns (HealthIssue) {

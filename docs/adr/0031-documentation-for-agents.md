@@ -59,14 +59,19 @@ flowchart LR
 - **`grooverr.binpb` is in git,** as all generated code is ([ADR-0023](0023-protobuf-schema.md#files)). It is binary: the review is of the
   `.proto` files, and `check:generated` proves that it fits them.
 
-| Page                         | Has                                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `/docs`                      | How to call and read errors, the guides, and each method in one line with its role |
-| `/docs/ListSongs`            | A method: its address, role, request and answer, with all types that they need     |
-| `/docs/Song`                 | A type with all its fields, and the methods that take or return it                 |
-| `/docs/SongService`          | A service with its comment and each method in one line                             |
-| `/docs/guides/suggest-songs` | A guide                                                                            |
+| Page                         | Has                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| `/docs`                      | How to call and read errors, the guides, and each service in one line          |
+| `/docs/ListSongs`            | A method: its address, role, request and answer, with all types that they need |
+| `/docs/Song`                 | A type with all its fields, and the methods that take or return it             |
+| `/docs/SongService`          | A service with its comment, and each method in one line with its role          |
+| `/docs/guides/suggest-songs` | A guide                                                                        |
 
+- **Three steps lead to a call:** `/docs` to choose the services, their pages to choose the methods, and the pages of the methods to call them. At
+  each step an agent reads only what it needs to choose.
+- **The steps are those of the schema:** service, method and type. There are no groups that the schema does not have.
+- **The first sentence of a comment is for choosing.** That of a service says what an agent can reach with it, and that of a method when to use it and not its
+  neighbour. A page above shows only this sentence.
 - **One page is enough for a call.** It has all types of the request and the answer, so an agent does not follow links.
 - **Several names give one page,** such as `/docs/ListSongs,AddPlaylistSong`, with each type once. That is why a guide has a page for each step: one for the whole guide is over 40 KB.
 - **A name can be written in many ways:** `ListSongs`, `SongService/ListSongs`, or the address of the call. An unknown one gives an error with the nearest name.
@@ -120,7 +125,7 @@ type PlaylistSectionEntry = {
   ignores it in a request. `/docs` says so once.
 - **A field has one name in a page:** `displayName`, as in the answers. The comments of the schema say `display_name`, so the renderer changes each name of a field in
   backticks, also in the examples of a filter. The server takes both.
-- **The renderer never shortens the comment of a method, a type or a field.** Only the index takes the first sentence of a method. If a page is too long, or says a thing twice, the comment in the schema is corrected.
+- **The renderer never shortens the comment of a method, a type or a field.** Only a list of services or methods takes the first sentence. If a page is too long, or says a thing twice, the comment in the schema is corrected.
 
 ### No login
 
@@ -152,6 +157,14 @@ type PlaylistSectionEntry = {
 ### Rules as CEL in the page
 
 - Exact, but an agent must work out what a pattern or a comparison with the number of an enum means. Each rule has a message in words already.
+
+### All methods on `/docs`
+
+- One page less to read. But an agent sees about 90 methods before it knows which part it needs, and in a test one of two agents read about 40 pages of the reference to use about 20 methods.
+
+### Groups of services, such as Catalog and Discovery
+
+- Shorter to look through. But the schema does not have them, so they would be a second structure to keep. The list of services is short enough without them.
 
 ### Reflection of gRPC
 

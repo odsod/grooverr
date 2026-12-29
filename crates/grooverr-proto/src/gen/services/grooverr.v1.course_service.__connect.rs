@@ -126,7 +126,7 @@ pub const COURSE_SERVICE_DELETE_COURSE_SPEC: ::connectrpc::Spec = ::connectrpc::
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Songs played in a row.
+/// Make and change courses: songs played in a row.
 ///
 /// The game skips a song that it does not have. So first look with ListSongs if all songs are in the projection of the
 /// game, such as with `in_course("courses/weekend-25014b") && !in_projection("projections/arcade")`.

@@ -8,8 +8,8 @@ import "google/protobuf/empty.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/api_key.proto";
 
-// The API keys of a user. A user has only their own, and an Admin those of all. A call with a key cannot
-// make or delete one with a higher role than its own.
+// Make, list and delete the API keys that programs and agents call with. A user has only their own, and an Admin
+// those of all. A call with a key cannot make or delete one with a higher role than its own.
 service ApiKeyService {
   // Gets an API key, without its `secret_value`. `users/me/api-keys/current` is the key of this call.
   rpc GetApiKey(GetApiKeyRequest) returns (ApiKey) {

@@ -180,7 +180,8 @@ pub const PLAYLIST_SERVICE_BATCH_REMOVE_PLAYLIST_SONGS_SPEC: ::connectrpc::Spec 
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Lists of songs that the game shows. A projection can also use a list to choose its songs.
+/// Make and change lists of songs, to suggest songs to a player or to choose what a game has. The game shows each list,
+/// and the filter of a projection can ask for its songs.
 ///
 /// To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
 /// name of the section. First read their playlist `Not for me`, if there is one, and leave out what
@@ -262,7 +263,7 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists playlists, by name.
+    /// Finds playlists, such as those of a player, or all that have a song. They are sorted by name.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -309,7 +310,8 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Writes all sections of a playlist, such as for a new order.
+    /// Writes all sections of a playlist at once, such as for a new order. To add or remove songs, use
+    /// BatchAddPlaylistSongs or BatchRemovePlaylistSongs.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -379,8 +381,8 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Adds a song at the end of a section. If it is on the list already, nothing changes. A projection whose filter asks
-    /// for the list gets the song too.
+    /// Adds one song to a playlist, at the end of a section. If it is on the list already, nothing changes. A projection
+    /// whose filter asks for the list gets the song too.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -403,7 +405,7 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Adds many songs, in order: all or none.
+    /// Adds many songs to a playlist, in order: all or none.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -426,7 +428,7 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Removes a song from a playlist. If it is not there, nothing changes. It stays in the catalog, but can leave a
+    /// Removes one song from a playlist. If it is not there, nothing changes. It stays in the catalog, but can leave a
     /// projection.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).

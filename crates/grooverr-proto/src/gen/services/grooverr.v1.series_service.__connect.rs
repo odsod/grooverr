@@ -96,7 +96,7 @@ pub const SERIES_SERVICE_LIST_SERIES_SPEC: ::connectrpc::Spec = ::connectrpc::Sp
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Packs that belong together.
+/// Find packs that belong together, such as the yearly packs of one maker.
 ///
 /// # Implementing handlers
 ///
@@ -170,7 +170,7 @@ pub trait SeriesService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists series, by name.
+    /// Finds series, such as by name or number of packs. They are sorted by name.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
