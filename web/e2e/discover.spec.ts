@@ -62,6 +62,23 @@ test("a search asks all sites, and says which one does not answer", async ({ pag
   await expect(page.getByRole("region", { name: "New" })).toBeVisible();
 });
 
+test("ask the sites again, and see an old answer if one is down", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const sites = await useMadeUpSites(page, grooverr);
+  await page.goto("/discover");
+  await logIn(page);
+  const fresh = page.getByRole("region", { name: "New" });
+  await expect(fresh.getByRole("button", { name: /^Copper Garden/ })).toBeVisible();
+  sites.addPack("Amber Quay");
+  sites.failOn("indexers/stepmania-online");
+  await page.getByRole("button", { name: "Look again" }).click();
+  await expect(fresh.getByRole("button", { name: /^Amber Quay/ })).toBeVisible();
+  expect(sites.refreshed()).toContain("indexers/stepmania-online");
+  await expect(
+    fresh.getByText(/StepManiaOnline does not answer now, so you see what was there on 1 Mar 2026/),
+  ).toBeVisible();
+});
+
 test("a zip file comes into the library, and one without songs says why not", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await useMadeUpSites(page, grooverr);

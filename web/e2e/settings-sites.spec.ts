@@ -14,8 +14,8 @@ test("order the sites, and turn them off", async ({ page, grooverr }) => {
   await page.goto("/library");
   await logIn(page);
   await openSites(page, "alice");
-  const lines = page.getByRole("main").getByRole("listitem");
-  const names = lines.getByRole("heading");
+  const downloads = page.getByRole("list").filter({ has: page.getByRole("button", { name: /^Move/ }) });
+  const names = downloads.getByRole("listitem").getByRole("heading");
   const [first = "", second = ""] = await names.allTextContents();
 
   // On a keyboard, as a person without a mouse does it.
@@ -51,6 +51,7 @@ test("test a site that fails and then works", async ({ page, grooverr }) => {
     displayName: "Step Harbor",
     siteUrl: "https://example.com",
     enabled: true,
+    hasReleases: true,
     priority: 25,
     ...(works ? { state: "ACTIVE" } : down),
   });

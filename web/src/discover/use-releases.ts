@@ -54,11 +54,11 @@ export function useNewPacks(list: string) {
         const filter = 'type == "PACK" && pack == null';
         const request = { ...page, parent: "indexers/-", filter, orderBy: "-publish_time" };
         const { results, ...rest } = await releases.listReleases(request, { signal });
-        return { ...rest, offers: results.map((release) => ofRelease(release)) };
+        return { ...rest, offers: results.map((release) => ofRelease(release)), read: results };
       }
       const request = { ...page, parent: list, filter: "pack == null && size(releases) > 0" };
       const { results, ...rest } = await entries.listRankingEntries(request, { signal });
-      return { ...rest, offers: results.flatMap((entry) => ofEntry(entry) ?? []) };
+      return { ...rest, offers: results.flatMap((entry) => ofEntry(entry) ?? []), read: [] };
     },
     getNextPageParam: (page) => page.nextPageToken || undefined,
   });

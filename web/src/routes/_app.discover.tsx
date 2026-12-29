@@ -1,6 +1,7 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { XIcon } from "lucide-react";
+import { cn } from "cn";
+import { RefreshCwIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { ErrorNotice, Notice } from "@/components/notice";
@@ -16,7 +17,7 @@ import type { Opened } from "@/discover/release-rows";
 import { type DiscoverSearch, isLink, readDiscoverSearch } from "@/discover/search";
 import { useDownloads, useGet, type Wanted } from "@/discover/use-downloads";
 import { useCanChange } from "@/playlists/use-can-change";
-import { useSites } from "@/settings/use-sites";
+import { useLookAgain, useSites } from "@/settings/use-sites";
 import { shortcuts } from "@/shortcuts";
 
 export const Route = createFileRoute("/_app/discover")({ validateSearch: readDiscoverSearch, component: Discover });
@@ -35,6 +36,7 @@ function Discover() {
   }, [q]);
 
   const allOff = useSites().data?.every(({ enabled }) => !enabled) ?? false;
+  const { lookAgain, isLooking, error: lookError } = useLookAgain();
   const canGet = useCanChange()("");
   const get = useGet();
   const onGet = (wanted: Wanted) => get.mutate(wanted);
@@ -63,6 +65,17 @@ function Discover() {
             className="min-w-0 flex-1"
           />
           <DownloadsButton onGet={onGet} isSending={get.isPending && "file" in get.variables} />
+          <Button
+            variant="ghost"
+            className="text-muted-foreground"
+            aria-label="Look again"
+            title="Ask the sites again. Grooverr does it by itself after a day."
+            disabled={allOff || isLooking}
+            onClick={lookAgain}
+          >
+            <RefreshCwIcon className={cn(isLooking && "animate-spin")} />
+            <span className="hidden lg:inline">Look again</span>
+          </Button>
           {!isDefault && (
             <Button variant="outline" onClick={() => void navigate({ search: {}, replace: true })}>
               <XIcon />
@@ -76,6 +89,7 @@ function Discover() {
       }
     >
       {!canGet && <p className="text-muted-foreground">You can look around. Only an Editor can get something.</p>}
+      {lookError && <ErrorNotice error={lookError} />}
       {get.error && <ErrorNotice error={get.error} />}
       {q !== undefined && isLink(q) && <LinkOffer url={q} canGet={canGet} onGet={onGet} />}
       {q !== undefined && !isLink(q) && (

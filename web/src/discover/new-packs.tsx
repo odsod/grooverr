@@ -52,7 +52,7 @@ export function NewPacks({ list, onList, ranking, onRanking, from, pack, onPack,
   if (open) return <WholeList key={open.source} {...open} {...openedIn(open.id)} />;
   return (
     <>
-      <Unreachable sites={rankings.data?.unreachable ?? []} />
+      <Unreachable sites={rankings.data?.unreachable ?? []} read={rankings.data?.results ?? []} />
       {rankings.error && <ErrorNotice error={rankings.error} />}
       <ListBox>
         {rankings.isPending && <Loading />}
@@ -97,8 +97,16 @@ function FirstOf({ source, name, note, tools, onAll, ...opened }: ListProps & { 
         <Loading />
       </Few>
     );
+  // For a ranking, the sites with files are the same ones that "New" speaks of.
+  const missing = source === NEW && first.unreachable.length > 0 && (
+    <div className="border-b p-3">
+      <Unreachable sites={first.unreachable} read={first.read} />
+    </div>
+  );
+  if (missing && first.totalSize === 0) return missing;
   return (
     <Few {...heading} total={first.totalSize}>
+      {missing}
       {first.totalSize === 0 && (
         <p className="border-b p-3 text-muted-foreground">The library has all of these packs.</p>
       )}
@@ -119,7 +127,10 @@ function WholeList({ source, name, note, tools, ...opened }: ListProps) {
         </h2>
         {tools}
       </div>
-      <Unreachable sites={packs.data?.pages[0]?.unreachable ?? []} />
+      <Unreachable
+        sites={packs.data?.pages[0]?.unreachable ?? []}
+        read={packs.data?.pages.flatMap(({ read }) => read) ?? []}
+      />
       {packs.error && <ErrorNotice error={packs.error} />}
       {packs.isPending && <Loading />}
       {packs.data && offers.length === 0 && <Notice title="Nothing new">The library has all of these packs.</Notice>}

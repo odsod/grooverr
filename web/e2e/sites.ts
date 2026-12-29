@@ -16,6 +16,7 @@ const pack = (id: string, displayName: string, songCount: number): Release => ({
   type: "PACK",
   songCount,
   sizeBytes: "45000000",
+  readTime: "2026-03-01T12:00:00Z",
 });
 
 const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index) => ({
@@ -75,7 +76,8 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
   );
   await on("ReleaseService/ListReleases", (route, { filter }) => {
     if (String(filter).startsWith("pack_release")) return answer({ results: SONGS, totalSize: 2 })(route);
-    if (!String(filter).startsWith("search")) return answer({ results: packs, totalSize: 2 })(route);
+    if (!String(filter).startsWith("search"))
+      return answer({ results: packs, totalSize: packs.length, unreachable })(route);
     const words = /"(.*)"/.exec(String(filter))?.[1]?.toLowerCase() ?? "";
     const results = [...packs, ...SONGS].filter((each) => each.displayName.toLowerCase().includes(words));
     return answer({ results, totalSize: results.length, unreachable: ["indexers/zenius-i-vanisher"] })(route);
@@ -83,6 +85,13 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
   await on("ReleaseService/GetRelease", (route, { path }) =>
     answer(SONGS.find((song) => song.path === path) ?? {})(route),
   );
+
+  const unreachable: string[] = [];
+  const refreshed: unknown[] = [];
+  await on("IndexerService/RefreshIndexer", (route, { path }) => {
+    refreshed.push(path);
+    return answer({ path })(route);
+  });
 
   // A queue whose downloads go one step further with each look at it.
   const steps = [
@@ -110,7 +119,13 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
     download.step += 1;
     return answer({ results, totalSize: 1 })(route);
   });
-  return { wanted: () => download?.release };
+  return {
+    /** The release that a person chose to get. */
+    wanted: () => download?.release,
+    refreshed: () => refreshed,
+    addPack: (name: string) => packs.push(pack(`pack-${packs.length + 1}`, name, 5)),
+    failOn: (site: string) => unreachable.push(site),
+  };
 }
 
 /** A zip file without compression, as small as the format allows. */
