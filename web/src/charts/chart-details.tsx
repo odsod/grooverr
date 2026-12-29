@@ -19,7 +19,7 @@ type ChartDetailsProps = {
   path: string;
   heart: boolean;
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
-  onAdd: (song: Song) => void;
+  onAdd: (song: Song, chart: Chart) => void;
   onOpen: (chart: Chart) => void;
   onClose: () => void;
 };
@@ -110,10 +110,10 @@ export function ChartCard(props: ChartCardProps) {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Playlists with this song"
-            title="Playlists with this song"
+            aria-label="Add to a playlist or a course"
+            title="Add to a playlist or a course"
             className="text-muted-foreground"
-            onClick={() => onAdd(song)}
+            onClick={() => onAdd(song, chart)}
           >
             <PlusIcon />
           </Button>

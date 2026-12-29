@@ -16,6 +16,7 @@ import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppScoresRouteImport } from './routes/_app.scores'
 import { Route as AppPicksIndexRouteImport } from './routes/_app.picks.index'
 import { Route as AppPicksHeartsRouteImport } from './routes/_app.picks.hearts'
+import { Route as AppPicksCoursesCourseRouteImport } from './routes/_app.picks.courses.$course'
 import { Route as AppPicksPlaylistsPlaylistRouteImport } from './routes/_app.picks.playlists.$playlist'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +53,11 @@ const AppPicksHeartsRoute = AppPicksHeartsRouteImport.update({
   path: '/picks/hearts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPicksCoursesCourseRoute = AppPicksCoursesCourseRouteImport.update({
+  id: '/picks/courses/$course',
+  path: '/picks/courses/$course',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPicksPlaylistsPlaylistRoute =
   AppPicksPlaylistsPlaylistRouteImport.update({
     id: '/picks/playlists/$playlist',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/picks/': typeof AppPicksIndexRoute
+  '/picks/courses/$course': typeof AppPicksCoursesCourseRoute
   '/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
 }
 export interface FileRoutesByTo {
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/picks': typeof AppPicksIndexRoute
+  '/picks/courses/$course': typeof AppPicksCoursesCourseRoute
   '/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
 }
 export interface FileRoutesById {
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/_app/scores': typeof AppScoresRoute
   '/_app/picks/hearts': typeof AppPicksHeartsRoute
   '/_app/picks/': typeof AppPicksIndexRoute
+  '/_app/picks/courses/$course': typeof AppPicksCoursesCourseRoute
   '/_app/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
 }
 export interface FileRouteTypes {
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/scores'
     | '/picks/hearts'
     | '/picks/'
+    | '/picks/courses/$course'
     | '/picks/playlists/$playlist'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/scores'
     | '/picks/hearts'
     | '/picks'
+    | '/picks/courses/$course'
     | '/picks/playlists/$playlist'
   id:
     | '__root__'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/_app/scores'
     | '/_app/picks/hearts'
     | '/_app/picks/'
+    | '/_app/picks/courses/$course'
     | '/_app/picks/playlists/$playlist'
   fileRoutesById: FileRoutesById
 }
@@ -176,6 +188,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPicksHeartsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/picks/courses/$course': {
+      id: '/_app/picks/courses/$course'
+      path: '/picks/courses/$course'
+      fullPath: '/picks/courses/$course'
+      preLoaderRoute: typeof AppPicksCoursesCourseRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/picks/playlists/$playlist': {
       id: '/_app/picks/playlists/$playlist'
       path: '/picks/playlists/$playlist'
@@ -191,6 +210,7 @@ interface AppRouteChildren {
   AppScoresRoute: typeof AppScoresRoute
   AppPicksHeartsRoute: typeof AppPicksHeartsRoute
   AppPicksIndexRoute: typeof AppPicksIndexRoute
+  AppPicksCoursesCourseRoute: typeof AppPicksCoursesCourseRoute
   AppPicksPlaylistsPlaylistRoute: typeof AppPicksPlaylistsPlaylistRoute
 }
 
@@ -199,6 +219,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppScoresRoute: AppScoresRoute,
   AppPicksHeartsRoute: AppPicksHeartsRoute,
   AppPicksIndexRoute: AppPicksIndexRoute,
+  AppPicksCoursesCourseRoute: AppPicksCoursesCourseRoute,
   AppPicksPlaylistsPlaylistRoute: AppPicksPlaylistsPlaylistRoute,
 }
 

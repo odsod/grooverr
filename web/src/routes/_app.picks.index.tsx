@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { HeartIcon, ListMusicIcon, PlusIcon } from "lucide-react";
+import { HeartIcon, ListMusicIcon, PlusIcon, RouteIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { counted } from "@/components/counted";
@@ -8,6 +8,15 @@ import { ErrorNotice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { NewCourse } from "@/courses/new-course";
+import { useCourses } from "@/courses/use-courses";
+import type { Course } from "@/gen/api/grooverr/v1/course_pb";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { NewPlaylist } from "@/playlists/new-playlist";
@@ -16,18 +25,21 @@ import { useHeartCount, usePlaylists } from "@/playlists/use-playlists";
 
 export const Route = createFileRoute("/_app/picks/")({ component: Picks });
 
-/** What a player chose: hearts and playlists, with the playlists for everybody. */
+/** What a player chose: hearts and playlists, with the playlists and courses for everybody. */
 function Picks() {
   const player = useChosenPlayer();
-  const { data: playlists, error, refetch } = usePlaylists(player);
+  const { data: playlists, error: playlistError, refetch } = usePlaylists(player);
+  const courses = useCourses();
+  const error = playlistError ?? courses.error;
   const hearts = useHeartCount(player);
   const canChange = useCanChange();
   const navigate = Route.useNavigate();
-  const [isNew, setIsNew] = useState(false);
+  const [making, setMaking] = useState<"playlist" | "course">();
+  const [first, ...others] = playlists ? [...playlists.own, ...playlists.shared] : [];
   const { closed, toggle } = useClosed("closed-picks");
-  const fold = (name: string, lists: Playlist[]) => ({
+  const fold = (name: string, lists: unknown[], what = "playlist") => ({
     name,
-    note: counted(lists.length, "playlist"),
+    note: counted(lists.length, what),
     isOpen: !closed.includes(name),
     onToggle: () => toggle(name),
   });
@@ -38,10 +50,20 @@ function Picks() {
         <>
           <PlayerMenu />
           {canChange(player) && (
-            <Button variant="outline" className="ml-auto" onClick={() => setIsNew(true)}>
-              <PlusIcon />
-              New playlist
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="ml-auto">
+                  <PlusIcon />
+                  New
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setMaking("playlist")}>Playlist</DropdownMenuItem>
+                <DropdownMenuItem disabled={!canChange("") || !first} onSelect={() => setMaking("course")}>
+                  Course {canChange("") ? "from a playlist" : "(only an Editor can)"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </>
       }
@@ -50,14 +72,19 @@ function Picks() {
         <ErrorNotice
           error={error}
           action={
-            <Button variant="outline" onClick={() => void refetch()}>
+            <Button variant="outline" onClick={() => void Promise.all([refetch(), courses.refetch()])}>
               Try again
             </Button>
           }
         />
       )}
-      {isNew && (
-        <Dialog open onOpenChange={() => setIsNew(false)}>
+      {making === "course" && first && (
+        <Dialog open onOpenChange={() => setMaking(undefined)}>
+          <NewCourse playlists={[first, ...others]} />
+        </Dialog>
+      )}
+      {making === "playlist" && (
+        <Dialog open onOpenChange={() => setMaking(undefined)}>
           <DialogContent title="New playlist">
             <NewPlaylist
               player={player}
@@ -94,6 +121,11 @@ function Picks() {
               <Rows playlists={playlists.shared} />
             </Fold>
           )}
+          {courses.data && courses.data.length > 0 && (
+            <Fold {...fold("Courses", courses.data, "course")}>
+              <CourseRows courses={courses.data} />
+            </Fold>
+          )}
         </ListBox>
       )}
     </Page>
@@ -119,6 +151,17 @@ function Rows({ playlists }: { playlists: Playlist[] }) {
       <Link to="/picks/playlists/$playlist" params={{ playlist: path.slice("playlists/".length) }} className={ROW}>
         <ListMusicIcon className="size-5 text-muted-foreground" />
         <RowText name={displayName} note={counted(songCount, "song")} />
+      </Link>
+    </li>
+  ));
+}
+
+function CourseRows({ courses }: { courses: Course[] }) {
+  return courses.map(({ path, displayName, entries }) => (
+    <li key={path}>
+      <Link to="/picks/courses/$course" params={{ course: path.slice("courses/".length) }} className={ROW}>
+        <RouteIcon className="size-5 text-muted-foreground" />
+        <RowText name={displayName} note={counted(entries.length, "song")} />
       </Link>
     </li>
   ));

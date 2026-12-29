@@ -88,7 +88,7 @@ test("the plus shows which playlists have a song, and one press changes it", asy
   await page.goto("/library?show=songs&q=comet");
   await logIn(page);
   await page.getByRole("list", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
-  await page.getByRole("button", { name: "Playlists with this song" }).click();
+  await page.getByRole("button", { name: "Add to a playlist or a course" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Warm-up" })).toHaveAttribute("aria-pressed", "true");
   const party = dialog.getByRole("button", { name: "Party" });
@@ -114,7 +114,8 @@ test("a new playlist for everybody starts empty, and a name that is taken says s
   await addPicks(grooverr);
   await page.goto("/picks");
   await logIn(page);
-  await page.getByRole("button", { name: "New playlist" }).click();
+  await page.getByRole("button", { name: "New" }).click();
+  await page.getByRole("menuitem", { name: "Playlist", exact: true }).click();
   await page.getByLabel("Name of the new playlist").fill("Party");
   await page.getByRole("checkbox", { name: "For everybody" }).check();
   await page.getByRole("button", { name: "Make the playlist" }).click();
@@ -181,4 +182,40 @@ test("rename a playlist, and delete it after a question", async ({ page, groover
   await expect(page.getByRole("heading", { name: "Picks" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Party" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Cool-down" })).toBeHidden();
+});
+
+test("make a course from a playlist, add a level to it, and delete it", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("button", { name: "New" }).click();
+  await page.getByRole("menuitem", { name: "Course" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name of the new course").fill("Friday");
+  await expect(dialog.getByText("The playlist has no songs with this level.")).toBeVisible();
+  // Paper Comet has level 10, and is the only one on the list that does.
+  await dialog.getByLabel("Level").fill("10");
+  await expect(dialog.getByText("1 song, at random.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Make the course" }).click();
+  await expect(page.getByRole("heading", { name: "Friday" })).toBeVisible();
+  const songs = page.getByRole("list", { name: "Songs" }).getByRole("listitem");
+  await expect(songs).toHaveText([/Paper Comet.*Hard 10/]);
+
+  await page.goto("/picks/hearts");
+  await page.getByRole("button", { name: "Neon Harbor" }).click();
+  await page.getByRole("button", { name: "Add to a playlist or a course" }).click();
+  const friday = dialog.getByRole("region", { name: "Courses" }).getByRole("button", { name: "Friday" });
+  await friday.click();
+  await expect(friday).toHaveAttribute("aria-pressed", "true");
+  await expect(friday).toContainText("2 songs");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("link", { name: "Picks" }).first().click();
+  await page.getByRole("link", { name: "Friday 2 songs" }).click();
+  await expect(songs).toHaveText([/Paper Comet/, /Neon Harbor/]);
+  await page.getByRole("button", { name: "Delete the course" }).click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("link", { name: "Warm-up" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Friday" })).toBeHidden();
 });

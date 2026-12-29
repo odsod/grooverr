@@ -6,6 +6,8 @@ import { ErrorNotice } from "@/components/notice";
 import { Loading } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { CourseChoices } from "@/courses/course-choices";
+import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { useChosenPlayer } from "@/players/player-menu";
@@ -13,10 +15,15 @@ import { NewPlaylist } from "@/playlists/new-playlist";
 import { useCanChange } from "@/playlists/use-can-change";
 import { usePlaylists, usePlaylistsWith } from "@/playlists/use-playlists";
 
-type AddDialogProps = { song: Song; onClose: () => void };
+type AddDialogProps = {
+  song: Song;
+  /** The open one, for a course. A playlist gets the whole song. */
+  chart: Chart;
+  onClose: () => void;
+};
 
-/** Shows which playlists have a song. A press adds it or takes it back, so no question and no undo is needed. */
-export function AddDialog({ song, onClose }: AddDialogProps) {
+/** Shows which playlists and courses have a song. A press adds it or takes it back, so no question and no undo is needed. */
+export function AddDialog({ song, chart, onClose }: AddDialogProps) {
   const player = useChosenPlayer();
   const lists = usePlaylists(player);
   const { paths, error, change } = usePlaylistsWith(song);
@@ -45,7 +52,7 @@ export function AddDialog({ song, onClose }: AddDialogProps) {
   const problem = error ?? lists.error;
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent title="Playlists">
+      <DialogContent title="Playlists and courses">
         <p className="wrap-anywhere">
           {song.displayName} <span className="text-muted-foreground">{song.artist}</span>
         </p>
@@ -60,6 +67,7 @@ export function AddDialog({ song, onClose }: AddDialogProps) {
             <ul>{shared.map(showList)}</ul>
           </section>
         )}
+        <CourseChoices song={song} chart={chart} />
         {isNew && <NewPlaylist player={player} song={song.path} onMade={() => setIsNew(false)} />}
         {!isNew && canChange(player) && (
           <Button variant="outline" className="justify-self-start" onClick={() => setIsNew(true)}>

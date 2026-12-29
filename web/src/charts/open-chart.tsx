@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { ChartDetails } from "@/charts/chart-details";
 import { useHearts } from "@/charts/use-hearts";
+import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { AddDialog } from "@/playlists/add-dialog";
 import { shortcuts } from "@/shortcuts";
@@ -14,7 +15,7 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
   const { hearts, change } = useHearts();
   const heart = hearts?.has(path) ?? false;
   const setHeart = (on: boolean) => change({ chart: path, on });
-  const [adding, setAdding] = useState<Song>();
+  const [adding, setAdding] = useState<{ song: Song; chart: Chart }>();
   const options = { enabled: !adding };
   useHotkeys([
     // Without the hearts of now, nobody knows what a press means.
@@ -27,11 +28,11 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
         path={path}
         heart={heart}
         onHeart={hearts ? (_, on) => setHeart(on) : undefined}
-        onAdd={setAdding}
+        onAdd={(song, chart) => setAdding({ song, chart })}
         onOpen={(chart) => onOpen(chart.path)}
         onClose={() => onOpen(undefined)}
       />
-      {adding && <AddDialog song={adding} onClose={() => setAdding(undefined)} />}
+      {adding && <AddDialog {...adding} onClose={() => setAdding(undefined)} />}
     </>
   );
 }

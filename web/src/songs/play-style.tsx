@@ -33,7 +33,7 @@ export function PlayStyleSwitch() {
     void navigate({ to: ".", search: (old) => ({ ...old, style, chart: undefined }), replace: true });
   };
   return (
-    <fieldset aria-label="Style" className="flex rounded-md border border-input bg-card p-0.5">
+    <fieldset aria-label="Style" className="flex w-fit rounded-md border border-input bg-card p-0.5">
       {(["singles", "doubles"] as const).map((style) => (
         <button
           key={style}
