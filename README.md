@@ -9,7 +9,7 @@ one app: people use its web page, and agents use its API.
 
 ## Run it
 
-The web page has only a login, the library, and the hearts and playlists. This builds the server from the source.
+The web page has only a login, the library, and the hearts, playlists, courses and scores. This builds the server from the source.
 
 1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`. The game can read the same folder. Grooverr changes a pack
    only when you ask for it, and keeps the original ([ADR-0004](docs/adr/0004-original-files.md)).

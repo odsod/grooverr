@@ -14,11 +14,12 @@ import { SearchFilters } from "@/library/search-filters";
 import { SongResults } from "@/library/song-results";
 import { useFoundSongs } from "@/library/use-found-songs";
 import type { PackGroup } from "@/library/use-library";
+import { usePlayStyle } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
 import { useSongKeys } from "@/songs/use-song-keys";
 
 type SearchResultsProps = {
-  /** The whole library. */
+  /** All packs of the chosen style. */
   groups: PackGroup[];
   search: LibrarySearch;
   onChange: (change: LibrarySearch) => void;
@@ -27,13 +28,14 @@ type SearchResultsProps = {
 /** What a search finds, with a tab for each type. */
 export function SearchResults({ groups, search, onChange }: SearchResultsProps) {
   const { show = "all" } = search;
+  const { stepsType } = usePlayStyle();
   // The filters are about songs and charts, so with one, no pack fits. Without words, all would.
   const found = search.q === undefined || hasFilter(search) ? [] : findPacks(groups, search);
   const packs = found.flatMap((group) => group.packs);
   const songs = useFoundSongs(search, FEW);
   const charts = useQuery(
     ChartService.method.listCharts,
-    { filter: chartFilter(search), maxPageSize: 1 },
+    { filter: chartFilter(search, stepsType), maxPageSize: 1 },
     { placeholderData: keepPreviousData },
   );
   const tabs = [
@@ -53,11 +55,22 @@ export function SearchResults({ groups, search, onChange }: SearchResultsProps) 
       </div>
       {/* A new search starts at the top of its list. */}
       {show === "all" && (
-        <AllResults key={songFilter(search)} packs={packs} songs={songs} search={search} onChange={onChange} />
+        <AllResults
+          key={songFilter(search, stepsType)}
+          packs={packs}
+          songs={songs}
+          search={search}
+          onChange={onChange}
+        />
       )}
-      {show === "songs" && <SongResults key={songFilter(search)} search={search} onOpen={onOpen} />}
+      {show === "songs" && <SongResults key={songFilter(search, stepsType)} search={search} onOpen={onOpen} />}
       {show === "charts" && (
-        <ChartResults key={chartFilter(search)} search={search} onOpen={onOpen} onSort={(sort) => onChange({ sort })} />
+        <ChartResults
+          key={chartFilter(search, stepsType)}
+          search={search}
+          onOpen={onOpen}
+          onSort={(sort) => onChange({ sort })}
+        />
       )}
       {show === "packs" && packs.length === 0 && <Notice title="No packs">No pack or series has this name.</Notice>}
       {show === "packs" && packs.length > 0 && <PackTree groups={found} open={search} onChange={onChange} />}

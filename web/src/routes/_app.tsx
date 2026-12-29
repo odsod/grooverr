@@ -10,15 +10,19 @@ import { ShortcutList } from "@/components/shortcut-list";
 import { TopBar } from "@/components/top-bar";
 import { SessionService } from "@/gen/api/grooverr/v1/session_service_pb";
 import { shortcuts } from "@/shortcuts";
+import { type PlayStyle, readPlayStyle } from "@/songs/play-style";
 
-/** `player` is whose picks show. Not set for your own. */
-type AppSearch = { player?: string | undefined };
+/** `player` is whose picks show. Not set for your own. `style` is one pad or two. */
+type AppSearch = { player?: string | undefined; style?: PlayStyle | undefined };
 
 /** All pages with data are below this route, so nobody sees one without a login. */
 export const Route = createFileRoute("/_app")({
-  validateSearch: ({ player }: Record<string, unknown>): AppSearch => (typeof player === "string" ? { player } : {}),
-  // The chosen player goes along from page to page.
-  search: { middlewares: [retainSearchParams(["player"])] },
+  validateSearch: ({ player, style }: Record<string, unknown>): AppSearch => ({
+    ...(typeof player === "string" && { player }),
+    ...(readPlayStyle(style) && { style: readPlayStyle(style) }),
+  }),
+  // Both go along from page to page.
+  search: { middlewares: [retainSearchParams(["player", "style"])] },
   beforeLoad: async ({ context, location }) => {
     try {
       await context.queryClient.ensureQueryData(meQuery);

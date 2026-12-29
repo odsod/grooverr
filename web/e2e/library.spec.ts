@@ -13,7 +13,7 @@ test.use({
   },
 });
 
-test("go from series to pack to song, and find the same after a reload", async ({ page, grooverr }) => {
+test("go from series to pack to song, and find the same after a reload", async ({ page, grooverr, isMobile }) => {
   await grooverr.setUp();
   await page.goto("/");
   await logIn(page);
@@ -25,6 +25,11 @@ test("go from series to pack to song, and find the same after a reload", async (
   await expect(songs).toHaveCount(2);
   await songs.getByRole("button", { name: "Paper Comet" }).click();
   const details = page.getByRole("region", { name: "Paper Comet" });
+  if (isMobile) {
+    // The panel starts small there, and leaves its place to the list.
+    await expect(details.getByText("10 Late Pack")).toBeHidden();
+    await details.getByRole("button", { name: "More" }).click();
+  }
   await expect(details.getByText("10 Late Pack")).toBeVisible();
   await details.getByRole("button", { name: "Heart on this chart" }).click();
   const count = async () => (await grooverr.call("FavoriteService/ListFavorites", { parent: "players/me" })).totalSize;
@@ -131,4 +136,26 @@ test.describe("a library without packs", () => {
     await logIn(page);
     await expect(page.getByText("The library has no packs yet.")).toBeVisible();
   });
+});
+
+test("choose doubles for all songs, and find them the same at the next visit", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  const doubles = page.getByRole("button", { name: "Doubles" });
+  await doubles.click();
+  await page.getByRole("button", { name: /^Late Pack|^10 Late Pack/ }).click();
+  const songs = page.getByRole("list", { name: /^Songs of/ });
+  await expect(songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ })).toHaveText("Hard 6");
+  await songs.getByRole("listitem").first().getByRole("button", { name: /^Hard/ }).click();
+  // In the panel, the heart is on the chart in doubles.
+  await page.getByRole("button", { name: "Heart on this chart" }).click();
+  await page.getByRole("searchbox").fill("Paper");
+  await expect(page.getByRole("tab", { name: /Charts/ })).toContainText("1");
+
+  await page.goto("/picks/hearts");
+  await expect(doubles).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Singles" }).click();
+  await expect(page.getByText("No hearts in singles yet")).toBeVisible();
 });

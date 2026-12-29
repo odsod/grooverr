@@ -40,7 +40,7 @@ flowchart LR
 | ------------ | -------------------------------------------------------------------------------------- | ----------------------- |
 | **Library**  | Series, their packs, and the songs of the open pack, all in one list                   | All folders, or one     |
 | **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody        | The player              |
-| **Scores**   | The plays of a player, and how many were passed at each level                          | The player              |
+| **Scores**   | The plays of a player, what got better, and how many were passed at each level         | The player              |
 | **Discover** | Popular packs, new packs and events that the library lacks. A search goes to all sites | All sites, or one       |
 
 - **A series is a line that divides the packs.** It folds, as on the wheel. Only one pack is open at a time.
@@ -54,6 +54,8 @@ flowchart LR
   around it when it leaves something out or shows somebody else, and is not there if there is nothing to choose.
 - The menu for the player is there for those who can change the lists of others. A Member sees only their own. This hides nothing: a Member can
   read all ([ADR-0012](0012-users-and-rights.md)), and a link to the list of another works.
+- **Singles or doubles is one choice for all songs,** in Library and Picks, as the game asks before its songs show. A level means something
+  else in doubles, so a row never mixes them. The browser keeps the last choice.
 - **A button with several ways does the usual one, and has the others in a menu beside it.** So "Get" takes the default site.
 - Nothing asks a question that has a good answer already, such as into which folder a download goes.
 
@@ -68,7 +70,8 @@ flowchart LR
 ### One song looks the same everywhere
 
 - **A row is a song, with all its levels.** Only the table of charts has a row for each level.
-- **What is open shows in one panel,** at the side on a computer and below the list on a phone. The list stays.
+- **What is open shows in one panel,** at the side on a computer and below the list on a phone. The list stays. On a phone it
+  starts small, and "More" shows the rest.
 - **Preview, heart and plus are always together there.** The heart is one press, for the open level. The plus opens a list of playlists and
   courses. A playlist gets the song, and a course gets the open level.
 - **A preview plays in a bar at the bottom,** and goes on while the person opens other pages.

@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 import { test as base, expect, type Page } from "@playwright/test";
@@ -19,6 +19,8 @@ export type Grooverr = {
   call: (method: string, request: object) => Promise<Record<string, unknown>>;
   /** Makes the first user, who has a player, without the page. */
   setUp: () => Promise<void>;
+  /** Writes files into its folder as the game does, by their paths, and starts it again so that it reads them now. */
+  addFiles: (files: Record<string, Buffer>) => Promise<void>;
 };
 
 export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Grooverr }>({
@@ -40,7 +42,7 @@ export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Groover
       songs.map((song, index) => writeSong(join(packs, song.pack ?? "Made-up Pack", song.title), song, index)),
     );
     await Promise.all(songs.map(({ pack }) => writePack(packs, pack)));
-    const { process, url } = await start(folder);
+    let { process, url } = await start(folder, "0");
     const call = caller(url);
     const setUp = async () => {
       await call("UserService/CreateUser", { id: "alice", user: { password: PASSWORD } });
@@ -51,25 +53,36 @@ export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Groover
       const count = async () => (await call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
       await expect.poll(count, { timeout: 15_000 }).toBe(songs.length);
     };
-    await provide({ url, call, setUp });
-    process.kill("SIGTERM");
-    await new Promise((done) => process.once("exit", done));
+    const stop = async () => {
+      process.kill("SIGTERM");
+      await new Promise((done) => process.once("exit", done));
+    };
+    const addFiles = async (files: Record<string, Buffer>) => {
+      await stop();
+      for (const [path, content] of Object.entries(files)) {
+        await mkdir(dirname(join(folder, path)), { recursive: true });
+        await writeFile(join(folder, path), content);
+      }
+      ({ process } = await start(folder, new URL(url).port));
+    };
+    await provide({ url, call, setUp, addFiles });
+    await stop();
     await rm(folder, { recursive: true });
   },
   baseURL: async ({ grooverr }, provide) => provide(grooverr.url),
 });
 
 /** The program says in its log on which port it runs. */
-async function start(folder: string): Promise<{ process: ChildProcess; url: string }> {
-  const env = { GROOVERR_CONFIG_DIR: join(folder, "config"), GROOVERR_DATA_DIR: folder, GROOVERR_PORT: "0" };
+async function start(folder: string, port: string): Promise<{ process: ChildProcess; url: string }> {
+  const env = { GROOVERR_CONFIG_DIR: join(folder, "config"), GROOVERR_DATA_DIR: folder, GROOVERR_PORT: port };
   const child = spawn(PROGRAM, { env, stdio: ["ignore", "pipe", "inherit"] });
   const lines: string[] = [];
   for await (const line of createInterface({ input: child.stdout })) {
     lines.push(line);
-    const port = /address=\S+:(\d+)/.exec(line)?.[1];
-    if (port !== undefined) {
+    const found = /address=\S+:(\d+)/.exec(line)?.[1];
+    if (found !== undefined) {
       child.stdout.resume();
-      return { process: child, url: `http://localhost:${port}` };
+      return { process: child, url: `http://localhost:${found}` };
     }
   }
   throw new Error(`Grooverr did not start:\n${lines.join("\n")}`);
@@ -105,9 +118,15 @@ async function writeSong(folder: string, { title, artist, easy, hard }: TestSong
   const arrows = Array.from({ length: 8 }, (_, part) => row(part)).join("\n");
   const chart = (slot: string, level: number, end: string) =>
     `#NOTES:\ndance-single:\n:\n${slot}:\n${level}:\n0,0,0,0,0:\n${arrows}\n,\n${end}\n0000\n0000\n0000\n;\n`;
+  // Each song has the same level in doubles, on the left pad only.
+  const wide = arrows.replaceAll(/$/gm, "0000");
+  const doubles = `#NOTES:\ndance-double:\n:\nHard:\n6:\n0,0,0,0,0:\n${wide}\n;\n`;
   const header = `#TITLE:${title};\n#ARTIST:${artist};\n#OFFSET:0;\n#BPMS:0=150;\n#STOPS:;\n`;
   await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, "song.sm"), header + chart("Easy", easy, "1000") + chart("Hard", hard, "1001"));
+  await writeFile(
+    join(folder, "song.sm"),
+    header + chart("Easy", easy, "1000") + chart("Hard", hard, "1001") + doubles,
+  );
 }
 
 /** Fills the login, from any page that asked for it. */

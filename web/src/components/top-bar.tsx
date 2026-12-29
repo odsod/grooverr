@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { KeyboardIcon, LogOutIcon, UserIcon } from "lucide-react";
+import { FolderIcon, KeyboardIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Logo } from "@/components/logo";
@@ -72,6 +72,12 @@ export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/settings/folders">
+              <FolderIcon />
+              Folders
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={onHelp}>
             <KeyboardIcon />
             Shortcuts

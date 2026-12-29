@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { LibraryIcon, ListMusicIcon } from "lucide-react";
+import { LibraryIcon, ListMusicIcon, TrophyIcon } from "lucide-react";
 
 /** The places of Grooverr (ADR-0033). Only those that are built. */
 const PLACES = [
   { to: "/library", name: "Library", icon: LibraryIcon },
   { to: "/picks", name: "Picks", icon: ListMusicIcon },
+  { to: "/scores", name: "Scores", icon: TrophyIcon },
 ] as const;
 
 /** In the top bar on a computer. */

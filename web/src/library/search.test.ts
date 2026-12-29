@@ -2,20 +2,22 @@ import { create } from "@bufbuild/protobuf";
 import { expect, test } from "vitest";
 
 import { PackSchema } from "@/gen/api/grooverr/v1/pack_pb";
+import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { chartFilter, findPacks, readLibrarySearch, songFilter } from "@/library/search";
 
-test("a search without words or levels finds all charts for one pad", () => {
-  expect(chartFilter({})).toBe('steps_type == "DANCE_SINGLE"');
+test("a search without words or levels finds all charts of the style", () => {
+  expect(chartFilter({}, StepsType.DANCE_SINGLE)).toBe('steps_type == "DANCE_SINGLE"');
+  expect(chartFilter({}, StepsType.DANCE_DOUBLE)).toBe('steps_type == "DANCE_DOUBLE"');
 });
 
 test("both levels must fit the same steps", () => {
-  expect(chartFilter({ min: 7, max: 9 })).toBe(
+  expect(chartFilter({ min: 7, max: 9 }, StepsType.DANCE_SINGLE)).toBe(
     'steps_type == "DANCE_SINGLE" && steps.exists(s, s.level >= 7 && s.level <= 9)',
   );
 });
 
 test("a text cannot leave its quotes", () => {
-  expect(chartFilter({ q: 'a") || path != ("\\' })).toBe(
+  expect(chartFilter({ q: 'a") || path != ("\\' }, StepsType.DANCE_SINGLE)).toBe(
     'steps_type == "DANCE_SINGLE" && search("a\\") || path != (\\"\\\\")',
   );
 });
@@ -28,8 +30,12 @@ test("an address with nonsense is an address without it", () => {
 test("songs and charts take the same filters, and a song needs one level that fits", () => {
   const search = readLibrarySearch({ bpm: 180, length: "short", played: "no", heart: true, min: 9, show: "songs" });
   const shared = 'max_bpm >= 180.0 && length_seconds < 120 && !played_by("players/me") && favorited_by("players/me")';
-  expect(chartFilter(search)).toBe(`steps_type == "DANCE_SINGLE" && ${shared} && steps.exists(s, s.level >= 9)`);
-  expect(songFilter(search)).toBe(`steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level >= 9) && ${shared}`);
+  expect(chartFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    `steps_type == "DANCE_SINGLE" && ${shared} && steps.exists(s, s.level >= 9)`,
+  );
+  expect(songFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level >= 9) && ${shared}`,
+  );
 });
 
 const pack = (displayName: string) => create(PackSchema, { path: `packs/${displayName}`, displayName });

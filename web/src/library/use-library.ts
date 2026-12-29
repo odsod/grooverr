@@ -9,6 +9,8 @@ import { type Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import type { Series } from "@/gen/api/grooverr/v1/series_pb";
 import { SeriesService } from "@/gen/api/grooverr/v1/series_service_pb";
+import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import { usePlayStyle } from "@/songs/play-style";
 import { useSongs } from "@/songs/use-songs";
 
 /** A series, or the packs that have none. */
@@ -36,6 +38,13 @@ export function useLibrary() {
   });
 }
 
+/** Only the packs that have charts of a style. */
+export function ofStyle(groups: PackGroup[], stepsType: StepsType): PackGroup[] {
+  return groups
+    .map((group) => ({ ...group, packs: group.packs.filter((pack) => pack.stepsTypes.includes(stepsType)) }))
+    .filter((group) => group.packs.length > 0);
+}
+
 /** Series in the order of their names, where 2 comes before 10. Packs without one are last, and stay in their order. */
 export function bySeries(packs: Pack[], series: Series[]): PackGroup[] {
   return series
@@ -46,12 +55,14 @@ export function bySeries(packs: Pack[], series: Series[]): PackGroup[] {
     .filter((group) => group.packs.length > 0);
 }
 
-/** The songs of a pack with their charts for one pad. */
+/** The songs of a pack that have charts of the chosen style, with those. */
 export function usePackSongs(pack: string) {
+  const { style, stepsType } = usePlayStyle();
+  const isOfStyle = `steps_type == ${quote(StepsType[stepsType])}`;
   return useSongs({
-    key: ["songs of pack", pack],
-    songs: { parent: pack },
-    charts: `steps_type == "DANCE_SINGLE" && in_song(${quote(`${pack}/songs/-`)})`,
+    key: ["songs of pack", pack, style],
+    songs: { parent: pack, filter: `steps.exists(s, s.${isOfStyle})` },
+    charts: `${isOfStyle} && in_song(${quote(`${pack}/songs/-`)})`,
     staleTime: STALE_MS,
   });
 }

@@ -1,4 +1,5 @@
 import { quote } from "@/api/filter";
+import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import type { PackGroup } from "@/library/use-library";
 
 const TYPES = ["all", "packs", "songs", "charts"] as const;
@@ -97,19 +98,19 @@ function readLevel(value: unknown): number | undefined {
   return Number.isInteger(level) && level >= 0 && level <= HIGHEST_LEVEL ? level : undefined;
 }
 
-/** The charts for one pad that fit the search, as the `filter` of ListCharts. */
-export function chartFilter(search: LibrarySearch): string {
+/** The charts of one style that fit the search, as the `filter` of ListCharts. */
+export function chartFilter(search: LibrarySearch, stepsType: StepsType): string {
   const { min, max } = search;
-  const parts = ['steps_type == "DANCE_SINGLE"', ...sharedFilters(search)];
+  const parts = [`steps_type == "${StepsType[stepsType]}"`, ...sharedFilters(search)];
   const levels = [min !== undefined && `s.level >= ${min}`, max !== undefined && `s.level <= ${max}`].filter(Boolean);
   if (levels.length > 0) parts.push(`steps.exists(s, ${levels.join(" && ")})`);
   return parts.join(" && ");
 }
 
 /** The songs that fit the search, as the `filter` of ListSongs. One level that fits is enough. */
-export function songFilter(search: LibrarySearch): string {
+export function songFilter(search: LibrarySearch, stepsType: StepsType): string {
   const { min, max } = search;
-  const steps = ['s.steps_type == "DANCE_SINGLE"'];
+  const steps = [`s.steps_type == "${StepsType[stepsType]}"`];
   if (min !== undefined) steps.push(`s.level >= ${min}`);
   if (max !== undefined) steps.push(`s.level <= ${max}`);
   return [`steps.exists(s, ${steps.join(" && ")})`, ...sharedFilters(search)].join(" && ");

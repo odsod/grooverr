@@ -7,7 +7,7 @@ import { LARGEST_PAGE } from "@/api/all-pages";
 import { meQuery } from "@/api/client";
 import { QuietChoice } from "@/components/quiet-choice";
 import { PlayerService } from "@/gen/api/grooverr/v1/player_service_pb";
-import { Role } from "@/gen/api/grooverr/v1/role_pb";
+import { useCanChange } from "@/playlists/use-can-change";
 
 /** The path of the player whose picks show: the one in the address, or else your own. Empty if you have none. */
 export function useChosenPlayer(): string {
@@ -25,7 +25,8 @@ export function PlayerMenu() {
   const { data } = useQuery(PlayerService.method.listPlayers, { maxPageSize: LARGEST_PAGE });
   const { player } = useSearch({ from: "/_app" });
   const navigate = useNavigate();
-  const canChangeOthers = me.role === Role.EDITOR || me.role === Role.ADMIN;
+  // Who can change the lists of everybody can change those of others.
+  const canChangeOthers = useCanChange()("");
   if (!data || (!canChangeOthers && player === undefined && me.player !== "")) return null;
   const own = data.results.find(({ path }) => path === me.player);
   return (
