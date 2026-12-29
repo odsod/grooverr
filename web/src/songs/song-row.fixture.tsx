@@ -18,6 +18,14 @@ export default (
     <ul>
       <SongRow song={madeUpSong} charts={charts.slice(3)} open={undefined} onOpen={() => {}} />
       <SongRow song={long} charts={charts} open={charts[1]?.path} onOpen={() => {}} />
+      <SongRow
+        song={madeUpSong}
+        charts={charts}
+        open={undefined}
+        onOpen={() => {}}
+        withPack
+        levels={{ min: 7, max: 9 }}
+      />
       <SongRow song={madeUpSong} charts={[]} open={undefined} onOpen={() => {}} />
     </ul>
   </ListBox>

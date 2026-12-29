@@ -71,14 +71,55 @@ test("the keyboard moves through the songs and keeps the difficulty", async ({ p
   await expect(second).toBeHidden();
 });
 
-test("the logo and the menu lead from place to place", async ({ page, grooverr }) => {
+test("a search finds packs and songs, and its end shows the library again", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await page.goto("/library");
   await logIn(page);
-  await page.getByRole("link", { name: "Charts" }).click();
-  await expect(page.getByRole("heading", { name: "Charts" })).toBeVisible();
+  const field = page.getByLabel("Search the library");
+  await field.fill("late");
+  // A pack by its name, and songs by the name of their pack.
+  await expect(page.getByRole("tab", { name: "Packs 1" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Songs 2" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Charts 4" })).toBeVisible();
+  await field.fill("comet");
+  await expect(page.getByRole("tab", { name: "Packs" })).toBeHidden();
+  await page.getByRole("list", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
+  await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("button", { name: "2 Early Pack" })).toBeVisible();
+  await expect(field).toHaveValue("");
+
+  await field.fill("early");
+  // The song also says its pack.
+  await page.getByRole("region", { name: "Packs" }).getByRole("button", { name: "2 Early Pack" }).click();
+  await expect(page.getByRole("tab", { name: "Packs 1" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Glass Runner" })).toBeVisible();
   await page.getByRole("link", { name: "Grooverr, start page" }).click();
-  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
+  await expect(field).toHaveValue("");
+});
+
+test("filters work without words, and a search that finds nothing says so", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("button", { name: "Hearts" }).click();
+  await expect(page.getByText("No pack or song fits the search.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("tab", { name: "Songs 4" })).toBeVisible();
+  await page.getByRole("tab", { name: "Charts 8" }).click();
+  await expect(page.getByTestId("charts").getByRole("listitem")).toHaveCount(8);
+});
+
+test("the table of charts sorts by a column, and turns the order around", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library?show=charts&sort=level");
+  await logIn(page);
+  const first = page.getByTestId("charts").getByRole("listitem").first();
+  await expect(first).toContainText("Little Lanterns");
+  await page.getByRole("button", { name: "Level ↑" }).click();
+  await expect(first).toContainText("Glass Runner");
 });
 
 test.describe("a library without packs", () => {

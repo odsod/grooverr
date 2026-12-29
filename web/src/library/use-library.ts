@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
-import { quote } from "@/charts/search";
+import { quote } from "@/api/filter";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { type Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";

@@ -25,14 +25,14 @@ test("the first person makes the first user in one form, and gets to the songs",
 
 test("a login leads to the page that was asked for", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  await page.goto("/charts?min=9");
+  await page.goto("/library?show=charts&min=9");
   await expect(page).toHaveURL(/\/login/);
   await page.getByLabel("Name").fill("alice");
   await page.getByLabel("Password").fill("wrong horse");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("alert")).toContainText("The name or the password is wrong");
   await logIn(page);
-  await expect(page).toHaveURL(/\/charts\?min=9$/);
+  await expect(page).toHaveURL(/\/library\?/);
   await expect(page.getByRole("listitem")).toHaveCount(3);
 });
 
@@ -45,26 +45,30 @@ test("a login does not lead to another site", async ({ page, grooverr }) => {
 
 test("a logout in one tab ends the other tab too", async ({ page, context, grooverr }) => {
   await grooverr.setUp();
-  await page.goto("/charts");
+  await page.goto("/library?show=charts");
   await logIn(page);
   await expect(page.getByRole("listitem")).toHaveCount(6);
   const other = await context.newPage();
-  await other.goto("/charts");
+  await other.goto("/library?show=charts");
   await expect(other.getByRole("listitem")).toHaveCount(6);
 
   await openMenu(page);
   await page.getByRole("menuitem", { name: "Log out" }).click();
   await expect(page).toHaveURL(/\/login$/);
-  await other.getByLabel("Search charts").fill("neon");
+  await other.getByLabel("Search the library").fill("neon");
   await expect(other).toHaveURL(/\/login\?next=/);
 });
 
 test("find a chart with the filter, and set a heart that the server keeps", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  await page.goto("/charts");
+  await page.goto("/library?show=charts");
   await logIn(page);
-  await page.getByLabel("Lowest level").fill("9");
-  await page.getByLabel("Search charts").fill("glass");
+  await page.getByRole("toolbar", { name: "Filters" }).getByRole("button", { name: "Level" }).click();
+  await page.getByRole("menuitem", { name: "9", exact: true }).click();
+  await page.getByRole("menuitem", { name: "12", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Level 9–12" })).toBeVisible();
+  await page.getByLabel("Search the library").fill("glass");
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Heart on Glass Runner" }).click();
   await expect(page.getByRole("button", { name: "Heart on Glass Runner" })).toHaveAttribute("aria-pressed", "true");
@@ -77,7 +81,7 @@ test("find a chart with the filter, and set a heart that the server keeps", asyn
 test("the keyboard moves in the list, opens a chart and sets a heart", async ({ page, grooverr, isMobile }) => {
   test.skip(isMobile, "a phone has no keyboard");
   await grooverr.setUp();
-  await page.goto("/charts");
+  await page.goto("/library?show=charts");
   await logIn(page);
   await expect(page.getByRole("listitem")).toHaveCount(6);
   await page.keyboard.press("ArrowDown");
@@ -90,7 +94,7 @@ test("the keyboard moves in the list, opens a chart and sets a heart", async ({ 
   await expect(heart).toHaveAttribute("aria-pressed", "false");
   await page.keyboard.press("/");
   await page.keyboard.type("jk");
-  await expect(page.getByLabel("Search charts")).toHaveValue("jk");
+  await expect(page.getByLabel("Search the library")).toHaveValue("jk");
   await page.keyboard.press("?");
 });
 
@@ -103,9 +107,9 @@ test.describe("a long list", () => {
 
   test("has only what shows in the page, and loads the rest on the way", async ({ page, grooverr }) => {
     await grooverr.setUp();
-    await page.goto("/charts");
+    await page.goto("/library?show=charts");
     await logIn(page);
-    await expect(page.getByRole("status")).toHaveText("1,200");
+    await expect(page.getByRole("tab", { name: "Charts 1,200" })).toBeVisible();
     await page.getByTestId("charts").evaluate((list) => list.scrollTo(0, list.scrollHeight));
     await expect(page.getByText("Song 599").last()).toBeVisible();
     expect(await page.getByRole("listitem").count()).toBeLessThan(60);
@@ -113,7 +117,7 @@ test.describe("a long list", () => {
 });
 
 test("the server gives the files of the page, and leaves the API alone", async ({ request, grooverr: _grooverr }) => {
-  const page = await request.get("/charts?min=9");
+  const page = await request.get("/library?show=charts&min=9");
   expect(page.headers()).toMatchObject({ "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
   const again = await request.get("/", { headers: { "If-None-Match": page.headers().etag ?? "" } });
   expect(again.status()).toBe(304);
@@ -129,7 +133,7 @@ test("the server gives the files of the page, and leaves the API alone", async (
 test("a page that found no server works again with one press", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await page.route("**/grooverr.v1.*/**", (route) => route.abort());
-  await page.goto("/charts");
+  await page.goto("/library?show=charts");
   await expect(page.getByRole("alert")).toContainText("Grooverr does not answer");
   await page.unrouteAll();
   await page.getByRole("button", { name: "Try again" }).click();

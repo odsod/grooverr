@@ -1,8 +1,8 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { XIcon } from "lucide-react";
 
+import { quote } from "@/api/filter";
 import { formatBpm, formatLength, UNKNOWN } from "@/charts/format";
-import { quote } from "@/charts/search";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChip } from "@/components/level-chip";
 import { ErrorNotice } from "@/components/notice";

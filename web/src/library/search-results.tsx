@@ -1,0 +1,108 @@
+import { useQuery } from "@connectrpc/connect-query";
+import { keepPreviousData } from "@tanstack/react-query";
+
+import { FEW, Few } from "@/components/few";
+import { ErrorNotice, Notice } from "@/components/notice";
+import { ListBox, Loading } from "@/components/page";
+import { ResultTabs } from "@/components/result-tabs";
+import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
+import { ChartResults } from "@/library/chart-results";
+import { PackRow } from "@/library/pack-row";
+import { PackTree } from "@/library/pack-tree";
+import { chartFilter, findPacks, hasFilter, type LibrarySearch, songFilter } from "@/library/search";
+import { SearchFilters } from "@/library/search-filters";
+import { SongResults } from "@/library/song-results";
+import { useFoundSongs } from "@/library/use-found-songs";
+import type { PackGroup } from "@/library/use-library";
+import { SongRow } from "@/songs/song-row";
+import { useSongKeys } from "@/songs/use-song-keys";
+
+type SearchResultsProps = {
+  /** The whole library. */
+  groups: PackGroup[];
+  search: LibrarySearch;
+  onChange: (change: LibrarySearch) => void;
+};
+
+/** What a search finds, with a tab for each type. */
+export function SearchResults({ groups, search, onChange }: SearchResultsProps) {
+  const { show = "all" } = search;
+  // The filters are about songs and charts, so with one, no pack fits. Without words, all would.
+  const found = search.q === undefined || hasFilter(search) ? [] : findPacks(groups, search);
+  const packs = found.flatMap((group) => group.packs);
+  const songs = useFoundSongs(search, FEW);
+  const charts = useQuery(
+    ChartService.method.listCharts,
+    { filter: chartFilter(search), maxPageSize: 1 },
+    { placeholderData: keepPreviousData },
+  );
+  const tabs = [
+    { type: "all", name: "All", total: undefined },
+    { type: "packs", name: "Packs", total: packs.length },
+    { type: "songs", name: "Songs", total: songs.data?.pages[0]?.totalSize },
+    { type: "charts", name: "Charts", total: charts.data?.totalSize },
+  ] as const;
+  const onOpen = (chart: string) => onChange({ chart });
+  return (
+    <>
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
+        <ResultTabs tabs={tabs} value={show} onChange={(type) => onChange({ show: type })} />
+        {show !== "packs" && (
+          <SearchFilters search={search} onChange={(next) => onChange({ ...next, chart: undefined })} />
+        )}
+      </div>
+      {/* A new search starts at the top of its list. */}
+      {show === "all" && (
+        <AllResults key={songFilter(search)} packs={packs} songs={songs} search={search} onChange={onChange} />
+      )}
+      {show === "songs" && <SongResults key={songFilter(search)} search={search} onOpen={onOpen} />}
+      {show === "charts" && (
+        <ChartResults key={chartFilter(search)} search={search} onOpen={onOpen} onSort={(sort) => onChange({ sort })} />
+      )}
+      {show === "packs" && packs.length === 0 && <Notice title="No packs">No pack or series has this name.</Notice>}
+      {show === "packs" && packs.length > 0 && <PackTree groups={found} open={search} onChange={onChange} />}
+    </>
+  );
+}
+
+type AllResultsProps = Pick<SearchResultsProps, "search" | "onChange"> & {
+  packs: PackGroup["packs"];
+  songs: ReturnType<typeof useFoundSongs>;
+};
+
+/** The first few packs and songs. The charts have only their own tab, because here they would be the same songs again. */
+function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
+  const page = songs.data?.pages[0];
+  const onOpen = (chart: string) => onChange({ chart });
+  useSongKeys(page?.songs ?? [], search.chart, onOpen);
+  if (songs.error) return <ErrorNotice error={songs.error} />;
+  if (!page) return <Loading />;
+  if (packs.length + page.totalSize === 0)
+    return <Notice title="Nothing found">No pack or song fits the search.</Notice>;
+  return (
+    <ListBox>
+      <Few name="Packs" total={packs.length} onAll={() => onChange({ show: "packs" })}>
+        <ul>
+          {packs.slice(0, FEW).map((pack) => (
+            <PackRow
+              key={pack.path}
+              pack={pack}
+              isOpen={false}
+              // Its songs need more room than there is here.
+              onToggle={() => onChange({ show: "packs", pack: pack.path, chart: undefined })}
+              chart={undefined}
+              onChart={onOpen}
+            />
+          ))}
+        </ul>
+      </Few>
+      <Few name="Songs" total={page.totalSize} onAll={() => onChange({ show: "songs" })}>
+        <ul aria-label="Songs">
+          {page.songs.map((each) => (
+            <SongRow key={each.song.path} {...each} open={search.chart} onOpen={onOpen} withPack levels={search} />
+          ))}
+        </ul>
+      </Few>
+    </ListBox>
+  );
+}

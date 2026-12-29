@@ -1,11 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { LibraryIcon, TableIcon } from "lucide-react";
+import { LibraryIcon } from "lucide-react";
 
-/** The places of Grooverr (ADR-0033). Only those that are built, so Charts is here until the search of Library has them. */
-const PLACES = [
-  { to: "/library", name: "Library", icon: LibraryIcon },
-  { to: "/charts", name: "Charts", icon: TableIcon },
-] as const;
+/** The places of Grooverr (ADR-0033). Only those that are built. */
+const PLACES = [{ to: "/library", name: "Library", icon: LibraryIcon }] as const;
 
 /** In the top bar on a computer. */
 export function PlaceTabs() {
