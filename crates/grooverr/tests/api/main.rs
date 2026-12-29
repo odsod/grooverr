@@ -11,6 +11,7 @@ mod activity;
 mod catalog;
 mod catalog_edit;
 mod courses;
+mod docs;
 mod downloads;
 mod existing_library;
 mod favorites;

@@ -55,7 +55,7 @@ pub struct PackView<'a> {
     ///
     /// Field 9: `series_display_name`
     pub series_display_name: ::core::option::Option<&'a str>,
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library itself
+    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
     /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
     /// (`SelectMusicSeriesSource`).
     ///
@@ -69,8 +69,8 @@ pub struct PackView<'a> {
     ///
     /// Field 12: `published_sync`
     pub published_sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
-    /// The sync that a user chose for all songs of the pack: `NULL_SYNC` or `ITG_SYNC`. Not set if
-    /// nobody has. A choice for a single song goes before it.
+    /// The sync that a user chose for all songs of the pack. Not set if nobody has. A choice for a single song
+    /// goes before it.
     ///
     /// Field 13: `sync_choice`
     pub sync_choice: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
@@ -794,7 +794,7 @@ impl PackOwnedView {
     pub fn series_display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series_display_name
     }
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library itself
+    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
     /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
     /// (`SelectMusicSeriesSource`).
     ///
@@ -819,8 +819,8 @@ impl PackOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
         self.0.reborrow().published_sync
     }
-    /// The sync that a user chose for all songs of the pack: `NULL_SYNC` or `ITG_SYNC`. Not set if
-    /// nobody has. A choice for a single song goes before it.
+    /// The sync that a user chose for all songs of the pack. Not set if nobody has. A choice for a single song
+    /// goes before it.
     ///
     /// Field 13: `sync_choice`
     #[must_use]

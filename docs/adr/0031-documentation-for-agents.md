@@ -111,6 +111,9 @@ type PlaylistSectionEntry = {
   | A type inside another               | One name from both, such as `PlaylistView`                              |
   | A rule                              | Its `message`, or a short text for a standard rule, such as "0 or more" |
 
+- **An enum with more than 10 values is short outside its own page.** The page shows its values without their
+  comments and ends the comment with "What each means: /docs/<Name>.". Its own page has the comments. An agent pays
+  for each word.
 - **A type is the same in a request and in an answer.** A page shows both, so a second type would only repeat the first. An output only field is `readonly`: the server sets it, and
   ignores it in a request. `/docs` says so once.
 - **A field has one name in a page:** `displayName`, as in the answers. The comments of the schema say `display_name`, so the renderer changes each name of a field in

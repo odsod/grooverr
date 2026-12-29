@@ -7,14 +7,17 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail, ensure};
-use buffa::{Enumeration, ExtensionSet};
+use buffa::{Enumeration, ExtensionSet, Message as _};
 use buffa_descriptor::{
-    DescriptorPool, FieldDescriptor, FieldKind, MessageDescriptor, MessageIndex, SingularKind,
+    DescriptorPool, EnumIndex, FieldDescriptor, FieldKind, MessageDescriptor, MessageIndex,
+    SingularKind, generated::descriptor::FileDescriptorSet,
 };
 use grooverr_proto::{
+    COMMENTS_BINPB,
     aep::{FIELD_INFO, FieldBehavior, RESOURCE, ResourceDescriptor},
     v1::{ACCESS, Access as AccessOption, OWNER, Role, access::Rule, descriptor_pool},
 };
+use protovalidate_buffa::proto::PREDEFINED;
 
 use crate::server::rules::{self, Rules};
 
@@ -25,6 +28,8 @@ pub struct Schema {
     methods: HashMap<String, Method>,
     messages: HashMap<MessageIndex, HashMap<String, Field>>,
     resources: Vec<Resource>,
+    comments: HashMap<String, String>,
+    predefined_rules: HashMap<(String, u32), String>,
 }
 
 /// One method of the API.
@@ -32,8 +37,12 @@ pub struct Schema {
 pub struct Method {
     /// Such as `DeletePack`.
     pub name: String,
+    /// Such as `grooverr.v1.PackService`.
+    pub service: String,
     /// The type of the request.
     pub input: MessageIndex,
+    /// The type of the answer.
+    pub output: MessageIndex,
     /// Who can call it.
     pub access: Access,
     /// If it can change something.
@@ -54,6 +63,15 @@ pub enum Access {
         /// The role for what belongs to somebody else.
         others: Role,
     },
+}
+
+/// One message or enum of the schema.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TypeId {
+    /// A message.
+    Message(MessageIndex),
+    /// An enum.
+    Enum(EnumIndex),
 }
 
 /// One field of a message.
@@ -78,6 +96,10 @@ struct Resource {
     descriptor: ResourceDescriptor,
     /// Who can get it.
     get: Option<Access>,
+    /// Its message.
+    message: MessageIndex,
+    /// Such as `Song`.
+    type_name: String,
 }
 
 impl Schema {
@@ -107,7 +129,9 @@ impl Schema {
                 let path = format!("/{}/{}", service.full_name(), method.name());
                 let method = Method {
                     name: method.name().to_owned(),
+                    service: service.full_name().to_owned(),
                     input: method.input(),
+                    output: method.output(),
                     access,
                     writes: options.idempotency_level.unwrap_or_default().proto_name()
                         != "NO_SIDE_EFFECTS",
@@ -134,7 +158,15 @@ impl Schema {
                 .values()
                 .find(|method| method.name == get)
                 .map(|method| method.access);
-            Some(Resource { descriptor, get })
+            let name = message.full_name();
+            let message = pool.message_index(name)?;
+            let type_name = type_name(name)?;
+            Some(Resource {
+                descriptor,
+                get,
+                message,
+                type_name,
+            })
         });
         let resources = resources.collect::<Vec<_>>();
         let mut messages = HashMap::new();
@@ -144,12 +176,86 @@ impl Schema {
                 .context("the pool finds its own message")?;
             messages.insert(index, read_fields(message, &resources)?);
         }
+        let predefined_rules = read_predefined_rules(&pool)?;
         Ok(Self {
             pool,
             methods,
             messages,
             resources,
+            comments: read_comments()?,
+            predefined_rules,
         })
+    }
+
+    /// The comment of a message, field, enum, value, service or method, by its full name.
+    #[must_use]
+    pub fn comment(&self, full_name: &str) -> Option<&str> {
+        self.comments.get(full_name).map(String::as_str)
+    }
+
+    /// The text of a rule that our schema names, on an extendee such as `buf.validate.StringRules`.
+    #[must_use]
+    pub fn predefined_rule(&self, extendee: &str, number: u32) -> Option<&str> {
+        self.predefined_rules
+            .get(&(extendee.to_owned(), number))
+            .map(String::as_str)
+    }
+
+    /// The forms of the path of a resource, such as `packs/{pack_id}`.
+    #[must_use]
+    pub fn resource_patterns(&self, message: MessageIndex) -> Option<&[String]> {
+        let resource = self
+            .resources
+            .iter()
+            .find(|resource| resource.message == message)?;
+        Some(resource.descriptor.pattern.as_slice())
+    }
+
+    /// The name of the path alias of a field with these forms, such as `SongPath`.
+    #[must_use]
+    pub fn path_name(&self, patterns: &[String]) -> Option<String> {
+        let [pattern] = patterns else {
+            return None;
+        };
+        let resource = self.resources.iter().find(|resource| {
+            resource
+                .descriptor
+                .pattern
+                .iter()
+                .any(|form| form == pattern)
+        })?;
+        Some(format!("{}Path", resource.type_name))
+    }
+
+    /// All messages and enums of the API, with their TypeScript names.
+    #[must_use]
+    pub fn all_types(&self) -> Vec<(String, TypeId)> {
+        let mut types = Vec::new();
+        for message in self.pool.messages() {
+            if let Some(name) = type_name(message.full_name())
+                && let Some(index) = self.pool.message_index(message.full_name())
+            {
+                types.push((name, TypeId::Message(index)));
+            }
+        }
+        for enumeration in self.pool.enums() {
+            if let Some(name) = type_name(enumeration.full_name())
+                && let Some(index) = self.pool.enum_index(enumeration.full_name())
+            {
+                types.push((name, TypeId::Enum(index)));
+            }
+        }
+        types
+    }
+
+    /// The TypeScript name of a message or enum.
+    #[must_use]
+    pub fn type_id_name(&self, id: TypeId) -> Option<String> {
+        let full_name = match id {
+            TypeId::Message(index) => self.pool.message(index).full_name(),
+            TypeId::Enum(index) => self.pool.enumeration(index).full_name(),
+        };
+        type_name(full_name)
     }
 
     /// The types of all messages.
@@ -201,6 +307,159 @@ impl Schema {
         let user = path.splitn(3, '/').take(2).collect::<Vec<_>>().join("/");
         private.then_some(user)
     }
+}
+
+/// Such as `PlaylistSectionEntry` for `grooverr.v1.Playlist.Section.Entry`. `None` for another package.
+#[must_use]
+pub fn type_name(full_name: &str) -> Option<String> {
+    let rest = full_name.strip_prefix("grooverr.v1.")?;
+    Some(rest.split('.').collect())
+}
+
+fn index(i: usize) -> i32 {
+    i32::try_from(i).expect("a file has fewer than 2^31 types")
+}
+
+fn read_comments() -> Result<HashMap<String, String>> {
+    let set = FileDescriptorSet::decode_from_slice(COMMENTS_BINPB)?;
+    let mut comments = HashMap::new();
+    for file in &set.file {
+        let package = file.package.as_deref().unwrap_or_default();
+        let prefix = if package.is_empty() {
+            String::new()
+        } else {
+            format!("{package}.")
+        };
+        let mut by_path = HashMap::new();
+        if let Some(info) = file.source_code_info.as_option() {
+            for location in &info.location {
+                if let Some(text) = location.leading_comments.as_deref() {
+                    by_path.insert(location.path.clone(), clean_comment(text));
+                }
+            }
+        }
+        for (i, message) in file.message_type.iter().enumerate() {
+            read_message_comments(&prefix, message, &[4, index(i)], &by_path, &mut comments);
+        }
+        for (i, enumeration) in file.enum_type.iter().enumerate() {
+            read_enum_comments(
+                &prefix,
+                enumeration,
+                &[5, index(i)],
+                &by_path,
+                &mut comments,
+            );
+        }
+        for (i, service) in file.service.iter().enumerate() {
+            let name = service.name.as_deref().unwrap_or_default();
+            let full_name = format!("{prefix}{name}");
+            let path = vec![6, index(i)];
+            if let Some(comment) = by_path.get(&path) {
+                comments.insert(full_name.clone(), comment.clone());
+            }
+            for (j, method) in service.method.iter().enumerate() {
+                let name = method.name.as_deref().unwrap_or_default();
+                let path = vec![6, index(i), 2, index(j)];
+                if let Some(comment) = by_path.get(&path) {
+                    comments.insert(format!("{full_name}.{name}"), comment.clone());
+                }
+            }
+        }
+    }
+    Ok(comments)
+}
+
+fn read_message_comments(
+    prefix: &str,
+    message: &buffa_descriptor::generated::descriptor::DescriptorProto,
+    path: &[i32],
+    by_path: &HashMap<Vec<i32>, String>,
+    comments: &mut HashMap<String, String>,
+) {
+    let name = message.name.as_deref().unwrap_or_default();
+    let full_name = format!("{prefix}{name}");
+    if let Some(comment) = by_path.get(path) {
+        comments.insert(full_name.clone(), comment.clone());
+    }
+    for (i, field) in message.field.iter().enumerate() {
+        let name = field.name.as_deref().unwrap_or_default();
+        let path = [path, &[2, index(i)]].concat();
+        if let Some(comment) = by_path.get(&path) {
+            comments.insert(format!("{full_name}.{name}"), comment.clone());
+        }
+    }
+    for (i, nested) in message.nested_type.iter().enumerate() {
+        let path = [path, &[3, index(i)]].concat();
+        read_message_comments(&format!("{full_name}."), nested, &path, by_path, comments);
+    }
+    for (i, enumeration) in message.enum_type.iter().enumerate() {
+        let path = [path, &[4, index(i)]].concat();
+        read_enum_comments(
+            &format!("{full_name}."),
+            enumeration,
+            &path,
+            by_path,
+            comments,
+        );
+    }
+}
+
+fn read_enum_comments(
+    prefix: &str,
+    enumeration: &buffa_descriptor::generated::descriptor::EnumDescriptorProto,
+    path: &[i32],
+    by_path: &HashMap<Vec<i32>, String>,
+    comments: &mut HashMap<String, String>,
+) {
+    let name = enumeration.name.as_deref().unwrap_or_default();
+    let full_name = format!("{prefix}{name}");
+    if let Some(comment) = by_path.get(path) {
+        comments.insert(full_name.clone(), comment.clone());
+    }
+    for (i, value) in enumeration.value.iter().enumerate() {
+        let name = value.name.as_deref().unwrap_or_default();
+        let path = [path, &[2, index(i)]].concat();
+        if let Some(comment) = by_path.get(&path) {
+            comments.insert(format!("{full_name}.{name}"), comment.clone());
+        }
+    }
+}
+
+fn clean_comment(text: &str) -> String {
+    text.trim_end_matches('\n')
+        .split('\n')
+        .map(|line| line.strip_prefix(' ').unwrap_or(line))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn read_predefined_rules(pool: &DescriptorPool) -> Result<HashMap<(String, u32), String>> {
+    let mut rules = HashMap::new();
+    for extension in pool.extensions() {
+        if !extension.full_name().starts_with("grooverr.") {
+            continue;
+        }
+        let Some(options) = extension.field().options() else {
+            continue;
+        };
+        let Some(predefined) = options.extension(&PREDEFINED) else {
+            continue;
+        };
+        let [rule] = predefined.cel.as_slice() else {
+            bail!(
+                "{} must have one predefined rule, and has {}",
+                extension.full_name(),
+                predefined.cel.len()
+            );
+        };
+        let message = rule
+            .message
+            .clone()
+            .with_context(|| format!("{} has no message", extension.full_name()))?;
+        let extendee = pool.message(extension.extendee()).full_name().to_owned();
+        rules.insert((extendee, extension.field().number()), message);
+    }
+    Ok(rules)
 }
 
 /// If a path has the form of `pattern`, such as `packs/{pack_id}`. In place of an ID, a `-` is allowed too.

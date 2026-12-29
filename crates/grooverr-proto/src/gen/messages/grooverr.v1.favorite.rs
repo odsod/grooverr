@@ -9,7 +9,7 @@
 /// count there.
 ///
 /// CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
-/// leaves the catalog, the heart stays, as `unresolved_...`.
+/// leaves the catalog, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 #[serde(default)]
@@ -42,7 +42,8 @@ pub struct Favorite {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// What has the heart. The server sets it from the field in `target`.
+    /// What has the heart. The server sets it from `chart`, `pack`, `series`, `unresolved_chart`, `unresolved_pack` or
+    /// `unresolved_series`.
     ///
     /// Field 4: `type`
     #[serde(

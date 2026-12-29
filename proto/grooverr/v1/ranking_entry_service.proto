@@ -9,12 +9,12 @@ import "grooverr/v1/ranking_entry.proto";
 
 // What is in a ranking. To see which rankings there are, use RankingService.
 service RankingEntryService {
-  // Gets one entry of a ranking.
+  // Not built yet: gets one entry of a ranking.
   rpc GetRankingEntry(GetRankingEntryRequest) returns (RankingEntry) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists the entries of one ranking, in the order of the site.
+  // Not built yet: lists the entries of one ranking, in the order of the site.
   rpc ListRankingEntries(ListRankingEntriesRequest) returns (ListRankingEntriesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

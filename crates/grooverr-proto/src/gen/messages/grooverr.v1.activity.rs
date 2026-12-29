@@ -58,7 +58,7 @@ pub struct Activity {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub change_count: ::core::option::Option<i32>,
-    /// How much of the activity is here. With `BASIC`, the fields below are left out, which does not mean that they are empty.
+    /// How much of the activity is here. With `BASIC`, `changes` is left out, which does not mean that it is empty.
     /// Only a list can be `BASIC`.
     ///
     /// Field 7: `view`
@@ -466,7 +466,7 @@ pub mod activity {
     pub enum View {
         /// In a request, the same as `BASIC`. Never in an answer.
         VIEW_UNSPECIFIED = 0i32,
-        /// All fields above `view`.
+        /// All fields except `changes`.
         BASIC = 1i32,
         /// All fields.
         FULL = 2i32,

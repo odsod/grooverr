@@ -782,7 +782,7 @@ pub const __LIST_FAVORITES_RESPONSE_JSON_ANY: ::buffa::type_registry::JsonAnyEnt
     from_json: ::buffa::type_registry::any_from_json::<ListFavoritesResponse>,
     is_wkt: false,
 };
-/// The request of CreateFavorite. It has no `id`, because the ID is made from the target.
+/// The request of CreateFavorite. It has no `id`, because the ID is made from what it is on.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]

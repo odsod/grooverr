@@ -22,7 +22,7 @@ use crate::{
         call::{Before, catch_panic, check_origin},
         config::Config,
         database::Db,
-        files,
+        docs, files,
         log::log_call,
         media,
         schema::Schema,
@@ -98,6 +98,7 @@ fn routes(app: &App) -> Router {
     };
     Router::new()
         .merge(media::router(app))
+        .merge(docs::router(Arc::clone(&app.schema)))
         .route(
             "/uploads/{file_name}",
             post(upload).layer(DefaultBodyLimit::disable()),

@@ -65,7 +65,7 @@ message Playlist {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // How much of the playlist is here. With `BASIC`, the fields below are left out, which does not mean that they are empty.
+  // How much of the playlist is here. With `BASIC`, `sections` is left out, which does not mean that it is empty.
   // Only a list can be `BASIC`.
   View view = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
@@ -73,13 +73,13 @@ message Playlist {
   export enum View {
     // In a request, the same as `BASIC`. Never in an answer.
     VIEW_UNSPECIFIED = 0;
-    // All fields above `view`.
+    // All fields except `sections`.
     BASIC = 1;
     // All fields.
     FULL = 2;
   }
 
-  // The songs. At most 2000. Only with the view `FULL`.
+  // The songs, at most 2000 in all sections together. Only with the view `FULL`.
   repeated Section sections = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 
   // A part of a playlist.

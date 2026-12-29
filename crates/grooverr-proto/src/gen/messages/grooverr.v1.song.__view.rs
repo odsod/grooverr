@@ -131,7 +131,7 @@ pub struct SongView<'a> {
     pub sync_reason: ::core::option::Option<
         ::buffa::EnumValue<super::super::song::SyncReason>,
     >,
-    /// The sync that a user chose for this song: `NULL_SYNC` or `ITG_SYNC`. Not set if nobody has.
+    /// The sync that a user chose for this song. Not set if nobody has.
     ///
     /// Field 26: `sync_choice`
     pub sync_choice: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
@@ -1176,7 +1176,7 @@ impl SongOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::song::SyncReason>> {
         self.0.reborrow().sync_reason
     }
-    /// The sync that a user chose for this song: `NULL_SYNC` or `ITG_SYNC`. Not set if nobody has.
+    /// The sync that a user chose for this song. Not set if nobody has.
     ///
     /// Field 26: `sync_choice`
     #[must_use]

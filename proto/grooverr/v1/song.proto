@@ -132,7 +132,7 @@ message Song {
     INDEXER = 4;
   }
 
-  // The sync that a user chose for this song: `NULL_SYNC` or `ITG_SYNC`. Not set if nobody has.
+  // The sync that a user chose for this song. Not set if nobody has.
   Sync sync_choice = 26 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true

@@ -9,7 +9,7 @@
 /// count there.
 ///
 /// CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
-/// leaves the catalog, the heart stays, as `unresolved_...`.
+/// leaves the catalog, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 #[derive(Clone, Debug, Default)]
 pub struct FavoriteView<'a> {
     /// The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as
@@ -28,7 +28,8 @@ pub struct FavoriteView<'a> {
     ///
     /// Field 3: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
-    /// What has the heart. The server sets it from the field in `target`.
+    /// What has the heart. The server sets it from `chart`, `pack`, `series`, `unresolved_chart`, `unresolved_pack` or
+    /// `unresolved_series`.
     ///
     /// Field 4: `type`
     pub r#type: ::core::option::Option<::buffa::EnumValue<super::super::favorite::Type>>,
@@ -543,7 +544,8 @@ impl FavoriteOwnedView {
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
     }
-    /// What has the heart. The server sets it from the field in `target`.
+    /// What has the heart. The server sets it from `chart`, `pack`, `series`, `unresolved_chart`, `unresolved_pack` or
+    /// `unresolved_series`.
     ///
     /// Field 4: `type`
     #[must_use]

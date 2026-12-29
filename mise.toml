@@ -54,7 +54,11 @@ run = ["buf format -w", "cargo fmt"]
 
 [tasks.generate]
 description = "Make the code from the schema"
-run = ["buf generate", "buf generate --template buf.gen.errors.yaml"]
+run = [
+  "buf generate",
+  "buf generate --template buf.gen.errors.yaml",
+  "buf build proto --exclude-imports -o crates/grooverr-proto/src/gen/grooverr.binpb",
+]
 
 [tasks."check:generated"]
 description = "Check that the code in the repo is what the schema gives"
@@ -62,6 +66,7 @@ run = [
   "rm -rf target/generated",
   "buf generate --output target/generated",
   "buf generate --template buf.gen.errors.yaml --output target/generated",
+  "buf build proto --exclude-imports -o target/generated/crates/grooverr-proto/src/gen/grooverr.binpb",
   "diff --recursive --brief crates/grooverr-proto/src/gen target/generated/crates/grooverr-proto/src/gen",
 ]
 

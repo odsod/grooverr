@@ -65,7 +65,7 @@ pub struct Projection {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub problems: ::buffa::alloc::vec::Vec<Problem>,
-    /// Which songs it has: the filter of ListSongs, but without `in_projection()` and `players/me`. A song comes
+    /// Which songs it has: the filter of ListSongs. A song comes
     /// or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
     /// never in it.
     ///
@@ -87,8 +87,8 @@ pub struct Projection {
     /// Field 7: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The sync that the game expects: `NULL_SYNC` or `ITG_SYNC`. Songs that are known to have the other one get
-    /// a corrected simfile in this projection. If not set, all songs are as published.
+    /// The sync that the game expects. Songs that are known to have the other one get a corrected simfile in this
+    /// projection. If not set, all songs are as published.
     ///
     /// Field 8: `sync`
     #[serde(

@@ -981,7 +981,7 @@ impl ::serde::Serialize for ListFavoritesResponseOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
-/// The request of CreateFavorite. It has no `id`, because the ID is made from the target.
+/// The request of CreateFavorite. It has no `id`, because the ID is made from what it is on.
 #[derive(Clone, Debug, Default)]
 pub struct CreateFavoriteRequestView<'a> {
     /// The player.

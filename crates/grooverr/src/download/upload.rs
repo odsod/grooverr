@@ -42,30 +42,36 @@ impl App {
         name: String,
         body: Body,
     ) -> Result<Json<Download>, ConnectError> {
-        let method = "CreateDownload".to_owned();
-        let caller = access::sign_in(&self.db, method, headers, Role::EDITOR).await?;
-        let size = headers.get(header::CONTENT_LENGTH);
-        let size = size.and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
-        check_size(size.unwrap_or_default())?;
-        let name = file_name("file_name", Some(&name))?;
-        let library = library::first_writable(self).await?;
-        let library = library.map_err(error::blocked_by_problem)?;
-        let id = secret::random()[..16].to_owned();
-        let half = uploads(&library).join(format!("{HALF_UPLOAD}{id}"));
-        let file = uploads(&library).join(&id);
-        let queued = async {
-            let (send, write) = write_file(self, half.clone());
-            let (read, written) = tokio::join!(read_chunks(body, send), write);
-            read?;
-            let bytes = written?.map_err(|error| error::storage_failed(&library, &error))?;
-            self.queue(&caller, name, bytes, id, half.clone(), file.clone())
-                .await
-        };
-        let queued = queued.await;
-        if queued.is_err() {
-            blocking(move || Ok([half, file].map(|file| forget(&file)))).await?;
+        let result: Result<Json<Download>, Error> = async {
+            let method = "CreateDownload".to_owned();
+            let caller = access::sign_in(&self.db, method, headers, Role::EDITOR).await?;
+            let size = headers.get(header::CONTENT_LENGTH);
+            let size = size.and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
+            check_size(size.unwrap_or_default())?;
+            let name = file_name("file_name", Some(&name))?;
+            let library = library::first_writable(self).await?;
+            let library = library.map_err(error::blocked_by_problem)?;
+            let id = secret::random()[..16].to_owned();
+            let half = uploads(&library).join(format!("{HALF_UPLOAD}{id}"));
+            let file = uploads(&library).join(&id);
+            let queued = async {
+                let (send, write) = write_file(self, half.clone());
+                let (read, written) = tokio::join!(read_chunks(body, send), write);
+                read?;
+                let bytes = written?.map_err(|error| error::storage_failed(&library, &error))?;
+                self.queue(&caller, name, bytes, id, half.clone(), file.clone())
+                    .await
+            };
+            let queued = queued.await;
+            if queued.is_err() {
+                blocking(move || Ok([half, file].map(|file| forget(&file)))).await?;
+            }
+            Ok(Json(queued?))
         }
-        Ok(Json(queued?))
+        .await;
+        result
+            .map_err(ConnectError::from)
+            .map_err(|error| error::add_page(error, "CreateDownload"))
     }
 
     async fn queue(

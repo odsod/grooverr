@@ -63,7 +63,7 @@ message Projection {
     message: "`problems` says why if `state` is `FAILED`"
     expression: "this.state != 4 || this.problems.size() > 0"
   };
-  // Which songs it has: the filter of ListSongs, but without `in_projection()` and `players/me`. A song comes
+  // Which songs it has: the filter of ListSongs. A song comes
   // or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
   // never in it.
   //
@@ -90,8 +90,8 @@ message Projection {
     },
     (buf.validate.field).string.min_len = 1
   ];
-  // The sync that the game expects: `NULL_SYNC` or `ITG_SYNC`. Songs that are known to have the other one get
-  // a corrected simfile in this projection. If not set, all songs are as published.
+  // The sync that the game expects. Songs that are known to have the other one get a corrected simfile in this
+  // projection. If not set, all songs are as published.
   Sync sync = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true

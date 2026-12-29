@@ -55,12 +55,12 @@ pub struct PlaylistView<'a> {
     ///
     /// Field 7: `song_count`
     pub song_count: ::core::option::Option<i32>,
-    /// How much of the playlist is here. With `BASIC`, the fields below are left out, which does not mean that they are empty.
+    /// How much of the playlist is here. With `BASIC`, `sections` is left out, which does not mean that it is empty.
     /// Only a list can be `BASIC`.
     ///
     /// Field 8: `view`
     pub view: ::core::option::Option<::buffa::EnumValue<super::super::playlist::View>>,
-    /// The songs. At most 2000. Only with the view `FULL`.
+    /// The songs, at most 2000 in all sections together. Only with the view `FULL`.
     ///
     /// Field 9: `sections`
     pub sections: ::buffa::RepeatedView<
@@ -562,7 +562,7 @@ impl PlaylistOwnedView {
     pub fn song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().song_count
     }
-    /// The songs. At most 2000. Only with the view `FULL`.
+    /// The songs, at most 2000 in all sections together. Only with the view `FULL`.
     ///
     /// Field 9: `sections`
     #[must_use]

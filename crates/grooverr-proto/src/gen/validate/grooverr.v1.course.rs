@@ -2560,7 +2560,7 @@ impl ::protovalidate_buffa::Validate for course::Entry {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("entry.one_chart"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "an entry must have a `difficulty`, or a `min_level` and `max_level`, and not both",
+                            "give `difficulty` or `min_level` and `max_level`, not both",
                         ),
                         for_key: false,
                     });
@@ -3183,7 +3183,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::course::EntryView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("entry.one_chart"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "an entry must have a `difficulty`, or a `min_level` and `max_level`, and not both",
+                            "give `difficulty` or `min_level` and `max_level`, not both",
                         ),
                         for_key: false,
                     });

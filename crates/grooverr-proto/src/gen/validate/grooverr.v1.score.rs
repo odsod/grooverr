@@ -698,7 +698,7 @@ impl ::protovalidate_buffa::Validate for Score {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("score.type"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`CHART` has a `chart`, and `COURSE` a `course`, or the same with `unresolved_`",
+                            "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place",
                         ),
                         for_key: false,
                     });
@@ -1450,7 +1450,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("score.type"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`CHART` has a `chart`, and `COURSE` a `course`, or the same with `unresolved_`",
+                            "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place",
                         ),
                         for_key: false,
                     });
