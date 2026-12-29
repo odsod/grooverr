@@ -133,14 +133,7 @@ pub struct Client {
 impl Client {
     /// Makes a client that waits `delay` between requests to one site.
     #[must_use]
-    pub fn new(sites: Sites, delay: Duration) -> Self {
-        let http = match reqwest::Client::builder()
-            .connect_timeout(Duration::from_secs(30))
-            .build()
-        {
-            Ok(http) => http,
-            Err(_) => reqwest::Client::new(),
-        };
+    pub fn new(http: reqwest::Client, sites: Sites, delay: Duration) -> Self {
         Self {
             http,
             sites,

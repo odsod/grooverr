@@ -52,6 +52,8 @@ pub struct App {
     pub releases: release::Cache,
     /// How many failures in a row each indexer had, in memory.
     pub retries: indexer::Retries,
+    /// Gets the files of links.
+    pub web: reqwest::Client,
 }
 
 /// Brings what is worked out from all songs up to date. Call it after songs came or went.
@@ -67,11 +69,16 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
 
 impl App {
     /// Makes an app with the work that is not done yet.
-    #[must_use]
-    pub fn new(config: Config, db: Db, schema: Arc<Schema>) -> Self {
-        let indexers =
-            grooverr_indexers::Client::new(config.indexer_sites.clone(), config.indexer_delay);
-        Self {
+    ///
+    /// # Errors
+    ///
+    /// If the system has no certificates to check web sites with.
+    pub fn new(config: Config, db: Db, schema: Arc<Schema>) -> Result<Self> {
+        let web = reqwest::Client::builder().connect_timeout(Duration::from_secs(30));
+        let web = web.build().context("Cannot make the web client")?;
+        let sites = config.indexer_sites.clone();
+        let indexers = grooverr_indexers::Client::new(web.clone(), sites, config.indexer_delay);
+        Ok(Self {
             config: Arc::new(config),
             db,
             files: Files::default(),
@@ -81,7 +88,8 @@ impl App {
             indexers,
             releases: release::Cache::default(),
             retries: indexer::Retries::default(),
-        }
+            web,
+        })
     }
 
     /// All services of the schema.

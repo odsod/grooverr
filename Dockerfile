@@ -16,9 +16,9 @@ COPY . .
 RUN cargo build --locked --release --package grooverr
 
 FROM debian:trixie-slim
-# For the health check.
+# `curl` is for the health check, and the certificates are for downloads.
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends curl \
+    && apt-get install --yes --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /build/target/release/grooverr /usr/local/bin/grooverr
 RUN install --directory --owner=1000 --group=1000 /config /data

@@ -47,7 +47,7 @@ pub async fn start(config: Config) -> Result<Running> {
     umask(Mode::from_raw_mode(config.umask));
     let schema = Arc::new(Schema::load().context("the schema is wrong")?);
     let db = Db::open(&config.config_dir, Arc::clone(&schema))?;
-    let app = App::new(config, db, schema);
+    let app = App::new(config, db, schema)?;
     delete_half_files(&app.config);
     app.prepare().await?;
     let listener = TcpListener::bind(app.config.address).await;

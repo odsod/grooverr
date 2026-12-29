@@ -20,7 +20,7 @@ use super::{
 use crate::{
     app::App,
     indexer, library, release,
-    server::{caller::Caller, error, problems, work::blocking},
+    server::{caller::Caller, problems, work::blocking},
 };
 
 /// How often the progress is saved.
@@ -28,9 +28,7 @@ const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
 /// Gets the file of a link.
 pub(super) async fn from_url(app: &App, id: i64, url: &str) -> Result<PathBuf, Halt> {
-    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(30));
-    let client = client.build().map_err(|error| error::internal(&error))?;
-    let response = while_active(app, id, client.get(url).send()).await?;
+    let response = while_active(app, id, app.web.get(url).send()).await?;
     let response = response
         .map_err(|error| site_down(&format!("The site of the link did not answer: {error}.")))?;
     let status = response.status();
