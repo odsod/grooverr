@@ -201,30 +201,25 @@ impl Schema {
             .map(String::as_str)
     }
 
-    /// The forms of the path of a resource, such as `packs/{pack_id}`.
+    /// The name and the forms of the path in a field, such as `SongPath` with `packs/{pack_id}/songs/{song_id}`. The path
+    /// of the resource itself, or the one that `patterns` refers to. `None` if it can be of several resources.
     #[must_use]
-    pub fn resource_patterns(&self, message: MessageIndex) -> Option<&[String]> {
-        let resource = self
-            .resources
-            .iter()
-            .find(|resource| resource.message == message)?;
-        Some(resource.descriptor.pattern.as_slice())
-    }
-
-    /// The name of the path alias of a field with these forms, such as `SongPath`.
-    #[must_use]
-    pub fn path_name(&self, patterns: &[String]) -> Option<String> {
-        let [pattern] = patterns else {
-            return None;
-        };
+    pub fn path_type(
+        &self,
+        message: MessageIndex,
+        field: &str,
+        patterns: &[String],
+    ) -> Option<(String, &[String])> {
         let resource = self.resources.iter().find(|resource| {
-            resource
-                .descriptor
-                .pattern
-                .iter()
-                .any(|form| form == pattern)
+            let forms = &resource.descriptor.pattern;
+            match patterns {
+                [] => field == "path" && resource.message == message,
+                [pattern] => forms.contains(pattern),
+                _ => false,
+            }
         })?;
-        Some(format!("{}Path", resource.type_name))
+        let name = format!("{}Path", resource.type_name);
+        Some((name, &resource.descriptor.pattern))
     }
 
     /// All messages and enums of the API, with their TypeScript names.

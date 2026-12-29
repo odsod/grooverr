@@ -1,5 +1,6 @@
 //! The API reference that the server writes from the schema (ADR-0031).
 
+mod guides;
 mod rules;
 mod types;
 
@@ -119,14 +120,6 @@ impl<'a> Doc<'a> {
         out.push_str(text);
         out
     }
-
-    /// The name of a field in the lowerCamel form of answers.
-    pub(crate) fn field_name(&self, name: &str) -> String {
-        match self.names.get(name) {
-            Some(name) => name.clone(),
-            None => name.to_owned(),
-        }
-    }
 }
 
 /// The index: how to call, and every method by service.
@@ -137,6 +130,17 @@ impl<'a> Doc<'a> {
 pub fn index(schema: &Schema) -> Result<String, DocsError> {
     let doc = Doc::new(schema);
     let mut out = String::from(INDEX_INTRO);
+    out.push_str("\n## Guides\n\n");
+    for guide in &guides::GUIDES {
+        writeln!(
+            out,
+            "- [{}](/docs/guides/{}): {}",
+            guide.title(),
+            guide.task,
+            guide.summary()
+        )
+        .expect("a String takes all");
+    }
     out.push_str("\n## Methods\n");
     for service in services(schema) {
         let short = short_name(service.full_name());
@@ -169,14 +173,14 @@ fn method_line(doc: &Doc<'_>, method: &Method) -> Result<String, DocsError> {
 /// If a name is not there, or the schema has a comment or rule that the renderer does not know.
 pub fn page(schema: &Schema, query: &str) -> Result<String, DocsError> {
     let doc = Doc::new(schema);
-    let targets = Targets::of(schema);
+    let targets = targets(schema);
     let mut selected = Vec::new();
     for name in query
         .split(',')
         .map(str::trim)
         .filter(|name| !name.is_empty())
     {
-        selected.push(targets.find(name)?);
+        selected.push(find(&targets, name)?);
     }
     if selected.is_empty() {
         return Err(DocsError::NotFound {
@@ -233,70 +237,39 @@ fn services(schema: &Schema) -> Vec<&ServiceDescriptor> {
     services
 }
 
-struct Targets<'a> {
-    methods: Vec<&'a Method>,
-    types: Vec<(String, TypeId)>,
-    services: Vec<&'a ServiceDescriptor>,
-}
-
+#[derive(Clone, Copy)]
 enum Target<'a> {
     Method(&'a Method),
     Type(TypeId),
     Service(&'a ServiceDescriptor),
 }
 
-impl<'a> Targets<'a> {
-    fn of(schema: &'a Schema) -> Self {
-        let methods = schema.methods().into_values().collect();
-        let mut types = schema.all_types();
-        types.sort_by(|left, right| left.0.cmp(&right.0));
-        Self {
-            methods,
-            types,
-            services: services(schema),
-        }
-    }
+/// Everything that has a page, with its name.
+fn targets(schema: &Schema) -> Vec<(String, Target<'_>)> {
+    let methods = schema.methods().into_values();
+    let types = schema.all_types().into_iter();
+    let services = services(schema).into_iter();
+    methods
+        .map(|method| (method.name.clone(), Target::Method(method)))
+        .chain(types.map(|(name, id)| (name, Target::Type(id))))
+        .chain(services.map(|service| (short_name(service.full_name()), Target::Service(service))))
+        .collect()
+}
 
-    fn find(&self, name: &str) -> Result<Target<'a>, DocsError> {
-        let key = short_name(name);
-        if let Some(method) = self
-            .methods
-            .iter()
-            .find(|method| method.name.eq_ignore_ascii_case(&key))
-        {
-            return Ok(Target::Method(method));
-        }
-        if let Some((_, id)) = self
-            .types
-            .iter()
-            .find(|(type_name, _)| type_name.eq_ignore_ascii_case(&key))
-        {
-            return Ok(Target::Type(*id));
-        }
-        if let Some(service) = self
-            .services
-            .iter()
-            .find(|service| short_name(service.full_name()).eq_ignore_ascii_case(&key))
-        {
-            return Ok(Target::Service(service));
-        }
-        let service_names = self
-            .services
-            .iter()
-            .map(|service| short_name(service.full_name()))
-            .collect::<Vec<_>>();
-        let candidates = self
-            .methods
-            .iter()
-            .map(|method| method.name.as_str())
-            .chain(self.types.iter().map(|(name, _)| name.as_str()))
-            .chain(service_names.iter().map(String::as_str));
-        let nearest = prepare::nearest(&key, candidates).map(ToOwned::to_owned);
-        Err(DocsError::NotFound {
-            name: name.to_owned(),
-            nearest,
-        })
+/// The target with this name, in any of its forms.
+fn find<'a>(targets: &[(String, Target<'a>)], name: &str) -> Result<Target<'a>, DocsError> {
+    let key = short_name(name);
+    if let Some((_, target)) = targets
+        .iter()
+        .find(|(other, _)| other.eq_ignore_ascii_case(&key))
+    {
+        return Ok(*target);
     }
+    let nearest = prepare::nearest(&key, targets.iter().map(|(other, _)| other.as_str()));
+    Err(DocsError::NotFound {
+        name: name.to_owned(),
+        nearest: nearest.map(ToOwned::to_owned),
+    })
 }
 
 /// The page of a service: its comment and the method lines of the index.
@@ -421,7 +394,16 @@ pub(crate) fn format_comment(text: &str, rules: &[String], indent: &str) -> Stri
 pub fn router(schema: Arc<Schema>) -> Router {
     Router::new()
         .route("/docs", get(index_route))
+        .route("/docs/guides/{task}", get(guide_route))
         .route("/docs/{*names}", get(page_route))
+        .route(
+            "/.well-known/agent-skills/index.json",
+            get(skill_index_route),
+        )
+        .route(
+            "/.well-known/agent-skills/grooverr/SKILL.md",
+            get(skill_route),
+        )
         .with_state(schema)
 }
 
@@ -430,6 +412,37 @@ async fn index_route(State(schema): State<Arc<Schema>>) -> Response {
         Ok(text) => markdown(StatusCode::OK, text),
         Err(error) => error_response(error),
     }
+}
+
+async fn guide_route(Path(task): Path<String>) -> Response {
+    if let Some(guide) = guides::GUIDES.iter().find(|guide| guide.task == task) {
+        return markdown(StatusCode::OK, guide.text.to_owned());
+    }
+    let nearest = prepare::nearest(&task, guides::GUIDES.iter().map(|guide| guide.task));
+    let link = nearest.map(|nearest| {
+        let title = guides::GUIDES
+            .iter()
+            .find(|guide| guide.task == nearest)
+            .map_or(nearest, guides::Guide::title);
+        format!("[{title}](/docs/guides/{nearest})")
+    });
+    not_found("guide", &task, link)
+}
+
+async fn skill_index_route() -> Response {
+    match guides::skill_index() {
+        Ok(json) => (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, "application/json")],
+            json,
+        )
+            .into_response(),
+        Err(error) => error_response(error),
+    }
+}
+
+async fn skill_route() -> Response {
+    markdown(StatusCode::OK, guides::SKILL.to_owned())
 }
 
 async fn page_route(State(schema): State<Arc<Schema>>, Path(names): Path<String>) -> Response {

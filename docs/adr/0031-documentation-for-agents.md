@@ -39,8 +39,8 @@ Proposed
 
 - `guides/<task>.md`, such as how to suggest songs, or how to find and download a pack. The program has them inside, and serves them at
   `/docs/guides/<task>`.
-- **A guide says what the schema cannot:** which calls, in which order, and what to ask the person first. It links to the page of each
-  method, and does not repeat its fields.
+- **A guide says what the schema cannot:** which calls, in which order, and what to ask the person first. Each step links to one
+  page with its methods, and does not repeat their fields.
 - They are not in the folder of the skill, because a tool would install them with it as copies.
 
 ### API reference from the schema
@@ -59,18 +59,20 @@ flowchart LR
 - **`grooverr.binpb` is in git,** as all generated code is ([ADR-0023](0023-protobuf-schema.md#files)). It is binary: the review is of the
   `.proto` files, and `check:generated` proves that it fits them.
 
-| Page                   | Has                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| `/docs`                | How to call, sign in and read errors, the guides, and each method in one line with its role |
-| `/docs/ListSongs`      | A method: its address, role, request and answer, with all types that they need              |
-| `/docs/Song`           | A type with all its fields, and the methods that take or return it                          |
-| `/docs/guides/suggest` | A guide                                                                                     |
+| Page                         | Has                                                                                |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `/docs`                      | How to call and read errors, the guides, and each method in one line with its role |
+| `/docs/ListSongs`            | A method: its address, role, request and answer, with all types that they need     |
+| `/docs/Song`                 | A type with all its fields, and the methods that take or return it                 |
+| `/docs/SongService`          | A service with its comment and each method in one line                             |
+| `/docs/guides/suggest-songs` | A guide                                                                            |
 
 - **One page is enough for a call.** It has all types of the request and the answer, so an agent does not follow links.
-- **Several names give one page,** such as `/docs/ListSongs,AddPlaylistSong`, with each type once. A guide links to one page with all its methods.
-- **A name can be written in many ways:** `ListSongs`, `SongService/ListSongs`, or the address of the call. An unknown one gives an error with the nearest names.
+- **Several names give one page,** such as `/docs/ListSongs,AddPlaylistSong`, with each type once. That is why a guide has a page for each step: one for the whole guide is over 40 KB.
+- **A name can be written in many ways:** `ListSongs`, `SongService/ListSongs`, or the address of the call. An unknown one gives an error with the nearest name.
 - **All pages are Markdown,** short and without decoration, because an agent pays for each word.
-- **A page that is not clear is corrected in the comment of the schema.** The renderer has no text about a single method.
+- **A page that is not clear is corrected in the comment of the schema.** The renderer has no text about a single method. Only the start of
+  `/docs`, which says how to call, is written by hand.
 - A method that is not built yet says so in its comment, so the index shows it too.
 - **An error leads to its page:** if a field or a method is wrong, the message names the page that helps.
 
@@ -101,15 +103,15 @@ type PlaylistSectionEntry = {
 
 - **What TypeScript can say, it says.** The comment says the rest, in words. There are no tags of our own, such as `@minimum`.
 
-  | Schema                              | TypeScript                                                              |
-  | ----------------------------------- | ----------------------------------------------------------------------- |
-  | `oneof`                             | A union, so nobody sets two                                             |
-  | Enum                                | A union of its values, each with its comment. Never the value 0         |
-  | Path                                | An alias with its pattern, such as `SongPath`                           |
-  | Can be left out, also an empty list | `?`                                                                     |
-  | 64-bit number                       | `string`, as it is in JSON                                              |
-  | A type inside another               | One name from both, such as `PlaylistView`                              |
-  | A rule                              | Its `message`, or a short text for a standard rule, such as "0 or more" |
+  | Schema                              | TypeScript                                                                                |
+  | ----------------------------------- | ----------------------------------------------------------------------------------------- |
+  | `oneof`                             | A union, so nobody sets two                                                               |
+  | Enum                                | A union of its values, each with its comment. Never the value 0                           |
+  | Path                                | An alias with its pattern, such as `SongPath`. `string` if it can be of several resources |
+  | Can be left out, also an empty list | `?`                                                                                       |
+  | 64-bit number                       | `string`, as it is in JSON                                                                |
+  | A type inside another               | One name from both, such as `PlaylistView`                                                |
+  | A rule                              | Its `message`, or a short text for a standard rule, such as "0 or more"                   |
 
 - **An enum with more than 10 values is short outside its own page.** The page shows its values without their
   comments and ends the comment with "What each means: /docs/<Name>.". Its own page has the comments. An agent pays
@@ -118,7 +120,7 @@ type PlaylistSectionEntry = {
   ignores it in a request. `/docs` says so once.
 - **A field has one name in a page:** `displayName`, as in the answers. The comments of the schema say `display_name`, so the renderer changes each name of a field in
   backticks, also in the examples of a filter. The server takes both.
-- **The renderer never shortens a comment.** If a page is too long, or says a thing twice, the comment in the schema is corrected.
+- **The renderer never shortens the comment of a method, a type or a field.** Only the index takes the first sentence of a method. If a page is too long, or says a thing twice, the comment in the schema is corrected.
 
 ### No login
 
@@ -184,6 +186,6 @@ type PlaylistSectionEntry = {
 ## Consequences
 
 - The comments in the schema are the product that agents read. A review of the schema is also a review of the documentation.
-- An agent spends one or two calls to read before its first real call.
+- An agent reads before its first real call: the index, a guide and the pages of about ten methods or more.
 - Guides are new text to keep correct. A test finds a wrong name of a method, but not bad advice.
 - The `skills` index follows a draft, which can change.

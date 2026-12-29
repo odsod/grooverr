@@ -147,7 +147,7 @@ pub const RANKING_ENTRY_SERVICE_LIST_RANKING_ENTRIES_SPEC: ::connectrpc::Spec = 
 /// example` doc.
 #[allow(clippy::type_complexity)]
 pub trait RankingEntryService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Not built yet: gets one entry of a ranking.
+    /// Not built yet, so do not call it: gets one entry of a ranking.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -170,7 +170,7 @@ pub trait RankingEntryService: ::std::marker::Send + ::std::marker::Sync + 'stat
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Not built yet: lists the entries of one ranking, in the order of the site.
+    /// Not built yet, so do not call it: lists the entries of one ranking, in the order of the site.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

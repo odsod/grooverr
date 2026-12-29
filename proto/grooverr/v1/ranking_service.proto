@@ -9,12 +9,12 @@ import "grooverr/v1/ranking.proto";
 
 // What sites recommend: popular packs, events, step artists. To see what is in a list, use RankingEntryService.
 service RankingService {
-  // Not built yet: gets a ranking. If Grooverr has forgotten it, it asks the site again.
+  // Not built yet, so do not call it: gets a ranking. If Grooverr has forgotten it, it asks the site again.
   rpc GetRanking(GetRankingRequest) returns (Ranking) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Not built yet: lists the rankings of the sites. An indexer that has none gives none.
+  // Not built yet, so do not call it: lists the rankings of the sites. An indexer that has none gives none.
   //
   // Use `indexers/-` as the parent for all indexers that are on. If one of them fails, the rankings of the others are here,
   // and `unreachable` names it.

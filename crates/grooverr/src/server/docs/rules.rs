@@ -307,10 +307,11 @@ fn field_mask(
         let names = rules
             .r#in
             .iter()
-            .map(|name| format!("`{}`", doc.field_name(name)))
+            .map(|name| format!("`{name}`"))
             .collect::<Vec<_>>()
             .join(", ");
-        out.sentences.push(format!("Allowed fields: {names}."));
+        out.sentences
+            .push(doc.rewrite(&format!("Allowed fields: {names}.")));
     }
     Ok(())
 }

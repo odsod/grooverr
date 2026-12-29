@@ -2,9 +2,13 @@
 
 use std::{collections::BTreeSet, fs, path::Path};
 
+use bytes::Bytes;
+use connectrpc::CodecFormat;
 use grooverr::server::{
+    caller::Caller,
     docs::{self, DocsError},
-    schema::{Schema, type_name},
+    prepare,
+    schema::Schema,
 };
 use serde_json::json;
 
@@ -13,54 +17,60 @@ use crate::support::TestServer;
 const LIMIT: usize = 20_000;
 const UPDATE: &str = "UPDATE_DOCS_SNAPSHOTS";
 
-#[test]
-fn every_method_and_type_renders_has_comments_and_fits() {
-    let schema = Schema::load().unwrap();
-    let mut names = schema
-        .methods()
-        .into_values()
+/// The names of all methods, types and services.
+fn page_names(schema: &Schema) -> BTreeSet<String> {
+    let methods = schema.methods().into_values();
+    let services = schema.pool().services().iter();
+    methods
         .map(|method| method.name.clone())
-        .collect::<Vec<_>>();
-    names.extend(
-        schema
-            .pool()
-            .messages()
-            .iter()
-            .filter_map(|message| type_name(message.full_name())),
-    );
-    names.extend(
-        schema
-            .pool()
-            .enums()
-            .iter()
-            .filter_map(|enumeration| type_name(enumeration.full_name())),
-    );
-    names.sort();
-    names.dedup();
+        .chain(schema.all_types().into_iter().map(|(name, _)| name))
+        .chain(services.map(|service| service.full_name().to_owned()))
+        .filter(|name| !name.contains('.') || name.starts_with("grooverr.v1."))
+        .collect()
+}
+
+#[test]
+fn every_page_renders_and_fits() {
+    let schema = Schema::load().unwrap();
+    let names = page_names(&schema);
     assert!(names.len() > 100, "there are only {} names", names.len());
     for name in names {
         let page = docs::page(&schema, &name).unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert!(page.contains("/**"), "{name} has no comment");
+        assert!(
+            name.ends_with("Service") || page.contains("/**"),
+            "{name} has no comment"
+        );
         assert!(
             page.len() <= LIMIT,
             "{name} is {} bytes, over {LIMIT}",
             page.len()
         );
     }
-    for service in schema
-        .pool()
-        .services()
+}
+
+/// Links, and the names of methods and services in the text of a comment.
+#[test]
+fn every_page_that_a_page_names_is_there() {
+    let schema = Schema::load().unwrap();
+    let names = page_names(&schema);
+    let mut pages = vec![docs::index(&schema).unwrap()];
+    pages.extend(names.iter().map(|name| docs::page(&schema, name).unwrap()));
+    let words = pages
         .iter()
-        .filter(|service| service.full_name().starts_with("grooverr.v1."))
-    {
-        let name = service.full_name().rsplit('.').next().unwrap_or_default();
-        let page = docs::page(&schema, name).unwrap_or_else(|error| panic!("{name}: {error}"));
-        assert!(!page.is_empty(), "{name} has no page");
-        assert!(
-            page.len() <= LIMIT,
-            "{name} is {} bytes, over {LIMIT}",
-            page.len()
-        );
+        .flat_map(|page| page.split(|c: char| !c.is_ascii_alphanumeric() && c != '/'))
+        .filter_map(|word| {
+            let name = word.strip_prefix("/docs/").unwrap_or(word);
+            let is_link = name != word || name.ends_with("Service") || is_method_name(name);
+            // `RetryInfo` is a type of Google in the details of an error.
+            let other = name.is_empty() || name.starts_with("guides") || name == "RetryInfo";
+            (is_link && !other).then_some(name)
+        })
+        .collect::<BTreeSet<_>>();
+    assert!(words.len() > 80, "there are only {} names", words.len());
+    for name in words {
+        if let Err(error) = docs::page(&schema, name) {
+            panic!("a page names `{name}`: {error}");
+        }
     }
 }
 
@@ -299,7 +309,7 @@ async fn the_methods_that_are_not_built_are_the_ones_that_say_so() {
         .filter(|method| {
             schema
                 .comment(&format!("{}.{}", method.service, method.name))
-                .is_some_and(|comment| comment.starts_with("Not built yet:"))
+                .is_some_and(|comment| comment.starts_with("Not built yet, so do not call it:"))
         })
         .map(|method| method.name.clone())
         .collect::<BTreeSet<_>>();
@@ -396,3 +406,183 @@ fn comments_do_not_name_a_oneof_or_repeat_rules() {
     assert_eq!(page.matches("Must not have `in_projection()`").count(), 1);
 }
 
+#[test]
+fn every_page_named_by_a_guide_renders() {
+    let schema = Schema::load().unwrap();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../guides");
+    let mut pages = 0;
+    for entry in fs::read_dir(&folder).unwrap() {
+        let file = entry.unwrap().path();
+        let text = fs::read_to_string(&file).unwrap();
+        for line in text.lines() {
+            let Some(line) = line.strip_prefix("Page: ") else {
+                continue;
+            };
+            for page in line.split('`').skip(1).step_by(2) {
+                let names = page
+                    .strip_prefix("/docs/")
+                    .unwrap_or_else(|| panic!("{}: {page}", file.display()));
+                docs::page(&schema, names)
+                    .unwrap_or_else(|error| panic!("{}: {names}: {error}", file.display()));
+                pages += 1;
+            }
+        }
+    }
+    assert!(pages > 0);
+}
+
+#[test]
+fn every_method_in_a_guide_exists() {
+    let schema = Schema::load().unwrap();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../guides");
+    let mut methods = BTreeSet::new();
+    for entry in fs::read_dir(&folder).unwrap() {
+        let file = entry.unwrap().path();
+        let text = fs::read_to_string(&file).unwrap();
+        for token in backticked(&text) {
+            if !is_method_name(token) {
+                continue;
+            }
+            assert!(
+                schema.method_named(token).is_some(),
+                "{} names `{token}`, which is no method",
+                file.display()
+            );
+            methods.insert(token.to_owned());
+        }
+    }
+    assert!(!methods.is_empty());
+}
+
+#[test]
+fn every_json_example_in_a_guide_passes_its_rules() {
+    let schema = Schema::load().unwrap();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../guides");
+    let mut checked = 0;
+    for entry in fs::read_dir(&folder).unwrap() {
+        let file = entry.unwrap().path();
+        let text = fs::read_to_string(&file).unwrap();
+        let mut rest = text.as_str();
+        while let Some((before, after)) = rest.split_once("```json\n") {
+            let (json, next) = after.split_once("```").unwrap();
+            let method_name = backticked(before)
+                .into_iter()
+                .rev()
+                .find(|token| is_method_name(token))
+                .unwrap_or_else(|| panic!("{}: no method before JSON", file.display()));
+            let method = schema.method_named(method_name).unwrap();
+            let prepared = prepare::prepare(
+                &schema,
+                method,
+                &Caller::server(),
+                &Bytes::from(json.to_owned()),
+                CodecFormat::Json,
+            );
+            assert!(
+                prepared.is_ok(),
+                "{}: {method_name}: {}",
+                file.display(),
+                prepared.unwrap_err()
+            );
+            checked += 1;
+            rest = next;
+        }
+    }
+    assert!(checked >= 3);
+}
+
+fn backticked(text: &str) -> Vec<&str> {
+    text.split('`').skip(1).step_by(2).collect()
+}
+
+fn is_method_name(token: &str) -> bool {
+    const VERBS: [&str; 11] = [
+        "Get", "List", "Create", "Update", "Delete", "Add", "Remove", "Batch", "Retry", "Rename",
+        "Refresh",
+    ];
+    VERBS.iter().any(|verb| {
+        token.strip_prefix(verb).is_some_and(|rest| {
+            rest.chars()
+                .next()
+                .is_some_and(|character| character.is_ascii_uppercase())
+        })
+    })
+}
+
+#[tokio::test]
+async fn the_guides_and_skill_need_no_key() {
+    let server = TestServer::start().await;
+    let nobody = server.nobody();
+    for task in ["suggest-songs", "find-and-download"] {
+        let response = nobody.get(&format!("/docs/guides/{task}")).await;
+        assert_eq!(response.status(), 200, "{task}");
+        assert_eq!(
+            response.headers()["content-type"],
+            "text/markdown; charset=utf-8"
+        );
+        let body = response.text().await.unwrap();
+        assert!(body.starts_with("# "), "{task}");
+    }
+    let response = nobody.get("/docs/guides/nope").await;
+    assert_eq!(response.status(), 404);
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/markdown; charset=utf-8"
+    );
+    assert!(response.text().await.unwrap().contains("/docs"));
+
+    let response = nobody.get("/.well-known/agent-skills/index.json").await;
+    assert_eq!(response.status(), 200);
+    assert!(
+        response.headers()["content-type"]
+            .to_str()
+            .unwrap()
+            .starts_with("application/json")
+    );
+    let index = response.json::<serde_json::Value>().await.unwrap();
+    assert_eq!(
+        index["$schema"],
+        "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
+    );
+    let skills = index["skills"].as_array().unwrap();
+    assert_eq!(skills.len(), 1);
+    let entry = &skills[0];
+    assert_eq!(entry["name"], "grooverr");
+    assert_eq!(entry["type"], "skill-md");
+
+    let response = nobody
+        .get("/.well-known/agent-skills/grooverr/SKILL.md")
+        .await;
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/markdown; charset=utf-8"
+    );
+    let body = response.text().await.unwrap();
+    let (name, description) = skill_front_matter(&body);
+    assert_eq!(entry["name"], name);
+    assert_eq!(entry["description"], description);
+    let digest = format!("sha256:{}", grooverr_core::id::sha256(body.as_bytes()));
+    assert_eq!(entry["digest"], digest);
+    let url = entry["url"].as_str().unwrap();
+    let response = nobody.get(url).await;
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.text().await.unwrap(), body);
+}
+
+fn skill_front_matter(text: &str) -> (String, String) {
+    let mut name = None;
+    let mut description = None;
+    for line in text.lines().skip(1) {
+        if line.trim() == "---" {
+            break;
+        }
+        if let Some(value) = line.strip_prefix("name:") {
+            name = Some(value.trim().to_owned());
+        }
+        if let Some(value) = line.strip_prefix("description:") {
+            description = Some(value.trim().to_owned());
+        }
+    }
+    (name.unwrap(), description.unwrap())
+}

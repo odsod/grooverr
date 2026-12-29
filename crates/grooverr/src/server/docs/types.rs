@@ -116,22 +116,12 @@ fn message(doc: &Doc<'_>, index: MessageIndex, aliases: &mut Aliases) -> Result<
     let header = format_comment(&comment, &message_rules, "");
     let name = name(doc, TypeId::Message(index))?;
 
-    let mut rest = Vec::new();
-    let mut groups: Vec<(u16, Vec<&FieldDescriptor>)> = Vec::new();
-    for field in message.fields() {
-        let index = field
+    // The fields of the `oneof`, of which a message has at most one.
+    let (choices, rest) = message.fields().iter().partition::<Vec<_>, _>(|field| {
+        field
             .oneof_index()
-            .filter(|index| !message.oneofs()[usize::from(*index)].is_synthetic());
-        if let Some(index) = index {
-            if let Some((_, fields)) = groups.iter_mut().find(|(i, _)| *i == index) {
-                fields.push(field);
-            } else {
-                groups.push((index, vec![field]));
-            }
-        } else {
-            rest.push(field);
-        }
-    }
+            .is_some_and(|index| !message.oneofs()[usize::from(index)].is_synthetic())
+    });
 
     let mut rest_text = String::new();
     for field in rest {
@@ -139,18 +129,16 @@ fn message(doc: &Doc<'_>, index: MessageIndex, aliases: &mut Aliases) -> Result<
             doc, index, message, field, "  ", false, aliases,
         )?);
     }
-    if groups.is_empty() {
+    if choices.is_empty() {
         return Ok(format!("{header}interface {name} {{\n{rest_text}}}\n"));
     }
     let mut union = String::new();
-    for (_, fields) in groups {
-        for field in fields {
-            union.push_str("  | {\n");
-            union.push_str(&render_field(
-                doc, index, message, field, "      ", true, aliases,
-            )?);
-            union.push_str("    }\n");
-        }
+    for field in choices {
+        union.push_str("  | {\n");
+        union.push_str(&render_field(
+            doc, index, message, field, "      ", true, aliases,
+        )?);
+        union.push_str("    }\n");
     }
     if rest_text.is_empty() {
         Ok(format!(
@@ -217,19 +205,9 @@ fn field_type(
     values: Option<&[i32]>,
     aliases: &mut Aliases,
 ) -> Result<String, DocsError> {
-    if field.name() == "path"
-        && let Some(patterns) = doc.schema.resource_patterns(message_index)
-    {
-        let alias = format!("{}Path", name(doc, TypeId::Message(message_index))?);
-        aliases.add(alias.clone(), patterns.to_vec());
-        return Ok(alias);
-    }
-    if !patterns.is_empty() {
-        if let Some(alias) = doc.schema.path_name(patterns) {
-            aliases.add(alias.clone(), patterns.to_vec());
-            return Ok(list(field, alias));
-        }
-        return Ok(list(field, "string".to_owned()));
+    if let Some((name, forms)) = doc.schema.path_type(message_index, field.name(), patterns) {
+        aliases.add(name.clone(), forms.to_vec());
+        return Ok(list(field, name));
     }
     let kind = match field.kind() {
         FieldKind::Singular(kind) | FieldKind::List(kind) => singular(doc, kind, values)?,
