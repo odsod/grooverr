@@ -199,7 +199,7 @@ async fn a_library_can_come_and_go() {
     admin.call("DeleteLibrary", path).await.unwrap();
     server.refresh().await;
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
-    assert!(songs.is_empty());
+    assert_eq!(songs, Vec::<Json>::new());
     assert!(folder.join("Pack/Song/song.sm").exists());
 }
 

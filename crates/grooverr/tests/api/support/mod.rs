@@ -138,6 +138,27 @@ impl TestServer {
             .unwrap();
     }
 
+    /// The folder with all files of the server.
+    pub fn folder(&self) -> &Path {
+        self.folder.path()
+    }
+
+    /// Reads the profiles and playlists now.
+    pub async fn read_small_folders(&self) {
+        self.running.app.read_small_folders().await.unwrap();
+    }
+
+    /// Makes a player, gives it to the user, and gives its path and folder.
+    pub async fn player(&self, name: &str, user: &str) -> (String, PathBuf) {
+        let player = json!({"player": {"display_name": name}});
+        let player = self.admin.call("CreatePlayer", player).await.unwrap();
+        let access =
+            json!({"path": format!("{user}/access"), "user_access": {"player": player["path"]}});
+        self.admin.call("UpdateUserAccess", access).await.unwrap();
+        let path = player["path"].as_str().unwrap().to_owned();
+        (path, self.folder.path().join("profiles").join(name))
+    }
+
     /// The results of a list, as the member gets them.
     pub async fn list(&self, method: &str, request: Json) -> Vec<Json> {
         let answer = self.member.call(method, request).await.unwrap();
@@ -155,13 +176,16 @@ impl TestServer {
         done.expect("it takes too long");
     }
 
+    /// Stops the server and gives the folder with its files.
+    pub async fn stop(self) -> TempDir {
+        self.running.stop().await.unwrap();
+        self.folder
+    }
+
     /// Stops the server and starts it again with the same files.
     pub async fn restart(self) -> (Running, TempDir) {
-        self.running.stop().await.unwrap();
-        (
-            start(config(self.folder.path())).await.unwrap(),
-            self.folder,
-        )
+        let folder = self.stop().await;
+        (start(config(folder.path())).await.unwrap(), folder)
     }
 
     /// The table `activity`, the oldest first: each method, and what it changed, such as `CREATE users/ann`.
@@ -178,17 +202,6 @@ impl TestServer {
             Ok(calls.collect::<Result<_, _>>()?)
         };
         self.running.app.db.read(read).await.unwrap()
-    }
-
-    /// Puts rows into the tables. Only for what no built method can make yet.
-    pub async fn insert(&self, sql: &'static str) {
-        let caller = grooverr::server::caller::Caller::server();
-        self.running
-            .app
-            .db
-            .write(&caller, |tx, _| Ok(tx.execute_batch(sql)?))
-            .await
-            .unwrap();
     }
 }
 

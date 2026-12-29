@@ -46,6 +46,9 @@ struct Known {
 /// A library as it is now.
 struct Looked {
     path: String,
+    folder: PathBuf,
+    /// One of its simfiles, if it has any.
+    simfile: Option<PathBuf>,
     /// Why it cannot be read.
     problem: Option<Problem>,
     writable: bool,
@@ -97,9 +100,18 @@ pub async fn run(app: &App) -> Result<(), Error> {
 async fn refresh(app: &App) -> Result<(), Error> {
     let server = Caller::server();
     let known = app.db.write(&server, |tx, _| begin(tx)).await?;
-    let projections = app.config.projections_dir.clone();
+    let mut found = blocking(move || Ok(look(known))).await?;
+    // Only now, because a scan of a slow disk takes long, and a playlist cannot be changed while we have the lock.
     let files = app.files.lock().await;
-    let found = blocking(move || Ok(look(known, &files, &projections))).await?;
+    let projections = app.config.projections_dir.clone();
+    let found = blocking(move || {
+        for library in &mut found.libraries {
+            library.supports_hardlinks =
+                library.problem.is_none() && can_link(&files, library, &projections);
+        }
+        Ok(found)
+    });
+    let found = found.await?;
     let compared = app.db.write(&server, move |tx, _| compare(tx, found));
     let todo = compared.await?;
     if !read_and_save(app, todo).await? {
@@ -132,29 +144,31 @@ fn begin(conn: &Connection) -> Result<Vec<Known>, Error> {
 
 /// Looks at the folders. A library that cannot be read, or is empty but had songs, is a problem and not a change: a disk that
 /// is not mounted looks the same.
-fn look(known: Vec<Known>, files: &FilesLock, projections: &Path) -> Found {
+fn look(known: Vec<Known>) -> Found {
     let mut libraries = Vec::new();
     let mut healthy = Vec::new();
     for library in known {
         let folder = PathBuf::from(&library.folder);
         let first = fs::read_dir(&folder).map(|mut entries| entries.next());
         let problem = match first {
-            Err(error) => Some(storage_failed(
+            Err(error) => Some(problems::storage_failed(
                 &library.folder,
                 &format!("cannot be read: {error}"),
             )),
-            Ok(None) if library.has_songs => Some(storage_failed(
+            Ok(None) if library.has_songs => Some(problems::storage_failed(
                 &library.folder,
                 "is empty, but had songs before",
             )),
             Ok(_) => None,
         };
         if problem.is_none() {
-            healthy.push((folder, library.has_songs));
+            healthy.push((folder.clone(), library.has_songs));
         }
         libraries.push(Looked {
             writable: access(&library.folder, Access::WRITE_OK).is_ok(),
             path: library.path,
+            folder,
+            simfile: None,
             problem,
             supports_hardlinks: false,
             count: Count { packs: 0, songs: 0 },
@@ -173,16 +187,14 @@ fn look(known: Vec<Known>, files: &FilesLock, projections: &Path) -> Found {
         library.count = *count;
         if count.songs == 0 && had_songs {
             let folder = folder.display().to_string();
-            library.problem = Some(storage_failed(&folder, "has no songs, but had some before"));
+            library.problem = Some(problems::storage_failed(
+                &folder,
+                "has no songs, but had some before",
+            ));
         }
         let mut songs = scanned.packs.iter().flat_map(|pack| &pack.songs);
         let simfile = songs.find(|song| song.simfile.starts_with(&folder));
-        library.supports_hardlinks = can_link(
-            files,
-            simfile.map(|song| &song.simfile),
-            &folder,
-            projections,
-        );
+        library.simfile = simfile.map(|song| song.simfile.clone());
         paths.push((library.path.clone(), folder));
     }
     let (packs, problems) = on_disk(scanned, &paths);
@@ -195,20 +207,15 @@ fn look(known: Vec<Known>, files: &FilesLock, projections: &Path) -> Found {
 
 /// Makes a link and deletes it, because a bind mount can refuse one on the same disk. Without a song there is nothing to
 /// link, so then the disks are compared.
-fn can_link(
-    files: &FilesLock,
-    simfile: Option<&PathBuf>,
-    folder: &Path,
-    projections: &Path,
-) -> bool {
+fn can_link(files: &FilesLock, library: &Looked, projections: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
 
     if files.create_dir(projections).is_err() {
         return false;
     }
-    let Some(simfile) = simfile else {
+    let Some(simfile) = &library.simfile else {
         let disk = |folder: &Path| fs::metadata(folder).map(|about| about.dev()).ok();
-        return disk(folder).is_some() && disk(folder) == disk(projections);
+        return disk(&library.folder).is_some() && disk(&library.folder) == disk(projections);
     };
     files.can_link(simfile, projections)
 }
@@ -221,7 +228,7 @@ fn on_disk(
     let mut problems = Vec::new();
     for refused in scanned.refused {
         let folder = refused.folder.display().to_string();
-        problems.push(storage_failed(
+        problems.push(problems::storage_failed(
             &folder,
             &format!("is not used by DeadSync: {}", refused.reason),
         ));
@@ -238,7 +245,10 @@ fn on_disk(
         let name = pack.folder_name.clone().unwrap_or_default();
         let path = format!("packs/{}", id::from_name(&name));
         let Some(place) = place(&folder, libraries) else {
-            problems.push(storage_failed(&folder.display().to_string(), NO_NAME));
+            problems.push(problems::storage_failed(
+                &folder.display().to_string(),
+                NO_NAME,
+            ));
             continue;
         };
         if let Some(other) = paths.insert(path.clone(), folder.clone()) {
@@ -248,7 +258,10 @@ fn on_disk(
         let found = songs.into_iter().filter_map(|song| {
             let folder = song.folder.clone();
             let Some(found) = song_on_disk(&song, &path, &name, libraries) else {
-                problems.push(storage_failed(&folder.display().to_string(), NO_NAME));
+                problems.push(problems::storage_failed(
+                    &folder.display().to_string(),
+                    NO_NAME,
+                ));
                 return None;
             };
             if let Some(other) = paths.insert(found.0.path.clone(), folder.clone()) {
@@ -325,22 +338,13 @@ fn place_in(file: &Path, library_folder: &Path) -> Option<String> {
     Some(relative.to_str()?.to_owned())
 }
 
-fn storage_failed(folder: &str, what: &str) -> Problem {
-    Problem {
-        reason: Some(Reason::STORAGE_FAILED.into()),
-        message: Some(format!("`{folder}` {what}.")),
-        folder: Some(folder.to_owned()),
-        ..Problem::default()
-    }
-}
-
 /// Such as two names that differ only in how an accent is saved.
 fn same_path(folder: &Path, other: &Path) -> Problem {
     let what = format!(
         "gets the same path as `{}`, so only that one is used. Give one of them another name",
         other.display()
     );
-    storage_failed(&folder.display().to_string(), &what)
+    problems::storage_failed(&folder.display().to_string(), &what)
 }
 
 /// Saves all but the content of the simfiles, and gives the songs that are new or have changed.

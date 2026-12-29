@@ -45,7 +45,13 @@ pub fn render(lines: &[Line]) -> String {
 /// The line of a song.
 #[must_use]
 pub fn song_line(pack_folder: &str, song_folder: &str) -> String {
-    format!("{pack_folder}/{song_folder}")
+    // A pack can start as a section does. The game leaves out a `/` before it.
+    let start = if pack_folder.starts_with("---") {
+        "/"
+    } else {
+        ""
+    };
+    format!("{start}{pack_folder}/{song_folder}")
 }
 
 /// The folders of the pack and the song: the last two parts of the line. Nothing if the line is not one song.
@@ -166,5 +172,12 @@ mod tests {
         let mut lines = parse("Pack/One\n---A\npack/one\nPack/Two\n");
         remove(&mut lines, "Pack/One");
         assert_eq!(render(&lines), "---A\nPack/Two\n");
+    }
+
+    #[test]
+    fn a_pack_that_looks_like_a_section_is_still_a_song() {
+        let line = song_line("---Best---", "Song");
+        assert_eq!(parse(&line), [Line::Song(line.clone())]);
+        assert_eq!(folders(&line), Some(("---Best---", "Song")));
     }
 }

@@ -1,6 +1,6 @@
 //! What is wrong with the server itself, and not with one resource, such as a pack that is in two series.
 
-use grooverr_proto::v1::Problem;
+use grooverr_proto::v1::{Problem, problem::Reason};
 use rusqlite::Connection;
 
 use crate::server::error::{self, Error};
@@ -21,6 +21,28 @@ pub fn set(conn: &Connection, key: &str, problems: &[Problem]) -> Result<(), Err
         [key, &to_json(problems)?],
     )?;
     Ok(())
+}
+
+/// `STORAGE_FAILED`: a folder is not as it must be. `what` goes on after its name, such as `cannot be read`.
+#[must_use]
+pub fn storage_failed(folder: &str, what: &str) -> Problem {
+    Problem {
+        reason: Some(Reason::STORAGE_FAILED.into()),
+        message: Some(format!("`{folder}` {what}.")),
+        folder: Some(folder.to_owned()),
+        ..Problem::default()
+    }
+}
+
+/// `INVALID_FILE`: a file cannot be read, or not all of it.
+#[must_use]
+pub fn invalid_file(file: &str, what: &str) -> Problem {
+    Problem {
+        reason: Some(Reason::INVALID_FILE.into()),
+        message: Some(format!("`{file}` {what}.")),
+        file: Some(file.to_owned()),
+        ..Problem::default()
+    }
 }
 
 /// For a column `problems`, which [`crate::server::row::problems`] reads.

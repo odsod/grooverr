@@ -14,7 +14,7 @@ use rusqlite::Transaction;
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    library,
+    library, player, playlist,
     server::{
         caller::Caller,
         config::Config,
@@ -107,6 +107,8 @@ impl App {
             }
         };
         let signals = &self.signals;
+        let every = self.config.small_folders_every;
+        let small = |app: Self| async move { app.read_small_folders().await };
         let quiet = |app: Self| async move { library::watch::wait_until_quiet(&app).await };
         vec![
             self.start_worker(
@@ -116,7 +118,32 @@ impl App {
                 refresh,
             ),
             self.start_worker("library changes", &signals.library_change, || None, quiet),
+            self.start_worker(
+                "small folders",
+                &signals.small_folders,
+                move || Some(every),
+                small,
+            ),
         ]
+    }
+
+    /// Reads the files that the game and grooverr share, now and not only after 30 seconds.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be used.
+    pub async fn read_small_folders(&self) -> Result<(), Error> {
+        let files = self.files.lock().await;
+        let mut found = player::read_files(self, &files).await?;
+        found.add(playlist::read_files(self).await?);
+        let save = move |tx: &Transaction<'_>, _: &mut _| {
+            player::save_problems(tx, &found.player_problems)?;
+            Ok(found.changed)
+        };
+        if self.db.write(&Caller::server(), save).await? {
+            self.signals.projections.wake();
+        }
+        Ok(())
     }
 
     fn start_worker<F: Future<Output = Result<(), Error>> + Send>(

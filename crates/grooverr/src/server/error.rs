@@ -3,7 +3,7 @@
 //!
 //! A message is enough by itself: it says what is wrong, with the values, and what to do next.
 
-use std::{fmt, time::Duration};
+use std::{fmt, io, path::Path, time::Duration};
 
 use buffa::{Enumeration, Message, MessageName};
 use connectrpc::{ConnectError, ErrorCode, ErrorDetail};
@@ -13,7 +13,7 @@ use grooverr_proto::{
 };
 use serde::Serialize;
 
-use crate::server::secret;
+use crate::server::{problems, secret};
 
 /// Why a call failed, with all that the client needs to correct it.
 #[derive(Debug)]
@@ -277,6 +277,14 @@ pub fn blocked_by_problem(problem: Problem) -> Error {
     );
     error.0.problem = Some(problem);
     error
+}
+
+/// `BLOCKED_BY_PROBLEM`, because a file in `folder` could not be read or written.
+#[must_use]
+pub fn storage_failed(folder: &Path, cause: &io::Error) -> Error {
+    let folder = folder.display().to_string();
+    let what = format!("cannot be used: {cause}");
+    blocked_by_problem(problems::storage_failed(&folder, &what))
 }
 
 /// `BUSY`: the same call can work after some time.

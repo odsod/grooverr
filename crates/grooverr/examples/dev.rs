@@ -6,6 +6,7 @@
 mod support;
 
 use reqwest::header::AUTHORIZATION;
+use serde_json::json;
 use support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 #[tokio::main]
@@ -15,6 +16,23 @@ async fn main() {
     for title in ["First Song", "Second Song"] {
         TestSong::new(title).write(&packs.join("Test Pack"));
     }
+    server.refresh().await;
+    server.player("Ann", "users/member").await;
+    let songs = server.list(
+        "ListSongs",
+        json!({"parent": "packs/-", "include_copies": true}),
+    );
+    let entries = songs
+        .await
+        .into_iter()
+        .map(|song| json!({"song": song["path"]}));
+    let sections = json!([{"display_name": "Warm up", "entries": entries.collect::<Vec<_>>()}]);
+    let playlist = json!({"playlist": {"display_name": "First Steps", "player": "players/me", "sections": sections}});
+    server
+        .member()
+        .call("CreatePlaylist", playlist)
+        .await
+        .unwrap();
     let address = server.running.address;
     println!("Server:  http://{address}");
     println!("Folder:  {}", packs.parent().unwrap().display());
@@ -27,8 +45,8 @@ async fn main() {
         println!("{role}: {}", key_of(client));
     }
     println!(
-        "Try:     curl http://{address}/grooverr.v1.UserService/GetUser -H 'Content-Type: application/json' \
-         -H 'Authorization: {}' -d '{{\"path\": \"users/me\"}}'",
+        "Try:     curl http://{address}/grooverr.v1.SongService/ListSongs -H 'Content-Type: application/json' \
+         -H 'Authorization: {}' -d '{{\"parent\": \"packs/-\"}}'",
         key_of(server.member())
     );
     println!("Ctrl-C stops it and deletes the folder.");

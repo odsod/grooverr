@@ -1,5 +1,7 @@
 //! Users, and what they may do.
 
+use std::{fs, path::Path, time::Duration};
+
 use serde_json::{Value as Json, json};
 
 use crate::support::{PASSWORD, TestServer};
@@ -197,44 +199,144 @@ async fn a_user_with_keys_needs_force() {
 #[tokio::test]
 async fn a_player_can_be_gone_for_some_time() {
     let server = TestServer::start().await;
-    let access = json!({"path": "users/member/access", "user_access": {"player": "players/ann-1"}});
+    let missing =
+        json!({"path": "users/member/access", "user_access": {"player": "players/ann-1"}});
+    let failure = server.admin().call("UpdateUserAccess", missing).await;
+    assert_eq!(failure.unwrap_err().reason, "NOT_FOUND");
+    server.player("Bob", "users/editor").await;
+    let (path, folder) = server.player("Ann", "users/member").await;
+    let user = async || {
+        let me = json!({"path": "users/me"});
+        server.member().call("GetUser", me).await.unwrap()
+    };
+    let there = user().await;
     assert_eq!(
-        server
-            .admin()
-            .call("UpdateUserAccess", access.clone())
-            .await
-            .unwrap_err()
-            .reason,
-        "NOT_FOUND"
-    );
-    server
-        .insert(
-            "INSERT INTO player (path, folder, file_time, display_name, update_time)
-                VALUES ('players/ann-1', 'ann', '', 'Ann', '')",
-        )
-        .await;
-    server
-        .admin()
-        .call("UpdateUserAccess", access)
-        .await
-        .unwrap();
-    let me = json!({"path": "users/me"});
-    let user = server.member().call("GetUser", me.clone()).await.unwrap();
-    assert_eq!(
-        (&user["player"], &user["problems"]),
-        (&json!("players/ann-1"), &Json::Null)
+        (&there["player"], &there["problems"]),
+        (&json!(path), &Json::Null)
     );
 
-    server.insert("DELETE FROM player").await;
-    let user = server.member().call("GetUser", me).await.unwrap();
+    let away = server.folder().join("away");
+    fs::rename(&folder, &away).unwrap();
+    server.read_small_folders().await;
+    let gone = user().await;
     assert_eq!(
-        (&user["player"], &user["problems"][0]["reason"]),
+        (&gone["player"], &gone["problems"][0]["reason"]),
         (&Json::Null, &json!("PLAYER_MISSING"))
     );
-    let failure = server
-        .member()
-        .call("GetPlayer", json!({"path": "players/me"}))
-        .await
-        .unwrap_err();
+    let me = json!({"path": "players/me"});
+    let failure = server.member().call("GetPlayer", me).await.unwrap_err();
     assert_eq!(failure.reason, "NOT_FOUND");
+
+    fs::rename(&away, &folder).unwrap();
+    server.read_small_folders().await;
+    assert_eq!(user().await, there);
+}
+
+#[tokio::test]
+async fn players_ac8_member_edits_own_lists() {
+    let server = TestServer::start().await;
+    let (ann, _) = server.player("Ann", "users/member").await;
+    let (bob, _) = server.player("Bob", "users/editor").await;
+    let list =
+        |player: Option<&str>| json!({"playlist": {"display_name": "Mine", "player": player}});
+    let member = server.member();
+    for player in [None, Some(ann.as_str()), Some("players/me")] {
+        let made = member.call("CreatePlaylist", list(player)).await;
+        if player == Some("players/me") {
+            assert_eq!(made.unwrap_err().reason, "ALREADY_EXISTS");
+            continue;
+        }
+        let path = made.unwrap()["path"].clone();
+        let request = json!({"path": path, "display_name": "Other"});
+        let renamed = member.call("RenamePlaylist", request).await.unwrap();
+        let path = json!({"path": renamed["path"]});
+        member.call("DeletePlaylist", path).await.unwrap();
+        // So that the last one finds one with its name.
+        member.call("CreatePlaylist", list(player)).await.unwrap();
+    }
+    let of_bob = list(Some(&bob));
+    let failure = member.call("CreatePlaylist", of_bob.clone()).await;
+    assert_eq!(failure.unwrap_err().reason, "ROLE_TOO_LOW");
+    let made = server.admin().call("CreatePlaylist", of_bob).await.unwrap();
+    let path = json!({"path": made["path"]});
+    let failure = member.call("DeletePlaylist", path).await.unwrap_err();
+    assert_eq!(failure.reason, "ROLE_TOO_LOW");
+}
+
+#[tokio::test]
+async fn a_name_that_the_game_overwrites_comes_back() {
+    let server = TestServer::start().await;
+    let (path, folder) = server.player("Ann", "users/member").await;
+    let file = folder.join("profile.ini");
+    // The game adds more, such as options.
+    let before = fs::read_to_string(&file).unwrap() + "MaxHeartRate=190\n";
+    fs::write(&file, &before).unwrap();
+    server.read_small_folders().await;
+
+    let member = server.member();
+    let change = json!({"path": path, "player": {"display_name": "Anna", "initials": "A!"}});
+    let changed = member.call("UpdatePlayer", change).await.unwrap();
+    assert_eq!(
+        (&changed["displayName"], &changed["initials"]),
+        (&json!("Anna"), &json!("A!"))
+    );
+    let after = fs::read_to_string(&file).unwrap();
+    assert_eq!(
+        after,
+        before
+            .replace("DisplayName=Ann", "DisplayName=Anna")
+            .replace("PlayerInitials=ANN", "PlayerInitials=A!")
+    );
+
+    let name_and_initials = async || {
+        let player = json!({"path": "players/me"});
+        let player = member.call("GetPlayer", player).await.unwrap();
+        (player["displayName"].clone(), player["initials"].clone())
+    };
+    // The game still has the old ones, and writes them.
+    write_later(&file, &before);
+    server.read_small_folders().await;
+    assert_eq!(name_and_initials().await, (json!("Anna"), json!("A!")));
+    assert_eq!(fs::read_to_string(&file).unwrap(), after);
+    // It has read ours now. What the player chooses there from now on stays.
+    write_later(&file, &(after.clone() + "\n"));
+    server.read_small_folders().await;
+    write_later(&file, &before);
+    server.read_small_folders().await;
+    assert_eq!(name_and_initials().await, (json!("Ann"), json!("ANN")));
+}
+
+/// Writes a file, with a time that is not the one from before.
+pub fn write_later(file: &Path, text: &str) {
+    let old = fs::metadata(file).unwrap().modified().unwrap();
+    fs::write(file, text).unwrap();
+    let file = fs::File::options().write(true).open(file).unwrap();
+    file.set_modified(old + Duration::from_secs(1)).unwrap();
+}
+
+#[tokio::test]
+async fn two_players_do_not_have_one_name() {
+    let server = TestServer::start().await;
+    let (ann, _) = server.player("Ann", "users/member").await;
+    server.player("Bob", "users/editor").await;
+    let again = json!({"player": {"display_name": "Ann"}});
+    let failure = server.admin().call("CreatePlayer", again).await;
+    assert_eq!(failure.unwrap_err().reason, "ALREADY_EXISTS");
+    let bob = json!({"path": ann, "player": {"display_name": "Bob"}});
+    let failure = server.admin().call("UpdatePlayer", bob).await;
+    assert_eq!(failure.unwrap_err().reason, "ALREADY_EXISTS");
+    // The same name again is no change, and empty initials are made from the name.
+    let same = json!({"path": ann, "player": {"display_name": "Ann"}, "update_mask": "displayName,initials"});
+    let same = server.admin().call("UpdatePlayer", same).await.unwrap();
+    assert_eq!(same["initials"], "ANN");
+}
+
+#[tokio::test]
+async fn a_folder_of_players_that_is_gone_keeps_them() {
+    let server = TestServer::start().await;
+    server.player("Ann", "users/member").await;
+    let profiles = server.folder().join("profiles");
+    fs::rename(&profiles, server.folder().join("away")).unwrap();
+    server.read_small_folders().await;
+    assert_eq!(server.list("ListPlayers", json!({})).await.len(), 1);
 }

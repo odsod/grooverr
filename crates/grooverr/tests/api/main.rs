@@ -8,7 +8,9 @@
 )]
 
 mod catalog;
+mod existing_library;
 mod players;
+mod playlists;
 mod schema;
 mod server;
 mod structure;

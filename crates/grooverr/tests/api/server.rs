@@ -1,10 +1,14 @@
 //! What all methods share.
 
+use std::path::Path;
+
 use connectrpc::CodecFormat;
+use grooverr::{library::refresh, server::start::start};
 use reqwest::header::{COOKIE, ORIGIN};
+use rusqlite::{Connection, types::Value};
 use serde_json::json;
 
-use crate::support::{Client, PASSWORD, TestServer, new_server};
+use crate::support::{Client, PASSWORD, TestServer, config, new_server, songs::TestSong};
 
 #[tokio::test]
 async fn a_new_server_waits_for_its_first_user() {
@@ -251,4 +255,69 @@ async fn all_is_there_after_a_restart() {
         .unwrap();
     assert_eq!(before, after);
     running.stop().await.unwrap();
+}
+
+/// All rows of the tables that no file can give back.
+fn lasting_rows(file: &Path) -> Vec<String> {
+    let conn = Connection::open(file).unwrap();
+    let mut rows = Vec::new();
+    for table in [
+        "library",
+        "user",
+        "api_key",
+        "session",
+        "player_edit",
+        "created",
+        "activity",
+        "activity_change",
+    ] {
+        let mut select = conn.prepare(&format!("SELECT * FROM {table}")).unwrap();
+        let columns = select.column_count();
+        let mut found = select.query([]).unwrap();
+        while let Some(row) = found.next().unwrap() {
+            let values = (0..columns).map(|column| row.get::<_, Value>(column).unwrap());
+            rows.push(format!("{table} {:?}", values.collect::<Vec<_>>()));
+        }
+    }
+    rows
+}
+
+#[tokio::test]
+async fn a_new_index_has_the_same_and_changes_nothing_lasting() {
+    let server = TestServer::start().await;
+    TestSong::new("Song").write(&server.packs().join("Pack"));
+    server.refresh().await;
+    let (player, _) = server.player("Ann", "users/member").await;
+    let playlist = json!({"playlist": {"display_name": "Mine", "player": player}});
+    let member = server.member().clone();
+    member.call("CreatePlaylist", playlist).await.unwrap();
+    let all = async |member: &Client| {
+        let mut found = Vec::new();
+        for (method, request) in [
+            ("ListSongs", json!({"parent": "packs/-"})),
+            ("ListCharts", json!({})),
+            ("ListPacks", json!({})),
+            ("ListPlayers", json!({})),
+            ("ListPlaylists", json!({"view": "FULL"})),
+        ] {
+            found.push(member.call(method, request).await.unwrap());
+        }
+        found
+    };
+    let before = all(&member).await;
+
+    // As after an update with other tables.
+    let database = server.folder().join("config/grooverr.db");
+    let folder = server.stop().await;
+    let lasting = lasting_rows(&database);
+    let conn = Connection::open(&database).unwrap();
+    conn.execute("UPDATE index_version SET version = 'old'", [])
+        .unwrap();
+    drop(conn);
+    let running = start(config(folder.path())).await.unwrap();
+    refresh::run(&running.app).await.unwrap();
+    running.app.read_small_folders().await.unwrap();
+    assert_eq!(all(&member.at(&running)).await, before);
+    running.stop().await.unwrap();
+    assert_eq!(lasting_rows(&database), lasting);
 }

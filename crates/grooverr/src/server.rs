@@ -19,6 +19,7 @@ pub mod row;
 pub mod rules;
 pub mod schema;
 pub mod secret;
+pub mod small_files;
 pub mod start;
 pub mod time;
 pub mod work;

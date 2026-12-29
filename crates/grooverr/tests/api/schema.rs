@@ -1,46 +1,34 @@
 //! Tests that read the schema (ADR-0029). They hold for each method, also for one that is added later.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, fs};
 
 use grooverr::server::schema::{Access, Schema};
+use grooverr_core::id;
 use grooverr_proto::v1::Role;
 use serde_json::{Value as Json, json};
 
-use crate::support::{Client, PASSWORD, TestServer};
+use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 /// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 33] = [
-    "AddPlaylistSong",
-    "BatchAddPlaylistSongs",
+const NOT_BUILT: [&str; 20] = [
     "BatchCreateFavorites",
     "BatchDeleteFavorites",
-    "BatchRemovePlaylistSongs",
     "CreateCourse",
     "CreateDownload",
     "CreateFavorite",
-    "CreateLibrary",
-    "CreatePlayer",
-    "CreatePlaylist",
     "CreateProjection",
     "DeleteCourse",
     "DeleteDownload",
     "DeleteFavorite",
-    "DeleteLibrary",
     "DeletePack",
-    "DeletePlaylist",
     "DeleteProjection",
     "DeleteSong",
-    "RefreshLibrary",
     "RefreshProjection",
-    "RemovePlaylistSong",
-    "RenamePlaylist",
     "RetryDownload",
     "TestIndexer",
     "UpdateCourse",
     "UpdateIndexer",
     "UpdatePack",
-    "UpdatePlayer",
-    "UpdatePlaylist",
     "UpdateProjection",
     "UpdateSong",
 ];
@@ -81,15 +69,10 @@ async fn every_method_refuses_an_unknown_field() {
 #[tokio::test]
 async fn every_method_refuses_a_low_role() {
     let server = TestServer::start().await;
-    // So that there is a playlist of somebody else.
-    server
-        .insert(
-            "INSERT INTO player (id, path, folder, file_time, display_name, update_time)
-                VALUES (1, 'players/other-1', 'other', '', 'Other', '');
-            INSERT INTO playlist (path, player, display_name, file, file_time, etag, update_time)
-                VALUES ('playlists/other-1', 1, 'Other', 'other', '', '', '');",
-        )
-        .await;
+    let (player, _) = server.player("Other", "users/admin").await;
+    let playlist = json!({"playlist": {"display_name": "Other", "player": player}});
+    let playlist = server.admin().call("CreatePlaylist", playlist).await;
+    let playlist = playlist.unwrap()["path"].as_str().unwrap().to_owned();
     let below = |role: Role| -> Option<&Client> {
         match role {
             Role::ADMIN => Some(server.editor()),
@@ -110,7 +93,10 @@ async fn every_method_refuses_a_low_role() {
             match below(others) {
                 Some(client) if own != others => Some(
                     client
-                        .call(&method.name, of_somebody_else(&method.name))
+                        .call(
+                            &method.name,
+                            of_somebody_else(&method.name, &player, &playlist),
+                        )
                         .await,
                 ),
                 _ => None,
@@ -123,15 +109,11 @@ async fn every_method_refuses_a_low_role() {
     }
 }
 
-/// A request that fits the rules, about what `users/admin` or `players/other-1` has.
-fn of_somebody_else(method: &str) -> Json {
+/// A request that fits the rules, about what `users/admin` or its player has.
+fn of_somebody_else(method: &str, player: &str, playlist: &str) -> Json {
     let song = "packs/a-1/songs/b-2";
     let (key, session) = ("users/admin/api-keys/a-1", "users/admin/sessions/1");
-    let (playlist, player, favorite) = (
-        "playlists/other-1",
-        "players/other-1",
-        "players/other-1/favorites/a-1",
-    );
+    let favorite = format!("{player}/favorites/a-1");
     match method {
         "GetApiKey" | "DeleteApiKey" => json!({"path": key}),
         "ListApiKeys" => json!({"parent": "users/-"}),
@@ -164,62 +146,134 @@ fn of_somebody_else(method: &str) -> Json {
     }
 }
 
-/// Each method that writes, with a request and all that it changes.
-fn writes() -> Vec<(&'static str, Json, &'static [&'static str])> {
-    let ann = json!({"path": "users/ann"});
-    vec![
+/// Each method that writes, with a request and all that it changes. A `*` at the end is an ID that nobody knows before.
+fn writes(server: &TestServer, player: &str, song: &str) -> Vec<(&'static str, Json, Vec<String>)> {
+    let folder = server.folder().join("more");
+    fs::create_dir(&folder).unwrap();
+    let library = id::from_name_and("more", folder.to_str().unwrap());
+    let library = format!("libraries/{library}");
+    let [party, goal] = ["Party", "Goal"].map(|name| format!("playlists/{}", id::from_name(name)));
+    let etag = &id::sha256(b"")[..16];
+    let entry = json!({"path": party, "song": song});
+    let batch = json!({"path": party, "requests": [entry]});
+    let writes = [
         (
             "CreateSession",
             json!({"parent": "users/admin", "session": {"password": PASSWORD}}),
-            &["CREATE users/admin/sessions/2"],
+            "CREATE users/admin/sessions/2",
         ),
         (
             "DeleteSession",
             json!({"path": "users/admin/sessions/2"}),
-            &["DELETE users/admin/sessions/2"],
+            "DELETE users/admin/sessions/2",
         ),
         (
             "CreateUser",
             json!({"id": "ann", "user": {}}),
-            &["CREATE users/ann"],
+            "CREATE users/ann",
         ),
         (
             "UpdateUser",
             json!({"path": "users/ann", "user": {"display_name": "Ann"}}),
-            &["UPDATE users/ann"],
+            "UPDATE users/ann",
         ),
         // Nothing is different after this one, and it is an activity too.
         (
             "UpdateUserAccess",
             json!({"path": "users/ann/access", "user_access": {"role": "MEMBER"}}),
-            &[],
+            "",
         ),
         (
             "CreateApiKey",
             json!({"parent": "users/ann", "api_key": {"display_name": "Agent"}}),
-            &["CREATE users/ann/api-keys/agent-11b39c"],
+            "CREATE users/ann/api-keys/agent-11b39c",
         ),
         (
             "DeleteApiKey",
             json!({"path": "users/ann/api-keys/agent-11b39c"}),
-            &["DELETE users/ann/api-keys/agent-11b39c"],
+            "DELETE users/ann/api-keys/agent-11b39c",
         ),
-        ("DeleteUser", ann, &["DELETE users/ann"]),
-    ]
+        (
+            "DeleteUser",
+            json!({"path": "users/ann"}),
+            "DELETE users/ann",
+        ),
+        (
+            "CreateLibrary",
+            json!({"library": {"folder": folder}}),
+            &format!("CREATE {library}"),
+        ),
+        // The songs that it finds are not what the call changed.
+        ("RefreshLibrary", json!({"path": library}), ""),
+        (
+            "DeleteLibrary",
+            json!({"path": library}),
+            &format!("DELETE {library}"),
+        ),
+        (
+            "CreatePlayer",
+            json!({"player": {"display_name": "New"}}),
+            "CREATE players/*",
+        ),
+        (
+            "UpdatePlayer",
+            json!({"path": player, "player": {"initials": "X"}}),
+            &format!("UPDATE {player}"),
+        ),
+        (
+            "CreatePlaylist",
+            json!({"playlist": {"display_name": "Party"}}),
+            &format!("CREATE {party}"),
+        ),
+        (
+            "UpdatePlaylist",
+            json!({"path": party, "playlist": {"etag": etag, "sections": [{"display_name": "All"}]}}),
+            &format!("UPDATE {party}"),
+        ),
+        ("AddPlaylistSong", entry.clone(), &format!("UPDATE {party}")),
+        ("BatchAddPlaylistSongs", batch.clone(), ""),
+        ("RemovePlaylistSong", entry, &format!("UPDATE {party}")),
+        ("BatchRemovePlaylistSongs", batch, ""),
+        (
+            "RenamePlaylist",
+            json!({"path": party, "display_name": "Goal"}),
+            &format!("UPDATE {goal}"),
+        ),
+        (
+            "DeletePlaylist",
+            json!({"path": goal}),
+            &format!("DELETE {goal}"),
+        ),
+    ];
+    let writes = writes.into_iter().map(|(method, request, change)| {
+        let changes = [change].into_iter().filter(|change| !change.is_empty());
+        (method, request, changes.map(ToOwned::to_owned).collect())
+    });
+    writes.collect()
 }
 
 #[tokio::test]
 async fn every_write_makes_an_activity() {
     let server = TestServer::start().await;
-    let writes = writes();
-    for (method, request, changes) in &writes {
+    let (player, _) = server.player("Other", "users/admin").await;
+    TestSong::new("Song").write(&server.packs().join("Pack"));
+    server.refresh().await;
+    let song = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    let writes = writes(&server, &player, song[0]["path"].as_str().unwrap());
+    for (method, request, expected) in &writes {
         let before = server.activity().await.len();
-        server.admin().call(method, request.clone()).await.unwrap();
-        let changes = changes.iter().map(ToString::to_string).collect();
-        assert_eq!(
-            server.activity().await[before..],
-            [((*method).to_owned(), changes)]
-        );
+        let answer = server.admin().call(method, request.clone()).await;
+        answer.unwrap_or_else(|failure| panic!("{method}: {failure}"));
+        let mut after = server.activity().await.split_off(before);
+        for change in after.iter_mut().flat_map(|(_, changes)| changes) {
+            let known = expected
+                .iter()
+                .filter_map(|change| change.strip_suffix('*'));
+            if let Some(start) = known.into_iter().find(|start| change.starts_with(start)) {
+                *change = format!("{start}*");
+            }
+        }
+        assert_eq!(after, [((*method).to_owned(), expected.clone())]);
     }
 
     let schema = Schema::load().unwrap();
@@ -234,4 +288,115 @@ async fn every_write_makes_an_activity() {
         .chain(NOT_BUILT)
         .collect();
     assert_eq!(all, known);
+}
+
+/// The comment of `filter` in each request of a list, by the name of the method, with its lines put together.
+fn filter_comments() -> Vec<(String, String)> {
+    let mut comments = Vec::new();
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../proto/grooverr/v1");
+    for file in fs::read_dir(folder).unwrap() {
+        let schema = fs::read_to_string(file.unwrap().path()).unwrap();
+        for message in schema.split("\nmessage ").skip(1) {
+            let name = message.split(' ').next().unwrap();
+            let message = message.split("\n}").next().unwrap();
+            let Some(end) = message.find(" string filter = ") else {
+                continue;
+            };
+            let comment = message[..end].lines().rev().skip(1);
+            let comment = comment.map_while(|line| line.trim().strip_prefix("//"));
+            let mut comment = comment.map(str::trim).collect::<Vec<_>>();
+            comment.reverse();
+            let method = name.strip_suffix("Request").unwrap_or(name);
+            comments.push((method.to_owned(), comment.join(" ")));
+        }
+    }
+    comments
+}
+
+/// The lists that are built. The others follow with their services, and this list goes away with the last one.
+const FILTERS: [&str; 5] = [
+    "ListCharts",
+    "ListPacks",
+    "ListPlaylists",
+    "ListSeries",
+    "ListSongs",
+];
+
+fn list_request(method: &str, filter: &str) -> Json {
+    match method {
+        "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
+        _ => json!({"filter": filter}),
+    }
+}
+
+#[tokio::test]
+async fn every_filter_example_works() {
+    let server = TestServer::start().await;
+    server.player("Me", "users/member").await;
+    let mut tried = BTreeSet::new();
+    for (method, comment) in filter_comments() {
+        let Some((_, examples)) = comment.split_once("Example") else {
+            continue;
+        };
+        if !FILTERS.contains(&method.as_str()) {
+            continue;
+        }
+        // What is between two `` ` `` is an example.
+        for filter in examples.split('`').skip(1).step_by(2) {
+            let answer = server
+                .member()
+                .call(&method, list_request(&method, filter))
+                .await;
+            // An example can name a resource that this server does not have.
+            if let Err(failure) = answer {
+                assert_eq!(failure.reason, "NOT_FOUND", "{method}: {filter}: {failure}");
+            }
+            tried.insert(method.clone());
+        }
+    }
+    assert_eq!(tried, FILTERS.map(ToOwned::to_owned).into());
+}
+
+#[tokio::test]
+async fn filter_comments_match_the_code() {
+    let server = TestServer::start().await;
+    for (method, comment) in filter_comments() {
+        if !FILTERS.contains(&method.as_str()) {
+            continue;
+        }
+        let (supported, _) = comment.split_once("Combine with").unwrap();
+        let request = list_request(&method, "nope");
+        let failure = server.member().call(&method, request).await.unwrap_err();
+        let fields = failure.json["details"][0]["debug"]["metadata"]["supported_fields"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        // Such as `problems.exists() with reason and ...`.
+        let names = fields.replace("() with ", ", ").replace(" and ", ", ");
+        for name in names.split(", ") {
+            // The numbers of `stats` are in the schema of Chart, and the comment says "all".
+            let name = if name.starts_with("stats.") {
+                "stats"
+            } else {
+                name
+            };
+            let name = name.trim_end_matches(".size()").trim_end_matches("()");
+            let name = name.trim_end_matches(".exists");
+            assert!(
+                supported.contains(name),
+                "{method}: the comment lacks {name}"
+            );
+        }
+        // Each line of a field starts with its kind and the names: "Text: `a`, `b`. With ...".
+        for line in supported.split(" - ").skip(1) {
+            let (kind, names) = line.split_once(':').unwrap();
+            let names = names.split(['.', '(']).next().unwrap();
+            if kind.contains('`') || kind.contains("Questions") || kind.contains("steps") {
+                continue;
+            }
+            for name in names.split('`').skip(1).step_by(2) {
+                assert!(fields.contains(name), "{method}: the code lacks {name}");
+            }
+        }
+    }
 }

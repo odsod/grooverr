@@ -145,6 +145,8 @@ CREATE TABLE player_edit (
   target TEXT NOT NULL,
   -- `SET`, `CLEAR`, or the new name.
   value TEXT NOT NULL,
+  -- For a name or initials: what the game had. Only this is written over again, and not what the player chose in the game.
+  old_value TEXT,
   update_time TEXT NOT NULL,
   PRIMARY KEY (player, type, target)
 ) STRICT, WITHOUT ROWID;

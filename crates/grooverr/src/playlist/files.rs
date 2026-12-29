@@ -1,0 +1,373 @@
+//! The files of the playlists, and their rows in the index.
+
+use std::{
+    collections::{HashMap, HashSet},
+    fs, io,
+    path::{Path, PathBuf},
+};
+
+use grooverr_core::{
+    id::sha256,
+    playlist::{Line, folders, parse, render},
+};
+use grooverr_proto::v1::Problem;
+use rusqlite::{Connection, OptionalExtension, params};
+
+use super::path_of;
+use crate::{
+    app::App,
+    server::{
+        caller::Caller,
+        created,
+        error::{self, Error},
+        files::FilesLock,
+        problems,
+        small_files::{self, Found},
+        time,
+        work::blocking,
+    },
+};
+
+/// The folder in the one of a player, or of the game.
+const FOLDER: &str = "playlists";
+/// The key of the problems of the server with the playlists for everybody.
+const PROBLEMS: &str = "playlists";
+
+/// A playlist and its file.
+#[derive(Debug, Clone)]
+pub struct OnDisk {
+    pub path: String,
+    /// The path of the player. Not set for everybody.
+    pub player: Option<String>,
+    pub name: String,
+    pub file: PathBuf,
+    /// When the file last changed.
+    file_time: String,
+    pub etag: String,
+    /// Empty if they were not read from the file yet.
+    pub lines: Vec<Line>,
+}
+
+/// The folder for new playlists, for a player or for everybody.
+pub fn folder(player_folder: Option<&str>, everybody: &Path) -> io::Result<PathBuf> {
+    match player_folder {
+        Some(folder) => small_files::child(Path::new(folder), FOLDER),
+        None => Ok(everybody.to_owned()),
+    }
+}
+
+/// What the index has of one playlist, without its lines.
+///
+/// # Errors
+///
+/// `NOT_FOUND`.
+pub fn known(conn: &Connection, path: &str) -> Result<OnDisk, Error> {
+    let sql =
+        "SELECT playlist.path, player.path, playlist.display_name, file, playlist.file_time, etag
+        FROM playlist LEFT JOIN player ON player.id = playlist.player WHERE playlist.path = ?";
+    let playlist = conn.query_row(sql, [path], |row| {
+        Ok(OnDisk {
+            path: row.get(0)?,
+            player: row.get(1)?,
+            name: row.get(2)?,
+            file: PathBuf::from(row.get::<_, String>(3)?),
+            file_time: row.get(4)?,
+            etag: row.get(5)?,
+            lines: Vec::new(),
+        })
+    });
+    playlist.optional()?.ok_or_else(|| error::not_found(path))
+}
+
+fn read(file: &Path, player: Option<&str>, name: &str) -> io::Result<OnDisk> {
+    let text = fs::read_to_string(file)?;
+    Ok(OnDisk {
+        path: path_of(player, name),
+        player: player.map(ToOwned::to_owned),
+        name: name.to_owned(),
+        file_time: time::of_file(&fs::metadata(file)?),
+        file: file.to_owned(),
+        etag: sha256(text.as_bytes())[..16].to_owned(),
+        lines: parse(&text),
+    })
+}
+
+/// The playlist as its file is now.
+pub fn read_again(known: &OnDisk) -> Result<OnDisk, Error> {
+    read(&known.file, known.player.as_deref(), &known.name).map_err(|error| wrong(known, &error))
+}
+
+/// If somebody deleted the file a moment ago, the playlist is gone.
+fn wrong(playlist: &OnDisk, error: &io::Error) -> Error {
+    if error.kind() == io::ErrorKind::NotFound {
+        return error::not_found(&playlist.path);
+    }
+    error::storage_failed(&playlist.file, error)
+}
+
+pub fn create(
+    files: &FilesLock,
+    folder: &Path,
+    player: Option<&str>,
+    name: &str,
+    lines: &[Line],
+) -> Result<OnDisk, Error> {
+    let file = folder.join(format!("{name}.txt"));
+    // It can be there for less than 30 seconds, and then the index does not have it.
+    if file.exists() {
+        return Err(error::already_exists(&path_of(player, name)));
+    }
+    let made = files
+        .create_dir(folder)
+        .and_then(|()| files.replace(&file, render(lines).as_bytes()))
+        .and_then(|()| read(&file, player, name));
+    made.map_err(|error| error::storage_failed(folder, &error))
+}
+
+/// Writes the lines, if they are other ones, and reads the file again.
+pub fn write(files: &FilesLock, current: OnDisk, lines: &[Line]) -> Result<OnDisk, Error> {
+    if lines == current.lines {
+        return Ok(current);
+    }
+    let written = files.replace(&current.file, render(lines).as_bytes());
+    written.map_err(|error| wrong(&current, &error))?;
+    read_again(&current)
+}
+
+pub fn rename(files: &FilesLock, old: OnDisk, name: &str) -> Result<OnDisk, Error> {
+    if name == old.name {
+        return Ok(old);
+    }
+    let file = old.file.with_file_name(format!("{name}.txt"));
+    let path = path_of(old.player.as_deref(), name);
+    match files.rename(&old.file, &file) {
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+            Err(error::already_exists(&path))
+        }
+        Err(error) => Err(wrong(&old, &error)),
+        Ok(()) => Ok(OnDisk {
+            path,
+            name: name.to_owned(),
+            file,
+            ..old
+        }),
+    }
+}
+
+pub fn delete(files: &FilesLock, old: OnDisk) -> Result<OnDisk, Error> {
+    files
+        .delete(&old.file)
+        .map_err(|error| wrong(&old, &error))?;
+    Ok(old)
+}
+
+/// Writes a playlist to the index, new or changed.
+pub fn save(conn: &Connection, playlist: &OnDisk) -> Result<(), Error> {
+    let sql = "INSERT INTO playlist (path, player, display_name, file, file_time, etag, update_time)
+        VALUES (?1, (SELECT id FROM player WHERE path = ?2), ?3, ?4, ?5, ?6, ?5)
+        ON CONFLICT (path) DO UPDATE SET file = ?4, file_time = ?5, etag = ?6, update_time = ?5 RETURNING id";
+    let id = conn.query_row(
+        sql,
+        params![
+            playlist.path,
+            playlist.player,
+            playlist.name,
+            playlist.file.to_str(),
+            playlist.file_time,
+            playlist.etag
+        ],
+        |row| row.get::<_, i64>(0),
+    )?;
+    conn.execute("DELETE FROM playlist_entry WHERE playlist = ?", [id])?;
+    let sql =
+        "INSERT INTO playlist_entry (playlist, position, section, line, pack_folder, song_folder)
+        VALUES (?, ?, ?, ?, ?, ?)";
+    let mut insert = conn.prepare_cached(sql)?;
+    for (position, line) in (0_i64..).zip(&playlist.lines) {
+        match line {
+            Line::Section(name) => insert.execute(params![
+                id,
+                position,
+                name,
+                None::<&str>,
+                None::<&str>,
+                None::<&str>
+            ])?,
+            Line::Song(line) => {
+                let (pack, song) = folders(line).unzip();
+                insert.execute(params![id, position, None::<&str>, line, pack, song])?
+            }
+        };
+    }
+    Ok(())
+}
+
+/// Gives a playlist its new name in the index.
+pub fn set_name(conn: &Connection, old_path: &str, new: &OnDisk) -> Result<(), Error> {
+    conn.execute(
+        "UPDATE playlist SET path = ?, display_name = ?, file = ? WHERE path = ?",
+        params![new.path, new.name, new.file.to_str(), old_path],
+    )?;
+    Ok(())
+}
+
+/// Takes a playlist out of the index.
+pub fn forget(conn: &Connection, path: &str) -> Result<(), Error> {
+    conn.execute("DELETE FROM playlist WHERE path = ?", [path])?;
+    created::remove(conn, path)
+}
+
+/// A folder of playlists.
+struct Folder {
+    /// The path of the player. Not set for everybody.
+    player: Option<String>,
+    /// That of the profile, if it is of a player.
+    folder: PathBuf,
+}
+
+/// The times of the files, by path.
+type Known = HashMap<String, (PathBuf, String)>;
+
+/// What is different in the files.
+#[derive(Default)]
+struct Read {
+    /// New or changed.
+    changed: Vec<OnDisk>,
+    /// All that are there or cannot be read now, so the others are gone.
+    present: HashSet<String>,
+    player_problems: Vec<(String, Problem)>,
+    server_problems: Vec<Problem>,
+}
+
+/// Brings the playlists up to date with their files. The players must be up to date before.
+///
+/// # Errors
+///
+/// If the database cannot be used.
+pub async fn read_files(app: &App) -> Result<Found, Error> {
+    let (mut folders, known) = app.db.read(folders_and_known).await?;
+    folders.push(Folder {
+        player: None,
+        folder: app.config.playlists_dir.clone(),
+    });
+    let read = blocking(move || Ok(read_all(&folders, &known))).await?;
+    let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        problems::set(tx, PROBLEMS, &read.server_problems)?;
+        let mut paths = tx.prepare_cached("SELECT path FROM playlist")?;
+        let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
+        let paths = paths.collect::<Result<Vec<_>, _>>()?.into_iter();
+        let gone = paths.filter(|path| !read.present.contains(path));
+        let gone = gone.collect::<Vec<_>>();
+        for path in &gone {
+            forget(tx, path)?;
+        }
+        for playlist in &read.changed {
+            save(tx, playlist)?;
+        }
+        Ok(Found {
+            changed: !gone.is_empty() || !read.changed.is_empty(),
+            player_problems: read.player_problems,
+        })
+    };
+    app.db.write(&Caller::server(), write).await
+}
+
+fn folders_and_known(conn: &Connection) -> Result<(Vec<Folder>, Known), Error> {
+    let mut folders = conn.prepare_cached("SELECT path, folder FROM player")?;
+    let folders = folders.query_map([], |row| {
+        Ok(Folder {
+            player: row.get(0)?,
+            folder: PathBuf::from(row.get::<_, String>(1)?),
+        })
+    })?;
+    let folders = folders.collect::<Result<_, _>>()?;
+    let mut known = conn.prepare_cached("SELECT path, file, file_time FROM playlist")?;
+    let known = known.query_map([], |row| {
+        let file = PathBuf::from(row.get::<_, String>(1)?);
+        Ok((row.get(0)?, (file, row.get(2)?)))
+    })?;
+    Ok((folders, known.collect::<Result<_, _>>()?))
+}
+
+fn read_all(folders: &[Folder], known: &Known) -> Read {
+    let mut read = Read::default();
+    for folder in folders {
+        if let Err(what) = read_folder(folder, known, &mut read) {
+            let problem = problems::storage_failed(&folder.folder.display().to_string(), &what);
+            // Nobody knows what is in it now, so the index keeps what it has.
+            let theirs = known
+                .iter()
+                .filter(|(_, (file, _))| file.starts_with(&folder.folder));
+            read.present.extend(theirs.map(|(path, _)| path.clone()));
+            read.add_problem(folder, problem);
+        }
+    }
+    read
+}
+
+impl Read {
+    fn add_problem(&mut self, folder: &Folder, problem: Problem) {
+        match &folder.player {
+            Some(player) => self.player_problems.push((player.clone(), problem)),
+            None => self.server_problems.push(problem),
+        }
+    }
+}
+
+fn read_folder(folder: &Folder, known: &Known, read_so_far: &mut Read) -> Result<(), String> {
+    let cannot = |error: io::Error| format!("cannot be read: {error}");
+    let playlists = match &folder.player {
+        Some(_) => small_files::child(&folder.folder, FOLDER).map_err(cannot)?,
+        None => folder.folder.clone(),
+    };
+    let Some(files) = small_files::list(&playlists).map_err(cannot)? else {
+        let had_some = known
+            .values()
+            .any(|(file, _)| file.starts_with(&folder.folder));
+        if folder.player.is_none() && had_some {
+            return Err("is gone, but had playlists before. Is its disk there".to_owned());
+        }
+        return Ok(());
+    };
+    for file in files {
+        let is_text = file
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("txt"));
+        if !is_text || !file.is_file() {
+            continue;
+        }
+        if let Err(what) = read_file(folder, &file, known, read_so_far) {
+            let problem = problems::invalid_file(&file.display().to_string(), &what);
+            read_so_far.add_problem(folder, problem);
+        }
+    }
+    Ok(())
+}
+
+fn read_file(
+    folder: &Folder,
+    file: &Path,
+    known: &Known,
+    read_so_far: &mut Read,
+) -> Result<(), String> {
+    let name = file.file_stem().and_then(|name| name.to_str());
+    let name = name.map(str::trim).filter(|name| !name.is_empty());
+    let name = name.ok_or("has a name that is not UTF-8")?;
+    let player = folder.player.as_deref();
+    let path = path_of(player, name);
+    if read_so_far.present.contains(&path) {
+        return Err("has the same name as another one, so only that one is used".to_owned());
+    }
+    let cannot = |error: io::Error| format!("cannot be read: {error}");
+    let time = time::of_file(&fs::metadata(file).map_err(cannot)?);
+    let same = known
+        .get(&path)
+        .is_some_and(|(known_file, known_time)| known_file == file && *known_time == time);
+    if !same {
+        read_so_far
+            .changed
+            .push(read(file, player, name).map_err(cannot)?);
+    }
+    read_so_far.present.insert(path);
+    Ok(())
+}
