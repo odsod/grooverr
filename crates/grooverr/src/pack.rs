@@ -23,7 +23,8 @@ use crate::{
         database::Changes,
         error::{self, Children, Error},
         filter::{self, Field, Kind, Order, Table},
-        functions, mask, media,
+        functions, mask,
+        media::{self, MediaFile},
         page::{self, Page},
         row, time,
     },
@@ -253,6 +254,24 @@ pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
     );
     let pack = conn.query_row(&sql, [path], from_row).optional()?;
     pack.ok_or_else(|| error::not_found(path))
+}
+
+/// The file for `/media/{path}/{kind}`, if there is one.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
+    let file = match kind {
+        "banner" => "pack.banner",
+        "background" => "pack.background",
+        _ => return Ok(None),
+    };
+    let sql = format!(
+        "SELECT library.folder, {file} FROM pack JOIN library ON library.path = pack.library WHERE pack.path = ?"
+    );
+    let found = conn.query_row(&sql, [path], media::from_row).optional()?;
+    Ok(found.flatten())
 }
 
 fn list(

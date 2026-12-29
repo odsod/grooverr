@@ -12,7 +12,8 @@ use crate::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Field, Kind, Table},
-        functions, media,
+        functions,
+        media::{self, MediaFile},
         page::{self, Page},
         row,
     },
@@ -115,6 +116,22 @@ pub fn get(conn: &Connection, path: &str) -> Result<Series, Error> {
         format!("SELECT series.*, {STEPS_TYPES} AS steps_types FROM {FROM} WHERE series.path = ?");
     let series = conn.query_row(&sql, [path], from_row).optional()?;
     series.ok_or_else(|| error::not_found(path))
+}
+
+/// The file for `/media/{path}/{kind}`, if there is one. The banner is that of its first pack with one.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
+    if kind != "banner" {
+        return Ok(None);
+    }
+    let sql =
+        "SELECT library.folder, pack.banner FROM pack JOIN library ON library.path = pack.library
+        WHERE pack.series = ? AND pack.banner IS NOT NULL ORDER BY pack.path LIMIT 1";
+    let found = conn.query_row(sql, [path], media::from_row).optional()?;
+    Ok(found.flatten())
 }
 
 fn list(

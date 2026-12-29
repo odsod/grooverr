@@ -10,21 +10,23 @@ use grooverr_proto::v1::{
     PackServiceExt, PlayerServiceExt, PlaylistServiceExt, ProjectionServiceExt, ReleaseServiceExt,
     ScoreServiceExt, SeriesServiceExt, SessionServiceExt, SongServiceExt, UserServiceExt,
 };
-use rusqlite::Transaction;
+use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    course, download, favorite, library, player, playlist, projection, score,
+    course, download, favorite, library, pack, player, playlist, projection, score, series,
     server::{
         caller::Caller,
         config::Config,
         database::Db,
-        error::Error,
+        error::{self, Error},
         files::Files,
+        media::MediaFile,
         schema::Schema,
         time,
         work::{Signal, Signals, start_worker},
     },
+    song,
 };
 
 /// What each call needs. It implements all services of the schema, each in the module with its name. A clone is the same
@@ -172,6 +174,25 @@ impl App {
             self.signals.projections.wake();
         }
         Ok(())
+    }
+
+    /// The file at `/media/{path}/{kind}`. Each module knows those of its resources.
+    ///
+    /// # Errors
+    ///
+    /// `NOT_FOUND`.
+    pub async fn media_file(&self, path: &str, kind: &str) -> Result<MediaFile, Error> {
+        let missing = error::not_found(path);
+        let courses = self.config.courses_dir.clone();
+        let (path, kind) = (path.to_owned(), kind.to_owned());
+        let find = move |conn: &Connection| match path.split('/').collect::<Vec<_>>().as_slice() {
+            ["packs", _] => pack::media_file(conn, &path, &kind),
+            ["packs", _, "songs", _] => song::media_file(conn, &path, &kind),
+            ["series", _] => series::media_file(conn, &path, &kind),
+            ["courses", _] => course::media_file(conn, &courses, &path, &kind),
+            _ => Ok(None),
+        };
+        self.db.read(find).await?.ok_or(missing)
     }
 
     fn start_worker<F: Future<Output = Result<Option<Duration>, Error>> + Send>(

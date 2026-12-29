@@ -24,7 +24,8 @@ use crate::{
         error::{self, Error},
         files::relative_in,
         filter::{self, Field, Kind, List, Order, Table},
-        functions, mask, media,
+        functions, mask,
+        media::{self, MediaFile},
         page::{self, Page},
         problems, row, time,
     },
@@ -352,6 +353,27 @@ pub fn get(conn: &Connection, path: &str) -> Result<Song, Error> {
         .query_row(&format!("{SELECT} WHERE song.path = ?"), [path], from_row)
         .optional()?;
     song.ok_or_else(|| error::not_found(path))
+}
+
+/// The file for `/media/{path}/{kind}`, if there is one.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
+    let file = match kind {
+        "audio" => "song.music",
+        "banner" => "song.banner",
+        "background" => "song.background",
+        "cdtitle" => "song.cdtitle",
+        "jacket" => "song.jacket",
+        _ => return Ok(None),
+    };
+    let sql = format!(
+        "SELECT library.folder, {file} FROM song JOIN library ON library.path = song.library WHERE song.path = ?"
+    );
+    let found = conn.query_row(&sql, [path], media::from_row).optional()?;
+    Ok(found.flatten())
 }
 
 fn list(

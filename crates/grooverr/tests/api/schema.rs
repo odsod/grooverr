@@ -574,3 +574,79 @@ async fn filter_comments_match_the_code() {
         }
     }
 }
+
+/// These have no file yet: DeadSync has no background of a pack, and no indexer is built.
+const NO_FILE: [&str; 2] = ["Pack.background_url", "ReleasePreview.audio_url"];
+/// These are pages of other sites.
+const OTHER_SITES: [&str; 2] = ["page_url", "site_url"];
+
+#[tokio::test]
+async fn every_address_of_a_file_works() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Song").write(&pack);
+    let images =
+        "#BANNER:banner.png;\n#BACKGROUND:bg.png;\n#CDTITLE:cd.png;\n#JACKET:jacket.png;\n";
+    let simfile = pack.join("Song/song.sm");
+    let song = fs::read_to_string(&simfile).unwrap();
+    fs::write(&simfile, images.to_owned() + &song).unwrap();
+    let ini = "[Group]\nVersion=1\nSeries=Series\nBanner=banner.png\n";
+    fs::write(pack.join("Pack.ini"), ini).unwrap();
+    let courses = server.folder().join("courses");
+    fs::create_dir_all(&courses).unwrap();
+    let course =
+        "#COURSE:Course;\n#BANNER:banner.png;\n#BACKGROUND:bg.png;\n#SONG:Pack/Song:Hard:;\n";
+    fs::write(courses.join("Course.crs"), course).unwrap();
+    for (folder, file) in [
+        (&pack, "banner.png"),
+        (&courses, "banner.png"),
+        (&courses, "bg.png"),
+        (&pack.join("Song"), "banner.png"),
+        (&pack.join("Song"), "bg.png"),
+        (&pack.join("Song"), "cd.png"),
+        (&pack.join("Song"), "jacket.png"),
+    ] {
+        fs::write(folder.join(file), file).unwrap();
+    }
+    server.refresh().await;
+    server.read_small_folders().await;
+    let song = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    let preview = json!({"path": format!("{}/preview", song[0]["path"].as_str().unwrap())});
+    let resources = [
+        ("Song", song[0].clone()),
+        ("Pack", server.list("ListPacks", json!({})).await[0].clone()),
+        (
+            "Series",
+            server.list("ListSeries", json!({})).await[0].clone(),
+        ),
+        (
+            "Course",
+            server.list("ListCourses", json!({})).await[0].clone(),
+        ),
+        ("SongPreview", server.call("GetSongPreview", preview).await),
+    ];
+
+    let schema = Schema::load().unwrap();
+    let mut checked = 0;
+    for message in schema.pool().messages() {
+        let name = message.full_name().rsplit('.').next().unwrap();
+        for field in message.fields() {
+            let place = format!("{name}.{}", field.name());
+            if !field.name().ends_with("_url")
+                || !message.full_name().starts_with("grooverr.v1.")
+                || OTHER_SITES.contains(&field.name())
+                || NO_FILE.contains(&place.as_str())
+            {
+                continue;
+            }
+            let resource = resources.iter().find(|(resource, _)| *resource == name);
+            let resource = resource.unwrap_or_else(|| panic!("say here how to get a {place}"));
+            let address = resource.1[field.json_name()].as_str();
+            let address = address.unwrap_or_else(|| panic!("{place} is not set"));
+            let answer = server.member().get(address).await;
+            assert_eq!(answer.status(), 200, "{place}: {address}");
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 9);
+}

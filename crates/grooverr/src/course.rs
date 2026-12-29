@@ -2,7 +2,7 @@
 
 mod files;
 
-use std::collections::HashMap;
+use std::{collections::HashMap, path::Path};
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -21,7 +21,8 @@ use crate::{
         caller::Caller,
         created,
         error::{self, Error, Mistake},
-        mask, media,
+        mask,
+        media::{self, MediaFile},
         page::{self, Page},
         row,
         work::blocking,
@@ -215,6 +216,31 @@ pub fn get(conn: &Connection, path: &str) -> Result<Course, Error> {
         .query_row(&format!("{SELECT} WHERE course.path = ?"), [path], from_row)
         .optional()?;
     with_entries(conn, course.ok_or_else(|| error::not_found(path))?)
+}
+
+/// The file for `/media/{path}/{kind}`, if there is one. It is in the folder of the courses, `root`.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn media_file(
+    conn: &Connection,
+    root: &Path,
+    path: &str,
+    kind: &str,
+) -> Result<Option<MediaFile>, Error> {
+    let file = match kind {
+        "banner" => "banner",
+        "background" => "background",
+        _ => return Ok(None),
+    };
+    let sql = format!("SELECT {file} FROM course WHERE path = ?");
+    let file = conn.query_row(&sql, [path], |row| row.get::<_, Option<String>>(0));
+    let file = file.optional()?.flatten();
+    Ok(file.map(|file| MediaFile {
+        root: root.to_owned(),
+        file,
+    }))
 }
 
 fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
