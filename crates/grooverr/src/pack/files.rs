@@ -16,14 +16,14 @@ use crate::server::{
     work::blocking,
 };
 
-/// Removes a song or pack from every library that has it (ADR-0004).
+/// Removes a song or pack from every folder that has it (ADR-0004).
 ///
 /// The caller holds the lock on files and keeps it until the index has changed too. Nothing is removed
-/// if a library that has the folder is not writable or is `FAILED`.
+/// if a folder that has the pack is not writable or is `FAILED`.
 ///
 /// # Errors
 ///
-/// `BLOCKED_BY_PROBLEM` with `STORAGE_FAILED` if a folder cannot be used.
+/// `BLOCKED_BY_PROBLEM` with `STORAGE_FAILED` if a directory cannot be used.
 pub async fn remove_original(
     db: &Db,
     files: &FilesLock,
@@ -32,49 +32,49 @@ pub async fn remove_original(
 ) -> Result<(), Error> {
     let pack_folder = pack_folder.to_owned();
     let song_folder = song_folder.map(ToOwned::to_owned);
-    let libraries = db.read(libraries).await?;
+    let folders = db.read(folder_statuses).await?;
     let files = files.clone();
-    blocking(move || remove_original_now(&libraries, &pack_folder, song_folder.as_deref(), &files))
+    blocking(move || remove_original_now(&folders, &pack_folder, song_folder.as_deref(), &files))
         .await
 }
 
 #[derive(Debug)]
-struct LibraryFolder {
-    folder: String,
+struct FolderStatus {
+    directory: String,
     state: String,
     writable: bool,
 }
 
-fn libraries(conn: &Connection) -> Result<Vec<LibraryFolder>, Error> {
-    let sql = "SELECT library.folder, ifnull(library_state.state, ''), ifnull(library_state.writable, 0)
-        FROM library LEFT JOIN library_state ON library_state.library = library.path ORDER BY library.path";
-    let mut libraries = conn.prepare(sql)?;
-    let libraries = libraries.query_map([], |row| {
-        Ok(LibraryFolder {
-            folder: row.get(0)?,
+fn folder_statuses(conn: &Connection) -> Result<Vec<FolderStatus>, Error> {
+    let sql = "SELECT folder.directory, ifnull(folder_state.state, ''), ifnull(folder_state.writable, 0)
+        FROM folder LEFT JOIN folder_state ON folder_state.folder = folder.path ORDER BY folder.path";
+    let mut folders = conn.prepare(sql)?;
+    let folders = folders.query_map([], |row| {
+        Ok(FolderStatus {
+            directory: row.get(0)?,
             state: row.get(1)?,
             writable: row.get(2)?,
         })
     })?;
-    Ok(libraries.collect::<Result<Vec<_>, _>>()?)
+    Ok(folders.collect::<Result<Vec<_>, _>>()?)
 }
 
 fn remove_original_now(
-    libraries: &[LibraryFolder],
+    folders: &[FolderStatus],
     pack_folder: &str,
     song_folder: Option<&str>,
     files: &FilesLock,
 ) -> Result<(), Error> {
     // Check every folder before the first one goes.
     let mut originals = Vec::new();
-    for library in libraries {
-        if library.state == "FAILED" {
+    for folder in folders {
+        if folder.state == "FAILED" {
             return Err(blocked_folder(
-                Path::new(&library.folder),
+                Path::new(&folder.directory),
                 "is not available",
             ));
         }
-        let root = PathBuf::from(&library.folder);
+        let root = PathBuf::from(&folder.directory);
         let scanned = scan(std::slice::from_ref(&root));
         if let Some(refused) = scanned.refused.iter().find(|refused| {
             refused.folder == root
@@ -95,7 +95,7 @@ fn remove_original_now(
         }) else {
             continue;
         };
-        let folder = match song_folder {
+        let place = match song_folder {
             Some(song_folder) => {
                 let Some(song) = pack
                     .songs
@@ -108,10 +108,10 @@ fn remove_original_now(
             }
             None => pack.folder.clone(),
         };
-        if !library.writable {
+        if !folder.writable {
             return Err(blocked_folder(&root, "is not writable"));
         }
-        originals.push(folder);
+        originals.push(place);
     }
     for folder in originals {
         remove_if_there(files, &folder)?;

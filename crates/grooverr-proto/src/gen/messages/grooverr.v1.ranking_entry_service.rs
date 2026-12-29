@@ -238,8 +238,8 @@ pub struct ListRankingEntriesRequest {
     /// supported.
     ///
     /// Examples:
-    /// - Packs that the catalog does not have, and that can be downloaded: `pack == null && size(releases) > 0`
-    /// - Charts of an event that the catalog has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
+    /// - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+    /// - Charts of an event that the library has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
     /// - The first ten: `position <= 10`
     ///
     /// Field 4: `filter`

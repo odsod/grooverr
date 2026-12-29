@@ -35,7 +35,7 @@ pub const SONG: &[Function] = &[
         argument: Argument::Folded,
         sql: "song.id IN (SELECT song FROM steps WHERE instr(artist_text, ?) > 0)",
     },
-    path("in_library", "library", "song.library GLOB ?"),
+    path("in_folder", "folder", "song.folder GLOB ?"),
     path(
         "in_playlist",
         "playlist",

@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for Library {
+impl ::protovalidate_buffa::Validate for Folder {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -56,7 +56,7 @@ impl ::protovalidate_buffa::Validate for Library {
                 }
             }
         }
-        if let Some(v) = self.folder.as_deref() {
+        if let Some(v) = self.directory.as_deref() {
             {
                 #[allow(
                     unused_imports,
@@ -80,8 +80,8 @@ impl ::protovalidate_buffa::Validate for Library {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
                                     Some(5i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("folder")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
+                                    Some(::std::borrow::Cow::Borrowed("directory")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
                                 ],
                             },
@@ -97,7 +97,7 @@ impl ::protovalidate_buffa::Validate for Library {
                                     }
                                 ],
                             },
-                            rule_id: ::std::borrow::Cow::Borrowed("library.folder"),
+                            rule_id: ::std::borrow::Cow::Borrowed("folder.directory"),
                             message: ::std::borrow::Cow::Borrowed(
                                 "must be a full path with no `/` at the end, such as `/data/packs`",
                             ),
@@ -301,7 +301,7 @@ impl ::protovalidate_buffa::Validate for Library {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
+                        rule_id: ::std::borrow::Cow::Borrowed("folder.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` has something if `state` is `FAILED`, and only then",
                         ),
@@ -321,7 +321,7 @@ impl ::protovalidate_buffa::Validate for Library {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -369,7 +369,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                 }
             }
         }
-        if let Some(v) = self.folder.as_deref() {
+        if let Some(v) = self.directory.as_deref() {
             {
                 #[allow(
                     unused_imports,
@@ -393,8 +393,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
                                     Some(5i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("folder")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
+                                    Some(::std::borrow::Cow::Borrowed("directory")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
                                 ],
                             },
@@ -410,7 +410,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                                     }
                                 ],
                             },
-                            rule_id: ::std::borrow::Cow::Borrowed("library.folder"),
+                            rule_id: ::std::borrow::Cow::Borrowed("folder.directory"),
                             message: ::std::borrow::Cow::Borrowed(
                                 "must be a full path with no `/` at the end, such as `/data/packs`",
                             ),
@@ -614,7 +614,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
+                        rule_id: ::std::borrow::Cow::Borrowed("folder.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` has something if `state` is `FAILED`, and only then",
                         ),

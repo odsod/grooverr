@@ -146,8 +146,8 @@ fn writes(
     let slow_url = format!("http://127.0.0.1:{port}/slow.zip");
     let folder = server.folder().join("more");
     fs::create_dir(&folder).unwrap();
-    let library = id::from_name_and("more", folder.to_str().unwrap());
-    let library = format!("libraries/{library}");
+    let folder_id = id::from_name_and("more", folder.to_str().unwrap());
+    let folder_path = format!("folders/{folder_id}");
     let [party, goal] = ["Party", "Goal"].map(|name| format!("playlists/{}", id::from_name(name)));
     let etag = &id::sha256(b"")[..16];
     let entry = json!({"path": party, "song": song});
@@ -202,16 +202,16 @@ fn writes(
             "DELETE users/ann",
         ),
         (
-            "CreateLibrary",
-            json!({"library": {"folder": folder}}),
-            &format!("CREATE {library}"),
+            "CreateFolder",
+            json!({"folder": {"directory": folder}}),
+            &format!("CREATE {folder_path}"),
         ),
         // The songs that it finds are not what the call changed.
-        ("RefreshLibrary", json!({"path": library}), ""),
+        ("RefreshFolder", json!({"path": folder_path}), ""),
         (
-            "DeleteLibrary",
-            json!({"path": library}),
-            &format!("DELETE {library}"),
+            "DeleteFolder",
+            json!({"path": folder_path}),
+            &format!("DELETE {folder_path}"),
         ),
         (
             "CreatePlayer",

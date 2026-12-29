@@ -27,7 +27,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         CreateCourseRequest
         CreateDownloadRequest
         CreateFavoriteRequest
-        CreateLibraryRequest
+        CreateFolderRequest
         CreatePlayerRequest
         CreatePlaylistRequest
         CreateSessionRequest
@@ -36,7 +36,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         DeleteCourseRequest
         DeleteDownloadRequest
         DeleteFavoriteRequest
-        DeleteLibraryRequest
+        DeleteFolderRequest
         DeletePackRequest
         DeletePlaylistRequest
         DeleteSessionRequest
@@ -48,9 +48,9 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetCourseRequest
         GetDownloadRequest
         GetFavoriteRequest
+        GetFolderRequest
         GetHealthIssueRequest
         GetIndexerRequest
-        GetLibraryRequest
         GetPackRequest
         GetPlayerRequest
         GetPlayerStatsRequest
@@ -72,9 +72,9 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListCoursesRequest
         ListDownloadsRequest
         ListFavoritesRequest
+        ListFoldersRequest
         ListHealthIssuesRequest
         ListIndexersRequest
-        ListLibrariesRequest
         ListPacksRequest
         ListPlayersRequest
         ListPlaylistsRequest
@@ -86,7 +86,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListSessionsRequest
         ListSongsRequest
         ListUsersRequest
-        RefreshLibraryRequest
+        RefreshFolderRequest
         RemovePlaylistSongRequest
         RenamePlaylistRequest
         RetryDownloadRequest
@@ -126,7 +126,7 @@ fn to_mistake(violation: &Violation) -> Mistake {
             write!(field, "[{index}]").expect("a text takes all");
         }
     }
-    // The texts of the rules in our schema have no end mark, as those of the library.
+    // The texts of the rules in our schema have no end mark, as those of `buf.validate`.
     Mistake {
         field,
         reason: ErrorReason::INVALID_FIELD,

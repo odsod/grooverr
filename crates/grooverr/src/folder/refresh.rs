@@ -1,6 +1,7 @@
-//! Reads the libraries: the folders of the user say what must be in the index (ADR-0025).
+//! Reads the folders: the directories say what must be in the index (ADR-0025).
 //!
-//! It always looks at all of them, because two can have the same pack. Without changes, that is only a look at each folder.
+//! It always looks at all of them, because two folders can have the same pack. Without changes, that is only a look at
+//! each directory.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -14,7 +15,7 @@ use grooverr_deadsync::{
     scan::{Count, PackFolder, Scan, SongFolder, scan},
     song::{ReadError, ReadSong, SongMedia, read_all},
 };
-use grooverr_proto::v1::{Problem, Song, library::State, problem::Reason};
+use grooverr_proto::v1::{Problem, Song, folder::State, problem::Reason};
 use rusqlite::{Connection, params};
 use rustix::fs::{Access, access};
 use tokio::sync::mpsc;
@@ -37,17 +38,17 @@ const BATCH: usize = 500;
 /// The key of the problems of the server that a refresh finds.
 const PROBLEMS: &str = "refresh";
 
-/// A library as the last refresh left it.
+/// A folder as the last refresh left it.
 struct Known {
     path: String,
-    folder: String,
+    directory: String,
     has_songs: bool,
 }
 
-/// A library as it is now.
+/// A folder as it is now.
 struct Looked {
     path: String,
-    folder: PathBuf,
+    directory: PathBuf,
     /// Why it cannot be read.
     problem: Option<Problem>,
     writable: bool,
@@ -56,9 +57,9 @@ struct Looked {
 
 /// All that is in the folders, without the content of the simfiles.
 struct Found {
-    libraries: Vec<Looked>,
+    folders: Vec<Looked>,
     packs: Vec<(pack::OnDisk, Vec<(song::OnDisk, String)>)>,
-    /// Folders that are there but could not be read. The songs in them are not gone.
+    /// Directories that are there but could not be read. The songs in them are not gone.
     unread: Vec<PathBuf>,
     /// What cannot be in the index.
     problems: Vec<Problem>,
@@ -67,22 +68,22 @@ struct Found {
 /// A song to read, with the name of its folder.
 type Todo = (song::OnDisk, String);
 
-/// Brings the index up to date with all libraries. Only one runs at a time, and another waits for it.
+/// Brings the index up to date with all folders. Only one runs at a time, and another waits for it.
 ///
 /// It ends early, and without an error, when the server stops.
 ///
 /// # Errors
 ///
-/// If the database cannot be written, or there is a fault of ours. The libraries are `FAILED` then.
+/// If the database cannot be written, or there is a fault of ours. The folders are `FAILED` then.
 pub async fn run(app: &App) -> Result<(), Error> {
     let _only_one = app.refreshing.lock().await;
     let done = refresh(app).await;
     if done.is_err() {
         let fail = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-            let what = "Grooverr had a fault while it read the library. The log has more.";
+            let what = "Grooverr had a fault while it read the folders. The log has more.";
             let problem = problems::new(Reason::UNEXPECTED, what);
             tx.execute(
-                "UPDATE library_state SET state = ?, problems = ?",
+                "UPDATE folder_state SET state = ?, problems = ?",
                 [row::name(State::FAILED), &problems::to_json(&[problem])?],
             )?;
             Ok(())
@@ -108,78 +109,76 @@ async fn refresh(app: &App) -> Result<(), Error> {
 /// From here on, a client that asks for a refresh gets one more.
 fn begin(conn: &Connection) -> Result<Vec<Known>, Error> {
     conn.execute(
-        "INSERT INTO library_state (library, state) SELECT path, ? FROM library WHERE TRUE ON CONFLICT (library) DO UPDATE
+        "INSERT INTO folder_state (folder, state) SELECT path, ? FROM folder WHERE TRUE ON CONFLICT (folder) DO UPDATE
             SET must_refresh = 0, problems = '[]', state = iif(refresh_time IS NULL, ?, ?)",
         [State::CREATING, State::CREATING, State::UPDATING].map(row::name),
     )?;
-    let sql = "SELECT path, folder, EXISTS (SELECT 1 FROM song WHERE song.library = library.path) FROM library
+    let sql = "SELECT path, directory, EXISTS (SELECT 1 FROM song WHERE song.folder = folder.path) FROM folder
         ORDER BY create_time, path";
     let mut known = conn.prepare(sql)?;
     let known = known.query_map([], |row| {
         Ok(Known {
             path: row.get(0)?,
-            folder: row.get(1)?,
+            directory: row.get(1)?,
             has_songs: row.get(2)?,
         })
     })?;
     Ok(known.collect::<Result<_, _>>()?)
 }
 
-/// Looks at the folders. A library that cannot be read, or is empty but had songs, is a problem and not a change: a disk that
-/// is not mounted looks the same.
+/// Looks at the directories. A folder that cannot be read, or is empty but had songs, is a problem and not a change: a
+/// disk that is not mounted looks the same.
 fn look(known: Vec<Known>) -> Found {
-    let mut libraries = Vec::new();
+    let mut folders = Vec::new();
     let mut healthy = Vec::new();
-    for library in known {
-        let folder = PathBuf::from(&library.folder);
-        let first = fs::read_dir(&folder).map(|mut entries| entries.next());
+    for known in known {
+        let directory = PathBuf::from(&known.directory);
+        let first = fs::read_dir(&directory).map(|mut entries| entries.next());
         let problem = match first {
             Err(error) => Some(problems::storage_failed(
-                &library.folder,
+                &known.directory,
                 &format!("cannot be read: {error}"),
             )),
-            Ok(None) if library.has_songs => Some(problems::storage_failed(
-                &library.folder,
+            Ok(None) if known.has_songs => Some(problems::storage_failed(
+                &known.directory,
                 "is empty, but had songs before",
             )),
             Ok(_) => None,
         };
         if problem.is_none() {
-            healthy.push((folder.clone(), library.has_songs));
+            healthy.push((directory.clone(), known.has_songs));
         }
-        libraries.push(Looked {
-            writable: access(&library.folder, Access::WRITE_OK).is_ok(),
-            path: library.path,
-            folder,
+        folders.push(Looked {
+            writable: access(&known.directory, Access::WRITE_OK).is_ok(),
+            path: known.path,
+            directory,
             problem,
             count: Count { packs: 0, songs: 0 },
         });
     }
-    let folders = healthy
+    let directories = healthy
         .iter()
-        .map(|(folder, _)| folder.clone())
+        .map(|(directory, _)| directory.clone())
         .collect::<Vec<_>>();
-    let scanned = scan(&folders);
+    let scanned = scan(&directories);
     let mut paths = Vec::new();
-    let looked = libraries
-        .iter_mut()
-        .filter(|library| library.problem.is_none());
-    for ((library, (folder, had_songs)), count) in looked.zip(healthy).zip(&scanned.counts) {
-        library.count = *count;
+    let looked = folders.iter_mut().filter(|folder| folder.problem.is_none());
+    for ((folder, (directory, had_songs)), count) in looked.zip(healthy).zip(&scanned.counts) {
+        folder.count = *count;
         if count.songs == 0 && had_songs {
-            let folder = folder.display().to_string();
-            library.problem = Some(problems::storage_failed(
-                &folder,
+            let directory = directory.display().to_string();
+            folder.problem = Some(problems::storage_failed(
+                &directory,
                 "has no songs, but had some before",
             ));
         }
-        paths.push((library.path.clone(), folder));
+        paths.push((folder.path.clone(), directory));
     }
-    on_disk(libraries, scanned, &paths)
+    on_disk(folders, scanned, &paths)
 }
 
 /// Turns what the scan found into rows, and leaves out what cannot have a path of its own.
-fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) -> Found {
+fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) -> Found {
     let mut problems = Vec::new();
     let mut unread = Vec::new();
     for refused in scanned.refused {
@@ -212,7 +211,7 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) 
             .collect();
         let name = pack.folder_name.clone().unwrap_or_default();
         let path = format!("packs/{}", id::from_name(&name));
-        let Some(place) = place(&folder, libraries) else {
+        let Some(at) = place(&folder, folders) else {
             problems.push(problems::storage_failed(
                 &folder.display().to_string(),
                 NO_NAME,
@@ -225,7 +224,7 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) 
         }
         let found = songs.into_iter().filter_map(|song| {
             let folder = song.folder.clone();
-            let Some(found) = song_on_disk(&song, &path, &name, libraries) else {
+            let Some(found) = song_on_disk(&song, &path, &name, folders) else {
                 unread.push(folder.clone());
                 problems.push(problems::storage_failed(
                     &folder.display().to_string(),
@@ -241,22 +240,24 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) 
         });
         let found = found.collect();
         pack.path = Some(path);
-        let relative = |image: Option<PathBuf>| relative_in(place.library_folder, &image?);
+        let relative = |image: Option<PathBuf>| relative_in(at.directory, &image?);
+        let banner = relative(banner);
+        let background = relative(background);
         packs.push((
             pack::OnDisk {
                 pack,
-                library: place.library.to_owned(),
-                folder: place.relative,
+                folder: at.folder.to_owned(),
+                place: at.place,
                 folder_time: fs::metadata(&folder)
                     .map_or_else(|_| time::now(), |about| time::of_file(&about)),
-                banner: relative(banner),
-                background: relative(background),
+                banner,
+                background,
             },
             found,
         ));
     }
     Found {
-        libraries: looked,
+        folders: looked,
         packs,
         unread,
         problems,
@@ -269,19 +270,20 @@ fn song_on_disk(
     song: &SongFolder,
     pack: &str,
     pack_folder: &str,
-    libraries: &[(String, PathBuf)],
+    folders: &[(String, PathBuf)],
 ) -> Option<Todo> {
-    let place = place(&song.folder, libraries)?;
+    let at = place(&song.folder, folders)?;
     let name = song.folder.file_name()?.to_str()?.to_owned();
     let simfile = fs::metadata(&song.simfile).ok()?;
     let folder = fs::metadata(&song.folder).ok()?;
+    let relative = relative_in(at.directory, &song.simfile)?;
     let found = song::OnDisk {
         path: format!("{pack}/songs/{}", id::from_name(&name)),
         pack_folder: pack_folder.to_owned(),
-        library: place.library.to_owned(),
-        library_folder: place.library_folder.to_str()?.to_owned(),
-        simfile: relative_in(place.library_folder, &song.simfile)?,
-        folder: place.relative,
+        folder: at.folder.to_owned(),
+        directory: at.directory.to_str()?.to_owned(),
+        place: at.place,
+        simfile: relative,
         version: Version {
             simfile_size: i64::try_from(simfile.len()).ok()?,
             simfile_time: time::of_file(&simfile),
@@ -291,19 +293,19 @@ fn song_on_disk(
     Some((found, name))
 }
 
-struct Place<'a> {
-    library: &'a str,
-    library_folder: &'a Path,
-    relative: String,
+struct Location<'a> {
+    folder: &'a str,
+    directory: &'a Path,
+    place: String,
 }
 
-/// The library of a folder. No library is in another one, so there is only one.
-fn place<'a>(folder: &Path, libraries: &'a [(String, PathBuf)]) -> Option<Place<'a>> {
-    libraries.iter().find_map(|(library, library_folder)| {
-        Some(Place {
-            library,
-            library_folder,
-            relative: relative_in(library_folder, folder)?,
+/// The folder of a directory. No folder is in another one, so there is only one.
+fn place<'a>(folder: &Path, folders: &'a [(String, PathBuf)]) -> Option<Location<'a>> {
+    folders.iter().find_map(|(folder_path, directory)| {
+        Some(Location {
+            folder: folder_path,
+            directory,
+            place: relative_in(directory, folder)?,
         })
     })
 }
@@ -322,7 +324,7 @@ fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
     problems::set(conn, PROBLEMS, &found.problems)?;
     let mut old = HashMap::new();
     let mut songs = conn.prepare(
-        "SELECT path, library, simfile, simfile_size, simfile_time, folder_time FROM song",
+        "SELECT path, folder, simfile, simfile_size, simfile_time, folder_time FROM song",
     )?;
     let mut songs = songs.query([])?;
     while let Some(row) = songs.next()? {
@@ -331,8 +333,8 @@ fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
             simfile_time: row.get(4)?,
             folder_time: row.get(5)?,
         };
-        let place = (row.get::<_, String>(1)?, row.get::<_, String>(2)?);
-        old.insert(row.get::<_, String>(0)?, (place, version));
+        let source = (row.get::<_, String>(1)?, row.get::<_, String>(2)?);
+        old.insert(row.get::<_, String>(0)?, (source, version));
     }
     let mut todo = Vec::new();
     for (pack, songs) in found.packs {
@@ -340,8 +342,8 @@ fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
         pack::apply_edits(conn, pack.pack.folder_name.as_deref().unwrap_or_default())?;
         for (song, name) in songs {
             let before = old.remove(&song.path);
-            let same = before.is_some_and(|((library, simfile), version)| {
-                library == song.library && simfile == song.simfile && version == song.version
+            let same = before.is_some_and(|((folder, simfile), version)| {
+                folder == song.folder && simfile == song.simfile && version == song.version
             });
             if !same {
                 todo.push((song, name));
@@ -349,48 +351,48 @@ fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
         }
     }
     // Those that are left are gone, but only where all could be read.
-    let libraries = found
-        .libraries
+    let folders = found
+        .folders
         .iter()
-        .map(|library| (library.path.as_str(), library))
+        .map(|folder| (folder.path.as_str(), folder))
         .collect::<HashMap<_, _>>();
-    for (path, ((library, simfile), _)) in &old {
-        let is_unread = libraries.get(library.as_str()).is_some_and(|library| {
-            let simfile = library.folder.join(simfile);
-            library.problem.is_some() || found.unread.iter().any(|at| simfile.starts_with(at))
+    for (path, ((folder, simfile), _)) in &old {
+        let is_unread = folders.get(folder.as_str()).is_some_and(|folder| {
+            let simfile = folder.directory.join(simfile);
+            folder.problem.is_some() || found.unread.iter().any(|at| simfile.starts_with(at))
         });
         if !is_unread {
             song::delete(conn, path)?;
         }
     }
-    save_libraries(conn, &found.libraries, &todo)?;
+    save_folders(conn, &found.folders, &todo)?;
     Ok(todo)
 }
 
-fn save_libraries(conn: &Connection, libraries: &[Looked], todo: &[Todo]) -> Result<(), Error> {
-    for library in libraries {
-        if let Some(problem) = &library.problem {
+fn save_folders(conn: &Connection, folders: &[Looked], todo: &[Todo]) -> Result<(), Error> {
+    for folder in folders {
+        if let Some(problem) = &folder.problem {
             conn.execute(
-                "UPDATE library_state SET state = ?, problems = ?, writable = ? WHERE library = ?",
+                "UPDATE folder_state SET state = ?, problems = ?, writable = ? WHERE folder = ?",
                 params![
                     row::name(State::FAILED),
                     problems::to_json(std::slice::from_ref(problem))?,
-                    library.writable,
-                    library.path
+                    folder.writable,
+                    folder.path
                 ],
             )?;
             continue;
         }
-        let pending = todo.iter().filter(|(song, _)| song.library == library.path);
+        let pending = todo.iter().filter(|(song, _)| song.folder == folder.path);
         conn.execute(
-            "UPDATE library_state SET writable = ?, pack_count = ?, song_count = ?,
-                pending_song_count = ? WHERE library = ?",
+            "UPDATE folder_state SET writable = ?, pack_count = ?, song_count = ?,
+                pending_song_count = ? WHERE folder = ?",
             params![
-                library.writable,
-                i64::try_from(library.count.packs).unwrap_or(i64::MAX),
-                i64::try_from(library.count.songs).unwrap_or(i64::MAX),
+                folder.writable,
+                i64::try_from(folder.count.packs).unwrap_or(i64::MAX),
+                i64::try_from(folder.count.songs).unwrap_or(i64::MAX),
                 i64::try_from(pending.count()).unwrap_or(i64::MAX),
-                library.path
+                folder.path
             ],
         )?;
     }
@@ -404,7 +406,7 @@ async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
     let reading = tokio::task::spawn_blocking(move || {
         let simfiles = todo
             .iter()
-            .map(|(song, _)| Path::new(&song.library_folder).join(&song.simfile))
+            .map(|(song, _)| Path::new(&song.directory).join(&song.simfile))
             .collect::<Vec<_>>();
         let simfiles = simfiles.iter().map(PathBuf::as_path).collect::<Vec<_>>();
         let todo = todo
@@ -441,7 +443,7 @@ fn save(conn: &Connection, batch: Vec<(Todo, Result<ReadSong, ReadError>)>) -> R
     let mut packs = HashSet::new();
     let mut done = HashMap::new();
     for ((found, folder_name), read) in batch {
-        let simfile = Path::new(&found.library_folder).join(&found.simfile);
+        let simfile = Path::new(&found.directory).join(&found.simfile);
         let read = read.unwrap_or_else(|error| ReadSong {
             song: Song {
                 problems: vec![Problem {
@@ -461,15 +463,15 @@ fn save(conn: &Connection, batch: Vec<(Todo, Result<ReadSong, ReadError>)>) -> R
         chart::insert(conn, id, &read.charts)?;
         song::write_text(conn, id)?;
         packs.insert(found.pack_folder);
-        *done.entry(found.library).or_insert(0) += 1;
+        *done.entry(found.folder).or_insert(0) += 1;
     }
     for pack in &packs {
         pack::apply_edits(conn, pack)?;
     }
-    for (library, count) in &done {
+    for (folder, count) in &done {
         conn.execute(
-            "UPDATE library_state SET pending_song_count = pending_song_count - ? WHERE library = ?",
-            params![count, library],
+            "UPDATE folder_state SET pending_song_count = pending_song_count - ? WHERE folder = ?",
+            params![count, folder],
         )?;
     }
     Ok(())
@@ -478,7 +480,7 @@ fn save(conn: &Connection, batch: Vec<(Todo, Result<ReadSong, ReadError>)>) -> R
 fn finish(conn: &Connection) -> Result<(), Error> {
     app::settle(conn)?;
     conn.execute(
-        "UPDATE library_state SET state = ?, refresh_time = ? WHERE state <> ?",
+        "UPDATE folder_state SET state = ?, refresh_time = ? WHERE state <> ?",
         [
             row::name(State::ACTIVE),
             &time::now(),

@@ -240,9 +240,9 @@ pub struct ListReleasesRequest {
     /// supported.
     ///
     /// Examples:
-    /// - Packs that the catalog does not have: `search("in the groove") && type == "PACK" && pack == null`
+    /// - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
     /// - The songs of a pack: `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234"`
-    /// - Those that can have steps between 9 and 11, and that the catalog does not have:
+    /// - Those that can have steps between 9 and 11, and that the library does not have:
     ///   `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
     ///
     /// Field 4: `filter`

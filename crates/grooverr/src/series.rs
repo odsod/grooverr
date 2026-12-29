@@ -128,7 +128,7 @@ pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<Me
         return Ok(None);
     }
     let sql =
-        "SELECT library.folder, pack.banner FROM pack JOIN library ON library.path = pack.library
+        "SELECT folder.directory, pack.banner FROM pack JOIN folder ON folder.path = pack.folder
         WHERE pack.series = ? AND pack.banner IS NOT NULL ORDER BY pack.path LIMIT 1";
     let found = conn.query_row(sql, [path], media::from_row).optional()?;
     Ok(found.flatten())

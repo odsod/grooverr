@@ -287,7 +287,7 @@ pub struct ListSongsRequestView<'a> {
     /// - True or false: `has_lua`.
     /// - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
     /// - Questions about what uses the song, each with a path. `-` in it means any:
-    ///   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
+    ///   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
     ///   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
     ///   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
     ///   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -660,7 +660,7 @@ impl ListSongsRequestOwnedView {
     /// - True or false: `has_lua`.
     /// - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
     /// - Questions about what uses the song, each with a path. `-` in it means any:
-    ///   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
+    ///   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
     ///   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
     ///   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
     ///   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.

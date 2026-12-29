@@ -28,11 +28,14 @@ pub struct Problem {
     /// Field 3: `file`
     #[serde(rename = "file", skip_serializing_if = "::core::option::Option::is_none")]
     pub file: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
+    /// For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
     ///
-    /// Field 4: `folder`
-    #[serde(rename = "folder", skip_serializing_if = "::core::option::Option::is_none")]
-    pub folder: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Field 4: `directory`
+    #[serde(
+        rename = "directory",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub directory: ::core::option::Option<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -43,7 +46,7 @@ impl ::core::fmt::Debug for Problem {
             .field("reason", &self.reason)
             .field("message", &self.message)
             .field("file", &self.file)
-            .field("folder", &self.folder)
+            .field("directory", &self.directory)
             .finish()
     }
 }
@@ -87,12 +90,12 @@ impl Problem {
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::folder`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_folder(
+    ///Sets [`Self::directory`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_directory(
         mut self,
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.folder = Some(value.into());
+        self.directory = Some(value.into());
         self
     }
 }
@@ -179,7 +182,7 @@ impl ::buffa::Message for Problem {
         if let Some(ref v) = self.file {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.folder {
+        if let Some(ref v) = self.directory {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -201,7 +204,7 @@ impl ::buffa::Message for Problem {
         if let Some(ref v) = self.file {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(ref v) = self.folder {
+        if let Some(ref v) = self.directory {
             ::buffa::types::put_string_field(4u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
@@ -252,7 +255,9 @@ impl ::buffa::Message for Problem {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::types::merge_string(
-                    self.folder.get_or_insert_with(::buffa::alloc::string::String::new),
+                    self
+                        .directory
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
                     buf,
                 )?;
             }
@@ -267,7 +272,7 @@ impl ::buffa::Message for Problem {
         self.reason = ::core::option::Option::None;
         self.message = ::core::option::Option::None;
         self.file = ::core::option::Option::None;
-        self.folder = ::core::option::Option::None;
+        self.directory = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -314,7 +319,7 @@ pub mod problem {
         /// `file` says which.
         INVALID_FILE = 1i32,
         /// A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
-        /// it: `folder` says which.
+        /// it: `directory` says which.
         STORAGE_FAILED = 2i32,
         /// A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
         /// use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
@@ -340,7 +345,7 @@ pub mod problem {
         NOT_IN_ARCHIVE = 10i32,
         /// The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
         /// a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
-        /// those songs into a pack of their own, in a library.
+        /// those songs into a pack of their own, in a folder.
         SONGS_IGNORED = 11i32,
     }
     impl Reason {

@@ -178,20 +178,20 @@ pub async fn read_files(app: &App, files: &FilesLock) -> Result<Option<Found>, E
         server_problems,
         player_problems,
     } = blocking(read).await?;
+    let there = players.is_some();
     let write = move |tx: &Transaction<'_>, _: &mut _| {
         for (path, is_name) in done {
             let sql = "DELETE FROM player_edit WHERE player = ? AND type = ?";
             tx.execute(sql, [path.as_str(), edit_type(is_name)])?;
         }
-        let other_problems = small_files::set_problems(tx, PROBLEMS, &server_problems)?;
-        let changed = players.map(|players| Ok(save_all(tx, &players)? || other_problems));
-        changed.transpose()
+        small_files::set_problems(tx, PROBLEMS, &server_problems)?;
+        if let Some(players) = players {
+            save_all(tx, &players)?;
+        }
+        Ok(())
     };
-    let changed = app.db.write(&Caller::server(), write).await?;
-    Ok(changed.map(|changed| Found {
-        changed,
-        player_problems,
-    }))
+    app.db.write(&Caller::server(), write).await?;
+    Ok(there.then_some(Found { player_problems }))
 }
 
 fn known(conn: &Connection) -> Result<Known, Error> {
@@ -395,8 +395,8 @@ fn read_and_repair(
     Ok(change(files, folder, name, initials.as_ref())?.1)
 }
 
-/// Says if something is different.
-fn save_all(conn: &Connection, players: &[OnDisk]) -> Result<bool, Error> {
+/// Saves the players that are new or changed, and removes those that are gone.
+fn save_all(conn: &Connection, players: &[OnDisk]) -> Result<(), Error> {
     let sql = "SELECT path, folder, file_time FROM player";
     let mut old = conn.prepare_cached(sql)?;
     let old = old.query_map([], |row| {
@@ -416,7 +416,6 @@ fn save_all(conn: &Connection, players: &[OnDisk]) -> Result<bool, Error> {
             changed.push(player);
         }
     }
-    let some = !changed.is_empty() || !old.is_empty();
     for path in old.keys() {
         conn.execute("DELETE FROM player WHERE path = ?", [path])?;
         created::remove(conn, path)?;
@@ -424,28 +423,27 @@ fn save_all(conn: &Connection, players: &[OnDisk]) -> Result<bool, Error> {
     for player in changed {
         save(conn, player)?;
     }
-    Ok(some)
+    Ok(())
 }
 
-/// Writes what is wrong with the files of each player, after all of them were read. Says if it is something else now.
+/// Writes what is wrong with the files of each player, after all of them were read.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub fn save_problems(conn: &Connection, found: &[(String, Problem)]) -> Result<bool, Error> {
+pub fn save_problems(conn: &Connection, found: &[(String, Problem)]) -> Result<(), Error> {
     let mut by_player = HashMap::<&str, Vec<Problem>>::new();
     for (player, problem) in found {
         by_player.entry(player).or_default().push(problem.clone());
     }
     let mut paths = conn.prepare_cached("SELECT path FROM player")?;
     let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
-    let mut changed = 0;
     for path in paths.collect::<Result<Vec<_>, _>>()? {
         let problems = by_player.remove(path.as_str()).unwrap_or_default();
-        changed += conn.execute(
+        conn.execute(
             "UPDATE player SET problems = ?1 WHERE path = ?2 AND problems <> ?1",
             [&problems::to_json(&problems)?, &path],
         )?;
     }
-    Ok(changed > 0)
+    Ok(())
 }

@@ -12,7 +12,7 @@ pub struct ChartView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// When its first song came into the catalog.
+    /// When its first song came into the library.
     ///
     /// Field 2: `create_time`
     pub create_time: ::buffa::MessageFieldView<
@@ -541,7 +541,7 @@ impl ChartOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// When its first song came into the catalog.
+    /// When its first song came into the library.
     ///
     /// Field 2: `create_time`
     #[must_use]

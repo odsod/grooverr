@@ -26,7 +26,7 @@ use std::{
 
 use anyhow::{Context, bail};
 use deadsync_judge::{JudgedPack, JudgedSong};
-use grooverr_proto::v1::{Chart, Difficulty, Library, Pack, Song, StepsType, library::State};
+use grooverr_proto::v1::{Chart, Difficulty, Folder, Pack, Song, StepsType, folder::State};
 use previews::Place;
 use protovalidate_buffa::Validate;
 use serde::de::DeserializeOwned;
@@ -43,9 +43,11 @@ const LENGTH_SLACK: f64 = 1.0;
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let mut arguments = std::env::args_os().skip(1);
-    let folder = arguments.next().context("name the folder of the library")?;
+    let folder = arguments
+        .next()
+        .context("name the directory of the folder")?;
     if let Some(other) = arguments.next().map(PathBuf::from) {
-        bail!("name only one folder: {}", other.display());
+        bail!("name only one directory: {}", other.display());
     }
     let folder = PathBuf::from(folder).canonicalize()?;
     let mut differences = Vec::new();
@@ -55,16 +57,19 @@ async fn main() -> anyhow::Result<()> {
     println!("Files: {} in {:.1?}", before.len(), start.elapsed());
 
     let server = TestServer::start().await;
-    let library = read(&server, &folder, &mut differences).await?;
-    let catalog = Catalog::load(&server, &mut differences).await?;
+    let folder_info = read(&server, &folder, &mut differences).await?;
+    let library = Library::load(&server, &mut differences).await?;
     println!(
         "API: {} packs, {} songs, {} charts",
-        catalog.packs.len(),
-        catalog.songs.len(),
-        catalog.charts
+        library.packs.len(),
+        library.songs.len(),
+        library.charts
     );
-    if library.song_count.map(i32::cast_unsigned) != u32::try_from(catalog.songs.len()).ok() {
-        differences.push(format!("The library says {:?} songs", library.song_count));
+    if folder_info.song_count.map(i32::cast_unsigned) != u32::try_from(library.songs.len()).ok() {
+        differences.push(format!(
+            "The folder says {:?} songs",
+            folder_info.song_count
+        ));
     }
     time_lists(&server).await?;
     println!("Memory: at most {}", memory()?);
@@ -75,8 +80,8 @@ async fn main() -> anyhow::Result<()> {
     let start = Instant::now();
     let judged = deadsync_judge::load(&folder, cache.path())?;
     println!("Judge: {} packs in {:.1?}", judged.len(), start.elapsed());
-    catalog.compare(&judged, &mut differences);
-    let places = catalog.places(&judged);
+    library.compare(&judged, &mut differences);
+    let places = library.places(&judged);
     let slowest =
         previews::preview_ac1_notes_as_in_the_game(server.member(), places, &mut differences)
             .await?;
@@ -137,36 +142,36 @@ fn files_of(folder: &Path) -> anyhow::Result<Files> {
     Ok(files.into_inner()?)
 }
 
-/// Adds the folder as a library, waits until it is read, and reads it once more without a change.
+/// Adds the folder to the library, waits until it is read, and reads it once more without a change.
 async fn read(
     server: &TestServer,
     folder: &Path,
     differences: &mut Vec<String>,
-) -> anyhow::Result<Library> {
+) -> anyhow::Result<Folder> {
     let start = Instant::now();
-    let create = json!({"library": {"folder": folder}});
-    let library = server.admin().call("CreateLibrary", create).await;
-    let library = library.map_err(|error| anyhow::anyhow!("{error}"))?;
+    let create = json!({"folder": {"directory": folder}});
+    let created = server.admin().call("CreateFolder", create).await;
+    let created = created.map_err(|error| anyhow::anyhow!("{error}"))?;
     existing_library_ac4_first_songs_in_time(server, start, differences).await?;
-    let path = json!({"path": library["path"]});
-    let library = loop {
+    let path = json!({"path": created["path"]});
+    let folder = loop {
         tokio::time::sleep(Duration::from_millis(100)).await;
-        let library = get(server, "GetLibrary", &path).await?;
-        let library = serde_json::from_value::<Library>(library)?;
+        let folder = get(server, "GetFolder", &path).await?;
+        let folder = serde_json::from_value::<Folder>(folder)?;
         // The watcher can start a second refresh.
         let done = [State::ACTIVE, State::FAILED].map(|state| Some(state.into()));
-        if done.contains(&library.state) {
-            break library;
+        if done.contains(&folder.state) {
+            break folder;
         }
     };
-    catalog_ac6_ready_in_time(start.elapsed(), differences);
-    println!("The library is {:?}", library.state);
-    let problems = library.problems.iter();
+    library_ac6_ready_in_time(start.elapsed(), differences);
+    println!("The folder is {:?}", folder.state);
+    let problems = folder.problems.iter();
     problems.for_each(|problem| println!("Problem: {:?}", problem.message));
     let start = Instant::now();
     server.refresh().await;
     println!("Read again without a change: {:.1?}", start.elapsed());
-    Ok(library)
+    Ok(folder)
 }
 
 /// The files are in the memory of the system already, because all of them were read before.
@@ -192,7 +197,7 @@ async fn existing_library_ac4_first_songs_in_time(
     Ok(())
 }
 
-fn catalog_ac6_ready_in_time(took: Duration, differences: &mut Vec<String>) {
+fn library_ac6_ready_in_time(took: Duration, differences: &mut Vec<String>) {
     within("Read", took, Duration::from_mins(1), differences);
 }
 
@@ -210,7 +215,7 @@ async fn get(server: &TestServer, method: &str, request: &Json) -> anyhow::Resul
 }
 
 /// All that the API has.
-struct Catalog {
+struct Library {
     /// By the name of the folder.
     packs: BTreeMap<String, Pack>,
     /// By the names of the two folders, with their charts.
@@ -218,7 +223,7 @@ struct Catalog {
     charts: usize,
 }
 
-impl Catalog {
+impl Library {
     async fn load(server: &TestServer, differences: &mut Vec<String>) -> anyhow::Result<Self> {
         let start = Instant::now();
         let packs = all::<Pack>(server, "ListPacks", json!({}), differences).await?;

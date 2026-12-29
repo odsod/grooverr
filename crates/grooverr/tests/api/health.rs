@@ -31,14 +31,14 @@ async fn health_issues_from_resources_and_server() {
     tokio::time::sleep(server.running.app.config.quiet_time * 2).await;
     server.refresh().await;
 
-    let (player, folder) = server.player("Broken", "users/editor").await;
-    fs::create_dir_all(folder.join("Playlists")).unwrap();
-    fs::write(folder.join("Playlists/Bad.txt"), [0xff]).unwrap();
+    let (player, profile) = server.player("Broken", "users/editor").await;
+    fs::create_dir_all(profile.join("Playlists")).unwrap();
+    fs::write(profile.join("Playlists/Bad.txt"), [0xff]).unwrap();
     let (_, gone) = server.player("Gone", "users/member").await;
     fs::remove_dir_all(gone).unwrap();
     server.read_small_folders().await;
 
-    let library = server.libraries().await.remove(0)["path"]
+    let folder = server.folders().await.remove(0)["path"]
         .as_str()
         .unwrap()
         .to_owned();
@@ -59,8 +59,8 @@ async fn health_issues_from_resources_and_server() {
         resources.collect::<Vec<_>>(),
         [
             "downloads/1",
+            &folder,
             "indexers/enabled",
-            &library,
             &player,
             "users/member"
         ]
@@ -89,7 +89,7 @@ async fn health_issues_from_resources_and_server() {
         .unwrap();
     assert_eq!(&got, issue);
 
-    fs::remove_file(folder.join("Playlists/Bad.txt")).unwrap();
+    fs::remove_file(profile.join("Playlists/Bad.txt")).unwrap();
     server.read_small_folders().await;
     fs::rename(&away, server.packs()).unwrap();
     server.refresh().await;
@@ -126,7 +126,7 @@ async fn seed(db: &Db) {
                 ('Failed', 'LINK', 'FAILED', '[{"reason":"SITE_DOWN"}]', '', ''),
                 ('Active', 'LINK', 'ACTIVE', '[]', '', '');
             INSERT INTO server_problem (key, problems) VALUES
-                ('small-folder:profiles', '[{"reason":"STORAGE_FAILED","folder":"/packs"}]');
+                ('small-folder:profiles', '[{"reason":"STORAGE_FAILED","directory":"/packs"}]');
             "#,
         )?;
         Ok(())

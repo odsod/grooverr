@@ -124,7 +124,7 @@ message Course {
     // What is played.
     oneof pick {
       option (buf.validate.oneof).required = true;
-      // A song of the catalog.
+      // A song of the library.
       string song = 2 [
         (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
         (aep.api.field_info).resource_reference = "grooverr.dance/song"
@@ -162,7 +162,7 @@ message Course {
         (buf.validate.field).string.min_len = 1,
         (buf.validate.field).string.(one_line) = true
       ];
-      // Set in place of `song` if the catalog has no such song. The text from the file, such as
+      // Set in place of `song` if the library has no such song. The text from the file, such as
       // `In The Groove/Anubis`: the folder of the pack and that of the song, or only `Anubis`. The game skips
       // it. To get the song, search for it with ListReleases. Send it back as it is to keep it.
       string unresolved_song = 4 [

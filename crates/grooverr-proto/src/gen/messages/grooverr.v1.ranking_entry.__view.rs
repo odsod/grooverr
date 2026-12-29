@@ -3,7 +3,7 @@
 
 /// One line of a ranking: a pack, a song, a chart or a step artist, with its place and its numbers.
 ///
-/// `pack`, `song` or `chart` says if the catalog has it, and `releases` where to get it: give one to CreateDownload. If
+/// `pack`, `song` or `chart` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
 /// both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
 /// ListCharts.
 #[derive(Clone, Debug, Default)]
@@ -39,7 +39,7 @@ pub struct RankingEntryView<'a> {
     ///
     /// Field 7: `player_count`
     pub player_count: ::core::option::Option<i32>,
-    /// For `PACK`: the pack of the catalog that it is. Not set if the catalog does not have it.
+    /// For `PACK`: the pack of the library that it is. Not set if the library does not have it.
     ///
     /// Field 8: `pack`
     pub pack: ::core::option::Option<&'a str>,
@@ -47,15 +47,15 @@ pub struct RankingEntryView<'a> {
     ///
     /// Field 9: `song_count`
     pub song_count: ::core::option::Option<i32>,
-    /// For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
+    /// For `SONG`: the song of the library that it is. Not set if the library does not have it.
     ///
     /// Field 10: `song`
     pub song: ::core::option::Option<&'a str>,
-    /// For `CHART`: the chart of the catalog that it is.
+    /// For `CHART`: the chart of the library that it is.
     ///
     /// Field 11: `chart`
     pub chart: ::core::option::Option<&'a str>,
-    /// For `CHART`: set in place of `chart` if the catalog has no such chart. The chart hash from the site, such as
+    /// For `CHART`: set in place of `chart` if the library has no such chart. The chart hash from the site, such as
     /// `4084bc61acb512d3`.
     ///
     /// Field 12: `unresolved_chart`
@@ -646,7 +646,7 @@ impl RankingEntryOwnedView {
     pub fn player_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().player_count
     }
-    /// For `PACK`: the pack of the catalog that it is. Not set if the catalog does not have it.
+    /// For `PACK`: the pack of the library that it is. Not set if the library does not have it.
     ///
     /// Field 8: `pack`
     #[must_use]
@@ -660,21 +660,21 @@ impl RankingEntryOwnedView {
     pub fn song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().song_count
     }
-    /// For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
+    /// For `SONG`: the song of the library that it is. Not set if the library does not have it.
     ///
     /// Field 10: `song`
     #[must_use]
     pub fn song(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().song
     }
-    /// For `CHART`: the chart of the catalog that it is.
+    /// For `CHART`: the chart of the library that it is.
     ///
     /// Field 11: `chart`
     #[must_use]
     pub fn chart(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().chart
     }
-    /// For `CHART`: set in place of `chart` if the catalog has no such chart. The chart hash from the site, such as
+    /// For `CHART`: set in place of `chart` if the library has no such chart. The chart hash from the site, such as
     /// `4084bc61acb512d3`.
     ///
     /// Field 12: `unresolved_chart`

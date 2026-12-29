@@ -13,7 +13,7 @@ pub enum Role {
     MEMBER = 1i32,
     /// Download, choose the sync of songs, correct packs, edit courses, and edit the lists and names of all players.
     EDITOR = 2i32,
-    /// Manage users and indexers, add and remove libraries, make players, and delete files.
+    /// Manage users and indexers, add and remove folders, make players, and delete files.
     ADMIN = 3i32,
 }
 impl Role {

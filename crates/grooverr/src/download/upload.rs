@@ -19,7 +19,7 @@ use tokio::sync::mpsc::Sender;
 use super::{HALF_UPLOAD, get, insert, uploads, write_file};
 use crate::{
     app::App,
-    library,
+    folder,
     server::{
         access,
         caller::Caller,
@@ -32,7 +32,7 @@ use crate::{
 };
 
 impl App {
-    /// `POST /uploads/{file_name}`: saves the archive in the first library that can be written, and puts it in the queue.
+    /// `POST /uploads/{file_name}`: saves the archive in the first folder that can be written, and puts it in the queue.
     ///
     /// # Errors
     ///
@@ -50,16 +50,16 @@ impl App {
             let size = size.and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
             check_size(size.unwrap_or_default())?;
             let name = file_name("file_name", Some(&name))?;
-            let library = library::first_writable(self).await?;
-            let library = library.map_err(error::blocked_by_problem)?;
+            let directory = folder::first_writable(self).await?;
+            let directory = directory.map_err(error::blocked_by_problem)?;
             let id = secret::random()[..16].to_owned();
-            let half = uploads(&library).join(format!("{HALF_UPLOAD}{id}"));
-            let file = uploads(&library).join(&id);
+            let half = uploads(&directory).join(format!("{HALF_UPLOAD}{id}"));
+            let file = uploads(&directory).join(&id);
             let queued = async {
                 let (send, write) = write_file(self, half.clone());
                 let (read, written) = tokio::join!(read_chunks(body, send), write);
                 read?;
-                let bytes = written?.map_err(|error| error::storage_failed(&library, &error))?;
+                let bytes = written?.map_err(|error| error::storage_failed(&directory, &error))?;
                 self.queue(&caller, name, bytes, id, half.clone(), file.clone())
                     .await
             };

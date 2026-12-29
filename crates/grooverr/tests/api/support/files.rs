@@ -74,7 +74,7 @@ pub fn upload_sources(server: &TestServer) -> Vec<PathBuf> {
     }
 }
 
-pub fn visible_in_library(server: &TestServer) -> usize {
+pub fn visible_in_folder(server: &TestServer) -> usize {
     fs::read_dir(server.packs())
         .unwrap()
         .filter_map(Result::ok)

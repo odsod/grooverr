@@ -211,7 +211,7 @@ fn a_service_has_a_page_with_its_method_lines() {
     let schema = Schema::load().unwrap();
     let page = docs::page(&schema, "SongService").unwrap();
     assert!(page.starts_with("# SongService\n\n"));
-    assert!(page.contains("Find the songs of the catalog by title"));
+    assert!(page.contains("Find the songs of the library by title"));
     assert!(page.contains("- [GetSong](/docs/GetSong): Needs Member. Gets a song.\n"));
     assert!(
         page.contains(
@@ -222,7 +222,7 @@ fn a_service_has_a_page_with_its_method_lines() {
     let index = docs::index(&schema).unwrap();
     assert!(
         index
-            .contains("- [SongService](/docs/SongService): Find the songs of the catalog by title")
+            .contains("- [SongService](/docs/SongService): Find the songs of the library by title")
     );
     assert!(!index.contains("(/docs/ListSongs)"));
     let full = docs::page(&schema, "grooverr.v1.SongService").unwrap();

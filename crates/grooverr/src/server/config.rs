@@ -23,7 +23,7 @@ pub struct Config {
     pub address: SocketAddr,
     /// The database and its copies.
     pub config_dir: PathBuf,
-    /// The first library.
+    /// The directory of the first folder.
     pub packs_dir: PathBuf,
     /// The courses.
     pub courses_dir: PathBuf,
@@ -33,7 +33,7 @@ pub struct Config {
     pub profiles_dir: PathBuf,
     /// What others may not do with new files.
     pub umask: u32,
-    /// How long a library must be quiet after a change, before it is read.
+    /// How long a folder must be quiet after a change, before it is read.
     pub quiet_time: Duration,
     /// How often the folders of the players, playlists and courses are read.
     pub small_folders_every: Duration,

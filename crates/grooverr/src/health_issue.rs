@@ -22,9 +22,9 @@ use crate::{
 
 /// All problems that a person can correct, one row for each problem of each resource.
 const ISSUES: &str = "WITH issue(resource, problem) AS (
-    SELECT library.path, j.value
-    FROM library JOIN library_state ON library_state.library = library.path, json_each(library_state.problems) j
-    WHERE library_state.state = 'FAILED'
+    SELECT folder.path, j.value
+    FROM folder JOIN folder_state ON folder_state.folder = folder.path, json_each(folder_state.problems) j
+    WHERE folder_state.state = 'FAILED'
     UNION ALL
     SELECT pack.path, j.value FROM pack, json_each(pack.problems) j
     UNION ALL
@@ -123,7 +123,7 @@ pub fn health_issue_id(resource: Option<&str>, problem: &Problem) -> String {
     match reason {
         Reason::INVALID_FILE => key.push_str(problem.file.as_deref().unwrap_or_default()),
         Reason::STORAGE_FAILED | Reason::SONGS_IGNORED => {
-            key.push_str(problem.folder.as_deref().unwrap_or_default());
+            key.push_str(problem.directory.as_deref().unwrap_or_default());
         }
         Reason::UNEXPECTED => key.push_str(problem.message.as_deref().unwrap_or_default()),
         _ => {}

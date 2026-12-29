@@ -51,7 +51,7 @@ service PlaylistService {
       others: EDITOR
     };
   }
-  // Deletes a playlist. The songs stay in the catalog.
+  // Deletes a playlist. The songs stay in the library.
   rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty) {
     option (access).by_owner = {
       own: MEMBER
@@ -74,7 +74,7 @@ service PlaylistService {
     };
     option idempotency_level = IDEMPOTENT;
   }
-  // Removes one song from a playlist. If it is not there, nothing changes. It stays in the catalog.
+  // Removes one song from a playlist. If it is not there, nothing changes. It stays in the library.
   rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER

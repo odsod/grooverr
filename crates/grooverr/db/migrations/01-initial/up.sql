@@ -4,9 +4,9 @@
 -- A `path` is the full path of the API. Times are UTC in RFC 3339, enums are saved by name, and `problems` is a JSON list of
 -- `Problem`. Songs and packs are named by their folders, never by a row of the index.
 
-CREATE TABLE library (
+CREATE TABLE folder (
   path TEXT NOT NULL PRIMARY KEY,
-  folder TEXT NOT NULL UNIQUE,
+  directory TEXT NOT NULL UNIQUE,
   create_time TEXT NOT NULL
 ) STRICT;
 

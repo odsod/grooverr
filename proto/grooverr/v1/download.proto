@@ -9,7 +9,7 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// One item in the queue of packs and songs on their way into the catalog. Nothing is downloaded unless a person or an
+// One item in the queue of packs and songs on their way into the library. Nothing is downloaded unless a person or an
 // agent asks for it.
 //
 // There are three ways to start one, and `type` says which:
@@ -20,7 +20,7 @@ import "grooverr/v1/rules.proto";
 //
 // It goes from `PENDING` to `DOWNLOADING`, `IMPORTING` and `SUCCEEDED`. An upload has no `DOWNLOADING`. It can become
 // `FAILED` on the way: then `problems` says why and what to do, and RetryDownload starts it again. No part of a song is
-// left in the catalog if it stops. After a restart of the server it is still in the queue.
+// left in the library if it stops. After a restart of the server it is still in the queue.
 //
 // It stays in the list when it is done, until somebody deletes it. So it also tells who got a pack, and from where.
 message Download {
@@ -65,11 +65,11 @@ message Download {
     PENDING = 1;
     // The file comes.
     DOWNLOADING = 2;
-    // The file is checked and unpacked, and its songs come into the catalog.
+    // The file is checked and unpacked, and its songs come into the library.
     IMPORTING = 3;
-    // The songs are in the catalog: `packs` says where.
+    // The songs are in the library: `packs` says where.
     SUCCEEDED = 4;
-    // It has stopped, and nothing came into the catalog: `problems` says why. After a correction, call
+    // It has stopped, and nothing came into the library: `problems` says why. After a correction, call
     // RetryDownload.
     FAILED = 5;
   }
@@ -122,7 +122,7 @@ message Download {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int64.gte = 0
   ];
-  // For `SUCCEEDED`: the packs of the catalog that it filled, without those that are gone.
+  // For `SUCCEEDED`: the packs of the library that it filled, without those that are gone.
   repeated string packs = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack",

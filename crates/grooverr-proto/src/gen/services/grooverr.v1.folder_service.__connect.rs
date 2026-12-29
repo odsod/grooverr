@@ -1,33 +1,33 @@
-///Shorthand for `OwnedView<GetLibraryRequestView<'static>>`.
-pub type OwnedGetLibraryRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::GetLibraryRequestView<'static>,
+///Shorthand for `OwnedView<GetFolderRequestView<'static>>`.
+pub type OwnedGetFolderRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::GetFolderRequestView<'static>,
 >;
-///Shorthand for `OwnedView<LibraryView<'static>>`.
-pub type OwnedLibraryView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+///Shorthand for `OwnedView<FolderView<'static>>`.
+pub type OwnedFolderView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
 >;
-///Shorthand for `OwnedView<ListLibrariesRequestView<'static>>`.
-pub type OwnedListLibrariesRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListLibrariesRequestView<'static>,
+///Shorthand for `OwnedView<ListFoldersRequestView<'static>>`.
+pub type OwnedListFoldersRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::ListFoldersRequestView<'static>,
 >;
-///Shorthand for `OwnedView<ListLibrariesResponseView<'static>>`.
-pub type OwnedListLibrariesResponseView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListLibrariesResponseView<'static>,
+///Shorthand for `OwnedView<ListFoldersResponseView<'static>>`.
+pub type OwnedListFoldersResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::ListFoldersResponseView<'static>,
 >;
-///Shorthand for `OwnedView<CreateLibraryRequestView<'static>>`.
-pub type OwnedCreateLibraryRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::CreateLibraryRequestView<'static>,
+///Shorthand for `OwnedView<CreateFolderRequestView<'static>>`.
+pub type OwnedCreateFolderRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::CreateFolderRequestView<'static>,
 >;
-///Shorthand for `OwnedView<RefreshLibraryRequestView<'static>>`.
-pub type OwnedRefreshLibraryRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<'static>,
+///Shorthand for `OwnedView<RefreshFolderRequestView<'static>>`.
+pub type OwnedRefreshFolderRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::RefreshFolderRequestView<'static>,
 >;
-///Shorthand for `OwnedView<DeleteLibraryRequestView<'static>>`.
-pub type OwnedDeleteLibraryRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::DeleteLibraryRequestView<'static>,
+///Shorthand for `OwnedView<DeleteFolderRequestView<'static>>`.
+pub type OwnedDeleteFolderRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::DeleteFolderRequestView<'static>,
 >;
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Library>
-for crate::messages::grooverr::v1::__buffa::view::LibraryView<'_> {
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Folder>
+for crate::messages::grooverr::v1::__buffa::view::FolderView<'_> {
     fn encode(
         &self,
         codec: ::connectrpc::CodecFormat,
@@ -35,9 +35,9 @@ for crate::messages::grooverr::v1::__buffa::view::LibraryView<'_> {
         ::connectrpc::__codegen::encode_view_body(self, codec)
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Library>
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Folder>
 for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+    crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
 > {
     fn encode(
         &self,
@@ -60,8 +60,8 @@ for ::buffa::view::OwnedView<
         )
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListLibrariesResponse>
-for crate::messages::grooverr::v1::__buffa::view::ListLibrariesResponseView<'_> {
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListFoldersResponse>
+for crate::messages::grooverr::v1::__buffa::view::ListFoldersResponseView<'_> {
     fn encode(
         &self,
         codec: ::connectrpc::CodecFormat,
@@ -69,9 +69,9 @@ for crate::messages::grooverr::v1::__buffa::view::ListLibrariesResponseView<'_> 
         ::connectrpc::__codegen::encode_view_body(self, codec)
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListLibrariesResponse>
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListFoldersResponse>
 for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListLibrariesResponseView<'static>,
+    crate::messages::grooverr::v1::__buffa::view::ListFoldersResponseView<'static>,
 > {
     fn encode(
         &self,
@@ -95,38 +95,39 @@ for ::buffa::view::OwnedView<
     }
 }
 /// Full service name for this service.
-pub const LIBRARY_SERVICE_SERVICE_NAME: &str = "grooverr.v1.LibraryService";
-/// Static [`Spec`](::connectrpc::Spec) for the `GetLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const LIBRARY_SERVICE_GET_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.LibraryService/GetLibrary",
+pub const FOLDER_SERVICE_SERVICE_NAME: &str = "grooverr.v1.FolderService";
+/// Static [`Spec`](::connectrpc::Spec) for the `GetFolder` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const FOLDER_SERVICE_GET_FOLDER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.FolderService/GetFolder",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Static [`Spec`](::connectrpc::Spec) for the `ListLibraries` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const LIBRARY_SERVICE_LIST_LIBRARIES_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.LibraryService/ListLibraries",
+/// Static [`Spec`](::connectrpc::Spec) for the `ListFolders` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const FOLDER_SERVICE_LIST_FOLDERS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.FolderService/ListFolders",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Static [`Spec`](::connectrpc::Spec) for the `CreateLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const LIBRARY_SERVICE_CREATE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.LibraryService/CreateLibrary",
+/// Static [`Spec`](::connectrpc::Spec) for the `CreateFolder` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const FOLDER_SERVICE_CREATE_FOLDER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.FolderService/CreateFolder",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Static [`Spec`](::connectrpc::Spec) for the `RefreshLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.LibraryService/RefreshLibrary",
+/// Static [`Spec`](::connectrpc::Spec) for the `RefreshFolder` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const FOLDER_SERVICE_REFRESH_FOLDER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.FolderService/RefreshFolder",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Static [`Spec`](::connectrpc::Spec) for the `DeleteLibrary` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const LIBRARY_SERVICE_DELETE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.LibraryService/DeleteLibrary",
+/// Static [`Spec`](::connectrpc::Spec) for the `DeleteFolder` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const FOLDER_SERVICE_DELETE_FOLDER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.FolderService/DeleteFolder",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Choose the folders with the songs, which together are the catalog.
+/// Choose the folders with songs that Grooverr reads. All folders together are the library, and a game can read the
+/// same folders.
 ///
 /// # Implementing handlers
 ///
@@ -176,8 +177,8 @@ pub const LIBRARY_SERVICE_DELETE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc
 /// [`PreEncoded`](::connectrpc::PreEncoded) — see its `# Streaming
 /// example` doc.
 #[allow(clippy::type_complexity)]
-pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets a library.
+pub trait FolderService: ::std::marker::Send + ::std::marker::Sync + 'static {
+    /// Gets a folder.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -186,21 +187,21 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn get_library<'a>(
+    fn get_folder<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::GetLibraryRequest,
+            crate::messages::grooverr::v1::GetFolderRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::Library,
+                crate::messages::grooverr::v1::Folder,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists libraries, the first added first.
+    /// Lists folders, the first added first.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -209,23 +210,23 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn list_libraries<'a>(
+    fn list_folders<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::ListLibrariesRequest,
+            crate::messages::grooverr::v1::ListFoldersRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::ListLibrariesResponse,
+                crate::messages::grooverr::v1::ListFoldersResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Adds a folder with songs to the catalog. The answer comes at once, with the state `CREATING`: `pending_song_count`
-    /// is the progress. Fails if the folder is not there or cannot be read, or if it is in another folder of Grooverr or
-    /// has one in it. In a container, first mount the folder.
+    /// Adds a folder with songs to the library. The answer comes at once, with the state `CREATING`:
+    /// `pending_song_count` is the progress. Fails if the directory is not there or cannot be read, or if it is in
+    /// another folder of Grooverr or has one in it. In a container, first mount the directory.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -234,21 +235,21 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn create_library<'a>(
+    fn create_folder<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::CreateLibraryRequest,
+            crate::messages::grooverr::v1::CreateFolderRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::Library,
+                crate::messages::grooverr::v1::Folder,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Looks for new and changed songs in a library, which is only needed if a change does not show by itself. The
+    /// Looks for new and changed songs in a folder, which is only needed if a change does not show by itself. The
     /// answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr also does this by
     /// itself, so it is only needed if a change does not show, such as on a network disk, or after a correction of what
     /// made it `FAILED`. If it is at work already, nothing changes.
@@ -260,21 +261,21 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn refresh_library<'a>(
+    fn refresh_folder<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::RefreshLibraryRequest,
+            crate::messages::grooverr::v1::RefreshFolderRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::Library,
+                crate::messages::grooverr::v1::Folder,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Takes a library out of the catalog. Its files stay as they are. Its songs leave the catalog, and come back if the
+    /// Takes a folder out of the library. Its files stay as they are. Its songs leave the library, and come back if the
     /// folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved until then.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
@@ -284,12 +285,12 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn delete_library<'a>(
+    fn delete_folder<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::DeleteLibraryRequest,
+            crate::messages::grooverr::v1::DeleteFolderRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
@@ -314,7 +315,7 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
 /// let service = Arc::new(MyServiceImpl);
 /// let router = service.register(Router::new());
 /// ```
-pub trait LibraryServiceExt: LibraryService {
+pub trait FolderServiceExt: FolderService {
     /// Register this service implementation with a Router.
     ///
     /// Takes ownership of the `Arc<Self>` and returns a new Router with
@@ -324,21 +325,21 @@ pub trait LibraryServiceExt: LibraryService {
         router: ::connectrpc::Router,
     ) -> ::connectrpc::Router;
 }
-impl<S: LibraryService> LibraryServiceExt for S {
+impl<S: FolderService> FolderServiceExt for S {
     fn register(
         self: ::std::sync::Arc<Self>,
         router: ::connectrpc::Router,
     ) -> ::connectrpc::Router {
         router
             .route_view_idempotent(
-                LIBRARY_SERVICE_SERVICE_NAME,
-                "GetLibrary",
+                FOLDER_SERVICE_SERVICE_NAME,
+                "GetFolder",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::GetLibraryRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::GetFolderRequestView<
                                 'static,
                             >,
                         >,
@@ -347,25 +348,25 @@ impl<S: LibraryService> LibraryServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::GetLibraryRequest,
+                                crate::messages::grooverr::v1::GetFolderRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.get_library(ctx, sreq)
+                            svc.get_folder(ctx, sreq)
                                 .await?
-                                .encode::<crate::messages::grooverr::v1::Library>(format)
+                                .encode::<crate::messages::grooverr::v1::Folder>(format)
                         }
                     })
                 },
             )
-            .with_spec(LIBRARY_SERVICE_GET_LIBRARY_SPEC)
+            .with_spec(FOLDER_SERVICE_GET_FOLDER_SPEC)
             .route_view_idempotent(
-                LIBRARY_SERVICE_SERVICE_NAME,
-                "ListLibraries",
+                FOLDER_SERVICE_SERVICE_NAME,
+                "ListFolders",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::ListLibrariesRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::ListFoldersRequestView<
                                 'static,
                             >,
                         >,
@@ -374,27 +375,27 @@ impl<S: LibraryService> LibraryServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::ListLibrariesRequest,
+                                crate::messages::grooverr::v1::ListFoldersRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.list_libraries(ctx, sreq)
+                            svc.list_folders(ctx, sreq)
                                 .await?
                                 .encode::<
-                                    crate::messages::grooverr::v1::ListLibrariesResponse,
+                                    crate::messages::grooverr::v1::ListFoldersResponse,
                                 >(format)
                         }
                     })
                 },
             )
-            .with_spec(LIBRARY_SERVICE_LIST_LIBRARIES_SPEC)
+            .with_spec(FOLDER_SERVICE_LIST_FOLDERS_SPEC)
             .route_view(
-                LIBRARY_SERVICE_SERVICE_NAME,
-                "CreateLibrary",
+                FOLDER_SERVICE_SERVICE_NAME,
+                "CreateFolder",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::CreateLibraryRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::CreateFolderRequestView<
                                 'static,
                             >,
                         >,
@@ -403,25 +404,25 @@ impl<S: LibraryService> LibraryServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::CreateLibraryRequest,
+                                crate::messages::grooverr::v1::CreateFolderRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.create_library(ctx, sreq)
+                            svc.create_folder(ctx, sreq)
                                 .await?
-                                .encode::<crate::messages::grooverr::v1::Library>(format)
+                                .encode::<crate::messages::grooverr::v1::Folder>(format)
                         }
                     })
                 },
             )
-            .with_spec(LIBRARY_SERVICE_CREATE_LIBRARY_SPEC)
+            .with_spec(FOLDER_SERVICE_CREATE_FOLDER_SPEC)
             .route_view(
-                LIBRARY_SERVICE_SERVICE_NAME,
-                "RefreshLibrary",
+                FOLDER_SERVICE_SERVICE_NAME,
+                "RefreshFolder",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::RefreshFolderRequestView<
                                 'static,
                             >,
                         >,
@@ -430,25 +431,25 @@ impl<S: LibraryService> LibraryServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::RefreshLibraryRequest,
+                                crate::messages::grooverr::v1::RefreshFolderRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.refresh_library(ctx, sreq)
+                            svc.refresh_folder(ctx, sreq)
                                 .await?
-                                .encode::<crate::messages::grooverr::v1::Library>(format)
+                                .encode::<crate::messages::grooverr::v1::Folder>(format)
                         }
                     })
                 },
             )
-            .with_spec(LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC)
+            .with_spec(FOLDER_SERVICE_REFRESH_FOLDER_SPEC)
             .route_view(
-                LIBRARY_SERVICE_SERVICE_NAME,
-                "DeleteLibrary",
+                FOLDER_SERVICE_SERVICE_NAME,
+                "DeleteFolder",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::DeleteLibraryRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::DeleteFolderRequestView<
                                 'static,
                             >,
                         >,
@@ -457,28 +458,28 @@ impl<S: LibraryService> LibraryServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::DeleteLibraryRequest,
+                                crate::messages::grooverr::v1::DeleteFolderRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.delete_library(ctx, sreq)
+                            svc.delete_folder(ctx, sreq)
                                 .await?
                                 .encode::<::buffa_types::google::protobuf::Empty>(format)
                         }
                     })
                 },
             )
-            .with_spec(LIBRARY_SERVICE_DELETE_LIBRARY_SPEC)
+            .with_spec(FOLDER_SERVICE_DELETE_FOLDER_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
 #[doc(hidden)]
-pub struct LibraryServiceRegisterMarker;
-impl<S: LibraryService> ::connectrpc::ServiceRegister<LibraryServiceRegisterMarker>
+pub struct FolderServiceRegisterMarker;
+impl<S: FolderService> ::connectrpc::ServiceRegister<FolderServiceRegisterMarker>
 for ::std::sync::Arc<S> {
     fn register_service(self, router: ::connectrpc::Router) -> ::connectrpc::Router {
-        <S as LibraryServiceExt>::register(self, router)
+        <S as FolderServiceExt>::register(self, router)
     }
 }
-/// Monomorphic dispatcher for `LibraryService`.
+/// Monomorphic dispatcher for `FolderService`.
 ///
 /// Unlike `.register(Router)` which type-erases each method into an `Arc<dyn ErasedHandler>` stored in a `HashMap`, this struct dispatches via a compile-time `match` on method name: no vtable, no hash lookup.
 ///
@@ -487,14 +488,14 @@ for ::std::sync::Arc<S> {
 /// ```rust,ignore
 /// use connectrpc::ConnectRpcService;
 ///
-/// let server = LibraryServiceServer::new(MyImpl);
+/// let server = FolderServiceServer::new(MyImpl);
 /// let service = ConnectRpcService::new(server);
 /// // hand `service` to axum/hyper as a fallback_service
 /// ```
-pub struct LibraryServiceServer<T> {
+pub struct FolderServiceServer<T> {
     inner: ::std::sync::Arc<T>,
 }
-impl<T: LibraryService> LibraryServiceServer<T> {
+impl<T: FolderService> FolderServiceServer<T> {
     /// Wrap a service implementation in a monomorphic dispatcher.
     pub fn new(service: T) -> Self {
         Self {
@@ -506,49 +507,49 @@ impl<T: LibraryService> LibraryServiceServer<T> {
         Self { inner }
     }
 }
-impl<T> ::std::clone::Clone for LibraryServiceServer<T> {
+impl<T> ::std::clone::Clone for FolderServiceServer<T> {
     fn clone(&self) -> Self {
         Self {
             inner: ::std::sync::Arc::clone(&self.inner),
         }
     }
 }
-impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
+impl<T: FolderService> ::connectrpc::Dispatcher for FolderServiceServer<T> {
     #[inline]
     fn lookup(
         &self,
         path: &str,
     ) -> ::std::option::Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
-        let method = path.strip_prefix("grooverr.v1.LibraryService/")?;
+        let method = path.strip_prefix("grooverr.v1.FolderService/")?;
         match method {
-            "GetLibrary" => {
+            "GetFolder" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
-                        .with_spec(LIBRARY_SERVICE_GET_LIBRARY_SPEC),
+                        .with_spec(FOLDER_SERVICE_GET_FOLDER_SPEC),
                 )
             }
-            "ListLibraries" => {
+            "ListFolders" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
-                        .with_spec(LIBRARY_SERVICE_LIST_LIBRARIES_SPEC),
+                        .with_spec(FOLDER_SERVICE_LIST_FOLDERS_SPEC),
                 )
             }
-            "CreateLibrary" => {
+            "CreateFolder" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(LIBRARY_SERVICE_CREATE_LIBRARY_SPEC),
+                        .with_spec(FOLDER_SERVICE_CREATE_FOLDER_SPEC),
                 )
             }
-            "RefreshLibrary" => {
+            "RefreshFolder" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC),
+                        .with_spec(FOLDER_SERVICE_REFRESH_FOLDER_SPEC),
                 )
             }
-            "DeleteLibrary" => {
+            "DeleteFolder" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(LIBRARY_SERVICE_DELETE_LIBRARY_SPEC),
+                        .with_spec(FOLDER_SERVICE_DELETE_FOLDER_SPEC),
                 )
             }
             _ => ::std::option::Option::None,
@@ -562,109 +563,109 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.LibraryService/") else {
+            .strip_prefix("grooverr.v1.FolderService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &request, &format);
         match method {
-            "GetLibrary" => {
+            "GetFolder" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::GetLibraryRequest,
+                        crate::messages::grooverr::v1::GetFolderRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::GetLibraryRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::GetFolderRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::GetLibraryRequest,
+                        crate::messages::grooverr::v1::GetFolderRequest,
                     >::from_parts(&req, &body);
-                    svc.get_library(ctx, req)
+                    svc.get_folder(ctx, req)
                         .await?
-                        .encode::<crate::messages::grooverr::v1::Library>(format)
+                        .encode::<crate::messages::grooverr::v1::Folder>(format)
                 })
             }
-            "ListLibraries" => {
+            "ListFolders" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::ListLibrariesRequest,
+                        crate::messages::grooverr::v1::ListFoldersRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::ListLibrariesRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::ListFoldersRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::ListLibrariesRequest,
+                        crate::messages::grooverr::v1::ListFoldersRequest,
                     >::from_parts(&req, &body);
-                    svc.list_libraries(ctx, req)
+                    svc.list_folders(ctx, req)
                         .await?
                         .encode::<
-                            crate::messages::grooverr::v1::ListLibrariesResponse,
+                            crate::messages::grooverr::v1::ListFoldersResponse,
                         >(format)
                 })
             }
-            "CreateLibrary" => {
+            "CreateFolder" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::CreateLibraryRequest,
+                        crate::messages::grooverr::v1::CreateFolderRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::CreateLibraryRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::CreateFolderRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::CreateLibraryRequest,
+                        crate::messages::grooverr::v1::CreateFolderRequest,
                     >::from_parts(&req, &body);
-                    svc.create_library(ctx, req)
+                    svc.create_folder(ctx, req)
                         .await?
-                        .encode::<crate::messages::grooverr::v1::Library>(format)
+                        .encode::<crate::messages::grooverr::v1::Folder>(format)
                 })
             }
-            "RefreshLibrary" => {
+            "RefreshFolder" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::RefreshLibraryRequest,
+                        crate::messages::grooverr::v1::RefreshFolderRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::RefreshLibraryRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::RefreshFolderRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::RefreshLibraryRequest,
+                        crate::messages::grooverr::v1::RefreshFolderRequest,
                     >::from_parts(&req, &body);
-                    svc.refresh_library(ctx, req)
+                    svc.refresh_folder(ctx, req)
                         .await?
-                        .encode::<crate::messages::grooverr::v1::Library>(format)
+                        .encode::<crate::messages::grooverr::v1::Folder>(format)
                 })
             }
-            "DeleteLibrary" => {
+            "DeleteFolder" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::DeleteLibraryRequest,
+                        crate::messages::grooverr::v1::DeleteFolderRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::DeleteLibraryRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::DeleteFolderRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::DeleteLibraryRequest,
+                        crate::messages::grooverr::v1::DeleteFolderRequest,
                     >::from_parts(&req, &body);
-                    svc.delete_library(ctx, req)
+                    svc.delete_folder(ctx, req)
                         .await?
                         .encode::<::buffa_types::google::protobuf::Empty>(format)
                 })
@@ -680,7 +681,7 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.LibraryService/") else {
+            .strip_prefix("grooverr.v1.FolderService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &request, &format);
@@ -696,7 +697,7 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.LibraryService/") else {
+            .strip_prefix("grooverr.v1.FolderService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -712,7 +713,7 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.LibraryService/") else {
+            .strip_prefix("grooverr.v1.FolderService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -742,8 +743,8 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
 /// let conn = Http2Connection::connect_plaintext(uri.clone()).await?.shared(1024);
 /// let config = ClientConfig::new(uri).with_protocol(Protocol::Grpc);
 ///
-/// let client = LibraryServiceClient::new(conn, config);
-/// let response = client.get_library(request).await?;
+/// let client = FolderServiceClient::new(conn, config);
+/// let response = client.get_folder(request).await?;
 /// ```
 ///
 /// # Example (Connect / HTTP/1.1 or ALPN)
@@ -754,8 +755,8 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
 /// let http = HttpClient::plaintext();  // cleartext http:// only
 /// let config = ClientConfig::new("http://localhost:8080".parse()?);
 ///
-/// let client = LibraryServiceClient::new(http, config);
-/// let response = client.get_library(request).await?;
+/// let client = FolderServiceClient::new(http, config);
+/// let response = client.get_folder(request).await?;
 /// ```
 ///
 /// # Working with the response
@@ -765,7 +766,7 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
 /// message, so field access is zero-copy:
 ///
 /// ```rust,ignore
-/// let resp = client.get_library(request).await?;
+/// let resp = client.get_folder(request).await?;
 /// let name: &str = resp.view().name;  // borrow into the response buffer
 /// ```
 ///
@@ -773,7 +774,7 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
 /// [`into_owned()`](::connectrpc::client::UnaryResponse::into_owned):
 ///
 /// ```rust,ignore
-/// let owned = client.get_library(request).await?.into_owned();
+/// let owned = client.get_folder(request).await?.into_owned();
 /// ```
 ///
 /// [`into_view()`](::connectrpc::client::UnaryResponse::into_view) keeps the
@@ -783,11 +784,11 @@ impl<T: LibraryService> ::connectrpc::Dispatcher for LibraryServiceServer<T> {
 /// `.message().await` — read fields zero-copy through the generated accessor
 /// methods (`msg.name()`) or `.view()`, or convert with `.to_owned_message()`.
 #[derive(Clone)]
-pub struct LibraryServiceClient<T> {
+pub struct FolderServiceClient<T> {
     transport: T,
     config: ::connectrpc::client::ClientConfig,
 }
-impl<T> LibraryServiceClient<T>
+impl<T> FolderServiceClient<T>
 where
     T: ::connectrpc::client::ClientTransport,
     <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::convert::Into<
@@ -808,33 +809,33 @@ where
     pub fn config_mut(&mut self) -> &mut ::connectrpc::client::ClientConfig {
         &mut self.config
     }
-    /// Call the GetLibrary RPC. Sends a request to /grooverr.v1.LibraryService/GetLibrary.
-    pub async fn get_library(
+    /// Call the GetFolder RPC. Sends a request to /grooverr.v1.FolderService/GetFolder.
+    pub async fn get_folder(
         &self,
-        request: crate::messages::grooverr::v1::GetLibraryRequest,
+        request: crate::messages::grooverr::v1::GetFolderRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.get_library_with_options(
+        self.get_folder_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the GetLibrary RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn get_library_with_options(
+    /// Call the GetFolder RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn get_folder_with_options(
         &self,
-        request: crate::messages::grooverr::v1::GetLibraryRequest,
+        request: crate::messages::grooverr::v1::GetFolderRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
@@ -842,42 +843,42 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                LIBRARY_SERVICE_GET_LIBRARY_SPEC
+                FOLDER_SERVICE_GET_FOLDER_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the ListLibraries RPC. Sends a request to /grooverr.v1.LibraryService/ListLibraries.
-    pub async fn list_libraries(
+    /// Call the ListFolders RPC. Sends a request to /grooverr.v1.FolderService/ListFolders.
+    pub async fn list_folders(
         &self,
-        request: crate::messages::grooverr::v1::ListLibrariesRequest,
+        request: crate::messages::grooverr::v1::ListFoldersRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ListLibrariesResponseView<
+                crate::messages::grooverr::v1::__buffa::view::ListFoldersResponseView<
                     'static,
                 >,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.list_libraries_with_options(
+        self.list_folders_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the ListLibraries RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn list_libraries_with_options(
+    /// Call the ListFolders RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn list_folders_with_options(
         &self,
-        request: crate::messages::grooverr::v1::ListLibrariesRequest,
+        request: crate::messages::grooverr::v1::ListFoldersRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ListLibrariesResponseView<
+                crate::messages::grooverr::v1::__buffa::view::ListFoldersResponseView<
                     'static,
                 >,
             >,
@@ -887,40 +888,40 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                LIBRARY_SERVICE_LIST_LIBRARIES_SPEC
+                FOLDER_SERVICE_LIST_FOLDERS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the CreateLibrary RPC. Sends a request to /grooverr.v1.LibraryService/CreateLibrary.
-    pub async fn create_library(
+    /// Call the CreateFolder RPC. Sends a request to /grooverr.v1.FolderService/CreateFolder.
+    pub async fn create_folder(
         &self,
-        request: crate::messages::grooverr::v1::CreateLibraryRequest,
+        request: crate::messages::grooverr::v1::CreateFolderRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.create_library_with_options(
+        self.create_folder_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the CreateLibrary RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn create_library_with_options(
+    /// Call the CreateFolder RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn create_folder_with_options(
         &self,
-        request: crate::messages::grooverr::v1::CreateLibraryRequest,
+        request: crate::messages::grooverr::v1::CreateFolderRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
@@ -928,40 +929,40 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                LIBRARY_SERVICE_CREATE_LIBRARY_SPEC
+                FOLDER_SERVICE_CREATE_FOLDER_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the RefreshLibrary RPC. Sends a request to /grooverr.v1.LibraryService/RefreshLibrary.
-    pub async fn refresh_library(
+    /// Call the RefreshFolder RPC. Sends a request to /grooverr.v1.FolderService/RefreshFolder.
+    pub async fn refresh_folder(
         &self,
-        request: crate::messages::grooverr::v1::RefreshLibraryRequest,
+        request: crate::messages::grooverr::v1::RefreshFolderRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.refresh_library_with_options(
+        self.refresh_folder_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the RefreshLibrary RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn refresh_library_with_options(
+    /// Call the RefreshFolder RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn refresh_folder_with_options(
         &self,
-        request: crate::messages::grooverr::v1::RefreshLibraryRequest,
+        request: crate::messages::grooverr::v1::RefreshFolderRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::LibraryView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::FolderView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
@@ -969,17 +970,17 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                LIBRARY_SERVICE_REFRESH_LIBRARY_SPEC
+                FOLDER_SERVICE_REFRESH_FOLDER_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the DeleteLibrary RPC. Sends a request to /grooverr.v1.LibraryService/DeleteLibrary.
-    pub async fn delete_library(
+    /// Call the DeleteFolder RPC. Sends a request to /grooverr.v1.FolderService/DeleteFolder.
+    pub async fn delete_folder(
         &self,
-        request: crate::messages::grooverr::v1::DeleteLibraryRequest,
+        request: crate::messages::grooverr::v1::DeleteFolderRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
@@ -988,16 +989,16 @@ where
         >,
         ::connectrpc::ConnectError,
     > {
-        self.delete_library_with_options(
+        self.delete_folder_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the DeleteLibrary RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn delete_library_with_options(
+    /// Call the DeleteFolder RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn delete_folder_with_options(
         &self,
-        request: crate::messages::grooverr::v1::DeleteLibraryRequest,
+        request: crate::messages::grooverr::v1::DeleteFolderRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
@@ -1010,7 +1011,7 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                LIBRARY_SERVICE_DELETE_LIBRARY_SPEC
+                FOLDER_SERVICE_DELETE_FOLDER_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

@@ -28,7 +28,7 @@ If a guide fits the task, start there: it names the methods.
 ## Guides
 
 - [Suggest songs](/docs/guides/suggest-songs): From the wish of a person to songs on a playlist, with a reason.
-- [Find and download songs](/docs/guides/find-and-download): From a name or a link to songs in the catalog, and into the game.
+- [Find and download songs](/docs/guides/find-and-download): From a name or a link to songs in the library, and into the game.
 
 ## Services
 
@@ -36,19 +36,19 @@ If a guide fits the task, start there: it names the methods.
 - [ApiKeyService](/docs/ApiKeyService): Make, list and delete the API keys that programs and agents call with.
 - [ChartService](/docs/ChartService): Find something to play: charts by level, patterns, hearts, or what a player has not played.
 - [CourseService](/docs/CourseService): Make and change courses: songs played in a row.
-- [DownloadService](/docs/DownloadService): Get packs and songs into the catalog, from a release, a link or an upload, and follow the progress.
+- [DownloadService](/docs/DownloadService): Get packs and songs into the library, from a release, a link or an upload, and follow the progress.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
+- [FolderService](/docs/FolderService): Choose the folders with songs that Grooverr reads.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [IndexerService](/docs/IndexerService): Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
-- [LibraryService](/docs/LibraryService): Choose the folders with the songs, which together are the catalog.
-- [PackService](/docs/PackService): Find the packs of the catalog, correct their name, series, year or sync, and delete them.
+- [PackService](/docs/PackService): Find the packs of the library, correct their name, series, year or sync, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.
 - [RankingEntryService](/docs/RankingEntryService): See which packs, songs, charts or step artists are in one ranking.
 - [RankingService](/docs/RankingService): See which rankings the sites have, such as of popular packs, events or step artists.
-- [ReleaseService](/docs/ReleaseService): Search the sites for packs and songs that the catalog does not have yet.
+- [ReleaseService](/docs/ReleaseService): Search the sites for packs and songs that the library does not have yet.
 - [ScoreService](/docs/ScoreService): See what players have played, when, and how well.
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
-- [SongService](/docs/SongService): Find the songs of the catalog by title, artist or what uses them, choose their sync, and delete them.
+- [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, choose their sync, and delete them.
 - [UserService](/docs/UserService): Manage the people and agents that use Grooverr, and what each one can do.

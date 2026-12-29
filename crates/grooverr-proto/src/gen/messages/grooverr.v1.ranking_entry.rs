@@ -3,7 +3,7 @@
 
 /// One line of a ranking: a pack, a song, a chart or a step artist, with its place and its numbers.
 ///
-/// `pack`, `song` or `chart` says if the catalog has it, and `releases` where to get it: give one to CreateDownload. If
+/// `pack`, `song` or `chart` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
 /// both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
 /// ListCharts.
 #[derive(Clone, PartialEq, Default)]
@@ -72,7 +72,7 @@ pub struct RankingEntry {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub player_count: ::core::option::Option<i32>,
-    /// For `PACK`: the pack of the catalog that it is. Not set if the catalog does not have it.
+    /// For `PACK`: the pack of the library that it is. Not set if the library does not have it.
     ///
     /// Field 8: `pack`
     #[serde(rename = "pack", skip_serializing_if = "::core::option::Option::is_none")]
@@ -87,17 +87,17 @@ pub struct RankingEntry {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub song_count: ::core::option::Option<i32>,
-    /// For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
+    /// For `SONG`: the song of the library that it is. Not set if the library does not have it.
     ///
     /// Field 10: `song`
     #[serde(rename = "song", skip_serializing_if = "::core::option::Option::is_none")]
     pub song: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `CHART`: the chart of the catalog that it is.
+    /// For `CHART`: the chart of the library that it is.
     ///
     /// Field 11: `chart`
     #[serde(rename = "chart", skip_serializing_if = "::core::option::Option::is_none")]
     pub chart: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `CHART`: set in place of `chart` if the catalog has no such chart. The chart hash from the site, such as
+    /// For `CHART`: set in place of `chart` if the library has no such chart. The chart hash from the site, such as
     /// `4084bc61acb512d3`.
     ///
     /// Field 12: `unresolved_chart`

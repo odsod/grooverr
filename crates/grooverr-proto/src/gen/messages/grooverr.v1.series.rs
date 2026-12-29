@@ -2,10 +2,10 @@
 // source: grooverr/v1/series.proto
 
 /// Packs that belong together, such as the yearly packs of one maker. The game shows it as a row of its own, with its
-/// packs below it, and a player can give it a heart. Use it to show the catalog in the same way, or to find all packs
+/// packs below it, and a player can give it a heart. Use it to show the library in the same way, or to find all packs
 /// of one maker or event.
 ///
-/// To show the catalog as the game does, list the series, and the packs with none: ListPacks with the filter
+/// To show the library as the game does, list the series, and the packs with none: ListPacks with the filter
 /// `series == null`. The packs of one are in ListPacks with `series == "series/itl-59f606"`.
 ///
 /// It has no file of its own, so nobody makes or deletes it: it exists as long as a pack has its name. The name is

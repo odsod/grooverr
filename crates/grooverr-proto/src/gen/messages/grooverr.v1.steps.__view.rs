@@ -5,7 +5,7 @@
 /// several songs, with another level and other times in each.
 #[derive(Clone, Debug, Default)]
 pub struct StepsView<'a> {
-    /// The chart. Not set if the catalog does not have it, as is usual for a song that is not
+    /// The chart. Not set if the library does not have it, as is usual for a song that is not
     /// downloaded yet.
     ///
     /// Field 1: `chart`
@@ -354,7 +354,7 @@ impl StepsOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The chart. Not set if the catalog does not have it, as is usual for a song that is not
+    /// The chart. Not set if the library does not have it, as is usual for a song that is not
     /// downloaded yet.
     ///
     /// Field 1: `chart`

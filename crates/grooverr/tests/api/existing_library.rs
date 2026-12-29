@@ -251,7 +251,7 @@ fn files_in(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     found
 }
 
-/// A song that cannot be read stays in the catalog.
+/// A song that cannot be read stays in the library.
 #[tokio::test]
 async fn a_song_that_cannot_be_read_stays() {
     let server = TestServer::start().await;
@@ -271,13 +271,13 @@ async fn a_song_that_cannot_be_read_stays() {
 }
 
 #[tokio::test]
-async fn an_empty_library_removes_no_song() {
+async fn an_empty_folder_removes_no_song() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
     let second = server.folder().join("second");
     TestSong::new("Other").write(&second.join("Second Pack"));
-    let library = json!({"library": {"folder": second}});
-    server.admin().call("CreateLibrary", library).await.unwrap();
+    let folder = json!({"folder": {"directory": second}});
+    server.admin().call("CreateFolder", folder).await.unwrap();
     server.refresh().await;
     let songs = async || {
         let all = json!({"parent": "packs/-", "include_copies": true});
@@ -292,8 +292,8 @@ async fn an_empty_library_removes_no_song() {
     tokio::time::sleep(server.running.app.config.quiet_time * 2).await;
     server.refresh().await;
     assert_eq!(songs().await, before);
-    let states = server.libraries().await;
-    let states = states.iter().map(|library: &Json| library["state"].clone());
+    let states = server.folders().await;
+    let states = states.iter().map(|folder: &Json| folder["state"].clone());
     assert_eq!(states.collect::<Vec<_>>(), ["FAILED", "ACTIVE"]);
 }
 

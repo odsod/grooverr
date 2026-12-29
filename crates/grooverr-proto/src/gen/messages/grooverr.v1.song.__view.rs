@@ -17,7 +17,7 @@ pub struct SongView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     pub create_time: ::buffa::MessageFieldView<
@@ -985,7 +985,7 @@ impl SongOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     #[must_use]

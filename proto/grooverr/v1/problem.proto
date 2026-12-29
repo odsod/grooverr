@@ -20,7 +20,7 @@ message Problem {
     // `file` says which.
     INVALID_FILE = 1;
     // A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
-    // it: `folder` says which.
+    // it: `directory` says which.
     STORAGE_FAILED = 2;
     // A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
     // use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
@@ -46,7 +46,7 @@ message Problem {
     NOT_IN_ARCHIVE = 10;
     // The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
     // a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
-    // those songs into a pack of their own, in a library.
+    // those songs into a pack of their own, in a folder.
     SONGS_IGNORED = 11;
   }
 
@@ -54,11 +54,11 @@ message Problem {
   string message = 2;
   // For `INVALID_FILE`: the full path of the file on the server.
   string file = 3 [(buf.validate.field).string.min_len = 1];
-  // For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
-  string folder = 4 [(buf.validate.field).string.min_len = 1];
+  // For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
+  string directory = 4 [(buf.validate.field).string.min_len = 1];
   option (buf.validate.message).cel = {
     id: "problem.reason"
-    message: "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `folder`, and others have none"
-    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.folder) == (this.reason in [2, 11]))"
+    message: "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.directory) == (this.reason in [2, 11]))"
   };
 }

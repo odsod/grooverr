@@ -353,7 +353,7 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes a playlist. The songs stay in the catalog.
+    /// Deletes a playlist. The songs stay in the library.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -422,7 +422,7 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Removes one song from a playlist. If it is not there, nothing changes. It stays in the catalog.
+    /// Removes one song from a playlist. If it is not there, nothing changes. It stays in the library.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

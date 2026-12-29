@@ -20,7 +20,7 @@ pub struct Song {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     #[serde(

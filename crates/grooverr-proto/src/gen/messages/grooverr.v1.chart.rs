@@ -15,7 +15,7 @@ pub struct Chart {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// When its first song came into the catalog.
+    /// When its first song came into the library.
     ///
     /// Field 2: `create_time`
     #[serde(

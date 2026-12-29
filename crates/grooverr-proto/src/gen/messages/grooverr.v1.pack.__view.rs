@@ -2,20 +2,20 @@
 // source: grooverr/v1/pack.proto
 
 /// A folder of songs, as its maker published it. It is the unit in which songs are shared: a download brings one or
-/// more, or a person puts the folder into a library by hand.
+/// more, or a person copies it into a folder by hand.
 ///
-/// Use it to see what the catalog has, and to correct what the maker wrote. UpdatePack changes the name, series, year
+/// Use it to see what the library has, and to correct what the maker wrote. UpdatePack changes the name, series, year
 /// or sync in Grooverr, and never the files.
 ///
 /// Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
-/// catalog may not have.
+/// library may not have.
 #[derive(Clone, Debug, Default)]
 pub struct PackView<'a> {
     /// The ID is made from the name of the folder, such as `itl-online-2024-e29c1c`.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     pub create_time: ::buffa::MessageFieldView<
@@ -47,7 +47,7 @@ pub struct PackView<'a> {
     ///
     /// Field 6: `sort_title`
     pub sort_title: ::core::option::Option<&'a str>,
-    /// The name of its folder in a library, exactly as on disk. Playlists of the game use it.
+    /// The name of its folder in a folder, exactly as on disk. Playlists of the game use it.
     ///
     /// Field 7: `folder_name`
     pub folder_name: ::core::option::Option<&'a str>,
@@ -61,7 +61,7 @@ pub struct PackView<'a> {
     ///
     /// Field 9: `series_display_name`
     pub series_display_name: ::core::option::Option<&'a str>,
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
+    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the folder
     /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
     /// (`SelectMusicSeriesSource`).
     ///
@@ -775,7 +775,7 @@ impl PackOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     #[must_use]
@@ -828,7 +828,7 @@ impl PackOwnedView {
     pub fn sort_title(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().sort_title
     }
-    /// The name of its folder in a library, exactly as on disk. Playlists of the game use it.
+    /// The name of its folder in a folder, exactly as on disk. Playlists of the game use it.
     ///
     /// Field 7: `folder_name`
     #[must_use]
@@ -851,7 +851,7 @@ impl PackOwnedView {
     pub fn series_display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series_display_name
     }
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
+    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the folder
     /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
     /// (`SelectMusicSeriesSource`).
     ///

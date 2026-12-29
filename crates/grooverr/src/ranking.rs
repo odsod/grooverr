@@ -236,7 +236,7 @@ async fn release_packs(app: &App) -> Result<(HashMap<String, Vec<String>>, Vec<S
 
 fn link_entry(
     entry: &mut RankingEntry,
-    catalog: &mut release::Catalog<'_>,
+    library: &mut release::Library<'_>,
     packs: &HashMap<String, Vec<String>>,
 ) -> Result<(), Error> {
     let kind = entry.r#type.and_then(|value| value.as_known());
@@ -245,20 +245,20 @@ fn link_entry(
             entry.pack = entry
                 .display_name
                 .as_deref()
-                .and_then(|name| catalog.pack_by_name(name, entry.song_count, false));
+                .and_then(|name| library.pack_by_name(name, entry.song_count, false));
         }
         Some(EntryType::SONG) => {
             let pack = entry
                 .pack_display_name
                 .as_deref()
-                .and_then(|name| catalog.pack_by_name(name, None, true));
+                .and_then(|name| library.pack_by_name(name, None, true));
             if let (Some(pack), Some(title)) = (pack.as_deref(), entry.display_name.as_deref()) {
-                entry.song = catalog.song_by_name(pack, title, entry.artist.as_deref())?;
+                entry.song = library.song_by_name(pack, title, entry.artist.as_deref())?;
             }
         }
         Some(EntryType::CHART) => {
             if let Some(hash) = entry.unresolved_chart.clone()
-                && let Some(chart) = catalog.chart_by_hash(&hash)?
+                && let Some(chart) = library.chart_by_hash(&hash)?
             {
                 entry.chart = Some(chart);
                 entry.unresolved_chart = None;
@@ -283,9 +283,9 @@ fn decorate_entries(
     entries: &mut [RankingEntry],
     packs: &HashMap<String, Vec<String>>,
 ) -> Result<(), Error> {
-    let mut catalog = release::Catalog::new(conn)?;
+    let mut library = release::Library::new(conn)?;
     for entry in entries {
-        link_entry(entry, &mut catalog, packs)?;
+        link_entry(entry, &mut library, packs)?;
     }
     Ok(())
 }

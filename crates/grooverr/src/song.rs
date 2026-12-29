@@ -375,13 +375,13 @@ pub struct OnDisk {
     pub path: String,
     /// The name of the folder of the pack.
     pub pack_folder: String,
-    /// The path of the library.
-    pub library: String,
-    /// The folder of the library. The files are saved relative to it.
-    pub library_folder: String,
-    /// The folder, relative to that of the library.
+    /// The path of the folder.
     pub folder: String,
-    /// The simfile, relative to the folder of the library.
+    /// The directory of the folder. The files are saved relative to it.
+    pub directory: String,
+    /// The place of the song folder, relative to that directory.
+    pub place: String,
+    /// The simfile, relative to that directory.
     pub simfile: String,
     /// When the song is read again.
     pub version: Version,
@@ -446,7 +446,7 @@ impl SongService for App {
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             update(tx, changes, &path, &new, &fields)
         });
-        let (updated, _) = updated.await?;
+        let updated = updated.await?;
         Response::ok(updated)
     }
 
@@ -551,7 +551,7 @@ pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<Me
         _ => return Ok(None),
     };
     let sql = format!(
-        "SELECT library.folder, {file} FROM song JOIN library ON library.path = song.library WHERE song.path = ?"
+        "SELECT folder.directory, {file} FROM song JOIN folder ON folder.path = song.folder WHERE song.path = ?"
     );
     let found = conn.query_row(&sql, [path], media::from_row).optional()?;
     Ok(found.flatten())
@@ -616,11 +616,11 @@ pub fn insert(
     media: &SongMedia,
 ) -> Result<i64, Error> {
     delete(conn, &found.path)?;
-    // A simfile from the web can name any file of the server. One outside of the library is not ours to show.
+    // A simfile from the web can name any file of the server. One outside of the folder is not ours to show.
     let file = |file: &Option<PathBuf>| -> Option<String> {
-        relative_in(Path::new(&found.library_folder), file.as_ref()?)
+        relative_in(Path::new(&found.directory), file.as_ref()?)
     };
-    let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, library, folder, simfile, simfile_size, simfile_time,
+    let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, folder, place, simfile, simfile_size, simfile_time,
             folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,
             origin, length_seconds, min_bpm, max_bpm, display_bpm, offset_seconds, has_lua, problems, music, banner,
             background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, sync, sync_reason, copies, create_time,
@@ -632,8 +632,8 @@ pub fn insert(
         found.path,
         found.pack_folder,
         song.folder_name,
-        found.library,
         found.folder,
+        found.place,
         found.simfile,
         found.version.simfile_size,
         found.version.simfile_time,
@@ -697,12 +697,12 @@ pub fn update(
     path: &str,
     new: &Song,
     fields: &[String],
-) -> Result<(Song, bool), Error> {
+) -> Result<Song, Error> {
     let old = get(conn, path)?;
     let desired = new.sync_choice.and_then(|sync| sync.as_known());
     let has_choice = fields.iter().any(|field| field == "sync_choice");
     if !has_choice || desired == old.sync_choice.and_then(|sync| sync.as_known()) {
-        return Ok((old, false));
+        return Ok(old);
     }
     let (pack_folder, song_folder) = folders(conn, path)?;
     match desired {
@@ -728,7 +728,7 @@ pub fn update(
         updated.display_name.as_deref().unwrap_or_default(),
         vec!["sync_choice".to_owned()],
     );
-    Ok((updated, true))
+    Ok(updated)
 }
 
 /// The folders of a song, for its choice of sync and for its files.

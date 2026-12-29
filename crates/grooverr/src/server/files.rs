@@ -146,21 +146,6 @@ impl FilesLock {
         }
     }
 
-    /// Moves a file or folder that is complete to its place, on the same disk. What is there goes to `aside` first, because the
-    /// system cannot replace a folder. Then `aside` is to be deleted.
-    ///
-    /// # Errors
-    ///
-    /// If one of the folders cannot be written.
-    pub fn move_into_place(&self, from: &Path, to: &Path, aside: &Path) -> io::Result<()> {
-        if fs::symlink_metadata(to).is_ok() {
-            self.count()?;
-            fs::rename(to, aside)?;
-        }
-        self.count()?;
-        fs::rename(from, to)
-    }
-
     /// Makes a hard link, or a copy with the same time if the disk cannot link the two places. If `from` is a link of the
     /// person, the file that it points to counts.
     ///
@@ -329,23 +314,6 @@ mod tests {
         fs::create_dir(folder.path().join("list.txt.grooverr-part")).unwrap();
         files.replace(&file, b"new").unwrap_err();
         assert_eq!(fs::read(&file).unwrap(), b"old");
-    }
-
-    #[tokio::test]
-    async fn a_complete_folder_takes_the_place_of_the_old_one() {
-        let folder = tempfile::tempdir().unwrap();
-        let from = folder.path().join("from");
-        let to = folder.path().join("to");
-        let aside = folder.path().join("aside");
-        fs::create_dir(&from).unwrap();
-        fs::write(from.join("new.txt"), "new").unwrap();
-        fs::create_dir(&to).unwrap();
-        fs::write(to.join("old.txt"), "old").unwrap();
-        let files = Files::default().lock().await;
-        files.move_into_place(&from, &to, &aside).unwrap();
-        assert_eq!(fs::read_to_string(to.join("new.txt")).unwrap(), "new");
-        assert_eq!(fs::read_to_string(aside.join("old.txt")).unwrap(), "old");
-        assert!(!from.exists());
     }
 
     #[tokio::test]

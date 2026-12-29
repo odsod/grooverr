@@ -8,7 +8,7 @@
 /// with `favorited_by()`. A heart on a pack or series does not count there.
 ///
 /// CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
-/// leaves the catalog, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
+/// leaves the library, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 #[derive(Clone, Debug, Default)]
 pub struct FavoriteView<'a> {
     /// The ID is `chart-`, `pack-` or `series-`, and the ID of the chart, pack or series, such as

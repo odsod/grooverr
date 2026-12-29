@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for GetLibraryRequest {
+impl ::protovalidate_buffa::Validate for GetFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -51,7 +51,7 @@ impl ::protovalidate_buffa::Validate for GetLibraryRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::GetLibraryRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::GetFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -94,7 +94,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::GetLibraryRequestView<'_
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListLibrariesRequest {
+impl ::protovalidate_buffa::Validate for ListFoldersRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -157,7 +157,7 @@ impl ::protovalidate_buffa::Validate for ListLibrariesRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListLibrariesRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::ListFoldersRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -220,7 +220,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListLibrariesRequestView
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListLibrariesResponse {
+impl ::protovalidate_buffa::Validate for ListFoldersResponse {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -363,7 +363,7 @@ impl ::protovalidate_buffa::Validate for ListLibrariesResponse {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListLibrariesResponseView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::ListFoldersResponseView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -506,19 +506,19 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListLibrariesResponseVie
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for CreateLibraryRequest {
+impl ::protovalidate_buffa::Validate for CreateFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
         let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if !self.library.is_set() {
+        if !self.folder.is_set() {
             violations
                 .push(::protovalidate_buffa::Violation {
                     field: ::protovalidate_buffa::FieldPath {
                         elements: ::std::vec![
                             ::protovalidate_buffa::FieldPathElement { field_number :
                             Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("library")), field_type :
+                            Some(::std::borrow::Cow::Borrowed("folder")), field_type :
                             Some(::protovalidate_buffa::FieldType::Message), key_type :
                             None, value_type : None, subscript : None, },
                         ],
@@ -537,8 +537,8 @@ impl ::protovalidate_buffa::Validate for CreateLibraryRequest {
                     for_key: false,
                 });
         }
-        if self.library.is_set() {
-            if let Some(inner) = self.library.as_option() {
+        if self.folder.is_set() {
+            if let Some(inner) = self.folder.as_option() {
                 {
                     #[allow(
                         unused_imports,
@@ -563,7 +563,7 @@ impl ::protovalidate_buffa::Validate for CreateLibraryRequest {
                                                     elements: ::std::vec![
                                                         ::protovalidate_buffa::FieldPathElement { field_number :
                                                         Some(1i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("library")), field_type :
+                                                        Some(::std::borrow::Cow::Borrowed("folder")), field_type :
                                                         Some(::protovalidate_buffa::FieldType::Message), key_type :
                                                         None, value_type : None, subscript : None, },
                                                     ],
@@ -578,14 +578,16 @@ impl ::protovalidate_buffa::Validate for CreateLibraryRequest {
             }
         }
         {
-            if !(((&*self.library).folder.is_some())) {
+            if !(((&*self.folder).directory.is_some())) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("library.folder_required"),
+                        rule_id: ::std::borrow::Cow::Borrowed(
+                            "folder.directory_required",
+                        ),
                         message: ::std::borrow::Cow::Borrowed(
-                            "the library must have a `folder`",
+                            "the folder must have a `directory`",
                         ),
                         for_key: false,
                     });
@@ -603,19 +605,19 @@ impl ::protovalidate_buffa::Validate for CreateLibraryRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::CreateLibraryRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::CreateFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
         let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if !self.library.is_set() {
+        if !self.folder.is_set() {
             violations
                 .push(::protovalidate_buffa::Violation {
                     field: ::protovalidate_buffa::FieldPath {
                         elements: ::std::vec![
                             ::protovalidate_buffa::FieldPathElement { field_number :
                             Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("library")), field_type :
+                            Some(::std::borrow::Cow::Borrowed("folder")), field_type :
                             Some(::protovalidate_buffa::FieldType::Message), key_type :
                             None, value_type : None, subscript : None, },
                         ],
@@ -634,8 +636,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateLibraryRequestView
                     for_key: false,
                 });
         }
-        if self.library.is_set() {
-            if let Some(inner) = self.library.as_option() {
+        if self.folder.is_set() {
+            if let Some(inner) = self.folder.as_option() {
                 {
                     #[allow(
                         unused_imports,
@@ -660,7 +662,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateLibraryRequestView
                                                     elements: ::std::vec![
                                                         ::protovalidate_buffa::FieldPathElement { field_number :
                                                         Some(1i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("library")), field_type :
+                                                        Some(::std::borrow::Cow::Borrowed("folder")), field_type :
                                                         Some(::protovalidate_buffa::FieldType::Message), key_type :
                                                         None, value_type : None, subscript : None, },
                                                     ],
@@ -675,14 +677,16 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateLibraryRequestView
             }
         }
         {
-            if !(((&*self.library).folder.is_some())) {
+            if !(((&*self.folder).directory.is_some())) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("library.folder_required"),
+                        rule_id: ::std::borrow::Cow::Borrowed(
+                            "folder.directory_required",
+                        ),
                         message: ::std::borrow::Cow::Borrowed(
-                            "the library must have a `folder`",
+                            "the folder must have a `directory`",
                         ),
                         for_key: false,
                     });
@@ -700,7 +704,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateLibraryRequestView
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for RefreshLibraryRequest {
+impl ::protovalidate_buffa::Validate for RefreshFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -743,7 +747,7 @@ impl ::protovalidate_buffa::Validate for RefreshLibraryRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::RefreshLibraryRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::RefreshFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -786,7 +790,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::RefreshLibraryRequestVie
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for DeleteLibraryRequest {
+impl ::protovalidate_buffa::Validate for DeleteFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -829,7 +833,7 @@ impl ::protovalidate_buffa::Validate for DeleteLibraryRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::DeleteLibraryRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::DeleteFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {

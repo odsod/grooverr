@@ -1,4 +1,4 @@
-//! Sees when a file in a library changes. A network disk often does not say so, and then the refresh in the night finds it.
+//! Sees when a file in a folder changes. A network disk often does not say so, and then the refresh in the night finds it.
 
 use std::{collections::BTreeSet, path::Path};
 
@@ -13,47 +13,47 @@ use crate::{
     },
 };
 
-/// The folders that are watched now. Without a watcher, none is.
+/// The directories that are watched now. Without a watcher, none is.
 #[derive(Debug, Default)]
 pub struct Watched {
-    folders: BTreeSet<String>,
+    directories: BTreeSet<String>,
     watcher: Option<RecommendedWatcher>,
 }
 
-/// Watches the folders of all libraries, if they are other ones than before.
+/// Watches the directories of all folders, if they are other ones than before.
 ///
 /// # Errors
 ///
-/// If the database cannot be read. A folder that cannot be watched is only a warning.
+/// If the database cannot be read. A directory that cannot be watched is only a warning.
 pub async fn watch(app: &App, mut watched: Watched) -> Result<Watched, Error> {
-    let folders = app.db.read(super::folders).await?;
-    let folders = folders
+    let directories = app.db.read(super::directories).await?;
+    let directories = directories
         .into_iter()
-        .filter(|folder| Path::new(folder).is_dir())
+        .filter(|directory| Path::new(directory).is_dir())
         .collect::<BTreeSet<_>>();
-    if folders == watched.folders {
+    if directories == watched.directories {
         return Ok(watched);
     }
-    let signal = app.signals.library_change.clone();
+    let signal = app.signals.folder_change.clone();
     blocking(move || {
-        watched.watcher = start(&folders, signal)
-            .inspect_err(|error| tracing::warn!(%error, "cannot watch the libraries: new songs show after a refresh"))
+        watched.watcher = start(&directories, signal)
+            .inspect_err(|error| tracing::warn!(%error, "cannot watch the folders: new songs show after a refresh"))
             .ok();
-        watched.folders = folders;
+        watched.directories = directories;
         Ok(watched)
     })
     .await
 }
 
-fn start(folders: &BTreeSet<String>, signal: Signal) -> notify::Result<RecommendedWatcher> {
+fn start(directories: &BTreeSet<String>, signal: Signal) -> notify::Result<RecommendedWatcher> {
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<Event>| {
         // Without the error, a change could be lost, so it counts as one.
         if event.map_or(true, |event| is_change(event.kind)) {
             signal.wake();
         }
     })?;
-    for folder in folders {
-        watcher.watch(Path::new(folder), RecursiveMode::Recursive)?;
+    for directory in directories {
+        watcher.watch(Path::new(directory), RecursiveMode::Recursive)?;
     }
     Ok(watcher)
 }
@@ -66,13 +66,13 @@ fn is_change(kind: EventKind) -> bool {
     )
 }
 
-/// Waits until the libraries were quiet for some time, so that a pack is copied to the end, and wakes the refresh.
+/// Waits until the folders were quiet for some time, so that a pack is copied to the end, and wakes the refresh.
 ///
-/// It also does this once after the start: what changed before the folders were watched is then found.
+/// It also does this once after the start: what changed before the directories were watched is then found.
 pub async fn wait_until_quiet(app: &App) {
     loop {
         tokio::select! {
-            () = app.signals.library_change.woken() => {}
+            () = app.signals.folder_change.woken() => {}
             () = app.signals.stop.cancelled() => return,
             () = sleep(app.config.quiet_time) => break,
         }

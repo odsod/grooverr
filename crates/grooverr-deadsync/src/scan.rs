@@ -1,4 +1,4 @@
-//! Finds the packs and songs in libraries, as DeadSync does. It reads `Pack.ini`, and no simfile.
+//! Finds the packs and songs in folders, as DeadSync does. It reads `Pack.ini`, and no simfile.
 
 use std::{
     collections::HashSet,
@@ -13,18 +13,18 @@ use rssp::assets::resolve_song_assets;
 
 use crate::correct::{text_that_counts, value_of};
 
-/// What is in the libraries.
+/// What is in the folders.
 #[derive(Debug, Default)]
 pub struct Scan {
-    /// The packs. One that is in several libraries is there once, with the songs of all.
+    /// The packs. One that is in several folders is there once, with the songs of all.
     pub packs: Vec<PackFolder>,
     /// The folders that DeadSync does not take.
     pub refused: Vec<Refused>,
-    /// How much each library has, in the order of the libraries.
+    /// How much each folder has, in the order of the folders.
     pub counts: Vec<Count>,
 }
 
-/// How much is in one library, also if another one has the same.
+/// How much is in one folder, also if another one has the same.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Count {
     /// The packs.
@@ -38,7 +38,7 @@ pub struct Count {
 pub struct PackFolder {
     /// What `Pack.ini` and the folders say. All else is not set.
     pub pack: Pack,
-    /// The folder. If the pack is in several libraries, that of the last one.
+    /// The folder. If the pack is in several folders, that of the last one.
     pub folder: PathBuf,
     /// The banner, if there is one.
     pub banner: Option<PathBuf>,
@@ -46,7 +46,7 @@ pub struct PackFolder {
     pub background: Option<PathBuf>,
     /// The songs.
     pub songs: Vec<SongFolder>,
-    /// The folders of this pack with songs that are too deep, which DeadSync leaves out. One for each library.
+    /// The folders of this pack with songs that are too deep, which DeadSync leaves out. One for each folder.
     pub ignored: Vec<Refused>,
 }
 
@@ -77,16 +77,16 @@ pub fn song_simfile(folder: &Path) -> Option<PathBuf> {
         .map(|song| song.simfile)
 }
 
-/// Looks through all libraries. If two have the same song, that of the later one counts.
+/// Looks through all folders. If two have the same song, that of the later one counts.
 ///
-/// The libraries must be there: one that is missing looks as if it had no songs.
+/// The folders must be there: one that is missing looks as if it had no songs.
 #[must_use]
-pub fn scan(libraries: &[PathBuf]) -> Scan {
+pub fn scan(folders: &[PathBuf]) -> Scan {
     let mut all_packs = Vec::new();
     let mut ignored = Vec::new();
     let mut scan = Scan::default();
-    for library in libraries {
-        let (mut packs, failures) = scan_song_roots(std::slice::from_ref(library));
+    for folder in folders {
+        let (mut packs, failures) = scan_song_roots(std::slice::from_ref(folder));
         for pack in &mut packs {
             add_unreadable_songs(pack);
         }
@@ -140,7 +140,7 @@ fn files_in(folder: &Path) -> impl Iterator<Item = PathBuf> {
 
 fn pack_folder(scan: PackScan, ignored: &mut Vec<Refused>) -> PackFolder {
     let folder_name = scan.group_name;
-    // The same pack in another library has the same name.
+    // The same pack in another folder has the same name.
     let ignored = ignored.extract_if(.., |ignored| {
         file_name(&ignored.folder).eq_ignore_ascii_case(&folder_name)
     });

@@ -11,7 +11,7 @@ import "grooverr/v1/rules.proto";
 import "grooverr/v1/steps_type.proto";
 import "grooverr/v1/sync.proto";
 
-// A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the catalog has. The
+// A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the library has. The
 // same pack in two indexers is two releases. It is kept only for a short time: a search makes it.
 message Release {
   option (aep.api.resource) = {
@@ -60,7 +60,7 @@ message Release {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
-  // The pack of the catalog that it is, or that the song is in. Not set if the catalog has no such pack.
+  // The pack of the library that it is, or that the song is in. Not set if the library has no such pack.
   // The pack can be incomplete.
   string pack = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -108,7 +108,7 @@ message Release {
 
   // For `SONG`: GetReleasePreview works for it. If `song` is set, use GetSongPreview: it asks no site.
   bool has_preview = 15 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
+  // For `SONG`: the song of the library that it is. Not set if the library does not have it.
   string song = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song"

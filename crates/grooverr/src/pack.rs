@@ -114,15 +114,15 @@ const ORDERS: &[Order] = &[
 pub struct OnDisk {
     /// What `Pack.ini` and the folders say.
     pub pack: Pack,
-    /// The path of the library.
-    pub library: String,
-    /// The folder, relative to that of the library.
+    /// The path of the folder.
     pub folder: String,
+    /// The place of the folder of the pack, relative to the directory of the folder.
+    pub place: String,
     /// When the folder last changed.
     pub folder_time: String,
-    /// The banner, relative to the folder of the library.
+    /// The banner, relative to the directory of the folder.
     pub banner: Option<String>,
-    /// The background, relative to the folder of the library.
+    /// The background, relative to the directory of the folder.
     pub background: Option<String>,
 }
 
@@ -170,7 +170,7 @@ impl PackService for App {
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             update(tx, changes, &path, &new, &fields)
         });
-        let (updated, _) = updated.await?;
+        let updated = updated.await?;
         Response::ok(updated)
     }
 
@@ -267,7 +267,7 @@ pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<Me
         _ => return Ok(None),
     };
     let sql = format!(
-        "SELECT library.folder, {file} FROM pack JOIN library ON library.path = pack.library WHERE pack.path = ?"
+        "SELECT folder.directory, {file} FROM pack JOIN folder ON folder.path = pack.folder WHERE pack.path = ?"
     );
     let found = conn.query_row(&sql, [path], media::from_row).optional()?;
     Ok(found.flatten())
@@ -309,7 +309,7 @@ pub fn update(
     path: &str,
     new: &Pack,
     fields: &[String],
-) -> Result<(Pack, bool), Error> {
+) -> Result<Pack, Error> {
     let old = get(conn, path)?;
     let folder = old.folder_name.as_deref().unwrap_or_default();
     let has = |name: &str| fields.iter().any(|field| field == name);
@@ -341,7 +341,7 @@ pub fn update(
     let old_sync = old.sync_choice.and_then(|sync| sync.as_known());
     let sync_changed = has("sync_choice") && desired_sync != old_sync;
     if !edit_changed && !sync_changed {
-        return Ok((old, false));
+        return Ok(old);
     }
     if edit_changed {
         if choices.display_name.is_none() && choices.series_name.is_none() && choices.year.is_none()
@@ -401,7 +401,7 @@ pub fn update(
         updated.display_name.as_deref().unwrap_or_default(),
         written,
     );
-    Ok((updated, true))
+    Ok(updated)
 }
 
 struct Choices {
@@ -472,18 +472,18 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
 pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
     let pack = &found.pack;
     let sync = pack.published_sync.and_then(|sync| sync.as_known());
-    let sql = "INSERT INTO pack (path, folder_name, library, folder, folder_time, ini_display_name, ini_series_display_name,
+    let sql = "INSERT INTO pack (path, folder_name, folder, place, folder_time, ini_display_name, ini_series_display_name,
             ini_year, translit_title, sort_title, series_folder_name, published_sync, banner, background, problems,
             display_name, create_time, update_time)
         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?6, ?5, ?5)
-        ON CONFLICT (path) DO UPDATE SET library = ?3, folder = ?4, folder_time = ?5, ini_display_name = ?6,
+        ON CONFLICT (path) DO UPDATE SET folder = ?3, place = ?4, folder_time = ?5, ini_display_name = ?6,
             ini_series_display_name = ?7, ini_year = ?8, translit_title = ?9, sort_title = ?10, series_folder_name = ?11,
             published_sync = ?12, banner = ?13, background = ?14, problems = ?15";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
-        found.library,
         found.folder,
+        found.place,
         found.folder_time,
         pack.display_name,
         pack.series_display_name,

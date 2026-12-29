@@ -62,7 +62,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                 }
             }
         }
-        if let Some(v) = self.folder.as_deref() {
+        if let Some(v) = self.directory.as_deref() {
             {
                 #[allow(
                     unused_imports,
@@ -81,8 +81,8 @@ impl ::protovalidate_buffa::Validate for Problem {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
                                     Some(4i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("folder")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
+                                    Some(::std::borrow::Cow::Borrowed("directory")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
                                 ],
                             },
@@ -121,7 +121,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         .reason
                         .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                         == (1i64 as i64)))
-                    && ((self.folder.is_some())
+                    && ((self.directory.is_some())
                         == ([(2i64 as i64), (11i64 as i64)].as_slice())
                             .iter()
                             .any(|__x| {
@@ -140,7 +140,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `folder`, and others have none",
+                            "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });
@@ -212,7 +212,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                 }
             }
         }
-        if let Some(v) = self.folder.as_deref() {
+        if let Some(v) = self.directory.as_deref() {
             {
                 #[allow(
                     unused_imports,
@@ -231,8 +231,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
                                     Some(4i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("folder")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
+                                    Some(::std::borrow::Cow::Borrowed("directory")), field_type
+                                    : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
                                 ],
                             },
@@ -271,7 +271,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         .reason
                         .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                         == (1i64 as i64)))
-                    && ((self.folder.is_some())
+                    && ((self.directory.is_some())
                         == ([(2i64 as i64), (11i64 as i64)].as_slice())
                             .iter()
                             .any(|__x| {
@@ -290,7 +290,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `folder`, and others have none",
+                            "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });

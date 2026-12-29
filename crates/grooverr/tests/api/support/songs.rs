@@ -8,7 +8,7 @@ use std::{
 
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
-/// A song that a test writes to a library.
+/// A song that a test writes to a folder.
 pub struct TestSong {
     pub title: &'static str,
     pub artist: &'static str,

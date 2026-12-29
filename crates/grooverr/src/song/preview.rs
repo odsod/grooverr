@@ -20,7 +20,7 @@ use crate::{
 struct Found {
     path: String,
     simfile: String,
-    library_folder: String,
+    directory: String,
     has_music: bool,
     sample_offset_seconds: Option<f64>,
     sample_length_seconds: Option<f64>,
@@ -45,7 +45,7 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
         return Err(error::not_found(&path));
     };
     let delta = delta(found.sync);
-    let root = PathBuf::from(&found.library_folder);
+    let root = PathBuf::from(&found.directory);
     let simfile = root.join(&found.simfile);
     if relative_in(&root, &simfile).is_none() {
         return Err(error::not_found(&path));
@@ -81,14 +81,14 @@ pub(crate) async fn read_steps(simfile: PathBuf, delta: f32) -> Result<Vec<Steps
 
 fn find(conn: &Connection, path: &str) -> Result<Option<Found>, Error> {
     let sql = "SELECT song.path, song.simfile, song.music IS NOT NULL AS has_music,
-            song.sample_start_seconds, song.sample_length_seconds, song.sync, library.folder AS library_folder
-        FROM song JOIN library ON library.path = song.library WHERE song.path = ?";
+            song.sample_start_seconds, song.sample_length_seconds, song.sync, folder.directory
+        FROM song JOIN folder ON folder.path = song.folder WHERE song.path = ?";
     let found = conn
         .query_row(sql, [path], |row| {
             Ok(Found {
                 path: row.get("path")?,
                 simfile: row.get("simfile")?,
-                library_folder: row.get("library_folder")?,
+                directory: row.get("directory")?,
                 has_music: row.get("has_music")?,
                 sample_offset_seconds: row.get("sample_start_seconds")?,
                 sample_length_seconds: row.get("sample_length_seconds")?,

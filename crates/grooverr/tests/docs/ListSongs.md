@@ -41,7 +41,7 @@ interface ListSongsRequest {
    * - True or false: `hasLua`.
    * - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
    * - Questions about what uses the song, each with a path. `-` in it means any:
-   *   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
+   *   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
    *   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
    *   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
    *   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -99,7 +99,7 @@ interface ListSongsResponse {
 interface Song {
   /** The ID is made from the name of the folder, such as `get-lucky-c86adc`. */
   readonly path?: SongPath;
-  /** When it came into the catalog. */
+  /** When it came into the library. */
   readonly createTime?: string;
   /** When its files last changed, or a user chose its sync. */
   readonly updateTime?: string;
@@ -193,7 +193,7 @@ interface Song {
  * cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
  *
  * If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
- * `INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `folder`, and others have none.
+ * `INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none.
  */
 interface Problem {
   /** The cause. */
@@ -202,8 +202,8 @@ interface Problem {
   message?: string;
   /** For `INVALID_FILE`: the full path of the file on the server. Not empty. */
   file?: string;
-  /** For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server. Not empty. */
-  folder?: string;
+  /** For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server. Not empty. */
+  directory?: string;
 }
 
 /** How the notes of a song line up with its music. */

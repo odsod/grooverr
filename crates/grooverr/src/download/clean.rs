@@ -8,7 +8,7 @@ use rusqlite::params;
 use super::{HALF_UPLOAD, UPLOADS, staging};
 use crate::{
     app::App,
-    library,
+    folder,
     server::{error::Error, files::FilesLock, row, work::blocking},
 };
 
@@ -20,10 +20,10 @@ use crate::{
 /// If the database cannot be read.
 pub async fn clean(app: &App, startup: bool) -> Result<(), Error> {
     let files = app.files.lock().await;
-    let (libraries, waiting) = app
+    let (directories, waiting) = app
         .db
         .read(|conn| {
-            let libraries = library::folders(conn)?;
+            let directories = folder::directories(conn)?;
             let mut uploads = conn.prepare(
                 "SELECT source_file FROM download WHERE type = ? AND state <> ?
                     AND source_file IS NOT NULL",
@@ -34,12 +34,12 @@ pub async fn clean(app: &App, startup: bool) -> Result<(), Error> {
                     |row| row.get::<_, String>(0),
                 )?
                 .collect::<Result<HashSet<_>, _>>()?;
-            Ok((libraries, waiting))
+            Ok((directories, waiting))
         })
         .await?;
     blocking(move || {
-        for library in libraries {
-            let hidden = staging(Path::new(&library));
+        for directory in directories {
+            let hidden = staging(Path::new(&directory));
             let entries = match fs::read_dir(&hidden) {
                 Ok(entries) => entries,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,

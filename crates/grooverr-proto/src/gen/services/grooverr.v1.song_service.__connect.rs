@@ -164,7 +164,7 @@ pub const SONG_SERVICE_GET_SONG_PREVIEW_SPEC: ::connectrpc::Spec = ::connectrpc:
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Find the songs of the catalog by title, artist or what uses them, choose their sync, and delete them. Their charts
+/// Find the songs of the library by title, artist or what uses them, choose their sync, and delete them. Their charts
 /// are in ChartService: search there for something to play at a level, or that a player has not played.
 ///
 /// # Implementing handlers

@@ -9,7 +9,7 @@ use serde_json::{Value as Json, json};
 use crate::support::{TestServer, songs::TestSong};
 
 #[tokio::test]
-async fn catalog_update_song_sync_choice_and_clear() {
+async fn corrections_update_song_sync_choice_and_clear() {
     let server = TestServer::start().await;
     let pack = server.packs().join("Pack");
     TestSong::new("Song").write(&pack);
@@ -52,7 +52,7 @@ async fn catalog_update_song_sync_choice_and_clear() {
 }
 
 #[tokio::test]
-async fn catalog_update_pack_correction_and_clear() {
+async fn corrections_update_pack_correction_and_clear() {
     let server = TestServer::start().await;
     let folder = server.packs().join("Pack");
     TestSong::new("Song").write(&folder);
@@ -115,7 +115,7 @@ async fn catalog_update_pack_correction_and_clear() {
 }
 
 #[tokio::test]
-async fn catalog_delete_song_removes_only_one_copy() {
+async fn corrections_delete_song_removes_only_one_copy() {
     let server = TestServer::start().await;
     for pack in ["Pack", "Other"] {
         TestSong::new("Same").write(&server.packs().join(pack));
@@ -149,15 +149,15 @@ async fn catalog_delete_song_removes_only_one_copy() {
         .call("DeleteSong", json!({"path": song_path("Other", "Same")}))
         .await
         .unwrap();
-    let library = async || server.libraries().await.remove(0);
+    let folder = async || server.folders().await.remove(0);
     server
-        .until(async || library().await["songCount"] == 0)
+        .until(async || folder().await["songCount"] == 0)
         .await;
-    assert_eq!(library().await["state"], "ACTIVE");
+    assert_eq!(folder().await["state"], "ACTIVE");
 }
 
 #[tokio::test]
-async fn catalog_delete_pack_needs_force_and_deletes_children() {
+async fn corrections_delete_pack_needs_force_and_deletes_children() {
     let server = TestServer::start().await;
     let pack = format!("packs/{}", id::from_name("Pack"));
     for song in ["A", "B"] {
@@ -203,7 +203,7 @@ async fn a_delete_does_not_run_a_refresh() {
     server.refresh().await;
     let stop = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         tx.execute_batch(
-            "CREATE TRIGGER stop BEFORE UPDATE ON library_state BEGIN SELECT RAISE(ABORT, 'a test'); END",
+            "CREATE TRIGGER stop BEFORE UPDATE ON folder_state BEGIN SELECT RAISE(ABORT, 'a test'); END",
         )?;
         Ok(())
     };
@@ -228,13 +228,13 @@ async fn a_delete_does_not_run_a_refresh() {
 }
 
 #[tokio::test]
-async fn catalog_delete_pack_leaves_a_song_of_another_pack() {
+async fn corrections_delete_pack_leaves_a_song_of_another_pack() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Anubis"));
     let second = server.folder().join("second");
     TestSong::new("Anubis").write(&second.join("In The Groove"));
-    let library = json!({"library": {"folder": second}});
-    server.admin().call("CreateLibrary", library).await.unwrap();
+    let folder = json!({"folder": {"directory": second}});
+    server.admin().call("CreateFolder", folder).await.unwrap();
     server.refresh().await;
     let path = format!("packs/{}", id::from_name("Anubis"));
     server
@@ -255,7 +255,7 @@ async fn catalog_delete_pack_leaves_a_song_of_another_pack() {
 }
 
 #[tokio::test]
-async fn catalog_delete_refused_readonly_library() {
+async fn corrections_delete_refused_readonly_folder() {
     let server = TestServer::start().await;
     let pack = server.packs().join("Pack");
     TestSong::new("Song").write(&pack);

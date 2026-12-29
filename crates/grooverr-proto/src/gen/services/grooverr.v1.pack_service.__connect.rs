@@ -116,7 +116,7 @@ pub const PACK_SERVICE_DELETE_PACK_SPEC: ::connectrpc::Spec = ::connectrpc::Spec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Find the packs of the catalog, correct their name, series, year or sync, and delete them.
+/// Find the packs of the library, correct their name, series, year or sync, and delete them.
 ///
 /// # Implementing handlers
 ///
@@ -190,7 +190,7 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Finds packs, such as by name, year, series, or when they came into the catalog.
+    /// Finds packs, such as by name, year, series, or when they came into the library.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

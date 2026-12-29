@@ -5,22 +5,22 @@ use rusqlite::Connection;
 
 use crate::server::error::{self, Error};
 
-/// Sets the problems with this key, in place of the older ones. An empty list takes them away. Says if they are other ones now.
+/// Sets the problems with this key, in place of the older ones. An empty list takes them away.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub fn set(conn: &Connection, key: &str, problems: &[Problem]) -> Result<bool, Error> {
+pub fn set(conn: &Connection, key: &str, problems: &[Problem]) -> Result<(), Error> {
     if problems.is_empty() {
-        let deleted = conn.execute("DELETE FROM server_problem WHERE key = ?", [key])?;
-        return Ok(deleted > 0);
+        conn.execute("DELETE FROM server_problem WHERE key = ?", [key])?;
+        return Ok(());
     }
-    let changed = conn.execute(
+    conn.execute(
         "INSERT INTO server_problem (key, problems) VALUES (?, ?)
             ON CONFLICT (key) DO UPDATE SET problems = excluded.problems WHERE problems <> excluded.problems",
         [key, &to_json(problems)?],
     )?;
-    Ok(changed > 0)
+    Ok(())
 }
 
 /// One with only a reason and a message.
@@ -33,23 +33,23 @@ pub fn new(reason: Reason, message: impl Into<String>) -> Problem {
     }
 }
 
-/// `STORAGE_FAILED`: a folder is not as it must be. `what` goes on after its name, such as `cannot be read`.
+/// `STORAGE_FAILED`: a directory is not as it must be. `what` goes on after its name, such as `cannot be read`.
 #[must_use]
-pub fn storage_failed(folder: &str, what: &str) -> Problem {
+pub fn storage_failed(directory: &str, what: &str) -> Problem {
     Problem {
-        folder: Some(folder.to_owned()),
-        ..new(Reason::STORAGE_FAILED, format!("`{folder}` {what}."))
+        directory: Some(directory.to_owned()),
+        ..new(Reason::STORAGE_FAILED, format!("`{directory}` {what}."))
     }
 }
 
 /// `SONGS_IGNORED`: the game leaves out songs that are too deep in a pack. `reason` is what DeadSync says.
 #[must_use]
-pub fn songs_ignored(folder: &str, reason: &str) -> Problem {
+pub fn songs_ignored(directory: &str, reason: &str) -> Problem {
     let message = format!(
-        "The game leaves out songs in `{folder}`, because they are not directly in the pack. DeadSync says: {reason}. To play them, move them into a pack of their own."
+        "The game leaves out songs in `{directory}`, because they are not directly in the pack. DeadSync says: {reason}. To play them, move them into a pack of their own."
     );
     Problem {
-        folder: Some(folder.to_owned()),
+        directory: Some(directory.to_owned()),
         ..new(Reason::SONGS_IGNORED, message)
     }
 }

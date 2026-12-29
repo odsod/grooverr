@@ -1,4 +1,4 @@
-//! ZIP archives, checked by the rules of DeadSync before anything is written into a library.
+//! ZIP archives, checked by the rules of DeadSync before anything is written into a folder.
 
 use std::{
     collections::HashSet,
@@ -25,7 +25,7 @@ const GIB: u64 = 1024 * 1024 * 1024;
 /// What [`inspect`] learned from an archive before extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Plan {
-    /// The folder of the pack in the library.
+    /// The folder of the pack in the archive.
     pub(crate) pack_folder: String,
     /// The song folders in the archive, relative to the tree root.
     pub(crate) songs: Vec<String>,

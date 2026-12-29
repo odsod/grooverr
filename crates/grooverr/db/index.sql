@@ -2,8 +2,8 @@
 -- filled again (ADR-0026).
 --
 -- A `path` is the full path of the API. The `id` is only for joins, and is another one after the index is made again.
--- `problems`, `chart.stats`, `course.levels` and `score.judgments` are JSON of our messages. Files are relative to the folder
--- of their library, or to the folder of the courses.
+-- `problems`, `chart.stats`, `course.levels` and `score.judgments` are JSON of our messages. Files are relative to the
+-- directory of their folder, or to the directory of the courses.
 
 -- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
 CREATE TABLE server_problem (
@@ -12,14 +12,14 @@ CREATE TABLE server_problem (
   problems TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE library_state (
-  library TEXT NOT NULL PRIMARY KEY,
+CREATE TABLE folder_state (
+  folder TEXT NOT NULL PRIMARY KEY,
   state TEXT NOT NULL,
   -- A client asked for a refresh, and none has started since.
   must_refresh INTEGER NOT NULL DEFAULT 0,
   problems TEXT NOT NULL DEFAULT '[]',
   writable INTEGER NOT NULL DEFAULT 0,
-  -- What is in its folder, also if another library has the same.
+  -- What is in its directory, also if another folder has the same.
   pack_count INTEGER NOT NULL DEFAULT 0,
   song_count INTEGER NOT NULL DEFAULT 0,
   pending_song_count INTEGER NOT NULL DEFAULT 0,
@@ -31,8 +31,8 @@ CREATE TABLE pack (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
   folder_name TEXT NOT NULL UNIQUE,
-  library TEXT NOT NULL,
   folder TEXT NOT NULL,
+  place TEXT NOT NULL,
   folder_time TEXT NOT NULL,
   -- What `Pack.ini` and the folders say.
   ini_display_name TEXT NOT NULL,
@@ -66,8 +66,8 @@ CREATE TABLE song (
   pack INTEGER NOT NULL REFERENCES pack (id) ON DELETE CASCADE,
   pack_folder TEXT NOT NULL,
   folder_name TEXT NOT NULL,
-  library TEXT NOT NULL,
   folder TEXT NOT NULL,
+  place TEXT NOT NULL,
   -- If these are the same as on disk, the song is not read again.
   simfile TEXT NOT NULL,
   simfile_size INTEGER NOT NULL,

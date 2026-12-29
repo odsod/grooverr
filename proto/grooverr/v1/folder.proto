@@ -8,42 +8,43 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 
-// A place with songs that Grooverr reads: a folder on the server that has packs, such as `/data/packs`.
+// A folder with songs that Grooverr reads: a directory on the server with packs, such as `/data/packs`.
 //
-// Use more than one if the songs are in several places, such as on two disks, or in the folder of the game and in one
-// of your own. The first start makes one for `packs/`, so a simple setup needs nothing more. It is close to a library in
-// Jellyfin, and to a root folder in Sonarr.
+// All folders together are the library: what ListPacks and ListSongs show. A game can read the same folders.
+// The songs of all folders are not kept apart, unlike in Jellyfin. Two folders can have a pack with the same name.
+// Then it is one pack, with the songs of both. If both have the same song, that of the folder that was added last is
+// used, as DeadSync does.
 //
-// All libraries together are the catalog: what ListPacks and ListSongs show. Unlike in Jellyfin, they are not kept apart.
-// Two libraries can have a pack with the same name. Then it is one pack, with the songs of both. If both have the same
-// song, that of the library that was added last is used, as DeadSync does.
+// Use more than one folder if the songs are in several places, such as on two disks, or in the directory of the game
+// and in one of your own. The first start makes one for `packs/`, so a simple setup needs nothing more. It is like a
+// root folder in Sonarr.
 //
-// A pack is directly in the folder, such as `ITL Online 2024/`, or in a folder for its series, such as
+// A pack is directly in the directory, such as `ITL Online 2024/`, or in a folder for its series, such as
 // `ITL/ITL Online 2024/`.
 //
-// CreateLibrary adds a folder, and DeleteLibrary takes it out of the catalog. Neither changes a file in it. If a
-// folder cannot be read, such as when a disk is not connected, the library is `FAILED`, and its songs stay in the
-// catalog.
+// CreateFolder adds a folder, and DeleteFolder takes it out of the library. Neither changes a file in it. If a
+// folder cannot be read, such as when a disk is not connected, the folder is `FAILED`, and its songs stay in the
+// library.
 //
 // Grooverr reads it at the start of the server, when a file changes, and once a day, and only what is new or changed.
-// To read it now, such as when a new song does not show, call RefreshLibrary.
+// To read it now, such as when a new song does not show, call RefreshFolder.
 //
-// It is only for songs. Courses, playlists and players have one folder each, which is set when the server starts.
-message Library {
+// It is only for songs. Courses, playlists and players have one directory each, which is set when the server starts.
+message Folder {
   option (aep.api.resource) = {
-    type: "grooverr.dance/library"
-    singular: "library"
-    plural: "libraries"
-    pattern: "libraries/{library_id}"
+    type: "grooverr.dance/folder"
+    singular: "folder"
+    plural: "folders"
+    pattern: "folders/{folder_id}"
   };
-  // The ID is made from `folder`, such as `packs-4f1c22`.
+  // The ID is made from `directory`, such as `packs-4f1c22`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it was added.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // If it can be read, and if Grooverr is reading it.
   State state = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // If a library can be read, and if Grooverr is reading it. More values can be added.
+  // If a folder can be read, and if Grooverr is reading it. More values can be added.
   enum State {
     // Never used.
     STATE_UNSPECIFIED = 0;
@@ -54,35 +55,35 @@ message Library {
     // Grooverr looks for changes and reads them. Answers have what was read until now.
     UPDATING = 3;
     // It cannot be read, or is empty but had songs before: `problems` says why. Its songs stay in answers as they
-    // were. Grooverr tries again by itself, or at once with RefreshLibrary.
+    // were. Grooverr tries again by itself, or at once with RefreshFolder.
     FAILED = 4;
   }
 
   // For `FAILED`: why.
   repeated Problem problems = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
-    id: "library.problems"
+    id: "folder.problems"
     message: "`problems` has something if `state` is `FAILED`, and only then"
     expression: "(this.state == 4) == (this.problems.size() > 0)"
   };
   // The full path on the server, such as `/data/packs`. In a container, it is the path inside it. To change it, add
   // the new folder and delete the old one.
-  string folder = 5 [
+  string directory = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_IMMUTABLE,
     (buf.validate.field).cel = {
-      id: "library.folder"
+      id: "folder.directory"
       message: "must be a full path with no `/` at the end, such as `/data/packs`"
       expression: "this.matches('^(/[^/]+)+$')"
     }
   ];
   // Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be deleted.
   bool writable = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many packs are in it. One that is also in another library counts in both.
+  // How many packs are in it. One that is also in another folder counts in both.
   int32 pack_count = 7 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // How many songs are in it. One that is also in another library counts in both.
+  // How many songs are in it. One that is also in another folder counts in both.
   int32 song_count = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0

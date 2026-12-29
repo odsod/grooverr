@@ -2,13 +2,13 @@
 // source: grooverr/v1/pack.proto
 
 /// A folder of songs, as its maker published it. It is the unit in which songs are shared: a download brings one or
-/// more, or a person puts the folder into a library by hand.
+/// more, or a person copies it into a folder by hand.
 ///
-/// Use it to see what the catalog has, and to correct what the maker wrote. UpdatePack changes the name, series, year
+/// Use it to see what the library has, and to correct what the maker wrote. UpdatePack changes the name, series, year
 /// or sync in Grooverr, and never the files.
 ///
 /// Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
-/// catalog may not have.
+/// library may not have.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -18,7 +18,7 @@ pub struct Pack {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     #[serde(
@@ -79,7 +79,7 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub sort_title: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The name of its folder in a library, exactly as on disk. Playlists of the game use it.
+    /// The name of its folder in a folder, exactly as on disk. Playlists of the game use it.
     ///
     /// Field 7: `folder_name`
     #[serde(
@@ -104,7 +104,7 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub series_display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
+    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the folder
     /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
     /// (`SelectMusicSeriesSource`).
     ///
