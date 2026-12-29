@@ -20,12 +20,13 @@ use crate::{
     pack,
     server::{
         caller::Caller,
+        database::Changes,
         error::{self, Error},
-        files::relative_in,
+        files::{self, relative_in},
         filter::{self, Field, Kind, List, Order, Table},
-        functions, media,
+        functions, mask, media,
         page::{self, Page},
-        problems, row,
+        problems, row, time,
     },
 };
 
@@ -240,22 +241,62 @@ impl SongService for App {
         Response::ok(self.db.read(read).await?)
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "it is not built yet")]
     async fn update_song(
         &self,
-        _: RequestContext,
-        _: ServiceRequest<'_, UpdateSongRequest>,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, UpdateSongRequest>,
     ) -> ServiceResult<Song> {
-        Err(error::not_built())
+        let request = request.to_owned_message();
+        let path = request.path.expect("required");
+        let new = request.song.into_option().expect("required");
+        let fields = mask::fields(request.update_mask.as_option(), &new);
+        let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            update(tx, changes, &path, &new, &fields)
+        });
+        let updated = updated.await?;
+        self.signals.projections.wake();
+        Response::ok(updated)
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "it is not built yet")]
     async fn delete_song(
         &self,
-        _: RequestContext,
-        _: ServiceRequest<'_, DeleteSongRequest>,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, DeleteSongRequest>,
     ) -> ServiceResult<Empty> {
-        Err(error::not_built())
+        let path = request.to_owned_message().path.expect("required");
+        let _refresh = self.refreshing.lock().await;
+        let files = self.files.lock().await;
+        let wanted = path.clone();
+        let (pack_folder, song_folder) = self
+            .db
+            .read(move |conn| {
+                let sql = "SELECT pack_folder, folder_name FROM song WHERE path = ?";
+                let found = conn
+                    .query_row(sql, [&wanted], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                    })
+                    .optional()?;
+                found.ok_or_else(|| error::not_found(&wanted))
+            })
+            .await?;
+        files::remove_original(
+            &self.db,
+            &self.config,
+            &files,
+            files::Original::Song {
+                pack_folder,
+                song_folder,
+            },
+        )
+        .await?;
+        let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            let song = remove(tx, &path)?;
+            changes.delete(&path, song.display_name.as_deref().unwrap_or_default());
+            Ok(())
+        });
+        deleted.await?;
+        self.signals.projections.wake();
+        Response::ok(Empty::default())
     }
 
     async fn get_song_preview(
@@ -451,6 +492,84 @@ pub fn write_text(conn: &Connection, id: i64) -> Result<(), Error> {
         FROM song JOIN pack ON pack.id = song.pack WHERE song.id = ?";
     conn.prepare_cached(sql)?.execute([id])?;
     Ok(())
+}
+
+/// Writes the choice of sync of a song, then works out what counts for it and its pack.
+///
+/// # Errors
+///
+/// `NOT_FOUND`, or if the database cannot be written.
+pub fn update(
+    conn: &Connection,
+    changes: &mut Changes,
+    path: &str,
+    new: &Song,
+    fields: &[String],
+) -> Result<Song, Error> {
+    let old = get(conn, path)?;
+    let sql = "SELECT pack_folder, folder_name FROM song WHERE path = ?";
+    let (pack_folder, song_folder) = conn.query_row(sql, [path], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let has_choice = fields.iter().any(|field| field == "sync_choice");
+    if has_choice {
+        match new.sync_choice.and_then(|sync| sync.as_known()) {
+            Some(sync) => {
+                conn.execute(
+                    "INSERT INTO sync_choice (pack_folder, song_folder, sync, update_time)
+                        VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET sync = excluded.sync,
+                        update_time = excluded.update_time",
+                    params![pack_folder, song_folder, row::name(sync), time::now()],
+                )?;
+            }
+            None => {
+                conn.execute(
+                    "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
+                    params![pack_folder, song_folder],
+                )?;
+            }
+        }
+    }
+    if !fields.is_empty() {
+        pack::apply_edits(conn, &pack_folder)?;
+    }
+    let updated = get(conn, path)?;
+    let mut written = Vec::new();
+    if has_choice && old.sync_choice != updated.sync_choice {
+        written.push("sync_choice".to_owned());
+    }
+    changes.update(
+        path,
+        updated.display_name.as_deref().unwrap_or_default(),
+        written,
+    );
+    Ok(updated)
+}
+
+/// Takes a song and its original files' marks out of the index, then settles its pack and copies.
+///
+/// # Errors
+///
+/// `NOT_FOUND`, or if the database cannot be written.
+pub fn remove(conn: &Connection, path: &str) -> Result<Song, Error> {
+    let song = get(conn, path)?;
+    let (pack_folder, song_folder) = conn.query_row(
+        "SELECT pack_folder, folder_name FROM song WHERE path = ?",
+        [path],
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+    )?;
+    delete(conn, path)?;
+    conn.execute(
+        "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
+        params![pack_folder, song_folder],
+    )?;
+    conn.execute(
+        "DELETE FROM origin WHERE pack_folder = ? AND song_folder = ?",
+        params![pack_folder, song_folder],
+    )?;
+    crate::app::settle_after_delete(conn)?;
+    pack::delete_if_empty(conn, &pack_folder)?;
+    Ok(song)
 }
 
 /// Takes a song out of the index, if it is there. [`settle`] and `chart::settle` must follow in the end.

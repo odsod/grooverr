@@ -10,11 +10,11 @@ use grooverr_proto::v1::{
     PackServiceExt, PlayerServiceExt, PlaylistServiceExt, ProjectionServiceExt, ReleaseServiceExt,
     ScoreServiceExt, SeriesServiceExt, SessionServiceExt, SongServiceExt, UserServiceExt,
 };
-use rusqlite::Transaction;
+use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    course, library, player, playlist, projection,
+    chart, course, library, player, playlist, projection,
     server::{
         caller::Caller,
         config::Config,
@@ -25,6 +25,7 @@ use crate::{
         time,
         work::{Signal, Signals, start_worker},
     },
+    song,
 };
 
 /// What each call needs. It implements all services of the schema, each in the module with its name. A clone is the same
@@ -43,6 +44,13 @@ pub struct App {
     pub signals: Signals,
     /// What the schema says.
     pub schema: Arc<Schema>,
+}
+
+/// Updates the first steps and the copies after songs were deleted.
+pub(crate) fn settle_after_delete(conn: &Connection) -> Result<(), Error> {
+    song::settle(conn)?;
+    chart::settle(conn)?;
+    Ok(())
 }
 
 impl App {
