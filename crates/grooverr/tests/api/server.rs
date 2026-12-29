@@ -1,14 +1,38 @@
 //! What all methods share.
 
-use std::path::Path;
+use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 
 use connectrpc::CodecFormat;
-use grooverr::{library::refresh, server::start::start};
+use grooverr::{
+    library::refresh,
+    server::{config::Config, start::start},
+};
 use reqwest::header::{COOKIE, ORIGIN};
 use rusqlite::{Connection, types::Value};
 use serde_json::json;
 
 use crate::support::{Client, PASSWORD, TestServer, config, new_server, songs::TestSong};
+
+#[tokio::test]
+async fn a_config_folder_that_is_read_only_is_named() {
+    let folder = tempfile::tempdir().unwrap();
+    let config = config(folder.path());
+    let read_only = |yes| {
+        let mut permissions = fs::metadata(folder.path()).unwrap().permissions();
+        permissions.set_mode(if yes { 0o500 } else { 0o700 });
+        fs::set_permissions(folder.path(), permissions).unwrap();
+    };
+    read_only(true);
+    let error = start(Config {
+        config_dir: folder.path().to_owned(),
+        ..config
+    })
+    .await
+    .unwrap_err();
+    read_only(false);
+    let expected = format!("cannot write in {} as the user ", folder.path().display());
+    assert!(error.to_string().starts_with(&expected), "{error}");
+}
 
 #[tokio::test]
 async fn a_new_server_waits_for_its_first_user() {

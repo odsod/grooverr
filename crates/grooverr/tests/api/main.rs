@@ -14,6 +14,7 @@ mod courses;
 mod existing_library;
 mod favorites;
 mod health;
+mod ping;
 mod players;
 mod playlists;
 mod preview;

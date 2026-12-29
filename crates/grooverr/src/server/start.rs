@@ -3,9 +3,10 @@
 use std::{net::SocketAddr, sync::Arc};
 
 use anyhow::{Context, Result};
-use axum::{Router, middleware, routing::get};
+use axum::{Json, Router, extract::State, http::StatusCode, middleware, routing::get};
 use connectrpc::ConnectRpcService;
 use rustix::{fs::Mode, process::umask};
+use serde_json::{Value, json};
 use tokio::{net::TcpListener, task::JoinHandle};
 
 use crate::{
@@ -91,10 +92,21 @@ fn routes(app: &App) -> Router {
     let api = ConnectRpcService::new(app.services()).with_interceptor(before);
     Router::new()
         .merge(media::router(app))
-        .route("/ping", get(|| async { "pong" }))
+        .route("/ping", get(ping).with_state(app.db.clone()))
         .fallback_service(api)
         .layer(middleware::from_fn(check_origin))
         .layer(middleware::from_fn_with_state(app.db.clone(), catch_panic))
+}
+
+/// Says without a login if the server and its database work (ADR-0018).
+async fn ping(State(db): State<Db>) -> (StatusCode, Json<Value>) {
+    let read = db.read(|conn| Ok(conn.query_row("SELECT count(*) FROM user", [], |_| Ok(()))?));
+    let (code, status) = match read.await {
+        Ok(()) => (StatusCode::OK, "OK"),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "ERROR"),
+    };
+    let version = env!("CARGO_PKG_VERSION");
+    (code, Json(json!({"status": status, "version": version})))
 }
 
 /// A crash can leave them, and the game would see them.

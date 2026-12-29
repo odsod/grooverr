@@ -239,7 +239,13 @@ fn add_activity(
 
 /// Two programs with one database would undo what the other does.
 fn lock(config_dir: &Path) -> Result<File> {
-    let lock = File::create(config_dir.join("grooverr.lock"))?;
+    let lock = File::create(config_dir.join("grooverr.lock")).with_context(|| {
+        let user = rustix::process::getuid().as_raw();
+        format!(
+            "cannot write in {} as the user {user}",
+            config_dir.display()
+        )
+    })?;
     match lock.try_lock() {
         Ok(()) => Ok(lock),
         Err(TryLockError::WouldBlock) => bail!(
