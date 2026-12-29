@@ -578,7 +578,7 @@ fn title_artist(name: &str, title_attr: &str) -> Result<(String, Option<String>)
 
 /// The levels of a search row, such as `2/4/-/8/-/-`. What is not a level is left out.
 fn parse_levels(text: &str, steps_type: StepsType) -> Vec<Step> {
-    const DIFFICULTIES: [Difficulty; 6] = [
+    const DIFFICULTIES: &[Difficulty] = &[
         Difficulty::BEGINNER,
         Difficulty::EASY,
         Difficulty::MEDIUM,
@@ -590,7 +590,7 @@ fn parse_levels(text: &str, steps_type: StepsType) -> Vec<Step> {
     let steps = steps.filter_map(|(level, difficulty)| {
         Some(Step {
             steps_type,
-            difficulty,
+            difficulty: *difficulty,
             level: level.trim().parse().ok()?,
         })
     });

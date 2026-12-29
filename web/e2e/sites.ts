@@ -42,7 +42,11 @@ const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index
   minBpm: 140,
   maxBpm: 140,
   hasPreview: true,
-  steps: [{ stepsType: "DANCE_SINGLE", difficulty: "HARD", level: 9 }],
+  steps: ["BEGINNER", "EASY", "MEDIUM", "HARD", "CHALLENGE"].map((difficulty, slot) => ({
+    stepsType: "DANCE_SINGLE",
+    difficulty,
+    level: slot * 3,
+  })),
 }));
 
 const answer = (value: object) => (route: Route) => route.fulfill({ json: value });

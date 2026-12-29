@@ -65,7 +65,7 @@ const RANKING_TABLE: Table = Table {
     lists: &[],
 };
 
-const RANKING_ORDERS: [Order; 2] = [
+const RANKING_ORDERS: &[Order] = &[
     (
         "display_name",
         "json_extract(value, '$.displayName') COLLATE NOCASE",
@@ -108,7 +108,7 @@ const ENTRY_TABLE: Table = Table {
     lists: &[],
 };
 
-const ENTRY_ORDERS: [Order; 6] = [
+const ENTRY_ORDERS: &[Order] = &[
     ("position", "json_extract(value, '$.position')"),
     ("score", "json_extract(value, '$.score')"),
     ("play_count", "json_extract(value, '$.playCount')"),
@@ -340,7 +340,7 @@ impl RankingService for App {
                 &rankings,
                 &condition,
                 &order_by,
-                &RANKING_ORDERS,
+                RANKING_ORDERS,
                 &page,
             )?;
             Ok(ListRankingsResponse {
@@ -421,7 +421,7 @@ impl RankingEntryService for App {
             if !step_artist {
                 decorate_entries(conn, &mut entries, &packs)?;
             }
-            let found = list::read(conn, &entries, &condition, &order_by, &ENTRY_ORDERS, &page)?;
+            let found = list::read(conn, &entries, &condition, &order_by, ENTRY_ORDERS, &page)?;
             Ok(ListRankingEntriesResponse {
                 results: found.results,
                 next_page_token: found.next_token,

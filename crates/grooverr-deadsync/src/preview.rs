@@ -19,7 +19,7 @@ use grooverr_proto::v1::{
 use crate::song::{ReadError, count, difficulty};
 
 /// The denominators of the quantization buckets in DeadSync, in its index order.
-const QUANTIZATION: [i32; 9] = [4, 8, 12, 16, 24, 32, 48, 64, 192];
+const QUANTIZATION: &[i32] = &[4, 8, 12, 16, 24, 32, 48, 64, 192];
 
 /// Reads every playable chart of a simfile, with its notes timed from the start of the music.
 ///

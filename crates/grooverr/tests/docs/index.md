@@ -39,6 +39,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [Put the series in an order](/docs/guides/order-series): From the wish of a person to a list in the game that starts with the series they play most.
 - [Suggest songs](/docs/guides/suggest-songs): From the wish of a person to songs on a playlist, with a reason.
 - [Find and download songs](/docs/guides/find-and-download): From a name or a link to songs in the library, and into the game.
+- [Install Grooverr](/docs/guides/install): From a folder with songs to a server that starts by itself, with the settings, backups and upgrades.
 
 ## Services
 

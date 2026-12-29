@@ -469,7 +469,7 @@ fn filter_comments(schema: &Schema) -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 13] = [
+const FILTERS: &[&str] = &[
     "ListActivities",
     "ListCharts",
     "ListDownloads",
@@ -520,7 +520,7 @@ async fn every_filter_example_works() {
             tried.insert(method.to_owned());
         }
     }
-    assert_eq!(tried, FILTERS.map(ToOwned::to_owned).into());
+    assert_eq!(tried, FILTERS.iter().copied().collect());
 }
 
 /// The filter examples of a rendered method page, as the page shows them.
@@ -596,7 +596,7 @@ async fn filter_comments_match_the_code() {
 /// It has no file yet, because no indexer is built.
 const NO_FILE: &str = "ReleasePreview.audio_url";
 /// These are pages of other sites.
-const OTHER_SITES: [&str; 2] = ["page_url", "site_url"];
+const OTHER_SITES: &[&str] = &["page_url", "site_url"];
 
 #[tokio::test]
 async fn every_address_of_a_file_works() {

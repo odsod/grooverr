@@ -461,7 +461,7 @@ fn invalid_path_char(character: char) -> bool {
 /// for the folder of a pack and of a single song.
 pub(crate) fn folder_name(raw: &str) -> String {
     const MAX_CHARS: usize = 160;
-    const RESERVED: [&str; 22] = [
+    const RESERVED: &[&str] = &[
         "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
         "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
     ];

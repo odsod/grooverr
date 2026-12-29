@@ -13,7 +13,7 @@ pub struct Guide {
 }
 
 /// All guides.
-pub const GUIDES: [Guide; 4] = [
+pub const GUIDES: &[Guide] = &[
     Guide {
         task: "correct-packs",
         text: include_str!("../../../../../guides/correct-packs.md"),
@@ -29,6 +29,10 @@ pub const GUIDES: [Guide; 4] = [
     Guide {
         task: "find-and-download",
         text: include_str!("../../../../../guides/find-and-download.md"),
+    },
+    Guide {
+        task: "install",
+        text: include_str!("../../../../../guides/install.md"),
     },
 ];
 

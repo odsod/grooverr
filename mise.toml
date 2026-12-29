@@ -140,6 +140,12 @@ depends = ["web:install"]
 dir = "web"
 run = "node tools/pictures.ts"
 
+[tasks."web:screenshots"]
+description = "Make the pictures of the README again, with a library that nobody has made"
+depends = ["web:build"]
+dir = "web"
+run = ["cargo build --quiet --package grooverr", "playwright test --config screenshots/playwright.config.ts"]
+
 [tasks."check:web"]
 description = "Check the types, lints, form and style of the web page, and run its unit tests"
 depends = ["web:install"]

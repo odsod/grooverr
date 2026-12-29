@@ -65,6 +65,7 @@ the [board](https://github.com/odsod/grooverr/issues/views/MDQ6VmlldzQ2NzQz).
   better way replaces all of them at once.
 - **Something special is a sign of a wrong shape.** First look for the shape in which the special case goes away.
 - **Invent as little as possible.** First look for a standard, then for what DeadSync, Sonarr or crates.io do.
+- **A list does not say its length:** `&[Guide]`, not `[Guide; 4]`. Else two changes that each add an entry break each other.
 - Unknown is not the same as empty, zero or missing. Say which one it is.
 - No test, lint or limit is turned off or made weaker to get something through.
 - Backwards compatibility does not matter yet. Old ways are removed, not kept beside the new one.

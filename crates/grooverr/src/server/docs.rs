@@ -131,7 +131,7 @@ pub fn index(schema: &Schema) -> Result<String, DocsError> {
     let doc = Doc::new(schema);
     let mut out = String::from(INDEX_INTRO);
     out.push_str("\n## Guides\n\n");
-    for guide in &guides::GUIDES {
+    for guide in guides::GUIDES {
         writeln!(
             out,
             "- [{}](/docs/guides/{}): {}",

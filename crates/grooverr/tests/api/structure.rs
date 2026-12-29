@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, fs, path::Path, process::Command};
 use serde_json::Value as Json;
 
 /// What each crate may use of ours, and which crates from outside it must not have.
-const CRATES: [(&str, &[&str], &[&str]); 6] = [
+const CRATES: &[(&str, &[&str], &[&str])] = &[
     ("grooverr-proto", &[], &["tokio", "rusqlite", "reqwest"]),
     (
         "grooverr-core",
@@ -37,7 +37,7 @@ const CRATES: [(&str, &[&str], &[&str]); 6] = [
 
 /// The order of the schema (ADR-0022). A module uses only those before it, and `server`. A part of a service, such as
 /// `UserAccess`, is a module below that of the service.
-const MODULES: [&str; 19] = [
+const MODULES: &[&str] = &[
     "series",
     "pack",
     "song",

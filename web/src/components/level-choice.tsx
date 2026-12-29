@@ -9,19 +9,19 @@ type LevelChoiceProps = {
   onChoose: (chart: string) => void;
 };
 
-/** All levels of a song, to choose one. The five slots of the game fit in one row, one into the slant of the next. */
+/** All levels of a song, to choose one. The five slots of the game fit in one row, also on a small phone: they get narrower. */
 export function LevelChoice({ levels, chosen, onChoose }: LevelChoiceProps) {
   return (
     <ul className="flex flex-wrap gap-y-1 pl-2">
       {levels.map(({ chart, difficulty, level }) => (
-        <li key={chart} className="-ml-2">
+        <li key={chart} className="-ml-2 max-w-16 grow basis-12">
           <button
             type="button"
             aria-current={chart === chosen}
             onClick={() => onChoose(chart)}
-            className="relative block cursor-pointer rounded-md border-2 border-transparent p-0.5 outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:z-10 aria-[current=true]:border-ring"
+            className="relative block w-full cursor-pointer rounded-md border-2 border-transparent p-0.5 outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:z-10 aria-[current=true]:border-ring"
           >
-            <LevelChip difficulty={difficulty} level={level} />
+            <LevelChip difficulty={difficulty} level={level} className="w-full" />
           </button>
         </li>
       ))}

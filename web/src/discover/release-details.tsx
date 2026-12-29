@@ -88,7 +88,7 @@ function Levels({ release: { steps, minLevel, maxLevel } }: { release: Release }
   }
   if (own.length === 0) return <p className="text-muted-foreground">No {name.toLowerCase()}</p>;
   return (
-    <ul aria-label="Levels" className="flex flex-wrap gap-1">
+    <ul aria-label="Levels" className="flex flex-wrap gap-y-1">
       {own.map(({ difficulty, level }, index) => (
         // A song can have many edits.
         <li key={index}>

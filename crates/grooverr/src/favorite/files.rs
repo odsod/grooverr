@@ -29,7 +29,7 @@ use crate::{
     },
 };
 
-const KINDS: [Type; 3] = [Type::CHART, Type::PACK, Type::SERIES];
+const KINDS: &[Type] = &[Type::CHART, Type::PACK, Type::SERIES];
 
 /// The text of each series in a file, by its name. The number of its place is only in the files (ADR-0034), so the index and our
 /// edits have the name.
@@ -176,7 +176,7 @@ pub(super) fn write_changes(
     let mut writes = Vec::new();
     let mut moved = Vec::new();
     let mut after = Vec::new();
-    for kind in KINDS {
+    for &kind in KINDS {
         if !changes.iter().any(|change| change.kind == kind) {
             continue;
         }
@@ -392,7 +392,7 @@ fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
     let mut changed = false;
     for player in all {
         let mut kinds = Vec::new();
-        for kind in KINDS {
+        for &kind in KINDS {
             let file = player.folder.join(file_name(kind));
             let name = file.display().to_string();
             let key = HeartKey {
