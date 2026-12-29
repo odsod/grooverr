@@ -9,7 +9,7 @@ one app: people use its web page, and agents use its API.
 
 ## Run it
 
-The web page has only a login and the library. This builds the server from the source.
+The web page has only a login, the library, and the hearts and playlists. This builds the server from the source.
 
 1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`.
 2. In [`deploy/compose.yaml`](deploy/compose.yaml), set the folder above it, such as `/srv/dance`, and the user that owns it.

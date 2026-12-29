@@ -1,7 +1,7 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, retainSearchParams, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
 import { isSignedOut, meQuery, onSessionEnd } from "@/api/client";
@@ -11,8 +11,14 @@ import { TopBar } from "@/components/top-bar";
 import { SessionService } from "@/gen/api/grooverr/v1/session_service_pb";
 import { shortcuts } from "@/shortcuts";
 
+/** `player` is whose picks show. Not set for your own. */
+type AppSearch = { player?: string | undefined };
+
 /** All pages with data are below this route, so nobody sees one without a login. */
 export const Route = createFileRoute("/_app")({
+  validateSearch: ({ player }: Record<string, unknown>): AppSearch => (typeof player === "string" ? { player } : {}),
+  // The chosen player goes along from page to page.
+  search: { middlewares: [retainSearchParams(["player"])] },
   beforeLoad: async ({ context, location }) => {
     try {
       await context.queryClient.ensureQueryData(meQuery);

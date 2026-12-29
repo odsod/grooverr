@@ -10,7 +10,10 @@ export default (
       </Page>
     </div>
     <div className="flex h-40 self-stretch">
-      <Page title="Library">
+      <Page
+        from={<a href="/">Picks</a>}
+        title="A playlist with a name that is too long for the small screen of a phone"
+      >
         <Loading />
       </Page>
     </div>

@@ -4,12 +4,13 @@ import { ChevronsDownUpIcon, ChevronsUpDownIcon, SlidersHorizontalIcon, XIcon } 
 import { useEffect, useRef } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
+import { counted } from "@/components/counted";
 import { useClosed } from "@/components/fold";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { DelayedInput } from "@/components/ui/delayed-input";
-import { packCount, PackTree } from "@/library/pack-tree";
+import { PackTree } from "@/library/pack-tree";
 import { isSearch, type LibrarySearch, readLibrarySearch } from "@/library/search";
 import { SearchResults } from "@/library/search-results";
 import { useLibrary } from "@/library/use-library";
@@ -39,7 +40,7 @@ function Library() {
   return (
     <Page
       title="Library"
-      note={groups && packCount(count)}
+      note={groups && counted(count, "pack")}
       tools={
         <search className="flex w-full gap-2 md:w-auto md:flex-1">
           <DelayedInput

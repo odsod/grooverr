@@ -13,6 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppLibraryRouteImport } from './routes/_app.library'
+import { Route as AppPicksIndexRouteImport } from './routes/_app.picks.index'
+import { Route as AppPicksHeartsRouteImport } from './routes/_app.picks.hearts'
+import { Route as AppPicksPlaylistsPlaylistRouteImport } from './routes/_app.picks.playlists.$playlist'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -33,16 +36,38 @@ const AppLibraryRoute = AppLibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPicksIndexRoute = AppPicksIndexRouteImport.update({
+  id: '/picks/',
+  path: '/picks/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPicksHeartsRoute = AppPicksHeartsRouteImport.update({
+  id: '/picks/hearts',
+  path: '/picks/hearts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPicksPlaylistsPlaylistRoute =
+  AppPicksPlaylistsPlaylistRouteImport.update({
+    id: '/picks/playlists/$playlist',
+    path: '/picks/playlists/$playlist',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/library': typeof AppLibraryRoute
+  '/picks/hearts': typeof AppPicksHeartsRoute
+  '/picks/': typeof AppPicksIndexRoute
+  '/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/library': typeof AppLibraryRoute
+  '/picks/hearts': typeof AppPicksHeartsRoute
+  '/picks': typeof AppPicksIndexRoute
+  '/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -50,13 +75,36 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/library': typeof AppLibraryRoute
+  '/_app/picks/hearts': typeof AppPicksHeartsRoute
+  '/_app/picks/': typeof AppPicksIndexRoute
+  '/_app/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/library'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/library'
+    | '/picks/hearts'
+    | '/picks/'
+    | '/picks/playlists/$playlist'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/library'
-  id: '__root__' | '/' | '/_app' | '/login' | '/_app/library'
+  to:
+    | '/'
+    | '/login'
+    | '/library'
+    | '/picks/hearts'
+    | '/picks'
+    | '/picks/playlists/$playlist'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/login'
+    | '/_app/library'
+    | '/_app/picks/hearts'
+    | '/_app/picks/'
+    | '/_app/picks/playlists/$playlist'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,15 +143,42 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLibraryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/picks/': {
+      id: '/_app/picks/'
+      path: '/picks'
+      fullPath: '/picks/'
+      preLoaderRoute: typeof AppPicksIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/picks/hearts': {
+      id: '/_app/picks/hearts'
+      path: '/picks/hearts'
+      fullPath: '/picks/hearts'
+      preLoaderRoute: typeof AppPicksHeartsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/picks/playlists/$playlist': {
+      id: '/_app/picks/playlists/$playlist'
+      path: '/picks/playlists/$playlist'
+      fullPath: '/picks/playlists/$playlist'
+      preLoaderRoute: typeof AppPicksPlaylistsPlaylistRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppLibraryRoute: typeof AppLibraryRoute
+  AppPicksHeartsRoute: typeof AppPicksHeartsRoute
+  AppPicksIndexRoute: typeof AppPicksIndexRoute
+  AppPicksPlaylistsPlaylistRoute: typeof AppPicksPlaylistsPlaylistRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppLibraryRoute: AppLibraryRoute,
+  AppPicksHeartsRoute: AppPicksHeartsRoute,
+  AppPicksIndexRoute: AppPicksIndexRoute,
+  AppPicksPlaylistsPlaylistRoute: AppPicksPlaylistsPlaylistRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

@@ -1,6 +1,9 @@
+import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 type PageProps = {
+  /** The link to the page above this one. */
+  from?: ReactNode;
   title: ReactNode;
   /** Beside the title, such as how many there are. */
   note?: ReactNode;
@@ -12,11 +15,19 @@ type PageProps = {
 };
 
 /** The frame of each page: a title with its tools, the list, and the details of what is open. */
-export function Page({ title, note, tools, details, children }: PageProps) {
+export function Page({ from, title, note, tools, details, children }: PageProps) {
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="font-title text-lg">{title}</h1>
+        <h1 className="flex min-w-0 items-center gap-2 font-title text-lg">
+          {from && (
+            <>
+              <span className="shrink-0 text-muted-foreground hover:text-foreground">{from}</span>
+              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+            </>
+          )}
+          <span className="truncate">{title}</span>
+        </h1>
         {note !== undefined && <output className="text-muted-foreground tabular-nums">{note}</output>}
         {tools}
       </div>

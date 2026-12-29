@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
+import { counted } from "@/components/counted";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
@@ -41,9 +42,7 @@ export function PackRow({ pack, isOpen, onToggle, chart, onChart }: PackRowProps
           {pack.displayName}
         </span>
         {pack.year > 0 && <span className="hidden text-muted-foreground tabular-nums md:block">{pack.year}</span>}
-        <span className="text-muted-foreground tabular-nums">
-          {pack.songCount} {pack.songCount === 1 ? "song" : "songs"}
-        </span>
+        <span className="text-muted-foreground tabular-nums">{counted(pack.songCount, "song")}</span>
       </button>
       {isOpen && <PackSongs pack={pack} chart={chart} onChart={onChart} />}
     </li>
