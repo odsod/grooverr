@@ -4,14 +4,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 
 const PROGRAM = resolve(import.meta.dirname, "../../target/debug/grooverr");
-const PACK = "Made-up Pack";
 export const PASSWORD = "correct horse";
 
-/** A song that nobody has made, with an easy and a hard chart. */
-export type TestSong = { title: string; artist: string; easy: number; hard: number };
+/** A song that nobody has made, with an easy and a hard chart. `Ten Pack` is in `Ten Series`, and without `pack` it has none. */
+export type TestSong = { title: string; artist: string; easy: number; hard: number; pack?: string };
 
 /** A program of its own for one test, with its own folder, database and port. */
 export type Grooverr = {
@@ -36,7 +35,11 @@ export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Groover
   grooverr: async ({ songs: { list: songs } }, provide) => {
     const folder = await mkdtemp(join(tmpdir(), "grooverr-e2e-"));
     await mkdir(join(folder, "config"));
-    await Promise.all(songs.map((song, index) => writeSong(join(folder, "packs", PACK, song.title), song, index)));
+    const packs = join(folder, "packs");
+    await Promise.all(
+      songs.map((song, index) => writeSong(join(packs, song.pack ?? "Made-up Pack", song.title), song, index)),
+    );
+    await Promise.all(songs.map(({ pack }) => writePack(packs, pack)));
     const { process, url } = await start(folder);
     const call = caller(url);
     const setUp = async () => {
@@ -89,6 +92,13 @@ function caller(url: string): Grooverr["call"] {
   };
 }
 
+/** Only a pack with a series needs a `Pack.ini`. */
+async function writePack(packs: string, pack: TestSong["pack"]) {
+  if (pack === undefined) return;
+  const series = pack.replace(/ Pack$/, " Series");
+  await writeFile(join(packs, pack, "Pack.ini"), `[Group]\nVersion=1\nDisplayTitle=${pack}\nSeries=${series}\n`);
+}
+
 /** The arrows depend on the index, because two charts with the same arrows are one chart. */
 async function writeSong(folder: string, { title, artist, easy, hard }: TestSong, index: number) {
   const row = (part: number) => ["1000", "0100", "0010", "0001"][Math.floor(index / 4 ** part) % 4];
@@ -98,4 +108,11 @@ async function writeSong(folder: string, { title, artist, easy, hard }: TestSong
   const header = `#TITLE:${title};\n#ARTIST:${artist};\n#OFFSET:0;\n#BPMS:0=150;\n#STOPS:;\n`;
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, "song.sm"), header + chart("Easy", easy, "1000") + chart("Hard", hard, "1001"));
+}
+
+/** Fills the login, from any page that asked for it. */
+export async function logIn(page: Page) {
+  await page.getByLabel("Name").fill("alice");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
 }

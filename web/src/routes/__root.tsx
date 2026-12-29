@@ -14,7 +14,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         className="w-full max-w-md"
         action={
           <Button asChild variant="outline">
-            <Link to="/charts">Go to the charts</Link>
+            <Link to="/library">Go to the library</Link>
           </Button>
         }
       />

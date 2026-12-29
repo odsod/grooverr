@@ -3,6 +3,7 @@ import { useTransport } from "@connectrpc/connect-query";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { meQuery } from "@/api/client";
 import { quote } from "@/charts/search";
 import { FavoriteService } from "@/gen/api/grooverr/v1/favorite_service_pb";
@@ -24,15 +25,9 @@ export function useHearts() {
     enabled: me.player !== "",
     refetchInterval: ASK_AGAIN_MS,
     queryFn: async ({ signal }) => {
-      const charts = new Set<string>();
-      let pageToken = "";
-      do {
-        const request = { parent: "players/me", filter: `type == ${quote("CHART")}`, maxPageSize: 1000, pageToken };
-        const page = await client.listFavorites(request, { signal });
-        for (const { target } of page.results) if (target.case === "chart") charts.add(target.value);
-        pageToken = page.nextPageToken;
-      } while (pageToken !== "");
-      return charts;
+      const request = { parent: "players/me", filter: `type == ${quote("CHART")}`, maxPageSize: LARGEST_PAGE };
+      const favorites = await allPages((pageToken) => client.listFavorites({ ...request, pageToken }, { signal }));
+      return new Set(favorites.flatMap(({ target }) => (target.case === "chart" ? [target.value] : [])));
     },
   });
 

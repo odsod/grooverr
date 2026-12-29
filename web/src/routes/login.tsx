@@ -15,7 +15,7 @@ export const Route = createFileRoute("/login")({
       if (isSignedOut(error)) return { isFirstStart: reasonOf(error) === ErrorReason.NO_USER };
       throw error;
     }
-    throw redirect({ href: search.next ?? "/charts" });
+    throw redirect({ href: search.next ?? "/library" });
   },
   component: Login,
 });
@@ -27,6 +27,6 @@ function isOwnPage(next: unknown): next is string {
 
 function Login() {
   const { isFirstStart } = Route.useRouteContext();
-  const { next = "/charts" } = Route.useSearch();
+  const { next = "/library" } = Route.useSearch();
   return isFirstStart ? <SetupForm /> : <LoginForm next={next} />;
 }

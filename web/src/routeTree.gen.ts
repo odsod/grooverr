@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppChartsRouteImport } from './routes/_app.charts'
+import { Route as AppLibraryRouteImport } from './routes/_app.library'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -33,16 +34,23 @@ const AppChartsRoute = AppChartsRouteImport.update({
   path: '/charts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLibraryRoute = AppLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/charts': typeof AppChartsRoute
+  '/library': typeof AppLibraryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/charts': typeof AppChartsRoute
+  '/library': typeof AppLibraryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -50,13 +58,14 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/charts': typeof AppChartsRoute
+  '/_app/library': typeof AppLibraryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/charts'
+  fullPaths: '/' | '/login' | '/charts' | '/library'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/charts'
-  id: '__root__' | '/' | '/_app' | '/login' | '/_app/charts'
+  to: '/' | '/login' | '/charts' | '/library'
+  id: '__root__' | '/' | '/_app' | '/login' | '/_app/charts' | '/_app/library'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,15 +104,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChartsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/library': {
+      id: '/_app/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AppLibraryRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppChartsRoute: typeof AppChartsRoute
+  AppLibraryRoute: typeof AppLibraryRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppChartsRoute: AppChartsRoute,
+  AppLibraryRoute: AppLibraryRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

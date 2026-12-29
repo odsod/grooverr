@@ -5,6 +5,7 @@ import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-ro
 import { useCallback, useEffect, useState } from "react";
 
 import { isSignedOut, meQuery, onSessionEnd } from "@/api/client";
+import { PlaceBar } from "@/components/places";
 import { ShortcutList } from "@/components/shortcut-list";
 import { TopBar } from "@/components/top-bar";
 import { SessionService } from "@/gen/api/grooverr/v1/session_service_pb";
@@ -55,6 +56,7 @@ function App() {
         onLogout={() => logout.mutate({ path: "users/me/sessions/current" })}
       />
       <Outlet />
+      <PlaceBar />
       <ShortcutList open={helpIsOpen} onOpenChange={setHelpIsOpen} />
     </div>
   );

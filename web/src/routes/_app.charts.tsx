@@ -4,12 +4,13 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef } from "react";
 
-import { ChartDetails } from "@/charts/chart-details";
 import { ChartFilters } from "@/charts/chart-filters";
 import { ChartList } from "@/charts/chart-list";
+import { OpenChart } from "@/charts/open-chart";
 import { chartFilter, type ChartSearch, readChartSearch } from "@/charts/search";
 import { useHearts } from "@/charts/use-hearts";
 import { ErrorNotice, Notice } from "@/components/notice";
+import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { type Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
@@ -65,10 +66,6 @@ function Charts() {
     const next = Math.min(Math.max(index + steps, 0), charts.length - 1);
     open(charts[next]?.path);
   };
-  const toggleHeart = () => {
-    const chart = charts[index];
-    if (chart) onHeart?.(chart, !hearts?.has(chart.path));
-  };
   useHotkeys([
     { hotkey: shortcuts.search, callback: () => searchRef.current?.focus() },
     { hotkey: shortcuts.next, callback: () => move(1) },
@@ -76,19 +73,19 @@ function Charts() {
     { hotkey: shortcuts.nextPage, callback: () => move(10) },
     { hotkey: shortcuts.previousPage, callback: () => move(-10) },
     { hotkey: shortcuts.first, callback: () => open(charts[0]?.path) },
-    { hotkey: shortcuts.heart, callback: toggleHeart },
-    { hotkey: shortcuts.close, callback: () => open(undefined) },
   ]);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 md:p-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="font-title text-lg">Charts</h1>
-        <output className="text-muted-foreground tabular-nums">{list.data && total.toLocaleString("en")}</output>
+    <Page
+      title="Charts"
+      note={list.data && total.toLocaleString("en")}
+      tools={
         <div className="w-full md:w-auto md:flex-1">
           <ChartFilters value={search} onChange={changeSearch} searchRef={searchRef} />
         </div>
-      </div>
+      }
+      details={search.chart && <OpenChart path={search.chart} onOpen={open} />}
+    >
       {heartError && <ErrorNotice error={heartError} />}
       {list.error && (
         <ErrorNotice
@@ -103,33 +100,20 @@ function Charts() {
       {list.data && total === 0 && (
         <Notice title="No charts">The library has no charts yet, or none fits the search.</Notice>
       )}
-      <div className="flex min-h-0 flex-1 gap-4">
-        {list.isPending && <div className="flex-1 animate-pulse rounded-lg bg-muted" />}
-        {total > 0 && (
-          <ChartList
-            // A new search starts at its top.
-            key={chartFilter(search)}
-            charts={charts}
-            total={total}
-            open={search.chart}
-            hearts={hearts}
-            onHeart={onHeart}
-            onOpen={openChart}
-            onMore={canLoad ? more : undefined}
-          />
-        )}
-        {search.chart && (
-          <aside className="fixed inset-x-0 bottom-0 z-10 max-h-[55dvh] overflow-y-auto p-2 md:static md:max-h-none md:w-80 md:shrink-0 md:p-0">
-            <ChartDetails
-              path={search.chart}
-              heart={hearts?.has(search.chart) ?? false}
-              onHeart={onHeart}
-              onOpen={openChart}
-              onClose={() => open(undefined)}
-            />
-          </aside>
-        )}
-      </div>
-    </main>
+      {list.isPending && <Loading />}
+      {total > 0 && (
+        <ChartList
+          // A new search starts at its top.
+          key={chartFilter(search)}
+          charts={charts}
+          total={total}
+          open={search.chart}
+          hearts={hearts}
+          onHeart={onHeart}
+          onOpen={openChart}
+          onMore={canLoad ? more : undefined}
+        />
+      )}
+    </Page>
   );
 }
