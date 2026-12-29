@@ -5,6 +5,7 @@
 use std::{
     collections::{HashMap, HashSet},
     fs,
+    io::ErrorKind,
     path::{Path, PathBuf},
 };
 
@@ -60,6 +61,8 @@ struct Looked {
 struct Found {
     libraries: Vec<Looked>,
     packs: Vec<(pack::OnDisk, Vec<(song::OnDisk, String)>)>,
+    /// Folders that are there but could not be read. The songs in them are not gone.
+    unread: Vec<PathBuf>,
     /// What cannot be in the index.
     problems: Vec<Problem>,
 }
@@ -197,12 +200,7 @@ fn look(known: Vec<Known>) -> Found {
         library.simfile = simfile.map(|song| song.simfile.clone());
         paths.push((library.path.clone(), folder));
     }
-    let (packs, problems) = on_disk(scanned, &paths);
-    Found {
-        libraries,
-        packs,
-        problems,
-    }
+    on_disk(libraries, scanned, &paths)
 }
 
 /// Makes a link and deletes it, because a bind mount can refuse one on the same disk. Without a song there is nothing to
@@ -221,13 +219,14 @@ fn can_link(files: &FilesLock, library: &Looked, projections: &Path) -> bool {
 }
 
 /// Turns what the scan found into rows, and leaves out what cannot have a path of its own.
-fn on_disk(
-    scanned: Scan,
-    libraries: &[(String, PathBuf)],
-) -> (Vec<(pack::OnDisk, Vec<Todo>)>, Vec<Problem>) {
+fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) -> Found {
     let mut problems = Vec::new();
+    let mut unread = Vec::new();
     for refused in scanned.refused {
         let folder = refused.folder.display().to_string();
+        if fs::read_dir(&refused.folder).is_err_and(|error| error.kind() != ErrorKind::NotFound) {
+            unread.push(refused.folder);
+        }
         problems.push(problems::storage_failed(
             &folder,
             &format!("is not used by DeadSync: {}", refused.reason),
@@ -258,6 +257,7 @@ fn on_disk(
         let found = songs.into_iter().filter_map(|song| {
             let folder = song.folder.clone();
             let Some(found) = song_on_disk(&song, &path, &name, libraries) else {
+                unread.push(folder.clone());
                 problems.push(problems::storage_failed(
                     &folder.display().to_string(),
                     NO_NAME,
@@ -285,7 +285,12 @@ fn on_disk(
             found,
         ));
     }
-    (packs, problems)
+    Found {
+        libraries: looked,
+        packs,
+        unread,
+        problems,
+    }
 }
 
 const NO_NAME: &str = "cannot be read, or has a name that is not UTF-8";
@@ -373,16 +378,18 @@ fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
             }
         }
     }
-    // Those that are left are gone, but only a library that was read can say so.
-    let failed = found
+    // Those that are left are gone, but only where all could be read.
+    let libraries = found
         .libraries
         .iter()
-        .filter(|library| library.problem.is_some());
-    let failed = failed
-        .map(|library| library.path.as_str())
-        .collect::<HashSet<_>>();
-    for (path, ((library, _), _)) in &old {
-        if !failed.contains(library.as_str()) {
+        .map(|library| (library.path.as_str(), library))
+        .collect::<HashMap<_, _>>();
+    for (path, ((library, simfile), _)) in &old {
+        let is_unread = libraries.get(library.as_str()).is_some_and(|library| {
+            let simfile = library.folder.join(simfile);
+            library.problem.is_some() || found.unread.iter().any(|at| simfile.starts_with(at))
+        });
+        if !is_unread {
             song::delete(conn, path)?;
         }
     }

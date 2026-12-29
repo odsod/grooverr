@@ -1,6 +1,6 @@
 //! A person who has songs already.
 
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, fs, os::unix::fs::PermissionsExt, path::Path};
 
 use grooverr::server::start::start;
 use serde_json::{Value as Json, json};
@@ -104,6 +104,24 @@ fn files_in(folder: &Path) -> BTreeMap<String, Vec<u8>> {
 }
 
 /// A part of AC-8. The folder of the game comes with projections.
+#[tokio::test]
+async fn a_song_that_cannot_be_read_stays() {
+    let server = TestServer::start().await;
+    for song in ["Song", "Other"] {
+        TestSong::new(song).write(&server.packs().join("Pack"));
+    }
+    server.refresh().await;
+    // As on a disk that fails: first one song, then its pack.
+    for folder in ["Pack/Song", "Pack"] {
+        let folder = server.packs().join(folder);
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o000)).unwrap();
+        server.refresh().await;
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+        let all = json!({"parent": "packs/-", "include_copies": true});
+        assert_eq!(server.list("ListSongs", all).await.len(), 2, "{folder:?}");
+    }
+}
+
 #[tokio::test]
 async fn an_empty_library_removes_no_song() {
     let server = TestServer::start().await;
