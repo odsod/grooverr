@@ -20,6 +20,7 @@ use deadsync_score::{
 };
 use deadsync_simfile::{
     app_runtime::{ScanPaths, init_paths, scan_and_load_songs_with_progress_counts},
+    course::{CourseFile, parse_course_file},
     playlist::{PlaylistSongSource, build_playlist_song_lookup, for_each_playlist_section},
     runtime_cache::get_song_cache,
     scan::{SongLoadOptions, SongScanMode},
@@ -132,6 +133,18 @@ pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
         songs: pack.songs.iter().map(|song| judged_song(song)).collect(),
     });
     Ok(packs.collect())
+}
+
+/// A course, as the game reads it.
+pub type JudgedCourse = CourseFile;
+
+/// Reads a course file with DeadSync's own parser.
+///
+/// # Errors
+///
+/// If the file cannot be read, or DeadSync does not accept it.
+pub fn course(path: &Path) -> io::Result<JudgedCourse> {
+    parse_course_file(path).map_err(io::Error::other)
 }
 
 /// The text of a playlist, as the game shows it with the songs of [`load`]. `name` is the name of the file.
