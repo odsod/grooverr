@@ -1,5 +1,7 @@
 //! `PlayerService`: the profiles of the game. The truth is in `profile.ini` (ADR-0005).
 
+mod stats;
+
 use std::{
     collections::HashMap,
     fs,
@@ -76,13 +78,13 @@ impl PlayerService for App {
         Response::ok(self.db.read(move |conn| list(conn, &page)).await?)
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "it is not built yet")]
     async fn get_player_stats(
         &self,
         _: RequestContext,
-        _: ServiceRequest<'_, GetPlayerStatsRequest>,
+        request: ServiceRequest<'_, GetPlayerStatsRequest>,
     ) -> ServiceResult<PlayerStats> {
-        Err(error::not_built())
+        let path = request.to_owned_message().path.expect("required");
+        Response::ok(self.db.read(move |conn| stats::get(conn, &path)).await?)
     }
 
     async fn create_player(

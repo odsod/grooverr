@@ -10,15 +10,11 @@ use serde_json::{Value as Json, json};
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 /// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 12] = [
-    "BatchCreateFavorites",
-    "BatchDeleteFavorites",
+const NOT_BUILT: [&str; 8] = [
     "CreateCourse",
     "CreateDownload",
-    "CreateFavorite",
     "DeleteCourse",
     "DeleteDownload",
-    "DeleteFavorite",
     "RetryDownload",
     "TestIndexer",
     "UpdateCourse",
@@ -139,7 +135,13 @@ fn of_somebody_else(method: &str, player: &str, playlist: &str) -> Json {
 }
 
 /// Each method that writes, with a request and all that it changes. A `*` at the end is an ID that nobody knows before.
-fn writes(server: &TestServer, player: &str, song: &str) -> Vec<(&'static str, Json, Vec<String>)> {
+fn writes(
+    server: &TestServer,
+    player: &str,
+    song: &str,
+    chart: &str,
+    pack: &str,
+) -> Vec<(&'static str, Json, Vec<String>)> {
     let folder = server.folder().join("more");
     fs::create_dir(&folder).unwrap();
     let library = id::from_name_and("more", folder.to_str().unwrap());
@@ -148,6 +150,15 @@ fn writes(server: &TestServer, player: &str, song: &str) -> Vec<(&'static str, J
     let etag = &id::sha256(b"")[..16];
     let entry = json!({"path": party, "song": song});
     let batch = json!({"path": party, "requests": [entry]});
+    let chart_favorite = format!(
+        "{player}/favorites/chart-{}",
+        chart.strip_prefix("charts/").unwrap()
+    );
+    let pack_favorite = format!(
+        "{player}/favorites/pack-{}",
+        pack.strip_prefix("packs/").unwrap()
+    );
+    let _ = &pack_favorite;
     let writes = [
         (
             "CreateSession",
@@ -257,6 +268,28 @@ fn writes(server: &TestServer, player: &str, song: &str) -> Vec<(&'static str, J
             json!({"path": "projections/arcade"}),
             "DELETE projections/arcade",
         ),
+        (
+            "CreateFavorite",
+            json!({"parent": player, "favorite": {"chart": chart}}),
+            &format!("CREATE {chart_favorite}"),
+        ),
+        (
+            "DeleteFavorite",
+            json!({"path": chart_favorite}),
+            &format!("DELETE {chart_favorite}"),
+        ),
+        (
+            "BatchCreateFavorites",
+            json!({"parent": player, "requests": [
+                {"parent": player, "favorite": {"chart": chart}},
+            ]}),
+            &format!("CREATE {chart_favorite}"),
+        ),
+        (
+            "BatchDeleteFavorites",
+            json!({"parent": player, "paths": [chart_favorite]}),
+            &format!("DELETE {chart_favorite}"),
+        ),
     ];
     let mut writes: Vec<(&'static str, Json, Vec<String>)> = writes
         .into_iter()
@@ -342,10 +375,17 @@ async fn every_write_makes_an_activity() {
     let song = songs
         .iter()
         .find(|song| song["displayName"] == "Song")
-        .unwrap()["path"]
-        .as_str()
         .unwrap();
-    let writes = writes(&server, &player, song);
+    let song_path = song["path"].as_str().unwrap();
+    let pack = song["pack"].as_str().unwrap();
+    let chart = server
+        .list(
+            "ListCharts",
+            json!({"filter": format!("in_song(\"{song_path}\")")}),
+        )
+        .await;
+    let chart = chart[0]["path"].as_str().unwrap();
+    let writes = writes(&server, &player, song_path, chart, pack);
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;
@@ -402,12 +442,14 @@ fn filter_comments() -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 7] = [
+const FILTERS: [&str; 9] = [
     "ListActivities",
     "ListCharts",
+    "ListFavorites",
     "ListHealthIssues",
     "ListPacks",
     "ListPlaylists",
+    "ListScores",
     "ListSeries",
     "ListSongs",
 ];
@@ -415,6 +457,7 @@ const FILTERS: [&str; 7] = [
 fn list_request(method: &str, filter: &str) -> Json {
     match method {
         "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
+        "ListFavorites" | "ListScores" => json!({"parent": "players/-", "filter": filter}),
         _ => json!({"filter": filter}),
     }
 }
@@ -431,8 +474,16 @@ async fn every_filter_example_works() {
         if !FILTERS.contains(&method.as_str()) {
             continue;
         }
-        // What is between two `` ` `` is an example.
-        for filter in examples.split('`').skip(1).step_by(2) {
+        // A line of the list is a bullet with its filter between two backticks, perhaps after other backticks.
+        let bullets = if examples.contains(" - ") {
+            examples.split(" - ").skip(1).collect::<Vec<_>>()
+        } else {
+            vec![examples]
+        };
+        for bullet in bullets {
+            let Some(filter) = bullet.split('`').skip(1).step_by(2).last() else {
+                continue;
+            };
             let answer = server
                 .member()
                 .call(&method, list_request(&method, filter))
@@ -464,9 +515,11 @@ async fn filter_comments_match_the_code() {
         // Such as `problems.exists() with reason and ...`.
         let names = fields.replace("() with ", ", ").replace(" and ", ", ");
         for name in names.split(", ") {
-            // The numbers of `stats` are in the schema of Chart, and the comment says "all".
+            // The numbers of `stats` and `judgments` are in their schema, and the comments say "all".
             let name = if name.starts_with("stats.") {
                 "stats"
+            } else if name.starts_with("judgments.") {
+                "judgments"
             } else {
                 name
             };
