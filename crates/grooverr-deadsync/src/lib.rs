@@ -4,6 +4,7 @@
 
 pub mod correct;
 pub mod course;
+pub mod preview;
 pub mod profile;
 pub mod scan;
 pub mod song;

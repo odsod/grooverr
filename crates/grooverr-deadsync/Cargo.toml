@@ -15,6 +15,7 @@ workspace = true
 deadlib-audio-decode.workspace = true
 deadsync-chart.workspace = true
 deadsync-profile.workspace = true
+deadsync-rules.workspace = true
 deadsync-simfile.workspace = true
 rssp.workspace = true
 grooverr-core.workspace = true

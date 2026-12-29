@@ -405,7 +405,7 @@ fn media(parsed: &SerializableSongData, tags: &ParsedSimfileData<'_>, simfile: &
     }
 }
 
-fn difficulty(label: &str) -> Difficulty {
+pub(crate) fn difficulty(label: &str) -> Difficulty {
     match label.to_ascii_lowercase().as_str() {
         "beginner" => Difficulty::BEGINNER,
         "easy" => Difficulty::EASY,
@@ -451,6 +451,6 @@ fn whole_seconds(seconds: f32) -> Option<i32> {
 }
 
 /// The API has `int32`, as protobuf advises for JSON. No count is near its end.
-fn count(value: u32) -> i32 {
+pub(crate) fn count(value: u32) -> i32 {
     i32::try_from(value).unwrap_or(i32::MAX)
 }

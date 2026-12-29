@@ -949,6 +949,7 @@ dependencies = [
  "deadlib-audio-decode",
  "deadsync-chart",
  "deadsync-profile",
+ "deadsync-rules",
  "deadsync-simfile",
  "grooverr-core",
  "grooverr-proto",
