@@ -1,7 +1,8 @@
 //! What each call needs.
 
-use std::sync::Arc;
+use std::{fs, sync::Arc, time::Duration};
 
+use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
@@ -9,8 +10,22 @@ use grooverr_proto::v1::{
     PackServiceExt, PlayerServiceExt, PlaylistServiceExt, ProjectionServiceExt, ReleaseServiceExt,
     ScoreServiceExt, SeriesServiceExt, SessionServiceExt, SongServiceExt, UserServiceExt,
 };
+use rusqlite::Transaction;
+use tokio::{sync::Mutex, task::JoinHandle};
 
-use crate::server::{config::Config, database::Db, files::Files, schema::Schema, work::Signals};
+use crate::{
+    library,
+    server::{
+        caller::Caller,
+        config::Config,
+        database::Db,
+        error::Error,
+        files::Files,
+        schema::Schema,
+        time,
+        work::{Signal, Signals, start_worker},
+    },
+};
 
 /// What each call needs. It implements all services of the schema, each in the module with its name. A clone is the same
 /// server.
@@ -22,6 +37,8 @@ pub struct App {
     pub db: Db,
     /// Changes files.
     pub files: Files,
+    /// Only one refresh runs at a time.
+    pub refreshing: Arc<Mutex<()>>,
     /// Wakes the workers.
     pub signals: Signals,
     /// What the schema says.
@@ -54,5 +71,70 @@ impl App {
         router = SongServiceExt::register(Arc::clone(&app), router);
         router = UserServiceExt::register(Arc::clone(&app), router);
         router
+    }
+
+    /// See [`library::insert_first`].
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be written.
+    pub async fn add_first_library(&self) -> Result<()> {
+        let folder = &self.config.packs_dir;
+        // A disk that is not there yet is not a reason to stop: the library says so.
+        if let Err(error) = fs::create_dir_all(folder) {
+            tracing::warn!(folder = %folder.display(), %error, "cannot make the folder of the packs");
+        }
+        let folder = folder
+            .to_str()
+            .context("the folder of the packs must have a name in UTF-8")?
+            .to_owned();
+        let add = move |tx: &Transaction<'_>, _: &mut _| library::insert_first(tx, &folder);
+        self.db.write(&Caller::server(), add).await?;
+        Ok(())
+    }
+
+    /// Starts all work in the background (ADR-0028).
+    #[must_use]
+    pub fn start_workers(&self) -> Vec<JoinHandle<()>> {
+        let watched = Arc::new(Mutex::new(library::watch::Watched::default()));
+        let refresh = move |app: Self| {
+            let watched = Arc::clone(&watched);
+            async move {
+                library::refresh::run(&app).await?;
+                let mut watched = watched.lock().await;
+                *watched = library::watch::watch(&app, std::mem::take(&mut watched)).await?;
+                Ok(())
+            }
+        };
+        let signals = &self.signals;
+        let quiet = |app: Self| async move { library::watch::wait_until_quiet(&app).await };
+        vec![
+            self.start_worker(
+                "refresh",
+                &signals.refresh,
+                || Some(time::until_night()),
+                refresh,
+            ),
+            self.start_worker("library changes", &signals.library_change, || None, quiet),
+        ]
+    }
+
+    fn start_worker<F: Future<Output = Result<(), Error>> + Send>(
+        &self,
+        name: &'static str,
+        signal: &Signal,
+        again: impl Fn() -> Option<Duration> + Send + 'static,
+        work: impl Fn(Self) -> F + Send + Sync + 'static,
+    ) -> JoinHandle<()> {
+        let app = self.clone();
+        let work = move || work(app.clone());
+        start_worker(
+            name,
+            signal.clone(),
+            self.signals.stop.clone(),
+            self.config.restart_after,
+            again,
+            work,
+        )
     }
 }

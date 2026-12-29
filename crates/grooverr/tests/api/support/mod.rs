@@ -2,7 +2,11 @@
 
 pub mod songs;
 
-use std::{fmt, path::Path, time::Duration};
+use std::{
+    fmt,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use connectrpc::CodecFormat;
 use grooverr::server::{
@@ -56,12 +60,19 @@ pub fn config(folder: &Path) -> Config {
         playlists_dir: folder.join("playlists"),
         profiles_dir: folder.join("profiles"),
         umask: 0o002,
+        quiet_time: Duration::from_millis(50),
+        small_folders_every: Duration::from_millis(50),
         restart_after: Duration::ZERO,
     }
 }
 
 /// A new server without a user.
 pub async fn new_server() -> (Running, TempDir) {
+    // The cause of an `INTERNAL` is only in the log. Another test may have set it.
+    let log = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::WARN)
+        .with_test_writer();
+    let _ = log.try_init();
     let folder = tempfile::tempdir().unwrap();
     (start(config(folder.path())).await.unwrap(), folder)
 }
@@ -113,6 +124,35 @@ impl TestServer {
 
     pub fn nobody(&self) -> Client {
         Client::new(&self.running)
+    }
+
+    /// The folder of the first library.
+    pub fn packs(&self) -> PathBuf {
+        self.folder.path().join("packs")
+    }
+
+    /// Reads the libraries now, and waits until that is done.
+    pub async fn refresh(&self) {
+        grooverr::library::refresh::run(&self.running.app)
+            .await
+            .unwrap();
+    }
+
+    /// The results of a list, as the member gets them.
+    pub async fn list(&self, method: &str, request: Json) -> Vec<Json> {
+        let answer = self.member.call(method, request).await.unwrap();
+        answer["results"].as_array().cloned().unwrap_or_default()
+    }
+
+    /// Waits until the work in the background made this true, but not for ever.
+    pub async fn until(&self, done: impl AsyncFn() -> bool) {
+        let wait = async {
+            while !done().await {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        let done = tokio::time::timeout(Duration::from_secs(20), wait).await;
+        done.expect("it takes too long");
     }
 
     /// Stops the server and starts it again with the same files.

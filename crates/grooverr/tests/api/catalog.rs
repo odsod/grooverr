@@ -1,16 +1,15 @@
 //! What is in the libraries.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, fs};
 
-use grooverr_deadsync::{scan::scan, song::SongReader};
+use serde_json::{Value as Json, json};
 
-use crate::support::songs::TestSong;
+use crate::support::{TestServer, songs::TestSong};
 
-/// Phase 2 asks the API in place of the reader.
-#[test]
-fn catalog_ac5_same_songs_as_deadsync() {
-    let library = tempfile::tempdir().unwrap();
-    let pack = library.path().join("Test Pack");
+#[tokio::test]
+async fn catalog_ac5_same_songs_as_deadsync() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Test Pack");
     TestSong::new("Plain").write(&pack);
     let many = TestSong {
         charts: vec![
@@ -26,34 +25,184 @@ fn catalog_ac5_same_songs_as_deadsync() {
         ..TestSong::new("Many Charts")
     };
     many.write(&pack);
+    server.refresh().await;
 
-    let found = scan(&[library.path().to_owned()]);
-    let mut reader = SongReader::default();
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     let mut ours = BTreeSet::new();
-    for folder in &found.packs[0].songs {
-        let read = reader.read(&folder.simfile).unwrap();
-        for chart in read.charts {
-            let hash = chart.path.unwrap().replace("charts/", "");
+    for song in &songs {
+        let filter = format!("in_song(\"{}\")", song["path"].as_str().unwrap());
+        for chart in server.list("ListCharts", json!({"filter": filter})).await {
             ours.insert((
-                read.song.display_name.clone().unwrap(),
-                hash,
-                chart.steps[0].level.unwrap(),
+                text(song, "displayName"),
+                text(&chart, "path").replace("charts/", ""),
+                chart["steps"][0]["level"].as_u64().unwrap(),
             ));
         }
     }
 
     let cache = tempfile::tempdir().unwrap();
-    let judged = deadsync_judge::load(library.path(), cache.path()).unwrap();
+    let judged = deadsync_judge::load(&server.packs(), cache.path()).unwrap();
     let theirs = judged[0].songs.iter().flat_map(|song| {
         let charts = song.charts.iter();
-        charts.map(|chart| {
-            (
-                song.title.clone(),
-                chart.hash.clone(),
-                chart.level.cast_signed(),
-            )
-        })
+        charts.map(|chart| (song.title.clone(), chart.hash.clone(), chart.level.into()))
     });
     assert_eq!(ours, theirs.collect());
     assert_eq!(ours.len(), 4);
+}
+
+#[tokio::test]
+async fn catalog_ac15_copied_pack_shows() {
+    let server = TestServer::start().await;
+    TestSong::new("Later").write(&server.packs().join("Copied"));
+    // Nobody asks for it: the server sees it by itself.
+    server
+        .until(async || !server.list("ListPacks", json!({})).await.is_empty())
+        .await;
+    let packs = server.list("ListPacks", json!({})).await;
+    assert_eq!(packs[0]["folderName"], "Copied");
+}
+
+#[tokio::test]
+async fn a_changed_song_is_read_again_and_a_deleted_one_goes() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Stays").write(&pack);
+    TestSong::new("Goes").write(&pack);
+    server.refresh().await;
+    let simfile = pack.join("Stays/song.sm");
+    let changed = fs::read_to_string(&simfile).unwrap();
+    fs::write(&simfile, changed.replace("Tester", "Somebody Else")).unwrap();
+    fs::remove_dir_all(pack.join("Goes")).unwrap();
+    server.refresh().await;
+
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert_eq!(songs.len(), 1);
+    assert_eq!(songs[0]["artist"], "Somebody Else");
+    // The chart was first in the song that is gone.
+    let charts = server.list("ListCharts", json!({})).await;
+    assert_eq!(charts.len(), 1);
+    assert_eq!(charts[0]["displayName"], "Stays");
+}
+
+#[tokio::test]
+async fn copies_are_one_song_in_a_list() {
+    let server = TestServer::start().await;
+    for pack in ["First", "Second"] {
+        TestSong::new("Same").write(&server.packs().join(pack));
+    }
+    let other = TestSong {
+        charts: vec![("dance-single", "Hard", 7, "0001\n0010\n0100\n1000")],
+        ..TestSong::new("Other")
+    };
+    other.write(&server.packs().join("First"));
+    // Without an arrow, all have the same hash, and are still not copies.
+    for title in ["Empty", "Also Empty"] {
+        let empty = TestSong {
+            charts: vec![("dance-single", "Hard", 1, "0000\n0000\n0000\n0000")],
+            ..TestSong::new(title)
+        };
+        empty.write(&server.packs().join("First"));
+    }
+    server.refresh().await;
+
+    let all = json!({"parent": "packs/-"});
+    let answer = server.member().call("ListSongs", all).await.unwrap();
+    assert_eq!(answer["totalSize"], 4);
+    let copies =
+        json!({"parent": "packs/-", "include_copies": true, "filter": "display_name == \"Same\""});
+    let copies = server.list("ListSongs", copies).await;
+    assert_eq!(copies.len(), 2);
+    assert_eq!(copies[0]["copySongs"], json!([copies[1]["path"]]));
+    // What is shown fits the filter itself, also if another copy comes first.
+    let second = json!({"parent": "packs/-", "filter": "pack_display_name == \"Second\""});
+    let second = server.list("ListSongs", second).await;
+    assert_eq!(second[0]["packDisplayName"], "Second");
+}
+
+#[tokio::test]
+async fn a_library_that_is_gone_keeps_its_songs() {
+    let server = TestServer::start().await;
+    TestSong::new("Song").write(&server.packs().join("Pack"));
+    server.refresh().await;
+    let away = server.packs().with_file_name("away");
+    fs::rename(server.packs(), &away).unwrap();
+    server.refresh().await;
+    let failed = |library: Json| {
+        assert_eq!(library["state"], "FAILED", "{library}");
+        assert_eq!(library["problems"][0]["reason"], "STORAGE_FAILED");
+    };
+    failed(server.list("ListLibraries", json!({})).await.remove(0));
+    // A disk that is not mounted is an empty folder.
+    fs::create_dir(server.packs()).unwrap();
+    server.refresh().await;
+    failed(server.list("ListLibraries", json!({})).await.remove(0));
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert_eq!(songs.len(), 1);
+
+    fs::remove_dir(server.packs()).unwrap();
+    fs::rename(&away, server.packs()).unwrap();
+    server.refresh().await;
+    let library = server.list("ListLibraries", json!({})).await.remove(0);
+    assert_eq!(library["state"], "ACTIVE", "{library}");
+    assert_eq!(library["songCount"], 1);
+    assert_eq!(library["supportsHardlinks"], true);
+    assert_eq!(library.get("problems"), None);
+}
+
+#[tokio::test]
+async fn a_song_that_cannot_be_read_says_why() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Good").write(&pack);
+    for (folder, file, content) in [
+        ("Broken", "song.sm", "this is no simfile"),
+        ("Old", "song.dwi", "#TITLE:Old;"),
+    ] {
+        fs::create_dir_all(pack.join(folder)).unwrap();
+        fs::write(pack.join(folder).join(file), content).unwrap();
+    }
+    server.refresh().await;
+    let bad = json!({"parent": "packs/-", "filter": "problems.exists(p, p.reason == \"INVALID_FILE\")", "include_copies": true});
+    let bad = server.list("ListSongs", bad).await;
+    let folders = bad.iter().map(|song| text(song, "folderName"));
+    assert_eq!(
+        folders.collect::<BTreeSet<_>>(),
+        ["Broken", "Old"].map(ToOwned::to_owned).into()
+    );
+}
+
+#[tokio::test]
+async fn a_library_can_come_and_go() {
+    let server = TestServer::start().await;
+    let folder = server.packs().with_file_name("more");
+    TestSong::new("Song").write(&folder.join("Pack"));
+    let create = |folder: &std::path::Path| json!({"library": {"folder": folder}});
+    let admin = server.admin();
+    let library = admin.call("CreateLibrary", create(&folder)).await.unwrap();
+    assert_eq!(library["state"], "CREATING");
+    server.refresh().await;
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert_eq!(songs.len(), 1);
+
+    let again = admin.call("CreateLibrary", create(&folder)).await;
+    assert_eq!(again.unwrap_err().reason, "ALREADY_EXISTS");
+    let inside = admin
+        .call("CreateLibrary", create(&folder.join("Pack")))
+        .await;
+    assert_eq!(inside.unwrap_err().reason, "INVALID_FIELD");
+    let missing = admin
+        .call("CreateLibrary", create(&folder.join("no")))
+        .await;
+    assert_eq!(missing.unwrap_err().reason, "INVALID_FIELD");
+
+    let path = json!({"path": library["path"]});
+    admin.call("DeleteLibrary", path).await.unwrap();
+    server.refresh().await;
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert!(songs.is_empty());
+    assert!(folder.join("Pack/Song/song.sm").exists());
+}
+
+fn text(json: &Json, field: &str) -> String {
+    json[field].as_str().unwrap_or_default().to_owned()
 }

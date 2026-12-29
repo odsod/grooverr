@@ -1,9 +1,13 @@
 //! Finds the packs and songs in libraries, as DeadSync does. It reads `Pack.ini`, and no simfile.
 
-use std::path::{Path, PathBuf};
+use std::{
+    collections::HashSet,
+    fs,
+    path::{Path, PathBuf},
+};
 
 use deadsync_chart::SyncPref;
-use deadsync_simfile::scan::{PackScan, merge_pack_scans, scan_song_roots};
+use deadsync_simfile::scan::{PackScan, SongScan, merge_pack_scans, scan_song_roots};
 use grooverr_proto::v1::{Pack, Sync};
 
 /// What is in the libraries.
@@ -44,7 +48,7 @@ pub struct PackFolder {
 pub struct SongFolder {
     /// The folder.
     pub folder: PathBuf,
-    /// The simfile that DeadSync reads.
+    /// The simfile that DeadSync reads, or a `.dwi` or `.sma` if there is no other. It cannot read those.
     pub simfile: PathBuf,
 }
 
@@ -65,7 +69,10 @@ pub fn scan(libraries: &[PathBuf]) -> Scan {
     let mut all_packs = Vec::new();
     let mut scan = Scan::default();
     for library in libraries {
-        let (packs, failures) = scan_song_roots(std::slice::from_ref(library));
+        let (mut packs, failures) = scan_song_roots(std::slice::from_ref(library));
+        for pack in &mut packs {
+            add_unreadable_songs(pack);
+        }
         scan.counts.push(Count {
             packs: packs.len(),
             songs: packs.iter().map(|pack| pack.songs.len()).sum(),
@@ -82,6 +89,32 @@ pub fn scan(libraries: &[PathBuf]) -> Scan {
         .map(pack_folder)
         .collect();
     scan
+}
+
+/// Adds the songs with only a format that DeadSync does not read. It skips them without a word, and a person must hear why a
+/// song is not in the game.
+fn add_unreadable_songs(pack: &mut PackScan) {
+    let known = pack
+        .songs
+        .iter()
+        .map(|song| song.dir.clone())
+        .collect::<HashSet<_>>();
+    // A folder that cannot be listed is a failure of the scan already.
+    let folders = files_in(&pack.dir).filter(|folder| folder.is_dir() && !known.contains(folder));
+    for dir in folders {
+        let simfile = files_in(&dir).find(|file| {
+            file.extension().is_some_and(|extension| {
+                extension.eq_ignore_ascii_case("dwi") || extension.eq_ignore_ascii_case("sma")
+            })
+        });
+        pack.songs
+            .extend(simfile.map(|simfile| SongScan { dir, simfile }));
+    }
+}
+
+fn files_in(folder: &Path) -> impl Iterator<Item = PathBuf> {
+    let entries = fs::read_dir(folder).into_iter().flatten();
+    entries.filter_map(|entry| Some(entry.ok()?.path()))
 }
 
 fn pack_folder(scan: PackScan) -> PackFolder {

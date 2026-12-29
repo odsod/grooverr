@@ -2,7 +2,10 @@
 
 use std::{
     fmt, fs,
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+    thread,
 };
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
@@ -96,6 +99,45 @@ impl fmt::Debug for SongReader {
     }
 }
 
+/// Reads many simfiles, with one thread for each core. `done` gets the place in the list, in any order, and says if it goes
+/// on.
+///
+/// # Panics
+///
+/// If `done` does.
+pub fn read_all(
+    simfiles: &[&Path],
+    done: impl Fn(usize, Result<ReadSong, ReadError>) -> bool + Sync,
+) {
+    let next = AtomicUsize::new(0);
+    let threads = thread::available_parallelism().map_or(1, usize::from);
+    thread::scope(|scope| {
+        for _ in 0..threads.min(simfiles.len()) {
+            scope.spawn(|| {
+                let mut reader = SongReader::default();
+                loop {
+                    let place = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(simfile) = simfiles.get(place) else {
+                        break;
+                    };
+                    // A fault in the parser must not stop all other songs.
+                    let read = catch_unwind(AssertUnwindSafe(|| reader.read(simfile)));
+                    let read = read.unwrap_or_else(|_| {
+                        reader = SongReader::default();
+                        Err(ReadError::Content {
+                            file: simfile.to_path_buf(),
+                            reason: "the parser had a fault".to_owned(),
+                        })
+                    });
+                    if !done(place, read) {
+                        break;
+                    }
+                }
+            });
+        }
+    });
+}
+
 impl SongReader {
     /// Reads a simfile, and the length of its music.
     ///
@@ -165,7 +207,7 @@ fn song(parsed: &SerializableSongData, tags: &ParsedSimfileData<'_>) -> Song {
     }
 }
 
-/// All charts, also those that DeadSync cannot play.
+/// All charts, also those that DeadSync cannot play. Of those, one without a note says nothing, and is left out.
 fn charts(
     parsed: &SerializableSongData,
     tags: &ParsedSimfileData<'_>,
@@ -181,6 +223,9 @@ fn charts(
     entries
         .filter_map(|entry| {
             let is_playable = rssp::supported_stepstype_lanes_bytes(entry.fields[0]).is_some();
+            if !is_playable && !has_notes(entry.note_data) {
+                return None;
+            }
             let mut chart = if is_playable {
                 playable_chart(playable.next()?)
             } else {
@@ -235,6 +280,14 @@ fn unplayed_chart(entry: &ParsedChartEntry<'_>, extension: &str) -> Chart {
         }],
         ..Chart::default()
     }
+}
+
+fn has_notes(notes: &[u8]) -> bool {
+    let mut lines = notes.split(|byte| *byte == b'\n');
+    lines.any(|line| {
+        let is_note = |byte: &u8| !b"0,;".contains(byte) && !byte.is_ascii_whitespace();
+        !line.trim_ascii_start().starts_with(b"//") && line.iter().any(is_note)
+    })
 }
 
 /// DeadSync hashes only what it plays. So this one is ours: of the type, and the notes without spaces and comments.

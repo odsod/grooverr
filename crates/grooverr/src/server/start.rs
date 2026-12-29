@@ -1,11 +1,10 @@
 //! Starts and stops the server. The program and the tests use the same function.
 
-use std::{fs, net::SocketAddr, sync::Arc};
+use std::{net::SocketAddr, sync::Arc};
 
 use anyhow::{Context, Result};
 use axum::{Router, middleware, routing::get};
 use connectrpc::ConnectRpcService;
-use grooverr_core::id;
 use rustix::{fs::Mode, process::umask};
 use tokio::{net::TcpListener, task::JoinHandle};
 use tower_http::catch_panic::CatchPanicLayer;
@@ -14,13 +13,10 @@ use crate::{
     app::App,
     server::{
         call::{Before, answer_panic, check_origin},
-        caller::Caller,
         config::Config,
         database::Db,
-        error::Error,
         files::{self, Files},
         schema::Schema,
-        time,
         work::Signals,
     },
 };
@@ -33,6 +29,7 @@ pub struct Running {
     /// All that its calls use.
     pub app: App,
     server: JoinHandle<std::io::Result<()>>,
+    workers: Vec<JoinHandle<()>>,
 }
 
 /// Opens the database and starts to listen.
@@ -48,11 +45,12 @@ pub async fn start(config: Config) -> Result<Running> {
         config: Arc::new(config),
         db,
         files: Files::default(),
+        refreshing: Arc::default(),
         signals: Signals::default(),
         schema,
     };
     delete_half_files(&app.config);
-    add_first_library(&app).await?;
+    app.add_first_library().await?;
     let listener = TcpListener::bind(app.config.address).await;
     let listener = listener.with_context(|| format!("cannot listen on {}", app.config.address))?;
     let address = listener.local_addr()?;
@@ -60,10 +58,12 @@ pub async fn start(config: Config) -> Result<Running> {
     let server = axum::serve(listener, routes(&app)).with_graceful_shutdown(stop.cancelled_owned());
     let server = tokio::spawn(server.into_future());
     tracing::info!(%address, "grooverr runs");
+    let workers = app.start_workers();
     Ok(Running {
         address,
         app,
         server,
+        workers,
     })
 }
 
@@ -76,6 +76,9 @@ impl Running {
     pub async fn stop(self) -> Result<()> {
         self.app.signals.stop.cancel();
         self.server.await??;
+        for worker in self.workers {
+            worker.await?;
+        }
         Ok(())
     }
 }
@@ -105,30 +108,4 @@ fn delete_half_files(config: &Config) {
             tracing::debug!(folder = %folder.display(), %error, "cannot look for half files");
         }
     }
-}
-
-/// A new server has one library, so that a person must not name a folder that is only in the container.
-async fn add_first_library(app: &App) -> Result<()> {
-    let folder = &app.config.packs_dir;
-    // A disk that is not there yet is not a reason to stop: the library says so.
-    if let Err(error) = fs::create_dir_all(folder) {
-        tracing::warn!(folder = %folder.display(), %error, "cannot make the folder of the packs");
-    }
-    let folder = folder
-        .to_str()
-        .context("the folder of the packs must have a name in UTF-8")?
-        .to_owned();
-    let name = folder.rsplit('/').next().unwrap_or_default();
-    let path = format!("libraries/{}", id::from_name_and(name, &folder));
-    let add = move |tx: &rusqlite::Transaction<'_>, _: &mut _| -> Result<(), Error> {
-        // Whoever deleted it does not get it back: then there is a user.
-        tx.execute(
-            "INSERT INTO library (path, folder, create_time) SELECT ?, ?, ?
-                WHERE NOT EXISTS (SELECT 1 FROM library) AND NOT EXISTS (SELECT 1 FROM user)",
-            (path, folder, time::now()),
-        )?;
-        Ok(())
-    };
-    app.db.write(&Caller::server(), add).await?;
-    Ok(())
 }

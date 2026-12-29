@@ -20,17 +20,17 @@ pub struct Files {
     lock: Arc<Mutex<()>>,
 }
 
-/// The right to change files, until it is dropped.
-#[derive(Debug)]
+/// The right to change files, until it and its clones are dropped.
+#[derive(Debug, Clone)]
 pub struct FilesLock {
-    _guard: OwnedMutexGuard<()>,
+    _guard: Arc<OwnedMutexGuard<()>>,
 }
 
 impl Files {
     /// Waits until nobody else changes files. One lock is enough: a change takes milliseconds.
     pub async fn lock(&self) -> FilesLock {
         FilesLock {
-            _guard: Arc::clone(&self.lock).lock_owned().await,
+            _guard: Arc::new(Arc::clone(&self.lock).lock_owned().await),
         }
     }
 }
@@ -92,6 +92,16 @@ impl FilesLock {
             }
             linked => linked,
         }
+    }
+
+    /// If a hard link to `file` can be made in `folder`. It makes one and deletes it.
+    #[must_use]
+    pub fn can_link(&self, file: &Path, folder: &Path) -> bool {
+        let link = folder.join(format!("link{HALF_FILE}"));
+        let linked = fs::hard_link(file, &link).is_ok();
+        // One that is left from a crash is deleted here too.
+        let deleted = fs::remove_file(&link).is_ok();
+        linked && deleted
     }
 
     /// Deletes a folder with all that is in it. It does not follow links.

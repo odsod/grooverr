@@ -33,6 +33,10 @@ pub struct Config {
     pub profiles_dir: PathBuf,
     /// What others may not do with new files.
     pub umask: u32,
+    /// How long a library must be quiet after a change, before it is read.
+    pub quiet_time: Duration,
+    /// How often the folders of the players, playlists and courses are read.
+    pub small_folders_every: Duration,
     /// How long a worker waits after a panic. Tests set it to almost nothing.
     pub restart_after: Duration,
 }
@@ -68,6 +72,8 @@ impl Config {
                 .unwrap_or_else(|| PathBuf::from("/data"))
                 .join("packs"),
             umask,
+            quiet_time: Duration::from_secs(10),
+            small_folders_every: Duration::from_secs(30),
             restart_after: Duration::from_mins(1),
         })
     }

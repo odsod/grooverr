@@ -10,7 +10,7 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use buffa::Enumeration;
-use grooverr_core::id::sha256;
+use grooverr_core::{id::sha256, text::fold};
 use grooverr_proto::v1::activity::change::Type;
 use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, functions::FunctionFlags};
 use rusqlite_migration::{M, Migrations};
@@ -21,6 +21,7 @@ use crate::server::{
     error::{self, Error},
     schema::Schema,
     time,
+    work::blocking,
 };
 
 const INDEX: &str = include_str!("../../db/index.sql");
@@ -121,7 +122,7 @@ impl Db {
         let permit = Arc::clone(&self.free_readers).acquire_owned().await;
         let permit = permit.map_err(|error| error::internal(&error))?;
         let reader = Reader::take(Arc::clone(&self.readers), permit);
-        run(move || {
+        blocking(move || {
             let tx = reader.unchecked_transaction()?;
             read(&tx)
         })
@@ -143,7 +144,7 @@ impl Db {
         let mut writer = Arc::clone(&self.writer).lock_owned().await;
         let schema = Arc::clone(&self.schema);
         let caller = caller.clone();
-        run(move || {
+        blocking(move || {
             let tx = writer.transaction_with_behavior(TransactionBehavior::Immediate)?;
             let mut changes = Changes::default();
             let written = write(&tx, &mut changes)?;
@@ -152,16 +153,6 @@ impl Db {
             Ok(written)
         })
         .await
-    }
-}
-
-/// Runs on a thread for slow work.
-async fn run<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, Error> + Send + 'static,
-) -> Result<T, Error> {
-    match tokio::task::spawn_blocking(work).await {
-        Ok(done) => done,
-        Err(stopped) => Err(error::internal(&stopped)),
     }
 }
 
@@ -377,9 +368,20 @@ fn tables(conn: &Connection) -> rusqlite::Result<Vec<String>> {
         .collect()
 }
 
-/// `shuffle(id, seed)` gives a number that looks random, and is the same for the same seed. For `order_by: "random"`.
+/// Our own functions for SQL:
+///
+/// - `has_words(text, words)`: each word is the start of one in the text, as in FTS5. For short lists, such as packs.
+/// - `shuffle(id, seed)`: a number that looks random, and is the same for the same seed. For `order_by: "random"`.
 fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
+    conn.create_scalar_function("has_words", 2, flags, |values| {
+        let (text, words) = (
+            fold(values.get_raw(0).as_str()?),
+            fold(values.get_raw(1).as_str()?),
+        );
+        let found = |word: &str| words_of(&text).any(|other| other.starts_with(word));
+        Ok(words_of(&words).all(found))
+    })?;
     conn.create_scalar_function("shuffle", 2, flags, |values| {
         let (id, seed) = (values.get::<i64>(0)?, values.get::<i64>(1)?);
         // SplitMix64: https://prng.di.unimi.it/splitmix64.c
@@ -390,6 +392,11 @@ fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
         mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         Ok((mixed ^ (mixed >> 31)).cast_signed())
     })
+}
+
+fn words_of(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|letter: char| !letter.is_alphanumeric())
+        .filter(|word| !word.is_empty())
 }
 
 #[cfg(test)]
@@ -438,7 +445,7 @@ mod tests {
         conn.execute_batch(
             "UPDATE index_version SET version = 'old';
             CREATE TABLE of_an_older_index (id INTEGER);
-            INSERT INTO server_problem VALUES ('a', '{}');
+            INSERT INTO server_problem VALUES ('a', '[]');
             INSERT INTO library VALUES ('libraries/a', '/a', '2026-12-01T00:00:00.000Z');",
         )
         .unwrap();

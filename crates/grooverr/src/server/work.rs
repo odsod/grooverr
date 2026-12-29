@@ -6,13 +6,20 @@ use futures_util::FutureExt;
 use tokio::{sync::Notify, task::JoinHandle, time::sleep};
 use tokio_util::sync::CancellationToken;
 
-use crate::server::call::error_of_panic;
+use crate::server::{
+    call::error_of_panic,
+    error::{self, Error},
+};
 
 /// Wakes the workers, and tells them to stop. A clone wakes the same ones.
 #[derive(Debug, Clone, Default)]
 pub struct Signals {
     /// The libraries must be read again.
     pub refresh: Signal,
+    /// A file in a library changed. The refresh waits until the folder is quiet.
+    pub library_change: Signal,
+    /// The folders of the players, and those for playlists and courses, must be read again.
+    pub small_folders: Signal,
     /// Something changed that can change what is in a projection.
     pub projections: Signal,
     /// There is a download to do.
@@ -30,22 +37,47 @@ impl Signal {
     pub fn wake(&self) {
         self.0.notify_one();
     }
+
+    /// Waits until somebody wakes it, or did since the last time.
+    pub async fn woken(&self) {
+        self.0.notified().await;
+    }
 }
 
-/// Starts a worker, which works once at the start and then each time that it is woken.
+/// Runs slow work with files or SQL on a thread for it, and not on one that answers calls.
 ///
-/// After a panic it waits for `restart_after` and works again.
-pub fn start_worker<F: Future<Output = ()> + Send>(
+/// # Errors
+///
+/// The error of `work`, or `INTERNAL` after a panic.
+pub async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> Result<T, Error> {
+    match tokio::task::spawn_blocking(work).await {
+        Ok(done) => done,
+        Err(stopped) => Err(error::internal(&stopped)),
+    }
+}
+
+/// Starts a worker, which works once at the start, then each time that it is woken, and also after the time that `again`
+/// gives.
+///
+/// After an error or a panic it waits for `restart_after` and works again.
+pub fn start_worker<F: Future<Output = Result<(), Error>> + Send>(
     name: &'static str,
     signal: Signal,
     stop: CancellationToken,
     restart_after: Duration,
+    again: impl Fn() -> Option<Duration> + Send + 'static,
     work: impl Fn() -> F + Send + Sync + 'static,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         while !stop.is_cancelled() {
             let wait = match AssertUnwindSafe(work()).catch_unwind().await {
-                Ok(()) => None,
+                Ok(Ok(())) => again(),
+                Ok(Err(error)) => {
+                    tracing::error!(worker = name, %error, "a worker had an error");
+                    Some(restart_after)
+                }
                 Err(panic) => {
                     tracing::error!(worker = name, error = %error_of_panic(&*panic), "a worker had a fault");
                     Some(restart_after)
@@ -54,7 +86,7 @@ pub fn start_worker<F: Future<Output = ()> + Send>(
             tokio::select! {
                 () = stop.cancelled() => {}
                 () = sleep(wait.unwrap_or_default()), if wait.is_some() => {}
-                () = signal.0.notified(), if wait.is_none() => {}
+                () = signal.woken() => {}
             }
         }
     })
@@ -98,10 +130,18 @@ mod tests {
                         round.fetch_add(1, Ordering::Relaxed) >= panics,
                         "on purpose"
                     );
+                    Ok(())
                 }
             }
         };
-        let worker = start_worker("test", signal.clone(), stop.clone(), Duration::ZERO, work);
+        let worker = start_worker(
+            "test",
+            signal.clone(),
+            stop.clone(),
+            Duration::ZERO,
+            || None,
+            work,
+        );
         Rounds {
             started,
             may_end,

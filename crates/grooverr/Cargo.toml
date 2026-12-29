@@ -23,8 +23,10 @@ cel.workspace = true
 connectrpc.workspace = true
 futures-util.workspace = true
 grooverr-core.workspace = true
+grooverr-deadsync.workspace = true
 grooverr-proto.workspace = true
 jiff.workspace = true
+notify.workspace = true
 protovalidate-buffa.workspace = true
 rusqlite.workspace = true
 rusqlite_migration.workspace = true
@@ -39,6 +41,5 @@ tracing-subscriber.workspace = true
 
 [dev-dependencies]
 deadsync-judge.workspace = true
-grooverr-deadsync.workspace = true
 reqwest.workspace = true
 tempfile.workspace = true

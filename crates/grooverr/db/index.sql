@@ -8,16 +8,21 @@
 -- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
 CREATE TABLE server_problem (
   key TEXT NOT NULL PRIMARY KEY,
-  -- JSON of a `Problem`.
-  problem TEXT NOT NULL
+  -- A JSON list of `Problem`.
+  problems TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE library_state (
   library TEXT NOT NULL PRIMARY KEY,
   state TEXT NOT NULL,
+  -- A client asked for a refresh, and none has started since.
+  must_refresh INTEGER NOT NULL DEFAULT 0,
   problems TEXT NOT NULL DEFAULT '[]',
-  writable INTEGER NOT NULL,
-  supports_hardlinks INTEGER NOT NULL,
+  writable INTEGER NOT NULL DEFAULT 0,
+  supports_hardlinks INTEGER NOT NULL DEFAULT 0,
+  -- What is in its folder, also if another library has the same.
+  pack_count INTEGER NOT NULL DEFAULT 0,
+  song_count INTEGER NOT NULL DEFAULT 0,
   pending_song_count INTEGER NOT NULL DEFAULT 0,
   -- Not set until all of it was read once. Until then, nothing counts as gone.
   refresh_time TEXT
@@ -29,6 +34,7 @@ CREATE TABLE pack (
   folder_name TEXT NOT NULL UNIQUE,
   library TEXT NOT NULL,
   folder TEXT NOT NULL,
+  folder_time TEXT NOT NULL,
   -- What `Pack.ini` and the folders say.
   ini_display_name TEXT NOT NULL,
   ini_series_display_name TEXT,
@@ -37,7 +43,7 @@ CREATE TABLE pack (
   sort_title TEXT,
   series_folder_name TEXT,
   published_sync TEXT,
-  -- What counts, with the corrections of users.
+  -- What counts, with the corrections of users and what is known about the download. `pack::apply_edits` writes it.
   display_name TEXT NOT NULL,
   -- The path of the series.
   series TEXT,
@@ -82,7 +88,7 @@ CREATE TABLE song (
   display_bpm TEXT,
   offset_seconds REAL,
   has_lua INTEGER,
-  -- The sync that counts, and why.
+  -- The sync that counts, and why. `pack::apply_edits` writes it.
   sync TEXT NOT NULL,
   sync_reason TEXT NOT NULL,
   sync_choice TEXT,
@@ -95,7 +101,7 @@ CREATE TABLE song (
   jacket TEXT,
   sample_start_seconds REAL,
   sample_length_seconds REAL,
-  -- The same number for all copies of a song (ADR-0020).
+  -- The same number for all copies of a song (ADR-0020). `song::settle` writes it.
   copies INTEGER NOT NULL,
   create_time TEXT NOT NULL,
   update_time TEXT NOT NULL
@@ -109,8 +115,9 @@ CREATE INDEX song_folder_name ON song (folder_name COLLATE NOCASE, pack_folder C
 CREATE TABLE chart (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
-  -- Its first steps: those of the song with the first path. Lists, favorites and scores show these.
-  song INTEGER NOT NULL REFERENCES song (id) ON DELETE CASCADE,
+  -- Its first steps, those with the lowest level. Lists, favorites and scores show these. `chart::settle` writes them. This is
+  -- no reference, because the song can go while others have the chart.
+  song INTEGER NOT NULL,
   level INTEGER NOT NULL,
   steps_type TEXT NOT NULL,
   simfile_steps_type TEXT,

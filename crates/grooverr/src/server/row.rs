@@ -9,6 +9,7 @@ use rusqlite::{
     Row,
     types::{FromSqlError, Type},
 };
+use serde::de::DeserializeOwned;
 
 /// A column with a time.
 ///
@@ -59,14 +60,41 @@ pub fn name(value: impl Enumeration) -> &'static str {
     value.proto_name()
 }
 
+/// A column with a JSON list of names of enum values, in the order of the schema.
+///
+/// # Errors
+///
+/// If there is no such column, or the schema does not have a name.
+pub fn values<E: Enumeration>(row: &Row<'_>, column: &str) -> rusqlite::Result<Vec<EnumValue<E>>> {
+    let names = json::<Vec<String>>(row, column)?.unwrap_or_default();
+    let values = names.iter().map(|name| {
+        E::from_proto_name(name).ok_or_else(|| wrong(row, column, FromSqlError::InvalidType))
+    });
+    let mut values = values.collect::<Result<Vec<_>, _>>()?;
+    values.sort_by_key(Enumeration::to_i32);
+    Ok(values.into_iter().map(Into::into).collect())
+}
+
+/// A column with JSON, such as a message.
+///
+/// # Errors
+///
+/// If there is no such column, or it has something else.
+pub fn json<T: DeserializeOwned>(row: &Row<'_>, column: &str) -> rusqlite::Result<Option<T>> {
+    let Some(json) = row.get::<_, Option<String>>(column)? else {
+        return Ok(None);
+    };
+    let value = serde_json::from_str(&json).map_err(|error| wrong(row, column, error))?;
+    Ok(Some(value))
+}
+
 /// The column `problems`.
 ///
 /// # Errors
 ///
 /// If there is no such column, or it is not a list of problems.
 pub fn problems(row: &Row<'_>) -> rusqlite::Result<Vec<Problem>> {
-    let json = row.get::<_, String>("problems")?;
-    serde_json::from_str(&json).map_err(|error| wrong(row, "problems", error))
+    Ok(json(row, "problems")?.unwrap_or_default())
 }
 
 fn wrong(
