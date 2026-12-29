@@ -1035,16 +1035,16 @@ pub mod course {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub gain_life_count: ::core::option::Option<i32>,
-        /// How many seconds the song gives, for a course against time (`GAINSECONDS`).
+        /// How many whole seconds the song gives, for a course against time (`GAINSECONDS`).
         ///
         /// Field 10: `gain_seconds`
         #[serde(
             rename = "gainSeconds",
             alias = "gain_seconds",
-            with = "::buffa::json_helpers::opt_double",
+            with = "::buffa::json_helpers::opt_int32",
             skip_serializing_if = "::core::option::Option::is_none"
         )]
-        pub gain_seconds: ::core::option::Option<f64>,
+        pub gain_seconds: ::core::option::Option<i32>,
         #[serde(flatten)]
         pub pick: ::core::option::Option<super::__buffa::oneof::course::entry::Pick>,
         #[serde(skip)]
@@ -1127,7 +1127,7 @@ pub mod course {
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
         #[inline]
         ///Sets [`Self::gain_seconds`] to `Some(value)`, consuming and returning `self`.
-        pub fn with_gain_seconds(mut self, value: f64) -> Self {
+        pub fn with_gain_seconds(mut self, value: i32) -> Self {
             self.gain_seconds = Some(value);
             self
         }
@@ -1237,8 +1237,8 @@ pub mod course {
             if let Some(v) = self.gain_life_count {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if self.gain_seconds.is_some() {
-                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            if let Some(v) = self.gain_seconds {
+                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
@@ -1282,7 +1282,7 @@ pub mod course {
                 ::buffa::types::put_int32_field(9u32, v, buf);
             }
             if let Some(v) = self.gain_seconds {
-                ::buffa::types::put_double_field(10u32, v, buf);
+                ::buffa::types::put_int32_field(10u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -1393,10 +1393,10 @@ pub mod course {
                 10u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
-                        ::buffa::encoding::WireType::Fixed64,
+                        ::buffa::encoding::WireType::Varint,
                     )?;
                     self.gain_seconds = ::core::option::Option::Some(
-                        ::buffa::types::decode_double(buf)?,
+                        ::buffa::types::decode_int32(buf)?,
                     );
                 }
                 _ => {
@@ -1464,7 +1464,7 @@ pub mod course {
                         ::core::option::Option<i32>,
                     > = None;
                     let mut __f_gain_seconds: ::core::option::Option<
-                        ::core::option::Option<f64>,
+                        ::core::option::Option<i32>,
                     > = None;
                     let mut __oneof_pick: ::core::option::Option<
                         super::__buffa::oneof::course::entry::Pick,
@@ -1569,15 +1569,15 @@ pub mod course {
                                 __f_gain_seconds = Some({
                                     struct _S;
                                     impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
-                                        type Value = ::core::option::Option<f64>;
+                                        type Value = ::core::option::Option<i32>;
                                         fn deserialize<D: ::serde::Deserializer<'de>>(
                                             self,
                                             d: D,
                                         ) -> ::core::result::Result<
-                                            ::core::option::Option<f64>,
+                                            ::core::option::Option<i32>,
                                             D::Error,
                                         > {
-                                            ::buffa::json_helpers::opt_double::deserialize(d)
+                                            ::buffa::json_helpers::opt_int32::deserialize(d)
                                         }
                                     }
                                     map.next_value_seed(_S)?

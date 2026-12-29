@@ -31,15 +31,21 @@ use crate::{
 /// The key of the problems of the server with the courses.
 const PROBLEMS: &str = "courses";
 
-/// A course and its file, as the index keeps them.
+/// A course and its file.
 #[derive(Debug, Clone)]
 pub(crate) struct OnDisk {
     pub(crate) path: String,
-    pub(crate) file: String,
+    /// The place of the file in the folder of the courses, as the index keeps it.
+    relative: String,
+    /// The file.
+    pub(crate) file: PathBuf,
+    /// The folder of the courses.
+    root: PathBuf,
     file_size: i64,
     file_time: String,
     pub(crate) etag: String,
     pub(crate) course: Course,
+    pub(crate) bytes: Vec<u8>,
     banner: Option<String>,
     background: Option<String>,
 }
@@ -76,30 +82,20 @@ struct Old {
 /// What the index has of each course, without its entries.
 type Known = HashMap<String, Old>;
 
-/// What the index has of one course.
+/// Reads one course file as it is now.
 ///
 /// # Errors
 ///
-/// `NOT_FOUND`.
-pub(crate) fn known(conn: &Connection, path: &str) -> Result<OnDisk, Error> {
-    let sql =
-        "SELECT path, file, file_size, file_time, etag, display_name FROM course WHERE path = ?";
-    let course = conn.query_row(sql, [path], |row| {
-        Ok(OnDisk {
-            path: row.get(0)?,
-            file: row.get(1)?,
-            file_size: row.get(2)?,
-            file_time: row.get(3)?,
-            etag: row.get(4)?,
-            course: Course {
-                display_name: row.get(5)?,
-                ..Course::default()
-            },
-            banner: None,
-            background: None,
+/// `NOT_FOUND` if the course or its file is gone, or `BLOCKED_BY_PROBLEM` if the file cannot be read.
+pub(crate) fn known(conn: &Connection, root: &Path, path: &str) -> Result<OnDisk, Error> {
+    let relative = conn
+        .query_row("SELECT file FROM course WHERE path = ?", [path], |row| {
+            row.get::<_, String>(0)
         })
-    });
-    course.optional()?.ok_or_else(|| error::not_found(path))
+        .optional()?
+        .ok_or_else(|| error::not_found(path))?;
+    let file = root.join(&relative);
+    load(&file, root, path.to_owned(), relative).map_err(|error| wrong(&file, path, &error))
 }
 
 fn known_all(conn: &Connection) -> Result<Known, Error> {
@@ -258,25 +254,51 @@ fn read_all(root: &Path, known: &Known) -> Result<Read, Option<Box<Problem>>> {
 }
 
 fn read_file(file: &FoundFile, root: &Path, path: String) -> OnDisk {
-    let (etag, course, banner, background) = match fs::read(&file.path) {
-        Ok(bytes) => parse_bytes(&file.path, root, &bytes),
-        Err(source) => (
+    let (bytes, failed) = match fs::read(&file.path) {
+        Ok(bytes) => (bytes, None),
+        Err(source) => (Vec::new(), Some(source)),
+    };
+    let (etag, course, banner, background) = match failed {
+        Some(source) => (
             sha256(&[])[..16].to_owned(),
             invalid_course(&file.path, &format!("cannot be read: {source}")),
             None,
             None,
         ),
+        None => parse_bytes(&file.path, root, &bytes),
     };
     OnDisk {
         path,
-        file: file.relative_path.clone(),
+        relative: file.relative_path.clone(),
+        file: file.path.clone(),
+        root: root.to_owned(),
         file_size: file.file_size,
         file_time: file.file_time.clone(),
         etag,
         course,
+        bytes,
         banner,
         background,
     }
+}
+
+fn load(file: &Path, root: &Path, path: String, relative: String) -> io::Result<OnDisk> {
+    let bytes = fs::read(file)?;
+    let metadata = fs::metadata(file)?;
+    let (etag, course, banner, background) = parse_bytes(file, root, &bytes);
+    Ok(OnDisk {
+        path,
+        relative,
+        file: file.to_owned(),
+        root: root.to_owned(),
+        file_size: i64::try_from(metadata.len()).unwrap_or(i64::MAX),
+        file_time: time::of_file(&metadata),
+        etag,
+        course,
+        bytes,
+        banner,
+        background,
+    })
 }
 
 fn parse_bytes(
@@ -306,34 +328,26 @@ fn parse_bytes(
     }
 }
 
-/// Reads a course file again, as it is now, and gives its bytes.
+/// Reads a course file again, as it is now.
 ///
 /// # Errors
 ///
-/// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if its folder cannot be read.
-pub(crate) fn read_again(root: &Path, known: &OnDisk) -> Result<(OnDisk, Vec<u8>), Error> {
-    let file = root.join(&known.file);
-    let bytes = fs::read(&file).map_err(|error| wrong(root, known, &error))?;
-    let metadata = fs::metadata(&file).map_err(|error| wrong(root, known, &error))?;
-    let (etag, course, banner, background) = parse_bytes(&file, root, &bytes);
-    let on_disk = OnDisk {
-        path: known.path.clone(),
-        file: known.file.clone(),
-        file_size: i64::try_from(metadata.len()).unwrap_or(i64::MAX),
-        file_time: time::of_file(&metadata),
-        etag,
-        course,
-        banner,
-        background,
-    };
-    Ok((on_disk, bytes))
+/// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if it cannot be read.
+pub(crate) fn read_again(known: &OnDisk) -> Result<OnDisk, Error> {
+    load(
+        &known.file,
+        &known.root,
+        known.path.clone(),
+        known.relative.clone(),
+    )
+    .map_err(|error| wrong(&known.file, &known.path, &error))
 }
 
-fn wrong(root: &Path, known: &OnDisk, error: &io::Error) -> Error {
+fn wrong(file: &Path, path: &str, error: &io::Error) -> Error {
     if error.kind() == io::ErrorKind::NotFound {
-        return error::not_found(&known.path);
+        return error::not_found(path);
     }
-    error::storage_failed(root, error)
+    error::storage_failed(file, error)
 }
 
 /// Writes a new course file into the root folder, and reads it again.
@@ -358,17 +372,7 @@ pub(crate) fn create(
         .create_dir(root)
         .and_then(|()| files.replace(&file, bytes))
         .map_err(|error| error::storage_failed(root, &error))?;
-    let known = OnDisk {
-        path,
-        file: relative,
-        file_size: 0,
-        file_time: String::new(),
-        etag: String::new(),
-        course: Course::default(),
-        banner: None,
-        background: None,
-    };
-    read_again(root, &known).map(|(made, _)| made)
+    load(&file, root, path, relative).map_err(|error| error::storage_failed(root, &error))
 }
 
 /// Writes the bytes, if they are other ones, and reads the file again.
@@ -376,21 +380,14 @@ pub(crate) fn create(
 /// # Errors
 ///
 /// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if it cannot be written.
-pub(crate) fn write(
-    files: &FilesLock,
-    root: &Path,
-    current: OnDisk,
-    bytes: &[u8],
-) -> Result<OnDisk, Error> {
+pub(crate) fn write(files: &FilesLock, current: OnDisk, bytes: &[u8]) -> Result<OnDisk, Error> {
     if sha256(bytes)[..16] == current.etag {
         return Ok(current);
     }
-    let file = root.join(&current.file);
     files
-        .replace(&file, bytes)
-        .map_err(|error| wrong(root, &current, &error))?;
-    let (written, _) = read_again(root, &current)?;
-    Ok(written)
+        .replace(&current.file, bytes)
+        .map_err(|error| wrong(&current.file, &current.path, &error))?;
+    read_again(&current)
 }
 
 /// Deletes the file of a course.
@@ -398,11 +395,10 @@ pub(crate) fn write(
 /// # Errors
 ///
 /// `NOT_FOUND` if the file is gone, or `BLOCKED_BY_PROBLEM` if it cannot be deleted.
-pub(crate) fn delete(files: &FilesLock, root: &Path, current: OnDisk) -> Result<OnDisk, Error> {
-    let file = root.join(&current.file);
+pub(crate) fn delete(files: &FilesLock, current: OnDisk) -> Result<OnDisk, Error> {
     files
-        .delete(&file)
-        .map_err(|error| wrong(root, &current, &error))?;
+        .delete(&current.file)
+        .map_err(|error| wrong(&current.file, &current.path, &error))?;
     Ok(current)
 }
 
@@ -448,7 +444,7 @@ pub(crate) fn save(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         sql,
         params![
             found.path,
-            found.file,
+            found.relative,
             found.file_size,
             found.file_time,
             found.etag,

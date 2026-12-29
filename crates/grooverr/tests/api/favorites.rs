@@ -46,7 +46,7 @@ async fn players_ac2_favorite_kept_after_game_write() {
     let file = setup.folder.join("favorites.txt");
     assert_eq!(fs::read_to_string(&file).unwrap(), hash);
     let other = "aaaaaaaaaaaaaaaa";
-    write_later(&file, &format!("{other}\n"));
+    write_later(&file, format!("{other}\n"));
     server.read_small_folders().await;
     let expected = BTreeSet::from([hash.clone(), other.to_owned()]);
     assert_eq!(deadsync_judge::favorites(&setup.folder).charts, expected);

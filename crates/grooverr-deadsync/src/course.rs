@@ -16,7 +16,8 @@ mod tests {
 
     const FILE: &str = "#COURSE:One;\n#COURSE:Two;\n#METER:Medium;\n#METER:Hard:8;\n\
         #SONG:Pack\\One:Regular:1.5x;\n#SONG:Missing:8..10:;\n\
-        #SONGSELECT:GROUP=Pack:TITLE=thank u\\, next:METER=7-9:SORT=FewestPlays,2:MODS=2x:GAINLIVES=2:GAINSECONDS=15;\n";
+        #SONGSELECT:GROUP=Pack:TITLE=thank u\\, next:METER=7-9:SORT=FewestPlays,2:MODS=2x:GAINLIVES=2:GAINSECONDS=15;\n\
+        // #SONG:Pack\\Behind:Hard:;\n";
 
     #[test]
     fn the_reader_matches_rssp() {
@@ -76,6 +77,13 @@ mod tests {
         );
         assert_eq!(select.modifiers.as_deref(), Some("2x"));
         assert_eq!(select.gain_life_count, Some(2));
-        assert_eq!(select.gain_seconds, Some(15.0));
+        assert_eq!(select.gain_seconds, Some(15));
+        let behind = &ours.entries[3];
+        assert_eq!(
+            behind.pick,
+            Some(grooverr_proto::v1::course::entry::Pick::UnresolvedSong(
+                "Pack\\Behind".to_owned()
+            ))
+        );
     }
 }

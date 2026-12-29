@@ -1157,10 +1157,10 @@ pub mod course {
         ///
         /// Field 9: `gain_life_count`
         pub gain_life_count: ::core::option::Option<i32>,
-        /// How many seconds the song gives, for a course against time (`GAINSECONDS`).
+        /// How many whole seconds the song gives, for a course against time (`GAINSECONDS`).
         ///
         /// Field 10: `gain_seconds`
-        pub gain_seconds: ::core::option::Option<f64>,
+        pub gain_seconds: ::core::option::Option<i32>,
         pub pick: ::core::option::Option<
             super::super::super::__buffa::view::oneof::course::entry::Pick<'a>,
         >,
@@ -1245,9 +1245,9 @@ pub mod course {
                 10u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
-                        ::buffa::encoding::WireType::Fixed64,
+                        ::buffa::encoding::WireType::Varint,
                     )?;
-                    view.gain_seconds = Some(::buffa::types::decode_double(&mut cur)?);
+                    view.gain_seconds = Some(::buffa::types::decode_int32(&mut cur)?);
                 }
                 2u32 => {
                     ::buffa::encoding::check_wire_type(
@@ -1391,8 +1391,8 @@ pub mod course {
             if let Some(v) = self.gain_life_count {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
-            if self.gain_seconds.is_some() {
-                size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            if let Some(v) = self.gain_seconds {
+                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
@@ -1443,7 +1443,7 @@ pub mod course {
                 ::buffa::types::put_int32_field(9u32, v, buf);
             }
             if let Some(v) = self.gain_seconds {
-                ::buffa::types::put_double_field(10u32, v, buf);
+                ::buffa::types::put_int32_field(10u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -1664,11 +1664,11 @@ pub mod course {
         pub fn gain_life_count(&self) -> ::core::option::Option<i32> {
             self.0.reborrow().gain_life_count
         }
-        /// How many seconds the song gives, for a course against time (`GAINSECONDS`).
+        /// How many whole seconds the song gives, for a course against time (`GAINSECONDS`).
         ///
         /// Field 10: `gain_seconds`
         #[must_use]
-        pub fn gain_seconds(&self) -> ::core::option::Option<f64> {
+        pub fn gain_seconds(&self) -> ::core::option::Option<i32> {
             self.0.reborrow().gain_seconds
         }
         /// Oneof `pick`.

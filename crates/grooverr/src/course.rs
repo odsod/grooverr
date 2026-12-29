@@ -78,13 +78,12 @@ impl CourseService for App {
             })
             .await?;
         let fields = mask::fields(None, &course);
-        let bytes = blocking(move || {
-            course_core::update(b"", &course, &fields, &songs)
-                .map(|(bytes, _)| bytes)
-                .map_err(fields_error)
+        let made = blocking(move || {
+            let (bytes, _) =
+                course_core::update(b"", &course, &fields, &songs).map_err(fields_error)?;
+            files::create(&files, &root, &name, &bytes)
         })
         .await?;
-        let made = blocking(move || files::create(&files, &root, &name, &bytes)).await?;
         let created = self.db.write(Caller::of(&ctx), move |tx, changes| {
             files::save(tx, &made)?;
             created::set(tx, &made.path)?;
@@ -112,25 +111,17 @@ impl CourseService for App {
         let wanted = path.clone();
         let known = self
             .db
-            .read(move |conn| files::known(conn, &wanted))
+            .read(move |conn| files::known(conn, &root, &wanted))
             .await?;
-        let known_etag = known.etag.clone();
-        let read_root = root.clone();
-        let (current, bytes) = blocking(move || files::read_again(&read_root, &known)).await?;
-        if etag.is_some_and(|etag| etag != current.etag) {
-            let error = error::etag_mismatch(&current.path);
-            if current.etag != known_etag {
-                // Somebody changed the file a moment ago. The client must get that when it asks again.
-                let current_for_save = current.clone();
-                self.db
-                    .write(&Caller::server(), move |tx, _| {
-                        files::save(tx, &current_for_save)
-                    })
-                    .await?;
-            }
+        if etag.is_some_and(|etag| etag != known.etag) {
+            let error = error::etag_mismatch(&known.path);
+            // Somebody changed the file a moment ago. The client must get that when it asks again.
+            self.db
+                .write(&Caller::server(), move |tx, _| files::save(tx, &known))
+                .await?;
             return Err(error.into());
         }
-        if let Some(problem) = current.course.problems.first() {
+        if let Some(problem) = known.course.problems.first() {
             return Err(error::blocked_by_problem(problem.clone()).into());
         }
         let songs = if fields.iter().any(|field| field == "entries") {
@@ -141,20 +132,18 @@ impl CourseService for App {
         } else {
             HashMap::new()
         };
-        let course_for_core = course.clone();
-        let fields_for_core = fields.clone();
-        let (new_bytes, changed_fields) = blocking(move || {
-            course_core::update(&bytes, &course_for_core, &fields_for_core, &songs)
-                .map_err(fields_error)
+        let (changed, changed_fields) = blocking(move || {
+            let (bytes, changed_fields) =
+                course_core::update(&known.bytes, &course, &fields, &songs)
+                    .map_err(fields_error)?;
+            let changed = files::write(&files, known, &bytes)?;
+            Ok::<_, Error>((changed, changed_fields))
         })
         .await?;
-        let changed = blocking(move || files::write(&files, &root, current, &new_bytes)).await?;
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            if changed.etag != known_etag {
-                files::save(tx, &changed)?;
-                let name = changed.course.display_name.as_deref().unwrap_or_default();
-                changes.update(&changed.path, name, changed_fields);
-            }
+            files::save(tx, &changed)?;
+            let name = changed.course.display_name.as_deref().unwrap_or_default();
+            changes.update(&changed.path, name, changed_fields);
             get(tx, &changed.path)
         });
         let updated = updated.await?;
@@ -173,9 +162,9 @@ impl CourseService for App {
         let wanted = path.clone();
         let old = self
             .db
-            .read(move |conn| files::known(conn, &wanted))
+            .read(move |conn| files::known(conn, &root, &wanted))
             .await?;
-        let old = blocking(move || files::delete(&files, &root, old)).await?;
+        let old = blocking(move || files::delete(&files, old)).await?;
         self.db
             .write(Caller::of(&ctx), move |tx, changes| {
                 files::forget(tx, &old.path)?;

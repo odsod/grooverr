@@ -1013,13 +1013,11 @@ components:
           format: int32
           description: How many lives the song gives (`GAINLIVES`). Only for a rule of parts. For others, see `award2` in `modifiers`.
         gainSeconds:
-          type: number
+          type: integer
           title: gain_seconds
           minimum: 0
-          format: double
-          description: |
-            How many seconds the song gives, for a course against time (`GAINSECONDS`).
-            double.finite = true
+          format: int32
+          description: How many whole seconds the song gives, for a course against time (`GAINSECONDS`).
       title: Entry
       additionalProperties: false
       description: |

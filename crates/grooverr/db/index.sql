@@ -193,7 +193,7 @@ CREATE TABLE course_entry (
   max_level INTEGER,
   modifiers TEXT,
   gain_life_count INTEGER,
-  gain_seconds REAL,
+  gain_seconds INTEGER,
   PRIMARY KEY (course, position)
 ) STRICT, WITHOUT ROWID;
 

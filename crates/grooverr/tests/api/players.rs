@@ -330,9 +330,9 @@ async fn a_name_that_the_game_overwrites_comes_back() {
 }
 
 /// Writes a file, with a time that is not the one from before.
-pub fn write_later(file: &Path, text: &str) {
+pub fn write_later(file: &Path, content: impl AsRef<[u8]>) {
     let old = fs::metadata(file).unwrap().modified().unwrap();
-    fs::write(file, text).unwrap();
+    fs::write(file, content).unwrap();
     let file = fs::File::options().write(true).open(file).unwrap();
     file.set_modified(old + Duration::from_secs(1)).unwrap();
 }

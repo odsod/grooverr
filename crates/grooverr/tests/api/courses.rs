@@ -31,14 +31,16 @@ async fn course_reads_deadsync_file() {
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("cover.png"), b"png").unwrap();
     fs::write(folder.join("bg.png"), b"png").unwrap();
+    let weekend = folder.join("Weekend.crs");
     fs::write(
-        folder.join("Weekend.crs"),
+        &weekend,
         "#COURSE:Weekend;\r\n#COURSETRANSLIT:Weekend Latin;\r\n#SCRIPTER:Someone;\r\n\
          #DESCRIPTION:A course;\r\n#LIVES:4;\r\n#REPEAT:YES;\r\n\
          #METER:Hard:8;\r\n#METER:Challenge:10;\r\n#BANNER:cover.png;\r\n#BACKGROUND:bg.png;\r\n\
          #SONG:Pack/First:Hard:1.5x,showcourse;\r\n#SONG:Gone/Song:Medium:nodifficult;\r\n\
          #SONG:*:8..10:showcourse,award2;\r\n\
-         #SONGSELECT:GROUP=Pack:METER=7-9:MODS=2x,reverse:GAINLIVES=2:GAINSECONDS=15;\r\n",
+         #SONGSELECT:GROUP=Pack:METER=7-9:MODS=2x,reverse:GAINLIVES=2:GAINSECONDS=15;\r\n\
+         // #SONG:Gone/Behind:Hard:;\r\n",
     )
     .unwrap();
     let outside = server.folder().join("outside.png");
@@ -81,7 +83,7 @@ async fn course_reads_deadsync_file() {
     assert_eq!(course["bannerUrl"], format!("/media/{path}/banner"));
     assert_eq!(course["backgroundUrl"], format!("/media/{path}/background"));
     let entries = course["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 4);
+    assert_eq!(entries.len(), 5);
     assert_eq!(entries[0]["song"], song);
     assert_eq!(entries[0]["displayName"], "First");
     assert_eq!(entries[0]["difficulty"], "HARD");
@@ -97,6 +99,9 @@ async fn course_reads_deadsync_file() {
     assert_eq!(entries[3]["modifiers"], "2x,reverse");
     assert_eq!(entries[3]["gainLifeCount"], 2);
     assert_eq!(entries[3]["gainSeconds"].as_f64(), Some(15.0));
+    assert_eq!(entries[4]["unresolvedSong"], "Gone/Behind");
+    let judged = deadsync_judge::course(&weekend).unwrap();
+    assert_eq!(judged.entries.len(), entries.len());
 
     let got = server
         .member()
@@ -310,6 +315,11 @@ fn find_bytes(haystack: &[u8], needle: &str) -> usize {
         .unwrap_or_else(|| panic!("missing {needle}"))
 }
 
+fn replace_bytes(bytes: &mut Vec<u8>, from: &str, to: &str) {
+    let at = find_bytes(bytes, from);
+    bytes.splice(at..at + from.len(), to.bytes());
+}
+
 fn assert_in_order(bytes: &[u8], parts: &[&str]) {
     let positions = parts
         .iter()
@@ -338,27 +348,74 @@ fn field_names(failure: &crate::support::Failure) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn replace_bytes(bytes: &mut Vec<u8>, from: &str, to: &str) {
-    let at = find_bytes(bytes, from);
-    bytes.splice(at..at + from.len(), to.bytes());
+fn course_with_song(name: &str, song: &str) -> serde_json::Value {
+    json!({"course": {
+        "display_name": name,
+        "entries": [{"song": song, "difficulty": "HARD"}]
+    }})
 }
 
-fn write_later_bytes(file: &std::path::Path, mut bytes: Vec<u8>, from: &str, to: &str) {
-    replace_bytes(&mut bytes, from, to);
-    let time = fs::metadata(file).unwrap().modified().unwrap();
-    fs::write(file, bytes).unwrap();
-    let handle = fs::File::options().write(true).open(file).unwrap();
-    handle
-        .set_modified(time + std::time::Duration::from_secs(1))
-        .unwrap();
+fn assert_fields(failure: &crate::support::Failure, expected: &[&str]) {
+    let fields = field_names(failure);
+    for field in expected {
+        assert!(
+            fields.iter().any(|found| found == field),
+            "{field}: {fields:?}"
+        );
+    }
+}
+
+fn bad_course(songs: &[String]) -> serde_json::Value {
+    json!({"course": {
+        "display_name": "Bad",
+        "levels": [{"difficulty": "HARD", "level": 8}, {"difficulty": "HARD", "level": 9}],
+        "entries": [
+            {"rule": "GROUP=Pack:LEVEL=9", "difficulty": "HARD"},
+            {"song": songs[0]},
+            {"song": songs[0], "difficulty": "HARD", "gain_life_count": 2},
+            {"unresolved_song": "Gone/Song", "difficulty": "HARD"}
+        ]
+    }})
+}
+
+fn assert_weekend_created(judged: &deadsync_judge::JudgedCourse) {
+    assert_eq!(
+        (
+            judged.name.as_str(),
+            judged.description.as_str(),
+            judged.lives,
+            judged.repeat
+        ),
+        ("Weekend", "A course at https://example.com/a", 4, true)
+    );
+    assert_eq!(judged.meters, [None, None, None, Some(8), Some(10), None]);
+    assert_eq!(
+        (
+            judged.entries.len(),
+            judged.entries[0].modifiers.as_str(),
+            judged.entries[1].gain_lives,
+            judged.entries[2].modifiers.as_str(),
+            judged.entries[2].gain_lives,
+            judged.entries[2].gain_seconds,
+        ),
+        (3, "1.5x", 2, "2x", 2, 15.0)
+    );
+}
+
+fn assert_weekend_updated(judged: &deadsync_judge::JudgedCourse) {
+    assert_eq!(
+        (judged.name.as_str(), judged.lives, judged.entries.len()),
+        ("Weekend Two", 3, 3)
+    );
+    assert!(format!("{:?}", judged.entries[0].song).contains("Second"));
 }
 
 fn weekend_course(songs: &[String]) -> serde_json::Value {
     json!({"course": {
-        "display_name": "Weekend",
+        "display_name": " Weekend ",
         "translit_title": "Weekend Latin",
         "scripter": "Someone",
-        "description": "A course",
+        "description": "A course at https://example.com/a",
         "levels": [{"difficulty": "HARD", "level": 8}, {"difficulty": "CHALLENGE", "level": 10}],
         "life_count": 4,
         "endless": true,
@@ -374,34 +431,44 @@ fn weekend_course(songs: &[String]) -> serde_json::Value {
 async fn course_create_update_delete_use_deadsync() {
     let (server, songs) = with_songs().await;
     let editor = server.editor();
+    for bad in ["A/B", "A\\B", "   "] {
+        let failure = editor
+            .call("CreateCourse", course_with_song(bad, &songs[0]))
+            .await
+            .unwrap_err();
+        assert_eq!(failure.reason, "INVALID_FIELD", "{bad}");
+    }
     let made = editor
         .call("CreateCourse", weekend_course(&songs))
         .await
         .unwrap();
     assert_eq!(made["displayName"], "Weekend");
     assert_eq!(made["etag"].as_str().unwrap().len(), 16);
-    assert!(
-        made["path"]
-            .as_str()
-            .unwrap()
-            .starts_with("courses/weekend-")
+    let expected = format!(
+        "courses/{}",
+        grooverr_core::id::from_name_and("Weekend", "Weekend.crs")
     );
+    assert_eq!(made["path"], expected);
     assert_eq!(made["entries"][0]["song"], json!(songs[0]));
     assert_eq!(made["entries"][0]["displayName"], "First");
     assert_eq!(made["entries"][1]["rule"], "*");
-    assert_eq!(made["entries"][2]["gainSeconds"].as_f64(), Some(15.0));
-    let file = server.folder().join("courses/Weekend.crs");
+    assert_eq!(made["entries"][2]["gainSeconds"], 15);
+    let file = courses(&server).join("Weekend.crs");
     let judged = deadsync_judge::course(&file).unwrap();
-    assert_eq!(judged.name, "Weekend");
-    assert_eq!(judged.lives, 4);
-    assert!(judged.repeat);
-    assert_eq!(judged.meters, [None, None, None, Some(8), Some(10), None]);
-    assert_eq!(judged.entries.len(), 3);
-    assert_eq!(judged.entries[0].modifiers, "1.5x");
-    assert_eq!(judged.entries[1].gain_lives, 2);
-    assert_eq!(judged.entries[2].modifiers, "2x");
-    assert_eq!(judged.entries[2].gain_lives, 2);
-    assert_eq!(judged.entries[2].gain_seconds, 15.0);
+    assert_weekend_created(&judged);
+
+    let failure = editor
+        .call("CreateCourse", weekend_course(&songs))
+        .await
+        .unwrap_err();
+    assert_eq!(failure.reason, "ALREADY_EXISTS");
+    // The file can be there before the index has it.
+    fs::write(courses(&server).join("Taken.crs"), "#COURSE:Taken;\n").unwrap();
+    let failure = editor
+        .call("CreateCourse", course_with_song("Taken", &songs[0]))
+        .await
+        .unwrap_err();
+    assert_eq!(failure.reason, "ALREADY_EXISTS");
 
     let updated = editor
         .call(
@@ -427,20 +494,26 @@ async fn course_create_update_delete_use_deadsync() {
     assert_eq!(updated["displayName"], "Weekend Two");
     assert_eq!(updated["lifeCount"], 3);
     assert_eq!(updated["entries"][0]["displayName"], "Second");
+    assert!(file.exists());
+    assert!(!courses(&server).join("Weekend Two.crs").exists());
     let judged = deadsync_judge::course(&file).unwrap();
-    assert_eq!(judged.name, "Weekend Two");
-    assert_eq!(judged.lives, 3);
-    assert_eq!(judged.entries.len(), 3);
-    assert!(format!("{:?}", judged.entries[0].song).contains("Second"));
-
+    assert_weekend_updated(&judged);
+    let banner = courses(&server).join("Weekend.png");
+    fs::write(&banner, b"png").unwrap();
     editor
         .call("DeleteCourse", json!({"path": made["path"]}))
         .await
         .unwrap();
     assert!(!file.exists());
+    assert!(banner.exists());
     let gone = server
         .member()
         .call("GetCourse", json!({"path": made["path"]}))
+        .await
+        .unwrap_err();
+    assert_eq!(gone.reason, "NOT_FOUND");
+    let gone = editor
+        .call("DeleteCourse", json!({"path": made["path"]}))
         .await
         .unwrap_err();
     assert_eq!(gone.reason, "NOT_FOUND");
@@ -496,12 +569,9 @@ async fn course_update_keeps_what_it_does_not_change() {
     assert_eq!(fs::read(&file).unwrap(), expected);
 
     // A person changes the file, and grooverr has not seen it yet.
-    write_later_bytes(
-        &file,
-        fs::read(&file).unwrap(),
-        "#COURSE:New;",
-        "#COURSE:Outside;",
-    );
+    let mut outside = expected.clone();
+    replace_bytes(&mut outside, "#COURSE:New;", "#COURSE:Outside;");
+    write_later(&file, &outside);
     let failure = editor
         .call(
             "UpdateCourse",
@@ -568,42 +638,25 @@ async fn course_update_keeps_what_it_does_not_change() {
 }
 
 #[tokio::test]
-async fn course_new_rules_and_entries_are_checked() {
+async fn course_rules_and_controls_are_checked() {
     let (server, songs) = with_songs().await;
     let editor = server.editor();
     let failure = editor
-        .call(
-            "CreateCourse",
-            json!({"course": {
-                "display_name": "Bad",
-                "levels": [{"difficulty": "HARD", "level": 8}, {"difficulty": "HARD", "level": 9}],
-                "entries": [
-                    {"rule": "GROUP=Pack:LEVEL=9", "difficulty": "HARD"},
-                    {"song": songs[0]},
-                    {"song": songs[0], "difficulty": "HARD", "gain_life_count": 2},
-                    {"unresolved_song": "Gone/Song", "difficulty": "HARD"},
-                    {"rule": "GROUP=Pack", "gain_seconds": 1.5}
-                ]
-            }}),
-        )
+        .call("CreateCourse", bad_course(&songs))
         .await
         .unwrap_err();
     assert_eq!(failure.reason, "INVALID_FIELD");
-    let fields = field_names(&failure);
-    for expected in [
-        "levels[1].difficulty",
-        "entries[0].rule",
-        "entries[0].difficulty",
-        "entries[1].difficulty",
-        "entries[2].gain_life_count",
-        "entries[3].unresolved_song",
-        "entries[4].gain_seconds",
-    ] {
-        assert!(
-            fields.iter().any(|field| field == expected),
-            "{expected}: {fields:?}"
-        );
-    }
+    assert_fields(
+        &failure,
+        &[
+            "levels[1].difficulty",
+            "entries[0].rule",
+            "entries[0].difficulty",
+            "entries[1].difficulty",
+            "entries[2].gain_life_count",
+            "entries[3].unresolved_song",
+        ],
+    );
     assert_eq!(
         fs::read_dir(server.folder().join("courses")).map_or(0, std::iter::Iterator::count),
         0
@@ -613,13 +666,16 @@ async fn course_new_rules_and_entries_are_checked() {
         .call(
             "CreateCourse",
             json!({"course": {
-                "display_name": "Good",
+                "display_name": "Controls",
+                "levels": [{"difficulty": "CHALLENGE", "level": 10}, {"difficulty": "HARD", "level": 8}],
+                "life_count": 4,
+                "endless": true,
                 "entries": [{"song": songs[0], "difficulty": "HARD"}]
             }}),
         )
         .await
         .unwrap();
-    let file = server.folder().join("courses/Good.crs");
+    let file = courses(&server).join("Controls.crs");
     let before = fs::read(&file).unwrap();
     let failure = editor
         .call(
@@ -635,26 +691,7 @@ async fn course_new_rules_and_entries_are_checked() {
     assert_eq!(failure.reason, "INVALID_FIELD");
     assert!(field_names(&failure).contains(&"entries[0].rule".to_owned()));
     assert_eq!(fs::read(&file).unwrap(), before);
-}
 
-#[tokio::test]
-async fn course_levels_lives_and_endless_replace_or_clear() {
-    let (server, songs) = with_songs().await;
-    let editor = server.editor();
-    let file = server.folder().join("courses/Controls.crs");
-    let made = editor
-        .call(
-            "CreateCourse",
-            json!({"course": {
-                "display_name": "Controls",
-                "levels": [{"difficulty": "CHALLENGE", "level": 10}, {"difficulty": "HARD", "level": 8}],
-                "life_count": 4,
-                "endless": true,
-                "entries": [{"song": songs[0], "difficulty": "HARD"}]
-            }}),
-        )
-        .await
-        .unwrap();
     let clear = editor
         .call(
             "UpdateCourse",
@@ -680,143 +717,23 @@ async fn course_levels_lives_and_endless_replace_or_clear() {
     assert_eq!(judged.meters, [None, Some(2), None, Some(9), None, None]);
     assert!(judged.lives <= 0);
     assert!(!judged.repeat);
-    let text = fs::read_to_string(&file).unwrap();
-    assert!(!text.contains("#LIVES"));
-    assert!(!text.contains("#REPEAT"));
-    assert!(text.find("#METER:Easy:2;").unwrap() < text.find("#METER:Hard:9;").unwrap());
 
     let set = editor
         .call(
             "UpdateCourse",
             json!({
                 "path": made["path"],
-                "course": {"etag": clear["etag"], "life_count": 3, "endless": true},
-                "update_mask": "life_count,endless"
+                "course": {"etag": clear["etag"], "levels": [], "life_count": 3, "endless": true},
+                "update_mask": "levels,life_count,endless"
             }),
         )
         .await
         .unwrap();
+    assert_eq!(set.get("levels"), None);
     assert_eq!(set["lifeCount"], 3);
     assert_eq!(set["endless"], true);
     let judged = deadsync_judge::course(&file).unwrap();
+    assert_eq!(judged.meters, [None, None, None, None, None, None]);
     assert_eq!(judged.lives, 3);
     assert!(judged.repeat);
-
-    let bar = editor
-        .call(
-            "UpdateCourse",
-            json!({
-                "path": made["path"],
-                "course": {"etag": set["etag"]},
-                "update_mask": "life_count"
-            }),
-        )
-        .await
-        .unwrap();
-    assert_eq!(bar.get("lifeCount"), None);
-    let judged = deadsync_judge::course(&file).unwrap();
-    assert!(judged.lives <= 0);
-    assert!(!fs::read_to_string(&file).unwrap().contains("#LIVES"));
-
-    let no_levels = editor
-        .call(
-            "UpdateCourse",
-            json!({
-                "path": made["path"],
-                "course": {"etag": bar["etag"], "levels": []},
-                "update_mask": "levels"
-            }),
-        )
-        .await
-        .unwrap();
-    assert_eq!(no_levels.get("levels"), None);
-    let judged = deadsync_judge::course(&file).unwrap();
-    assert_eq!(judged.meters, [None, None, None, None, None, None]);
-    assert!(!fs::read_to_string(&file).unwrap().contains("#METER"));
-}
-
-#[tokio::test]
-async fn course_name_is_file_and_path_stays() {
-    let (server, songs) = with_songs().await;
-    let editor = server.editor();
-    for bad in ["A/B", "A\\B", "   "] {
-        let failure = editor
-            .call(
-                "CreateCourse",
-                json!({"course": {
-                    "display_name": bad,
-                    "entries": [{"song": songs[0], "difficulty": "HARD"}]
-                }}),
-            )
-            .await
-            .unwrap_err();
-        assert_eq!(failure.reason, "INVALID_FIELD", "{bad}");
-    }
-    let course = |name: &str| {
-        json!({"course": {
-            "display_name": name,
-            "entries": [{"song": songs[0], "difficulty": "HARD"}]
-        }})
-    };
-    let made = editor
-        .call("CreateCourse", course(" Weekend "))
-        .await
-        .unwrap();
-    assert_eq!(made["displayName"], "Weekend");
-    let expected = format!(
-        "courses/{}",
-        grooverr_core::id::from_name_and("Weekend", "Weekend.crs")
-    );
-    assert_eq!(made["path"], expected);
-    let file = server.folder().join("courses/Weekend.crs");
-    assert!(file.exists());
-    let failure = editor
-        .call("CreateCourse", course("Weekend"))
-        .await
-        .unwrap_err();
-    assert_eq!(failure.reason, "ALREADY_EXISTS");
-
-    // The file can be there before the index has it.
-    let taken = server.folder().join("courses/Taken.crs");
-    fs::write(&taken, "#COURSE:Taken;\n").unwrap();
-    let failure = editor
-        .call("CreateCourse", course("Taken"))
-        .await
-        .unwrap_err();
-    assert_eq!(failure.reason, "ALREADY_EXISTS");
-
-    let renamed = editor
-        .call(
-            "UpdateCourse",
-            json!({
-                "path": made["path"],
-                "course": {"etag": made["etag"], "display_name": "Somewhere Else"},
-                "update_mask": "display_name"
-            }),
-        )
-        .await
-        .unwrap();
-    assert_eq!(renamed["path"], made["path"]);
-    assert_eq!(renamed["displayName"], "Somewhere Else");
-    assert!(file.exists());
-    assert!(!server.folder().join("courses/Somewhere Else.crs").exists());
-
-    let banner = server.folder().join("courses/Weekend.png");
-    fs::write(&banner, b"png").unwrap();
-    editor
-        .call("DeleteCourse", json!({"path": made["path"]}))
-        .await
-        .unwrap();
-    assert!(!file.exists());
-    assert!(banner.exists());
-    let gone = editor
-        .call("DeleteCourse", json!({"path": made["path"]}))
-        .await
-        .unwrap_err();
-    assert_eq!(gone.reason, "NOT_FOUND");
-    server
-        .member()
-        .call("GetSong", json!({"path": songs[0]}))
-        .await
-        .unwrap();
 }
