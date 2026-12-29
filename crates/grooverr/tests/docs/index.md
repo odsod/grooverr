@@ -36,6 +36,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 ## Guides
 
 - [Correct packs and songs](/docs/guides/correct-packs): From a pack with a wrong name, no series or the wrong sync to one that is right in the game.
+- [Put the series in an order](/docs/guides/order-series): From the wish of a person to a list in the game that starts with the series they play most.
 - [Suggest songs](/docs/guides/suggest-songs): From the wish of a person to songs on a playlist, with a reason.
 - [Find and download songs](/docs/guides/find-and-download): From a name or a link to songs in the library, and into the game.
 
@@ -57,7 +58,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [RankingService](/docs/RankingService): See which rankings the sites have, such as of popular packs, events or step artists.
 - [ReleaseService](/docs/ReleaseService): Search the sites for packs and songs that the library does not have yet.
 - [ScoreService](/docs/ScoreService): See what players have played, when, and how well.
-- [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker.
+- [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
 - [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
 - [UserService](/docs/UserService): Manage the people and agents that use Grooverr, and what each one can do.

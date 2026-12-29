@@ -55,8 +55,9 @@ pub struct PackView<'a> {
     ///
     /// Field 9: `series`
     pub series: ::core::option::Option<&'a str>,
-    /// The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`. Packs with exactly the same name
-    /// are one series, and a new name makes a new one. ListSeries gives those that are there. UpdatePack writes it to
+    /// The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`, without the number that OrderSeries wrote.
+    /// Packs with exactly the same name are one series, and a new name makes a new one. A pack that comes into a series with a
+    /// `position` gets its number. ListSeries gives those that are there. UpdatePack writes it to
     /// `Pack.ini`.
     ///
     /// Field 10: `series_display_name`
@@ -827,8 +828,9 @@ impl PackOwnedView {
     pub fn series(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series
     }
-    /// The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`. Packs with exactly the same name
-    /// are one series, and a new name makes a new one. ListSeries gives those that are there. UpdatePack writes it to
+    /// The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`, without the number that OrderSeries wrote.
+    /// Packs with exactly the same name are one series, and a new name makes a new one. A pack that comes into a series with a
+    /// `position` gets its number. ListSeries gives those that are there. UpdatePack writes it to
     /// `Pack.ini`.
     ///
     /// Field 10: `series_display_name`

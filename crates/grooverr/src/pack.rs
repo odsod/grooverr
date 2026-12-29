@@ -5,11 +5,12 @@ pub(crate) mod originals;
 
 pub use self::files::delete_files;
 
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::id;
+use grooverr_deadsync::series::{join, split};
 use grooverr_proto::v1::{
     CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, ListPacksRequest, ListPacksResponse,
     Pack, PackService, RestorePackRequest, StepsType, Sync, UpdatePackRequest,
@@ -177,10 +178,20 @@ impl PackService for App {
     ) -> ServiceResult<Pack> {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
-        let new = request.pack.into_option().expect("required");
+        let mut new = request.pack.into_option().expect("required");
         let fields = mask::fields(request.update_mask.as_option(), &new);
         let root = self.config.packs_dir.clone();
         let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
+            if let Some(name) = &mut new.series_display_name {
+                if split(name).0.is_some() {
+                    let why = "It must not start with two digits and a space: that is the place in the order. Write the name \
+                        only, and use OrderSeries for the order.";
+                    return Err(error::invalid_field("pack.series_display_name", why));
+                }
+                if let Some(text) = series_texts(conn)?.remove(name) {
+                    *name = text;
+                }
+            }
             let layout = originals::load_pack(conn, &root, &path)?;
             let planned = originals::plan_update_pack(&layout, &new, &fields)?;
             Ok((path, planned))
@@ -291,6 +302,23 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
     })
 }
 
+/// The text of each series in a file, with the number of its place, by its name.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn series_texts(conn: &Connection) -> Result<HashMap<String, String>, Error> {
+    let sql = "SELECT series_display_name, min(series_position) FROM pack
+        WHERE series IS NOT NULL GROUP BY series_display_name";
+    let mut series = conn.prepare_cached(sql)?;
+    let series = series.query_map([], |row| {
+        let name = row.get::<_, String>(0)?;
+        let text = join(row.get(1)?, &name);
+        Ok((name, text))
+    })?;
+    Ok(series.collect::<Result<_, _>>()?)
+}
+
 /// Reads one pack.
 ///
 /// # Errors
@@ -397,10 +425,11 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .display_name
         .clone()
         .unwrap_or_else(|| pack.folder_name.clone().unwrap_or_default());
-    let series = pack
-        .series_display_name
-        .as_deref()
-        .map(|name| format!("series/{}", id::from_name(name)));
+    let (series_position, series_name) = match pack.series_display_name.as_deref().map(split) {
+        Some((position, name)) => (position, Some(name)),
+        None => (None, None),
+    };
+    let series = series_name.map(|name| format!("series/{}", id::from_name(name)));
     let update_time = found
         .ini_time
         .as_ref()
@@ -408,12 +437,12 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .unwrap_or(&found.folder_time);
     let sql = "INSERT INTO pack (path, folder_name, place, folder_time, display_name, translit_title,
             sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
-            problems, incomplete, page_url, create_time, update_time)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17)
+            problems, incomplete, page_url, create_time, update_time, series_position)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18)
         ON CONFLICT (path) DO UPDATE SET place = ?3, folder_time = ?4, display_name = ?5,
             translit_title = ?6, sort_title = ?7, series_folder_name = ?8, series = ?9,
             series_display_name = ?10, year = ?11, sync = ?12, corrected = ?13, banner = ?14, background = ?15,
-            problems = ?16, update_time = ?17";
+            problems = ?16, update_time = ?17, series_position = ?18";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
@@ -424,7 +453,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         pack.sort_title,
         pack.series_folder_name,
         series,
-        pack.series_display_name,
+        series_name,
         pack.year,
         row::name(
             pack.sync
@@ -436,6 +465,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         found.background,
         problems::to_json(&pack.problems)?,
         update_time,
+        series_position,
     ])?;
     let sql = "UPDATE song_text SET pack = ?1
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";

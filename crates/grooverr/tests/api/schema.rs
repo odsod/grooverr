@@ -300,6 +300,7 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
         })
         .collect();
     let doomed_pack = format!("packs/{}", id::from_name("Doomed Pack"));
+    let doomed_series = format!("series/{}", id::from_name("Doomed"));
     let doomed_song = format!("{doomed_pack}/songs/{}", id::from_name("Doomed"));
     let song_pack = format!("packs/{}", id::from_name("Pack"));
     writes.extend([
@@ -320,8 +321,13 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
         ),
         (
             "UpdatePack",
-            json!({"path": doomed_pack, "pack": {"display_name": "Corrected"}}),
+            json!({"path": doomed_pack, "pack": {"display_name": "Corrected", "series_display_name": "Doomed"}}),
             vec![format!("UPDATE {doomed_pack}")],
+        ),
+        (
+            "OrderSeries",
+            json!({"series": [doomed_series]}),
+            vec![format!("UPDATE {doomed_series}")],
         ),
         (
             "CorrectPackSync",

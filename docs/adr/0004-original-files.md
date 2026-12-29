@@ -31,13 +31,15 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
 - **The originals are in the pack.** So they follow when a person renames, moves, copies or deletes it. DeadSync skips names that
   start with `._`.
 - **Only small text files change:** `Pack.ini` and simfiles. Never music, images or steps.
-- **Only because a user asked,** with a call that says so. No refresh and no download changes a file that is there.
+- **Only because a user asked,** with a call that says so. No refresh and no download changes a file that is there. A new pack from a
+  download gets the number of its series ([ADR-0034](0034-order-of-the-series.md)).
 
 ### Corrections
 
 | Correction           | File                                  | Call                             |
 | -------------------- | ------------------------------------- | -------------------------------- |
 | Name, series or year | `Pack.ini`                            | UpdatePack                       |
+| Order of the series  | `Pack.ini` of each pack               | OrderSeries                      |
 | ITG sync             | All simfiles of a song and `Pack.ini` | CorrectPackSync, CorrectSongSync |
 | Back to the original | All of these                          | RestorePack, RestoreSong         |
 

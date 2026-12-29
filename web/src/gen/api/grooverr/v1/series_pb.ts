@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/series.proto.
  */
 export const file_grooverr_v1_series: GenFile = /*@__PURE__*/
-  fileDesc("Chhncm9vdmVyci92MS9zZXJpZXMucHJvdG8SC2dyb292ZXJyLnYxIqMCCgZTZXJpZXMSFAoEcGF0aBgBIAEoCUIGik8DGgEDEhwKDGRpc3BsYXlfbmFtZRgCIAEoCUIGik8DGgEDEiEKCnBhY2tfY291bnQYAyABKAVCDbpIBBoCKAGKTwMaAQMSIQoKc29uZ19jb3VudBgEIAEoBUINukgEGgIoAIpPAxoBAxI7CgtzdGVwc190eXBlcxgFIAMoDjIWLmdyb292ZXJyLnYxLlN0ZXBzVHlwZUIOukgFkgECGAGKTwMaAQMSIgoKYmFubmVyX3VybBgGIAEoCUIOukgFcgM6AS+KTwMaAQM6PpJPOwoVZ3Jvb3ZlcnIuZGFuY2Uvc2VyaWVzEhJzZXJpZXMve3Nlcmllc19pZH0aBnNlcmllcyIGc2VyaWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps_type]);
+  fileDesc("Chhncm9vdmVyci92MS9zZXJpZXMucHJvdG8SC2dyb292ZXJyLnYxIsYCCgZTZXJpZXMSFAoEcGF0aBgBIAEoCUIGik8DGgEDEhwKDGRpc3BsYXlfbmFtZRgCIAEoCUIGik8DGgEDEiEKCnBhY2tfY291bnQYAyABKAVCDbpIBBoCKAGKTwMaAQMSIQoKc29uZ19jb3VudBgEIAEoBUINukgEGgIoAIpPAxoBAxI7CgtzdGVwc190eXBlcxgFIAMoDjIWLmdyb292ZXJyLnYxLlN0ZXBzVHlwZUIOukgFkgECGAGKTwMaAQMSIgoKYmFubmVyX3VybBgGIAEoCUIOukgFcgM6AS+KTwMaAQMSIQoIcG9zaXRpb24YByABKAVCD7pIBhoEGGMoAYpPAxoBAzo+kk87ChVncm9vdmVyci5kYW5jZS9zZXJpZXMSEnNlcmllcy97c2VyaWVzX2lkfRoGc2VyaWVzIgZzZXJpZXNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps_type]);
 
 /**
  * Packs that belong together, such as the yearly packs of one maker. The game shows it as a row of its own, with its
@@ -29,18 +29,21 @@ export const file_grooverr_v1_series: GenFile = /*@__PURE__*/
  * from a correction by a user, or else from `Pack.ini`, or else from the folder that the pack is in. To put a pack into
  * a series, or to give a series another name, write `series_display_name` with UpdatePack.
  *
+ * The game sorts series by name. To put some of them first, use OrderSeries: it writes a number into the files, such as
+ * `03 ITL`, that is not in `display_name`.
+ *
  * @generated from message grooverr.v1.Series
  */
 export type Series = Message<"grooverr.v1.Series"> & {
   /**
-   * The ID is made from the name, such as `itl-59f606`.
+   * The ID is made from the name, such as `itl-59f606`. It stays the same when the order changes.
    *
    * @generated from field: string path = 1;
    */
   path: string;
 
   /**
-   * The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
+   * The name, from its packs, without the number of its `position`. To change it, write `series_display_name` of each with UpdatePack.
    *
    * @generated from field: string display_name = 2;
    */
@@ -74,6 +77,14 @@ export type Series = Message<"grooverr.v1.Series"> & {
    * @generated from field: string banner_url = 6;
    */
   bannerUrl: string;
+
+  /**
+   * The place that OrderSeries gave it, from 1 on. The game shows these first. Not set if it has none: then it is sorted
+   * by name, after all that have one.
+   *
+   * @generated from field: int32 position = 7;
+   */
+  position: number;
 };
 
 /**

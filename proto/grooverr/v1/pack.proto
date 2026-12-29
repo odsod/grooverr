@@ -52,8 +52,9 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/series"
   ];
-  // The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`. Packs with exactly the same name
-  // are one series, and a new name makes a new one. ListSeries gives those that are there. UpdatePack writes it to
+  // The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`, without the number that OrderSeries wrote.
+  // Packs with exactly the same name are one series, and a new name makes a new one. A pack that comes into a series with a
+  // `position` gets its number. ListSeries gives those that are there. UpdatePack writes it to
   // `Pack.ini`.
   string series_display_name = 10 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,

@@ -9,4 +9,5 @@ pub mod preview;
 pub mod profile;
 pub mod scan;
 pub mod score;
+pub mod series;
 pub mod song;

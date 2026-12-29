@@ -71,7 +71,7 @@ test("make a key for an agent, use it, and delete it", async ({ page, grooverr }
 
 test.describe("with a series that has a number", () => {
   test.use({
-    songs: { list: [{ title: "Neon Harbor", artist: "Kite Parade", easy: 3, hard: 9, pack: "1 Early Pack" }] },
+    songs: { list: [{ title: "Neon Harbor", artist: "Kite Parade", easy: 3, hard: 9, pack: "01 Early Pack" }] },
   });
 
   test("show the numbers of the series", async ({ page, grooverr }) => {

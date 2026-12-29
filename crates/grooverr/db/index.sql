@@ -39,7 +39,9 @@ CREATE TABLE pack (
   series_folder_name TEXT,
   -- The path of the series.
   series TEXT,
+  -- Without the number, which is in `series_position`.
   series_display_name TEXT,
+  series_position INTEGER,
   year INTEGER,
   -- The sync that `Pack.ini` states.
   sync TEXT NOT NULL,
@@ -208,7 +210,7 @@ CREATE TABLE player (
 CREATE TABLE favorite (
   player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
   type TEXT NOT NULL,
-  -- The hash of the chart, or the name of the pack or series. It can be missing.
+  -- The hash of the chart, or the name of the pack or series without its number. It can be missing.
   target TEXT NOT NULL,
   path TEXT NOT NULL UNIQUE,
   PRIMARY KEY (player, type, target)

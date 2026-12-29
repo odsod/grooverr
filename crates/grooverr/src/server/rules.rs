@@ -85,6 +85,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListSessionsRequest
         ListSongsRequest
         ListUsersRequest
+        OrderSeriesRequest
         RefreshIndexerRequest
         RefreshLibraryRequest
         RemovePlaylistSongRequest

@@ -119,6 +119,12 @@ pub fn edit_pack_ini(original: &[u8], values: &[(&str, String)]) -> Vec<u8> {
     edited.into_bytes()
 }
 
+/// The series that `Pack.ini` states, with the number of its place.
+#[must_use]
+pub fn series_in(pack_ini: &[u8]) -> Option<&str> {
+    value_of(text_that_counts(pack_ini), "Series").filter(|series| !series.is_empty())
+}
+
 /// A line of `Pack.ini`.
 struct Line<'a> {
     /// With its end.

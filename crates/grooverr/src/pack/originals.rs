@@ -3,13 +3,17 @@
 //! Only this module knows where originals are: `<Pack>/._grooverr/<path of the file in the pack>`.
 
 use std::{
+    collections::HashMap,
     fs::{self, File, FileTimes},
     io,
     path::{Path, PathBuf},
     time::SystemTime,
 };
 
-use grooverr_deadsync::correct::{ITG_OFFSET_SECONDS, edit_pack_ini, is_simfile, move_offsets};
+use grooverr_deadsync::{
+    correct::{ITG_OFFSET_SECONDS, edit_pack_ini, is_simfile, move_offsets, series_in},
+    series::split,
+};
 use grooverr_proto::v1::Pack;
 use rusqlite::{Connection, OptionalExtension};
 
@@ -135,6 +139,50 @@ enum Op {
     },
 }
 
+impl Op {
+    /// What takes it back, from how the files are now. Nothing if that is not possible.
+    fn undo(&self) -> Option<Self> {
+        match self {
+            Self::CreateDir(path) if path.exists() => Some(Self::CreateDir(path.clone())),
+            Self::CreateDir(path) => Some(Self::RemoveTree(path.clone())),
+            Self::Write { path, .. } | Self::Delete(path) => match fs::read(path) {
+                Ok(bytes) => Some(Self::Write {
+                    path: path.clone(),
+                    bytes,
+                }),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    Some(Self::Delete(path.clone()))
+                }
+                Err(_) => None,
+            },
+            Self::RemoveTree(_) | Self::RemoveSongOriginals { .. } => None,
+        }
+    }
+
+    fn run(self, files: &FilesLock) -> Result<(), Error> {
+        match self {
+            Self::CreateDir(path) if path.exists() => Ok(()),
+            Self::CreateDir(path) => files
+                .create_dir(&path)
+                .map_err(|error| storage(&path, &error)),
+            Self::Write { path, bytes } => files
+                .replace(&path, &bytes)
+                .map_err(|error| storage(&path, &error)),
+            Self::Delete(path) if fs::symlink_metadata(&path).is_err() => Ok(()),
+            Self::Delete(path) => files.delete(&path).map_err(|error| storage(&path, &error)),
+            Self::RemoveTree(path) if fs::symlink_metadata(&path).is_err() => Ok(()),
+            Self::RemoveTree(path) => files
+                .remove_tree(&path)
+                .map_err(|error| storage(&path, &error)),
+            Self::RemoveSongOriginals {
+                pack_dir,
+                relative_dir,
+            } => remove_song_originals(files, &pack_dir, &relative_dir)
+                .map_err(|error| storage(&hidden_dir(&pack_dir), &error)),
+        }
+    }
+}
+
 struct DirTime {
     path: PathBuf,
     accessed: SystemTime,
@@ -187,33 +235,30 @@ impl Planned {
         }
     }
 
+    /// Does all of it. If a step fails, those before it are taken back.
     pub(crate) fn apply(self, files: &FilesLock) -> Result<(), Error> {
         let mut result = Ok(());
+        let mut undo = Vec::<Op>::new();
         for op in self.ops {
-            let done = match op {
-                Op::CreateDir(path) if path.exists() => Ok(()),
-                Op::CreateDir(path) => files
-                    .create_dir(&path)
-                    .map_err(|error| storage(&path, &error)),
-                Op::Write { path, bytes } => files
-                    .replace(&path, &bytes)
-                    .map_err(|error| storage(&path, &error)),
-                Op::Delete(path) if fs::symlink_metadata(&path).is_err() => Ok(()),
-                Op::Delete(path) => files.delete(&path).map_err(|error| storage(&path, &error)),
-                Op::RemoveTree(path) if fs::symlink_metadata(&path).is_err() => Ok(()),
-                Op::RemoveTree(path) => files
-                    .remove_tree(&path)
-                    .map_err(|error| storage(&path, &error)),
-                Op::RemoveSongOriginals {
-                    pack_dir,
-                    relative_dir,
-                } => remove_song_originals(files, &pack_dir, &relative_dir)
-                    .map_err(|error| storage(&hidden_dir(&pack_dir), &error)),
-            };
-            if let Err(error) = done {
+            let back = op.undo();
+            if back.is_none() {
+                // Without the originals there is no way back, only forward with the same call again.
+                undo.clear();
+            }
+            if let Err(error) = op.run(files) {
+                // It ends at the first one that fails, such as on a full disk. An original was written before its file was
+                // changed, so it only goes away when the file is back.
+                let failed = undo
+                    .into_iter()
+                    .rev()
+                    .find_map(|back| back.run(files).err());
+                if let Some(error) = failed {
+                    tracing::warn!(?error, "cannot take back a change");
+                }
                 result = Err(error);
                 break;
             }
+            undo.extend(back);
         }
         for time in self.times {
             time.restore();
@@ -456,6 +501,33 @@ pub(crate) fn plan_update_pack(
     let mut planned = Planned::new();
     append_pack_ini(&mut planned, &layout.pack_dir, &values)?;
     keep_layout_times(&mut planned, layout);
+    Ok(planned)
+}
+
+/// Plans `OrderSeries`: writes the text of its series into the `Pack.ini` of each pack, in this order.
+pub(crate) fn plan_series(packs: &[(PathBuf, String)]) -> Result<Planned, Error> {
+    let mut planned = Planned::new();
+    for (pack_dir, series) in packs {
+        check_writable(pack_dir).map_err(error::blocked_by_problem)?;
+        append_pack_ini(&mut planned, pack_dir, &[("Series", series.clone())])?;
+        planned.keep_time(pack_dir);
+    }
+    Ok(planned)
+}
+
+/// Plans what a new pack needs to be in a series that has a place.
+pub(crate) fn plan_new_pack(
+    pack_dir: &Path,
+    series_texts: &HashMap<String, String>,
+) -> Result<Planned, Error> {
+    let mut planned = Planned::new();
+    if let (Some(pack_ini), _) = pack_ini_paths(pack_dir)? {
+        let bytes = read_file(&pack_ini)?;
+        let text = series_in(&bytes).and_then(|series| series_texts.get(split(series).1));
+        if let Some(text) = text {
+            append_pack_ini(&mut planned, pack_dir, &[("Series", text.clone())])?;
+        }
+    }
     Ok(planned)
 }
 

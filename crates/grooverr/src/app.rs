@@ -1,5 +1,7 @@
 //! What each call needs.
 
+mod order_series;
+
 use std::{fs, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
@@ -30,6 +32,8 @@ use crate::{
     },
     song,
 };
+
+pub(crate) use order_series::order_series;
 
 /// What each call needs. It implements all services of the schema, each in the module with its name. A clone is the same
 /// server.

@@ -4,6 +4,7 @@ import { type Activity, type Activity_Change, Activity_Change_Type as Type } fro
 const KINDS: [RegExp, string][] = [
   [/^packs\/[^/]+$/, "the pack"],
   [/^packs\//, "the song"],
+  [/^series\//, "the place of the series"],
   [/^playlists\/|\/playlists\//, "the playlist"],
   [/^courses\//, "the course"],
   [/\/favorites\//, "the heart on"],

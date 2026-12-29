@@ -32,7 +32,7 @@ custom method only where none fits.** No call stands without a resource.
 
 | Resource       | Path                                       | Standard methods                                | Custom methods                                                               |
 | -------------- | ------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Series         | `series/{id}`                              | Get, List                                       |                                                                              |
+| Series         | `series/{id}`                              | Get, List                                       | OrderSeries                                                                  |
 | Pack           | `packs/{id}`                               | Get, List, Update, Delete                       | CorrectPackSync, RestorePack                                                 |
 | Song           | `packs/{id}/songs/{id}`                    | Get, List, Delete                               | CorrectSongSync, RestoreSong                                                 |
 | Chart          | `charts/{id}`                              | Get, List                                       |                                                                              |
@@ -163,6 +163,8 @@ How an ID is made from a name:
 ### Other custom methods
 
 - **Rename**, **Refresh**, **Test**, **Retry**, **Correct** and **Restore** are actions. An update must not have such effects.
+- **OrderSeries is on the whole collection,** because the place of one series is only its place among the others
+  ([ADR-0034](0034-order-of-the-series.md)).
 - **CorrectPackSync and not a field:** a user says that the songs have ITG sync, and then they do not have it any more. A field that reads
   as something else than what was written would be wrong.
 
@@ -183,7 +185,8 @@ has no method here has a reason:
   because the game ignores mistakes in it ([research](../research/crs.md#mistakes-that-give-no-error)).
 - **A course keeps its file name when its name changes.** Its scores belong to the path of the file.
 - **A correction of a pack is in its files,** and `corrected` says that there is an original to go back to
-  ([ADR-0004](0004-original-files.md)). The series is written as a name, because it exists only as long as a pack names it.
+  ([ADR-0004](0004-original-files.md)). The series is written as a name, because it exists only as long as a pack names it. The number for its
+  place is not a part of it ([ADR-0034](0034-order-of-the-series.md)).
 - **To replace a bad song** is to delete it and to download it again.
 
 ### Songs and charts

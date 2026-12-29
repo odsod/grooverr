@@ -52,16 +52,13 @@ export function songsOfStyle({ stepsTypeCounts }: Pack, stepsType: StepsType): n
   return stepsTypeCounts.find((each) => each.stepsType === stepsType)?.songCount ?? 0;
 }
 
-/** The game sorts series by name only, so a person can put a number first, such as `1 Classics`. It is only for the order. */
-function withoutNumber(name: string): string {
-  return name.replace(/^\d+\s+(?=\S)/, "");
-}
-
-/** Series in the order of their names, where 2 comes before 10. Packs without one are last, and stay in their order. */
+/** Series in the order of the game, as the server gives them. Packs without one are last, and stay in their order. */
 export function bySeries(packs: Pack[], series: Series[], withNumbers = false): PackGroup[] {
   return series
-    .toSorted((a, b) => a.displayName.localeCompare(b.displayName, "en", { numeric: true }))
-    .map(({ path, displayName }) => ({ path, name: withNumbers ? displayName : withoutNumber(displayName) }))
+    .map(({ path, displayName, position }) => ({
+      path,
+      name: withNumbers && position > 0 ? `${String(position)} ${displayName}` : displayName,
+    }))
     .concat({ path: "", name: "No series" })
     .map((group) => ({ ...group, packs: packs.filter((pack) => pack.series === group.path) }))
     .filter((group) => group.packs.length > 0);

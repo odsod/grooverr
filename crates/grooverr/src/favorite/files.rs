@@ -6,7 +6,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use grooverr_deadsync::favorite::{file_name, parse_favorites, read_favorite, render_favorites};
+use grooverr_deadsync::{
+    favorite::{file_name, parse_favorites, read_favorite, render_favorites},
+    series::split,
+};
 use grooverr_proto::v1::{Problem, favorite::Type};
 use rusqlite::{Connection, Transaction, params};
 
@@ -19,7 +22,7 @@ use crate::{
         created,
         database::Changes,
         error::{self, Error},
-        files::FilesLock,
+        files::{FilesLock, check_writable},
         problems, row,
         small_files::Found,
         work::blocking,
@@ -27,6 +30,44 @@ use crate::{
 };
 
 const KINDS: [Type; 3] = [Type::CHART, Type::PACK, Type::SERIES];
+
+/// The text of each series in a file, by its name. The number of its place is only in the files (ADR-0034), so the index and our
+/// edits have the name.
+pub(super) struct SeriesTexts(HashMap<String, String>);
+
+impl SeriesTexts {
+    /// Reads those of the library.
+    pub(super) fn read(conn: &Connection) -> Result<Self, Error> {
+        Ok(Self(crate::pack::series_texts(conn)?))
+    }
+
+    /// What the lines of a file have a heart on.
+    fn targets(kind: Type, lines: &BTreeSet<String>) -> BTreeSet<String> {
+        let target = |line: &String| match kind {
+            Type::SERIES => split(line).1.to_owned(),
+            _ => line.clone(),
+        };
+        lines.iter().map(target).collect()
+    }
+
+    /// The lines that a file should have. A series that the library does not have keeps its line.
+    fn lines(
+        &self,
+        kind: Type,
+        targets: &BTreeSet<String>,
+        before: &BTreeSet<String>,
+    ) -> BTreeSet<String> {
+        if kind != Type::SERIES {
+            return targets.clone();
+        }
+        let line = |target: &String| {
+            let old = || before.iter().find(|line| split(line).1 == target);
+            let line = self.0.get(target).or_else(old);
+            line.unwrap_or(target).clone()
+        };
+        targets.iter().map(line).collect()
+    }
+}
 
 /// What a write changed in the files.
 pub(super) struct Written {
@@ -77,6 +118,8 @@ struct Known {
     favorites: HashMap<HeartKey, BTreeSet<String>>,
     /// The edits of ours that the game has not taken, by player and kind.
     edits: HashMap<HeartKey, Vec<HeartEdit>>,
+    /// The series of the library.
+    series: SeriesTexts,
 }
 
 /// One row of a heart or an edit from the index.
@@ -128,6 +171,7 @@ pub(super) fn write_changes(
     files: &FilesLock,
     folder: &Path,
     changes: &[Change],
+    series: &SeriesTexts,
 ) -> Result<Written, Error> {
     let mut writes = Vec::new();
     let mut moved = Vec::new();
@@ -141,7 +185,7 @@ pub(super) fn write_changes(
             Err(error) if error.kind() == io::ErrorKind::NotFound => None,
             read => Some(read.map_err(|error| error::storage_failed(folder, &error))?),
         };
-        let before = match &original {
+        let lines = match &original {
             Some(bytes) => {
                 let text = std::str::from_utf8(bytes).map_err(|_error| {
                     let why = "cannot be read: it is not UTF-8";
@@ -152,6 +196,7 @@ pub(super) fn write_changes(
             }
             None => BTreeSet::new(),
         };
+        let before = SeriesTexts::targets(kind, &lines);
         let mut sets = before.clone();
         for change in changes {
             if change.kind != kind {
@@ -170,11 +215,12 @@ pub(super) fn write_changes(
                 set: sets.contains(target),
             });
         }
-        if sets != before {
+        let new_lines = series.lines(kind, &sets, &lines);
+        if new_lines != lines {
             writes.push(FileWrite {
                 file,
                 original,
-                bytes: render_favorites(kind, &sets),
+                bytes: render_favorites(kind, &new_lines),
             });
         }
         after.push(KindHearts {
@@ -194,6 +240,25 @@ pub(super) fn write_changes(
         }
     }
     Ok(Written { after, moved })
+}
+
+/// Looks if the file with the hearts on series can be changed, for each player who has one on one of these series.
+///
+/// # Errors
+///
+/// `BLOCKED_BY_PROBLEM`, with the file or folder.
+pub(crate) fn check_series(conn: &Connection, series: &BTreeSet<String>) -> Result<(), Error> {
+    for player in crate::player::folders(conn)? {
+        let file = player.folder.join(file_name(Type::SERIES));
+        let lines = read_favorite(&player.folder, Type::SERIES).map_err(|error| {
+            let what = format!("cannot be read: {error}");
+            error::blocked_by_problem(problems::invalid_file(&file.display().to_string(), &what))
+        })?;
+        if !SeriesTexts::targets(Type::SERIES, &lines).is_disjoint(series) {
+            check_writable(&player.folder).map_err(error::blocked_by_problem)?;
+        }
+    }
+    Ok(())
 }
 
 /// Saves the hearts of one kind of a player in the index, and removes the rows that are gone.
@@ -284,6 +349,7 @@ fn known(conn: &Connection) -> Result<Known, Error> {
     let mut known = Known {
         favorites: HashMap::new(),
         edits: HashMap::new(),
+        series: SeriesTexts::read(conn)?,
     };
     let sql = "SELECT player.path, favorite.type, favorite.target, NULL
         FROM favorite
@@ -334,7 +400,7 @@ fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
                 kind,
             };
             let before = known.favorites.get(&key).cloned().unwrap_or_default();
-            let mut targets = match read_favorite(&player.folder, kind) {
+            let lines = match read_favorite(&player.folder, kind) {
                 Ok(set) => set,
                 Err(error) => {
                     let what = format!("cannot be read: {error}");
@@ -344,7 +410,8 @@ fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
                     continue;
                 }
             };
-            let file_set = targets.clone();
+            let file_set = SeriesTexts::targets(kind, &lines);
+            let mut targets = file_set.clone();
             let mut edits_done = Vec::new();
             if file_set != before {
                 let diff = before
@@ -362,15 +429,16 @@ fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
                         targets.remove(&edit.target);
                     }
                 }
-                if targets != file_set
-                    && let Err(error) = files.replace(&file, &render_favorites(kind, &targets))
-                {
-                    let what = format!("cannot be written: {error}");
-                    let problem = problems::storage_failed(&name, &what);
-                    player_problems.push((player.path.clone(), problem));
-                    targets.clone_from(&before);
-                    edits_done.clear();
-                }
+            }
+            let new_lines = known.series.lines(kind, &targets, &lines);
+            if new_lines != lines
+                && let Err(error) = files.replace(&file, &render_favorites(kind, &new_lines))
+            {
+                let what = format!("cannot be written: {error}");
+                let problem = problems::storage_failed(&name, &what);
+                player_problems.push((player.path.clone(), problem));
+                targets.clone_from(&before);
+                edits_done.clear();
             }
             changed |= targets != before;
             if targets != before || !edits_done.is_empty() {

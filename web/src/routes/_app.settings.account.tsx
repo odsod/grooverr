@@ -37,7 +37,7 @@ function ThisBrowser() {
         <span className="flex-1">
           <span className="block font-medium">Numbers of series</span>
           <span className="block text-muted-foreground">
-            Show “1 Classics” and not “Classics”. The number is there for the order in the game.
+            Show “1 Classics” and not “Classics”. It is the place of the series in the game.
           </span>
         </span>
         <Switch

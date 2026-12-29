@@ -17,6 +17,9 @@ import "grooverr/v1/steps_type.proto";
 // It has no file of its own, so nobody makes or deletes it: it exists as long as a pack has its name. The name is
 // from a correction by a user, or else from `Pack.ini`, or else from the folder that the pack is in. To put a pack into
 // a series, or to give a series another name, write `series_display_name` with UpdatePack.
+//
+// The game sorts series by name. To put some of them first, use OrderSeries: it writes a number into the files, such as
+// `03 ITL`, that is not in `display_name`.
 message Series {
   option (aep.api.resource) = {
     type: "grooverr.dance/series"
@@ -24,9 +27,9 @@ message Series {
     plural: "series"
     pattern: "series/{series_id}"
   };
-  // The ID is made from the name, such as `itl-59f606`.
+  // The ID is made from the name, such as `itl-59f606`. It stays the same when the order changes.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name, from its packs. To change it, write `series_display_name` of each with UpdatePack.
+  // The name, from its packs, without the number of its `position`. To change it, write `series_display_name` of each with UpdatePack.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many packs it has.
   int32 pack_count = 3 [
@@ -48,5 +51,14 @@ message Series {
   string banner_url = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
+  ];
+  // The place that OrderSeries gave it, from 1 on. The game shows these first. Not set if it has none: then it is sorted
+  // by name, after all that have one.
+  int32 position = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 99
+    }
   ];
 }

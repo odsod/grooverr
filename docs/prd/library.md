@@ -5,6 +5,7 @@ design:
   - ../adr/0004-original-files.md
   - ../adr/0010-sync-correction.md
   - ../adr/0025-refreshing-the-library.md
+  - ../adr/0034-order-of-the-series.md
   - ../adr/0006-file-sync-is-external.md
 ---
 
@@ -33,6 +34,10 @@ design:
 
 - Correct the name, series or year of a pack → the game shows it after the sync and its next start.
 - Choose several packs → they get the same series in one step.
+- Put the series in an order → the page says how many packs change. Save it → the game shows these series first, in that order, after the sync
+  and its next start. All others follow by name. Hearts on them stay, for all players.
+- Ask an agent for an order of the series → it shows the new order and how many packs change, and does it after a yes.
+- Download a pack of a series that has a place → it is in that series.
 - The sync of a song is unknown → the song is marked.
 - A user says that a pack or a song has ITG sync → it plays in sync with all others. The game shows it after the sync and "Reload Songs/Courses".
 - A pack or song that Grooverr changed is marked → restore it, and all is as it was.
@@ -47,9 +52,10 @@ design:
 
 - A simfile cannot be read → the song is listed with the reason.
 - The library cannot be written → all else works. A correction says so, and changes nothing.
+- A pack of a series cannot be written → the order is not saved, nothing changes, and the page names the pack.
 - A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone. To restore the original asks first, because the
   sync of the player goes.
-- The server stops in the middle of a correction → no file is broken. Do the same again, and the rest follows.
+- The server stops in the middle of a correction or a new order → no file is broken. Do the same again, and the rest follows.
 - The database is lost → names, series and sync are as before, because they are in the files.
 - The game machine is off → changes wait, and arrive when it is on again.
 
@@ -76,6 +82,14 @@ design:
     system test._
 12. **AC-12** A corrected pack is renamed by hand → it is still marked as corrected, a second correction moves nothing, and a restore works. _Check:
     system test._
+13. **AC-13** After a new order of the series, all packs of each series have the same name with its number, each heart on a series is on the
+    new name, and the same order again changes no file. This is also so after a
+    call that was stopped at any point, and after the game wrote its old list of hearts. _Check: system test._
+14. **AC-14** One pack of a series cannot be written → a new order changes no pack and no heart. _Check: system test._
+15. **AC-15** A pack is downloaded, and its series has a number → it is in that series, and a restore gives its own `Pack.ini` back. _Check:
+    system test._
+16. **AC-16** An agent asks what a new order would change → the answer is the same as that of the change itself, no file changes, and all paths are the same after the
+    order. _Check: system test._
 
 ## Boundaries
 

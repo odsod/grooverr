@@ -7,17 +7,32 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/series.proto";
 
-// Find packs that belong together, such as the yearly packs of one maker.
+// Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 service SeriesService {
   // Gets a series.
   rpc GetSeries(GetSeriesRequest) returns (Series) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Finds series, such as by name or number of packs. They are sorted by name.
+  // Finds series, such as by name or number of packs. They are in the order of the game: by `position`, then those
+  // without one by name.
   rpc ListSeries(ListSeriesRequest) returns (ListSeriesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Puts series first in the list of the game, in an order that you choose. All that you do not name keep their order, after
+  // those that you name. So one call with one series moves it to the top.
+  //
+  // It writes a number into the `Pack.ini` of each pack that needs another one, and moves the hearts of all players with it.
+  // The originals are kept. Either all packs change or none. The game shows it at its next start, when it has the files.
+  //
+  // A pack that a person copied into the library is not in its series in the game until the next call. One without any
+  // series brings it in, and changes no order.
+  //
+  // Call it with `validate_only` first, show the person the answer, and call it again without when they agree.
+  rpc OrderSeries(OrderSeriesRequest) returns (OrderSeriesResponse) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
   }
 }
 
@@ -46,7 +61,8 @@ message ListSeriesRequest {
   // - `search("words")`: all words are in the name, in any order. Capitals and accents do not
   //   count.
   // - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-  // - Numbers: `pack_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+  // - Numbers: `pack_count`, `song_count`, `position`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `position == null` finds those
+  //   without a place.
   // - List of names of values: `steps_types`. With `in` and `size()`.
   // - `favorited_by("players/me")`: the player has a heart on the series itself. `players/-` means any
   //   player.
@@ -66,4 +82,33 @@ message ListSeriesResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of OrderSeries.
+message OrderSeriesRequest {
+  // The series that come first, in this order. All others that have a `position` follow after them, in the order that they
+  // have now. Name all of them for a complete new order.
+  repeated string series = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference = "grooverr.dance/series",
+    (buf.validate.field).repeated.unique = true,
+    (buf.validate.field).repeated.max_items = 99
+  ];
+  // The series that lose their `position`. The game then sorts them by name, after all that have one.
+  repeated string unordered_series = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (aep.api.field_info).resource_reference = "grooverr.dance/series",
+    (buf.validate.field).repeated.unique = true,
+    (buf.validate.field).repeated.max_items = 99
+  ];
+  // Only says what would change. The answer is the same as without it, and nothing is written.
+  bool validate_only = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of OrderSeries.
+message OrderSeriesResponse {
+  // All series that have a `position` after the call, in that order. Those without one follow by name.
+  repeated Series series = 1 [(buf.validate.field).repeated.max_items = 99];
+  // How many packs have a new number in their `Pack.ini`. 0 if all was in this order already.
+  int32 changed_pack_count = 2 [(buf.validate.field).int32.gte = 0];
 }

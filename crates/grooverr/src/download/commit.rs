@@ -1,6 +1,7 @@
 //! Moves what a download unpacked to its place in the library.
 
 use std::{
+    collections::HashMap,
     fs,
     path::{Path, PathBuf},
 };
@@ -19,6 +20,8 @@ pub(super) struct Destination {
     pub(super) directory: PathBuf,
     /// The place of the pack in it, if the index has it already.
     pub(super) pack: Option<String>,
+    /// The text of each series in a file, by its name.
+    pub(super) series_texts: HashMap<String, String>,
 }
 
 /// The folders where the songs are now.
@@ -51,6 +54,7 @@ pub(super) fn commit(
         at(files.rename(from, to), to)
     };
     let new = if fs::symlink_metadata(&pack).is_err() {
+        crate::pack::originals::plan_new_pack(tree, &destination.series_texts)?.apply(files)?;
         put(tree, &pack)?;
         Vec::new()
     } else {
