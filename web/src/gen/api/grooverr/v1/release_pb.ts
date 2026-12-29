@@ -75,7 +75,8 @@ export type Release = Message<"grooverr.v1.Release"> & {
   publishedSync: Sync;
 
   /**
-   * When it was published on the site. Not set if the indexer does not say.
+   * When it was published on the site, or last changed there: some sites only say when a pack got its newest song. Not set if the
+   * indexer does not say.
    *
    * @generated from field: google.protobuf.Timestamp publish_time = 7;
    */

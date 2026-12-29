@@ -78,6 +78,17 @@ pub struct Ranking {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub entry_count: ::core::option::Option<i32>,
+    /// The list counts only the last so many days, such as 7 for a week. Not set for a list that does not go by days, such as one of all time or
+    /// of an event.
+    ///
+    /// Field 11: `period_days`
+    #[serde(
+        rename = "periodDays",
+        alias = "period_days",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub period_days: ::core::option::Option<i32>,
     /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///
     /// Field 7: `start_time`
@@ -125,6 +136,7 @@ impl ::core::fmt::Debug for Ranking {
             .field("description", &self.description)
             .field("entry_type", &self.entry_type)
             .field("entry_count", &self.entry_count)
+            .field("period_days", &self.period_days)
             .field("start_time", &self.start_time)
             .field("end_time", &self.end_time)
             .field("page_url", &self.page_url)
@@ -184,6 +196,13 @@ impl Ranking {
     ///Sets [`Self::entry_count`] to `Some(value)`, consuming and returning `self`.
     pub fn with_entry_count(mut self, value: i32) -> Self {
         self.entry_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::period_days`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_period_days(mut self, value: i32) -> Self {
+        self.period_days = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -321,6 +340,9 @@ impl ::buffa::Message for Ranking {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.period_days {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -380,6 +402,9 @@ impl ::buffa::Message for Ranking {
                 buf,
             );
             self.read_time.write_to(__cache, buf);
+        }
+        if let Some(v) = self.period_days {
+            ::buffa::types::put_int32_field(11u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -502,6 +527,15 @@ impl ::buffa::Message for Ranking {
                     ctx,
                 )?;
             }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.period_days = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -520,6 +554,7 @@ impl ::buffa::Message for Ranking {
         self.end_time = ::buffa::MessageField::none();
         self.page_url = ::core::option::Option::None;
         self.read_time = ::buffa::MessageField::none();
+        self.period_days = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

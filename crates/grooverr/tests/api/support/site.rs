@@ -74,6 +74,7 @@ pub struct Asked {
     pub path: String,
     pub body: String,
     pub range: Option<String>,
+    pub cookie: Option<String>,
 }
 
 async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
@@ -99,11 +100,14 @@ async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
             .flatten()
     });
     let length = length.unwrap_or(0);
-    let range = head.lines().find_map(|line| {
-        let (name, value) = line.split_once(':')?;
-        name.eq_ignore_ascii_case("range")
-            .then(|| value.trim().to_owned())
-    });
+    let header = |wanted: &str| {
+        head.lines().find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            name.eq_ignore_ascii_case(wanted)
+                .then(|| value.trim().to_owned())
+        })
+    };
+    let (range, cookie) = (header("range"), header("cookie"));
     let mut body = raw[end..].to_vec();
     while body.len() < length {
         let read = stream.read(&mut buffer).await.ok()?;
@@ -118,6 +122,7 @@ async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
         path,
         body: String::from_utf8_lossy(&body).into_owned(),
         range,
+        cookie,
     })
 }
 

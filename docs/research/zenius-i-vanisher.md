@@ -21,7 +21,7 @@ HTML pages under `/v5.2/`. We found no API. No login was needed.
 
 | Path                                          | Gives                                     |
 | --------------------------------------------- | ----------------------------------------- |
-| `simfiles.php?category=latest-user`           | Latest songs, with artist and category    |
+| `simfiles.php?category=latest-user`           | Latest songs, with artist, category, age  |
 | `simfiles.php?category=simfiles`              | All categories, in `<option>` values      |
 | `POST simfiles_search_ajax.php`               | Songs that match `songtitle`/`songartist` |
 | `viewsimfilecategory.php?categoryid=<id>`     | The songs of a category                   |
@@ -36,5 +36,7 @@ HTML pages under `/v5.2/`. We found no API. No login was needed.
   download path instead of a zip.
 - A page without the expected markers means the site changed. The text has HTML
   entities, such as `Fred&#039;s`.
+- **No page lists new packs, and a category has no date** (2026-12-29). The latest page has 100 songs in 24 categories, the newest first, with ages
+  such as `10.6 hours ago`, `1.9 days ago` and `1.5 weeks ago`. So it shows which packs got a song in the last days, and not which are new.
 - `robots.txt` disallows all agents except Googlebot.
 - A song download has no byte ranges: a request for 100 bytes gave the whole file (one song, 2026-12-29).

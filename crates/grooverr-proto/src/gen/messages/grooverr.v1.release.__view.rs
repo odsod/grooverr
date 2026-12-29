@@ -33,7 +33,8 @@ pub struct ReleaseView<'a> {
     ///
     /// Field 6: `published_sync`
     pub published_sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
-    /// When it was published on the site. Not set if the indexer does not say.
+    /// When it was published on the site, or last changed there: some sites only say when a pack got its newest song. Not set if the
+    /// indexer does not say.
     ///
     /// Field 7: `publish_time`
     pub publish_time: ::buffa::MessageFieldView<
@@ -903,7 +904,8 @@ impl ReleaseOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
         self.0.reborrow().published_sync
     }
-    /// When it was published on the site. Not set if the indexer does not say.
+    /// When it was published on the site, or last changed there: some sites only say when a pack got its newest song. Not set if the
+    /// indexer does not say.
     ///
     /// Field 7: `publish_time`
     #[must_use]

@@ -61,7 +61,8 @@ pub struct Release {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub published_sync: ::core::option::Option<::buffa::EnumValue<Sync>>,
-    /// When it was published on the site. Not set if the indexer does not say.
+    /// When it was published on the site, or last changed there: some sites only say when a pack got its newest song. Not set if the
+    /// indexer does not say.
     ///
     /// Field 7: `publish_time`
     #[serde(

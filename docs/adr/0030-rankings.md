@@ -40,6 +40,7 @@ Proposed
 - **All lists have this one form:** popular packs, an event with points, liked step artists, and a pack of random songs. `description` says what the order and the
   score mean.
 - **A week and all time are two rankings.** So each number in an entry has one meaning, and no call needs a period.
+  `period_days` says how many days a list counts, so that a client does not read it out of an ID or a name.
 - **All entries of a ranking are of one type.**
 - **An indexer reads all rankings of its site at once, with their entries,** because a site gives them in a few requests.
 - **An entry has its own resource,** because a list can be long, and the usual question is a filter on it.
@@ -86,7 +87,7 @@ Proposed
 
 - Then a list can hold only what an indexer offers. The sites that rank know charts and people, and often packs that no indexer of ours has.
 
-### A type for each list, such as `EVENT` or `POPULAR`, and a period
+### A type for each list, such as `EVENT` or `POPULAR`
 
 - No client does something else because of it. The name and the description say it to a person and to an agent.
 
