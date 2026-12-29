@@ -1,3 +1,6 @@
+[env]
+_.path = ["web/node_modules/.bin"]
+
 [tools]
 buf = "1.76.0"
 go = "1.27.5"
@@ -11,6 +14,9 @@ go = "1.27.5"
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
 "aqua:EmbarkStudios/cargo-deny" = "0.22.3"
 "cargo:cargo-machete" = "0.10.1"
+# For the web page (ADR-0015). `web/package.json` has the rest.
+node = "26.15.1"
+pnpm = "12.31.0"
 
 # The four commands of ADR-0017, and those that need more than the repo.
 
@@ -18,7 +24,7 @@ go = "1.27.5"
 description = "Generate the code, and check that all compiles and is in order (5 s)"
 run = [
   { task = "generate" },
-  { tasks = ["check:schema", "check:plugin", "check:format", "check:rust"] },
+  { tasks = ["check:schema", "check:plugin", "check:format", "check:rust", "check:web"] },
 ]
 
 [tasks.test]
@@ -36,7 +42,7 @@ run = [
   # First, because `check` would correct it.
   { task = "check:generated" },
   { task = "check" },
-  { tasks = ["test", "check:licenses", "check:unused"] },
+  { tasks = ["test", "test:web", "check:licenses", "check:unused"] },
 ]
 
 [tasks.validate]
@@ -50,10 +56,12 @@ run = "cargo run --locked --quiet --package grooverr --example criteria"
 
 [tasks.format]
 description = "Format the code and the schema"
-run = ["buf format -w", "cargo fmt"]
+depends = ["web:install"]
+run = ["buf format -w", "cargo fmt", "pnpm --dir web exec oxfmt ."]
 
 [tasks.generate]
 description = "Make the code from the schema"
+depends = ["web:install"]
 run = [
   "buf generate",
   "buf generate --template buf.gen.errors.yaml",
@@ -62,12 +70,14 @@ run = [
 
 [tasks."check:generated"]
 description = "Check that the code in the repo is what the schema gives"
+depends = ["web:install"]
 run = [
   "rm -rf target/generated",
   "buf generate --output target/generated",
   "buf generate --template buf.gen.errors.yaml --output target/generated",
   "buf build proto --exclude-imports -o target/generated/crates/grooverr-proto/src/gen/grooverr.binpb",
   "diff --recursive --brief crates/grooverr-proto/src/gen target/generated/crates/grooverr-proto/src/gen",
+  "diff --recursive --brief web/src/gen target/generated/web/src/gen",
 ]
 
 [tasks."check:schema"]
@@ -95,3 +105,55 @@ run = "cargo deny --log-level error check"
 [tasks."check:unused"]
 description = "Find libraries that nothing uses"
 run = "cargo machete"
+
+# The web page.
+
+[tasks."web:install"]
+description = "Get the libraries of the web page"
+hide = true
+dir = "web"
+run = "pnpm install --frozen-lockfile --silent"
+
+[tasks."web:build"]
+description = "Build the web page into `web/dist`, which the server contains"
+depends = ["web:install"]
+dir = "web"
+run = "vite build --logLevel warn"
+
+[tasks."web:dev"]
+description = "Show the web page while you change it, with the server at GROOVERR_URL or on port 9481"
+depends = ["web:install"]
+dir = "web"
+run = "vite"
+raw = true
+
+[tasks."web:cosmos"]
+description = "Show each component in all its states"
+depends = ["web:install"]
+dir = "web"
+run = "cosmos"
+raw = true
+
+[tasks."web:pictures"]
+description = "See what a change does to the look: `mise run web:pictures before`, and `after`"
+depends = ["web:install"]
+dir = "web"
+run = "node tools/pictures.ts"
+
+[tasks."check:web"]
+description = "Check the types, lints, form and style of the web page, and run its unit tests"
+depends = ["web:install"]
+dir = "web"
+# `vitest` first: it also makes `routeTree.gen.ts`, which the types need.
+run = ["vitest run --reporter=dot --silent", "tsc", "oxlint --quiet", "oxfmt --check ."]
+
+[tasks."test:web"]
+description = "Run the flows of a person through the web page, on a computer and a phone screen"
+depends = ["web:build"]
+dir = "web"
+run = [
+  "cargo build --locked --quiet --package grooverr",
+  # Only the first time it gets a browser.
+  "playwright install --only-shell chromium",
+  "playwright test",
+]

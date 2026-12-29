@@ -1,0 +1,76 @@
+/*
+ * The values of the look, and their only home (web/AGENTS.md). Each color has its value for light and for dark, in this
+ * order. `color-scheme` chooses, so no component knows which mode is on.
+ */
+@import "@fontsource/anton/400.css";
+@import "@fontsource/michroma/400.css";
+@import "@fontsource/chakra-petch/600.css";
+@import "@fontsource-variable/inter/index.css";
+
+:root {
+  color-scheme: light dark;
+
+  /* The names of shadcn/ui. */
+  --background: light-dark(#e4eff7, #050a12);
+  --foreground: light-dark(#0f1c2b, #e6eef8);
+  --card: light-dark(#fbfdff, #0a1523);
+  --card-foreground: light-dark(#0f1c2b, #e6eef8);
+  --popover: light-dark(#ffffff, #0e1c2e);
+  --popover-foreground: light-dark(#0f1c2b, #e6eef8);
+  --primary: light-dark(#066a9f, #25b4f5);
+  --primary-foreground: light-dark(#ffffff, #04121d);
+  --secondary: light-dark(#d3e5f1, #14283d);
+  --secondary-foreground: light-dark(#0f1c2b, #e6eef8);
+  --muted: light-dark(#dbe9f3, #101f31);
+  --muted-foreground: light-dark(#4a5c70, #93a4ba);
+  --accent: light-dark(#d0e8f7, #0f2f47);
+  --accent-foreground: light-dark(#0f1c2b, #e6eef8);
+  --destructive: light-dark(#b3202f, #ff7b87);
+  --destructive-foreground: light-dark(#ffffff, #24060a);
+  --border: light-dark(#a9cbe0, #1d4260);
+  --input: light-dark(#7296ae, #426b8c);
+  --ring: light-dark(#0672b0, #59d0ff);
+
+  /* The heart of a player. */
+  --heart: light-dark(#c8203a, #ff5468);
+
+  /* The slots of a chart, as in the game. The same in both modes, always with `--difficulty-foreground` on them. */
+  --difficulty-beginner: #d05cf6;
+  --difficulty-easy: #2fd83a;
+  --difficulty-medium: #f3d912;
+  --difficulty-hard: #f4505f;
+  --difficulty-challenge: #2bb5f5;
+  --difficulty-edit: #c3ccd6;
+  --difficulty-foreground: #0b0f14;
+
+  /* The frame: the grid behind the page, and the light around what is selected. */
+  --grid: light-dark(#0f84c41c, #1c8fd01c);
+  --sky: light-dark(#ffffff, #0b4f8a);
+  --glow: light-dark(#0672b000, #25b4f5aa);
+  --gloss: #ffffff99;
+
+  /* The logo: fire inside, chrome around it. */
+  --logo-fire-from: #e8200c;
+  --logo-fire-via: #ff8a00;
+  --logo-fire-to: #ffe600;
+  --logo-line: #3a0d00;
+  --logo-chrome-light: #ffffff;
+  --logo-chrome-mid: #b9c4d2;
+  --logo-chrome-dark: #7d8a9c;
+  --logo-shadow: #10151d;
+
+  --radius: 0.5rem;
+
+  --font-logo: "Anton", sans-serif;
+  --font-title: "Michroma", sans-serif;
+  --font-display: "Chakra Petch", sans-serif;
+  --font-body: "Inter Variable", sans-serif;
+}
+
+/* A person can choose a mode. Without a choice, it is that of their system. */
+:root[data-mode="light"] {
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  color-scheme: dark;
+}

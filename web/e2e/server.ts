@@ -1,0 +1,101 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+
+import { test as base, expect } from "@playwright/test";
+
+const PROGRAM = resolve(import.meta.dirname, "../../target/debug/grooverr");
+const PACK = "Made-up Pack";
+export const PASSWORD = "correct horse";
+
+/** A song that nobody has made, with an easy and a hard chart. */
+export type TestSong = { title: string; artist: string; easy: number; hard: number };
+
+/** A program of its own for one test, with its own folder, database and port. */
+export type Grooverr = {
+  url: string;
+  /** Calls a method as the first user. */
+  call: (method: string, request: object) => Promise<Record<string, unknown>>;
+  /** Makes the first user, who has a player, without the page. */
+  setUp: () => Promise<void>;
+};
+
+export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Grooverr }>({
+  songs: [
+    {
+      list: [
+        { title: "Neon Harbor", artist: "Kite Parade", easy: 3, hard: 9 },
+        { title: "Paper Comet", artist: "Ida Volt", easy: 5, hard: 10 },
+        { title: "Glass Runner", artist: "The Low Tides", easy: 4, hard: 12 },
+      ],
+    },
+    { option: true },
+  ],
+  grooverr: async ({ songs: { list: songs } }, provide) => {
+    const folder = await mkdtemp(join(tmpdir(), "grooverr-e2e-"));
+    await mkdir(join(folder, "config"));
+    await Promise.all(songs.map((song, index) => writeSong(join(folder, "packs", PACK, song.title), song, index)));
+    const { process, url } = await start(folder);
+    const call = caller(url);
+    const setUp = async () => {
+      await call("UserService/CreateUser", { id: "alice", user: { password: PASSWORD } });
+      await call("SessionService/CreateSession", { parent: "users/alice", session: { password: PASSWORD } });
+      const player = await call("PlayerService/CreatePlayer", { player: { displayName: "Alice" } });
+      const access = { path: "users/alice/access", userAccess: { player: player.path } };
+      await call("UserService/UpdateUserAccess", access);
+      const count = async () => (await call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
+      await expect.poll(count, { timeout: 15_000 }).toBe(songs.length);
+    };
+    await provide({ url, call, setUp });
+    process.kill("SIGTERM");
+    await new Promise((done) => process.once("exit", done));
+    await rm(folder, { recursive: true });
+  },
+  baseURL: async ({ grooverr }, provide) => provide(grooverr.url),
+});
+
+/** The program says in its log on which port it runs. */
+async function start(folder: string): Promise<{ process: ChildProcess; url: string }> {
+  const env = { GROOVERR_CONFIG_DIR: join(folder, "config"), GROOVERR_DATA_DIR: folder, GROOVERR_PORT: "0" };
+  const child = spawn(PROGRAM, { env, stdio: ["ignore", "pipe", "inherit"] });
+  const lines: string[] = [];
+  for await (const line of createInterface({ input: child.stdout })) {
+    lines.push(line);
+    const port = /address=\S+:(\d+)/.exec(line)?.[1];
+    if (port !== undefined) {
+      child.stdout.resume();
+      return { process: child, url: `http://localhost:${port}` };
+    }
+  }
+  throw new Error(`Grooverr did not start:\n${lines.join("\n")}`);
+}
+
+/** Calls as a browser does, with the cookie of the last login. */
+function caller(url: string): Grooverr["call"] {
+  let cookie = "";
+  return async (method, request) => {
+    const response = await fetch(`${url}/grooverr.v1.${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: url, Cookie: cookie },
+      body: JSON.stringify(request),
+    });
+    const answer = await response.text();
+    if (!response.ok) throw new Error(`${method}: ${answer}`);
+    cookie = response.headers.getSetCookie()[0]?.split(";")[0] ?? cookie;
+    const value: Record<string, unknown> = JSON.parse(answer);
+    return value;
+  };
+}
+
+/** The arrows depend on the index, because two charts with the same arrows are one chart. */
+async function writeSong(folder: string, { title, artist, easy, hard }: TestSong, index: number) {
+  const row = (part: number) => ["1000", "0100", "0010", "0001"][Math.floor(index / 4 ** part) % 4];
+  const arrows = Array.from({ length: 8 }, (_, part) => row(part)).join("\n");
+  const chart = (slot: string, level: number, end: string) =>
+    `#NOTES:\ndance-single:\n:\n${slot}:\n${level}:\n0,0,0,0,0:\n${arrows}\n,\n${end}\n0000\n0000\n0000\n;\n`;
+  const header = `#TITLE:${title};\n#ARTIST:${artist};\n#OFFSET:0;\n#BPMS:0=150;\n#STOPS:;\n`;
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, "song.sm"), header + chart("Easy", easy, "1000") + chart("Hard", hard, "1001"));
+}

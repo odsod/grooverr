@@ -30,6 +30,7 @@ program contains the files and serves them.** There is no JavaScript server.
 | Keyboard             | TanStack Hotkeys                                                                       |
 | API calls and types  | Connect-Query and `protobuf-es`, from our schema ([ADR-0023](0023-protobuf-schema.md)) |
 | Style and components | Tailwind CSS and shadcn/ui                                                             |
+| Components alone     | React Cosmos ([ADR-0032](0032-look.md))                                                |
 | Chart preview        | Canvas and Web Audio, no library                                                       |
 
 ### Rules
@@ -45,12 +46,23 @@ program contains the files and serves them.** There is no JavaScript server.
   functions.
 - Nothing is loaded from other sites: no CDN, fonts or tracking.
 
+### From the server to the browser
+
+- **The program contains the files** (`rust-embed`). A debug build reads them from `web/dist`, so a change of the page needs no new program.
+  Without the files the server still builds and its API works, but the page is an error that says how to make it.
+- **An address that is no file and not of the API gives `index.html`,** because the page knows its own addresses.
+- **The browser keeps each file whose name has a hash, for ever.** It asks for `index.html` each time, so a new version shows at once.
+- **A `Content-Security-Policy` allows scripts, calls and pictures only from the server itself,** and no other site can show the page in a frame.
+- **Long lists are loaded in pages of 500,** when a person comes near their end. The page shows how many there are from the start.
+- While a person develops, Vite serves the page and sends the calls to a server. The browser sees one address, so logins work as they do later.
+
 ### Tools
 
 - Source in `web/`. The same commands check it
   ([ADR-0017](0017-feedback-loop.md)): strict `tsc`, `oxlint`, `oxfmt`,
   unit tests with Vitest, and a few whole flows with Playwright on a computer and a
   phone screen.
+- Playwright runs the real program, with the page that it contains, and songs that nobody has made.
 - All versions are pinned by the lock file.
 
 ## Alternatives considered

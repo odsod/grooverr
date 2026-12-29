@@ -1,0 +1,113 @@
+import { useQuery } from "@connectrpc/connect-query";
+import { XIcon } from "lucide-react";
+
+import { formatBpm, formatLength, UNKNOWN } from "@/charts/format";
+import { quote } from "@/charts/search";
+import { HeartButton } from "@/components/heart-button";
+import { LevelChip } from "@/components/level-chip";
+import { ErrorNotice } from "@/components/notice";
+import { Button } from "@/components/ui/button";
+import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
+import type { Song } from "@/gen/api/grooverr/v1/song_pb";
+import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
+
+type ChartDetailsProps = {
+  path: string;
+  heart: boolean;
+  onHeart: ((chart: Chart, on: boolean) => void) | undefined;
+  onOpen: (chart: Chart) => void;
+  onClose: () => void;
+};
+
+/** Reads the open chart, its song, and the other charts of the song. */
+export function ChartDetails({ path, onClose, ...rest }: ChartDetailsProps) {
+  const chart = useQuery(ChartService.method.getChart, { path });
+  const song = chart.data?.steps[0]?.song;
+  const enabled = song !== undefined;
+  const { data: songData } = useQuery(SongService.method.getSong, { path: song ?? "" }, { enabled });
+  const filter = `in_song(${quote(song ?? "")}) && steps_type == "DANCE_SINGLE"`;
+  const { data: others } = useQuery(ChartService.method.listCharts, { filter, orderBy: "level" }, { enabled });
+  if (chart.error)
+    return (
+      <ErrorNotice
+        error={chart.error}
+        action={
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        }
+      />
+    );
+  if (!chart.data) return <div className="h-48 animate-pulse rounded-lg bg-muted" />;
+  return <ChartCard chart={chart.data} song={songData} others={others?.results ?? []} onClose={onClose} {...rest} />;
+}
+
+type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
+  chart: Chart;
+  /** Not there while it is read. */
+  song: Song | undefined;
+  /** All charts of the song, with this one. */
+  others: Chart[];
+};
+
+/** One chart: its banner, the other levels of the song, and its numbers. */
+export function ChartCard({ chart, song, others, heart, onHeart, onOpen, onClose }: ChartCardProps) {
+  const { stats } = chart;
+  const facts = [
+    ["Pack", song?.packDisplayName],
+    ["BPM", formatBpm(chart)],
+    ["Length", formatLength(chart)],
+    ["Steps", stats?.stepCount],
+    ["Jumps", stats?.jumpCount],
+    ["Hands", stats?.handCount],
+    ["Holds", stats?.holdCount],
+    ["Peak notes per second", stats?.peakNotesPerSecond.toFixed(1)],
+  ] as const;
+  return (
+    <section aria-label={chart.displayName} className="grid gap-3 rounded-lg border bg-card p-3 text-card-foreground">
+      <div className="grid h-24 place-items-center md:aspect-[418/164] md:h-auto overflow-hidden rounded-md bg-muted">
+        {song?.bannerUrl ? (
+          <img src={song.bannerUrl} alt="" className="size-full object-cover" />
+        ) : (
+          <span className="px-4 text-center font-title text-lg">{chart.displayName}</span>
+        )}
+      </div>
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-xl wrap-anywhere">{chart.displayName}</h2>
+          <p className="text-muted-foreground">{chart.artist}</p>
+        </div>
+        {onHeart && <HeartButton on={heart} name="this chart" onClick={() => onHeart(chart, !heart)} />}
+        <Button variant="ghost" size="icon" aria-label="Close the chart" onClick={onClose}>
+          <XIcon />
+        </Button>
+      </div>
+      <ul className="flex flex-wrap gap-1">
+        {others.map((other) => {
+          const steps = other.steps.find(({ song: path }) => path === song?.path) ?? other.steps[0];
+          return (
+            <li key={other.path}>
+              <button
+                type="button"
+                aria-current={other.path === chart.path}
+                onClick={() => onOpen(other)}
+                className="cursor-pointer rounded-md border-2 border-transparent p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-ring"
+              >
+                {steps && <LevelChip difficulty={steps.difficulty} level={steps.level} />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        {facts.map(([name, value]) => (
+          <div key={name} className="contents">
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd className="text-right wrap-anywhere tabular-nums">{value ?? UNKNOWN}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}

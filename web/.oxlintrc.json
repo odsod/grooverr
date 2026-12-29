@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "vitest"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "eslint/eqeqeq": "error",
+    "oxc/no-barrel-file": "error",
+    "react/exhaustive-deps": "error",
+    "react/rules-of-hooks": "error",
+    // Not for us: the new JSX needs no import, we have no React Compiler, and a login starts in its first field.
+    "react/react-in-jsx-scope": "off",
+    "react/incompatible-library": "off",
+    "jsx-a11y/no-autofocus": "off",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }]
+  },
+  "ignorePatterns": ["src/gen", "src/routeTree.gen.ts", "dist"]
+}

@@ -1,2 +1,5 @@
 crates/grooverr-proto/src/gen/** linguist-generated
+web/src/gen/** linguist-generated
+web/src/routeTree.gen.ts linguist-generated
+web/pnpm-lock.yaml linguist-generated
 crates/grooverr-proto/src/gen/grooverr.binpb binary
