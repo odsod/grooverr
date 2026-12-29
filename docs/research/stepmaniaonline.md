@@ -6,16 +6,19 @@
 
 ## Endpoints
 
-From DeadSync's documentation. We tested only the catalogue.
+From DeadSync's documentation. We tested the catalogue and the two pages.
 
 | Path                    | Gives                               |
 | ----------------------- | ----------------------------------- |
 | `/api/packs`            | The catalogue as CSV                |
 | `/api/packs/datatables` | Banners, dates, chart types         |
 | `/api/search`           | Search by charter and song title    |
-| `/pack/<id>`            | A pack's page                       |
+| `/pack/<id>`            | A pack's page, with its songs       |
+| `/song/<id>`            | A song's page, with its levels      |
 | `/download/pack/<id>/`  | The pack as a zip. Byte ranges work |
 
+- The page of a pack has for each song: ID, title, artist, length, BPM, credit, steps types, and the lowest and highest level.
+- The page of a song has also its pack, and each difficulty with its level. Checked 2026-12-29 with one song.
 - The catalogue has 10,145 packs with: ID, name, song count, size, sync, type,
   substyle, minimum version.
 

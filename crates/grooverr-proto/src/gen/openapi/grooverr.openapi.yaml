@@ -3118,8 +3118,10 @@ components:
              Supported:
              - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
                names, titles and artists, each in its own way.
+             - Text: `display_name`, `artist`, `credit`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
              - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
-             - Numbers: `song_count`, `size_bytes`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
+             - Numbers: `song_count`, `size_bytes`, `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`. With `==`, `!=`, `<`,
+               `<=`, `>` and `>=`.
              - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
              - List of names of values: `steps_types`. With `in` and `size()`.
              - True or false: `has_preview`.
@@ -3131,6 +3133,8 @@ components:
              Examples:
              - Packs that the catalog does not have: `search("in the groove") && type == "PACK" && pack == null`
              - The songs of a pack: `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234"`
+             - Those that can have steps between 9 and 11, and that the catalog does not have:
+               `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
         orderBy:
           type: string
           title: order_by
@@ -3947,6 +3951,7 @@ components:
         - PLAYER_MISSING
         - UNEXPECTED
         - NO_ARCHIVE
+        - NOT_IN_ARCHIVE
       description: The cause of a problem. The comment says how to recover. New values can be added.
     grooverr.v1.Projection:
       type: object
@@ -4388,22 +4393,64 @@ components:
           items:
             $ref: '#/components/schemas/grooverr.v1.Release.Steps'
           title: steps
-          description: 'For `SONG`: its steps, if the indexer says.'
+          description: |-
+            For `SONG`: its steps, if the indexer says. GetRelease can have them when ListReleases does not, because it asks for the
+             page of the song. `min_level` and `max_level` are often in both.
         hasPreview:
           type: boolean
           title: has_preview
-          description: 'For `SONG`: GetReleasePreview works for it.'
+          description: 'For `SONG`: GetReleasePreview works for it. If `song` is set, use GetSongPreview: it asks no site.'
         song:
           type: string
           title: song
           description: 'For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.'
+        lengthSeconds:
+          type: integer
+          title: length_seconds
+          minimum: 0
+          format: int32
+          description: 'For `SONG`: the length of the music. Not set if the indexer does not say.'
+        minBpm:
+          type: number
+          title: min_bpm
+          minimum: 0
+          format: double
+          description: |
+            For `SONG`: the lowest tempo, in beats per minute. Not set if the indexer does not say.
+            double.finite = true
+        maxBpm:
+          type: number
+          title: max_bpm
+          minimum: 0
+          format: double
+          description: |
+            For `SONG`: the highest tempo, in beats per minute.
+            double.finite = true
+        minLevel:
+          type: integer
+          title: min_level
+          minimum: 0
+          format: int32
+          description: 'For `SONG`: the lowest level of its steps. Not set if the indexer does not say.'
+        maxLevel:
+          type: integer
+          title: max_level
+          minimum: 0
+          format: int32
+          description: 'For `SONG`: the highest level of its steps.'
+        credit:
+          type: string
+          title: credit
+          description: 'For `SONG`: who made it, as the indexer has it: free text, often several names. Not set if the indexer does not say.'
       title: Release
       additionalProperties: false
       description: |
         A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the catalog has. The
          same pack in two indexers is two releases. It is kept only for a short time: a search makes it.
+        `max_bpm` must not be lower than `min_bpm`
+        `max_level` must not be lower than `min_level`
         `song_count` is only for a release of the type `PACK`
-        `pack_release`, `artist`, `steps`, `has_preview` and `song` are only for a release of the type `SONG`
+        `pack_release`, `artist`, `steps`, `has_preview`, `song`, `length_seconds`, the tempo, the levels and `credit` are only for a release of the type `SONG`
     grooverr.v1.Release.Steps:
       type: object
       properties:
@@ -8280,8 +8327,8 @@ paths:
       summary: GetReleasePreview
       description: |-
         Gets the music and the notes of a song that an indexer offers, to show and play it before a download.
-         Nothing comes into the catalog. Call it only when a person wants to hear the song, because it costs the
-         site as much as a download.
+         Nothing comes into the catalog. Call it only for a song that somebody chose, and never for a whole list: the site can count
+         it as a download. A later download of the song uses what the preview got.
       operationId: grooverr.v1.ReleaseService.GetReleasePreview
       parameters:
         - name: Connect-Protocol-Version

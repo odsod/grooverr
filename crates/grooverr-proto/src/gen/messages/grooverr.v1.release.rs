@@ -122,7 +122,8 @@ pub struct Release {
     /// Field 13: `artist`
     #[serde(rename = "artist", skip_serializing_if = "::core::option::Option::is_none")]
     pub artist: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `SONG`: its steps, if the indexer says.
+    /// For `SONG`: its steps, if the indexer says. GetRelease can have them when ListReleases does not, because it asks for the
+    /// page of the song. `min_level` and `max_level` are often in both.
     ///
     /// Field 14: `steps`
     #[serde(
@@ -131,7 +132,7 @@ pub struct Release {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub steps: ::buffa::alloc::vec::Vec<release::Steps>,
-    /// For `SONG`: GetReleasePreview works for it.
+    /// For `SONG`: GetReleasePreview works for it. If `song` is set, use GetSongPreview: it asks no site.
     ///
     /// Field 15: `has_preview`
     #[serde(
@@ -145,6 +146,61 @@ pub struct Release {
     /// Field 16: `song`
     #[serde(rename = "song", skip_serializing_if = "::core::option::Option::is_none")]
     pub song: ::core::option::Option<::buffa::alloc::string::String>,
+    /// For `SONG`: the length of the music. Not set if the indexer does not say.
+    ///
+    /// Field 17: `length_seconds`
+    #[serde(
+        rename = "lengthSeconds",
+        alias = "length_seconds",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub length_seconds: ::core::option::Option<i32>,
+    /// For `SONG`: the lowest tempo, in beats per minute. Not set if the indexer does not say.
+    ///
+    /// Field 18: `min_bpm`
+    #[serde(
+        rename = "minBpm",
+        alias = "min_bpm",
+        with = "::buffa::json_helpers::opt_double",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub min_bpm: ::core::option::Option<f64>,
+    /// For `SONG`: the highest tempo, in beats per minute.
+    ///
+    /// Field 19: `max_bpm`
+    #[serde(
+        rename = "maxBpm",
+        alias = "max_bpm",
+        with = "::buffa::json_helpers::opt_double",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub max_bpm: ::core::option::Option<f64>,
+    /// For `SONG`: the lowest level of its steps. Not set if the indexer does not say.
+    ///
+    /// Field 20: `min_level`
+    #[serde(
+        rename = "minLevel",
+        alias = "min_level",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub min_level: ::core::option::Option<i32>,
+    /// For `SONG`: the highest level of its steps.
+    ///
+    /// Field 21: `max_level`
+    #[serde(
+        rename = "maxLevel",
+        alias = "max_level",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub max_level: ::core::option::Option<i32>,
+    /// For `SONG`: who made it, as the indexer has it: free text, often several names. Not set if the indexer does not say.
+    ///
+    /// Field 22: `credit`
+    #[serde(rename = "credit", skip_serializing_if = "::core::option::Option::is_none")]
+    pub credit: ::core::option::Option<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -168,6 +224,12 @@ impl ::core::fmt::Debug for Release {
             .field("steps", &self.steps)
             .field("has_preview", &self.has_preview)
             .field("song", &self.song)
+            .field("length_seconds", &self.length_seconds)
+            .field("min_bpm", &self.min_bpm)
+            .field("max_bpm", &self.max_bpm)
+            .field("min_level", &self.min_level)
+            .field("max_level", &self.max_level)
+            .field("credit", &self.credit)
             .finish()
     }
 }
@@ -288,6 +350,51 @@ impl Release {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.song = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::length_seconds`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_length_seconds(mut self, value: i32) -> Self {
+        self.length_seconds = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::min_bpm`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_min_bpm(mut self, value: f64) -> Self {
+        self.min_bpm = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::max_bpm`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_max_bpm(mut self, value: f64) -> Self {
+        self.max_bpm = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::min_level`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_min_level(mut self, value: i32) -> Self {
+        self.min_level = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::max_level`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_max_level(mut self, value: i32) -> Self {
+        self.max_level = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::credit`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_credit(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.credit = Some(value.into());
         self
     }
 }
@@ -428,6 +535,24 @@ impl ::buffa::Message for Release {
         if let Some(ref v) = self.song {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.length_seconds {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if self.min_bpm.is_some() {
+            size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
+        if self.max_bpm.is_some() {
+            size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
+        if let Some(v) = self.min_level {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.max_level {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(ref v) = self.credit {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -503,6 +628,24 @@ impl ::buffa::Message for Release {
         }
         if let Some(ref v) = self.song {
             ::buffa::types::put_string_field(16u32, v, buf);
+        }
+        if let Some(v) = self.length_seconds {
+            ::buffa::types::put_int32_field(17u32, v, buf);
+        }
+        if let Some(v) = self.min_bpm {
+            ::buffa::types::put_double_field(18u32, v, buf);
+        }
+        if let Some(v) = self.max_bpm {
+            ::buffa::types::put_double_field(19u32, v, buf);
+        }
+        if let Some(v) = self.min_level {
+            ::buffa::types::put_int32_field(20u32, v, buf);
+        }
+        if let Some(v) = self.max_level {
+            ::buffa::types::put_int32_field(21u32, v, buf);
+        }
+        if let Some(ref v) = self.credit {
+            ::buffa::types::put_string_field(22u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -710,6 +853,61 @@ impl ::buffa::Message for Release {
                     buf,
                 )?;
             }
+            17u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.length_seconds = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            18u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                self.min_bpm = ::core::option::Option::Some(
+                    ::buffa::types::decode_double(buf)?,
+                );
+            }
+            19u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                self.max_bpm = ::core::option::Option::Some(
+                    ::buffa::types::decode_double(buf)?,
+                );
+            }
+            20u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.min_level = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            21u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.max_level = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            22u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.credit.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -734,6 +932,12 @@ impl ::buffa::Message for Release {
         self.steps.clear();
         self.has_preview = ::core::option::Option::None;
         self.song = ::core::option::Option::None;
+        self.length_seconds = ::core::option::Option::None;
+        self.min_bpm = ::core::option::Option::None;
+        self.max_bpm = ::core::option::Option::None;
+        self.min_level = ::core::option::Option::None;
+        self.max_level = ::core::option::Option::None;
+        self.credit = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

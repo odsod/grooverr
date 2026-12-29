@@ -55,6 +55,28 @@ Proposed
   limit. It is unpacked in a hidden folder of the library, `._grooverr`, that no scan reads. So it is on the same disk, and is
   renamed into place when complete.
 
+### From a pack to one of its songs
+
+A pack is large, and a person wants to choose first. Each step costs the site a little more, so each is a call of its own:
+
+| Step                    | Call                                      | StepManiaOnline                        | Zenius-I-vanisher       |
+| ----------------------- | ----------------------------------------- | -------------------------------------- | ----------------------- |
+| See the songs of a pack | ListReleases with `pack_release == "..."` | The page of the pack                   | The page of the pack    |
+| See all of one song     | GetRelease                                | The page of the song, with its levels  | The page of the song    |
+| Hear it, see its steps  | GetReleasePreview                         | Its files from the archive of the pack | The archive of the song |
+| Get it                  | CreateDownload                            | Its files from the archive of the pack | The archive of the song |
+
+- **The songs come from a page, and not from the archive.** The site counts each read of an archive as a download, and an archive has no levels without
+  its simfiles.
+- **StepManiaOnline has no archive of one song.** But it sends parts of an archive. Grooverr reads the list of files at its end, and then only the
+  folder of the song.
+  - The folder is found by its name, or else by the titles in the simfiles, as DeadSync does. The artist decides between two with the same title.
+  - If there is none, the download fails with `NOT_IN_ARCHIVE`, and says to get the whole pack.
+  - `HEAD` is never sent, and two reads of one pack wait for each other.
+- **A preview fetches ahead for the download.** What it got goes into the cache of previews ([ADR-0014](0014-chart-preview.md)), and the download of the song takes it from there.
+- **A song that the catalog has is previewed from the catalog.** `song` in the release says so, and no site is asked.
+- **A site says what it knows.** A list can have only the lowest and the highest level, and GetRelease each one. What a site does not say is not set.
+
 ### Single songs stay in their pack
 
 - A single song goes to `packs/<Pack>/<Song>/`, under the pack it was published
