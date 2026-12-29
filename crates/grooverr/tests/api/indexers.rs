@@ -154,7 +154,7 @@ async fn indexers_are_fixed_and_sorted() {
 }
 
 #[tokio::test]
-async fn discovery_ac6_update_indexer_mask_and_cookie() {
+async fn update_indexer_refuses_a_cookie_that_the_site_does_not_use() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let failure = server
@@ -628,7 +628,7 @@ async fn release_download_writes_origin_and_survives_restart() {
 }
 
 #[tokio::test]
-async fn discovery_ac1_one_indexer_down_others_answer() {
+async fn an_indexer_that_is_down_is_named() {
     let site = FakeSite::start(|_| Reply::status(500)).await;
     let server = server_for(&site).await;
     let answer = server

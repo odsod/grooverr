@@ -165,8 +165,7 @@ impl DownloadService for App {
                 let (name, size) = (known.display_name, known.size_bytes);
                 (path.clone(), Some(indexer), name, size)
             }
-            // Only the server sets it.
-            Content::FileName(_) => return Err(error::not_built()),
+            Content::FileName(_) => unreachable!("a call cannot set it"),
         };
         let writable = library::first_writable(self).await?;
         let caller = Caller::of(&ctx);
