@@ -1,8 +1,11 @@
-# Plan: Initial design
+---
+status: done
+done: 2026-12-29
+design:
+  - ../adr/0002-high-level-architecture.md
+---
 
-- Status: Done 2026-12-29
-- Design: [ADR-0002](../adr/0002-high-level-architecture.md) and the ADRs and
-  PRDs that it leads to
+# Plan: Initial design
 
 ## Goal
 

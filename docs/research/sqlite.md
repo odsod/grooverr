@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://www.sqlite.org
+---
+
 # SQLite
 
 - Site: https://www.sqlite.org. Read 2026-12-28:

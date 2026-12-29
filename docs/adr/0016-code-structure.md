@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0016: Code structure
-
-## Status
-
-Accepted
-
-## Date
-
-2026-12-28
 
 ## Context
 

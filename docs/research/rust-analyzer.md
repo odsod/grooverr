@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/rust-lang/rust-analyzer
+---
+
 # rust-analyzer
 
 - Repo: https://github.com/rust-lang/rust-analyzer @ `49d15658` (read 2026-12-28:

@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/jellyfin/jellyfin
+---
+
 # Jellyfin
 
 - Repos: https://github.com/jellyfin/jellyfin @ `8d9b2e8f` and

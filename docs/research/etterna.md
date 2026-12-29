@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://etternaonline.com
+---
+
 # Etterna
 
 - Site: https://etternaonline.com. A keyboard rhythm game from the StepMania family.

@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-29
+---
+
 # ADR-0025: Refreshing the library
-
-## Status
-
-Accepted
-
-## Date
-
-2026-12-29
 
 ## Context
 

@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/pnn64/deadsync
+---
+
 # DeadSync
 
 - Repo: https://github.com/pnn64/deadsync @

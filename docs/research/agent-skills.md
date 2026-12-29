@@ -1,3 +1,8 @@
+---
+date: 2026-12-29
+source: https://agentskills.io
+---
+
 # Agent Skills
 
 - Site: https://agentskills.io (read 2026-12-29). A format for instructions that an agent loads when a task needs them.

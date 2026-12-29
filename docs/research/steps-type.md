@@ -1,3 +1,7 @@
+---
+date: 2026-12-28
+---
+
 # StepsType
 
 Studied 2026-12-28. The value in a simfile that says which game and pads a chart is for, such as

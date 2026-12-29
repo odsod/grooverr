@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/astral-sh/uv
+---
+
 # uv
 
 - Repo: https://github.com/astral-sh/uv @ `26bb5c78` (read 2026-12-28: only `AGENTS.md`).

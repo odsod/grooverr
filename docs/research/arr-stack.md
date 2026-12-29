@@ -1,3 +1,7 @@
+---
+date: 2026-12-28
+---
+
 # Arr stack
 
 The conventions that the apps share. For one app, see its own note.

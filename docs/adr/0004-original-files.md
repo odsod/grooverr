@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-29
+---
+
 # ADR-0004: Files can be corrected, and originals are kept
-
-## Status
-
-Accepted
-
-## Date
-
-2026-12-29
 
 ## Context
 

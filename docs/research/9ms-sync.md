@@ -1,3 +1,7 @@
+---
+date: 2026-12-28
+---
+
 # The 9 ms sync bias
 
 Studied 2026-12-28. Two conventions exist for the `#OFFSET` of a simfile:

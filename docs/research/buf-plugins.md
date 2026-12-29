@@ -1,3 +1,7 @@
+---
+date: 2026-12-28
+---
+
 # buf check plugins
 
 Studied 2026-12-28, with `buf` 1.76.0 and `bufplugin-go` 0.11.1. A check plugin adds lint rules to `buf lint`, or

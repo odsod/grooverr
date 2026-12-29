@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/Prowlarr/Prowlarr
+---
+
 # Prowlarr
 
 - Repos, studied 2026-12-28 by reading the source. The app was not run.

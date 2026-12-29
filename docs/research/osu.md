@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://osu.ppy.sh
+---
+
 # osu!
 
 - Site: https://osu.ppy.sh. A rhythm game with maps made by its players.

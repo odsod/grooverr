@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://connectrpc.com
+---
+
 # ConnectRPC
 
 - Site: https://connectrpc.com. Calls that are described in protobuf and sent as plain HTTP, with

@@ -1,3 +1,7 @@
+---
+date: 2026-12-28
+---
+
 # Chart hash
 
 - The 16-digit hash that GrooveStats, ITGmania themes and DeadSync use to identify a

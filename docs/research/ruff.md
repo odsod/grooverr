@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/astral-sh/ruff
+---
+
 # Ruff
 
 - Repo: https://github.com/astral-sh/ruff @ `a9021780` (read 2026-12-28: only the first

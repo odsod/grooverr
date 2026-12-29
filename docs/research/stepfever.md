@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/religa/stepfever
+---
+
 # StepFever
 
 - Repo: https://github.com/religa/stepfever @

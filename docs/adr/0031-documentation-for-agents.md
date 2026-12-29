@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-29
+---
+
 # ADR-0031: Documentation for agents
-
-## Status
-
-Accepted
-
-## Date
-
-2026-12-29
 
 ## Context
 

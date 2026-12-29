@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://www.itgmania.com
+---
+
 # ITGmania
 
 - Site: https://www.itgmania.com. The dance game that DeadSync is compatible with. A fork of

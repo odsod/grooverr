@@ -1,8 +1,14 @@
-# Plan: One library that keeps its originals
+---
+status: done
+done: 2026-12-29
+design:
+  - ../adr/0004-original-files.md
+  - ../adr/0010-sync-correction.md
+  - ../adr/0025-refreshing-the-library.md
+  - ../prd/library.md
+---
 
-- Status: Done 2026-12-29
-- Design: [ADR-0004](../adr/0004-original-files.md), [ADR-0010](../adr/0010-sync-correction.md),
-  [ADR-0025](../adr/0025-refreshing-the-library.md), [library](../prd/library.md)
+# Plan: One library that keeps its originals
 
 ## Goal
 

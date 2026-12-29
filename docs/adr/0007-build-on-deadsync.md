@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0007: Build on DeadSync's code
-
-## Status
-
-Accepted
-
-## Date
-
-2026-12-28
 
 ## Context
 

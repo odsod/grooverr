@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-29
+---
+
 # ADR-0024: Inside or outside the folder of the game
-
-## Status
-
-Accepted
-
-## Date
-
-2026-12-29
 
 ## Context
 

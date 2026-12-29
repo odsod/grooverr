@@ -1,8 +1,15 @@
-# Plan: Discovery, previews and rankings
+---
+status: done
+done: 2026-12-29
+design:
+  - ../adr/0009-indexers.md
+  - ../adr/0014-chart-preview.md
+  - ../adr/0030-rankings.md
+  - ../prd/discovery.md
+  - ../prd/preview.md
+---
 
-- Status: Done 2026-12-29
-- Design: [ADR-0009](../adr/0009-indexers.md), [ADR-0014](../adr/0014-chart-preview.md), [ADR-0030](../adr/0030-rankings.md),
-  [discovery](../prd/discovery.md), [preview](../prd/preview.md)
+# Plan: Discovery, previews and rankings
 
 ## Goal
 

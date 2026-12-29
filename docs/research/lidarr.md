@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://lidarr.audio
+---
+
 # Lidarr
 
 - Site: https://lidarr.audio. The music manager of the arr stack.

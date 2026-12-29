@@ -1,3 +1,7 @@
+---
+date: 2026-12-28
+---
+
 # Rust toolchain
 
 Checked 2026-12-28. Stable Rust: 1.101.0.

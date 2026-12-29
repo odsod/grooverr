@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://github.com/pnn64/deadsync
+---
+
 # DeadSync: songs
 
 How the game finds, reads and shows songs. Studied 2026-12-28. Overview and version: [DeadSync](deadsync.md).

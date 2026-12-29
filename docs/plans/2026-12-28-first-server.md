@@ -1,8 +1,14 @@
-# Plan: First server
+---
+status: done
+done: 2026-12-29
+design:
+  - ../adr/0016-code-structure.md
+  - ../adr/0027-from-call-to-answer.md
+  - ../adr/0028-background-work.md
+  - ../adr/0029-validation.md
+---
 
-- Status: Done 2026-12-29
-- Design: [ADR-0016](../adr/0016-code-structure.md), [ADR-0027](../adr/0027-from-call-to-answer.md),
-  [ADR-0028](../adr/0028-background-work.md), [ADR-0029](../adr/0029-validation.md)
+# Plan: First server
 
 ## Goal
 

@@ -1,8 +1,15 @@
-# Plan: Saved answers of the sites
+---
+status: done
+done: 2026-12-29
+design:
+  - ../adr/0009-indexers.md
+  - ../adr/0018-deployment.md
+  - ../adr/0021-database-model.md
+  - ../adr/0030-rankings.md
+  - ../prd/discovery.md
+---
 
-- Status: Done 2026-12-29
-- Design: [ADR-0009](../adr/0009-indexers.md#saved-answers), [ADR-0018](../adr/0018-deployment.md#settings),
-  [ADR-0021](../adr/0021-database-model.md), [ADR-0030](../adr/0030-rankings.md), [discovery](../prd/discovery.md)
+# Plan: Saved answers of the sites
 
 ## Goal
 

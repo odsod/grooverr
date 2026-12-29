@@ -1,3 +1,8 @@
+---
+date: 2026-12-28
+source: https://protovalidate.com
+---
+
 # Protovalidate
 
 Studied 2026-12-28. Rules in a protobuf schema for the values of its fields, from Buf.

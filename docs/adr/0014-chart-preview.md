@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0014: Chart preview in the browser
-
-## Status
-
-Accepted
-
-## Date
-
-2026-12-28
 
 ## Context
 
