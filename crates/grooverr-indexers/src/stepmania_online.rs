@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{Release, Sync, release::Type};
 
-use crate::{Client, Failure, Want};
+use crate::{Client, Failure, Want, percent_encode};
 
 pub(crate) const ID: &str = "stepmania-online";
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
@@ -51,6 +51,7 @@ pub(crate) async fn list(
     match want {
         Want::Newest => newest(client, base, cookie).await,
         Want::Search(words) => search(client, base, words, cookie).await,
+        Want::Pack(_) => Ok(Vec::new()),
     }
 }
 
@@ -482,25 +483,6 @@ fn parse_search(body: &str) -> Result<Vec<SearchResult>, String> {
         });
     }
     Ok(out)
-}
-
-fn percent_encode(value: &str) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut out = String::with_capacity(value.len());
-    for &byte in value.as_bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(byte as char);
-            }
-            b' ' => out.push_str("%20"),
-            _ => {
-                out.push('%');
-                out.push(HEX[usize::from(byte >> 4)] as char);
-                out.push(HEX[usize::from(byte & 0x0f)] as char);
-            }
-        }
-    }
-    out
 }
 
 fn pack_id(cell: &str) -> Option<u64> {

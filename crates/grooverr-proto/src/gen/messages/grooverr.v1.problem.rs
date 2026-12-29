@@ -379,6 +379,9 @@ pub mod problem {
         PLAYER_MISSING = 9i32,
         /// A fault in grooverr. Tell the person: the log has more.
         UNEXPECTED = 10i32,
+        /// The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
+        /// on `pack_release` for this pack. Do not try again.
+        NO_ARCHIVE = 11i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -414,6 +417,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::UNEXPECTED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Unexpected: Self = Self::UNEXPECTED;
+        ///Idiomatic alias for [`Self::NO_ARCHIVE`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const NoArchive: Self = Self::NO_ARCHIVE;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -520,6 +526,7 @@ pub mod problem {
                 8i32 => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 9i32 => ::core::option::Option::Some(Self::PLAYER_MISSING),
                 10i32 => ::core::option::Option::Some(Self::UNEXPECTED),
+                11i32 => ::core::option::Option::Some(Self::NO_ARCHIVE),
                 _ => ::core::option::Option::None,
             }
         }
@@ -539,6 +546,7 @@ pub mod problem {
                 Self::ARCHIVE_REFUSED => "ARCHIVE_REFUSED",
                 Self::PLAYER_MISSING => "PLAYER_MISSING",
                 Self::UNEXPECTED => "UNEXPECTED",
+                Self::NO_ARCHIVE => "NO_ARCHIVE",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -562,6 +570,7 @@ pub mod problem {
                 "ARCHIVE_REFUSED" => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 "PLAYER_MISSING" => ::core::option::Option::Some(Self::PLAYER_MISSING),
                 "UNEXPECTED" => ::core::option::Option::Some(Self::UNEXPECTED),
+                "NO_ARCHIVE" => ::core::option::Option::Some(Self::NO_ARCHIVE),
                 _ => ::core::option::Option::None,
             }
         }
@@ -578,6 +587,7 @@ pub mod problem {
                 Self::ARCHIVE_REFUSED,
                 Self::PLAYER_MISSING,
                 Self::UNEXPECTED,
+                Self::NO_ARCHIVE,
             ]
         }
     }

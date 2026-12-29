@@ -1,7 +1,6 @@
 # Zenius-I-vanisher
 
-- Site: https://zenius-i-vanisher.com (checked 2026-12-28 by opening five pages;
-  nothing downloaded)
+- Site: https://zenius-i-vanisher.com (checked 2026-12-29)
 - Simfiles for the official DDR games, and packs from users.
 
 ## Structure
@@ -10,17 +9,31 @@
   as "Dance Dance Revolution (AC) (Japan)", a user's pack, such as "7guys1pack",
   or one user's loose songs, such as "thomas20080k's Simfiles".
 - The list of user categories has about 1,150 entries.
+- A category page has songs with their difficulties, and a "Download Pack" link
+  when the category has a pack archive. Some categories have no such link.
+- Search uses `songtitle` and `songartist` form fields. It returns songs with
+  their levels and category. The list of categories is in `<option>` values on
+  the simfiles page.
 
 ## Access
 
-HTML pages under `/v5.2/`. We found no API.
+HTML pages under `/v5.2/`. We found no API. No login was needed.
 
-| Path                                          | Gives                                      |
-| --------------------------------------------- | ------------------------------------------ |
-| `simfiles.php?category=latest-user`           | Latest songs, with category and age        |
-| `viewsimfilecategory.php?categoryid=<id>`     | The songs of a category, with difficulties |
-| `viewsimfile.php?simfileid=<id>`              | One song: BPM, files, sizes, levels        |
-| `download.php?type=ddrpack&categoryid=<id>`   | "Download Pack": the category. Not tested  |
-| `download.php?type=ddrsimfile&simfileid=<id>` | One song. Not tested                       |
+| Path                                          | Gives                                     |
+| --------------------------------------------- | ----------------------------------------- |
+| `simfiles.php?category=latest-user`           | Latest songs, with artist and category    |
+| `simfiles.php?category=simfiles`              | All categories, in `<option>` values      |
+| `POST simfiles_search_ajax.php`               | Songs that match `songtitle`/`songartist` |
+| `viewsimfilecategory.php?categoryid=<id>`     | The songs of a category                   |
+| `viewsimfile.php?simfileid=<id>`              | One song: BPM, files, levels              |
+| `download.php?type=ddrpack&categoryid=<id>`   | 302 to the pack zip                       |
+| `download.php?type=ddrsimfile&simfileid=<id>` | One song zip                              |
 
+- Pack zips have song folders at the root, sometimes with a loose file, and no
+  pack folder. A one-song pack archive looks like a song archive, so the release
+  type says which it is.
+- A category without "Download Pack" returns an HTTP 200 HTML page from the
+  download path instead of a zip.
+- A page without the expected markers means the site changed. The text has HTML
+  entities, such as `Fred&#039;s`.
 - `robots.txt` disallows all agents except Googlebot.

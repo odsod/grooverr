@@ -20,35 +20,20 @@ const MAX_UNCOMPRESSED_BYTES: u64 = 128 * 1024 * 1024 * 1024;
 const UNCOMPRESSED_HEADROOM_BYTES: u64 = 256 * 1024 * 1024;
 const GIB: u64 = 1024 * 1024 * 1024;
 
-/// Where an archive goes in a library.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Shape {
-    /// A pack folder beside the other packs.
-    Pack,
-    /// A single song in the folder `Singles`.
-    Song,
-}
-
 /// What [`inspect`] learned from an archive before extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Plan {
-    pub(crate) shape: Shape,
-    /// The name of the folder that the archive becomes, safe for DeadSync and every system.
-    pub(crate) folder: String,
-    top: String,
-    pub(crate) single_song: Option<String>,
+    /// The folder of the pack in the library.
+    pub(crate) pack_folder: String,
+    /// The song folders in the archive, relative to the tree root.
+    pub(crate) songs: Vec<String>,
+    /// The single top folder that the archive has, if its songs are below it.
+    top: Option<String>,
 }
 
 impl Plan {
-    fn top(&self) -> &str {
-        &self.top
-    }
-
-    pub(crate) fn pack_folder(&self) -> &str {
-        match self.shape {
-            Shape::Pack => &self.folder,
-            Shape::Song => "Singles",
-        }
+    pub(crate) fn has_pack_folder(&self) -> bool {
+        self.top.is_some()
     }
 }
 
@@ -79,10 +64,8 @@ pub(crate) enum Failure {
     },
 }
 
-impl From<Refused> for Failure {
-    fn from(refused: Refused) -> Self {
-        Self::Refused(refused)
-    }
+fn refused(message: impl Into<String>) -> Failure {
+    Failure::Refused(Refused::new(message))
 }
 
 fn storage(path: &Path, error: io::Error) -> Failure {
@@ -92,65 +75,48 @@ fn storage(path: &Path, error: io::Error) -> Failure {
     }
 }
 
+struct Entry {
+    name: String,
+    is_dir: bool,
+}
+
 /// Checks an archive, and says where its contents go.
-pub(crate) fn inspect(path: &Path) -> Result<Plan, Failure> {
+///
+/// `pack_name` is the name of the pack release, also for a song of it. A link or upload has none.
+pub(crate) fn inspect(path: &Path, pack_name: Option<&str>) -> Result<Plan, Failure> {
     let file = File::open(path).map_err(|error| storage(path, error))?;
-    let about = file.metadata().map_err(|error| storage(path, error))?;
-    let bytes = about.len();
+    let bytes = file.metadata().map_err(|error| storage(path, error))?.len();
     if bytes > MAX_ARCHIVE_BYTES {
-        return Err(Refused::new(format!(
+        return Err(refused(format!(
             "The archive is larger than {} GiB.",
             MAX_ARCHIVE_BYTES / GIB
-        ))
-        .into());
+        )));
     }
     let mut archive = ZipArchive::new(file).map_err(|error| zip_failure(error, path))?;
     if archive.is_empty() {
-        return Err(Refused::new("The archive is empty.").into());
+        return Err(refused("The archive is empty."));
     }
     if archive.len() > MAX_ENTRIES {
-        return Err(
-            Refused::new(format!("The archive has more than {MAX_ENTRIES} entries.")).into(),
-        );
+        return Err(refused(format!(
+            "The archive has more than {MAX_ENTRIES} entries."
+        )));
     }
-    let uncompressed_limit = bytes
+    let limit = bytes
         .saturating_mul(12)
         .saturating_add(UNCOMPRESSED_HEADROOM_BYTES)
         .min(MAX_UNCOMPRESSED_BYTES);
-    let mut state = Inspect {
-        prefix: None,
-        total_bytes: 0,
-        uncompressed_limit,
-        has_simfile: false,
-        direct_simfile: false,
-        single_song: None,
-        many_songs: false,
-        output_files: HashSet::new(),
-    };
+    let entries = read_entries(&mut archive, limit, path)?;
+    plan_from(&entries, pack_name)
+}
+
+fn read_entries(
+    archive: &mut ZipArchive<File>,
+    limit: u64,
+    path: &Path,
+) -> Result<Vec<Entry>, Failure> {
+    let mut entries = Vec::with_capacity(archive.len());
+    let mut total = 0_u64;
     for index in 0..archive.len() {
-        state.entry(&mut archive, index, path)?;
-    }
-    state.plan()
-}
-
-struct Inspect {
-    prefix: Option<String>,
-    total_bytes: u64,
-    uncompressed_limit: u64,
-    has_simfile: bool,
-    direct_simfile: bool,
-    single_song: Option<String>,
-    many_songs: bool,
-    output_files: HashSet<String>,
-}
-
-impl Inspect {
-    fn entry(
-        &mut self,
-        archive: &mut ZipArchive<File>,
-        index: usize,
-        path: &Path,
-    ) -> Result<(), Failure> {
         let entry = archive
             .by_index(index)
             .map_err(|error| zip_failure(error, path))?;
@@ -159,110 +125,134 @@ impl Inspect {
             .map_err(|error| zip_failure(error, path))?
             .into_owned();
         if name.len() > MAX_PATH_BYTES {
-            return Err(Refused::new(format!(
+            return Err(refused(format!(
                 "An entry path is longer than {MAX_PATH_BYTES} bytes: `{name}`."
-            ))
-            .into());
+            )));
         }
         if entry.enclosed_name().is_none() {
-            return Err(Refused::new(format!("`{name}` leaves the top-level folder.")).into());
+            return Err(refused(format!("`{name}` leaves the top-level folder.")));
         }
         if entry.is_symlink() {
-            return Err(Refused::new(format!("`{name}` is a symbolic link.")).into());
+            return Err(refused(format!("`{name}` is a symbolic link.")));
         }
         let is_dir = entry.is_dir() || name.ends_with('\\');
         if !safe_unix_entry_type(entry.unix_mode(), is_dir) {
-            return Err(Refused::new(format!("`{name}` is not a regular file or folder.")).into());
+            return Err(refused(format!(
+                "`{name}` is not a regular file or folder."
+            )));
         }
-        let parts = portable_parts(&name)?;
-        let entry_prefix = parts
-            .iter()
-            .next()
-            .ok_or_else(|| Refused::new(format!("`{name}` has no path.")))?;
-        match &self.prefix {
-            Some(expected) if expected != entry_prefix => {
-                return Err(Refused::new("The archive has more than one top-level folder.").into());
-            }
-            None => self.prefix = Some(entry_prefix.to_owned()),
-            _ => {}
-        }
-        if is_dir {
-            return Ok(());
-        }
-        if parts.len == 1 {
-            return Err(Refused::new(format!(
-                "`{name}` is outside the top-level folder of the archive."
-            ))
-            .into());
-        }
-        self.total_bytes = self
-            .total_bytes
-            .checked_add(entry.size())
-            .ok_or_else(|| Refused::new("The total size of the archive is too large."))?;
-        if self.total_bytes > self.uncompressed_limit {
-            return Err(Refused::new(format!(
-                "The files in the archive are larger than {} bytes.",
-                self.uncompressed_limit
-            ))
-            .into());
-        }
-        if !self.output_files.insert(parts.output_key()) {
-            return Err(Refused::new(format!(
-                "`{name}` has the same path as another entry, also ignoring capitals."
-            ))
-            .into());
-        }
-        if is_simfile(parts.last().unwrap_or_default()) {
-            self.has_simfile = true;
-            if parts.len == 2 {
-                self.direct_simfile = true;
-            } else if let Some(folder) = parts.iter().nth(1) {
-                match &self.single_song {
-                    None => self.single_song = Some(folder.to_owned()),
-                    Some(known) if known != folder => self.many_songs = true,
-                    _ => {}
-                }
+        let _ = portable_parts(&name)?;
+        if !is_dir {
+            total = total
+                .checked_add(entry.size())
+                .ok_or_else(|| refused("The total size of the archive is too large."))?;
+            if total > limit {
+                return Err(refused(format!(
+                    "The files in the archive are larger than {limit} bytes."
+                )));
             }
         }
-        Ok(())
+        entries.push(Entry { name, is_dir });
     }
-
-    fn plan(self) -> Result<Plan, Failure> {
-        if !self.has_simfile {
-            return Err(Refused::new("The archive has no .sm, .ssc or .dwi simfile.").into());
-        }
-        let top = self
-            .prefix
-            .ok_or_else(|| Refused::new("The archive has no entries."))?;
-        if self.direct_simfile && self.single_song.is_some() {
-            return Err(Refused::new(
-                "The archive has a simfile in its top folder and in folders below it.",
-            )
-            .into());
-        }
-        let folder = folder_name(&top);
-        let shape = if self.direct_simfile {
-            Shape::Song
-        } else {
-            Shape::Pack
-        };
-        let single_song = if self.direct_simfile {
-            Some(folder.clone())
-        } else if self.many_songs {
-            None
-        } else {
-            self.single_song
-        };
-        Ok(Plan {
-            shape,
-            folder,
-            top,
-            single_song,
-        })
-    }
+    Ok(entries)
 }
 
-/// Writes the contents of an archive below its top folder into `out`. After each entry it looks at `stop`, and `false` means that
+fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure> {
+    let mut depth = None;
+    let mut roots = HashSet::new();
+    let mut songs = Vec::new();
+    let mut song_set = HashSet::new();
+    let mut has_simfile = false;
+    for entry in entries.iter().filter(|entry| !entry.is_dir) {
+        let parts = portable_parts(&entry.name)?;
+        if !is_simfile(parts.iter().next_back().unwrap_or_default()) {
+            continue;
+        }
+        has_simfile = true;
+        let parts = parts.iter().collect::<Vec<_>>();
+        let this_depth = match parts.len() {
+            2 => 1,
+            3 => 2,
+            _ => {
+                return Err(refused(format!(
+                    "The simfile `{}` is not in X/ or P/X/.",
+                    entry.name
+                )));
+            }
+        };
+        if depth.is_some_and(|known| known != this_depth) {
+            return Err(refused("The archive has simfiles at different depths."));
+        }
+        depth = Some(this_depth);
+        let song = if this_depth == 1 {
+            parts[0]
+        } else {
+            roots.insert(parts[0].to_owned());
+            parts[1]
+        };
+        if song_set.insert(song.to_owned()) {
+            songs.push(song.to_owned());
+        }
+    }
+    if !has_simfile {
+        return Err(refused("The archive has no .sm, .ssc or .dwi simfile."));
+    }
+    let top = match depth {
+        Some(2) => {
+            let mut roots = roots.into_iter();
+            let Some(root) = roots.next() else {
+                return Err(refused("The archive has no pack folder."));
+            };
+            if roots.next().is_some() {
+                return Err(refused("The archive has more than one top-level folder."));
+            }
+            Some(root)
+        }
+        _ => None,
+    };
+    if top.is_none() && pack_name.is_none() && songs.len() > 1 {
+        return Err(refused("The archive has more than one top-level folder."));
+    }
+    let pack_folder = match &top {
+        Some(root) => folder_name(root),
+        None => pack_name.map_or_else(|| "Singles".to_owned(), folder_name),
+    };
+    let skip = usize::from(top.is_some());
+    let mut output_files = HashSet::new();
+    for entry in entries {
+        let parts = portable_parts(&entry.name)?;
+        let first = parts.iter().next().unwrap_or_default();
+        let outside = format!("`{}` is outside the top-level folder.", entry.name);
+        let not_song = format!("`{}` is not in a song folder.", entry.name);
+        if let Some(root) = &top {
+            if first != root || !entry.is_dir && parts.len <= skip {
+                return Err(refused(outside));
+            }
+        } else if parts.len == 1 {
+            if !entry.is_dir && pack_name.is_none() {
+                return Err(refused(outside));
+            }
+            if entry.is_dir && !song_set.contains(first) {
+                return Err(refused(not_song));
+            }
+        } else if !song_set.contains(first) {
+            return Err(refused(not_song));
+        }
+        if !entry.is_dir && !output_files.insert(parts.output_key(skip)) {
+            return Err(refused(format!(
+                "`{}` has the same path as another entry, also ignoring capitals.",
+                entry.name
+            )));
+        }
+    }
+    Ok(Plan {
+        pack_folder,
+        songs,
+        top,
+    })
+}
+
+/// Writes the contents of an archive into `out`. After each entry it looks at `stop`, and `false` means that
 /// it did not come to the end.
 pub(crate) fn extract(
     files: &FilesLock,
@@ -274,7 +264,7 @@ pub(crate) fn extract(
     let file = File::open(path).map_err(|error| storage(path, error))?;
     let mut archive = ZipArchive::new(file).map_err(|error| zip_failure(error, path))?;
     files.create_dir(out).map_err(|error| storage(out, error))?;
-    let top = plan.top();
+    let skip = usize::from(plan.top.is_some());
     for index in 0..archive.len() {
         let mut entry = archive
             .by_index(index)
@@ -284,14 +274,21 @@ pub(crate) fn extract(
             .map_err(|error| zip_failure(error, path))?
             .into_owned();
         let parts = portable_parts(&name)?;
-        if parts.iter().next() != Some(top) {
-            return Err(Refused::new("The top-level folder of the archive changed.").into());
+        if let Some(top) = plan.top.as_deref()
+            && parts.iter().next() != Some(top)
+        {
+            return Err(refused("The top-level folder of the archive changed."));
         }
-        if parts.len == 1 {
-            continue;
-        }
-        let output = parts.output_path(out);
         let is_dir = entry.is_dir() || name.ends_with('\\');
+        if parts.len <= skip {
+            if is_dir {
+                continue;
+            }
+            return Err(refused(format!(
+                "`{name}` is outside the top-level folder."
+            )));
+        }
+        let output = parts.output_path(out, skip);
         if is_dir {
             files
                 .create_dir(&output)
@@ -316,7 +313,7 @@ pub(crate) fn extract(
             loop {
                 let read = limited
                     .read(&mut buffer)
-                    .map_err(|error| Refused::new(format!("`{name}` cannot be read: {error}.")))?;
+                    .map_err(|error| refused(format!("`{name}` cannot be read: {error}.")))?;
                 if read == 0 {
                     break;
                 }
@@ -326,10 +323,9 @@ pub(crate) fn extract(
                 copied += read as u64;
             }
             if copied != expected {
-                return Err(Refused::new(format!(
+                return Err(refused(format!(
                     "`{name}` gave {copied} bytes, but the archive says {expected}."
-                ))
-                .into());
+                )));
             }
         }
         if stop.is_cancelled() {
@@ -381,13 +377,9 @@ impl Parts<'_> {
         self.name.split(['/', '\\']).filter(|part| !part.is_empty())
     }
 
-    fn last(&self) -> Option<&str> {
-        self.iter().next_back()
-    }
-
-    fn output_key(&self) -> String {
+    fn output_key(&self, skip: usize) -> String {
         let mut key = String::with_capacity(self.name.len());
-        for part in self.iter().skip(1) {
+        for part in self.iter().skip(skip) {
             if !key.is_empty() {
                 key.push('/');
             }
@@ -401,10 +393,10 @@ impl Parts<'_> {
         }
     }
 
-    fn output_path(&self, root: &Path) -> PathBuf {
+    fn output_path(&self, root: &Path, skip: usize) -> PathBuf {
         let mut path = PathBuf::with_capacity(root.as_os_str().len() + 1 + self.name.len());
         path.push(root);
-        for part in self.iter().skip(1) {
+        for part in self.iter().skip(skip) {
             path.push(part);
         }
         path
@@ -413,24 +405,24 @@ impl Parts<'_> {
 
 fn portable_parts(name: &str) -> Result<Parts<'_>, Failure> {
     if name.is_empty() || name.starts_with('/') || name.starts_with('\\') || name.contains('\0') {
-        return Err(Refused::new(format!("`{name}` is not a safe path.")).into());
+        return Err(refused(format!("`{name}` is not a safe path.")));
     }
     let mut len = 0_usize;
     for part in name.split(['/', '\\']) {
         if part.is_empty() {
             continue;
         }
-        let drive_prefix = len == 0
+        let drive = len == 0
             && part.len() == 2
             && part.as_bytes()[0].is_ascii_alphabetic()
             && part.as_bytes()[1] == b':';
-        if part == "." || part == ".." || drive_prefix || part.chars().any(invalid_path_char) {
-            return Err(Refused::new(format!("`{name}` has an unsafe path part.")).into());
+        if part == "." || part == ".." || drive || part.chars().any(invalid_path_char) {
+            return Err(refused(format!("`{name}` has an unsafe path part.")));
         }
         len += 1;
     }
     if len == 0 {
-        return Err(Refused::new(format!("`{name}` has no path.")).into());
+        return Err(refused(format!("`{name}` has no path.")));
     }
     Ok(Parts { name, len })
 }

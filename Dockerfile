@@ -4,7 +4,9 @@ FROM debian:trixie-slim AS build
 # The code of DeadSync links with `libdbus-1` and `libxcb`. The program does not need them.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
-        ca-certificates gcc git libc6-dev libdbus-1-3 libxcb1-dev rustup
+        ca-certificates gcc git libc6-dev libdbus-1-3 libxcb1-dev lld rustup
+# It leaves out libraries that nothing uses. Rust has it as the default on amd64, but not on arm64.
+ENV RUSTFLAGS="-Clink-arg=-fuse-ld=lld"
 WORKDIR /build
 # Cargo gets the version of Rust that this file asks for.
 COPY rust-toolchain.toml ./

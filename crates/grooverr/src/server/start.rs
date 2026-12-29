@@ -22,7 +22,9 @@ use crate::{
         call::{Before, catch_panic, check_origin},
         config::Config,
         database::Db,
-        files, media,
+        files,
+        log::log_call,
+        media,
         schema::Schema,
     },
 };
@@ -54,7 +56,8 @@ pub async fn start(config: Config) -> Result<Running> {
     let listener = listener.with_context(|| format!("cannot listen on {}", app.config.address))?;
     let address = listener.local_addr()?;
     let stop = app.signals.stop.clone();
-    let server = axum::serve(listener, routes(&app)).with_graceful_shutdown(stop.cancelled_owned());
+    let routes = routes(&app).into_make_service_with_connect_info::<SocketAddr>();
+    let server = axum::serve(listener, routes).with_graceful_shutdown(stop.cancelled_owned());
     let server = tokio::spawn(server.into_future());
     tracing::info!(%address, "grooverr runs");
     let workers = app.start_workers();
@@ -103,6 +106,7 @@ fn routes(app: &App) -> Router {
         .fallback_service(api)
         .layer(middleware::from_fn(check_origin))
         .layer(middleware::from_fn_with_state(app.db.clone(), catch_panic))
+        .layer(middleware::from_fn(log_call))
 }
 
 /// Says without a login if the server and its database work (ADR-0018).

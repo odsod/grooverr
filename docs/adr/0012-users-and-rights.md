@@ -80,12 +80,16 @@ Proposed
 - **An API key belongs to a user** and has a name. Its role is the same as that of its
   user or lower. A new key gets Member.
 - A download keeps the name of the user who asked for it.
+- **The log of the server has one line for each call,** also for those that read or fail: which method, which login, from
+  which address, the result and the time. `/ping` and media are there only with `GROOVERR_LOG=debug`.
+  - A wrong password is a warning. It names the user only if there is one: else it can be a password in the wrong field.
+  - The address is that of the connection. With a proxy, that is the proxy, so the line also has the header
+    `X-Forwarded-For` as it came. Anybody can send that header, so grooverr decides nothing with it.
 - **What users do is in one list,** the resource `Activity`, with one for each call: who, with which API key, when, which
   method, and all that it changed. The page shows it as recent activity, of all, of one user, or on one resource.
   - **A user sees an activity if they can read what it changed,** and an Admin sees all. So the activity on packs and
     playlists is for everybody, and that on API keys and logins only for the user themselves.
-  - It has each call that writes and has worked, also if nothing is different after it. A failed call is only in the
-    log of the server.
+  - It has each call that writes and has worked, also if nothing is different after it.
   - It has all that the call changed before it answered: also the songs of a pack that was deleted. What follows in the
     background is not in it, such as songs that come into a projection.
   - It names the fields that are different, but not their values. So no password or cookie is in it, and it cannot take

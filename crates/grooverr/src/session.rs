@@ -67,7 +67,15 @@ impl SessionService for App {
             let user = user.clone();
             self.db.read(move |conn| find_password(conn, &user)).await?
         };
+        let exists = found.is_some();
         if !secret::is_password(password, found).await? {
+            // Else it can be a password that somebody typed in the wrong field.
+            let user = if exists {
+                &user
+            } else {
+                "a name without a password"
+            };
+            tracing::warn!(user, "wrong password");
             return Err(error::wrong_password().into());
         }
         let caller = Caller::of(&ctx).signed_in_as(&user);

@@ -112,6 +112,8 @@ pub struct Condition {
     pub filter: String,
     /// The words of `search()`, if the filter has it.
     pub search: Option<String>,
+    /// Paths required with `==` outside `||` and `!`.
+    pub exact_paths: Vec<(&'static str, String)>,
 }
 
 /// The names of all values of an enum, for [`Kind::Name`].
@@ -143,6 +145,7 @@ pub fn compile(
             values: Vec::new(),
             filter: String::new(),
             search: None,
+            exact_paths: Vec::new(),
         });
     }
     let (expression, source) = match Parser::new().parse_with_source_info(filter) {
@@ -168,6 +171,7 @@ pub fn compile(
         values: Vec::new(),
         replaced: Vec::new(),
         search: None,
+        exact_paths: Vec::new(),
         in_disjunction: false,
     };
     let fields = Scope {
@@ -180,6 +184,7 @@ pub fn compile(
         values,
         mut replaced,
         search,
+        exact_paths,
         ..
     } = compiler;
     let mut filter = filter.to_owned();
@@ -193,6 +198,7 @@ pub fn compile(
         values,
         filter,
         search,
+        exact_paths,
     })
 }
 
@@ -243,6 +249,8 @@ struct Compiler<'a> {
     replaced: Vec<(RangeInclusive<usize>, String)>,
     /// The words of `search()`, if it was used.
     search: Option<String>,
+    /// Paths required with `==` outside `||` and `!`.
+    exact_paths: Vec<(&'static str, String)>,
     /// True inside `||` or `!`, where `search()` may not be.
     in_disjunction: bool,
 }
@@ -355,6 +363,14 @@ impl Compiler<'_> {
             }
             _ => self.value(field, right)?,
         };
+        if !self.in_disjunction
+            && scope.variable.is_none()
+            && operator == "IS"
+            && matches!(field.kind, Kind::Path(None))
+            && let Value::Text(text) = &value
+        {
+            self.exact_paths.push((field.name, text.clone()));
+        }
         self.values.push(value);
         self.push(&if equal {
             format!("{} {operator} ?", field.sql)

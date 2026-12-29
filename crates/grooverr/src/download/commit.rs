@@ -8,7 +8,7 @@ use std::{
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    unpack::{Plan, Shape},
+    unpack::Plan,
     worker::{Halt, at},
 };
 use crate::server::files::{FilesLock, child, list};
@@ -41,8 +41,8 @@ pub(super) fn commit(
     let pack = match &destination.pack {
         Some(folder) => library.join(folder),
         // It can be there for less time than a refresh needs.
-        None => at(child(library, plan.pack_folder()), library)?
-            .unwrap_or_else(|| library.join(plan.pack_folder())),
+        None => at(child(library, &plan.pack_folder), library)?
+            .unwrap_or_else(|| library.join(&plan.pack_folder)),
     };
     let put = |from: &Path, to: &Path| {
         if stop.is_cancelled() {
@@ -50,29 +50,22 @@ pub(super) fn commit(
         }
         at(files.rename(from, to), to)
     };
-    let new = match plan.shape {
-        Shape::Song => {
-            at(files.create_dir(&pack), &pack)?;
-            vec![(tree.to_owned(), plan.folder.clone())]
-        }
-        Shape::Pack if fs::symlink_metadata(&pack).is_err() => {
-            put(tree, &pack)?;
-            Vec::new()
-        }
-        Shape::Pack => {
-            let new = at(list(tree), tree)?.unwrap_or_default().into_iter();
-            new.map(|path| (path.clone(), name_of(&path))).collect()
-        }
+    let new = if fs::symlink_metadata(&pack).is_err() {
+        put(tree, &pack)?;
+        Vec::new()
+    } else {
+        let new = at(list(tree), tree)?.unwrap_or_default().into_iter();
+        new.map(|path| (path.clone(), name_of(&path))).collect()
     };
     for (from, name) in new {
         if at(child(&pack, &name), &pack)?.is_none() {
             put(&from, &pack.join(name))?;
         }
     }
-    let song = match &plan.single_song {
+    let song = match plan.songs.as_slice() {
         // It can be there with other capitals.
-        Some(song) => at(child(&pack, song), &pack)?.map(|song| name_of(&song)),
-        None => None,
+        [song] => at(child(&pack, song), &pack)?.map(|song| name_of(&song)),
+        _ => None,
     };
     Ok(Committed {
         pack: name_of(&pack),

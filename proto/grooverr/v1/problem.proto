@@ -46,6 +46,9 @@ message Problem {
     PLAYER_MISSING = 9;
     // A fault in grooverr. Tell the person: the log has more.
     UNEXPECTED = 10;
+    // The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
+    // on `pack_release` for this pack. Do not try again.
+    NO_ARCHIVE = 11;
   }
 
   // What is wrong, for a person, with the name of the folder or file.

@@ -8,7 +8,7 @@ use std::{
 
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
+    net::{TcpListener, TcpStream},
 };
 
 pub async fn serve_chunks(body: Vec<u8>, chunks: usize, delay: Duration) -> String {
@@ -60,15 +60,104 @@ impl Reply {
     }
 }
 
-/// A site that answers from a handler and remembers each path that it was asked for.
+/// A request that a fake site received.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asked {
+    pub method: String,
+    pub path: String,
+    pub body: String,
+}
+
+async fn read_asked(stream: &mut TcpStream) -> Option<Asked> {
+    let mut raw = Vec::new();
+    let mut buffer = [0_u8; 1024];
+    while !raw.windows(4).any(|window| window == b"\r\n\r\n") {
+        let read = stream.read(&mut buffer).await.ok()?;
+        if read == 0 || raw.len() > 64 * 1024 {
+            return None;
+        }
+        raw.extend_from_slice(&buffer[..read]);
+    }
+    let end = raw.windows(4).position(|window| window == b"\r\n\r\n")? + 4;
+    let head = String::from_utf8_lossy(&raw[..end]).into_owned();
+    let line = head.lines().next().unwrap_or_default();
+    let mut parts = line.split_whitespace();
+    let method = parts.next().unwrap_or_default().to_owned();
+    let path = parts.next().unwrap_or("/").to_owned();
+    let length = head.lines().find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        name.eq_ignore_ascii_case("content-length")
+            .then(|| value.trim().parse::<usize>().ok())
+            .flatten()
+    });
+    let length = length.unwrap_or(0);
+    let mut body = raw[end..].to_vec();
+    while body.len() < length {
+        let read = stream.read(&mut buffer).await.ok()?;
+        if read == 0 {
+            break;
+        }
+        body.extend_from_slice(&buffer[..read]);
+    }
+    body.truncate(length.min(body.len()));
+    Some(Asked {
+        method,
+        path,
+        body: String::from_utf8_lossy(&body).into_owned(),
+    })
+}
+
+async fn write_reply(stream: &mut TcpStream, reply: Reply) {
+    let reason = match reply.status {
+        200 => "OK",
+        302 => "Found",
+        401 => "Unauthorized",
+        404 => "Not Found",
+        429 => "Too Many Requests",
+        500 => "Internal Server Error",
+        503 => "Service Unavailable",
+        _ => "Other",
+    };
+    let mut response = format!(
+        "HTTP/1.1 {} {reason}\r\nContent-Length: {}\r\nConnection: close\r\n",
+        reply.status,
+        reply.body.len()
+    );
+    for (name, value) in &reply.headers {
+        let _ = write!(response, "{name}: {value}\r\n");
+    }
+    response.push_str("\r\n");
+    if stream.write_all(response.as_bytes()).await.is_err() {
+        return;
+    }
+    if reply.body.is_empty() {
+        return;
+    }
+    let size = reply.body.len();
+    let part = (size / reply.chunks).max(1);
+    for (index, chunk) in reply.body.chunks(part).enumerate() {
+        if index > 0 && !reply.delay.is_zero() {
+            tokio::time::sleep(reply.delay).await;
+        }
+        if stream.write_all(chunk).await.is_err() {
+            return;
+        }
+    }
+}
+
+/// A site that answers from a handler and remembers each request that it got.
 #[derive(Debug, Clone)]
 pub struct FakeSite {
     pub url: String,
-    requests: Arc<Mutex<Vec<(String, Instant)>>>,
+    requests: Arc<Mutex<Vec<(Asked, Instant)>>>,
 }
 
 impl FakeSite {
     pub async fn start(handler: impl Fn(&str) -> Reply + Send + Sync + 'static) -> Self {
+        Self::start_asked(move |asked| handler(&asked.path)).await
+    }
+
+    pub async fn start_asked(handler: impl Fn(&Asked) -> Reply + Send + Sync + 'static) -> Self {
         let handler = Arc::new(handler);
         let requests = Arc::new(Mutex::new(Vec::new()));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -79,59 +168,15 @@ impl FakeSite {
                 let handler = Arc::clone(&handler);
                 let recorded = Arc::clone(&recorded);
                 tokio::spawn(async move {
-                    let mut head = Vec::new();
-                    let mut buffer = [0_u8; 1024];
-                    while !head.windows(4).any(|window| window == b"\r\n\r\n") {
-                        let Ok(read) = stream.read(&mut buffer).await else {
-                            return;
-                        };
-                        if read == 0 || head.len() > 16 * 1024 {
-                            return;
-                        }
-                        head.extend_from_slice(&buffer[..read]);
-                    }
-                    let head = String::from_utf8_lossy(&head);
-                    let line = head.lines().next().unwrap_or_default();
-                    let path = line.split_whitespace().nth(1).unwrap_or("/").to_owned();
+                    let Some(asked) = read_asked(&mut stream).await else {
+                        return;
+                    };
                     recorded
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
-                        .push((path.clone(), Instant::now()));
-                    let reply = handler(&path);
-                    let reason = match reply.status {
-                        200 => "OK",
-                        401 => "Unauthorized",
-                        404 => "Not Found",
-                        429 => "Too Many Requests",
-                        500 => "Internal Server Error",
-                        503 => "Service Unavailable",
-                        _ => "Other",
-                    };
-                    let mut response = format!(
-                        "HTTP/1.1 {} {reason}\r\nContent-Length: {}\r\nConnection: close\r\n",
-                        reply.status,
-                        reply.body.len()
-                    );
-                    for (name, value) in &reply.headers {
-                        let _ = write!(response, "{name}: {value}\r\n");
-                    }
-                    response.push_str("\r\n");
-                    if stream.write_all(response.as_bytes()).await.is_err() {
-                        return;
-                    }
-                    if reply.body.is_empty() {
-                        return;
-                    }
-                    let size = reply.body.len();
-                    let part = (size / reply.chunks).max(1);
-                    for (index, chunk) in reply.body.chunks(part).enumerate() {
-                        if index > 0 && !reply.delay.is_zero() {
-                            tokio::time::sleep(reply.delay).await;
-                        }
-                        if stream.write_all(chunk).await.is_err() {
-                            return;
-                        }
-                    }
+                        .push((asked.clone(), Instant::now()));
+                    let reply = handler(&asked);
+                    write_reply(&mut stream, reply).await;
                 });
             }
         });
@@ -142,14 +187,25 @@ impl FakeSite {
     }
 
     pub fn paths(&self) -> Vec<String> {
-        self.requests().into_iter().map(|(path, _)| path).collect()
+        self.asked().into_iter().map(|asked| asked.path).collect()
+    }
+
+    pub fn asked(&self) -> Vec<Asked> {
+        self.records().into_iter().map(|(asked, _)| asked).collect()
     }
 
     pub fn times(&self) -> Vec<Instant> {
-        self.requests().into_iter().map(|(_, time)| time).collect()
+        self.records().into_iter().map(|(_, time)| time).collect()
     }
 
     pub fn requests(&self) -> Vec<(String, Instant)> {
+        self.records()
+            .into_iter()
+            .map(|(asked, time)| (asked.path, time))
+            .collect()
+    }
+
+    fn records(&self) -> Vec<(Asked, Instant)> {
         self.requests
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
