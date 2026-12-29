@@ -59,7 +59,7 @@ pub async fn start(config: Config) -> Result<Running> {
     let routes = routes(&app).into_make_service_with_connect_info::<SocketAddr>();
     let server = axum::serve(listener, routes).with_graceful_shutdown(stop.cancelled_owned());
     let server = tokio::spawn(server.into_future());
-    tracing::info!(%address, "grooverr runs");
+    tracing::info!(%address, "Grooverr runs");
     let workers = app.start_workers();
     Ok(Running {
         address,
@@ -119,7 +119,8 @@ async fn ping(State(db): State<Db>) -> (StatusCode, Json<Value>) {
             (StatusCode::SERVICE_UNAVAILABLE, "ERROR")
         }
     };
-    let version = env!("CARGO_PKG_VERSION");
+    // Only a release has a version of its own (ADR-0018).
+    let version = option_env!("GROOVERR_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
     (code, Json(json!({"status": status, "version": version})))
 }
 

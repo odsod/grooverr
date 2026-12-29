@@ -84,7 +84,7 @@ Proposed
   which address, the result and the time. `/ping` and media are there only with `GROOVERR_LOG=debug`.
   - A wrong password is a warning. It names the user only if there is one: else it can be a password in the wrong field.
   - The address is that of the connection. With a proxy, that is the proxy, so the line also has the header
-    `X-Forwarded-For` as it came. Anybody can send that header, so grooverr decides nothing with it.
+    `X-Forwarded-For` as it came. Anybody can send that header, so Grooverr decides nothing with it.
 - **What users do is in one list,** the resource `Activity`, with one for each call: who, with which API key, when, which
   method, and all that it changed. The page shows it as recent activity, of all, of one user, or on one resource.
   - **A user sees an activity if they can read what it changed,** and an Admin sees all. So the activity on packs and
@@ -109,7 +109,7 @@ Proposed
   server. `SameSite` alone is not enough, because for a browser all ports of a host are one site. So another app on the
   same host could send an upload.
 - **The other apps on that host get the cookie too,** because cookies do not know ports. If they are not trusted, give
-  grooverr a host name of its own.
+  Grooverr a host name of its own.
 
 ## Alternatives considered
 

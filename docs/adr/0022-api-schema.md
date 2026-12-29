@@ -235,7 +235,7 @@ DeadSync uses both, and so do we:
 - **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
   song, which are not in the hash. A song that an indexer offers often has no chart in the catalog, and has a preview.
 - A chart has the title and artist of its first song: a list of charts can be read by itself, and sorted by them.
-- **DeadSync has no hash for steps that it cannot play.** Such a chart gets a hash from grooverr, with
+- **DeadSync has no hash for steps that it cannot play.** Such a chart gets a hash from Grooverr, with
   `grooverr-` before it.
 - A page with songs and their levels needs two calls: ListSongs, and ListCharts with
   `steps.exists(s, s.song in [...])`.
@@ -289,7 +289,7 @@ DeadSync uses both, and so do we:
 ### Libraries
 
 **The originals can be in several folders. Each is a Library, and all together are the catalog.** Songs come from
-libraries and go to projections: grooverr reads the one and writes the other.
+libraries and go to projections: Grooverr reads the one and writes the other.
 
 - **It says where the files are.** A Pack or Song says what is in it. Which songs are in one
   is a question to ListSongs, with the filter `in_library()`.
@@ -298,7 +298,7 @@ libraries and go to projections: grooverr reads the one and writes the other.
   ([research](../research/deadsync-songs.md#several-song-folders)).
 - **Each has its own state, progress and problems,** so a disk that is not connected does not stop the others, and a
   user sees which folder has the problem. RefreshLibrary reads one again.
-- **Courses, playlists and players** have one folder each, and it is no resource. These are small, so grooverr looks
+- **Courses, playlists and players** have one folder each, and it is no resource. These are small, so Grooverr looks
   through them every 30 s, and there is no refresh for them. If one cannot be read, it is a health issue of the server.
 - **To delete one is to take it out of the catalog.** No file is deleted. Its songs leave the projections, but only
   if the folder can be read at that time, because a projection never loses the last copy
@@ -340,7 +340,7 @@ libraries and go to projections: grooverr reads the one and writes the other.
 
 ### One service for each subdomain
 
-- Four services show the parts of grooverr. But a caller must know that a score belongs to Players, the
+- Four services show the parts of Grooverr. But a caller must know that a score belongs to Players, the
   files get long, and health issues fit nowhere.
 
 ### Packs that are not downloaded yet, in place of releases
@@ -393,7 +393,7 @@ libraries and go to projections: grooverr reads the one and writes the other.
 
 - `favorites` in place of `requests` gives the parent only once, so it cannot differ, and a call is
   about a third shorter. But [AIP](../research/aip.md) has `requests`, and there an item is the same as a
-  single call, also when that gets a new option. To change this is easy only before the first release.
+  single call, also when that gets a new option. To change this is easy only while the project is unstable.
 
 ### Favorites as a built-in playlist
 

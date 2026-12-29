@@ -47,7 +47,7 @@ Proposed
 - **Sync** is decided for each copy, because it can differ
   ([ADR-0010](0010-sync-correction.md)).
 
-### What a user sees in grooverr
+### What a user sees in Grooverr
 
 - Lists show copies as one song, with its packs. A user can open it to see what differs:
   charts, sync, audio and pack.
@@ -57,7 +57,7 @@ Proposed
 
 ### Show only one copy in the game
 
-- Shorter lists, but packs would have holes, and grooverr would have to choose a copy, swap
+- Shorter lists, but packs would have holes, and Grooverr would have to choose a copy, swap
   copies and correct playlists.
 
 ### Copies only if all charts are the same
@@ -72,5 +72,5 @@ Proposed
 
 - A song with three copies shows three times in the game's list of favorites.
 - A heart that is set in the game covers one chart. A copy without that chart shows the
-  heart in grooverr, but not in the game.
+  heart in Grooverr, but not in the game.
 - The groups can change when a pack is added or removed.

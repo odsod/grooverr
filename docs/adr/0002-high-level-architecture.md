@@ -31,7 +31,7 @@ Proposed
 ## Decision
 
 ```
-  indexers             grooverr                       game
+  indexers             Grooverr                       game
  (websites)   ->  API + web page         files     DeadSync
                   packs, projections,  <-------->  reads songs and profiles,
                   player data          file sync   writes scores and favorites
@@ -46,14 +46,14 @@ Proposed
 | **chart**      | Steps known by their hash. The same steps are one chart, in every copy                                       |
 | **steps**      | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to its music |
 | **original**   | A pack as published, in `packs/` or an existing library. Grooverr never edits its files                      |
-| **library**    | A folder with originals, which grooverr reads. There can be several                                          |
+| **library**    | A folder with originals, which Grooverr reads. There can be several                                          |
 | **catalog**    | All songs of all libraries together                                                                          |
 | **projection** | A folder of songs that a game reads, chosen by a filter. The songs are links to the originals                |
 | **player**     | A person who dances. Has favorites, playlists and scores                                                     |
 | **user**       | A person or agent with a login or key, and a role                                                            |
 | **profile**    | The folder in which DeadSync keeps one player's data                                                         |
 | **release**    | A pack or song that an indexer offers, before it is in the catalog                                           |
-| **indexer**    | A site that offers packs, which grooverr can search                                                          |
+| **indexer**    | A site that offers packs, which Grooverr can search                                                          |
 
 ### Principles
 

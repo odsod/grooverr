@@ -45,7 +45,7 @@
 
 ### Catalog
 
-- How does grooverr know that a pack is for keyboard? The catalogue type is
+- How does Grooverr know that a pack is for keyboard? The catalogue type is
   missing for many packs
   ([research](../research/stepmaniaonline.md#keyboard-packs)).
 
@@ -53,9 +53,9 @@
 
 - How does DeadSync show a playlist whose songs are not in the game, such as `Hidden`?
 - How long does a projection take to follow a filter, with a large library on a slow disk?
-- Should grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
+- Should Grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
   with only ITGmania gets the catalog and no player data.
-- Both games run on Windows, and grooverr does not. Is a container there good enough for a first try?
+- Both games run on Windows, and Grooverr does not. Is a container there good enough for a first try?
 - The PRDs say "in the game". With only one projection that is what a player means. Which words does the page
   use with no projection, or with several?
 - Does ITGmania prefer the projection if its own folder has the same song?
@@ -71,7 +71,7 @@
 
 - Sync tools can put their own folders beside the profiles, such as `.stfolder`.
   Do they disturb DeadSync?
-- What does grooverr do with a conflict copy of `favorites.txt` that a sync tool
+- What does Grooverr do with a conflict copy of `favorites.txt` that a sync tool
   made?
 - Which tool does the setup guide use as its example? Proposal: Syncthing.
 
@@ -97,7 +97,7 @@
 - How does an Admin who forgot the password get in? Proposal: a command of the program.
 - The images on `ghcr.io` are private as long as the repo is. Until then, a server needs a
   login to pull them.
-- Songs that a player installs in the game are not in grooverr. What does it show for a
+- Songs that a player installs in the game are not in Grooverr. What does it show for a
   favorite or a score of such a song?
 
 ### Project
@@ -187,14 +187,14 @@ Newest first.
   their `pack`, and hearts a name ([ADR-0022](../adr/0022-api-schema.md)).
 - 2026-12-28: Decided: the library is a resource with a state, in place of a scan. It is refreshed at the start,
   on a change and once a day ([ADR-0025](../adr/0025-building-projections.md#refreshing-a-library)).
-- 2026-12-28: Decided: a projection is a resource with a state, and grooverr compares and corrects its folder until
+- 2026-12-28: Decided: a projection is a resource with a state, and Grooverr compares and corrects its folder until
   it is as asked ([ADR-0025](../adr/0025-building-projections.md)).
 - 2026-12-28: Decided: a filter defines a projection, and a playlist is the way to choose by hand
   ([ADR-0004](../adr/0004-packs-and-projections.md)). A chart is a resource
   ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).
 - 2026-12-28: Decided: no modes for a library inside a game or on a server, and `projections/` is the
   parent of all projections ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
-- 2026-12-28: Decided: grooverr works beside an existing library, and a projection is optional
+- 2026-12-28: Decided: Grooverr works beside an existing library, and a projection is optional
   ([PRD](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)).
 - 2026-12-28: Decided: rules in the schema with [protovalidate](../research/protovalidate.md).
 - 2026-12-28: Wrote down the principles of the API. By them, a song lists also the charts that DeadSync

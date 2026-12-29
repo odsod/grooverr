@@ -10,7 +10,7 @@ Proposed
 
 ## Context
 
-- Most of what grooverr shows is in files: songs, hearts, playlists and scores. Reading
+- Most of what Grooverr shows is in files: songs, hearts, playlists and scores. Reading
   10,000 songs for each request is too slow, so it needs an index.
 - Some facts are only in the database, and must survive
   ([domain model](../domain-model.md)).
@@ -52,7 +52,7 @@ Proposed
 - `copies` is the same number for all copies of a song ([ADR-0020](0020-duplicates.md)).
 - `song` keeps the size and time of its files, so that only changed songs are read again. `pack`, `course` and `playlist`
   keep the time too. The `update_time` of the API is that time, or the one of a later `pack_edit` or `sync_choice`.
-- The index has a version. If it is not the right one, grooverr empties these tables and
+- The index has a version. If it is not the right one, Grooverr empties these tables and
   fills them from the files.
 
 ### Lasting tables
@@ -78,7 +78,7 @@ Proposed
   a new file with an old name does not get an old time.
 - **Upgrades** are numbered steps, forward only. A copy is made first
   ([ADR-0026](0026-database-migrations.md)).
-- The file is readable only by grooverr's own user, because it holds cookies.
+- The file is readable only by Grooverr's own user, because it holds cookies.
 
 ### Rules
 
@@ -86,7 +86,7 @@ Proposed
   charts by hash. One that is gone is
   unresolved ([ADR-0013](0013-api.md)). A test builds the index again and
   checks that no lasting table changed.
-- **Files first, then the index.** If grooverr stops in between, the next start reads the
+- **Files first, then the index.** If Grooverr stops in between, the next start reads the
   folders and corrects the index. A download that was running starts again.
 - The index is updated from the files, never from what we meant to write. A long update is
   saved in small parts, so that others can write in between.

@@ -32,7 +32,7 @@ included.** DeadSync's rules:
 - Two reads of one pack wait for each other.
 - A preview costs one to three requests. A single song costs one.
 
-Each installation of grooverr adds load to the site.
+Each installation of Grooverr adds load to the site.
 
 ## Keyboard packs
 

@@ -1,4 +1,4 @@
-# grooverr: Agent Instructions
+# Grooverr: Agent Instructions
 
 The maintainer reviews designs and interfaces, not every line of code. The PRDs
 and ADRs are the source of truth, and code follows them.
@@ -8,7 +8,7 @@ Read first:
 - [`docs/AGENTS.md`](docs/AGENTS.md): the kinds of documents and their rules.
 - [ADR-0002](docs/adr/0002-high-level-architecture.md): goals, terms, principles
   and capabilities.
-- [Domain model](docs/domain-model.md): the things in grooverr and how they relate.
+- [Domain model](docs/domain-model.md): the things in Grooverr and how they relate.
 - For the API: [ADR-0013](docs/adr/0013-api.md), [ADR-0022](docs/adr/0022-api-schema.md), and the
   one or two [AEPs](docs/aep/README.md) that your change needs.
 - The active plan in [`docs/plans/`](docs/plans/): what is open, what is next and
@@ -23,6 +23,8 @@ Read first:
 - **Keep it general.** This is an open source project. Write nothing about one
   person's setup: no names, hosts, devices, addresses, private repos or
   measurements of a private network.
+- **The name is Grooverr,** with a capital, in all text, comments and messages. `grooverr` is only for the command, the image, paths
+  and names in code.
 - Name a third-party tool as an example ("a sync tool, such as Syncthing"),
   unless it is part of a contract, as DeadSync is.
 - Format Markdown with `oxfmt`, and all else with `mise run format`. The commands are in

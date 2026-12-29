@@ -1,4 +1,4 @@
-//! `UserService`: the people and agents that use grooverr.
+//! `UserService`: the people and agents that use Grooverr.
 
 mod access;
 

@@ -8,8 +8,8 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 
-// A place with original songs that grooverr reads: a folder on the server that has packs, such as `/data/packs`. The
-// opposite is a Projection, a folder that grooverr writes for a game.
+// A place with original songs that Grooverr reads: a folder on the server that has packs, such as `/data/packs`. The
+// opposite is a Projection, a folder that Grooverr writes for a game.
 //
 // Use more than one if the songs are in several places, such as on two disks, or in the folder of the game and in one
 // of your own. The first start makes one for `packs/`, so a simple setup needs nothing more. It is close to a library in
@@ -41,10 +41,10 @@ message Library {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it was added.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // If it can be read, and if grooverr is reading it.
+  // If it can be read, and if Grooverr is reading it.
   State state = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // If a library can be read, and if grooverr is reading it. More values can be added.
+  // If a library can be read, and if Grooverr is reading it. More values can be added.
   enum State {
     // Never used.
     STATE_UNSPECIFIED = 0;

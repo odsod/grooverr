@@ -9,7 +9,7 @@ import "grooverr/v1/ranking.proto";
 
 // What sites recommend: popular packs, events, step artists. To see what is in a list, use RankingEntryService.
 service RankingService {
-  // Gets a ranking. If grooverr has forgotten it, it asks the site again.
+  // Gets a ranking. If Grooverr has forgotten it, it asks the site again.
   rpc GetRanking(GetRankingRequest) returns (Ranking) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

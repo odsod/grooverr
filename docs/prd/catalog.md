@@ -36,7 +36,7 @@
   same game settings. Without a choice, songs are as published.
 - The sync of a song is unknown or in doubt → the song is marked, and a user
   with the Editor role can choose.
-- A song that is in several packs → one line in grooverr, with its packs. In the game, it is
+- A song that is in several packs → one line in Grooverr, with its packs. In the game, it is
   in each of them.
 - Open a song → its copies in other packs show, with what differs.
 - Filter the catalog, such as by a playlist or by "on no list" → all songs found can be put on a
@@ -67,9 +67,9 @@
    size of the song, on a filesystem with hardlinks. _Check: system test._
 3. **AC-3** An add that is stopped at any point leaves the song complete in the
    game folder or not there. _Check: system test._
-4. **AC-4** The database is deleted and grooverr starts again → the same songs
+4. **AC-4** The database is deleted and Grooverr starts again → the same songs
    are in the game, and stay there until the projection is made again. _Check: system test._
-5. **AC-5** DeadSync and grooverr list the same songs and chart hashes for the
+5. **AC-5** DeadSync and Grooverr list the same songs and chart hashes for the
    same folder. _Check: system test with DeadSync's own code._
 6. **AC-6** A catalog of 10,000 songs is ready within 60 s of the first start
    (target; bench confirms). _Check: bench._
@@ -78,7 +78,7 @@
    system test._
 8. **AC-8** A song whose sync is unknown is byte-identical in the game folder and
    in the original. _Check: system test._
-9. **AC-9** Three packs that share a song: grooverr lists the song once, and the game
+9. **AC-9** Three packs that share a song: Grooverr lists the song once, and the game
    folder has it in all three. _Check: system test._
 10. **AC-10** A song is put on a list that the filter asks for → it is in the folder of the game within
     60 s. The same when it is taken off. _Check: system test._

@@ -330,7 +330,7 @@ impl Catalog {
         }
         let only_ours = only_ours.into_iter();
         differences
-            .extend(only_ours.map(|(pack, song)| format!("Only grooverr has {pack}/{song}")));
+            .extend(only_ours.map(|(pack, song)| format!("Only Grooverr has {pack}/{song}")));
     }
 }
 

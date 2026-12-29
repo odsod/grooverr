@@ -1,4 +1,7 @@
-# grooverr
+# Grooverr
+
+> [!WARNING]
+> This project is unstable and for my personal use only. If you try Grooverr, there are no guarantees that it will work, and that it won't eat your hamster.
 
 A self-hosted server that finds, curates and serves dance game simfiles. It
 does for DeadSync and ITGmania what the arr apps and Jellyfin do for video, in
@@ -6,7 +9,7 @@ one app: people use its web page, and agents use its API.
 
 ## Run it
 
-There is no release and no web page yet. This builds the server from the source.
+There is no web page yet. This builds the server from the source.
 
 1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`.
 2. In [`deploy/compose.yaml`](deploy/compose.yaml), set the folder above it, such as `/srv/dance`, and the user that owns it.
@@ -30,7 +33,7 @@ There is no release and no web page yet. This builds the server from the source.
   `libdbus-1` and `libxcb` with its development files.
 - **Settings** are environment variables: [ADR-0018](docs/adr/0018-deployment.md#settings).
 - **Is it well?** `http://localhost:9481/ping` says if the server and its database work.
-- **Internet:** grooverr has no HTTPS. Put a proxy such as Caddy in front of it.
+- **Internet:** Grooverr has no HTTPS. Put a proxy such as Caddy in front of it.
 - **Go back to an older version:** start it. It refuses the newer database, and shows the command that puts the copy from
   before the upgrade back.
 - **Back up** `/data` and `/config`. Stop the server first, because a copy of a database in use can be broken.

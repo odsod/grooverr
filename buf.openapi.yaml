@@ -1,7 +1,7 @@
 # What the schema cannot say about the API. The plugin adds the methods.
 openapi: 3.1.0
 info:
-  title: grooverr
+  title: Grooverr
   version: v1
 security:
   - bearer: []

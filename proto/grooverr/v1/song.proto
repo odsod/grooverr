@@ -18,7 +18,7 @@ import "grooverr/v1/sync.proto";
 //
 // The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 //
-// The files say all about it but the sync, which is often not in them. `sync` is what grooverr uses, and
+// The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
 // `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
 message Song {
   option (aep.api.resource) = {
@@ -113,7 +113,7 @@ message Song {
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated.unique = true
   ];
-  // The sync that grooverr uses.
+  // The sync that Grooverr uses.
   Sync sync = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How we know the sync.
   SyncReason sync_reason = 25 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -137,7 +137,7 @@ message Song {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true
   ];
-  // The page on the web where it came from, if grooverr downloaded it.
+  // The page on the web where it came from, if Grooverr downloaded it.
   string page_url = 27 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true

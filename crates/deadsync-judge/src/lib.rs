@@ -1,4 +1,4 @@
-//! Loads a folder of songs as the game does, to compare it with what grooverr says (ADR-0029).
+//! Loads a folder of songs as the game does, to compare it with what Grooverr says (ADR-0029).
 //!
 //! It uses DeadSync's own loading code and nothing of ours, not even `grooverr-deadsync`. We use the same parser in our own
 //! way, and that is where our mistakes are.

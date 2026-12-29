@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
-  title: grooverr
+  title: Grooverr
   version: v1
-  description: API documentation for grooverr
+  description: API documentation for Grooverr
 security:
   - bearer: []
   - session: []
@@ -309,7 +309,7 @@ components:
         secretValue:
           type: string
           title: secret_value
-          description: 'The key itself. Only in the answer of CreateApiKey: grooverr does not keep it, so save it at once.'
+          description: 'The key itself. Only in the answer of CreateApiKey: Grooverr does not keep it, so save it at once.'
         lastUseTime:
           title: last_use_time
           description: When it was last used. Not set if never.
@@ -429,7 +429,7 @@ components:
           description: |-
             Such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats and DeadSync, 16
              digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
-             and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
+             and gets one from Grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
         createTime:
           title: create_time
           description: When its first song came into the catalog.
@@ -1024,7 +1024,7 @@ components:
         One song of a course.
 
          `rule` and `unresolved_song` are text from the `.crs` file, in the format of StepMania. The game runs
-         the rule, and grooverr does not. To search in grooverr, use the `filter` of ListCharts.
+         the rule, and Grooverr does not. To search in Grooverr, use the `filter` of ListCharts.
 
          To write one, set `song` or `rule`, and which chart: `difficulty`, or `min_level` and `max_level`. Only a rule
          of parts has neither. An entry that cannot play is an error, but one that is in the file already can stay.
@@ -2074,7 +2074,7 @@ components:
           description: There is a cookie.
         retryTime:
           title: retry_time
-          description: When grooverr asks it again. Only set in the state `SUSPENDED`.
+          description: When Grooverr asks it again. Only set in the state `SUSPENDED`.
           $ref: '#/components/schemas/google.protobuf.Timestamp'
       title: Indexer
       additionalProperties: false
@@ -2082,11 +2082,11 @@ components:
         A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
          CreateDownload gets what it found. ListRankings has their lists.
 
-         Each indexer is code in grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-         comes with a new version of grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
+         Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
+         comes with a new version of Grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
          login. To get songs from another site, use a link or an upload: see DownloadService.
 
-         `state` says if the site works. After a failure it is `SUSPENDED`, and grooverr tries again by itself. If it is
+         `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
          `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
          again whose site had changed, because a new version may read it.
         `has_cookie` is true only if `accepts_cookie` is
@@ -2114,7 +2114,7 @@ components:
           $ref: '#/components/schemas/google.protobuf.Timestamp'
         state:
           title: state
-          description: If it can be read, and if grooverr is reading it.
+          description: If it can be read, and if Grooverr is reading it.
           $ref: '#/components/schemas/grooverr.v1.Library.State'
         problems:
           type: array
@@ -2172,8 +2172,8 @@ components:
       title: Library
       additionalProperties: false
       description: |
-        A place with original songs that grooverr reads: a folder on the server that has packs, such as `/data/packs`. The
-         opposite is a Projection, a folder that grooverr writes for a game.
+        A place with original songs that Grooverr reads: a folder on the server that has packs, such as `/data/packs`. The
+         opposite is a Projection, a folder that Grooverr writes for a game.
 
          Use more than one if the songs are in several places, such as on two disks, or in the folder of the game and in one
          of your own. The first start makes one for `packs/`, so a simple setup needs nothing more. It is close to a library in
@@ -2204,7 +2204,7 @@ components:
         - ACTIVE
         - UPDATING
         - FAILED
-      description: If a library can be read, and if grooverr is reading it. More values can be added.
+      description: If a library can be read, and if Grooverr is reading it. More values can be added.
     grooverr.v1.ListActivitiesRequest:
       type: object
       properties:
@@ -3597,13 +3597,13 @@ components:
         incomplete:
           type: boolean
           title: incomplete
-          description: Some songs of the published pack are missing. Not set if grooverr does not know what was published.
+          description: Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
         pageUrl:
           type: string
           title: page_url
           pattern: ^https?://[^\s]+$
           description: |
-            The page on the web where it came from, if grooverr downloaded it. It stays when the download is deleted. To see who
+            The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who
              asked for it and when, use ListDownloads with the filter `"packs/itl-online-2024-e29c1c" in packs`.
             must start with `http://` or `https://`
         bannerUrl:
@@ -3625,7 +3625,7 @@ components:
          more, or a person puts the folder into a library by hand.
 
          Use it to see what the catalog has, and to correct what the maker wrote. UpdatePack changes the name, series, year
-         or sync in grooverr, and never the original files. Each projection gets the corrected values in its own `Pack.ini`.
+         or sync in Grooverr, and never the original files. Each projection gets the corrected values in its own `Pack.ini`.
          A game that reads the originals shows what the maker wrote.
 
          Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
@@ -3674,7 +3674,7 @@ components:
         A person who dances: a profile of the game, with their scores, hearts and playlists. The game or CreatePlayer
          makes it.
 
-         It is not a User, who logs in to grooverr. A user can have one player, and `players/me` is that one.
+         It is not a User, who logs in to Grooverr. A user can have one player, and `players/me` is that one.
 
          To choose songs for somebody, read their PlayerStats: at which levels they play, how well, and what they like.
     grooverr.v1.PlayerStats:
@@ -3829,7 +3829,7 @@ components:
            `Not for me` says what to leave out. See PlaylistService.
          - To choose what the game has: the filter of a projection can ask for a list, with `in_playlist()`.
 
-         It is a file of the game, so a person can also make or change it without grooverr. A song that the catalog does
+         It is a file of the game, so a person can also make or change it without Grooverr. A song that the catalog does
          not have stays on it, as `unresolved_song`.
 
          To show the songs with more than their title, such as the artist or the banner, use ListSongs with `include_copies`
@@ -3930,7 +3930,7 @@ components:
       title: Problem
       additionalProperties: false
       description: |
-        Something that is wrong with a resource, or with what grooverr needs, such as a disk. It stays until the
+        Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
          cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
 
          If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
@@ -4033,7 +4033,7 @@ components:
       additionalProperties: false
       description: |
         A folder of songs that a game reads, chosen by a filter. The songs are links to the originals in the
-         packs, as `<Pack>/<Song>/`, together with the files that the songs of a pack share, such as a banner. The filter and the sync say what the folder must be, and grooverr works in the background
+         packs, as `<Pack>/<Song>/`, together with the files that the songs of a pack share, such as a banner. The filter and the sync say what the folder must be, and Grooverr works in the background
          until it is so: `state` says how far it is. A game can also read the originals itself. Then it shows
          all of them, and needs no projection.
         `problems` says why if `state` is `FAILED`
@@ -4048,7 +4048,7 @@ components:
         - FAILED
         - DELETING
       description: |-
-        How far the folder is. In the states that end in `ING`, grooverr works, and tries again by itself
+        How far the folder is. In the states that end in `ING`, Grooverr works, and tries again by itself
          after an error.
     grooverr.v1.ProjectionStats:
       type: object
@@ -4716,7 +4716,7 @@ components:
       title: Score
       additionalProperties: false
       description: |
-        One play of a chart or a course by a player, passed or failed. The game writes it, and grooverr only reads it.
+        One play of a chart or a course by a player, passed or failed. The game writes it, and Grooverr only reads it.
 
          Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
          short, read their PlayerStats.
@@ -5060,7 +5060,7 @@ components:
           description: 'The same song in other packs: songs that share at least one chart.'
         sync:
           title: sync
-          description: The sync that grooverr uses.
+          description: The sync that Grooverr uses.
           $ref: '#/components/schemas/grooverr.v1.Sync'
         syncReason:
           title: sync_reason
@@ -5077,7 +5077,7 @@ components:
           title: page_url
           pattern: ^https?://[^\s]+$
           description: |
-            The page on the web where it came from, if grooverr downloaded it.
+            The page on the web where it came from, if Grooverr downloaded it.
             must start with `http://` or `https://`
         bannerUrl:
           type: string
@@ -5115,7 +5115,7 @@ components:
 
          The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 
-         The files say all about it but the sync, which is often not in them. `sync` is what grooverr uses, and
+         The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
          `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
         `max_bpm` must not be lower than `min_bpm`
     grooverr.v1.Song.SyncReason:
@@ -5614,7 +5614,7 @@ components:
       title: User
       additionalProperties: false
       description: |
-        A person or agent that uses grooverr, with a role that says what they can do. A person logs in with a password,
+        A person or agent that uses Grooverr, with a role that says what they can do. A person logs in with a password,
          see Session. A program sends a key, see ApiKey.
 
          It is not a Player, who dances. `player` links the two, so that `players/me` works.
@@ -6866,7 +6866,7 @@ paths:
       description: |-
         Adds a folder with songs to the catalog. The answer comes at once, with the state `CREATING`:
          `pending_song_count` is the progress. Fails if the folder is not there or cannot be read, or if it is in another
-         folder of grooverr or has one in it. In a container, first mount the folder. Needs Admin.
+         folder of Grooverr or has one in it. In a container, first mount the folder. Needs Admin.
       operationId: grooverr.v1.LibraryService.CreateLibrary
       parameters:
         - name: Connect-Protocol-Version
@@ -8206,7 +8206,7 @@ paths:
       tags:
         - grooverr.v1.RankingService
       summary: GetRanking
-      description: Gets a ranking. If grooverr has forgotten it, it asks the site again.
+      description: Gets a ranking. If Grooverr has forgotten it, it asks the site again.
       operationId: grooverr.v1.RankingService.GetRanking
       parameters:
         - name: Connect-Protocol-Version
@@ -8286,7 +8286,7 @@ paths:
       tags:
         - grooverr.v1.ReleaseService
       summary: GetRelease
-      description: Gets a release. If grooverr has forgotten it, it asks the indexer again.
+      description: Gets a release. If Grooverr has forgotten it, it asks the indexer again.
       operationId: grooverr.v1.ReleaseService.GetRelease
       parameters:
         - name: Connect-Protocol-Version
@@ -9240,7 +9240,7 @@ tags:
   - name: grooverr.v1.HealthIssueService
     description: What a person must correct, on the whole server.
   - name: grooverr.v1.IndexerService
-    description: The sites where grooverr searches. To search them, use ReleaseService.
+    description: The sites where Grooverr searches. To search them, use ReleaseService.
   - name: grooverr.v1.LibraryService
     description: 'The libraries: the folders with the original songs. All together are the catalog.'
   - name: grooverr.v1.PackService
@@ -9285,7 +9285,7 @@ tags:
        level, or that a player has not played.
   - name: grooverr.v1.UserService
     description: |-
-      The people and agents that use grooverr.
+      The people and agents that use Grooverr.
 
        An agent that works for one person needs no user of its own: make a key for the user of that person. Then
        `players/me` is their player, and the agent can write their `Suggestions` with the role Member.

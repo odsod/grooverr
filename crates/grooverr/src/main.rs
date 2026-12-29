@@ -22,7 +22,7 @@ async fn main() -> Result<()> {
         .init();
     // The game could not change the files that root makes (ADR-0018).
     if geteuid().is_root() {
-        bail!("do not start grooverr as root: start it as the user who has the files of the game");
+        bail!("do not start Grooverr as root: start it as the user who has the files of the game");
     }
     let config = Config::from_env()?;
     let arguments = env::args_os().skip(1).collect::<Vec<_>>();
@@ -30,10 +30,10 @@ async fn main() -> Result<()> {
         [] => {}
         [command, copy] if command == "restore" => {
             restore(&config.config_dir, Path::new(copy))?;
-            println!("The copy is in place. Start the grooverr of its version, or a newer one.");
+            println!("The copy is in place. Start the Grooverr of its version, or a newer one.");
             return Ok(());
         }
-        _ => bail!("start grooverr without arguments, or with `restore <copy>`"),
+        _ => bail!("start Grooverr without arguments, or with `restore <copy>`"),
     }
     let running = start(config).await?;
     // Docker sends SIGTERM, and a terminal SIGINT.
@@ -42,6 +42,6 @@ async fn main() -> Result<()> {
         _ = terminate.recv() => {}
         done = tokio::signal::ctrl_c() => done.context("cannot listen for a stop")?,
     }
-    tracing::info!("grooverr stops");
+    tracing::info!("Grooverr stops");
     running.stop().await
 }

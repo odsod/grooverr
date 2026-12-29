@@ -56,15 +56,17 @@ crates/grooverr/
 
 - It is one SQL file. If SQL is not enough, a function in Rust runs with it, in the same transaction.
 - **A breaking change is one migration.** To rename, split or drop needs no step between, because no old code runs.
-- **After a release, it never changes.** A mistake is corrected with the next one. Before the first release there is only
-  one, and it is edited freely.
+- **While the project is unstable, there is only one, and it is edited freely.** A release does not change that. A database of an
+  older version can then stop working, and must be made new. The project is unstable until its owner says otherwise and takes the
+  notice out of the README.
+- **After that, a released migration never changes.** A mistake is corrected with the next one.
 - All are kept, so that every version can be updated to the newest at once. Their order is the list in `database.rs`.
 - If a table moves from the index to the lasting ones, its migration drops the old one first, because it has the same name.
 - There is no way down. To go back is to put back the copy.
 
 ### At start
 
-1. Lock the file `/config/grooverr.lock`. If another grooverr has it, stop and say so.
+1. Lock the file `/config/grooverr.lock`. If another Grooverr has it, stop and say so.
 2. A database that is newer than the program: stop, and name the copy that fits.
 3. Something to do: make a copy with `VACUUM INTO`. Its name has the version of the database, so a program that starts
    again and again replaces the same copy, and never pushes out the older ones. The last three versions are kept.
@@ -85,8 +87,6 @@ The code for this is one function. A migration cannot leave out a step.
 - **To go back,** set the old image tag and put the copy back with `grooverr restore <copy>`, such as with
   `docker compose run --rm`. The log of the old version, which refuses to start, shows this command. It is a command
   because a copy by hand can leave the `-wal` file of the other database, which can corrupt it.
-- **The image `edge` makes no promise.** Its migrations can still change before the release, so the guide says to use it only
-  with a `/config` of its own.
 
 ### Names of the API in the database
 
@@ -103,7 +103,7 @@ The code for this is one function. A migration cannot leave out a step.
 | Saved databases | Each upgrades to the newest, each row is there, each filter still works, and the tables are those of a new database |
 
 - The first two run with a second migration that only the test has.
-- **From the first release on, each released migration has a saved database** in `tests/databases/<number>.sql`, as text. It has a row in
+- **When the project is stable, each released migration has a saved database** in `tests/databases/<number>.sql`, as text. It has a row in
   every lasting table, all enum values, and filters that use each field and function. So a rename in the schema that was
   forgotten makes the test fail, and also an edit of a migration that was released.
 

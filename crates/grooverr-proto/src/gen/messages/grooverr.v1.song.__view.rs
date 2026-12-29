@@ -9,7 +9,7 @@
 ///
 /// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 ///
-/// The files say all about it but the sync, which is often not in them. `sync` is what grooverr uses, and
+/// The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
 /// `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
 #[derive(Clone, Debug, Default)]
 pub struct SongView<'a> {
@@ -121,7 +121,7 @@ pub struct SongView<'a> {
     ///
     /// Field 23: `copy_songs`
     pub copy_songs: ::buffa::RepeatedView<'a, &'a str>,
-    /// The sync that grooverr uses.
+    /// The sync that Grooverr uses.
     ///
     /// Field 24: `sync`
     pub sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
@@ -135,7 +135,7 @@ pub struct SongView<'a> {
     ///
     /// Field 26: `sync_choice`
     pub sync_choice: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
-    /// The page on the web where it came from, if grooverr downloaded it.
+    /// The page on the web where it came from, if Grooverr downloaded it.
     ///
     /// Field 27: `page_url`
     pub page_url: ::core::option::Option<&'a str>,
@@ -1158,7 +1158,7 @@ impl SongOwnedView {
     pub fn copy_songs(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().copy_songs
     }
-    /// The sync that grooverr uses.
+    /// The sync that Grooverr uses.
     ///
     /// Field 24: `sync`
     #[must_use]
@@ -1185,7 +1185,7 @@ impl SongOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
         self.0.reborrow().sync_choice
     }
-    /// The page on the web where it came from, if grooverr downloaded it.
+    /// The page on the web where it came from, if Grooverr downloaded it.
     ///
     /// Field 27: `page_url`
     #[must_use]

@@ -8,7 +8,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/steps_type.proto";
 
-// One play of a chart or a course by a player, passed or failed. The game writes it, and grooverr only reads it.
+// One play of a chart or a course by a player, passed or failed. The game writes it, and Grooverr only reads it.
 //
 // Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
 // short, read their PlayerStats.

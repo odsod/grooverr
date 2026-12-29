@@ -1,6 +1,6 @@
 [package]
 name = "grooverr-core"
-description = "The rules of grooverr, without files, network or database"
+description = "The rules of Grooverr, without files, network or database"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

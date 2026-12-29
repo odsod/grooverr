@@ -61,6 +61,6 @@ convention unless we have a reason not to.
 
 ## Consequences
 
-- A self-hoster can guess how grooverr works.
+- A self-hoster can guess how Grooverr works.
 - Each feature costs a short study first. The results go in
   [`docs/research/`](../research/).

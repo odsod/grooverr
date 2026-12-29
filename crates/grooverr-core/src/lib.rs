@@ -1,4 +1,4 @@
-//! The rules of grooverr, and values that have one.
+//! The rules of Grooverr, and values that have one.
 //!
 //! Nothing here reads a file, the network, the database or the clock, so a rule can be tested alone.
 

@@ -88,7 +88,7 @@ pub async fn check_origin(request: Request, next: NextLayer) -> Response {
         let host = origin.split_once("://").map(|(_, host)| host);
         if host.is_none() || host != text(header::HOST) {
             let why = format!(
-                "A call with the cookie of a session must come from the page of grooverr, not from {origin}."
+                "A call with the cookie of a session must come from the page of Grooverr, not from {origin}."
             );
             return ConnectError::from(error::not_signed_in(&why)).into_response();
         }

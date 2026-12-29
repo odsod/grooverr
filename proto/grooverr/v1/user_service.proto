@@ -11,7 +11,7 @@ import "grooverr/v1/rules.proto";
 import "grooverr/v1/user.proto";
 import "grooverr/v1/user_access.proto";
 
-// The people and agents that use grooverr.
+// The people and agents that use Grooverr.
 //
 // An agent that works for one person needs no user of its own: make a key for the user of that person. Then
 // `players/me` is their player, and the agent can write their `Suggestions` with the role Member.

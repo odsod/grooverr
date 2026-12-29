@@ -28,7 +28,7 @@ Inside                                 Outside
 
 ## Decision
 
-**Both work, and grooverr does not know which one it is.** It has independent parts, and each setup is
+**Both work, and Grooverr does not know which one it is.** It has independent parts, and each setup is
 only another answer to the same questions. **No code asks for the setup.** A feature that needs to know
 is designed wrong.
 
@@ -50,7 +50,7 @@ What one setup needs holds for both. So there is no special case:
 2. **A projection is optional.** With the filter `true` and no sync, it has all songs as they are. So a game that
    changes over to it looks the same.
 3. **Say "in the projection `arcade`", never "in the game".** Only the user knows what the game reads.
-4. **Expect other writers.** "Never edited" is a promise about grooverr, not about the game or the user.
+4. **Expect other writers.** "Never edited" is a promise about Grooverr, not about the game or the user.
    A changed simfile is read again at the next refresh, and its corrected copy in a projection is made again.
 5. **Write only for an action of a user,** and whole files only. No marks or files of our own beside
    the songs.
@@ -59,7 +59,7 @@ What one setup needs holds for both. So there is no special case:
    a player by the `Guid`. So a library can move to another disk or machine, and only the root
    folders and settings change. A library is the one place that has a full path.
 
-### What grooverr writes, and where
+### What Grooverr writes, and where
 
 | Step             | In the folders of the user                                                                                 | In its own folders                                                     |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ What one setup needs holds for both. So there is no special case:
 
 - The hidden folder is in the library, because only a move on the same disk is complete or not at all. DeadSync skips names
   that start with `._`.
-- To remove grooverr is to delete its own folders.
+- To remove Grooverr is to delete its own folders.
 - `projections/` is beside the originals, never in them: a game would read it as packs.
 
 ### What the guide must explain
@@ -86,7 +86,7 @@ These differences are in the game and the host, so the user does them, once:
 - The projection goes in `AdditionalSongFoldersReadOnly`. **Never in the writable setting:** the game writes
   in place, and a hardlink would carry that into the original.
 - The own folder of the game can be a second folder of originals. Then packs that a player gets inside
-  the game show in grooverr too. The game always shows them.
+  the game show in Grooverr too. The game always shows them.
 - Grooverr does not change the settings of the game.
 
 ## Alternatives considered
@@ -126,7 +126,7 @@ These differences are in the game and the host, so the user does them, once:
   be connected in another way before the first projection.
 - After the change to a projection, a pack that is copied in by hand is in it after the next refresh, if the filter
   finds it.
-- Players need a DeadSync profile. With only ITGmania, grooverr shows no hearts, lists or scores.
+- Players need a DeadSync profile. With only ITGmania, Grooverr shows no hearts, lists or scores.
 - Grooverr runs on Linux or in a container ([ADR-0018](0018-deployment.md)). A library on a Windows
   machine must be shared or synced to it first.
 - The system tests run the same cases on both layouts.

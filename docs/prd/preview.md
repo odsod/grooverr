@@ -14,7 +14,7 @@
 
 ## Behavior
 
-- Press play on a song, anywhere in grooverr → the music plays and the arrows scroll up
+- Press play on a song, anywhere in Grooverr → the music plays and the arrows scroll up
   to their targets in time with it.
 - It starts at the part that the song's maker chose as sample → a player can jump to any
   other part.

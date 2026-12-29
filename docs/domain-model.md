@@ -1,6 +1,6 @@
 # Domain model
 
-The things in grooverr and how they relate, as they are now. The reasons are in
+The things in Grooverr and how they relate, as they are now. The reasons are in
 [ADR-0019](adr/0019-domain-model.md).
 
 ## Subdomains

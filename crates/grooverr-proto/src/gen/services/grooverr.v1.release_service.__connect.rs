@@ -195,7 +195,7 @@ pub const RELEASE_SERVICE_GET_RELEASE_PREVIEW_SPEC: ::connectrpc::Spec = ::conne
 /// example` doc.
 #[allow(clippy::type_complexity)]
 pub trait ReleaseService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets a release. If grooverr has forgotten it, it asks the indexer again.
+    /// Gets a release. If Grooverr has forgotten it, it asks the indexer again.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

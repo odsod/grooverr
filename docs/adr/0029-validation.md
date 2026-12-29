@@ -39,7 +39,7 @@ Proposed
 ### What `validate` does
 
 1. Notes the name, size, time and content hash of each file.
-2. Starts grooverr with the folder as a library that it can only read, and with new folders for all else.
+2. Starts Grooverr with the folder as a library that it can only read, and with new folders for all else.
 3. Compares all songs and charts of the API with the judge, and each note of each preview.
 4. Makes a projection with all songs. The judge must find the same in it as in the original.
 5. Makes one with a filter and a sync, changes a list, and stops the server hard in the middle. Then it compares again.
@@ -53,7 +53,7 @@ in the list of known ones.**
 
 - **A difference becomes a test song.** We make a small song with the same fault, for level 2. So the next agent needs no real
   library to find it.
-- **It never gets the only copy of a library.** The guide says to use a copy or a snapshot, although grooverr only reads.
+- **It never gets the only copy of a library.** The guide says to use a copy or a snapshot, although Grooverr only reads.
 - The report has names of songs and folders of a person, so it stays outside the repo.
 
 ### Tests that read the schema

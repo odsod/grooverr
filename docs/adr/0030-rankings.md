@@ -99,7 +99,7 @@ Proposed
 
 ## Consequences
 
-- A new list from a site that grooverr knows needs only its reader.
+- A new list from a site that Grooverr knows needs only its reader.
 - A score has a meaning only inside its ranking. Two lists cannot be compared by number.
 - A pack with another name on the ranking site is not linked: it shows as one that we do not have and cannot get. A client can still search for it.
 - An indexer must be able to give its full list of packs in a few requests. StepManiaOnline and Zenius -I- vanisher give it in one.

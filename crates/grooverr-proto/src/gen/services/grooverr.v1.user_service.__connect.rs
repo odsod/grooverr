@@ -184,7 +184,7 @@ pub const USER_SERVICE_DELETE_USER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The people and agents that use grooverr.
+/// The people and agents that use Grooverr.
 ///
 /// An agent that works for one person needs no user of its own: make a key for the user of that person. Then
 /// `players/me` is their player, and the agent can write their `Suggestions` with the role Member.

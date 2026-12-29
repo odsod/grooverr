@@ -2,7 +2,7 @@
 // source: grooverr/v1/projection.proto
 
 /// A folder of songs that a game reads, chosen by a filter. The songs are links to the originals in the
-/// packs, as `<Pack>/<Song>/`, together with the files that the songs of a pack share, such as a banner. The filter and the sync say what the folder must be, and grooverr works in the background
+/// packs, as `<Pack>/<Song>/`, together with the files that the songs of a pack share, such as a banner. The filter and the sync say what the folder must be, and Grooverr works in the background
 /// until it is so: `state` says how far it is. A game can also read the originals itself. Then it shows
 /// all of them, and needs no projection.
 #[derive(Clone, Debug, Default)]

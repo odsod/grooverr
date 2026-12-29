@@ -93,11 +93,11 @@ come first.
 - **One file that cannot be read holds all removals from projections,** also a score of one player or a course with a mistake, because
   a filter can ask for what is in it. Songs still come, and a health issue names the file (ADR-0025).
 - **A delete finds its folders with the scan of the refresh.** A pack that DeadSync does not take cannot be deleted through the API.
-- **Courses have no comments.** DeadSync plays a line behind `//`, so grooverr shows it. `gain_seconds` is a whole number, as in the
+- **Courses have no comments.** DeadSync plays a line behind `//`, so Grooverr shows it. `gain_seconds` is a whole number, as in the
   game.
 - **There are two indexers, StepManiaOnline and Zenius-I-vanisher.** Zenius reads HTML with `scraper`; the release says if a download is a pack or a song.
 - **Migrations need fewer tools.** `schema.sql`, `db:migration`, `db:release` and the check for frozen files are gone from ADR-0026. Saved
-  databases start with the first release, because until then migration 1 is edited freely.
+  databases start when the project is stable, because until then migration 1 is edited freely.
 - **A note of a preview can be before the music, and `fake` is a field and not a type.** The game plays 22 songs of the test library that
   way, and any type of note can be only to look at.
 - **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).

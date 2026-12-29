@@ -568,7 +568,7 @@ async fn course_update_keeps_what_it_does_not_change() {
     replace_bytes(&mut expected, "#COURSE:Old;", "#COURSE:New;");
     assert_eq!(fs::read(&file).unwrap(), expected);
 
-    // A person changes the file, and grooverr has not seen it yet.
+    // A person changes the file, and Grooverr has not seen it yet.
     let mut outside = expected.clone();
     replace_bytes(&mut outside, "#COURSE:New;", "#COURSE:Outside;");
     write_later(&file, &outside);

@@ -324,25 +324,17 @@ async fn a_course_can_name_a_song_without_its_pack() {
         TestSong::new("Same").write(&server.packs().join(pack));
     }
     server.refresh().await;
-    let insert = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        tx.execute_batch(
-            "INSERT INTO course (id, path, file, file_size, file_time, etag, endless, update_time)
-                VALUES (1, 'courses/any-1', 'any', 0, '', '', 0, ''), (2, 'courses/one-1', 'one', 0, '', '', 0, '');
-            INSERT INTO course_entry (course, position, pack_folder, song_folder)
-                VALUES (1, 0, NULL, 'same'), (2, 0, 'First', 'Same');",
-        )?;
-        Ok(())
-    };
-    let server_itself = grooverr::server::caller::Caller::server();
-    server
-        .running
-        .app
-        .db
-        .write(&server_itself, insert)
-        .await
-        .unwrap();
-    for (course, expected) in [("any-1", 2), ("one-1", 1)] {
-        let filter = format!("in_course(\"courses/{course}\")");
+    let folder = server.folder().join("courses");
+    fs::create_dir_all(&folder).unwrap();
+    for (course, song) in [("Any", "same"), ("One", "First/Same")] {
+        let text = format!("#COURSE:{course};\n#SONG:{song}:Hard:;\n");
+        fs::write(folder.join(format!("{course}.crs")), text).unwrap();
+    }
+    server.read_small_folders().await;
+    let courses = server.list("ListCourses", json!({})).await;
+    for (name, expected) in [("Any", 2), ("One", 1)] {
+        let course = courses.iter().find(|course| course["displayName"] == name);
+        let filter = format!("in_course({})", course.unwrap()["path"]);
         let songs = json!({"parent": "packs/-", "include_copies": true, "filter": filter});
         assert_eq!(server.list("ListSongs", songs).await.len(), expected);
         let charts = json!({"filter": filter});
