@@ -9,10 +9,17 @@ test("see what is popular and new, look into a pack, and get it from another sit
   await page.goto("/library");
   await logIn(page);
   await page.getByRole("link", { name: "Discover" }).click();
-  const popular = page.getByRole("region", { name: "Popular packs" });
-  const fresh = page.getByRole("region", { name: "New packs" });
+  const popular = page.getByRole("region", { name: "Popular" });
+  const fresh = page.getByRole("region", { name: "New" });
   await expect(popular.getByRole("button", { name: "Lantern Nights SMO" })).toBeVisible();
   await expect(fresh.getByRole("button", { name: /^Copper Garden/ })).toContainText("12 songs · 45 MB");
+
+  await expect(popular.getByRole("heading")).toContainText("on ArrowCloud");
+  await expect(fresh.getByRole("heading")).toHaveText("New added to StepManiaOnline");
+  await popular.getByRole("button", { name: "All time" }).click();
+  await expect(popular.getByRole("button", { name: /^Copper Garden/ })).toBeVisible();
+  await expect(popular.getByRole("button", { name: /^Lantern Nights/ })).toBeHidden();
+  await popular.getByRole("button", { name: "This week" }).click();
 
   await fresh.getByRole("button", { name: /^Lantern Nights/ }).click();
   await expect(popular.getByRole("button", { name: /^Silver Kite/ })).toBeHidden();
@@ -52,7 +59,7 @@ test("a search asks all sites, and says which one does not answer", async ({ pag
   await expect(page.getByText("Get what is at this link")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(field).toHaveValue("");
-  await expect(page.getByRole("region", { name: "New packs" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "New" })).toBeVisible();
 });
 
 test("a zip file comes into the library, and one without songs says why not", async ({ page, grooverr }) => {

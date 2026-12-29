@@ -1,82 +1,124 @@
+import type { ReactNode } from "react";
+
 import { FEW, Few } from "@/components/few";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading } from "@/components/page";
+import { Segments } from "@/components/segments";
 import { Button } from "@/components/ui/button";
-import { siteOf } from "@/discover/offer";
+import { type Offer, siteOf } from "@/discover/offer";
 import { type Opened, PackOffers } from "@/discover/release-rows";
 import { Unreachable } from "@/discover/unreachable";
 import { NEW, useNewPacks, usePackRankings, useSiteNames } from "@/discover/use-releases";
+import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 
 type NewPacksProps = Omit<Opened, "onPack"> & {
   /** The list in which `pack` is open. */
   from: string | undefined;
   onPack: (pack: string | undefined, from: string) => void;
-  /** The list that shows whole: the path of a ranking, or `new`. */
+  /** The list that shows whole: the site whose popular packs these are, or `new`. */
   list: string | undefined;
   onList: (list: string) => void;
+  /** The ranking that a person chose. */
+  ranking: string | undefined;
+  onRanking: (ranking: string) => void;
 };
 
 /** What the library does not have: first what is popular, then what is new. */
-export function NewPacks({ list, onList, from, pack, onPack, ...others }: NewPacksProps) {
+export function NewPacks({ list, onList, ranking, onRanking, from, pack, onPack, ...others }: NewPacksProps) {
   const rankings = usePackRankings();
   const nameOf = useSiteNames();
-  const lists = [
-    ...(rankings.data?.results ?? []).map(({ path, displayName }) => ({
-      id: path,
-      name: displayName,
-      note: nameOf(siteOf(path)),
-    })),
-    { id: NEW, name: "New packs", note: "all sites" },
-  ];
+  const popular = [...Map.groupBy(rankings.data?.results ?? [], ({ path }) => siteOf(path))].map(([site, all]) => {
+    // What is popular now moves more than what always was.
+    const ofSite = all.toSorted((a, b) => Number(isOfWeek(b)) - Number(isOfWeek(a)));
+    const chosen = (ofSite.find(({ path }) => path === ranking) ?? ofSite[0])?.path ?? "";
+    const options = ofSite.map((each) => ({ value: each.path, name: isOfWeek(each) ? "This week" : "All time" }));
+    return {
+      id: site,
+      source: chosen,
+      name: "Popular",
+      note: `on ${nameOf(site)}`,
+      tools: options.length > 1 && (
+        <Segments label="Popular when" options={options} value={chosen} onChange={onRanking} />
+      ),
+    };
+  });
+  const lists = [...popular, { id: NEW, source: NEW, name: "New" }];
   const openedIn = (id: string): Opened => ({
     ...others,
     pack: from === id ? pack : undefined,
     onPack: (next) => onPack(next, id),
   });
   const open = lists.find(({ id }) => id === list);
-  if (open) return <WholeList key={open.id} {...open} {...openedIn(open.id)} />;
+  if (open) return <WholeList key={open.source} {...open} {...openedIn(open.id)} />;
   return (
     <>
       <Unreachable sites={rankings.data?.unreachable ?? []} />
       {rankings.error && <ErrorNotice error={rankings.error} />}
       <ListBox>
         {rankings.isPending && <Loading />}
-        {lists.map((each) => (
-          <FirstOf key={each.id} {...each} onAll={() => onList(each.id)} {...openedIn(each.id)} />
+        {lists.map(({ id, ...each }) => (
+          <FirstOf key={id} {...each} onAll={() => onList(id)} {...openedIn(id)} />
         ))}
       </ListBox>
     </>
   );
 }
 
-type ListProps = Opened & { id: string; name: string; note: string };
+type ListProps = Opened & {
+  /** The path of a ranking, or `new`. */
+  source: string;
+  name: string;
+  note?: string;
+  tools?: ReactNode;
+};
 
-function FirstOf({ id, name, note, onAll, ...opened }: ListProps & { onAll: () => void }) {
-  const { data, error } = useNewPacks(id);
+/** The site makes two rankings of the same kind, and only the ID says which is which. */
+function isOfWeek({ path }: Ranking): boolean {
+  return path.endsWith("-week");
+}
+
+/** Where the packs of a list come from, if nobody ranks them. */
+function useAddedTo(offers: Offer[]): string {
+  const nameOf = useSiteNames();
+  const sites = new Set(offers.flatMap(({ releases: [first] }) => (first === undefined ? [] : [siteOf(first)])));
+  return sites.size === 0 ? "" : `added to ${[...sites].map(nameOf).join(" and ")}`;
+}
+
+function FirstOf({ source, name, note, tools, onAll, ...opened }: ListProps & { onAll: () => void }) {
+  const { data, error } = useNewPacks(source);
   const [first] = data?.pages ?? [];
+  const addedTo = useAddedTo(first?.offers ?? []);
   if (error) return <ErrorNotice error={error} />;
+  const heading = { name, note: note ?? addedTo, tools, onAll };
   // A site can take some seconds, and the other lists do not wait for it.
   if (!first)
     return (
-      <Few name={name} note={note} total={1} onAll={onAll}>
+      <Few {...heading} total={1}>
         <Loading />
       </Few>
     );
   return (
-    <Few name={name} note={note} total={first.totalSize} onAll={onAll}>
+    <Few {...heading} total={first.totalSize}>
+      {first.totalSize === 0 && (
+        <p className="border-b p-3 text-muted-foreground">The library has all of these packs.</p>
+      )}
       <PackOffers offers={first.offers.slice(0, FEW)} {...opened} />
     </Few>
   );
 }
 
-function WholeList({ id, name, note, ...opened }: ListProps) {
-  const packs = useNewPacks(id);
+function WholeList({ source, name, note, tools, ...opened }: ListProps) {
+  const packs = useNewPacks(source);
   const offers = packs.data?.pages.flatMap((page) => page.offers) ?? [];
+  const addedTo = useAddedTo(offers);
   return (
     <>
-      <h2 className="font-display text-base">
-        {name} <span className="ml-2 text-sm text-muted-foreground">{note}</span>
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-base">
+          {name} <span className="ml-2 text-sm text-muted-foreground">{note ?? addedTo}</span>
+        </h2>
+        {tools}
+      </div>
       <Unreachable sites={packs.data?.pages[0]?.unreachable ?? []} />
       {packs.error && <ErrorNotice error={packs.error} />}
       {packs.isPending && <Loading />}

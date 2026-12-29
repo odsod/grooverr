@@ -55,12 +55,21 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
       await handler(route, route.request().postDataJSON());
     });
   await on("RankingService/ListRankings", (route) =>
-    answer({ results: [{ path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 }] })(route),
+    answer({
+      results: [
+        { path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 },
+        { path: `${POPULAR}-week`, displayName: "Popular packs this week", entryType: "PACK", entryCount: 1 },
+      ],
+    })(route),
   );
   const entry = { displayName: "Lantern Nights", type: "PACK", position: 1, songCount: 2 };
-  await on("RankingEntryService/ListRankingEntries", (route) =>
+  await on("RankingEntryService/ListRankingEntries", (route, { parent }) =>
     answer({
-      results: [{ ...entry, path: `${POPULAR}/entries/1`, releases: [lantern.path, ...lantern.copyReleases] }],
+      results: [
+        parent === POPULAR
+          ? { ...entry, displayName: "Copper Garden", path: `${POPULAR}/entries/2`, releases: [packs[1]?.path] }
+          : { ...entry, path: `${POPULAR}-week/entries/1`, releases: [lantern.path, ...lantern.copyReleases] },
+      ],
       totalSize: 1,
     })(route),
   );

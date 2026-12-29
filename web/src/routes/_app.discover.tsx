@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_app/discover")({ validateSearch: readDis
 
 /** As the library, but for what it does not have. */
 function Discover() {
-  const { q, show = "all", list, pack, from, song } = Route.useSearch();
+  const { q, show = "all", list, ranking, pack, from, song } = Route.useSearch();
   const navigate = Route.useNavigate();
   const change = (next: DiscoverSearch) => void navigate({ search: (now) => ({ ...now, ...next }), replace: true });
   const searchRef = useRef<HTMLInputElement>(null);
@@ -98,6 +98,8 @@ function Discover() {
           {...opened}
           list={list}
           onList={(next) => change({ list: next, pack: undefined })}
+          ranking={ranking}
+          onRanking={(next) => change({ ranking: next, pack: undefined, song: undefined })}
           from={from}
           onPack={(next, id) => change({ pack: next, from: id, song: undefined })}
         />
