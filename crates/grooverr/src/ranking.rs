@@ -1,10 +1,6 @@
 //! What sites say is good (ADR-0030).
 
-use std::{
-    collections::HashMap,
-    sync::Arc,
-    time::{Duration, Instant},
-};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
@@ -16,7 +12,7 @@ use grooverr_proto::v1::{
     release::Type as ReleaseType,
 };
 use rusqlite::Connection;
-use tokio::sync::Mutex as AsyncMutex;
+use tokio::{sync::Mutex as AsyncMutex, time::Instant};
 
 use crate::{
     app::App,
@@ -276,15 +272,44 @@ fn link_entry(
     entry: &mut RankingEntry,
     catalog: &mut release::Catalog<'_>,
     packs: &HashMap<String, Vec<String>>,
-) {
+) -> Result<(), Error> {
     let kind = entry.r#type.and_then(|value| value.as_known());
-    if kind == Some(EntryType::PACK) {
-        entry.pack = entry
-            .display_name
-            .as_deref()
-            .and_then(|name| catalog.pack_by_name(name, entry.song_count, false));
+    match kind {
+        Some(EntryType::PACK) => {
+            entry.pack = entry
+                .display_name
+                .as_deref()
+                .and_then(|name| catalog.pack_by_name(name, entry.song_count, false));
+        }
+        Some(EntryType::SONG) => {
+            let pack = entry
+                .pack_display_name
+                .as_deref()
+                .and_then(|name| catalog.pack_by_name(name, None, true));
+            if let (Some(pack), Some(title)) = (pack.as_deref(), entry.display_name.as_deref()) {
+                entry.song = catalog.song_by_name(pack, title, entry.artist.as_deref())?;
+            }
+        }
+        Some(EntryType::CHART) => {
+            let hash = entry.unresolved_chart.clone().or_else(|| {
+                entry
+                    .chart
+                    .as_deref()
+                    .and_then(|path| path.strip_prefix("charts/"))
+                    .map(ToOwned::to_owned)
+            });
+            if let Some(hash) = hash {
+                if let Some(chart) = catalog.chart_by_hash(&hash)? {
+                    entry.chart = Some(chart);
+                    entry.unresolved_chart = None;
+                } else {
+                    entry.chart = None;
+                    entry.unresolved_chart = Some(hash);
+                }
+            }
+        }
+        _ => {}
     }
-    // The links to songs and charts come with their readers.
     let pack_name = match kind {
         Some(EntryType::PACK) => entry.display_name.as_deref(),
         Some(EntryType::SONG | EntryType::CHART) => entry.pack_display_name.as_deref(),
@@ -294,6 +319,7 @@ fn link_entry(
         .and_then(|name| packs.get(&fold(name)))
         .cloned()
         .unwrap_or_default();
+    Ok(())
 }
 
 fn decorate_entries(
@@ -303,7 +329,7 @@ fn decorate_entries(
 ) -> Result<(), Error> {
     let mut catalog = release::Catalog::new(conn)?;
     for entry in entries {
-        link_entry(entry, &mut catalog, packs);
+        link_entry(entry, &mut catalog, packs)?;
     }
     Ok(())
 }

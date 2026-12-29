@@ -1,12 +1,12 @@
 //! `ArrowCloud`. Its pack ranking comes from the same API as DeadSync.
 
-use std::{cmp::Reverse, time::SystemTime};
+use std::cmp::Reverse;
 
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{Ranking, RankingEntry, ranking_entry::Type};
 use serde::Deserialize;
 
-use crate::{Client, Failure, RankingList};
+use crate::{Client, Failure, RankingList, number, parse_json, timestamp};
 
 pub(crate) const ID: &str = "arrowcloud";
 const SITE: &str = "https://arrowcloud.dance/";
@@ -50,6 +50,18 @@ struct Trend {
     plays: Vec<u64>,
     #[serde(default)]
     players: Vec<u64>,
+}
+
+pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
+    let path = "/packs?page=1&limit=1&orderBy=popularity&orderDirection=desc";
+    let text = client.get_text(base, path, cookie, MAX_BODY_BYTES).await?;
+    let response: Response = parse_json(&text, "ArrowCloud")?;
+    if response.data.is_empty() {
+        return Err(Failure::Changed(
+            "ArrowCloud has no packs in its ranking.".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 pub(crate) async fn rankings(
@@ -120,9 +132,7 @@ async fn fetch_packs(
     for page in 1..=MAX_PAGES {
         let path = format!("/packs?page={page}&limit=100&orderBy=popularity&orderDirection=desc");
         let text = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
-        let response: Response = serde_json::from_str(&text).map_err(|error| {
-            Failure::Changed(format!("The answer of ArrowCloud cannot be read: {error}."))
-        })?;
+        let response: Response = parse_json(&text, "ArrowCloud")?;
         let count = response.data.len();
         packs.extend(response.data);
         if count == 0 || !response.meta.has_next_page {
@@ -143,8 +153,7 @@ fn newest_update(packs: &[Entry]) -> Option<Timestamp> {
         .filter_map(|pack| pack.popularity_updated_at.as_deref())
         .filter_map(|text| text.parse::<jiff::Timestamp>().ok())
         .max()?;
-    let time = SystemTime::try_from(newest).ok()?;
-    Some(time.into())
+    timestamp(newest)
 }
 
 fn ranking(
@@ -187,8 +196,4 @@ fn entry(
         song_count: pack.simfile_count.filter(|count| *count >= 0),
         ..RankingEntry::default()
     }
-}
-
-fn number<T: TryInto<i32>>(value: T) -> i32 {
-    value.try_into().unwrap_or(i32::MAX)
 }

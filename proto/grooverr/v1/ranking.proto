@@ -39,7 +39,7 @@ message Ranking {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // For an event: when it starts. Not set for other lists.
+  // For an event: when it starts. Not set for other lists, or if the site does not say.
   google.protobuf.Timestamp start_time = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // For an event: when it ends. Not set for other lists, or if the site does not say.
   google.protobuf.Timestamp end_time = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

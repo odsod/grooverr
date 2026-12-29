@@ -1,6 +1,8 @@
 //! The websites that have songs, and how to ask them.
 
 mod arrowcloud;
+mod itgcontent;
+mod itl;
 mod pack_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
@@ -9,12 +11,14 @@ use std::{
     collections::HashMap,
     io::{Read, Seek, SeekFrom},
     sync::{Arc, Mutex, PoisonError},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
+use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use grooverr_proto::v1::{Ranking, RankingEntry, Release};
 use scraper::{ElementRef, Selector};
+use serde::Deserialize;
 use tokio::sync::Mutex as AsyncMutex;
 
 use pack_archive::PackEnd;
@@ -48,7 +52,7 @@ pub struct RankingList {
 }
 
 /// All indexers that this version of Grooverr has.
-pub const INDEXERS: [Info; 3] = [
+pub const INDEXERS: [Info; 5] = [
     Info {
         id: stepmania_online::ID,
         display_name: "StepManiaOnline",
@@ -72,6 +76,24 @@ pub const INDEXERS: [Info; 3] = [
         display_name: "ArrowCloud",
         site_url: "https://arrowcloud.dance/",
         base_url: "https://api.arrowcloud.dance/",
+        accepts_cookie: false,
+        has_releases: false,
+        rankings_kept: Some(Duration::from_hours(6)),
+    },
+    Info {
+        id: itgcontent::ID,
+        display_name: "itgcontent.net",
+        site_url: "https://itgcontent.net/",
+        base_url: "https://itgcontent.net/",
+        accepts_cookie: false,
+        has_releases: false,
+        rankings_kept: Some(Duration::from_mins(10)),
+    },
+    Info {
+        id: itl::ID,
+        display_name: "ITL Online 2025",
+        site_url: "https://itl2025.groovestats.com/",
+        base_url: "https://itl2025.groovestats.com/",
         accepts_cookie: false,
         has_releases: false,
         rankings_kept: Some(Duration::from_hours(6)),
@@ -278,6 +300,9 @@ impl Client {
         match id {
             stepmania_online::ID => stepmania_online::test(self, base, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::test(self, base, cookie).await,
+            arrowcloud::ID => arrowcloud::test(self, base, cookie).await,
+            itgcontent::ID => itgcontent::test(self, base, cookie).await,
+            itl::ID => itl::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -295,6 +320,8 @@ impl Client {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
             arrowcloud::ID => arrowcloud::rankings(self, base, cookie).await,
+            itgcontent::ID => itgcontent::rankings(self, base, cookie).await,
+            itl::ID => itl::rankings(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -565,6 +592,28 @@ pub(crate) fn fill_levels(release: &mut Release) {
 pub(crate) fn release_id(release: &Release) -> Option<&str> {
     let (_, id) = release.path.as_deref()?.rsplit_once("/releases/")?;
     Some(id)
+}
+
+pub(crate) fn parse_json<'a, T: Deserialize<'a>>(text: &'a str, site: &str) -> Result<T, Failure> {
+    serde_json::from_str(text)
+        .map_err(|error| Failure::Changed(format!("The answer of {site} cannot be read: {error}.")))
+}
+
+pub(crate) fn timestamp(time: jiff::Timestamp) -> Option<Timestamp> {
+    let time = SystemTime::try_from(time).ok()?;
+    Some(time.into())
+}
+
+pub(crate) fn parse_timestamp(text: &str) -> Option<Timestamp> {
+    timestamp(text.parse::<jiff::Timestamp>().ok()?)
+}
+
+pub(crate) fn timestamp_from_millis(millis: i64) -> Option<Timestamp> {
+    timestamp(jiff::Timestamp::from_millisecond(millis).ok()?)
+}
+
+pub(crate) fn number<T: TryInto<i32>>(value: T) -> i32 {
+    value.try_into().unwrap_or(i32::MAX)
 }
 
 pub(crate) fn percent_encode(value: &str) -> String {

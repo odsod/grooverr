@@ -660,7 +660,7 @@ impl<'a> Catalog<'a> {
         })
     }
 
-    fn song_by_name(
+    pub(crate) fn song_by_name(
         &mut self,
         pack_path: &str,
         title: &str,
@@ -674,6 +674,16 @@ impl<'a> Catalog<'a> {
                 .insert(pack_path.to_owned(), load_songs(self.conn, id)?);
         }
         Ok(song_match(&self.songs[pack_path], title, artist))
+    }
+
+    pub(crate) fn chart_by_hash(&self, hash: &str) -> Result<Option<String>, Error> {
+        let path = format!("charts/{hash}");
+        let found = self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM chart WHERE path = ?)",
+            [&path],
+            |row| row.get::<_, bool>(0),
+        )?;
+        Ok(found.then_some(path))
     }
 
     fn decorate(&mut self, release: &mut Release) -> Result<(), Error> {

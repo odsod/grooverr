@@ -15,8 +15,8 @@
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct Indexer {
-    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher` or `indexers/arrowcloud`. More can
-    /// be added, and ListIndexers has all of them.
+    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud`,
+    /// `indexers/itgcontent` or `indexers/itl-online-2025`. More can be added, and ListIndexers has all of them.
     ///
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]

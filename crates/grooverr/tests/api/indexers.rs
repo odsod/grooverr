@@ -227,35 +227,41 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 3);
-    let arrowcloud = &list[0];
-    assert_eq!(arrowcloud["path"], "indexers/arrowcloud");
-    assert_eq!(arrowcloud["displayName"], "ArrowCloud");
-    assert_eq!(arrowcloud["siteUrl"], "https://arrowcloud.dance/");
-    assert_eq!(arrowcloud["state"], "ACTIVE");
-    assert_eq!(arrowcloud["enabled"], true);
-    assert_eq!(arrowcloud["acceptsCookie"], false);
-    assert_eq!(arrowcloud["hasCookie"], false);
-    let indexer = &list[1];
-    assert_eq!(indexer["path"], INDEXER);
-    assert_eq!(indexer["displayName"], "StepManiaOnline");
-    assert_eq!(indexer["siteUrl"], "https://stepmaniaonline.net/");
-    assert_eq!(indexer["state"], "ACTIVE");
-    assert_eq!(indexer["enabled"], true);
-    assert_eq!(indexer["acceptsCookie"], false);
-    assert_eq!(indexer["hasCookie"], false);
-    let got = server.call("GetIndexer", json!({"path": INDEXER})).await;
-    assert_eq!(&got, indexer);
-    let zenius = &list[2];
-    assert_eq!(zenius["path"], ZENIUS);
-    assert_eq!(zenius["displayName"], "Zenius-I-vanisher");
-    assert_eq!(zenius["siteUrl"], "https://zenius-i-vanisher.com/");
-    assert_eq!(zenius["state"], "ACTIVE");
-    assert_eq!(zenius["enabled"], true);
-    assert_eq!(zenius["acceptsCookie"], false);
-    assert_eq!(zenius["hasCookie"], false);
-    let got = server.call("GetIndexer", json!({"path": ZENIUS})).await;
-    assert_eq!(&got, zenius);
+    assert_eq!(list.len(), 5);
+    let expected = [
+        (
+            "indexers/arrowcloud",
+            "ArrowCloud",
+            "https://arrowcloud.dance/",
+        ),
+        (
+            "indexers/itl-online-2025",
+            "ITL Online 2025",
+            "https://itl2025.groovestats.com/",
+        ),
+        (INDEXER, "StepManiaOnline", "https://stepmaniaonline.net/"),
+        (
+            ZENIUS,
+            "Zenius-I-vanisher",
+            "https://zenius-i-vanisher.com/",
+        ),
+        (
+            "indexers/itgcontent",
+            "itgcontent.net",
+            "https://itgcontent.net/",
+        ),
+    ];
+    for (indexer, (path, name, site_url)) in list.iter().zip(expected) {
+        assert_eq!(indexer["path"], path);
+        assert_eq!(indexer["displayName"], name);
+        assert_eq!(indexer["siteUrl"], site_url);
+        assert_eq!(indexer["state"], "ACTIVE");
+        assert_eq!(indexer["enabled"], true);
+        assert_eq!(indexer["acceptsCookie"], false);
+        assert_eq!(indexer["hasCookie"], false);
+        let got = server.call("GetIndexer", json!({"path": path})).await;
+        assert_eq!(&got, indexer);
+    }
     assert_eq!(site.requests().len(), 0);
 }
 

@@ -38,7 +38,7 @@ pub struct RankingView<'a> {
     ///
     /// Field 6: `entry_count`
     pub entry_count: ::core::option::Option<i32>,
-    /// For an event: when it starts. Not set for other lists.
+    /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///
     /// Field 7: `start_time`
     pub start_time: ::buffa::MessageFieldView<
@@ -546,7 +546,7 @@ impl RankingOwnedView {
     pub fn entry_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().entry_count
     }
-    /// For an event: when it starts. Not set for other lists.
+    /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///
     /// Field 7: `start_time`
     #[must_use]

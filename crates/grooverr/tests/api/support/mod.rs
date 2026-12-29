@@ -80,6 +80,8 @@ pub fn config(folder: &Path) -> Config {
             ("stepmania-online", "http://127.0.0.1:1".to_owned()),
             ("zenius-i-vanisher", "http://127.0.0.1:1".to_owned()),
             ("arrowcloud", "http://127.0.0.1:1".to_owned()),
+            ("itgcontent", "http://127.0.0.1:1".to_owned()),
+            ("itl-online-2025", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
         indexer_delay: Duration::ZERO,

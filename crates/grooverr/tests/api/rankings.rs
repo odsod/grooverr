@@ -15,6 +15,10 @@ const ARROWCLOUD: &str = "indexers/arrowcloud";
 const RANKING: &str = "indexers/arrowcloud/rankings/popular-packs";
 const WEEK: &str = "indexers/arrowcloud/rankings/popular-packs-week";
 const SMO: &str = "indexers/stepmania-online";
+const ITGCONTENT: &str = "indexers/itgcontent";
+const ITG_ARTISTS: &str = "indexers/itgcontent/rankings/step-artists";
+const ITL: &str = "indexers/itl-online-2025";
+const ITL_CHARTS: &str = "indexers/itl-online-2025/rankings/charts";
 
 fn numbers(last: u64) -> Vec<u64> {
     let mut values = vec![999; 12];
@@ -121,8 +125,10 @@ fn zenius_handler(listing: String) -> impl Fn(&str) -> Reply + Send + Sync + 'st
     }
 }
 
-async fn server_with(
+async fn server_with_all(
     arrowcloud: &str,
+    itgcontent: &str,
+    itl: &str,
     stepmania: &str,
     zenius: &str,
     adjust: impl FnOnce(&mut Config),
@@ -133,6 +139,8 @@ async fn server_with(
         ("arrowcloud", arrowcloud.to_owned()),
         ("stepmania-online", stepmania.to_owned()),
         ("zenius-i-vanisher", zenius.to_owned()),
+        ("itgcontent", itgcontent.to_owned()),
+        ("itl-online-2025", itl.to_owned()),
     ]
     .into();
     adjust(&mut config);
@@ -140,10 +148,189 @@ async fn server_with(
     TestServer::with(running, folder).await
 }
 
+async fn server_with(
+    arrowcloud: &str,
+    stepmania: &str,
+    zenius: &str,
+    adjust: impl FnOnce(&mut Config),
+) -> TestServer {
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    server_with_all(
+        arrowcloud,
+        &itgcontent.url,
+        &itl.url,
+        stepmania,
+        zenius,
+        adjust,
+    )
+    .await
+}
+
 async fn server_for(arrowcloud: &FakeSite) -> TestServer {
     let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await
+}
+
+fn default_itg_authors() -> String {
+    itg_authors_body(&[("Other", 10)])
+}
+
+fn default_itl_body() -> String {
+    itl_body(&[TestChart::new(
+        "1111111111111111",
+        100.0,
+        "Other Song",
+        "Other Pack",
+    )])
+}
+
+fn itg_authors_body(authors: &[(&str, i64)]) -> String {
+    let authors = authors
+        .iter()
+        .map(|(name, score)| {
+            json!({
+                "name": name,
+                "packs": 9,
+                "popular": 9,
+                "score": score,
+                "last": "2026-12-17",
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({
+        "built": "2026-12-28",
+        "since": "2024-12-28",
+        "packs": 1690,
+        "authors": authors,
+    })
+    .to_string()
+}
+
+fn itg_rips_body(rips: &[Json]) -> String {
+    json!({"rips": rips, "total": 201, "page": 1, "size": 10}).to_string()
+}
+
+fn rip(
+    id: &str,
+    at: i64,
+    eras: &[&str],
+    lo: i32,
+    hi: i32,
+    authors: &[&str],
+    songs: &[(&str, &str, &str)],
+) -> Json {
+    let songs = songs
+        .iter()
+        .enumerate()
+        .map(|(index, (title, artist, pack))| {
+            json!({
+                "title": title,
+                "artist": artist,
+                "credit": "Alice",
+                "meter": 12,
+                "pack": pack,
+                "id": 3817 + index,
+                "folder": title,
+            })
+        })
+        .collect::<Vec<_>>();
+    json!({
+        "id": id,
+        "at": at,
+        "eras": eras,
+        "lo": lo,
+        "hi": hi,
+        "full": false,
+        "authors": authors,
+        "songs": songs,
+    })
+}
+
+fn itg_handler(authors: String, rips: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
+    move |path| match path {
+        "/booster/authors.json" => Reply::ok(authors.clone()),
+        "/api/rips" => Reply::ok(rips.clone()),
+        _ => Reply::status(404),
+    }
+}
+
+struct TestChart<'a> {
+    hash: &'a str,
+    playstyle: i32,
+    points: f64,
+    title: &'a str,
+    title_romaji: &'a str,
+    artist: &'a str,
+    pack: &'a str,
+    difficulty: &'a str,
+    meter: i32,
+    updated: &'a str,
+}
+
+impl<'a> TestChart<'a> {
+    fn new(hash: &'a str, points: f64, title: &'a str, pack: &'a str) -> Self {
+        Self {
+            hash,
+            playstyle: 1,
+            points,
+            title,
+            title_romaji: "",
+            artist: "Bob",
+            pack,
+            difficulty: "Hard",
+            meter: 7,
+            updated: "2025-03-06T06:10:32.000Z",
+        }
+    }
+
+    fn json(&self) -> Json {
+        json!({
+            "id": 1,
+            "lastUpdated": self.updated,
+            "hash": self.hash,
+            "playstyle": self.playstyle,
+            "points": self.points,
+            "title": self.title,
+            "titleRomaji": self.title_romaji,
+            "subtitle": "(Intro)",
+            "artist": self.artist,
+            "pack": self.pack,
+            "difficulty": self.difficulty,
+            "meter": self.meter,
+            "totalTopScores": 5,
+            "averageEx": 98.5,
+            "totalQuads": 2,
+        })
+    }
+}
+
+fn itl_body(charts: &[TestChart<'_>]) -> String {
+    let charts = charts.iter().map(TestChart::json).collect::<Vec<_>>();
+    json!({"success": true, "message": "", "data": charts}).to_string()
+}
+
+fn itl_handler(body: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
+    move |path| match path {
+        "/api/chart/list" => Reply::ok(body.clone()),
+        _ => Reply::status(404),
+    }
+}
+
+async fn ranking_server(itgcontent: &FakeSite, itl: &FakeSite) -> TestServer {
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
+    server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &itl.url,
+        &smo.url,
+        &zenius.url,
+        |_| {},
+    )
+    .await
 }
 
 async fn default_server() -> (FakeSite, TestServer) {
@@ -178,7 +365,7 @@ async fn both_rankings_list_the_arrowcloud_packs() {
     let (site, server) = default_server().await;
     let list = server
         .member()
-        .call("ListRankings", json!({"parent": "indexers/-"}))
+        .call("ListRankings", json!({"parent": ARROWCLOUD}))
         .await
         .unwrap();
     assert_eq!(paths(&list), vec![RANKING, WEEK]);
@@ -377,7 +564,7 @@ async fn filters_orders_and_pages_read_every_example() {
     let (_site, server) = default_server().await;
     let list = |filter: &str, order: &str, size: i32, token: &str| {
         let mut request = json!({
-            "parent": "indexers/-",
+            "parent": ARROWCLOUD,
             "filter": filter,
             "max_page_size": size,
         });
@@ -515,7 +702,7 @@ async fn two_calls_ask_arrowcloud_once_and_pages_use_the_cache() {
             .await;
     let server = server_for(&arrowcloud).await;
     let client = server.member().clone();
-    let request = json!({"parent": "indexers/-", "max_page_size": 1});
+    let request = json!({"parent": ARROWCLOUD, "max_page_size": 1});
     let (first, second) = tokio::join!(
         client.call("ListRankings", request.clone()),
         client.call("ListRankings", request.clone()),
@@ -530,7 +717,7 @@ async fn two_calls_ask_arrowcloud_once_and_pages_use_the_cache() {
     let page = client
         .call(
             "ListRankings",
-            json!({"parent": "indexers/-", "max_page_size": 1, "page_token": next}),
+            json!({"parent": ARROWCLOUD, "max_page_size": 1, "page_token": next}),
         )
         .await
         .unwrap();
@@ -559,7 +746,7 @@ async fn a_page_size_of_one_asks_arrowcloud_once() {
         .member()
         .call(
             "ListRankings",
-            json!({"parent": "indexers/-", "max_page_size": 1}),
+            json!({"parent": ARROWCLOUD, "max_page_size": 1}),
         )
         .await
         .unwrap();
@@ -582,8 +769,11 @@ async fn a_ranking_site_that_is_down_is_in_unreachable() {
         .call("ListRankings", json!({"parent": "indexers/-"}))
         .await
         .unwrap();
-    assert_eq!(results(&list).len(), 0);
-    assert_eq!(list["totalSize"], 0);
+    assert_eq!(
+        paths(&list),
+        vec![ITL_CHARTS.to_owned(), ITG_ARTISTS.to_owned()]
+    );
+    assert_eq!(list["totalSize"], 2);
     assert_eq!(unreachable(&list), vec![ARROWCLOUD.to_owned()]);
     let failure = server
         .member()
@@ -651,7 +841,7 @@ async fn an_indexer_that_is_off_is_not_asked() {
         .unwrap();
     let list = server
         .member()
-        .call("ListRankings", json!({"parent": "indexers/-"}))
+        .call("ListRankings", json!({"parent": ARROWCLOUD}))
         .await
         .unwrap();
     assert_eq!(results(&list).len(), 0);
@@ -708,4 +898,572 @@ async fn list_releases_does_not_ask_arrowcloud() {
         .await
         .unwrap();
     assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+}
+
+#[tokio::test]
+async fn itgcontent_lists_step_artists_and_rips() {
+    let authors = itg_authors_body(&[("Alice", 410), ("Émile", 300)]);
+    let rips = itg_rips_body(&[
+        rip(
+            "44e9980783b3bda7",
+            1_798_521_008_848,
+            &["Modern"],
+            8,
+            14,
+            &["Alice"],
+            &[
+                ("Song One", "Bob", "Pack One"),
+                ("Song Two", "Carol", "Pack Two"),
+            ],
+        ),
+        rip(
+            "55e9980783b3bda7",
+            1_798_434_608_848,
+            &["Classic"],
+            5,
+            9,
+            &["Émile"],
+            &[("Song Three", "Dana", "Pack Three")],
+        ),
+    ]);
+    let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    let server = ranking_server(&itgcontent, &itl).await;
+    let list = server
+        .member()
+        .call("ListRankings", json!({"parent": ITGCONTENT}))
+        .await
+        .unwrap();
+    assert_eq!(list["totalSize"], 3);
+    let rankings = results(&list);
+    let artists = rankings
+        .iter()
+        .find(|ranking| ranking["path"] == ITG_ARTISTS)
+        .unwrap();
+    assert_eq!(artists["entryType"], "STEP_ARTIST");
+    assert_eq!(artists["entryCount"], 2);
+    assert!(
+        artists["updateTime"]
+            .as_str()
+            .unwrap()
+            .starts_with("2026-12-28T00:00:00")
+    );
+    let one_rip = rankings
+        .iter()
+        .find(|ranking| ranking["path"] == "indexers/itgcontent/rankings/44e9980783b3bda7")
+        .unwrap();
+    assert_eq!(one_rip["entryType"], "SONG");
+    assert_eq!(one_rip["entryCount"], 2);
+    assert_eq!(one_rip["displayName"], "Random songs, level 8 to 14");
+    assert!(
+        one_rip["updateTime"]
+            .as_str()
+            .unwrap()
+            .starts_with("2026-12-29T05:10:08")
+    );
+    let description = one_rip["description"].as_str().unwrap();
+    for part in [
+        "level",
+        "eras",
+        "step artists",
+        "no score",
+        "Modern",
+        "Alice",
+    ] {
+        assert!(description.contains(part), "{description}");
+    }
+
+    let asked = itgcontent.asked();
+    assert_eq!(
+        asked
+            .iter()
+            .map(|asked| asked.path.as_str())
+            .collect::<Vec<_>>(),
+        vec!["/booster/authors.json", "/api/rips"]
+    );
+    assert!(asked.iter().all(|asked| asked.method == "GET"));
+}
+
+#[tokio::test]
+async fn itgcontent_lists_rip_entries() {
+    let authors = itg_authors_body(&[("Alice", 410), ("Émile", 300)]);
+    let rips = itg_rips_body(&[rip(
+        "44e9980783b3bda7",
+        1_798_521_008_848,
+        &["Modern"],
+        8,
+        14,
+        &["Alice"],
+        &[
+            ("Song One", "Bob", "Pack One"),
+            ("Song Two", "Carol", "Pack Two"),
+        ],
+    )]);
+    let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    let server = ranking_server(&itgcontent, &itl).await;
+    let answer = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": ITG_ARTISTS}))
+        .await
+        .unwrap();
+    let expected = [
+        format!(
+            "{ITG_ARTISTS}/entries/{}",
+            grooverr_core::id::from_name("Alice")
+        ),
+        format!(
+            "{ITG_ARTISTS}/entries/{}",
+            grooverr_core::id::from_name("Émile")
+        ),
+    ];
+    assert_eq!(paths(&answer), expected);
+    let entries = results(&answer);
+    assert_eq!(entries[0]["displayName"], "Alice");
+    assert_eq!(entries[0]["type"], "STEP_ARTIST");
+    assert_eq!(entries[0]["position"], 1);
+    assert_eq!(entries[0]["score"], json!(410.0));
+    assert!(entries[0].get("releases").is_none(), "{}", entries[0]);
+    assert_eq!(entries[1]["displayName"], "Émile");
+    assert_eq!(entries[1]["score"], json!(300.0));
+    let rip_path = "indexers/itgcontent/rankings/44e9980783b3bda7";
+    let answer = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": rip_path}))
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        vec![
+            format!("{rip_path}/entries/1"),
+            format!("{rip_path}/entries/2")
+        ]
+    );
+    let entries = results(&answer);
+    assert_eq!(entries[0]["displayName"], "Song One");
+    assert_eq!(entries[0]["type"], "SONG");
+    assert_eq!(entries[0]["position"], 1);
+    assert_eq!(entries[0]["artist"], "Bob");
+    assert_eq!(entries[0]["packDisplayName"], "Pack One");
+    assert!(entries[0].get("score").is_none(), "{}", entries[0]);
+    assert_eq!(entries[1]["position"], 2);
+    let got = server
+        .member()
+        .call("GetRanking", json!({"path": rip_path}))
+        .await
+        .unwrap();
+    assert_eq!(got["entryType"], "SONG");
+    assert_eq!(got["displayName"], "Random songs, level 8 to 14");
+    let got = server
+        .member()
+        .call(
+            "GetRankingEntry",
+            json!({"path": format!("{rip_path}/entries/2")}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(&got, &entries[1]);
+}
+
+#[tokio::test]
+async fn itl_lists_charts_by_points() {
+    let charts = [
+        TestChart {
+            difficulty: "Challenge",
+            ..TestChart::new("809b8448658a9d5f", 1000.0, "Song One", "Pack One")
+        },
+        TestChart {
+            playstyle: 2,
+            title: "Double Song",
+            artist: "Dana",
+            pack: "Pack Two",
+            meter: 9,
+            updated: "2025-04-01T12:00:00.000Z",
+            ..TestChart::new("1111111111111111", 1500.0, "Double Song", "Pack Two")
+        },
+        TestChart {
+            title: "",
+            title_romaji: "Romaji Song",
+            artist: "",
+            pack: "Pack Three",
+            difficulty: "Medium",
+            meter: 5,
+            updated: "2025-02-01T00:00:00.000Z",
+            ..TestChart::new("2222222222222222", 500.0, "", "Pack Three")
+        },
+    ];
+    let itl = FakeSite::start(itl_handler(itl_body(&charts))).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let server = ranking_server(&itgcontent, &itl).await;
+    let list = server
+        .member()
+        .call("ListRankings", json!({"parent": ITL}))
+        .await
+        .unwrap();
+    let ranking = &results(&list)[0];
+    assert_eq!(paths(&list), vec![ITL_CHARTS]);
+    assert_eq!(ranking["entryType"], "CHART");
+    assert_eq!(ranking["entryCount"], 3);
+    assert!(
+        ranking["updateTime"]
+            .as_str()
+            .unwrap()
+            .starts_with("2025-04-01T12:00:00")
+    );
+    assert!(ranking.get("startTime").is_none(), "{ranking}");
+    assert!(ranking.get("endTime").is_none(), "{ranking}");
+    assert!(ranking["description"].as_str().unwrap().contains("points"));
+    let asked = itl.asked();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].method, "GET");
+    assert_eq!(asked[0].path, "/api/chart/list");
+}
+
+#[tokio::test]
+async fn itl_lists_chart_entries() {
+    let charts = [
+        TestChart {
+            difficulty: "Challenge",
+            ..TestChart::new("809b8448658a9d5f", 1000.0, "Song One", "Pack One")
+        },
+        TestChart {
+            playstyle: 2,
+            title: "Double Song",
+            artist: "Dana",
+            pack: "Pack Two",
+            meter: 9,
+            updated: "2025-04-01T12:00:00.000Z",
+            ..TestChart::new("1111111111111111", 1500.0, "Double Song", "Pack Two")
+        },
+        TestChart {
+            title: "",
+            title_romaji: "Romaji Song",
+            artist: "",
+            pack: "Pack Three",
+            difficulty: "Medium",
+            meter: 5,
+            ..TestChart::new("2222222222222222", 500.0, "", "Pack Three")
+        },
+    ];
+    let itl = FakeSite::start(itl_handler(itl_body(&charts))).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let server = ranking_server(&itgcontent, &itl).await;
+    let answer = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": ITL_CHARTS}))
+        .await
+        .unwrap();
+    let entries = results(&answer);
+    assert_eq!(
+        paths(&answer),
+        vec![
+            format!("{ITL_CHARTS}/entries/1111111111111111"),
+            format!("{ITL_CHARTS}/entries/809b8448658a9d5f"),
+            format!("{ITL_CHARTS}/entries/2222222222222222"),
+        ]
+    );
+    assert_eq!(entries[0]["position"], 1);
+    assert_eq!(entries[0]["score"], json!(1500.0));
+    assert_eq!(entries[0]["stepsType"], "DANCE_DOUBLE");
+    assert_eq!(entries[0]["difficulty"], "HARD");
+    assert_eq!(entries[0]["level"], 9);
+    assert_eq!(entries[0]["unresolvedChart"], "1111111111111111");
+    assert!(entries[0].get("chart").is_none(), "{}", entries[0]);
+    assert_eq!(entries[1]["stepsType"], "DANCE_SINGLE");
+    assert_eq!(entries[1]["difficulty"], "CHALLENGE");
+    assert_eq!(entries[1]["displayName"], "Song One");
+    assert_eq!(entries[2]["displayName"], "Romaji Song");
+    assert_eq!(entries[2]["score"], json!(500.0));
+    assert!(entries[2].get("artist").is_none(), "{}", entries[2]);
+    let text = answer.to_string();
+    for hidden in ["totalTopScores", "averageEx", "totalQuads"] {
+        assert!(!text.contains(hidden), "{hidden}: {text}");
+    }
+    assert_eq!(itl.asked().len(), 1);
+}
+
+#[tokio::test]
+async fn song_entries_link_to_the_catalog_and_filter_step_artists() {
+    let song = TestSong::new("Song One")
+        .with_artist("Bob")
+        .with_step_artist("Alice");
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let authors = itg_authors_body(&[("Alice", 410)]);
+    let rips = itg_rips_body(&[rip(
+        "44e9980783b3bda7",
+        1_798_521_008_848,
+        &["Modern"],
+        10,
+        10,
+        &["Alice"],
+        &[
+            ("Song One", "Bob", "Pack One"),
+            ("Missing Song", "Nobody", "Pack One"),
+        ],
+    )]);
+    let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    let smo = FakeSite::start(smo_handler(smo_catalog(&[(1, "Pack One", 1)]))).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
+    let server = server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &itl.url,
+        &smo.url,
+        &zenius.url,
+        |_| {},
+    )
+    .await;
+    song.write(&server.packs().join("Pack One"));
+    server.refresh().await;
+    let song_path = server
+        .list("ListSongs", json!({"parent": "packs/-"}))
+        .await
+        .into_iter()
+        .find(|song| song["displayName"] == "Song One")
+        .unwrap()["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let releases = json!([
+        "indexers/stepmania-online/releases/pack-1",
+        "indexers/zenius-i-vanisher/releases/pack-10",
+    ]);
+
+    let rip_path = "indexers/itgcontent/rankings/44e9980783b3bda7";
+    let answer = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": rip_path}))
+        .await
+        .unwrap();
+    let entries = results(&answer);
+    assert_eq!(entries[0]["song"], song_path);
+    assert!(entries[0].get("pack").is_none(), "{}", entries[0]);
+    assert_eq!(entries[0]["releases"], releases);
+    assert!(entries[1].get("song").is_none(), "{}", entries[1]);
+
+    let artists = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": ITG_ARTISTS}))
+        .await
+        .unwrap();
+    let name = results(&artists)[0]["displayName"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let charts = server
+        .member()
+        .call(
+            "ListCharts",
+            json!({"filter": format!("has_step_artist(\"{name}\")")}),
+        )
+        .await
+        .unwrap();
+    let charts = results(&charts);
+    assert_eq!(charts.len(), 1);
+    assert_eq!(charts[0]["displayName"], "Song One");
+}
+
+#[tokio::test]
+async fn chart_entries_link_to_the_catalog() {
+    let temp = tempfile::tempdir().unwrap();
+    let song = TestSong::new("Song One")
+        .with_artist("Bob")
+        .with_charts(vec![(
+            "dance-single",
+            "Challenge",
+            10,
+            "1000\n0100\n0010\n0001",
+        )]);
+    song.write(&temp.path().join("Pack One"));
+    let cache = tempfile::tempdir().unwrap();
+    let judged = deadsync_judge::load(temp.path(), cache.path()).unwrap();
+    let hash = judged[0].songs[0].charts[0].hash.clone();
+    let charts = [
+        TestChart {
+            difficulty: "Challenge",
+            meter: 10,
+            ..TestChart::new(&hash, 1000.0, "Song One", "Pack One")
+        },
+        TestChart {
+            playstyle: 2,
+            title: "Missing Chart",
+            artist: "Nobody",
+            pack: "Missing Pack",
+            difficulty: "Hard",
+            meter: 10,
+            ..TestChart::new("0000000000000000", 900.0, "Missing Chart", "Missing Pack")
+        },
+    ];
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let itl = FakeSite::start(itl_handler(itl_body(&charts))).await;
+    let smo = FakeSite::start(smo_handler(smo_catalog(&[(1, "Pack One", 1)]))).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
+    let server = server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &itl.url,
+        &smo.url,
+        &zenius.url,
+        |_| {},
+    )
+    .await;
+    song.write(&server.packs().join("Pack One"));
+    server.refresh().await;
+    let chart_path = server
+        .list("ListCharts", json!({}))
+        .await
+        .into_iter()
+        .find(|chart| chart["displayName"] == "Song One")
+        .unwrap()["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(chart_path, format!("charts/{hash}"));
+    let releases = json!([
+        "indexers/stepmania-online/releases/pack-1",
+        "indexers/zenius-i-vanisher/releases/pack-10",
+    ]);
+
+    let answer = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": ITL_CHARTS}))
+        .await
+        .unwrap();
+    let entries = results(&answer);
+    let found = entries
+        .iter()
+        .find(|entry| entry["unresolvedChart"].is_null())
+        .unwrap();
+    assert_eq!(found["chart"], chart_path);
+    assert_eq!(found["releases"], releases);
+    let missing = entries
+        .iter()
+        .find(|entry| entry["displayName"] == "Missing Chart")
+        .unwrap();
+    assert_eq!(missing["unresolvedChart"], "0000000000000000");
+    assert!(missing.get("chart").is_none(), "{missing}");
+    assert!(missing.get("releases").is_none(), "{missing}");
+
+    let filtered = server
+        .member()
+        .call(
+            "ListRankingEntries",
+            json!({
+                "parent": ITL_CHARTS,
+                "filter": r"chart != null && level >= 9 && level <= 11",
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&filtered),
+        vec![format!("{ITL_CHARTS}/entries/{hash}")]
+    );
+}
+
+#[tokio::test]
+async fn testing_ranking_indexers_asks_one_small_request() {
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
+    let server = server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &itl.url,
+        &smo.url,
+        &zenius.url,
+        |_| {},
+    )
+    .await;
+    let cases = [
+        (
+            ARROWCLOUD,
+            &arrowcloud,
+            "/packs?page=1&limit=1&orderBy=popularity&orderDirection=desc",
+        ),
+        (ITGCONTENT, &itgcontent, "/booster/authors.json"),
+        (ITL, &itl, "/api/chart/list"),
+    ];
+    for (path, site, asked) in cases {
+        let indexer = server
+            .admin()
+            .call("TestIndexer", json!({"path": path}))
+            .await
+            .unwrap();
+        assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+        assert_eq!(site.paths(), vec![asked.to_owned()]);
+    }
+}
+
+#[tokio::test]
+async fn a_bad_ranking_answer_is_changed() {
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let itl = FakeSite::start(|_| Reply::ok("not json")).await;
+    let server = ranking_server(&itgcontent, &itl).await;
+    let failure = server
+        .member()
+        .call("GetRanking", json!({"path": ITL_CHARTS}))
+        .await
+        .unwrap_err();
+    assert_eq!(failure.reason, "BLOCKED_BY_PROBLEM", "{failure}");
+    assert!(
+        failure.json["details"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|detail| detail["debug"]["reason"] == "INDEXER_CHANGED"),
+        "{failure}"
+    );
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ITL}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "FAILED", "{indexer}");
+    assert_eq!(
+        indexer["problems"][0]["reason"], "INDEXER_CHANGED",
+        "{indexer}"
+    );
+}
+
+#[tokio::test]
+async fn itgcontent_is_asked_again_after_ten_minutes() {
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
+    let server = server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &itl.url,
+        &smo.url,
+        &zenius.url,
+        |_| {},
+    )
+    .await;
+    server
+        .member()
+        .call("ListRankings", json!({"parent": ITGCONTENT}))
+        .await
+        .unwrap();
+    assert_eq!(itgcontent.requests().len(), 2);
+    server
+        .member()
+        .call("ListRankings", json!({"parent": ITGCONTENT}))
+        .await
+        .unwrap();
+    assert_eq!(itgcontent.requests().len(), 2);
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_mins(10) + Duration::from_secs(1)).await;
+    server
+        .member()
+        .call("ListRankings", json!({"parent": ITGCONTENT}))
+        .await
+        .unwrap();
+    assert_eq!(itgcontent.requests().len(), 4);
 }

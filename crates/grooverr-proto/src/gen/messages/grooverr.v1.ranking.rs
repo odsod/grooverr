@@ -66,7 +66,7 @@ pub struct Ranking {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub entry_count: ::core::option::Option<i32>,
-    /// For an event: when it starts. Not set for other lists.
+    /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///
     /// Field 7: `start_time`
     #[serde(
