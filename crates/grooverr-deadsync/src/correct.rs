@@ -35,8 +35,35 @@ fn has_extension(file: &Path, extensions: &[&str]) -> bool {
 ///
 /// If one of them is not a number.
 pub fn move_offsets(simfile: &[u8], seconds: f32) -> Result<Vec<u8>, OffsetError> {
-    let (moved, _) = shift_simfile_offsets(simfile, seconds).map_err(OffsetError)?;
+    let (moved, _) =
+        shift_simfile_offsets(&close_offsets(simfile), seconds).map_err(OffsetError)?;
     Ok(moved)
+}
+
+/// Adds the `;` that some simfiles lack after an offset. DeadSync ends the value at the next line with a `#` when it reads the
+/// file, but not when it corrects it.
+fn close_offsets(simfile: &[u8]) -> Vec<u8> {
+    const TAG: &[u8] = b"#OFFSET:";
+    let mut closed = Vec::with_capacity(simfile.len() + 1);
+    let mut lines = simfile.split_inclusive(|byte| *byte == b'\n').peekable();
+    while let Some(line) = lines.next() {
+        let has_tag = line
+            .trim_ascii_start()
+            .get(..TAG.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(TAG));
+        let next_is_tag = lines
+            .peek()
+            .is_some_and(|next| next.trim_ascii_start().starts_with(b"#"));
+        if has_tag && next_is_tag && !line.contains(&b';') {
+            let value = line.trim_ascii_end();
+            closed.extend_from_slice(value);
+            closed.push(b';');
+            closed.extend_from_slice(&line[value.len()..]);
+        } else {
+            closed.extend_from_slice(line);
+        }
+    }
+    closed
 }
 
 /// `Pack.ini` with these values, such as `("Series", "ITL")`. All else stays as it is, and so does the complete file if it has
@@ -191,6 +218,11 @@ mod tests {
             b"#OFFSET:0.009;\n#TITLE:A;\n"
         );
         move_offsets(b"#OFFSET:abc;", 0.009).unwrap_err();
+        // A line that is not closed.
+        assert_eq!(
+            move_offsets(b"#OFFSET:-0.017\r\n#SAMPLESTART:68.713;\r\n", 0.009).unwrap(),
+            b"#OFFSET:-0.008;\r\n#SAMPLESTART:68.713;\r\n"
+        );
     }
 
     #[test]

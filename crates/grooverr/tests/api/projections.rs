@@ -292,6 +292,18 @@ async fn catalog_ac7_a_song_with_itg_sync_moves_by_9_ms() {
         let path = json!(format!("charts/{}", chart.hash));
         assert!(charts.iter().any(|ours| ours["path"] == path));
     }
+    // DeadSync also reads an offset without its `;`.
+    let open = server.packs().join("Pack/One/song.sm");
+    let simfile = fs::read_to_string(&open).unwrap();
+    fs::write(&open, simfile.replace("#OFFSET:0.009;", "#OFFSET:0.109")).unwrap();
+    server.refresh().await;
+    let one = json!({"parent": "packs/-", "filter": "display_name == \"One\""});
+    let read = server.list("ListSongs", one).await[0]["offsetSeconds"].clone();
+    assert!((read.as_f64().unwrap() - 0.109).abs() < 0.000_1);
+    server
+        .until(async || (offset(&song) - 0.1).abs() < 0.000_1)
+        .await;
+
     // Back to the sync of the original, and then as it was published.
     server.change(json!({"sync": "ITG_SYNC"}), None).await;
     assert_eq!(tree(&server.arcade()), tree(&server.packs()));
