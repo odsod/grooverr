@@ -16,4 +16,5 @@ test("series are in the order of their numbers, which do not show, and packs wit
     ["Late", ["packs/b", "packs/d"]],
     ["No series", ["packs/a"]],
   ]);
+  expect(bySeries(packs, [series("two", "2 Early")], true)[0]?.name).toBe("2 Early");
 });

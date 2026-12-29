@@ -1,0 +1,89 @@
+import { expect, type Page } from "@playwright/test";
+
+import { logIn, test } from "./server.ts";
+
+const openAccount = async (page: Page) => {
+  await page.getByRole("button", { name: "alice" }).click();
+  await page.getByRole("menuitem", { name: "Account" }).click();
+};
+
+test("change the name and the password, which ends all other logins", async ({ page, browser, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await openAccount(page);
+  await page.getByLabel("Name to show").fill("Alice R");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Alice R" })).toBeVisible();
+
+  const phone = await browser.newContext();
+  const other = await phone.newPage();
+  await other.goto(`${grooverr.url}/library`);
+  await logIn(other);
+  await expect(other.getByRole("heading", { name: "Library" })).toBeVisible();
+  await page.reload();
+  const logins = page.getByRole("region", { name: "Logged in on" }).getByRole("listitem");
+  // The browser, the other one, and the test itself.
+  await expect(logins).toHaveCount(3);
+  await expect(logins.first()).toContainText("This browser");
+
+  await page.getByLabel("New password").fill("short");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByLabel("New password")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("New password").fill("a new long password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Your password is changed.")).toBeVisible();
+  await expect(logins).toHaveCount(1);
+  await other.reload();
+  await expect(other.getByLabel("Password")).toBeVisible();
+  await phone.close();
+});
+
+test("make a key for an agent, use it, and delete it", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/settings/account");
+  await logIn(page);
+  await page.getByLabel("What uses it").fill("Laptop agent");
+  await page.getByLabel("What it can do").selectOption("Editor");
+  await page.getByRole("button", { name: "Make a key" }).click();
+  const text = await page.getByLabel("The new key").inputValue();
+  expect(text).toContain(`GROOVERR_URL=${grooverr.url}`);
+  const key = /API_KEY=(\S+)/.exec(text)?.[1] ?? "";
+  const status = async () => {
+    const headers = { "Content-Type": "application/json", Authorization: `Bearer ${key}` };
+    return (await fetch(`${grooverr.url}/grooverr.v1.PackService/ListPacks`, { method: "POST", headers, body: "{}" }))
+      .status;
+  };
+  expect(await status()).toBe(200);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByLabel("The new key")).toBeHidden();
+
+  const keys = page.getByRole("list", { name: "Keys" });
+  await expect(keys).toContainText("Laptop agentEditor");
+  await keys.getByRole("button", { name: "Delete Laptop agent" }).click();
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await expect(keys).toContainText("Laptop agent");
+  await keys.getByRole("button", { name: "Delete Laptop agent" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(keys).toBeHidden();
+  expect(await status()).toBe(401);
+});
+
+test.describe("with a series that has a number", () => {
+  test.use({
+    songs: { list: [{ title: "Neon Harbor", artist: "Kite Parade", easy: 3, hard: 9, pack: "1 Early Pack" }] },
+  });
+
+  test("show the numbers of the series", async ({ page, grooverr }) => {
+    await grooverr.setUp();
+    await page.goto("/library");
+    await logIn(page);
+    await expect(page.getByRole("button", { name: /^Early Series/ })).toBeVisible();
+    await openAccount(page);
+    await page.getByRole("switch", { name: /^Numbers of series/ }).click();
+    await page.getByRole("link", { name: "Library" }).click();
+    await expect(page.getByRole("button", { name: /^1 Early Series/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^1 Early Series/ })).toBeVisible();
+  });
+});

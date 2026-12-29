@@ -17,6 +17,7 @@ import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppScoresRouteImport } from './routes/_app.scores'
 import { Route as AppPicksIndexRouteImport } from './routes/_app.picks.index'
 import { Route as AppPicksHeartsRouteImport } from './routes/_app.picks.hearts'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app.settings.account'
 import { Route as AppSettingsLibraryRouteImport } from './routes/_app.settings.library'
 import { Route as AppSettingsSitesRouteImport } from './routes/_app.settings.sites'
 import { Route as AppPicksCoursesCourseRouteImport } from './routes/_app.picks.courses.$course'
@@ -61,6 +62,11 @@ const AppPicksHeartsRoute = AppPicksHeartsRouteImport.update({
   path: '/picks/hearts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/settings/account',
+  path: '/settings/account',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsLibraryRoute = AppSettingsLibraryRouteImport.update({
   id: '/settings/library',
   path: '/settings/library',
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof AppLibraryRoute
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
   '/settings/library': typeof AppSettingsLibraryRoute
   '/settings/sites': typeof AppSettingsSitesRoute
   '/picks/': typeof AppPicksIndexRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/library': typeof AppLibraryRoute
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
   '/settings/library': typeof AppSettingsLibraryRoute
   '/settings/sites': typeof AppSettingsSitesRoute
   '/picks': typeof AppPicksIndexRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/_app/library': typeof AppLibraryRoute
   '/_app/scores': typeof AppScoresRoute
   '/_app/picks/hearts': typeof AppPicksHeartsRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/library': typeof AppSettingsLibraryRoute
   '/_app/settings/sites': typeof AppSettingsSitesRoute
   '/_app/picks/': typeof AppPicksIndexRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/scores'
     | '/picks/hearts'
+    | '/settings/account'
     | '/settings/library'
     | '/settings/sites'
     | '/picks/'
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/scores'
     | '/picks/hearts'
+    | '/settings/account'
     | '/settings/library'
     | '/settings/sites'
     | '/picks'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '/_app/library'
     | '/_app/scores'
     | '/_app/picks/hearts'
+    | '/_app/settings/account'
     | '/_app/settings/library'
     | '/_app/settings/sites'
     | '/_app/picks/'
@@ -231,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPicksHeartsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/library': {
       id: '/_app/settings/library'
       path: '/settings/library'
@@ -267,6 +286,7 @@ interface AppRouteChildren {
   AppLibraryRoute: typeof AppLibraryRoute
   AppScoresRoute: typeof AppScoresRoute
   AppPicksHeartsRoute: typeof AppPicksHeartsRoute
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsLibraryRoute: typeof AppSettingsLibraryRoute
   AppSettingsSitesRoute: typeof AppSettingsSitesRoute
   AppPicksIndexRoute: typeof AppPicksIndexRoute
@@ -279,6 +299,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLibraryRoute: AppLibraryRoute,
   AppScoresRoute: AppScoresRoute,
   AppPicksHeartsRoute: AppPicksHeartsRoute,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsLibraryRoute: AppSettingsLibraryRoute,
   AppSettingsSitesRoute: AppSettingsSitesRoute,
   AppPicksIndexRoute: AppPicksIndexRoute,

@@ -60,7 +60,13 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
     answer({
       results: [
         { path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 },
-        { path: `${POPULAR}-week`, displayName: "Popular packs this week", entryType: "PACK", entryCount: 1 },
+        {
+          path: `${POPULAR}-week`,
+          displayName: "Popular packs this week",
+          entryType: "PACK",
+          entryCount: 1,
+          periodDays: 7,
+        },
       ],
     })(route),
   );

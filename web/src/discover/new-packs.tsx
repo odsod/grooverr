@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { counted } from "@/components/counted";
 import { FEW, Few } from "@/components/few";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading } from "@/components/page";
@@ -29,9 +30,9 @@ export function NewPacks({ list, onList, ranking, onRanking, from, pack, onPack,
   const nameOf = useSiteNames();
   const popular = [...Map.groupBy(rankings.data?.results ?? [], ({ path }) => siteOf(path))].map(([site, all]) => {
     // What is popular now moves more than what always was.
-    const ofSite = all.toSorted((a, b) => Number(isOfWeek(b)) - Number(isOfWeek(a)));
+    const ofSite = all.toSorted((a, b) => (a.periodDays || Infinity) - (b.periodDays || Infinity));
     const chosen = (ofSite.find(({ path }) => path === ranking) ?? ofSite[0])?.path ?? "";
-    const options = ofSite.map((each) => ({ value: each.path, name: isOfWeek(each) ? "This week" : "All time" }));
+    const options = ofSite.map((each) => ({ value: each.path, name: periodName(each) }));
     return {
       id: site,
       source: chosen,
@@ -72,9 +73,9 @@ type ListProps = Opened & {
   tools?: ReactNode;
 };
 
-/** The site makes two rankings of the same kind, and only the ID says which is which. */
-function isOfWeek({ path }: Ranking): boolean {
-  return path.endsWith("-week");
+function periodName({ periodDays }: Ranking): string {
+  if (periodDays === 0) return "All time";
+  return periodDays === 7 ? "This week" : `Last ${counted(periodDays, "day")}`;
 }
 
 /** Where the packs of a list come from, if nobody ranks them. */
