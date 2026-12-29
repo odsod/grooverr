@@ -1,6 +1,6 @@
 //! Changes a course file without losing the bytes that the change does not touch.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, fmt::Write as _};
 
 use grooverr_proto::v1::{
     Course, Difficulty,
@@ -8,8 +8,9 @@ use grooverr_proto::v1::{
 };
 
 use super::{
-    Document, Tag, TagKind, check_range, course_difficulty, is_random_group, parse_document,
-    parse_song_entry, parse_song_select, song_folders, sort_pick_place, split_unescaped, trim,
+    Document, Segment, Tag, TagKind, check_range, course_difficulty, is_random_group,
+    parse_document, parse_song_entry, parse_song_select, song_folders, sort_pick_place,
+    split_unescaped, trim,
 };
 
 /// The folders of a song: pack and song.
@@ -24,81 +25,125 @@ type FieldMistake = (String, String);
 /// What an update wrote, and the fields that changed.
 type Changes = (Vec<u8>, Vec<String>);
 
-impl Document {
-    fn refresh(&mut self) {
-        *self = Self::read(&self.bytes);
-    }
-
-    fn apply(&mut self, edits: Vec<Edit>) {
-        apply_edits(&mut self.bytes, edits);
-        self.refresh();
-    }
-
-    fn tags(&self, kind: TagKind) -> Vec<Tag> {
-        self.tags
-            .iter()
-            .filter(|tag| tag.kind == kind)
-            .cloned()
-            .collect()
-    }
-}
-
-#[derive(Debug, Clone)]
-struct Edit {
-    start: usize,
-    end: usize,
-    text: Vec<u8>,
-}
-
-fn apply_edits(bytes: &mut Vec<u8>, mut edits: Vec<Edit>) {
-    edits.sort_by(|a, b| b.start.cmp(&a.start).then_with(|| b.end.cmp(&a.end)));
-    let mut last_start = usize::MAX;
-    for edit in edits {
-        assert!(edit.end <= last_start, "two edits overlap");
-        bytes.splice(edit.start..edit.end, edit.text);
-        last_start = edit.start;
-    }
-}
-
-fn line_start(bytes: &[u8], at: usize) -> usize {
-    bytes[..at]
-        .iter()
-        .rposition(|&byte| byte == b'\n')
-        .map_or(0, |line| line + 1)
-}
-
-fn line_end_after(bytes: &[u8], at: usize) -> usize {
-    bytes[at..]
-        .iter()
-        .position(|&byte| byte == b'\n')
-        .map_or(bytes.len(), |end| at + end + 1)
-}
-
-fn line_removal(bytes: &[u8], tag: &Tag) -> Edit {
-    let start = line_start(bytes, tag.start);
-    let mut end = tag.end;
-    while end < bytes.len() && matches!(bytes[end], b' ' | b'\t' | b'\r') {
-        end += 1;
-    }
-    let before = bytes[start..tag.start]
-        .iter()
-        .all(|byte| matches!(byte, b' ' | b'\t'));
-    let after = bytes[tag.end..end]
-        .iter()
-        .all(|byte| matches!(byte, b' ' | b'\t' | b'\r'));
-    if before && after && (end == bytes.len() || bytes[end] == b'\n') {
-        let end = if end < bytes.len() { end + 1 } else { end };
-        Edit {
-            start,
-            end,
-            text: Vec::new(),
+fn encode(document: &Document) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for segment in &document.segments {
+        match segment {
+            Segment::Raw(raw) => bytes.extend_from_slice(raw),
+            Segment::Tag(tag) => {
+                bytes.push(b'#');
+                bytes.extend_from_slice(&tag.name);
+                bytes.push(b':');
+                bytes.extend_from_slice(&tag.value);
+                if tag.closed {
+                    bytes.push(b';');
+                }
+            }
         }
+    }
+    bytes
+}
+
+fn tag(name: &str, value: &str) -> Tag {
+    Tag {
+        name: name.into(),
+        value: value.into(),
+        closed: true,
+    }
+}
+
+fn tag_segment(name: &str, value: &str) -> Segment {
+    Segment::Tag(tag(name, value))
+}
+
+fn tag_indices(document: &Document, kind: TagKind) -> Vec<usize> {
+    (0..document.segments.len())
+        .filter(
+            |&index| matches!(&document.segments[index], Segment::Tag(tag) if tag.kind() == kind),
+        )
+        .collect()
+}
+
+fn has_tag(document: &Document, kind: TagKind) -> bool {
+    !tag_indices(document, kind).is_empty()
+}
+
+fn ends_with_newline(segments: &[Segment]) -> bool {
+    match segments.last() {
+        Some(Segment::Raw(bytes)) => bytes.ends_with(b"\n"),
+        Some(Segment::Tag(Tag {
+            closed: false,
+            value,
+            ..
+        })) => value.ends_with(b"\n"),
+        _ => false,
+    }
+}
+
+fn start_of_line(segments: &[Segment], index: usize) -> usize {
+    (0..index)
+        .rev()
+        .find(|&at| matches!(&segments[at], Segment::Raw(bytes) if bytes.ends_with(b"\n")))
+        .map_or(0, |at| at + 1)
+}
+
+fn removal_range(segments: &[Segment], index: usize) -> (usize, usize) {
+    let start = start_of_line(segments, index);
+    let end = (start..segments.len())
+        .find(|&at| matches!(&segments[at], Segment::Raw(bytes) if bytes.ends_with(b"\n")))
+        .map_or(segments.len(), |at| at + 1);
+    let alone = (start..end).all(|at| {
+        at == index
+            || matches!(&segments[at], Segment::Raw(bytes)
+                if bytes.iter().all(|byte| matches!(byte, b' ' | b'\t' | b'\r' | b'\n')))
+    });
+    if alone {
+        (start, end)
     } else {
-        Edit {
-            start: tag.start,
-            end: tag.end,
-            text: Vec::new(),
-        }
+        (index, index + 1)
+    }
+}
+
+fn splice_edits(document: &mut Document, mut edits: Vec<(usize, usize, Vec<Segment>)>) {
+    edits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    for (start, end, new) in edits {
+        document.segments.splice(start..end, new);
+    }
+}
+
+fn removal_edit(segments: &[Segment], index: usize) -> (usize, usize, Vec<Segment>) {
+    let (start, end) = removal_range(segments, index);
+    (start, end, Vec::new())
+}
+
+fn remove_tags(document: &mut Document, indices: Vec<usize>) {
+    let edits = indices
+        .into_iter()
+        .map(|index| removal_edit(&document.segments, index))
+        .collect();
+    splice_edits(document, edits);
+}
+
+fn insert_line(document: &mut Document, at: usize, mut block: Vec<Segment>) {
+    if block.is_empty() {
+        return;
+    }
+    if at == document.segments.len()
+        && !document.segments.is_empty()
+        && !ends_with_newline(&document.segments)
+    {
+        block.insert(0, Segment::Raw(document.line_ending.into()));
+    }
+    document.segments.splice(at..at, block);
+}
+
+fn scalar<'a>(course: &'a Course, field: &str) -> Option<&'a str> {
+    match field {
+        "display_name" => course.display_name.as_deref(),
+        "translit_title" => course.translit_title.as_deref(),
+        "scripter" => course.scripter.as_deref(),
+        "description" => course.description.as_deref(),
+        _ => None,
     }
 }
 
@@ -146,21 +191,9 @@ pub fn update(
         if !has(field) {
             continue;
         }
-        let new = match field {
-            "display_name" => course.display_name.as_deref(),
-            "translit_title" => course.translit_title.as_deref(),
-            "scripter" => course.scripter.as_deref(),
-            "description" => course.description.as_deref(),
-            _ => None,
-        };
-        let old_value = match field {
-            "display_name" => old_course.display_name.as_deref(),
-            "translit_title" => old_course.translit_title.as_deref(),
-            "scripter" => old_course.scripter.as_deref(),
-            "description" => old_course.description.as_deref(),
-            _ => None,
-        };
-        if new.is_some() && old_value == new && !document.tags(kind).is_empty() {
+        let new = scalar(course, field);
+        let old = scalar(&old_course, field);
+        if new.is_some() && old == new && has_tag(&document, kind) {
             continue;
         }
         if set_scalar(&mut document, kind, tag, new) {
@@ -170,15 +203,8 @@ pub fn update(
 
     if has("levels") {
         let target = target_levels(&course.levels);
-        let old_levels = old_course
-            .levels
-            .iter()
-            .filter_map(|level| {
-                let difficulty = level.difficulty.and_then(|value| value.as_known())?;
-                Some((difficulty, level.level?))
-            })
-            .collect::<Vec<_>>();
-        if ((target.is_empty() && !document.tags(TagKind::Meter).is_empty())
+        let old_levels = target_levels(&old_course.levels);
+        if ((target.is_empty() && has_tag(&document, TagKind::Meter))
             || (!target.is_empty() && target != old_levels))
             && set_levels(&mut document, &target)
         {
@@ -201,7 +227,7 @@ pub fn update(
         }
     }
 
-    Ok((document.bytes, changed))
+    Ok((encode(&document), changed))
 }
 
 fn update_controls(
@@ -215,7 +241,7 @@ fn update_controls(
     if has("life_count")
         && !(course.life_count.is_some()
             && old_course.life_count == course.life_count
-            && !document.tags(TagKind::Lives).is_empty())
+            && has_tag(document, TagKind::Lives))
     {
         let value = course.life_count.map(|lives| lives.to_string());
         if set_scalar(document, TagKind::Lives, "LIVES", value.as_deref()) {
@@ -224,9 +250,7 @@ fn update_controls(
     }
     if has("endless") {
         let endless = course.endless.unwrap_or(false);
-        if !(endless
-            && old_course.endless == Some(true)
-            && !document.tags(TagKind::Repeat).is_empty())
+        if !(endless && old_course.endless == Some(true) && has_tag(document, TagKind::Repeat))
             && set_scalar(
                 document,
                 TagKind::Repeat,
@@ -250,15 +274,12 @@ fn validate(
 
     if has("display_name") {
         match course.display_name.as_deref() {
-            None => mistakes.push((
-                "display_name".to_owned(),
-                "A course must have a `display_name`.".to_owned(),
-            )),
-            Some(value) => {
-                if let Err(why) = check_text(value) {
-                    mistakes.push(("display_name".to_owned(), why));
-                }
-            }
+            None => mistake(
+                &mut mistakes,
+                "display_name",
+                "A course must have a `display_name`.",
+            ),
+            Some(value) => check_field(&mut mistakes, "display_name", value),
         }
     }
     for (field, value) in [
@@ -268,12 +289,10 @@ fn validate(
     ] {
         if has(field)
             && let Some(value) = value
-            && let Err(why) = check_text(value)
         {
-            mistakes.push((field.to_owned(), why));
+            check_field(&mut mistakes, field, value);
         }
     }
-
     if has("levels") {
         let mut seen = [false; 7];
         for (i, level) in course.levels.iter().enumerate() {
@@ -285,24 +304,33 @@ fn validate(
             }
             let slot = difficulty as usize;
             if seen.get(slot).copied().unwrap_or(false) {
-                mistakes.push((
+                mistake(
+                    &mut mistakes,
                     format!("levels[{i}].difficulty"),
                     format!("`{}` is set more than once.", difficulty_label(difficulty)),
-                ));
+                );
             } else if let Some(seen) = seen.get_mut(slot) {
                 *seen = true;
             }
         }
     }
-
     if has("entries") {
         for (i, entry) in course.entries.iter().enumerate() {
-            let old_entry = picked[i].map(|at| &old_entries[at]);
-            validate_entry(i, entry, old_entry, &mut mistakes);
+            let matched = picked[i].map(|at| &old_entries[at]);
+            validate_entry(i, entry, matched, &mut mistakes);
         }
     }
-
     mistakes
+}
+
+fn mistake(mistakes: &mut Vec<FieldMistake>, field: impl Into<String>, reason: impl Into<String>) {
+    mistakes.push((field.into(), reason.into()));
+}
+
+fn check_field(mistakes: &mut Vec<FieldMistake>, field: &str, value: &str) {
+    if let Err(why) = check_text(value, &[]) {
+        mistake(mistakes, field, why);
+    }
 }
 
 fn validate_entry(
@@ -312,124 +340,89 @@ fn validate_entry(
     mistakes: &mut Vec<FieldMistake>,
 ) {
     let at = format!("entries[{i}]");
-    let reused = matched.is_some_and(|old| writable_equal(entry, old));
-    let parts = validate_pick(&at, entry, matched, mistakes);
-    validate_chart(&at, entry, matched, parts, mistakes);
-    validate_gains(&at, entry, parts, mistakes);
-    if let Some(modifiers) = entry.modifiers.as_deref()
-        && !reused
-        && let Err(why) = check_modifiers(modifiers)
-    {
-        mistakes.push((format!("{at}.modifiers"), why));
-    }
-}
-
-fn validate_pick(
-    at: &str,
-    entry: &Entry,
-    matched: Option<&Entry>,
-    mistakes: &mut Vec<FieldMistake>,
-) -> bool {
-    match entry.pick.as_ref() {
-        None | Some(Pick::Song(_)) => {}
+    let old_pick = matched.and_then(|old| old.pick.as_ref());
+    let parts = match entry.pick.as_ref() {
         Some(Pick::Rule(rule)) => {
             let text = rule.trim();
-            if let Err(why) = check_rule(text) {
-                let old_rule = matched
-                    .is_some_and(|old| matches!(&old.pick, Some(Pick::Rule(old)) if old == rule));
-                if !old_rule {
-                    mistakes.push((format!("{at}.rule"), why));
-                }
+            if let Err(why) = check_rule(text)
+                && !matches!(old_pick, Some(Pick::Rule(old)) if old == rule)
+            {
+                mistake(mistakes, format!("{at}.rule"), why);
             }
-            return rule_has_parts(text);
+            rule_has_parts(text)
         }
         Some(Pick::UnresolvedSong(song)) => {
-            let old_song = matched.is_some_and(
-                |old| matches!(&old.pick, Some(Pick::UnresolvedSong(old)) if old == song),
-            );
-            if !old_song {
-                mistakes.push((
+            if !matches!(old_pick, Some(Pick::UnresolvedSong(old)) if old == song) {
+                mistake(
+                    mistakes,
                     format!("{at}.unresolved_song"),
-                    "A new entry must name a `song` or a `rule`. An unresolved song can only stay in an entry that is already in the file.".to_owned(),
-                ));
+                    "A new entry must name a `song` or a `rule`. An unresolved song can only stay in an entry that is already in the file.",
+                );
             }
+            false
         }
-    }
-    false
-}
-
-fn validate_chart(
-    at: &str,
-    entry: &Entry,
-    matched: Option<&Entry>,
-    parts: bool,
-    mistakes: &mut Vec<FieldMistake>,
-) {
-    let has_difficulty = entry.difficulty.is_some();
-    let has_min = entry.min_level.is_some();
-    let has_max = entry.max_level.is_some();
-    let old_no_chart = matched.is_some_and(|old| {
-        old.difficulty.is_none() && old.min_level.is_none() && old.max_level.is_none()
-    });
+        None | Some(Pick::Song(_)) => false,
+    };
+    let chart = [
+        (entry.difficulty.is_some(), "difficulty"),
+        (entry.min_level.is_some(), "min_level"),
+        (entry.max_level.is_some(), "max_level"),
+    ];
     if parts {
-        for (set, field) in [
-            (has_difficulty, "difficulty"),
-            (has_min, "min_level"),
-            (has_max, "max_level"),
-        ] {
+        for (set, field) in chart {
             if set {
-                mistakes.push((
+                mistake(
+                    mistakes,
                     format!("{at}.{field}"),
                     format!(
                         "A rule of parts says which chart with `DIFFICULTY` and `METER`, so do not set `{field}`."
                     ),
-                ));
+                );
             }
         }
-    } else if !has_difficulty && !has_min && !has_max && !old_no_chart {
-        mistakes.push((
-            format!("{at}.difficulty"),
-            "An entry must have a `difficulty`, or a `min_level` and `max_level`. Only a rule of parts has neither.".to_owned(),
-        ));
-    }
-}
-
-fn validate_gains(at: &str, entry: &Entry, parts: bool, mistakes: &mut Vec<FieldMistake>) {
-    if parts {
-        return;
-    }
-    for (set, field) in [
-        (entry.gain_life_count.is_some(), "gain_life_count"),
-        (entry.gain_seconds.is_some(), "gain_seconds"),
-    ] {
-        if set {
-            mistakes.push((
-                format!("{at}.{field}"),
-                "Gains are only for a rule of parts.".to_owned(),
-            ));
+    } else {
+        let old_no_chart = matched.is_some_and(|old| {
+            old.difficulty.is_none() && old.min_level.is_none() && old.max_level.is_none()
+        });
+        if chart.iter().all(|(set, _)| !set) && !old_no_chart {
+            mistake(
+                mistakes,
+                format!("{at}.difficulty"),
+                "An entry must have a `difficulty`, or a `min_level` and `max_level`. Only a rule of parts has neither.",
+            );
+        }
+        for (set, field) in [
+            (entry.gain_life_count.is_some(), "gain_life_count"),
+            (entry.gain_seconds.is_some(), "gain_seconds"),
+        ] {
+            if set {
+                mistake(
+                    mistakes,
+                    format!("{at}.{field}"),
+                    "Gains are only for a rule of parts.",
+                );
+            }
         }
     }
+    if let Some(modifiers) = entry.modifiers.as_deref()
+        && !matched.is_some_and(|old| writable_equal(entry, old))
+        && let Err(why) = check_text(modifiers, &[':'])
+    {
+        mistake(mistakes, format!("{at}.modifiers"), why);
+    }
 }
 
-fn check_text(value: &str) -> Result<(), String> {
+fn check_text(value: &str, extra: &[char]) -> Result<(), String> {
     if value.trim().is_empty() {
         return Err("It must not be empty.".to_owned());
     }
-    check_tag_text(value, false, &[])
+    check_tag_text(value, false, extra)
 }
 
-fn check_modifiers(value: &str) -> Result<(), String> {
-    if value.trim().is_empty() {
-        return Err("It must not be empty.".to_owned());
-    }
-    check_tag_text(value, false, &[':'])
+fn utf8<'a>(bytes: &'a [u8], what: &str) -> Result<&'a str, String> {
+    std::str::from_utf8(bytes).map_err(|error| format!("{what}: {error}."))
 }
 
-fn check_rule_safety(value: &str) -> Result<(), String> {
-    check_tag_text(value, true, &[])
-}
-
-/// Checks the characters of text in a tag. `escapes` lets a backslash escape a `;`.
 fn check_tag_text(value: &str, escapes: bool, extra: &[char]) -> Result<(), String> {
     let semicolon = if escapes {
         has_unescaped_semicolon(value)
@@ -449,34 +442,21 @@ fn check_tag_text(value: &str, escapes: bool, extra: &[char]) -> Result<(), Stri
 }
 
 fn odd_trailing_backslashes(value: &str) -> bool {
-    value
-        .as_bytes()
-        .iter()
+    let count = value
+        .bytes()
         .rev()
-        .take_while(|&&byte| byte == b'\\')
-        .count()
-        % 2
-        == 1
+        .take_while(|&byte| byte == b'\\')
+        .count();
+    count % 2 == 1
 }
 
 fn has_unescaped_semicolon(value: &str) -> bool {
-    let mut backslashes = 0;
-    for &byte in value.as_bytes() {
-        if byte == b'\\' {
-            backslashes += 1;
-            continue;
-        }
-        if byte == b';' && backslashes % 2 == 0 {
-            return true;
-        }
-        backslashes = 0;
-    }
-    false
+    split_unescaped(value.as_bytes(), b';', usize::MAX).len() > 1
 }
 
 /// Checks the text of a rule against the grammar in `course.proto`.
 fn check_rule(rule: &str) -> Result<(), String> {
-    check_rule_safety(rule)?;
+    check_tag_text(rule, true, &[])?;
     let text = rule.trim();
     if text.is_empty() {
         return Err("A rule must not be empty.".to_owned());
@@ -484,8 +464,7 @@ fn check_rule(rule: &str) -> Result<(), String> {
     if is_short_rule(text) {
         return Ok(());
     }
-    let params = split_unescaped(text.as_bytes(), b':', usize::MAX);
-    for param in params {
+    for param in split_unescaped(text.as_bytes(), b':', usize::MAX) {
         if param.is_empty() {
             return Err("Each part must be `NAME=value`, with `:` between parts.".to_owned());
         }
@@ -493,24 +472,14 @@ fn check_rule(rule: &str) -> Result<(), String> {
         if pair.len() != 2 {
             return Err("Each part must be `NAME=value`.".to_owned());
         }
-        let name = std::str::from_utf8(pair[0])
-            .map_err(|error| format!("The name of a part must be text: {error}."))?
-            .trim();
-        let value = std::str::from_utf8(pair[1])
-            .map_err(|error| format!("The value of a part must be text: {error}."))?;
-        let value = value.trim();
-        if name.eq_ignore_ascii_case("TITLE")
-            || name.eq_ignore_ascii_case("GROUP")
-            || name.eq_ignore_ascii_case("ARTIST")
-            || name.eq_ignore_ascii_case("GENRE")
-        {
+        let name = utf8(pair[0], "The name of a part must be text")?.trim();
+        let value = utf8(pair[1], "The value of a part must be text")?.trim();
+        let name_is = |names: &[&str]| names.iter().any(|known| name.eq_ignore_ascii_case(known));
+        if name_is(&["TITLE", "GROUP", "ARTIST", "GENRE"]) {
             check_list(value, name, |item| !item.is_empty())?;
         } else if name.eq_ignore_ascii_case("DIFFICULTY") {
             check_list(value, name, |item| course_difficulty(item).is_some())?;
-        } else if name.eq_ignore_ascii_case("METER")
-            || name.eq_ignore_ascii_case("BPMRANGE")
-            || name.eq_ignore_ascii_case("DURATION")
-        {
+        } else if name_is(&["METER", "BPMRANGE", "DURATION"]) {
             check_range(name, value)?;
         } else if name.eq_ignore_ascii_case("SORT") {
             check_sort(value)?;
@@ -528,9 +497,8 @@ fn check_list(value: &str, name: &str, check_item: impl Fn(&str) -> bool) -> Res
         return Err(format!("`{name}` needs a value."));
     }
     for item in split_unescaped(value.as_bytes(), b',', usize::MAX) {
-        let item = std::str::from_utf8(item)
-            .map_err(|error| format!("The value of `{name}` must be text: {error}."))?
-            .trim();
+        let what = format!("The value of `{name}` must be text");
+        let item = utf8(item, &what)?.trim();
         if item.is_empty() {
             return Err(format!("`{name}` has an empty value."));
         }
@@ -546,18 +514,14 @@ fn check_sort(value: &str) -> Result<(), String> {
     let [order, place] = parts.as_slice() else {
         return Err("`SORT` must be `<order>,<place>`, such as `SORT=MostPlays,3`.".to_owned());
     };
-    let order = std::str::from_utf8(order)
-        .map_err(|error| format!("The order must be text: {error}."))?
-        .trim();
+    let order = utf8(order, "The order must be text")?.trim();
     let known = ["MostPlays", "FewestPlays", "TopGrades", "LowestGrades"];
     if !known.iter().any(|name| order.eq_ignore_ascii_case(name)) {
         return Err(format!(
             "`SORT` must be MostPlays, FewestPlays, TopGrades or LowestGrades, not `{order}`."
         ));
     }
-    let place = std::str::from_utf8(place)
-        .map_err(|error| format!("The place must be a number: {error}."))?
-        .trim();
+    let place = utf8(place, "The place must be a number")?.trim();
     let place = place
         .parse::<i32>()
         .map_err(|error| format!("The place of `SORT` must be a whole number: {error}."))?;
@@ -592,198 +556,133 @@ fn target_levels(levels: &[Level]) -> Vec<(Difficulty, i32)> {
         .iter()
         .filter_map(|level| {
             let difficulty = level.difficulty.and_then(|value| value.as_known())?;
-            let level = level.level?;
-            Some((difficulty, level))
+            Some((difficulty, level.level?))
         })
         .collect::<Vec<_>>();
     result.sort_by_key(|(difficulty, _)| *difficulty as i32);
     result
 }
 
-fn insert_tag_line(document: &mut Document, tag: &str) {
-    let pos = insertion_before_entries(document);
-    let eol = document.line_ending.as_bytes();
-    let mut text = Vec::new();
-    if pos == document.bytes.len() && !document.bytes.is_empty() && !document.bytes.ends_with(b"\n")
-    {
-        text.extend_from_slice(eol);
-    }
-    text.extend_from_slice(tag.as_bytes());
-    text.extend_from_slice(eol);
-    document.apply(vec![Edit {
-        start: pos,
-        end: pos,
-        text,
-    }]);
-}
-
 fn insertion_before_entries(document: &Document) -> usize {
     let slots = slots(document);
     if let Some(slot) = slots.first() {
-        let at = slot
-            .mods
-            .first()
-            .map_or(slot.tag.start, |tag| tag.start.min(slot.tag.start));
-        return line_start(&document.bytes, at);
+        let at = slot.mods.first().copied().unwrap_or(slot.tag);
+        return start_of_line(&document.segments, at);
     }
-    document.bytes.len()
+    document.segments.len()
 }
 
 fn set_scalar(document: &mut Document, kind: TagKind, tag_name: &str, value: Option<&str>) -> bool {
-    let tags = document.tags(kind);
-    match value {
-        Some(value) => {
-            if tags.is_empty() {
-                insert_tag_line(document, &format!("#{tag_name}:{value};"));
-                true
-            } else {
-                let edits = tags
-                    .iter()
-                    .map(|tag| Edit {
-                        start: tag.value_start,
-                        end: tag.value_end,
-                        text: value.as_bytes().to_vec(),
-                    })
-                    .collect();
-                document.apply(edits);
-                true
-            }
+    let indices = tag_indices(document, kind);
+    let Some(value) = value else {
+        if indices.is_empty() {
+            return false;
         }
-        None => {
-            if tags.is_empty() {
-                false
-            } else {
-                let edits = tags
-                    .iter()
-                    .map(|tag| line_removal(&document.bytes, tag))
-                    .collect();
-                document.apply(edits);
-                true
-            }
-        }
-    }
-}
-
-fn set_levels(document: &mut Document, levels: &[(Difficulty, i32)]) -> bool {
-    let old_tags = document.tags(TagKind::Meter);
-    if levels.is_empty() && old_tags.is_empty() {
-        return false;
-    }
-    let eol = document.line_ending;
-    let mut insert = Vec::new();
-    if !levels.is_empty() {
-        let lines = levels
-            .iter()
-            .map(|(difficulty, level)| format!("#METER:{}:{level};", difficulty_label(*difficulty)))
-            .collect::<Vec<_>>();
-        insert.extend_from_slice(lines.join(eol).as_bytes());
-        insert.extend_from_slice(eol.as_bytes());
-    }
-    if old_tags.is_empty() {
-        let pos = insertion_before_entries(document);
-        if pos == document.bytes.len()
-            && !document.bytes.is_empty()
-            && !document.bytes.ends_with(b"\n")
-        {
-            let mut with_leading = eol.as_bytes().to_vec();
-            with_leading.extend_from_slice(&insert);
-            insert = with_leading;
-        }
-        document.apply(vec![Edit {
-            start: pos,
-            end: pos,
-            text: insert,
-        }]);
+        remove_tags(document, indices);
         return true;
-    }
-    let pos = line_start(&document.bytes, old_tags[0].start);
-    let edits = old_tags
-        .iter()
-        .map(|tag| line_removal(&document.bytes, tag))
-        .collect();
-    document.apply(edits);
-    if !insert.is_empty() {
-        let pos = pos.min(document.bytes.len());
-        document.apply(vec![Edit {
-            start: pos,
-            end: pos,
-            text: insert,
-        }]);
+    };
+    if indices.is_empty() {
+        let at = insertion_before_entries(document);
+        let eol = Segment::Raw(document.line_ending.into());
+        insert_line(document, at, vec![tag_segment(tag_name, value), eol]);
+    } else {
+        for index in indices {
+            if let Segment::Tag(tag) = &mut document.segments[index] {
+                tag.value = value.into();
+            }
+        }
     }
     true
 }
 
-#[derive(Clone)]
+fn set_levels(document: &mut Document, levels: &[(Difficulty, i32)]) -> bool {
+    let old_tags = tag_indices(document, TagKind::Meter);
+    if levels.is_empty() && old_tags.is_empty() {
+        return false;
+    }
+    let eol: Vec<u8> = document.line_ending.into();
+    let mut block = Vec::new();
+    for (i, (difficulty, level)) in levels.iter().enumerate() {
+        if i > 0 {
+            block.push(Segment::Raw(eol.clone()));
+        }
+        let value = format!("{}:{level}", difficulty_label(*difficulty));
+        block.push(tag_segment("METER", &value));
+    }
+    if !block.is_empty() {
+        block.push(Segment::Raw(eol));
+    }
+    if old_tags.is_empty() {
+        let at = insertion_before_entries(document);
+        insert_line(document, at, block);
+        return true;
+    }
+    let at = start_of_line(&document.segments, old_tags[0]);
+    remove_tags(document, old_tags);
+    document.segments.splice(at..at, block);
+    true
+}
+
 struct Slot {
-    tag: Tag,
-    mods: Vec<Tag>,
+    mods: Vec<usize>,
+    tag: usize,
     entry: Option<Entry>,
 }
 
 fn slots(document: &Document) -> Vec<Slot> {
     let mut result = Vec::new();
     let mut pending = Vec::new();
-    for tag in &document.tags {
-        if tag.kind == TagKind::Mods {
-            pending.push(tag.clone());
+    for (index, segment) in document.segments.iter().enumerate() {
+        let Segment::Tag(tag) = segment else {
             continue;
-        }
-        if tag.kind == TagKind::Song {
-            let entry = parse_song_entry(trim(tag.value(document)));
-            result.push(Slot {
-                tag: tag.clone(),
-                mods: std::mem::take(&mut pending),
-                entry: Some(entry),
-            });
-        } else if tag.kind == TagKind::SongSelect {
-            let entry = parse_song_select(trim(tag.value(document)));
-            result.push(Slot {
-                tag: tag.clone(),
-                mods: std::mem::take(&mut pending),
-                entry,
-            });
-        }
+        };
+        let entry = match tag.kind() {
+            TagKind::Mods => {
+                pending.push(index);
+                continue;
+            }
+            TagKind::Song => Some(parse_song_entry(trim(&tag.value))),
+            TagKind::SongSelect => parse_song_select(trim(&tag.value)),
+            _ => continue,
+        };
+        result.push(Slot {
+            mods: std::mem::take(&mut pending),
+            tag: index,
+            entry,
+        });
     }
     result
 }
 
 fn match_entries(requested: &[Entry], old: &[Entry], songs: &Songs) -> Vec<Option<usize>> {
     let mut used = vec![false; old.len()];
-    let mut matches = Vec::with_capacity(requested.len());
-    for entry in requested {
-        let found = entry.pick.as_ref().and_then(|pick| {
-            old.iter().enumerate().find(|(i, old)| {
-                !used[*i]
+    requested
+        .iter()
+        .map(|entry| {
+            let pick = entry.pick.as_ref()?;
+            let found = old.iter().enumerate().position(|(i, old)| {
+                !used[i]
                     && old
                         .pick
                         .as_ref()
                         .is_some_and(|old| pick_matches(pick, old, songs))
-            })
-        });
-        match found {
-            Some((i, _)) => {
-                used[i] = true;
-                matches.push(Some(i));
-            }
-            None => matches.push(None),
-        }
-    }
-    matches
+            })?;
+            used[found] = true;
+            Some(found)
+        })
+        .collect()
 }
 
 fn pick_matches(new: &Pick, old: &Pick, songs: &Songs) -> bool {
     match (new, old) {
         (Pick::Song(path), Pick::UnresolvedSong(text)) => {
-            let Some((pack, song)) = songs.get(path) else {
+            let (Some((pack, song)), Some((old_pack, old_song))) =
+                (songs.get(path), song_folders(text))
+            else {
                 return false;
             };
-            let Some((old_pack, old_song)) = song_folders(text) else {
-                return false;
-            };
-            if !old_song.eq_ignore_ascii_case(song) {
-                return false;
-            }
-            old_pack.is_none_or(|old_pack| old_pack.eq_ignore_ascii_case(pack))
+            old_song.eq_ignore_ascii_case(song)
+                && old_pack.is_none_or(|old_pack| old_pack.eq_ignore_ascii_case(pack))
         }
         (Pick::Rule(a), Pick::Rule(b))
         | (Pick::UnresolvedSong(a), Pick::UnresolvedSong(b))
@@ -800,10 +699,7 @@ fn entry_matches(new: &Entry, old: &Entry, songs: &Songs) -> bool {
 }
 
 fn difficulty_key(entry: &Entry) -> Option<i32> {
-    entry
-        .difficulty
-        .and_then(|value| value.as_known())
-        .map(|difficulty| difficulty as i32)
+    Some(entry.difficulty.and_then(|value| value.as_known())? as i32)
 }
 
 fn writable_equal(new: &Entry, old: &Entry) -> bool {
@@ -815,51 +711,50 @@ fn writable_equal(new: &Entry, old: &Entry) -> bool {
         && new.gain_seconds == old.gain_seconds
 }
 
-fn render_entry(entry: &Entry, songs: &Songs) -> String {
+fn render_entry(entry: &Entry, songs: &Songs) -> Tag {
     let modifiers = entry.modifiers.as_deref().unwrap_or_default();
-    match entry.pick.as_ref() {
-        Some(Pick::Rule(rule)) if rule_has_parts(rule) => {
-            let mut tag = format!("#SONGSELECT:{}", rule.trim());
-            if !modifiers.is_empty() {
-                tag.push_str(":MODS=");
-                tag.push_str(modifiers);
-            }
-            if let Some(lives) = entry.gain_life_count {
-                tag.push_str(":GAINLIVES=");
-                tag.push_str(&lives.to_string());
-            }
-            if let Some(seconds) = entry.gain_seconds {
-                tag.push_str(":GAINSECONDS=");
-                tag.push_str(&seconds.to_string());
-            }
-            tag.push(';');
-            tag
+    if let Some(Pick::Rule(rule)) = entry.pick.as_ref()
+        && rule_has_parts(rule)
+    {
+        let mut value = rule.trim().to_owned();
+        if !modifiers.is_empty() {
+            let _ = write!(value, ":MODS={modifiers}");
         }
-        picked => {
-            let pick_text = match picked {
-                Some(Pick::Song(path)) => {
-                    let (pack_folder, song_folder) = songs
-                        .get(path)
-                        .expect("the song was resolved before the file is written");
-                    crate::playlist::song_line(pack_folder, song_folder)
-                }
-                Some(Pick::Rule(rule)) => rule.trim().to_owned(),
-                Some(Pick::UnresolvedSong(text)) => text.clone(),
-                None => String::new(),
-            };
-            let steps =
-                if let Some(difficulty) = entry.difficulty.and_then(|value| value.as_known()) {
-                    difficulty_label(difficulty).to_owned()
-                } else {
-                    match (entry.min_level, entry.max_level) {
-                        (Some(low), Some(high)) if low == high => low.to_string(),
-                        (Some(low), Some(high)) => format!("{low}..{high}"),
-                        _ => String::new(),
-                    }
-                };
-            format!("#SONG:{pick_text}:{steps}:{modifiers};")
+        if let Some(lives) = entry.gain_life_count {
+            let _ = write!(value, ":GAINLIVES={lives}");
         }
+        if let Some(seconds) = entry.gain_seconds {
+            let _ = write!(value, ":GAINSECONDS={seconds}");
+        }
+        return tag("SONGSELECT", &value);
     }
+    let pick_text = match entry.pick.as_ref() {
+        Some(Pick::Song(path)) => {
+            let (pack_folder, song_folder) = songs
+                .get(path)
+                .expect("the song was resolved before the file is written");
+            crate::playlist::song_line(pack_folder, song_folder)
+        }
+        Some(Pick::Rule(rule)) => rule.trim().to_owned(),
+        Some(Pick::UnresolvedSong(text)) => text.clone(),
+        None => String::new(),
+    };
+    let steps = if let Some(difficulty) = entry.difficulty.and_then(|value| value.as_known()) {
+        difficulty_label(difficulty).to_owned()
+    } else {
+        match (entry.min_level, entry.max_level) {
+            (Some(low), Some(high)) if low == high => low.to_string(),
+            (Some(low), Some(high)) => format!("{low}..{high}"),
+            _ => String::new(),
+        }
+    };
+    tag("SONG", &format!("{pick_text}:{steps}:{modifiers}"))
+}
+
+fn line_end_after(segments: &[Segment], index: usize) -> usize {
+    (index + 1..segments.len())
+        .find(|&at| matches!(&segments[at], Segment::Raw(bytes) if bytes.ends_with(b"\n")))
+        .map_or(segments.len(), |at| at + 1)
 }
 
 fn apply_entries(
@@ -868,83 +763,75 @@ fn apply_entries(
     matches: &[Option<usize>],
     songs: &Songs,
 ) -> bool {
-    let slots = slots(document);
-    let valid_slots = slots
+    let old_slots = slots(document);
+    let valid = old_slots
         .iter()
-        .enumerate()
-        .filter(|(_, slot)| slot.entry.is_some())
-        .map(|(index, _)| index)
+        .filter(|slot| slot.entry.is_some())
         .collect::<Vec<_>>();
-    let eol = document.line_ending.as_bytes();
+    let eol = document.line_ending.as_bytes().to_vec();
     let mut pieces = Vec::with_capacity(requested.len());
     for (i, entry) in requested.iter().enumerate() {
         let mut piece = Vec::new();
         if let Some(old_index) = matches.get(i).copied().flatten() {
-            let slot_index = valid_slots[old_index];
-            let slot = &slots[slot_index];
-            for tag in &slot.mods {
-                piece.extend_from_slice(&document.bytes[tag.start..tag.end]);
-                piece.extend_from_slice(eol);
+            let slot = valid[old_index];
+            for &mod_index in &slot.mods {
+                piece.push(document.segments[mod_index].clone());
+                piece.push(Segment::Raw(eol.clone()));
             }
             let old = slot.entry.as_ref().expect("the slot has an entry");
             if writable_equal(entry, old) {
-                piece.extend_from_slice(&document.bytes[slot.tag.start..slot.tag.end]);
+                piece.push(document.segments[slot.tag].clone());
             } else {
-                piece.extend_from_slice(render_entry(entry, songs).as_bytes());
+                piece.push(Segment::Tag(render_entry(entry, songs)));
             }
         } else {
-            piece.extend_from_slice(render_entry(entry, songs).as_bytes());
+            piece.push(Segment::Tag(render_entry(entry, songs)));
         }
         pieces.push(piece);
     }
 
+    let old_count = old_slots.len();
+    let new_count = pieces.len();
     let mut edits = Vec::new();
-    for slot in &slots {
-        for tag in &slot.mods {
-            edits.push(line_removal(&document.bytes, tag));
+    for slot in &old_slots {
+        for &mod_index in &slot.mods {
+            edits.push(removal_edit(&document.segments, mod_index));
         }
     }
-    let old_count = slots.len();
-    let new_count = pieces.len();
-    for i in 0..old_count.min(new_count) {
-        edits.push(Edit {
-            start: slots[i].tag.start,
-            end: slots[i].tag.end,
-            text: pieces[i].clone(),
-        });
-    }
-    for slot in &slots[new_count.min(old_count)..] {
-        edits.push(line_removal(&document.bytes, &slot.tag));
+    for (i, slot) in old_slots.iter().enumerate() {
+        if i < new_count {
+            edits.push((slot.tag, slot.tag + 1, pieces[i].clone()));
+        } else {
+            edits.push(removal_edit(&document.segments, slot.tag));
+        }
     }
     if new_count > old_count {
-        let extras = &pieces[old_count..];
-        let mut text = Vec::new();
-        let pos = if old_count == 0 {
-            document.bytes.len()
+        let at = if old_count == 0 {
+            document.segments.len()
         } else {
-            line_end_after(&document.bytes, slots[old_count - 1].tag.end)
+            line_end_after(&document.segments, old_slots[old_count - 1].tag)
         };
-        let at_end = pos == document.bytes.len();
-        if at_end && !document.bytes.is_empty() && !document.bytes.ends_with(b"\n") {
-            text.extend_from_slice(eol);
+        let mut block = pieces[old_count..]
+            .iter()
+            .flat_map(|piece| {
+                piece
+                    .iter()
+                    .cloned()
+                    .chain(std::iter::once(Segment::Raw(eol.clone())))
+            })
+            .collect::<Vec<_>>();
+        if at == document.segments.len()
+            && !document.segments.is_empty()
+            && !ends_with_newline(&document.segments)
+        {
+            block.insert(0, Segment::Raw(eol));
         }
-        for (i, piece) in extras.iter().enumerate() {
-            if i > 0 {
-                text.extend_from_slice(eol);
-            }
-            text.extend_from_slice(piece);
-        }
-        text.extend_from_slice(eol);
-        edits.push(Edit {
-            start: pos,
-            end: pos,
-            text,
-        });
+        edits.push((at, at, block));
     }
     if edits.is_empty() {
         return false;
     }
-    document.apply(edits);
+    splice_edits(document, edits);
     true
 }
 

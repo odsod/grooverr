@@ -35,28 +35,32 @@ pub fn parse(bytes: &[u8]) -> Result<Parsed, String> {
     parse_document(&document)
 }
 
-/// The file with its tags, and the exact bytes around them.
+/// The file as a list of raw bytes and tags. It is read once and written once.
 #[derive(Debug)]
 struct Document {
-    bytes: Vec<u8>,
-    tags: Vec<Tag>,
+    segments: Vec<Segment>,
     line_ending: &'static str,
 }
 
 #[derive(Debug, Clone)]
+enum Segment {
+    Raw(Vec<u8>),
+    Tag(Tag),
+}
+
+#[derive(Debug, Clone)]
 struct Tag {
-    kind: TagKind,
-    /// From `#` to after `;`, in the raw bytes.
-    start: usize,
-    end: usize,
-    /// Between `:` and `;`, in the raw bytes.
-    value_start: usize,
-    value_end: usize,
+    /// Between `#` and `:`.
+    name: Vec<u8>,
+    /// Between `:` and `;`.
+    value: Vec<u8>,
+    /// True if the tag ends with `;`.
+    closed: bool,
 }
 
 impl Tag {
-    fn value<'a>(&self, document: &'a Document) -> &'a [u8] {
-        &document.bytes[self.value_start..self.value_end]
+    fn kind(&self) -> TagKind {
+        tag_kind(&self.name)
     }
 }
 
@@ -79,73 +83,76 @@ enum TagKind {
 
 impl Document {
     fn read(bytes: &[u8]) -> Self {
-        let mut tags = Vec::new();
+        let mut segments = Vec::new();
+        let mut raw_start = 0;
         let mut i = 0;
         while i < bytes.len() {
-            if bytes[i] != b'#' {
-                i += 1;
-                continue;
-            }
-            let Some(colon) = bytes[i + 1..].iter().position(|&byte| byte == b':') else {
+            let Some(colon) = (bytes[i] == b'#')
+                .then(|| bytes[i + 1..].iter().position(|&byte| byte == b':'))
+                .flatten()
+            else {
                 i += 1;
                 continue;
             };
             let colon = i + 1 + colon;
-            let tag = &bytes[i + 1..colon];
             let value_start = colon + 1;
-            let (value_end, next) = terminator(bytes, value_start);
-            let consumed = value_start + next;
-            let kind = tag_kind(tag);
-            tags.push(Tag {
-                kind,
-                start: i,
-                end: consumed,
-                value_start,
-                value_end,
-            });
-            i = consumed;
+            let value_end = terminator(bytes, value_start);
+            let closed = value_end < bytes.len();
+            push_raw(&mut segments, &bytes[raw_start..i]);
+            segments.push(Segment::Tag(Tag {
+                name: bytes[i + 1..colon].to_vec(),
+                value: bytes[value_start..value_end].to_vec(),
+                closed,
+            }));
+            i = value_end + usize::from(closed);
+            raw_start = i;
         }
+        push_raw(&mut segments, &bytes[raw_start..]);
         let line_ending = if bytes.windows(2).any(|pair| pair == b"\r\n") {
             "\r\n"
         } else {
             "\n"
         };
         Self {
-            bytes: bytes.to_vec(),
-            tags,
+            segments,
             line_ending,
         }
+    }
+
+    fn tags(&self) -> impl Iterator<Item = &Tag> {
+        self.segments.iter().filter_map(|segment| match segment {
+            Segment::Raw(_) => None,
+            Segment::Tag(tag) => Some(tag),
+        })
+    }
+}
+
+/// Splits raw bytes after each newline, so that one line is one range of segments.
+fn push_raw(segments: &mut Vec<Segment>, bytes: &[u8]) {
+    for line in bytes.split_inclusive(|&byte| byte == b'\n') {
+        segments.push(Segment::Raw(line.to_vec()));
     }
 }
 
 fn tag_kind(tag: &[u8]) -> TagKind {
-    if tag.eq_ignore_ascii_case(b"COURSE") {
-        TagKind::Course
-    } else if tag.eq_ignore_ascii_case(b"COURSETRANSLIT") {
-        TagKind::CourseTranslit
-    } else if tag.eq_ignore_ascii_case(b"SCRIPTER") {
-        TagKind::Scripter
-    } else if tag.eq_ignore_ascii_case(b"DESCRIPTION") {
-        TagKind::Description
-    } else if tag.eq_ignore_ascii_case(b"BANNER") {
-        TagKind::Banner
-    } else if tag.eq_ignore_ascii_case(b"BACKGROUND") {
-        TagKind::Background
-    } else if tag.eq_ignore_ascii_case(b"REPEAT") {
-        TagKind::Repeat
-    } else if tag.eq_ignore_ascii_case(b"LIVES") {
-        TagKind::Lives
-    } else if tag.eq_ignore_ascii_case(b"METER") {
-        TagKind::Meter
-    } else if tag.eq_ignore_ascii_case(b"SONG") {
-        TagKind::Song
-    } else if tag.eq_ignore_ascii_case(b"SONGSELECT") {
-        TagKind::SongSelect
-    } else if tag.eq_ignore_ascii_case(b"MODS") {
-        TagKind::Mods
-    } else {
-        TagKind::Unknown
-    }
+    const KINDS: [(&str, TagKind); 12] = [
+        ("COURSE", TagKind::Course),
+        ("COURSETRANSLIT", TagKind::CourseTranslit),
+        ("SCRIPTER", TagKind::Scripter),
+        ("DESCRIPTION", TagKind::Description),
+        ("BANNER", TagKind::Banner),
+        ("BACKGROUND", TagKind::Background),
+        ("REPEAT", TagKind::Repeat),
+        ("LIVES", TagKind::Lives),
+        ("METER", TagKind::Meter),
+        ("SONG", TagKind::Song),
+        ("SONGSELECT", TagKind::SongSelect),
+        ("MODS", TagKind::Mods),
+    ];
+    KINDS
+        .iter()
+        .find(|(name, _)| tag.eq_ignore_ascii_case(name.as_bytes()))
+        .map_or(TagKind::Unknown, |(_, kind)| *kind)
 }
 
 fn parse_document(document: &Document) -> Result<Parsed, String> {
@@ -160,9 +167,9 @@ fn parse_document(document: &Document) -> Result<Parsed, String> {
     let mut meters = [None; 6];
     let mut entries = Vec::new();
 
-    for tag in &document.tags {
-        let value = trim(tag.value(document));
-        match tag.kind {
+    for tag in document.tags() {
+        let value = trim(&tag.value);
+        match tag.kind() {
             TagKind::Course => name = text(value),
             TagKind::CourseTranslit => translit_title = text(value),
             TagKind::Scripter => scripter = text(value),
@@ -248,19 +255,19 @@ pub fn song_folders(text: &str) -> Option<(Option<String>, String)> {
     })
 }
 
-/// The end of a tag value, and how many bytes were looked at. A `\;` does not end it.
-fn terminator(bytes: &[u8], start: usize) -> (usize, usize) {
+/// The end of a tag value: the first `;` that is not escaped, or the end of the file.
+fn terminator(bytes: &[u8], start: usize) -> usize {
     let mut at = start;
     while at < bytes.len() {
         if bytes[at] == b'\\' {
             at += 2;
         } else if bytes[at] == b';' {
-            return (at, at + 1 - start);
+            return at;
         } else {
             at += 1;
         }
     }
-    (bytes.len(), bytes.len() - start)
+    bytes.len()
 }
 
 fn trim(bytes: &[u8]) -> &[u8] {
