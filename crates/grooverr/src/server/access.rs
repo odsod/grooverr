@@ -96,11 +96,11 @@ pub async fn sign_in(
 /// # Errors
 ///
 /// `ROLE_TOO_LOW` if one of them belongs to somebody else.
-pub fn check_owners(
-    conn: &Connection,
+pub async fn check_owners(
+    db: &Db,
     method: &Method,
     caller: &Caller,
-    owners: &[String],
+    owners: Vec<String>,
 ) -> Result<(), Error> {
     let (Access::Role { others, .. }, Some(user)) = (method.access, caller.signed_in()) else {
         return Ok(());
@@ -109,32 +109,33 @@ pub fn check_owners(
         return Ok(());
     }
     for path in owners {
-        if !is_own(conn, user, path)? {
+        let is_own = if path.starts_with("users/") {
+            is_in(&path, &user.user)
+        } else if path.starts_with("players/") {
+            user.player
+                .as_deref()
+                .is_some_and(|player| is_in(&path, player))
+        } else {
+            let owner = db.read(move |conn| owner_of_playlist(conn, &path)).await?;
+            owner.is_none() || owner == user.player
+        };
+        if !is_own {
             return Err(error::role_too_low(&method.name, others));
         }
     }
     Ok(())
 }
 
-fn is_own(conn: &Connection, user: &SignedIn, path: &str) -> Result<bool, Error> {
-    let is_in = |parent: &str| {
-        path.strip_prefix(parent)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-    };
-    if path.starts_with("users/") {
-        return Ok(is_in(&user.user));
-    }
-    if path.starts_with("players/") {
-        return Ok(user.player.as_deref().is_some_and(is_in));
-    }
-    // The only other resource with an owner. One that does not exist is nobody's, and the method says so.
-    let owner = "SELECT player.path FROM playlist LEFT JOIN player ON player.id = playlist.player WHERE playlist.path = ?";
-    let owner = conn
-        .query_row(owner, [path], |row| row.get::<_, Option<String>>(0))
-        .optional()?;
-    Ok(owner
-        .flatten()
-        .is_none_or(|player| user.player.as_ref() == Some(&player)))
+fn is_in(path: &str, parent: &str) -> bool {
+    path.strip_prefix(parent)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// The only resource with an owner that is not in its path. One that does not exist is nobody's, and the method says so.
+fn owner_of_playlist(conn: &Connection, path: &str) -> Result<Option<String>, Error> {
+    let sql = "SELECT player.path FROM playlist LEFT JOIN player ON player.id = playlist.player WHERE playlist.path = ?";
+    let owner = conn.query_row(sql, [path], |row| row.get(0)).optional()?;
+    Ok(owner.flatten())
 }
 
 /// The secret in the cookie of a browser.
@@ -179,7 +180,7 @@ fn find_by_key(conn: &Connection, key: &str) -> Result<Option<(SignedIn, String)
             user: row.get("user")?,
             role,
             player: row.get("player")?,
-            login: Login::ApiKey(row.get("login")?),
+            login: Some(Login::ApiKey(row.get("login")?)),
         };
         Ok((user, row.get("used")?))
     });
@@ -195,24 +196,25 @@ fn find_by_cookie(conn: &Connection, cookie: &str) -> Result<Option<(SignedIn, S
             user: row.get("user")?,
             role: row::known(row, "role")?,
             player: row.get("player")?,
-            login: Login::Session(row.get("login")?),
+            login: Some(Login::Session(row.get("login")?)),
         };
         Ok((user, row.get("used")?))
     });
     Ok(found.optional()?)
 }
 
-async fn write_use(db: &Db, login: Login) -> Result<(), Error> {
+async fn write_use(db: &Db, login: Option<Login>) -> Result<(), Error> {
     db.write(&Caller::server(), move |tx, _| {
         match login {
-            Login::Session(path) => tx.execute(
+            Some(Login::Session(path)) => tx.execute(
                 "UPDATE session SET last_use_time = ?, expire_time = ? WHERE path = ?",
                 [time::now(), time::from_now(SESSION_LIFE), path],
             )?,
-            Login::ApiKey(path) => tx.execute(
+            Some(Login::ApiKey(path)) => tx.execute(
                 "UPDATE api_key SET last_use_time = ? WHERE path = ?",
                 [time::now(), path],
             )?,
+            None => 0,
         };
         Ok(())
     })

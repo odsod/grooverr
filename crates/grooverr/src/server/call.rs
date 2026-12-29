@@ -48,20 +48,15 @@ impl Interceptor for Before {
         req: UnaryRequest,
         next: Next<'_>,
     ) -> Result<UnaryResponse, ConnectError> {
-        let path = req.ctx.path().unwrap_or_default().to_owned();
-        let Some(method) = self.schema.method(&path) else {
+        let path = req.ctx.path().unwrap_or_default();
+        let Some(method) = self.schema.method(path) else {
             return next.run(req).await;
         };
         let caller = Caller::of(&req.ctx).clone();
         let format = req.payload.format();
         let prepared =
             prepare::prepare(&self.schema, method, &caller, req.payload.bytes(), format)?;
-        let schema = Arc::clone(&self.schema);
-        let check = move |conn: &rusqlite::Connection| {
-            let method = schema.method(&path).expect("it was found before");
-            access::check_owners(conn, method, &caller, &prepared.owners)
-        };
-        self.db.read(check).await?;
+        access::check_owners(&self.db, method, &caller, prepared.owners).await?;
         next.run(UnaryRequest::new(req.ctx, prepared.body, format))
             .await
     }

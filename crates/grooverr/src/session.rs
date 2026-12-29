@@ -5,7 +5,7 @@ use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
     CreateSessionRequest, DeleteSessionRequest, GetSessionRequest, ListSessionsRequest,
-    ListSessionsResponse, Role, Session, SessionService,
+    ListSessionsResponse, Session, SessionService,
 };
 use rusqlite::{Connection, OptionalExtension, Row};
 
@@ -13,7 +13,7 @@ use crate::{
     app::App,
     server::{
         access::{COOKIE, SESSION_LIFE},
-        caller::{Caller, Login},
+        caller::Caller,
         database::Changes,
         error::{self, Error},
         page::{self, Page},
@@ -65,18 +65,12 @@ impl SessionService for App {
             .expect("required");
         let found = {
             let user = user.clone();
-            self.db.read(move |conn| find_login(conn, &user)).await?
+            self.db.read(move |conn| find_password(conn, &user)).await?
         };
-        let (role, hash) = found.unzip();
-        if !secret::is_password(password, hash.flatten()).await? {
+        if !secret::is_password(password, found).await? {
             return Err(error::wrong_password().into());
         }
-        let caller = Caller::of(&ctx);
-        let caller = caller.signed_in_as(
-            &user,
-            role.expect("it has a password"),
-            Login::Session(String::new()),
-        );
+        let caller = Caller::of(&ctx).signed_in_as(&user);
         let token = secret::random();
         let token_hash = secret::hash(&token);
         let browser = browser(ctx.headers());
@@ -142,13 +136,11 @@ fn list(conn: &Connection, user: &str, page: &Page) -> Result<ListSessionsRespon
     })
 }
 
-/// The role and the hash of the password, if there is such a user.
-fn find_login(conn: &Connection, user: &str) -> Result<Option<(Role, Option<String>)>, Error> {
-    let sql = "SELECT role, password_hash FROM user WHERE path = ?";
-    let found = conn.query_row(sql, [user], |row| {
-        Ok((row::known(row, "role")?, row.get("password_hash")?))
-    });
-    Ok(found.optional()?)
+/// The hash of the password, if there is such a user with one.
+fn find_password(conn: &Connection, user: &str) -> Result<Option<String>, Error> {
+    let sql = "SELECT password_hash FROM user WHERE path = ?";
+    let found = conn.query_row(sql, [user], |row| row.get(0)).optional()?;
+    Ok(found.flatten())
 }
 
 fn insert(

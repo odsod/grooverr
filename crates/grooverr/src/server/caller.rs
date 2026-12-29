@@ -31,8 +31,8 @@ pub struct SignedIn {
     pub role: Role,
     /// The path of the player of the user, if the profile is there.
     pub player: Option<String>,
-    /// How the user is signed in.
-    pub login: Login,
+    /// How the user is signed in. `None` during the call that makes the login.
+    pub login: Option<Login>,
 }
 
 /// How a user is signed in.
@@ -80,13 +80,22 @@ impl Caller {
     }
 
     /// The same call, after the password of the user was checked, or the first user was made.
+    ///
+    /// # Panics
+    ///
+    /// If the call has a user already: nobody can become somebody else.
     #[must_use]
-    pub fn signed_in_as(&self, user: &str, role: Role, login: Login) -> Self {
+    pub fn signed_in_as(&self, user: &str) -> Self {
+        assert!(
+            matches!(self.who, Who::Nobody),
+            "only somebody without a login can sign in"
+        );
         let user = SignedIn {
             user: user.to_owned(),
-            role,
+            // The role was checked before, so the lowest one is enough.
+            role: Role::MEMBER,
             player: None,
-            login,
+            login: None,
         };
         Self::user(self.method.clone(), user)
     }
@@ -103,7 +112,7 @@ impl Caller {
     /// The path of the session of this call, if it comes from a browser.
     #[must_use]
     pub fn session(&self) -> Option<&str> {
-        match &self.signed_in()?.login {
+        match self.signed_in()?.login.as_ref()? {
             Login::Session(path) => Some(path),
             Login::ApiKey(_) => None,
         }
@@ -112,7 +121,7 @@ impl Caller {
     /// The path of the API key of this call, if a program sent it.
     #[must_use]
     pub fn api_key(&self) -> Option<&str> {
-        match &self.signed_in()?.login {
+        match self.signed_in()?.login.as_ref()? {
             Login::ApiKey(path) => Some(path),
             Login::Session(_) => None,
         }
@@ -172,7 +181,7 @@ mod tests {
                 user: "users/alice".to_owned(),
                 role: Role::MEMBER,
                 player: None,
-                login: Login::Session("users/alice/sessions/3".to_owned()),
+                login: Some(Login::Session("users/alice/sessions/3".to_owned())),
             },
         );
         for (path, expected) in [

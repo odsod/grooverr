@@ -256,11 +256,6 @@ fn resolve(
     let (Some(fields), Json::Object(object)) = (schema.fields(message), value) else {
         return Ok(());
     };
-    let is_request = schema
-        .pool()
-        .message(message)
-        .full_name()
-        .ends_with("Request");
     for (name, value) in object {
         let field = &fields[name];
         let items = match value {
@@ -276,9 +271,7 @@ fn resolve(
                 continue;
             }
             *path = caller.resolve(path)?;
-            if field.owner
-                || is_request && ["path", "parent", "paths"].contains(&field.name.as_str())
-            {
+            if field.owner {
                 owners.push(path.clone());
             }
         }

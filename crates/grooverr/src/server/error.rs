@@ -401,10 +401,8 @@ fn detail<M: Message + MessageName + Serialize>(message: &M) -> ErrorDetail {
 pub fn list_method(path: &str) -> String {
     let segments = path.split('/').collect::<Vec<_>>();
     // A path ends with an ID. If not, it is a singleton, such as `users/alice/access`, and its parent can be listed.
-    let collection = segments
-        .get(segments.len() / 2 * 2 - 2)
-        .copied()
-        .unwrap_or_default();
+    let collection = (segments.len() / 2 * 2).checked_sub(2);
+    let collection = collection.map_or("", |place| segments[place]);
     let words = collection.split('-').map(|word| {
         let (first, rest) = word.split_at(word.len().min(1));
         first.to_uppercase() + rest

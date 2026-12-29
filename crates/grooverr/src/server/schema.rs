@@ -67,7 +67,7 @@ pub struct Field {
     pub kind: FieldKind,
     /// If a request cannot set it.
     pub output_only: bool,
-    /// If it says whose the resource is.
+    /// If it says whose things a request is about: a field with `owner`, and the paths of the request itself.
     pub owner: bool,
     /// The forms of the path that it can have, such as `packs/{pack_id}`. Empty if it is not a path.
     pub patterns: Vec<String>,
@@ -246,7 +246,7 @@ fn read_fields(
     let mut fields = HashMap::new();
     for field in message.fields() {
         for name in [field.name(), field.json_name()] {
-            let read = read_field(field, resources);
+            let read = read_field(message, field, resources);
             fields.insert(
                 name.to_owned(),
                 read.with_context(|| message.full_name().to_owned())?,
@@ -256,7 +256,11 @@ fn read_fields(
     Ok(fields)
 }
 
-fn read_field(field: &FieldDescriptor, resources: &[Resource]) -> Result<Field> {
+fn read_field(
+    message: &MessageDescriptor,
+    field: &FieldDescriptor,
+    resources: &[Resource],
+) -> Result<Field> {
     let info = field
         .options()
         .and_then(|options| options.extension(&FIELD_INFO))
@@ -271,6 +275,12 @@ fn read_field(field: &FieldDescriptor, resources: &[Resource]) -> Result<Field> 
         }
     }
     let behaviors = info.field_behavior.iter();
+    let has_owner = field
+        .options()
+        .and_then(|options| options.extension(&OWNER))
+        .unwrap_or_default();
+    let is_about = message.full_name().ends_with("Request")
+        && ["path", "parent", "paths"].contains(&field.name());
     Ok(Field {
         name: field.name().to_owned(),
         json_name: field.json_name().to_owned(),
@@ -278,10 +288,7 @@ fn read_field(field: &FieldDescriptor, resources: &[Resource]) -> Result<Field> 
         output_only: behaviors
             .into_iter()
             .any(|behavior| *behavior == FieldBehavior::FIELD_BEHAVIOR_OUTPUT_ONLY),
-        owner: field
-            .options()
-            .and_then(|options| options.extension(&OWNER))
-            .unwrap_or_default(),
+        owner: has_owner || is_about,
         patterns,
     })
 }

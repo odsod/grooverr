@@ -15,7 +15,7 @@ use crate::{
     app::App,
     server::{
         access::any_user,
-        caller::{Caller, Login},
+        caller::Caller,
         database::Changes,
         error::{self, Children, Error},
         mask,
@@ -84,10 +84,7 @@ impl UserService for App {
         };
         let (role, caller) = if first {
             // It has no session yet, so the Activity has only the user.
-            (
-                Role::ADMIN,
-                caller.signed_in_as(&path, Role::ADMIN, Login::Session(String::new())),
-            )
+            (Role::ADMIN, caller.signed_in_as(&path))
         } else {
             (Role::MEMBER, caller.clone())
         };

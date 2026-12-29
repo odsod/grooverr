@@ -164,61 +164,74 @@ fn of_somebody_else(method: &str) -> Json {
     }
 }
 
-#[tokio::test]
-async fn every_write_makes_an_activity() {
-    let server = TestServer::start().await;
-    let browser = server.nobody().log_in("users/admin", PASSWORD).await;
-    let key = json!({"parent": "users/ann", "api_key": {"display_name": "Agent"}});
-    let calls = [
+/// Each method that writes, with a request and all that it changes.
+fn writes() -> Vec<(&'static str, Json, &'static [&'static str])> {
+    let ann = json!({"path": "users/ann"});
+    vec![
         (
             "CreateSession",
             json!({"parent": "users/admin", "session": {"password": PASSWORD}}),
+            &["CREATE users/admin/sessions/2"],
         ),
         (
             "DeleteSession",
-            json!({"path": "users/me/sessions/current"}),
+            json!({"path": "users/admin/sessions/2"}),
+            &["DELETE users/admin/sessions/2"],
         ),
-        ("CreateUser", json!({"id": "ann", "user": {}})),
+        (
+            "CreateUser",
+            json!({"id": "ann", "user": {}}),
+            &["CREATE users/ann"],
+        ),
         (
             "UpdateUser",
             json!({"path": "users/ann", "user": {"display_name": "Ann"}}),
+            &["UPDATE users/ann"],
         ),
-        // Nothing is different after this one, and it counts too.
+        // Nothing is different after this one, and it is an activity too.
         (
             "UpdateUserAccess",
             json!({"path": "users/ann/access", "user_access": {"role": "MEMBER"}}),
+            &[],
         ),
-        ("CreateApiKey", key.clone()),
-        ("DeleteApiKey", Json::Null),
-        ("DeleteUser", json!({"path": "users/ann"})),
-    ];
-    let mut path = Json::Null;
-    for (method, request) in &calls {
-        let client = if *method == "DeleteSession" {
-            &browser
-        } else {
-            server.admin()
-        };
-        let request = if request.is_null() {
-            json!({"path": path})
-        } else {
-            request.clone()
-        };
+        (
+            "CreateApiKey",
+            json!({"parent": "users/ann", "api_key": {"display_name": "Agent"}}),
+            &["CREATE users/ann/api-keys/agent-11b39c"],
+        ),
+        (
+            "DeleteApiKey",
+            json!({"path": "users/ann/api-keys/agent-11b39c"}),
+            &["DELETE users/ann/api-keys/agent-11b39c"],
+        ),
+        ("DeleteUser", ann, &["DELETE users/ann"]),
+    ]
+}
+
+#[tokio::test]
+async fn every_write_makes_an_activity() {
+    let server = TestServer::start().await;
+    let writes = writes();
+    for (method, request, changes) in &writes {
         let before = server.activity().await.len();
-        path = client.call(method, request).await.unwrap()["path"].clone();
-        assert_eq!(server.activity().await[before..], [*method]);
+        server.admin().call(method, request.clone()).await.unwrap();
+        let changes = changes.iter().map(ToString::to_string).collect();
+        assert_eq!(
+            server.activity().await[before..],
+            [((*method).to_owned(), changes)]
+        );
     }
 
     let schema = Schema::load().unwrap();
     let methods = schema.methods().into_values();
-    let writes = methods
+    let all = methods
         .filter(|method| method.writes)
         .map(|method| method.name.as_str())
         .collect::<BTreeSet<_>>();
-    let known = calls
+    let known = writes
         .iter()
-        .map(|(method, _)| *method)
+        .map(|(method, ..)| *method)
         .chain(NOT_BUILT)
         .collect();
-    assert_eq!(writes, known);
+    assert_eq!(all, known);
 }

@@ -51,8 +51,8 @@ pub struct Field {
 pub enum Kind {
     /// `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     Text,
-    /// `==`, `!=`, `in` and `startsWith()`. With the table that has the resource, a path that is not there is an error.
-    Path(Option<&'static str>),
+    /// `==`, `!=`, `in` and `startsWith()`. With the table and the column that have it, a path that is not there is an error.
+    Path(Option<(&'static str, &'static str)>),
     /// The name of a value of an enum: `==`, `!=` and `in`. The function gives all names.
     Name(fn() -> Vec<&'static str>),
     /// `==`, `!=`, `<`, `<=`, `>` and `>=`.
@@ -386,9 +386,13 @@ impl Compiler<'_> {
                 &format!("`{}()` needs a text field and a text.", call.func_name),
             ));
         };
+        let part = match field.kind {
+            Kind::Path(_) => self.path(text, part, None)?,
+            _ => part.to_owned(),
+        };
         // Not `LIKE`: there `%` is a sign, and capitals do not count.
         let place = if starts { "= 1" } else { "> 0" };
-        self.values.push(part.to_owned().into());
+        self.values.push(part.into());
         self.push(&format!("ifnull(instr({}, ?) {place}, FALSE)", field.sql));
         Ok(())
     }
@@ -413,7 +417,7 @@ impl Compiler<'_> {
         };
         let value = match function.argument {
             Argument::Path(table) => self
-                .path(argument, text, Some(table))?
+                .path(argument, text, Some((table, "path")))?
                 .split('/')
                 .map(or_any)
                 .collect::<Vec<_>>()
@@ -530,7 +534,7 @@ impl Compiler<'_> {
         &mut self,
         expression: &IdedExpr,
         path: &str,
-        table: Option<&str>,
+        place: Option<(&str, &str)>,
     ) -> Result<String, Error> {
         let real = self.caller.resolve(path)?;
         if real != path
@@ -539,14 +543,18 @@ impl Compiler<'_> {
             self.replaced
                 .push((start as usize..=end as usize, real.clone()));
         }
+        // What has no `/` is a name, such as `ITG`, and a client must hear that a path is needed.
         let is_plain = |letter: char| letter.is_ascii_alphanumeric() || "-_./".contains(letter);
-        if !real.chars().all(is_plain) {
-            return Err(self.wrong(expression, "This is no path."));
+        if !real.contains('/') || !real.chars().all(is_plain) {
+            return Err(self.wrong(
+                expression,
+                "This is no path, such as `packs/itl-online-2024-e29c1c`.",
+            ));
         }
-        if let Some(table) = table
+        if let Some((table, column)) = place
             && !real.split('/').any(|part| part == "-")
         {
-            let sql = format!("SELECT EXISTS (SELECT 1 FROM {table} WHERE path = ?)");
+            let sql = format!("SELECT EXISTS (SELECT 1 FROM {table} WHERE {column} = ?)");
             let found = self
                 .conn
                 .query_row(&sql, [&real], |row| row.get::<_, bool>(0))?;
@@ -685,7 +693,7 @@ mod tests {
     use grooverr_proto::v1::{Role, Sync};
 
     use super::*;
-    use crate::server::caller::Login;
+    use crate::server::caller::{Login, SignedIn};
 
     const TABLE: Table = Table {
         fields: &[
@@ -697,7 +705,7 @@ mod tests {
             Field {
                 name: "pack",
                 sql: "song.pack",
-                kind: Kind::Path(Some("pack")),
+                kind: Kind::Path(Some(("pack", "path"))),
             },
             Field {
                 name: "api_key",
@@ -786,7 +794,13 @@ mod tests {
 
     fn alice() -> Caller {
         let login = Login::ApiKey("users/alice/api-keys/k".to_owned());
-        Caller::nobody("ListSongs".to_owned()).signed_in_as("users/alice", Role::MEMBER, login)
+        let user = SignedIn {
+            user: "users/alice".to_owned(),
+            role: Role::MEMBER,
+            player: None,
+            login: Some(login),
+        };
+        Caller::user("ListSongs".to_owned(), user)
     }
 
     fn find(filter: &str) -> Result<Vec<String>, Error> {
@@ -833,6 +847,7 @@ mod tests {
             // Paths, names, times, flags and lists.
             (r#"!(pack in ["packs/a"])"#, vec![two, odd]),
             (r#"api_key == "users/me/api-keys/current""#, vec![one]),
+            (r#"api_key.startsWith("users/me/")"#, vec![one]),
             (r#"api_key == "users/bob/api-keys/gone""#, vec![]),
             (r#"!(api_key in ["users/me/api-keys/k"])"#, vec![two, odd]),
             (r#"sync == "ITG_SYNC""#, vec![one, odd]),
@@ -874,6 +889,8 @@ mod tests {
     #[test]
     fn what_is_not_supported_is_an_error() {
         for filter in [
+            "pack == \"ITG\"",
+            "pack.startsWith(\"ITG\")",
             "display_name",
             "display_name == 5",
             "display_name < \"x\"",
