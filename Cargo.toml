@@ -46,6 +46,7 @@ tower-http = { version = "0.7", features = ["fs", "trace"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-normalization = "0.1"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 # DeadSync, all from one commit (ADR-0007). It asks for `rssp` by branch, so we do too: another way to name it would
 # build it two times. `Cargo.lock` has the commit of `rssp`, the same as in the `Cargo.lock` of DeadSync.

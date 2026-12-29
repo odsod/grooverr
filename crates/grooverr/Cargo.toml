@@ -26,6 +26,7 @@ grooverr-core.workspace = true
 grooverr-deadsync.workspace = true
 grooverr-proto.workspace = true
 jiff.workspace = true
+reqwest = { workspace = true, features = ["rustls"] }
 notify.workspace = true
 protovalidate-buffa.workspace = true
 rusqlite.workspace = true
@@ -38,9 +39,9 @@ tokio-util.workspace = true
 tower-http.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 deadsync-judge.workspace = true
-reqwest.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
