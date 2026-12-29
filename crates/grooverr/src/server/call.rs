@@ -20,7 +20,7 @@ use crate::server::{
     caller::Caller,
     database::Db,
     error::{self, Error},
-    prepare, problems,
+    log, prepare, problems,
     schema::Schema,
 };
 
@@ -39,7 +39,10 @@ impl Interceptor for Before {
     async fn intercept_head(&self, head: &mut RequestHead<'_>) -> Result<(), ConnectError> {
         // A path that is not in the schema gets the usual answer of the library: there is no such method.
         if let Some(method) = self.schema.method(head.path()) {
-            let caller = access::find_caller(&self.db, method, head.headers()).await?;
+            let caller = access::find_caller(&self.db, method, head.headers())
+                .await
+                .map_err(ConnectError::from)
+                .inspect_err(log::add_error)?;
             head.extensions_mut().insert(caller);
         }
         Ok(())
@@ -54,13 +57,16 @@ impl Interceptor for Before {
         let Some(method) = self.schema.method(path) else {
             return next.run(req).await;
         };
-        let caller = Caller::of(&req.ctx).clone();
-        let format = req.payload.format();
-        let prepared =
-            prepare::prepare(&self.schema, method, &caller, req.payload.bytes(), format)?;
-        access::check_owners(&self.db, method, &caller, prepared.owners).await?;
-        next.run(UnaryRequest::new(req.ctx, prepared.body, format))
-            .await
+        let answer = async {
+            let caller = Caller::of(&req.ctx).clone();
+            let format = req.payload.format();
+            let prepared =
+                prepare::prepare(&self.schema, method, &caller, req.payload.bytes(), format)?;
+            access::check_owners(&self.db, method, &caller, prepared.owners).await?;
+            next.run(UnaryRequest::new(req.ctx, prepared.body, format))
+                .await
+        };
+        answer.await.inspect_err(log::add_error)
     }
 }
 

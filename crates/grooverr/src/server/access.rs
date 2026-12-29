@@ -11,7 +11,7 @@ use crate::server::{
     caller::{Caller, Login, SignedIn},
     database::Db,
     error::{self, Error},
-    row,
+    log, row,
     schema::{Access, Method},
     secret, time,
 };
@@ -82,6 +82,9 @@ pub async fn sign_in(
     let Some((user, last_use)) = found else {
         return Ok(Caller::nobody(method));
     };
+    if let Some(login) = &user.login {
+        log::add_caller(login);
+    }
     if last_use < time::before_now(USE_STEP) {
         write_use(db, user.login.clone()).await?;
     }
