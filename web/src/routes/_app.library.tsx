@@ -1,5 +1,5 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
@@ -101,7 +101,14 @@ function Library() {
         />
       )}
       {!groups && !error && <Loading />}
-      {library?.length === 0 && <Notice title="No packs">The library has no packs yet.</Notice>}
+      {library?.length === 0 && (
+        <Notice title="No packs">
+          The library has no packs yet.{" "}
+          <Link to="/settings/folders" className="underline">
+            See its folders.
+          </Link>
+        </Notice>
+      )}
       {library && library.length > 0 && count === 0 && (
         <Notice title={`No packs with ${name.toLowerCase()}`}>Choose the other style above.</Notice>
       )}
