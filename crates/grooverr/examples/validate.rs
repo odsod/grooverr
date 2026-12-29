@@ -10,6 +10,8 @@
 #![expect(clippy::unwrap_used, reason = "it uses the server of the tests")]
 #![expect(dead_code, reason = "the tests use more of it")]
 
+#[path = "validate/previews.rs"]
+mod previews;
 #[path = "validate/projections.rs"]
 mod projections;
 #[path = "../tests/api/support/mod.rs"]
@@ -31,6 +33,7 @@ use std::{
 use anyhow::{Context, bail};
 use deadsync_judge::{JudgedPack, JudgedSong};
 use grooverr_proto::v1::{Chart, Difficulty, Library, Pack, Song, StepsType, library::State};
+use previews::Place;
 use protovalidate_buffa::Validate;
 use serde::de::DeserializeOwned;
 use serde_json::{Value as Json, json};
@@ -62,7 +65,7 @@ async fn main() -> anyhow::Result<()> {
     println!("Files: {} in {:.1?}", before.len(), start.elapsed());
 
     let server = TestServer::start().await;
-    let library = read(&server, &folder).await?;
+    let library = read(&server, &folder, &mut differences).await?;
     let catalog = Catalog::load(&server, &mut differences).await?;
     println!(
         "API: {} packs, {} songs, {} charts",
@@ -83,6 +86,11 @@ async fn main() -> anyhow::Result<()> {
     let judged = deadsync_judge::load(&folder, cache.path())?;
     println!("Judge: {} packs in {:.1?}", judged.len(), start.elapsed());
     catalog.compare(&judged, &mut differences);
+    let places = catalog.places(&judged);
+    let slowest =
+        previews::preview_ac1_notes_as_in_the_game(server.member(), places, &mut differences)
+            .await?;
+    previews::preview_ac3_starts_in_a_second(server.member(), &slowest, &mut differences).await?;
     if library.supports_hardlinks != Some(true) {
         bail!(
             "set TMPDIR to a folder on the disk of the library, so that projections need no space"
@@ -147,11 +155,16 @@ fn files_of(folder: &Path) -> anyhow::Result<Files> {
 }
 
 /// Adds the folder as a library, waits until it is read, and reads it once more without a change.
-async fn read(server: &TestServer, folder: &Path) -> anyhow::Result<Library> {
+async fn read(
+    server: &TestServer,
+    folder: &Path,
+    differences: &mut Vec<String>,
+) -> anyhow::Result<Library> {
     let start = Instant::now();
     let create = json!({"library": {"folder": folder}});
     let library = server.admin().call("CreateLibrary", create).await;
     let library = library.map_err(|error| anyhow::anyhow!("{error}"))?;
+    existing_library_ac4_first_songs_in_time(server, start, differences).await?;
     let path = json!({"path": library["path"]});
     let library = loop {
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -163,13 +176,49 @@ async fn read(server: &TestServer, folder: &Path) -> anyhow::Result<Library> {
             break library;
         }
     };
-    println!("Read: {:.1?}, then {:?}", start.elapsed(), library.state);
+    catalog_ac6_ready_in_time(start.elapsed(), differences);
+    println!("The library is {:?}", library.state);
     let problems = library.problems.iter();
     problems.for_each(|problem| println!("Problem: {:?}", problem.message));
     let start = Instant::now();
     server.refresh().await;
     println!("Read again without a change: {:.1?}", start.elapsed());
     Ok(library)
+}
+
+/// The files are in the memory of the system already, because all of them were read before.
+async fn existing_library_ac4_first_songs_in_time(
+    server: &TestServer,
+    start: Instant,
+    differences: &mut Vec<String>,
+) -> anyhow::Result<()> {
+    let request = json!({"parent": "packs/-"});
+    while get(server, "ListSongs", &request).await?["totalSize"]
+        .as_i64()
+        .unwrap_or(0)
+        == 0
+    {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    within(
+        "First songs",
+        start.elapsed(),
+        Duration::from_secs(10),
+        differences,
+    );
+    Ok(())
+}
+
+fn catalog_ac6_ready_in_time(took: Duration, differences: &mut Vec<String>) {
+    within("Read", took, Duration::from_mins(1), differences);
+}
+
+/// Prints a time. It is a difference if it is longer than the target of a PRD.
+fn within(what: &str, took: Duration, target: Duration, differences: &mut Vec<String>) {
+    println!("{what}: {took:.2?}, target {target:?}");
+    if took > target {
+        differences.push(format!("Too slow: {what}: {took:.2?}"));
+    }
 }
 
 async fn get(server: &TestServer, method: &str, request: &Json) -> anyhow::Result<Json> {
@@ -231,6 +280,25 @@ impl Catalog {
         })
     }
 
+    /// The songs that both have.
+    fn places(&self, judged: &[JudgedPack]) -> Vec<Place> {
+        let mut places = Vec::new();
+        for (pack, theirs) in judged.iter().enumerate() {
+            for (song, judged) in theirs.songs.iter().enumerate() {
+                let folder = (theirs.folder_name.clone(), folder_of(judged));
+                if let Some((ours, _)) = self.songs.get(&folder) {
+                    places.push(Place {
+                        path: ours.path.clone().unwrap_or_default(),
+                        pack,
+                        song,
+                        simfile: judged.simfile.display().to_string(),
+                    });
+                }
+            }
+        }
+        places
+    }
+
     /// The game does not show a simfile that it cannot read, so a song with a problem is no difference.
     fn compare(&self, judged: &[JudgedPack], differences: &mut Vec<String>) {
         let mut only_ours = self.songs.iter();
@@ -250,9 +318,7 @@ impl Catalog {
                 differences.push(format!("Another name: {name}: {}", theirs.display_name));
             }
             for song in &theirs.songs {
-                let folder = song.simfile.parent().and_then(Path::file_name);
-                let folder = folder.unwrap_or_default().to_string_lossy().into_owned();
-                let folders = (name.clone(), folder);
+                let folders = (name.clone(), folder_of(song));
                 only_ours.remove(&folders);
                 match self.songs.get(&folders) {
                     Some((ours, charts)) => compare_song(ours, charts, song, differences),
@@ -266,6 +332,12 @@ impl Catalog {
         differences
             .extend(only_ours.map(|(pack, song)| format!("Only grooverr has {pack}/{song}")));
     }
+}
+
+/// The name of the folder of a song.
+fn folder_of(song: &JudgedSong) -> String {
+    let folder = song.simfile.parent().and_then(Path::file_name);
+    folder.unwrap_or_default().to_string_lossy().into_owned()
 }
 
 /// All pages of a list. Each message must fit the rules of the schema.

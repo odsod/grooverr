@@ -664,7 +664,9 @@ version = "0.0.0"
 dependencies = [
  "deadlib-audio-decode",
  "deadsync-chart",
+ "deadsync-core",
  "deadsync-profile",
+ "deadsync-rules",
  "deadsync-score",
  "deadsync-simfile",
 ]

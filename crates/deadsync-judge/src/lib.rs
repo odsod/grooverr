@@ -13,15 +13,20 @@ use std::{
 };
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
-use deadsync_chart::{SongData, SyncPref};
+use deadsync_chart::{ChartData, SongData, SyncPref, song::sync_pref_offset};
+pub use deadsync_core::note::NoteType;
+use deadsync_rules::timing::BeatTimeCache;
 use deadsync_score::{
     LOCAL_SCORE_VERSION, LocalScoreEntry, ScoreProfilePaths, grade_from_itg, grade_to_code,
     write_local_score_entry_for_profile,
 };
 use deadsync_simfile::{
-    app_runtime::{ScanPaths, init_paths, scan_and_load_songs_with_progress_counts},
+    app_runtime::{
+        ScanPaths, init_paths, load_gameplay_charts, scan_and_load_songs_with_progress_counts,
+    },
     course::{CourseFile, parse_course_file},
     playlist::{PlaylistSongSource, build_playlist_song_lookup, for_each_playlist_section},
+    runtime::RuntimeSongConfig,
     runtime_cache::get_song_cache,
     scan::{SongLoadOptions, SongScanMode},
 };
@@ -67,6 +72,23 @@ pub struct JudgedChart {
     pub difficulty: String,
     /// The level.
     pub level: u32,
+}
+
+/// A note, as the game has it when a player starts the chart.
+#[derive(Debug, Clone, PartialEq)]
+pub struct JudgedNote {
+    /// The type. The game has no fake: it is a `Tap` that is `fake`.
+    pub kind: NoteType,
+    /// The game does not judge it, because of its type or of its place in the simfile.
+    pub fake: bool,
+    /// The game jumps over it: it is in a warp.
+    pub warped: bool,
+    /// The column, from the left. The first is 0.
+    pub column: usize,
+    /// When, from the start of the music.
+    pub start_seconds: f64,
+    /// The end of a hold or a roll.
+    pub end_seconds: Option<f64>,
 }
 
 /// A section of a playlist, as the game shows it.
@@ -135,6 +157,67 @@ pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
     Ok(packs.collect())
 }
 
+/// The charts of a song with their notes, in the order of its `charts`. `pack` and `song` are its places in what [`load`] gave.
+///
+/// The settings are those of a new game: packs without a sync have none to correct.
+///
+/// # Errors
+///
+/// If the game cannot start the song.
+pub fn notes(pack: usize, song: usize) -> io::Result<Vec<(JudgedChart, Vec<JudgedNote>)>> {
+    let (song, sync) = {
+        let packs = get_song_cache();
+        (Arc::clone(&packs[pack].songs[song]), packs[pack].sync_pref)
+    };
+    let all = (0..song.charts.len()).collect::<Vec<_>>();
+    let config = RuntimeSongConfig {
+        fastload: false,
+        cachesongs: false,
+        global_offset_seconds: 0.0,
+        capture_debug_logs: false,
+    };
+    let charts = load_gameplay_charts(&song, &all, config, |_| true).map_err(io::Error::other)?;
+    let charts = charts.into_iter().zip(&song.charts).map(|(chart, about)| {
+        // As `init_gameplay_runtime` does it. That one needs a player, a theme and a screen.
+        let mut timing = chart.timing;
+        timing.shift_group_offset_seconds(sync_pref_offset(sync, SyncPref::Null));
+        let mut starts = BeatTimeCache::new(&timing);
+        let mut ends = BeatTimeCache::new(&timing);
+        let notes = chart.parsed_notes.iter().filter_map(|note| {
+            let beat = timing.get_beat_for_row(note.row_index)?;
+            let explicit = note.note_type == NoteType::Fake;
+            let kind = if explicit {
+                NoteType::Tap
+            } else {
+                note.note_type
+            };
+            let end = note
+                .tail_row_index
+                .filter(|_| matches!(kind, NoteType::Hold | NoteType::Roll));
+            let end = end.and_then(|row| timing.get_beat_for_row(row));
+            Some(JudgedNote {
+                kind,
+                fake: explicit || timing.is_fake_at_beat(beat),
+                warped: timing.is_warp_at_beat(beat),
+                column: note.column,
+                start_seconds: seconds(timing.get_time_for_beat_ns_cached(beat, &mut starts)),
+                end_seconds: end
+                    .map(|beat| seconds(timing.get_time_for_beat_ns_cached(beat, &mut ends))),
+            })
+        });
+        (judged_chart(about), notes.collect())
+    });
+    Ok(charts.collect())
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a song lasts much less than 104 days, where f64 is exact to the nanosecond"
+)]
+fn seconds(nanoseconds: i64) -> f64 {
+    nanoseconds as f64 * 1e-9
+}
+
 /// A course, as the game reads it.
 pub type JudgedCourse = CourseFile;
 
@@ -170,19 +253,22 @@ pub fn playlist(text: &str, name: &str) -> Vec<JudgedSection> {
 }
 
 fn judged_song(song: &SongData) -> JudgedSong {
-    let charts = song.charts.iter().map(|chart| JudgedChart {
-        hash: chart.short_hash.clone(),
-        steps_type: chart.chart_type.clone(),
-        difficulty: chart.difficulty.clone(),
-        level: chart.meter,
-    });
     JudgedSong {
         simfile: song.simfile_path.clone(),
         title: song.title.clone(),
         subtitle: song.subtitle.clone(),
         artist: song.artist.clone(),
         music_length_seconds: song.music_length_seconds,
-        charts: charts.collect(),
+        charts: song.charts.iter().map(judged_chart).collect(),
+    }
+}
+
+fn judged_chart(chart: &ChartData) -> JudgedChart {
+    JudgedChart {
+        hash: chart.short_hash.clone(),
+        steps_type: chart.chart_type.clone(),
+        difficulty: chart.difficulty.clone(),
+        level: chart.meter,
     }
 }
 
