@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppDiscoverRouteImport } from './routes/_app.discover'
 import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppScoresRouteImport } from './routes/_app.scores'
+import { Route as AppLibraryOrderRouteImport } from './routes/_app.library_.order'
 import { Route as AppPicksIndexRouteImport } from './routes/_app.picks.index'
 import { Route as AppPicksHeartsRouteImport } from './routes/_app.picks.hearts'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app.settings.account'
@@ -53,6 +54,11 @@ const AppLibraryRoute = AppLibraryRouteImport.update({
 const AppScoresRoute = AppScoresRouteImport.update({
   id: '/scores',
   path: '/scores',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLibraryOrderRoute = AppLibraryOrderRouteImport.update({
+  id: '/library_/order',
+  path: '/library/order',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPicksIndexRoute = AppPicksIndexRouteImport.update({
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/discover': typeof AppDiscoverRoute
   '/library': typeof AppLibraryRoute
   '/scores': typeof AppScoresRoute
+  '/library/order': typeof AppLibraryOrderRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/discover': typeof AppDiscoverRoute
   '/library': typeof AppLibraryRoute
   '/scores': typeof AppScoresRoute
+  '/library/order': typeof AppLibraryOrderRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/_app/discover': typeof AppDiscoverRoute
   '/_app/library': typeof AppLibraryRoute
   '/_app/scores': typeof AppScoresRoute
+  '/_app/library_/order': typeof AppLibraryOrderRoute
   '/_app/picks/hearts': typeof AppPicksHeartsRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/activity': typeof AppSettingsActivityRoute
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/discover'
     | '/library'
     | '/scores'
+    | '/library/order'
     | '/picks/hearts'
     | '/settings/account'
     | '/settings/activity'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/discover'
     | '/library'
     | '/scores'
+    | '/library/order'
     | '/picks/hearts'
     | '/settings/account'
     | '/settings/activity'
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/_app/discover'
     | '/_app/library'
     | '/_app/scores'
+    | '/_app/library_/order'
     | '/_app/picks/hearts'
     | '/_app/settings/account'
     | '/_app/settings/activity'
@@ -263,6 +275,13 @@ declare module '@tanstack/react-router' {
       path: '/scores'
       fullPath: '/scores'
       preLoaderRoute: typeof AppScoresRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/library_/order': {
+      id: '/_app/library_/order'
+      path: '/library/order'
+      fullPath: '/library/order'
+      preLoaderRoute: typeof AppLibraryOrderRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/picks/': {
@@ -342,6 +361,7 @@ interface AppRouteChildren {
   AppDiscoverRoute: typeof AppDiscoverRoute
   AppLibraryRoute: typeof AppLibraryRoute
   AppScoresRoute: typeof AppScoresRoute
+  AppLibraryOrderRoute: typeof AppLibraryOrderRoute
   AppPicksHeartsRoute: typeof AppPicksHeartsRoute
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsActivityRoute: typeof AppSettingsActivityRoute
@@ -358,6 +378,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDiscoverRoute: AppDiscoverRoute,
   AppLibraryRoute: AppLibraryRoute,
   AppScoresRoute: AppScoresRoute,
+  AppLibraryOrderRoute: AppLibraryOrderRoute,
   AppPicksHeartsRoute: AppPicksHeartsRoute,
   AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsActivityRoute: AppSettingsActivityRoute,
