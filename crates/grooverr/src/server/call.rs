@@ -37,14 +37,22 @@ pub struct Before {
 impl Interceptor for Before {
     /// Who calls. The body is not read yet, so somebody without a login cannot send much.
     async fn intercept_head(&self, head: &mut RequestHead<'_>) -> Result<(), ConnectError> {
-        // A path that is not in the schema gets the usual answer of the library: there is no such method.
-        if let Some(method) = self.schema.method(head.path()) {
-            let caller = access::find_caller(&self.db, method, head.headers())
-                .await
-                .map_err(ConnectError::from)
-                .inspect_err(log::add_error)?;
-            head.extensions_mut().insert(caller);
-        }
+        let Some(method) = self.schema.method(head.path()) else {
+            let path = head.path();
+            let name = path.rsplit('/').next().unwrap_or(path);
+            let names = self
+                .schema
+                .methods()
+                .into_values()
+                .map(|method| method.name.as_str());
+            let nearest = prepare::nearest(name, names);
+            return Err(error::unknown_method(name, nearest).into());
+        };
+        let caller = access::find_caller(&self.db, method, head.headers())
+            .await
+            .map_err(ConnectError::from)
+            .inspect_err(log::add_error)?;
+        head.extensions_mut().insert(caller);
         Ok(())
     }
 
@@ -66,7 +74,10 @@ impl Interceptor for Before {
             next.run(UnaryRequest::new(req.ctx, prepared.body, format))
                 .await
         };
-        answer.await.inspect_err(log::add_error)
+        answer
+            .await
+            .map_err(|error| error::add_page(error, &method.name))
+            .inspect_err(log::add_error)
     }
 }
 

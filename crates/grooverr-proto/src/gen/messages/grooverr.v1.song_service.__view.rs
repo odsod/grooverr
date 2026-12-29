@@ -314,10 +314,7 @@ pub struct ListSongsRequestView<'a> {
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-create_time`. Supported: `display_name`, `artist`, `pack_display_name`, `length_seconds`,
-    /// `min_bpm`, `max_bpm` and `create_time`. Or only `random`, which stays the same on all pages.
-    /// By `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `random` stays the same on all pages. By `display_name` if not set.
     ///
     /// Field 5: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -691,10 +688,7 @@ impl ListSongsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-create_time`. Supported: `display_name`, `artist`, `pack_display_name`, `length_seconds`,
-    /// `min_bpm`, `max_bpm` and `create_time`. Or only `random`, which stays the same on all pages.
-    /// By `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `random` stays the same on all pages. By `display_name` if not set.
     ///
     /// Field 5: `order_by`
     #[must_use]
@@ -1087,7 +1081,7 @@ pub struct UpdateSongRequestView<'a> {
     ///
     /// Field 2: `song`
     pub song: ::buffa::MessageFieldView<super::super::__buffa::view::SongView<'a>>,
-    /// The fields to write. Only `sync_choice` can be written, and it is the default.
+    /// The fields to write. `sync_choice` if not set.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1420,7 +1414,7 @@ impl UpdateSongRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::SongView<'_>> {
         &self.0.reborrow().song
     }
-    /// The fields to write. Only `sync_choice` can be written, and it is the default.
+    /// The fields to write. `sync_choice` if not set.
     ///
     /// Field 3: `update_mask`
     #[must_use]

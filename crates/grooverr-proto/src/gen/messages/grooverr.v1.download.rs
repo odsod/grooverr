@@ -57,7 +57,7 @@ pub struct Download {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// What it gets. The server sets it from the field in `content`.
+    /// What it gets. The server sets it from `release`, `url` or `file_name`.
     ///
     /// Field 5: `type`
     #[serde(

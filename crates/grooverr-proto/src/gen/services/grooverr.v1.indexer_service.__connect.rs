@@ -116,7 +116,7 @@ pub const INDEXER_SERVICE_TEST_INDEXER_SPEC: ::connectrpc::Spec = ::connectrpc::
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// The sites where Grooverr searches. To search them, use ReleaseService.
+/// Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
 ///
 /// # Implementing handlers
 ///
@@ -214,7 +214,6 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Turns an indexer on or off, or sets its cookie. A cookie for an indexer without `accepts_cookie` is an error.
-    /// Needs Admin.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -237,8 +236,8 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Asks the site one time now, also if it is off or suspended, and answers when it is done: `state`
-    /// says if it works. Use it after a new cookie. Needs Admin.
+    /// Checks now if a site works, such as after a new cookie. It asks the site one time, also if it is off or
+    /// suspended, and answers when it is done: `state` says if it works.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

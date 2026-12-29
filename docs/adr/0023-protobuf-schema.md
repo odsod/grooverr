@@ -34,7 +34,7 @@ proto/grooverr/v1/           the schema: package grooverr.v1
 └── problem.proto            what is wrong with a resource (ADR-0013)
 crates/grooverr-proto/
 ├── src/lib.rs               makes the generated code a crate
-└── src/gen/                 generated: messages, services, OpenAPI
+└── src/gen/                 generated: messages, services, and the descriptors with comments (ADR-0031)
 web/src/gen/                 generated: messages and services
 ```
 
@@ -110,7 +110,7 @@ web/src/gen/                 generated: messages and services
 ### OpenAPI generated from the Rust code
 
 - One step less, but the schema comes after the code, and a change that breaks clients is harder
-  to find. An OpenAPI file is still generated, for tools that want one.
+  to find.
 
 ### Generated code outside git
 

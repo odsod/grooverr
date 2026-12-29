@@ -236,7 +236,7 @@ pub struct Song {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub sync_reason: ::core::option::Option<::buffa::EnumValue<song::SyncReason>>,
-    /// The sync that a user chose for this song: `NULL_SYNC` or `ITG_SYNC`. Not set if nobody has.
+    /// The sync that a user chose for this song. Not set if nobody has.
     ///
     /// Field 26: `sync_choice`
     #[serde(

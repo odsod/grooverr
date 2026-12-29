@@ -164,8 +164,8 @@ pub const SONG_SERVICE_GET_SONG_PREVIEW_SPEC: ::connectrpc::Spec = ::connectrpc:
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// The songs of the catalog. Their charts are in ChartService: search there for something to play at a
-/// level, or that a player has not played.
+/// Find the songs of the catalog by title, artist or what uses them, choose their sync, and delete them. Their charts
+/// are in ChartService: search there for something to play at a level, or that a player has not played.
 ///
 /// # Implementing handlers
 ///
@@ -239,7 +239,8 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists songs. Copies of a song in several packs are listed as one.
+    /// Finds songs, such as by title, artist, tempo, or the playlist or projection that has them. Copies of a song in
+    /// several packs are listed as one.
     ///
     /// Use `packs/-` as the parent to list the songs of all packs.
     ///
@@ -264,7 +265,7 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Chooses the sync of a song. Needs Editor.
+    /// Chooses the sync of a song.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -288,8 +289,8 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Deletes the original files of a song, such as one that cannot be read, and removes it from all projections. This
-    /// cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of
-    /// the projection asks for. Needs Admin.
+    /// cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of the
+    /// projection asks for.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

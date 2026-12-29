@@ -184,9 +184,9 @@ pub const PROJECTION_SERVICE_DELETE_PROJECTION_SPEC: ::connectrpc::Spec = ::conn
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The folders of songs that games read. A projection has no list of songs to edit: to add or hide one song,
-/// put it on a playlist that the filter of the projection asks for. To see the songs of a projection, use ListSongs
-/// with the filter `in_projection("projections/arcade")`.
+/// Choose which songs a game has: a projection is a folder of songs that games read. A projection has no list of songs
+/// to edit: to add or hide one song, put it on a playlist that the filter of the projection asks for. To see the songs
+/// of a projection, use ListSongs with the filter `in_projection("projections/arcade")`.
 ///
 /// # Implementing handlers
 ///
@@ -307,10 +307,10 @@ pub trait ProjectionService: ::std::marker::Send + ::std::marker::Sync + 'static
         >,
     > + ::std::marker::Send;
     /// Makes a projection: a new folder that a game can read. Its songs take almost no space, except those of a root
-    /// folder without `supports_hardlinks`, which are copied. The answer comes at once, with the
-    /// state `CREATING`. When it is `ACTIVE`, a person must add the folder in the settings of the game, as
-    /// read-only. If the folder is there already, such as after the database was lost, the projection takes it over,
-    /// and songs in it that have no original stay. Needs Admin.
+    /// folder without `supports_hardlinks`, which are copied. The answer comes at once, with the state `CREATING`. When it
+    /// is `ACTIVE`, a person must add the folder in the settings of the game, as read-only. If the folder is there
+    /// already, such as after the database was lost, the projection takes it over, and songs in it that have no original
+    /// stay.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -333,9 +333,9 @@ pub trait ProjectionService: ::std::marker::Send + ::std::marker::Sync + 'static
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Changes the name, the filter or the sync. The answer comes at once, with the state `UPDATING` if
-    /// songs must come, go or change. A change while it is still at work is fine: the last one counts.
-    /// Needs Editor.
+    /// Changes the name, the filter or the sync of a projection, and so which songs the game has. The answer comes at
+    /// once, with the state `UPDATING` if songs must come, go or change. A change while it is still at work is fine: the
+    /// last one counts.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -358,13 +358,11 @@ pub trait ProjectionService: ::std::marker::Send + ::std::marker::Sync + 'static
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Reads the folder of a projection again, compares it with what is asked, and corrects it at once. The
-    /// answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr
-    /// does this by itself when something changes, so it is not needed after UpdateProjection. Use it to try
-    /// again after a person corrected what is outside, such as a full disk, or after somebody changed the
-    /// folder by hand. If it is at work already, nothing changes. To read the originals again, use
-    /// RefreshLibrary: the projections follow.
-    /// Needs Member.
+    /// Reads the folder of a projection again and corrects it, which is only needed after a problem or a change outside
+    /// Grooverr. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr
+    /// does this by itself when something changes, so it is not needed after UpdateProjection. Use it to try again after
+    /// a person corrected what is outside, such as a full disk, or after somebody changed the folder by hand. If it is
+    /// at work already, nothing changes. To read the originals again, use RefreshLibrary: the projections follow.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -388,8 +386,8 @@ pub trait ProjectionService: ::std::marker::Send + ::std::marker::Sync + 'static
         >,
     > + ::std::marker::Send;
     /// Deletes a projection and its folder. The originals stay. The answer comes at once: the projection has the state
-    /// `DELETING`, and is `NOT_FOUND` when all is gone. Fails with the problem `ORIGINAL_MISSING` if the projection has the
-    /// last copy of a song. Needs Admin.
+    /// `DELETING`, and is `NOT_FOUND` when all is gone. Fails with the problem `ORIGINAL_MISSING` if the projection has
+    /// the last copy of a song.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

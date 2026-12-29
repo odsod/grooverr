@@ -7,7 +7,7 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/activity.proto";
 
-// What users did, for a page with recent activity, and to see who changed something.
+// See what users and their programs did, and who changed something.
 //
 // A user sees an activity if they can read what it changed. So all see that of packs and playlists, but that of API
 // keys and logins only the user themselves. An Admin sees all.
@@ -20,7 +20,7 @@ service ActivityService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists activities, the newest first.
+  // Finds activities, such as by user, API key, or what was changed. The newest are first.
   rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

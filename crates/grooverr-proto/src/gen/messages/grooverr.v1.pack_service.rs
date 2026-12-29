@@ -245,10 +245,8 @@ pub struct ListPacksRequest {
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-create_time`. Supported: `display_name`, `sort_title`, `year`, `song_count` and `create_time`.
-    /// `sort_title` is the order of the game: a pack without one has its `display_name` there. By
-    /// `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
+    /// `display_name` there. By `display_name` if not set.
     ///
     /// Field 4: `order_by`
     #[serde(
@@ -816,8 +814,8 @@ pub struct UpdatePackRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub pack: ::buffa::MessageField<Pack, ::buffa::Inline<Pack>>,
-    /// The fields to write: `display_name`, `series_display_name`, `year` or `sync_choice`. If not set, those that
-    /// `pack` has. To go back to what is published, name a field here and leave it out of `pack`.
+    /// The fields to write. If not set, those that `pack` has. To go back to what is published, name a field here and
+    /// leave it out of `pack`.
     ///
     /// Field 3: `update_mask`
     #[serde(

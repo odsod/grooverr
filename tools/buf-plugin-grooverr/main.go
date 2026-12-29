@@ -42,7 +42,7 @@ var spec = func() *check.Spec {
 			rule("GROOVERR_IDEMPOTENCY", "Checks the idempotency_level of each call.", checkutil.NewMethodRuleHandler(idempotency, o)),
 			rule("GROOVERR_LIST_CALL", "Checks the shape of List calls.", checkutil.NewMethodRuleHandler(listCall, o)),
 			rule("GROOVERR_BATCH_CALL", "Checks the shape of Batch calls.", checkutil.NewMethodRuleHandler(batchCall, o)),
-			rule("GROOVERR_ACCESS", "Checks that each call says who can use it, and that its comment says the same.", checkutil.NewMethodRuleHandler(access, o)),
+			rule("GROOVERR_ACCESS", "Checks that each call says who can use it, and that its comment does not repeat it.", checkutil.NewMethodRuleHandler(access, o)),
 		},
 	}
 }()

@@ -2,7 +2,10 @@
 
 use std::{collections::BTreeSet, fs};
 
-use grooverr::server::schema::{Access, Schema};
+use grooverr::server::{
+    docs,
+    schema::{Access, Schema},
+};
 use grooverr_core::id;
 use grooverr_proto::v1::Role;
 use serde_json::{Value as Json, json};
@@ -458,25 +461,24 @@ async fn every_write_makes_an_activity() {
 }
 
 /// The comment of `filter` in each request of a list, by the name of the method, with its lines put together.
-fn filter_comments() -> Vec<(String, String)> {
-    let mut comments = Vec::new();
-    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../proto/grooverr/v1");
-    for file in fs::read_dir(folder).unwrap() {
-        let schema = fs::read_to_string(file.unwrap().path()).unwrap();
-        for message in schema.split("\nmessage ").skip(1) {
-            let name = message.split(' ').next().unwrap();
-            let message = message.split("\n}").next().unwrap();
-            let Some(end) = message.find(" string filter = ") else {
-                continue;
-            };
-            let comment = message[..end].lines().rev().skip(1);
-            let comment = comment.map_while(|line| line.trim().strip_prefix("//"));
-            let mut comment = comment.map(str::trim).collect::<Vec<_>>();
-            comment.reverse();
-            let method = name.strip_suffix("Request").unwrap_or(name);
-            comments.push((method.to_owned(), comment.join(" ")));
-        }
-    }
+fn filter_comments(schema: &Schema) -> Vec<(String, String)> {
+    let mut comments = schema
+        .pool()
+        .messages()
+        .iter()
+        .filter_map(|message| {
+            let field = message.field_by_name("filter")?;
+            let method = message
+                .full_name()
+                .rsplit('.')
+                .next()?
+                .strip_suffix("Request")?;
+            let comment = schema.comment(&format!("{}.{}", message.full_name(), field.name()))?;
+            let comment = comment.lines().map(str::trim).collect::<Vec<_>>().join(" ");
+            Some((method.to_owned(), comment))
+        })
+        .collect::<Vec<_>>();
+    comments.sort();
     comments
 }
 
@@ -508,42 +510,55 @@ fn list_request(method: &str, filter: &str) -> Json {
 async fn every_filter_example_works() {
     let server = TestServer::start().await;
     server.player("Me", "users/member").await;
+    let schema = Schema::load().unwrap();
     let mut tried = BTreeSet::new();
-    for (method, comment) in filter_comments() {
-        let Some((_, examples)) = comment.split_once("Example") else {
+    for method in FILTERS {
+        let page = docs::page(&schema, method).unwrap();
+        let Some(filters) = filter_examples(&page) else {
             continue;
         };
-        if !FILTERS.contains(&method.as_str()) {
-            continue;
-        }
-        // A line of the list is a bullet with its filter between two backticks, perhaps after other backticks.
-        let bullets = if examples.contains(" - ") {
-            examples.split(" - ").skip(1).collect::<Vec<_>>()
-        } else {
-            vec![examples]
-        };
-        for bullet in bullets {
-            let Some(filter) = bullet.split('`').skip(1).step_by(2).last() else {
-                continue;
-            };
+        for filter in filters {
             let answer = server
                 .member()
-                .call(&method, list_request(&method, filter))
+                .call(method, list_request(method, &filter))
                 .await;
             // An example can name a resource that this server does not have.
             if let Err(failure) = answer {
                 assert_eq!(failure.reason, "NOT_FOUND", "{method}: {filter}: {failure}");
             }
-            tried.insert(method.clone());
+            tried.insert(method.to_owned());
         }
     }
     assert_eq!(tried, FILTERS.map(ToOwned::to_owned).into());
 }
 
+/// The filter examples of a rendered method page, as the page shows them.
+fn filter_examples(page: &str) -> Option<Vec<String>> {
+    let examples = page.split_once("Example")?.1;
+    let examples = examples.split_once("*/")?.0;
+    let examples = examples
+        .lines()
+        .map(|line| line.trim().trim_start_matches('*').trim())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let bullets = if examples.contains(" - ") {
+        examples.split(" - ").skip(1).collect::<Vec<_>>()
+    } else {
+        vec![examples.as_str()]
+    };
+    let filters = bullets
+        .into_iter()
+        .filter_map(|bullet| bullet.split('`').skip(1).step_by(2).last())
+        .map(|filter| filter.trim().to_owned())
+        .collect::<Vec<_>>();
+    Some(filters)
+}
+
 #[tokio::test]
 async fn filter_comments_match_the_code() {
     let server = TestServer::start().await;
-    for (method, comment) in filter_comments() {
+    let schema = Schema::load().unwrap();
+    for (method, comment) in filter_comments(&schema) {
         if !FILTERS.contains(&method.as_str()) {
             continue;
         }

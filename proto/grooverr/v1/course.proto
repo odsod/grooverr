@@ -105,7 +105,7 @@ message Course {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
-  // What is played, in order. At most 2000.
+  // What is played, in order.
   repeated Entry entries = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).repeated.max_items = 2000
@@ -193,7 +193,7 @@ message Course {
     ];
     option (buf.validate.message).cel = {
       id: "entry.one_chart"
-      message: "an entry must have a `difficulty`, or a `min_level` and `max_level`, and not both"
+      message: "give `difficulty` or `min_level` and `max_level`, not both"
       expression: "!has(this.difficulty) || !(has(this.min_level) || has(this.max_level))"
     };
     option (buf.validate.message).cel = {

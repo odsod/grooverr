@@ -996,7 +996,7 @@ pub struct UpdatePlaylistRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub playlist: ::buffa::MessageField<Playlist, ::buffa::Inline<Playlist>>,
-    /// The fields to write. Only `sections` can be written, and it is the default.
+    /// The fields to write. `sections` if not set.
     ///
     /// Field 3: `update_mask`
     #[serde(
@@ -1945,7 +1945,7 @@ pub struct BatchAddPlaylistSongsRequest {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// One for each song, with the same path as here. At most 1000.
+    /// One for each song, with the same path as here.
     ///
     /// Field 2: `requests`
     #[serde(
@@ -2405,7 +2405,7 @@ pub struct BatchRemovePlaylistSongsRequest {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// One for each song, with the same path as here. At most 1000.
+    /// One for each song, with the same path as here.
     ///
     /// Field 2: `requests`
     #[serde(

@@ -129,7 +129,7 @@ impl ::protovalidate_buffa::Validate for Favorite {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("favorite.type"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or the same with `unresolved_`",
+                            "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or `unresolved_chart`, `unresolved_pack` and `unresolved_series` in their place",
                         ),
                         for_key: false,
                     });
@@ -270,7 +270,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FavoriteView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("favorite.type"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or the same with `unresolved_`",
+                            "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or `unresolved_chart`, `unresolved_pack` and `unresolved_series` in their place",
                         ),
                         for_key: false,
                     });

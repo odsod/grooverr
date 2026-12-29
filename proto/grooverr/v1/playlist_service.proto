@@ -10,7 +10,8 @@ import "grooverr/v1/access.proto";
 import "grooverr/v1/playlist.proto";
 import "grooverr/v1/rules.proto";
 
-// Lists of songs that the game shows. A projection can also use a list to choose its songs.
+// Make and change lists of songs, to suggest songs to a player or to choose what a game has. The game shows each list,
+// and the filter of a projection can ask for its songs.
 //
 // To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
 // name of the section. First read their playlist `Not for me`, if there is one, and leave out what
@@ -25,22 +26,21 @@ service PlaylistService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists playlists, by name.
+  // Finds playlists, such as those of a player, or all that have a song. They are sorted by name.
   rpc ListPlaylists(ListPlaylistsRequest) returns (ListPlaylistsResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a playlist. Fails if the player has one with the same name. One for everybody is compared only with others for
-  // everybody.
-  // Needs Member for your own, and Editor for others.
+  // Makes a playlist. Fails if the player has one with the same name. One for everybody is compared only with others
+  // for everybody.
   rpc CreatePlaylist(CreatePlaylistRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
       others: EDITOR
     };
   }
-  // Writes all sections of a playlist, such as for a new order.
-  // Needs Member for your own, and Editor for others.
+  // Writes all sections of a playlist at once, such as for a new order. To add or remove songs, use
+  // BatchAddPlaylistSongs or BatchRemovePlaylistSongs.
   rpc UpdatePlaylist(UpdatePlaylistRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
@@ -48,9 +48,8 @@ service PlaylistService {
     };
     option idempotency_level = IDEMPOTENT;
   }
-  // Gives a playlist another name, and so another path. A projection with the old path in its filter is
-  // `FAILED` and keeps its songs, until its filter is corrected.
-  // Needs Member for your own, and Editor for others.
+  // Gives a playlist another name, and so another path. A projection with the old path in its filter is `FAILED` and
+  // keeps its songs, until its filter is corrected.
   rpc RenamePlaylist(RenamePlaylistRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
@@ -58,16 +57,14 @@ service PlaylistService {
     };
   }
   // Deletes a playlist. The songs stay in the catalog.
-  // Needs Member for your own, and Editor for others.
   rpc DeletePlaylist(DeletePlaylistRequest) returns (google.protobuf.Empty) {
     option (access).by_owner = {
       own: MEMBER
       others: EDITOR
     };
   }
-  // Adds a song at the end of a section. If it is on the list already, nothing changes.
-  // A projection whose filter asks for the list gets the song too.
-  // Needs Member for your own, and Editor for others.
+  // Adds one song to a playlist, at the end of a section. If it is on the list already, nothing changes. A projection
+  // whose filter asks for the list gets the song too.
   rpc AddPlaylistSong(AddPlaylistSongRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
@@ -75,8 +72,7 @@ service PlaylistService {
     };
     option idempotency_level = IDEMPOTENT;
   }
-  // Adds many songs, in order: all or none.
-  // Needs Member for your own, and Editor for others.
+  // Adds many songs to a playlist, in order: all or none.
   rpc BatchAddPlaylistSongs(BatchAddPlaylistSongsRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
@@ -84,9 +80,8 @@ service PlaylistService {
     };
     option idempotency_level = IDEMPOTENT;
   }
-  // Removes a song from a playlist. If it is not there, nothing changes. It stays in the catalog,
-  // but can leave a projection.
-  // Needs Member for your own, and Editor for others.
+  // Removes one song from a playlist. If it is not there, nothing changes. It stays in the catalog, but can leave a
+  // projection.
   rpc RemovePlaylistSong(RemovePlaylistSongRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
@@ -95,7 +90,6 @@ service PlaylistService {
     option idempotency_level = IDEMPOTENT;
   }
   // Removes many songs from a playlist: all or none.
-  // Needs Member for your own, and Editor for others.
   rpc BatchRemovePlaylistSongs(BatchRemovePlaylistSongsRequest) returns (Playlist) {
     option (access).by_owner = {
       own: MEMBER
@@ -185,7 +179,7 @@ message UpdatePlaylistRequest {
     message: "the playlist must have the `etag` that you read. GetPlaylist gives it"
     expression: "has(this.playlist.etag)"
   };
-  // The fields to write. Only `sections` can be written, and it is the default.
+  // The fields to write. `sections` if not set.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask.in = "sections"
@@ -247,7 +241,7 @@ message BatchAddPlaylistSongsRequest {
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true
   ];
-  // One for each song, with the same path as here. At most 1000.
+  // One for each song, with the same path as here.
   repeated AddPlaylistSongRequest requests = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true,
@@ -284,7 +278,7 @@ message BatchRemovePlaylistSongsRequest {
     (aep.api.field_info).resource_reference = "grooverr.dance/playlist",
     (buf.validate.field).required = true
   ];
-  // One for each song, with the same path as here. At most 1000.
+  // One for each song, with the same path as here.
   repeated RemovePlaylistSongRequest requests = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true,

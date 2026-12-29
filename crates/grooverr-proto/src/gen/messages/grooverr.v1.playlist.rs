@@ -83,7 +83,7 @@ pub struct Playlist {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub song_count: ::core::option::Option<i32>,
-    /// How much of the playlist is here. With `BASIC`, the fields below are left out, which does not mean that they are empty.
+    /// How much of the playlist is here. With `BASIC`, `sections` is left out, which does not mean that it is empty.
     /// Only a list can be `BASIC`.
     ///
     /// Field 8: `view`
@@ -93,7 +93,7 @@ pub struct Playlist {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub view: ::core::option::Option<::buffa::EnumValue<playlist::View>>,
-    /// The songs. At most 2000. Only with the view `FULL`.
+    /// The songs, at most 2000 in all sections together. Only with the view `FULL`.
     ///
     /// Field 9: `sections`
     #[serde(
@@ -521,7 +521,7 @@ pub mod playlist {
     pub enum View {
         /// In a request, the same as `BASIC`. Never in an answer.
         VIEW_UNSPECIFIED = 0i32,
-        /// All fields above `view`.
+        /// All fields except `sections`.
         BASIC = 1i32,
         /// All fields.
         FULL = 2i32,

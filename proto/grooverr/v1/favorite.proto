@@ -15,7 +15,7 @@ import "google/protobuf/timestamp.proto";
 // count there.
 //
 // CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
-// leaves the catalog, the heart stays, as `unresolved_...`.
+// leaves the catalog, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 message Favorite {
   option (aep.api.resource) = {
     type: "grooverr.dance/favorite"
@@ -32,7 +32,8 @@ message Favorite {
   // The title of a song with the chart, or the name of the pack or series. Not set if it is
   // unresolved.
   string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What has the heart. The server sets it from the field in `target`.
+  // What has the heart. The server sets it from `chart`, `pack`, `series`, `unresolved_chart`, `unresolved_pack` or
+  // `unresolved_series`.
   Type type = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What a heart is on.
@@ -78,7 +79,7 @@ message Favorite {
   }
   option (buf.validate.message).cel = {
     id: "favorite.type"
-    message: "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or the same with `unresolved_`"
+    message: "`CHART` has a `chart`, `PACK` a `pack`, and `SERIES` a `series`, or `unresolved_chart`, `unresolved_pack` and `unresolved_series` in their place"
     expression: "this.type == 0 || ((has(this.chart) || has(this.unresolved_chart)) == (this.type == 1) && (has(this.pack) || has(this.unresolved_pack)) == (this.type == 2) && (has(this.series) || has(this.unresolved_series)) == (this.type == 3))"
   };
 }

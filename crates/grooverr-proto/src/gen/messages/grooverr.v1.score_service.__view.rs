@@ -294,9 +294,7 @@ pub struct ListScoresRequestView<'a> {
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-score_percent`. Supported: `play_time`, `display_name`, `level`, `score_percent` and
-    /// `ex_score_percent`. By `-play_time` if not set.
+    /// Fields to sort by, such as `-score_percent`. By `-play_time` if not set.
     ///
     /// Field 5: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -631,9 +629,7 @@ impl ListScoresRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-score_percent`. Supported: `play_time`, `display_name`, `level`, `score_percent` and
-    /// `ex_score_percent`. By `-play_time` if not set.
+    /// Fields to sort by, such as `-score_percent`. By `-play_time` if not set.
     ///
     /// Field 5: `order_by`
     #[must_use]

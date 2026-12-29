@@ -295,9 +295,7 @@ pub struct ListReleasesRequestView<'a> {
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,
-    /// the best match first.
+    /// Fields to sort by, such as `-publish_time`. If not set, the best match first.
     ///
     /// Field 5: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -637,9 +635,7 @@ impl ListReleasesRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,
-    /// the best match first.
+    /// Fields to sort by, such as `-publish_time`. If not set, the best match first.
     ///
     /// Field 5: `order_by`
     #[must_use]

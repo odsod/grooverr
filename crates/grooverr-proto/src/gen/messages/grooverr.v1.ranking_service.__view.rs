@@ -287,8 +287,7 @@ pub struct ListRankingsRequestView<'a> {
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-update_time`. Supported: `display_name` and `update_time`. By `display_name` if not set.
+    /// Fields to sort by, such as `-update_time`. By `display_name` if not set.
     ///
     /// Field 5: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -620,8 +619,7 @@ impl ListRankingsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-update_time`. Supported: `display_name` and `update_time`. By `display_name` if not set.
+    /// Fields to sort by, such as `-update_time`. By `display_name` if not set.
     ///
     /// Field 5: `order_by`
     #[must_use]

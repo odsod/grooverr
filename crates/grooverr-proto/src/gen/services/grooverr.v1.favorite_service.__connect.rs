@@ -182,7 +182,7 @@ pub const FAVORITE_SERVICE_BATCH_DELETE_FAVORITES_SPEC: ::connectrpc::Spec = ::c
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The hearts of a player.
+/// Read, set and clear the hearts of a player on charts, packs and series.
 ///
 /// # Implementing handlers
 ///
@@ -256,7 +256,7 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists the favorites of a player.
+    /// Finds the hearts of one player, or of all players.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -280,7 +280,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Sets a heart. If it is set already, nothing changes.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -304,7 +303,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Sets many hearts, such as one for each chart of a song: all or none.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -328,7 +326,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Clears a heart.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -352,7 +349,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Clears many hearts: all or none.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

@@ -37,7 +37,7 @@ pub struct DownloadView<'a> {
     ///
     /// Field 4: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
-    /// What it gets. The server sets it from the field in `content`.
+    /// What it gets. The server sets it from `release`, `url` or `file_name`.
     ///
     /// Field 5: `type`
     pub r#type: ::core::option::Option<::buffa::EnumValue<super::super::download::Type>>,
@@ -701,7 +701,7 @@ impl DownloadOwnedView {
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
     }
-    /// What it gets. The server sets it from the field in `content`.
+    /// What it gets. The server sets it from `release`, `url` or `file_name`.
     ///
     /// Field 5: `type`
     #[must_use]

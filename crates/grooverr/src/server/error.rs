@@ -138,6 +138,23 @@ pub fn invalid_page_token() -> Error {
     )
 }
 
+/// `NOT_FOUND`: there is no method with this name. It says the nearest and where the docs are.
+#[must_use]
+pub fn unknown_method(method: &str, nearest: Option<&str>) -> Error {
+    let message = match nearest {
+        Some(nearest) => {
+            format!("There is no method `{method}`. Did you mean `{nearest}`? See /docs.")
+        }
+        None => format!("There is no method `{method}`. See /docs."),
+    };
+    let mut error = Error::new(ErrorCode::NotFound, ErrorReason::NOT_FOUND, message);
+    error.0.metadata = vec![("method", method.to_owned())];
+    if let Some(nearest) = nearest {
+        error.0.metadata.push(("suggestion", nearest.to_owned()));
+    }
+    error
+}
+
 /// `NOT_FOUND`: there is nothing with this path.
 #[must_use]
 pub fn not_found(path: &str) -> Error {
@@ -322,7 +339,27 @@ pub fn internal(cause: &dyn fmt::Display) -> Error {
 /// The answer of a method that is in the schema and not built yet.
 #[must_use]
 pub fn not_built() -> ConnectError {
-    ConnectError::unimplemented("This version of Grooverr does not have this method yet.")
+    ConnectError::unimplemented(
+        "This version of Grooverr cannot do this yet. Do not try again: tell the person.",
+    )
+}
+
+/// Adds the page of the method to a field error.
+#[must_use]
+pub fn add_page(mut error: ConnectError, method: &str) -> ConnectError {
+    let field = error
+        .details
+        .iter()
+        .any(|d| d.type_url == "google.rpc.BadRequest");
+    if field
+        && let Some(message) = &mut error.message
+        && !message.contains(" See /docs/")
+    {
+        message.push_str(" See /docs/");
+        message.push_str(method);
+        message.push('.');
+    }
+    error
 }
 
 impl Error {

@@ -96,7 +96,7 @@ pub const HEALTH_ISSUE_SERVICE_LIST_HEALTH_ISSUES_SPEC: ::connectrpc::Spec = ::c
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// What a person must correct, on the whole server.
+/// See what is wrong on the server, and what a person must correct.
 ///
 /// # Implementing handlers
 ///

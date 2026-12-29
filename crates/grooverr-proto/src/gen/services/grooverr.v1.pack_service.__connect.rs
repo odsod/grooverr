@@ -116,7 +116,7 @@ pub const PACK_SERVICE_DELETE_PACK_SPEC: ::connectrpc::Spec = ::connectrpc::Spec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The packs of the catalog, as their makers published them.
+/// Find the packs of the catalog, correct their name, series, year or sync, and delete them.
 ///
 /// # Implementing handlers
 ///
@@ -190,7 +190,7 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists packs.
+    /// Finds packs, such as by name, year, series, or when they came into the catalog.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -215,7 +215,7 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
     > + ::std::marker::Send;
     /// Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
     /// projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The
-    /// path of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
+    /// path of the pack stays. A heart on a series is unresolved when no pack has its name any more.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -238,7 +238,7 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes the original files of a pack. This cannot be taken back. Needs Admin.
+    /// Deletes the original files of a pack. This cannot be taken back.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

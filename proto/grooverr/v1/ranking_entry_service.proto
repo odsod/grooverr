@@ -7,14 +7,14 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/ranking_entry.proto";
 
-// What is in a ranking. To see which rankings there are, use RankingService.
+// See which packs, songs, charts or step artists are in one ranking. To see which rankings there are, use RankingService.
 service RankingEntryService {
-  // Gets one entry of a ranking.
+  // Not built yet, so do not call it: gets one entry of a ranking.
   rpc GetRankingEntry(GetRankingEntryRequest) returns (RankingEntry) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists the entries of one ranking, in the order of the site.
+  // Not built yet, so do not call it: lists the entries of one ranking, in the order of the site.
   rpc ListRankingEntries(ListRankingEntriesRequest) returns (ListRankingEntriesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -66,8 +66,7 @@ message ListRankingEntriesRequest {
   // - Charts of an event that the catalog has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
   // - The first ten: `position <= 10`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-score`. Supported: `position`, `score`, `play_count`, `player_count`, `level` and `display_name`. By `position` if not set.
+  // Fields to sort by, such as `-score`. By `position` if not set.
   string order_by = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {

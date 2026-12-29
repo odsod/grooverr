@@ -326,11 +326,11 @@ pub fn to_snake_case(names: &str) -> String {
     snake
 }
 
-/// The name that needs the fewest changes to become `name`.
+/// The name that needs the fewest changes to become `name`, without case.
 pub fn nearest<'a>(name: &str, names: impl Iterator<Item = &'a str>) -> Option<&'a str> {
-    let name = to_snake_case(name);
+    let name = name.to_ascii_lowercase();
     // With the name too, so that it is the same each time.
-    names.min_by_key(|other| (distance(&name, other), *other))
+    names.min_by_key(|other| (distance(&name, &other.to_ascii_lowercase()), *other))
 }
 
 /// How many letters must be added, removed or changed (Levenshtein).
@@ -359,6 +359,10 @@ mod tests {
         assert_eq!(nearest("filtr", names.into_iter()), Some("filter"));
         assert_eq!(nearest("orderby", names.into_iter()), Some("order_by"));
         assert_eq!(nearest("pageTokn", names.into_iter()), Some("page_token"));
+        assert_eq!(
+            nearest("listsong", names.into_iter().chain(["ListSongs"])),
+            Some("ListSongs")
+        );
     }
 
     #[test]

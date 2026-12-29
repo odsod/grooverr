@@ -29,7 +29,7 @@ grooverr-proto.workspace = true
 jiff.workspace = true
 reqwest = { workspace = true, features = ["rustls"] }
 notify.workspace = true
-protovalidate-buffa.workspace = true
+protovalidate-buffa = { workspace = true, features = ["protos"] }
 rusqlite.workspace = true
 rusqlite_migration.workspace = true
 rustix.workspace = true

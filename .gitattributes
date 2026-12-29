@@ -1,1 +1,2 @@
 crates/grooverr-proto/src/gen/** linguist-generated
+crates/grooverr-proto/src/gen/grooverr.binpb binary

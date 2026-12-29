@@ -116,8 +116,8 @@ pub const SESSION_SERVICE_DELETE_SESSION_SPEC: ::connectrpc::Spec = ::connectrpc
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Login and logout in a browser. A program does not need them: it sends an ApiKey. A user has only
-/// their own sessions, and an Admin those of all.
+/// Log in and out in a browser, which a program with an API key does not need. A user has only their own sessions, and
+/// an Admin those of all.
 ///
 /// # Implementing handlers
 ///
@@ -169,7 +169,6 @@ pub const SESSION_SERVICE_DELETE_SESSION_SPEC: ::connectrpc::Spec = ::connectrpc
 #[allow(clippy::type_complexity)]
 pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// Gets a session.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -193,7 +192,6 @@ pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Lists the sessions of a user, the newest first.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -217,7 +215,7 @@ pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Logs in. The answer sets a cookie, and the browser sends it with each call. A wrong name or password fails with
-    /// `WRONG_PASSWORD`. Needs no login.
+    /// `WRONG_PASSWORD`.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -241,7 +239,6 @@ pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Logs out. `users/me/sessions/current` is this browser.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

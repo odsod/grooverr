@@ -38,6 +38,29 @@ There is no web page yet. This builds the server from the source.
   before the upgrade back.
 - **Back up** `/data` and `/config`. Stop the server first, because a copy of a database in use can be broken.
 
+## Agents
+
+An agent uses the API with a key of a user. First log in, then make a key with `CreateApiKey`:
+
+```sh
+curl --cookie-jar cookie http://localhost:9481/grooverr.v1.SessionService/CreateSession \
+  --header 'Content-Type: application/json' \
+  --data '{"parent": "users/ann", "session": {"password": "a long password"}}'
+curl --cookie cookie http://localhost:9481/grooverr.v1.ApiKeyService/CreateApiKey \
+  --header 'Origin: http://localhost:9481' \
+  --header 'Content-Type: application/json' \
+  --data '{"parent": "users/ann", "api_key": {"display_name": "Agent"}}'
+```
+
+The answer has `secretValue`. Set the two variables, install the skill, and read `/docs` for the guides and the API:
+
+```sh
+export GROOVERR_URL=http://localhost:9481
+export GROOVERR_API_KEY=<secretValue>
+npx skills add "$GROOVERR_URL"
+curl -sS "$GROOVERR_URL/docs"
+```
+
 ## Docs
 
 - What a player sees and does: [`docs/prd/`](docs/prd/).

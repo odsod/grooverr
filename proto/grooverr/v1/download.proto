@@ -38,7 +38,7 @@ message Download {
   google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the pack, song or file.
   string display_name = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // What it gets. The server sets it from the field in `content`.
+  // What it gets. The server sets it from `release`, `url` or `file_name`.
   Type type = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What a download gets.

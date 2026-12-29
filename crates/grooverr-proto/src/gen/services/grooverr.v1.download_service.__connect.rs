@@ -126,7 +126,7 @@ pub const DOWNLOAD_SERVICE_DELETE_DOWNLOAD_SPEC: ::connectrpc::Spec = ::connectr
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// How packs and songs come into the catalog.
+/// Get packs and songs into the catalog, from a release, a link or an upload, and follow the progress.
 ///
 /// A new song is not in a projection by itself, unless the filter of the projection asks for it. If a player wants it in
 /// the game, put it on a playlist that the filter asks for.
@@ -206,7 +206,7 @@ pub trait DownloadService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists downloads, the newest first.
+    /// Finds downloads, such as those still at work. The newest are first.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -229,10 +229,10 @@ pub trait DownloadService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Gets a pack or a song. The answer comes at once, with the state `PENDING`: call GetDownload every 2
-    /// s for the progress. If the same is on its way already, the answer is that download, and nothing is
-    /// made. Songs that the catalog has already stay as they are.
-    /// The new ones go to the library that has the pack, or else to the first one that is `writable`. Needs Editor.
+    /// Gets a pack or a song into the catalog, from a release or a link. The answer comes at once, with the state
+    /// `PENDING`: call GetDownload every 2 s for the progress. If the same is on its way already, the answer is that
+    /// download, and nothing is made. Songs that the catalog has already stay as they are. The new ones go to the
+    /// library that has the pack, or else to the first one that is `writable`.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -255,7 +255,7 @@ pub trait DownloadService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Starts a download again that has `FAILED`. In any other state nothing changes. Needs Editor.
+    /// Starts a download again that has `FAILED`. In any other state nothing changes.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -278,8 +278,7 @@ pub trait DownloadService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes a download from the list, and stops it if it is at work. Songs that are in the catalog
-    /// stay. Needs Editor.
+    /// Deletes a download from the list, and stops it if it is at work. Songs that are in the catalog stay.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

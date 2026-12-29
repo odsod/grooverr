@@ -96,7 +96,7 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub series_display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library itself
+    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
     /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
     /// (`SelectMusicSeriesSource`).
     ///
@@ -126,8 +126,8 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub published_sync: ::core::option::Option<::buffa::EnumValue<Sync>>,
-    /// The sync that a user chose for all songs of the pack: `NULL_SYNC` or `ITG_SYNC`. Not set if
-    /// nobody has. A choice for a single song goes before it.
+    /// The sync that a user chose for all songs of the pack. Not set if nobody has. A choice for a single song
+    /// goes before it.
     ///
     /// Field 13: `sync_choice`
     #[serde(

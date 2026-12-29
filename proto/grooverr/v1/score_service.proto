@@ -7,14 +7,14 @@ import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/score.proto";
 
-// What players have played.
+// See what players have played, when, and how well.
 service ScoreService {
   // Gets a score.
   rpc GetScore(GetScoreRequest) returns (Score) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists plays.
+  // Finds plays, such as by level, grade or time, or all plays of a chart.
   rpc ListScores(ListScoresRequest) returns (ListScoresResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -70,9 +70,7 @@ message ListScoresRequest {
   // - Passed without a miss: `passed && judgments.miss_count == 0`
   // - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-score_percent`. Supported: `play_time`, `display_name`, `level`, `score_percent` and
-  // `ex_score_percent`. By `-play_time` if not set.
+  // Fields to sort by, such as `-score_percent`. By `-play_time` if not set.
   string order_by = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {

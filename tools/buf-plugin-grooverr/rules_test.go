@@ -1246,7 +1246,6 @@ message ListWidgetsRequest {
   // Supported:
   // - Text: ~display_name~.
   string filter = 1;
-  // Supported: ~display_name~.
   string order_by = 2 [(buf.validate.field).cel = {
     id: "order_by"
     message: "must be a field"
@@ -1310,7 +1309,6 @@ message ListWidgetsRequest {
   // Supported:
   // - Text: ~display_name~.
   string filter = 1;
-  // Supported: ~display_name~.
   string order_by = 2 [(buf.validate.field).cel = {
     id: "order_by"
     message: "must be a field"
@@ -1344,7 +1342,6 @@ message ListWidgetsRequest {
   // Supported:
   // - Text: ~display_name~.
   string filter = 1;
-  // Supported: ~display_name~.
   string order_by = 2 [(buf.validate.field).cel = {
     id: "order_by"
     message: "must be a field"
@@ -1365,7 +1362,7 @@ service WidgetService {
 }
 `,
 		want: "set `(buf.validate.field).repeated.max_items = 1000` on `results`",
-		line: 24,
+		line: 23,
 	},
 	{
 		id: "GROOVERR_BATCH_CALL",
@@ -1414,19 +1411,17 @@ service ThingService {
 		id:   "GROOVERR_ACCESS",
 		name: "no option",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
+  // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1442,19 +1437,17 @@ service ThingService {
 		id:   "GROOVERR_ACCESS",
 		name: "no real role",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
+  // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1470,19 +1463,17 @@ service ThingService {
 		id:   "GROOVERR_ACCESS",
 		name: "not public",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
+  // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1498,19 +1489,17 @@ service ThingService {
 		id:   "GROOVERR_ACCESS",
 		name: "no others",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
+  // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1526,19 +1515,17 @@ service ThingService {
 		id:   "GROOVERR_ACCESS",
 		name: "others is not higher",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
+  // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1554,19 +1541,17 @@ service ThingService {
 		id:   "GROOVERR_ACCESS",
 		name: "no owner",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
+  // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1582,19 +1567,17 @@ service ThingService {
 		id:   "GROOVERR_ACCESS",
 		name: "everybody can change it",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
+  // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1608,49 +1591,19 @@ service ThingService {
 	},
 	{
 		id:   "GROOVERR_ACCESS",
-		name: "no comment",
+		name: "role in the comment",
 		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
-  rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
-  // Gets it.
-  rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
-  rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
-  rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
-  rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
-  rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
-}
-`,
-		bad: accessSchema + `service S {
   // Deletes it.
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
-}
-`,
-		want: "write `Needs Admin.` in the comment",
-		line: 57,
-	},
-	{
-		id:   "GROOVERR_ACCESS",
-		name: "another role in the comment",
-		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
-  rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
   // Gets it.
   rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
+  // Makes it.
   rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
+  // Changes it.
   rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
+  // Logs in.
   rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
 }
 `,
@@ -1659,35 +1612,7 @@ service ThingService {
   rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
 }
 `,
-		want: "write `Needs Admin.` in the comment",
-		line: 57,
-	},
-	{
-		id:   "GROOVERR_ACCESS",
-		name: "comment of a read",
-		good: accessSchema + `service S {
-  // Deletes it. Needs Admin.
-  rpc DeletePack(PackRequest) returns (google.protobuf.Empty) { option (access).role = ADMIN; }
-  // Gets it.
-  rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-  // Needs Member for your own, and Editor for others.
-  rpc UpdatePlaylist(PlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Makes
-  // it. Needs Member for your own, and
-  // Editor for others.
-  rpc CreatePlaylist(NewPlaylistRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs Member for your own, and Editor for others.
-  rpc CreateFavorite(FavoriteRequest) returns (google.protobuf.Empty) { option (access).by_owner = {own: MEMBER, others: EDITOR}; }
-  // Needs no login.
-  rpc CreateSession(google.protobuf.Empty) returns (google.protobuf.Empty) { option (access).public = true; }
-}
-`,
-		bad: accessSchema + `service S {
-  // Needs Admin.
-  rpc GetPack(PackRequest) returns (google.protobuf.Empty) { option (access).role = MEMBER; }
-}
-`,
-		want: "write `Needs Member.` in the comment",
+		want: "remove `Needs Editor.` from the comment",
 		line: 57,
 	},
 }

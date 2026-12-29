@@ -2,6 +2,9 @@
 //!
 //! Nothing here is written by hand, except the names under which the generated modules are found.
 
+/// The schema with its comments, as a `FileDescriptorSet`.
+pub const COMMENTS_BINPB: &[u8] = include_bytes!("gen/grooverr.binpb");
+
 #[rustfmt::skip]
 #[path = "gen/errors/mod.rs"]
 mod errors;

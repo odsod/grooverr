@@ -40,7 +40,7 @@ pub struct ProjectionView<'a> {
         'a,
         super::super::__buffa::view::ProblemView<'a>,
     >,
-    /// Which songs it has: the filter of ListSongs, but without `in_projection()` and `players/me`. A song comes
+    /// Which songs it has: the filter of ListSongs. A song comes
     /// or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
     /// never in it.
     ///
@@ -61,8 +61,8 @@ pub struct ProjectionView<'a> {
     ///
     /// Field 7: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// The sync that the game expects: `NULL_SYNC` or `ITG_SYNC`. Songs that are known to have the other one get
-    /// a corrected simfile in this projection. If not set, all songs are as published.
+    /// The sync that the game expects. Songs that are known to have the other one get a corrected simfile in this
+    /// projection. If not set, all songs are as published.
     ///
     /// Field 8: `sync`
     pub sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
@@ -587,7 +587,7 @@ impl ProjectionOwnedView {
     ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::ProblemView<'_>> {
         &self.0.reborrow().problems
     }
-    /// Which songs it has: the filter of ListSongs, but without `in_projection()` and `players/me`. A song comes
+    /// Which songs it has: the filter of ListSongs. A song comes
     /// or goes when the answer changes, such as when it is put on a playlist. Songs with `problems` are
     /// never in it.
     ///
@@ -611,8 +611,8 @@ impl ProjectionOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// The sync that the game expects: `NULL_SYNC` or `ITG_SYNC`. Songs that are known to have the other one get
-    /// a corrected simfile in this projection. If not set, all songs are as published.
+    /// The sync that the game expects. Songs that are known to have the other one get a corrected simfile in this
+    /// projection. If not set, all songs are as published.
     ///
     /// Field 8: `sync`
     #[must_use]

@@ -8,7 +8,6 @@ go = "1.27.5"
 "cargo:protoc-gen-buffa-packaging" = "0.9.2"
 "cargo:connectrpc-codegen" = "0.10.0"
 "cargo:protoc-gen-protovalidate-buffa" = "0.13.2"
-"go:connectrpc.com/protoc-gen-connect-openapi" = "0.31.0"
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
 "aqua:EmbarkStudios/cargo-deny" = "0.22.3"
 "cargo:cargo-machete" = "0.10.1"
@@ -55,7 +54,11 @@ run = ["buf format -w", "cargo fmt"]
 
 [tasks.generate]
 description = "Make the code from the schema"
-run = ["buf generate", "buf generate --template buf.gen.errors.yaml"]
+run = [
+  "buf generate",
+  "buf generate --template buf.gen.errors.yaml",
+  "buf build proto --exclude-imports -o crates/grooverr-proto/src/gen/grooverr.binpb",
+]
 
 [tasks."check:generated"]
 description = "Check that the code in the repo is what the schema gives"
@@ -63,6 +66,7 @@ run = [
   "rm -rf target/generated",
   "buf generate --output target/generated",
   "buf generate --template buf.gen.errors.yaml --output target/generated",
+  "buf build proto --exclude-imports -o target/generated/crates/grooverr-proto/src/gen/grooverr.binpb",
   "diff --recursive --brief crates/grooverr-proto/src/gen target/generated/crates/grooverr-proto/src/gen",
 ]
 

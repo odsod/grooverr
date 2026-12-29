@@ -58,7 +58,7 @@ message Pack {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
-  // The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library itself
+  // The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
   // itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
   // (`SelectMusicSeriesSource`).
   string series_folder_name = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -72,8 +72,8 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).enum.(known_sync) = true
   ];
-  // The sync that a user chose for all songs of the pack: `NULL_SYNC` or `ITG_SYNC`. Not set if
-  // nobody has. A choice for a single song goes before it.
+  // The sync that a user chose for all songs of the pack. Not set if nobody has. A choice for a single song
+  // goes before it.
   Sync sync_choice = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).enum.(known_sync) = true

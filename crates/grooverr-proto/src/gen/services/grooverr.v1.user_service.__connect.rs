@@ -184,7 +184,7 @@ pub const USER_SERVICE_DELETE_USER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// The people and agents that use Grooverr.
+/// Manage the people and agents that use Grooverr, and what each one can do.
 ///
 /// An agent that works for one person needs no user of its own: make a key for the user of that person. Then
 /// `players/me` is their player, and the agent can write their `Suggestions` with the role Member.
@@ -287,7 +287,7 @@ pub trait UserService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Gets what a user can do. GetUser says it too.
+    /// Gets what a user can do, which GetUser says too.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -310,8 +310,8 @@ pub trait UserService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Makes a user, who is a Member with no player. To change that, call UpdateUserAccess.
-    /// Needs Admin. The first user needs no login: it must have a password, and is always Admin.
+    /// Makes a user, who is a Member with no player. To change that, call UpdateUserAccess. The first user needs no login:
+    /// it must have a password, and is always Admin.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -335,7 +335,6 @@ pub trait UserService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Changes the name or the password of a user.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// A key cannot change a password: log in first. A new password ends all other sessions of the user. The last Admin
     /// must keep a password.
@@ -361,7 +360,7 @@ pub trait UserService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Changes what a user can do, and which player they are. The last Admin must keep the role. Needs Admin.
+    /// Changes what a user can do, and which player they are. The last Admin must keep the role.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -384,7 +383,7 @@ pub trait UserService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes a user. The player and their lists stay. The last Admin cannot be deleted. Needs Admin.
+    /// Deletes a user. The player and their lists stay. The last Admin cannot be deleted.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

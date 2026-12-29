@@ -96,8 +96,8 @@ pub const CHART_SERVICE_LIST_CHARTS_SPEC: ::connectrpc::Spec = ::connectrpc::Spe
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// The charts of the catalog. To find something to play, search here and not in SongService: level,
-/// hearts and scores belong to a chart. All charts are here, also those that DeadSync cannot play.
+/// Find something to play: charts by level, patterns, hearts, or what a player has not played. All charts are here,
+/// also those that DeadSync cannot play.
 ///
 /// # Implementing handlers
 ///
@@ -171,7 +171,8 @@ pub trait ChartService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists charts. A chart that is in several songs is one result, with all of them in `steps`.
+    /// Finds charts, such as by level, steps type, pattern, or what a player has not played. A chart that is in several
+    /// songs is one result, with all of them in `steps`.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

@@ -291,10 +291,8 @@ pub struct ListPacksRequestView<'a> {
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-create_time`. Supported: `display_name`, `sort_title`, `year`, `song_count` and `create_time`.
-    /// `sort_title` is the order of the game: a pack without one has its `display_name` there. By
-    /// `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
+    /// `display_name` there. By `display_name` if not set.
     ///
     /// Field 4: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -604,10 +602,8 @@ impl ListPacksRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-create_time`. Supported: `display_name`, `sort_title`, `year`, `song_count` and `create_time`.
-    /// `sort_title` is the order of the game: a pack without one has its `display_name` there. By
-    /// `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
+    /// `display_name` there. By `display_name` if not set.
     ///
     /// Field 4: `order_by`
     #[must_use]
@@ -993,8 +989,8 @@ pub struct UpdatePackRequestView<'a> {
     ///
     /// Field 2: `pack`
     pub pack: ::buffa::MessageFieldView<super::super::__buffa::view::PackView<'a>>,
-    /// The fields to write: `display_name`, `series_display_name`, `year` or `sync_choice`. If not set, those that
-    /// `pack` has. To go back to what is published, name a field here and leave it out of `pack`.
+    /// The fields to write. If not set, those that `pack` has. To go back to what is published, name a field here and
+    /// leave it out of `pack`.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1327,8 +1323,8 @@ impl UpdatePackRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::PackView<'_>> {
         &self.0.reborrow().pack
     }
-    /// The fields to write: `display_name`, `series_display_name`, `year` or `sync_choice`. If not set, those that
-    /// `pack` has. To go back to what is published, name a field here and leave it out of `pack`.
+    /// The fields to write. If not set, those that `pack` has. To go back to what is published, name a field here and
+    /// leave it out of `pack`.
     ///
     /// Field 3: `update_mask`
     #[must_use]

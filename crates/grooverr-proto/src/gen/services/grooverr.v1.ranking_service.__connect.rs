@@ -96,7 +96,8 @@ pub const RANKING_SERVICE_LIST_RANKINGS_SPEC: ::connectrpc::Spec = ::connectrpc:
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// What sites recommend: popular packs, events, step artists. To see what is in a list, use RankingEntryService.
+/// See which rankings the sites have, such as of popular packs, events or step artists. To see what is in a list, use
+/// RankingEntryService.
 ///
 /// # Implementing handlers
 ///
@@ -147,7 +148,7 @@ pub const RANKING_SERVICE_LIST_RANKINGS_SPEC: ::connectrpc::Spec = ::connectrpc:
 /// example` doc.
 #[allow(clippy::type_complexity)]
 pub trait RankingService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets a ranking. If Grooverr has forgotten it, it asks the site again.
+    /// Not built yet, so do not call it: gets a ranking. If Grooverr has forgotten it, it asks the site again.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -170,7 +171,7 @@ pub trait RankingService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists the rankings of the sites. An indexer that has none gives none.
+    /// Not built yet, so do not call it: lists the rankings of the sites. An indexer that has none gives none.
     ///
     /// Use `indexers/-` as the parent for all indexers that are on. If one of them fails, the rankings of the others are here,
     /// and `unreachable` names it.

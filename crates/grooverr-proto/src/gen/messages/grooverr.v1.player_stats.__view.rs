@@ -21,7 +21,7 @@ pub struct PlayerStatsView<'a> {
         'a,
         super::super::__buffa::view::player_stats::LevelView<'a>,
     >,
-    /// The artists with most hearts and plays, at most ten.
+    /// The artists with most hearts and plays.
     ///
     /// Field 3: `top_artists`
     pub top_artists: ::buffa::RepeatedView<'a, &'a str>,
@@ -396,7 +396,7 @@ impl PlayerStatsOwnedView {
     > {
         &self.0.reborrow().levels
     }
-    /// The artists with most hearts and plays, at most ten.
+    /// The artists with most hearts and plays.
     ///
     /// Field 3: `top_artists`
     #[must_use]

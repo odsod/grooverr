@@ -45,7 +45,7 @@ message Activity {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // How much of the activity is here. With `BASIC`, the fields below are left out, which does not mean that they are empty.
+  // How much of the activity is here. With `BASIC`, `changes` is left out, which does not mean that it is empty.
   // Only a list can be `BASIC`.
   View view = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
@@ -53,7 +53,7 @@ message Activity {
   export enum View {
     // In a request, the same as `BASIC`. Never in an answer.
     VIEW_UNSPECIFIED = 0;
-    // All fields above `view`.
+    // All fields except `changes`.
     BASIC = 1;
     // All fields.
     FULL = 2;

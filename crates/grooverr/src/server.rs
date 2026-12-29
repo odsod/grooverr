@@ -6,6 +6,7 @@ pub mod caller;
 pub mod config;
 pub mod created;
 pub mod database;
+pub mod docs;
 pub mod error;
 pub mod files;
 pub mod filter;

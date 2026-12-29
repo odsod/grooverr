@@ -2098,12 +2098,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fbc44cc623bd41b15f6f093054dc782cb5ddab6a69dbf28ea3c2ae5cda33f289"
 dependencies = [
  "buffa",
+ "buffa-descriptor",
  "fluent-uri",
  "hashbrown 0.15.5",
  "http",
  "ipnet",
  "percent-encoding",
  "protovalidate-buffa-macros",
+ "protovalidate-buffa-protos",
  "regex",
  "time",
  "ulid",
@@ -2119,6 +2121,17 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.12",
+]
+
+[[package]]
+name = "protovalidate-buffa-protos"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6167865151b2b50c4d5c6d9cacc30e213c1fd10c57abc7aacc050c706c5c4eea"
+dependencies = [
+ "buffa",
+ "buffa-descriptor",
+ "buffa-types",
 ]
 
 [[package]]

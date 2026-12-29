@@ -40,3 +40,20 @@
 - With edition 2023, `buf convert` keeps a zero that is set, such as `"songCount": 0`.
 - The AEP linter 0.1.0 has two faults for us: it asks for a `parent` on collections without one, and
   for a timestamp in fields such as `length_seconds`. Both rules are off in `buf.yaml`.
+
+## Descriptors with comments, 2026-12-29
+
+- Method: `buf build proto --exclude-imports -o <file>` with our 56 files, then the same with one more line in a comment of
+  `song_service.proto`.
+
+| Form                                 | Size    | With gzip | Lines in the diff |
+| ------------------------------------ | ------- | --------- | ----------------- |
+| `.binpb`                             | 280 KB  | 92 KB     | Binary            |
+| `.txtpb`                             | 1.39 MB | 133 KB    | 372               |
+| `.txtpb` without the lines of `span` | 1.08 MB | 94 KB     | 2                 |
+| `.json`                              | 605 KB  | 103 KB    | One long line     |
+
+- `span` is the place in the `.proto` file, so a new line changes it for all that is below.
+- Two runs on the same files give the same bytes.
+- `protoc-gen-buffa` 0.9.2 removes the comments from the descriptors that it puts into the code. Its source says to use `buf build` to have them.
+- The rules of protovalidate can be read from the options of a descriptor, with the types in `protovalidate_buffa::proto`. Read in the source, not run.

@@ -16,7 +16,7 @@ import (
 
 var needs = regexp.MustCompile(`Needs (Member|Editor|Admin|no login)[^.]*\.`)
 
-// ACCESS checks that each call has the option `access`, that the option makes sense, and that the comment says the same.
+// ACCESS checks that each call has the option `access`, that the option makes sense, and that the comment does not repeat it.
 func access(_ context.Context, w check.ResponseWriter, req check.Request, m protoreflect.MethodDescriptor) error {
 	add := func(format string, args ...any) {
 		w.AddAnnotation(check.WithDescriptor(m), check.WithMessagef(format, args...))
@@ -34,14 +34,12 @@ func access(_ context.Context, w check.ResponseWriter, req check.Request, m prot
 		add("set `role`, `by_owner` or `public` in the `access` of `%s`", m.Name())
 		return nil
 	}
-	want := ""
 	switch rule.Name() {
 	case "public":
 		if !a.Get(rule).Bool() {
 			add("`public` is always `true`. If `%s` needs a login, set `role`", m.Name())
 			return nil
 		}
-		want = "Needs no login."
 	case "role":
 		role := roleName(a, "role")
 		switch {
@@ -50,10 +48,6 @@ func access(_ context.Context, w check.ResponseWriter, req check.Request, m prot
 			return nil
 		case role == "Member" && owned && !reads:
 			add("use `by_owner` in the `access` of `%s`. With only `MEMBER`, everybody can change what belongs to others", m.Name())
-			return nil
-		}
-		want = "Needs " + role + "."
-		if role == "Member" && reads && !needs.MatchString(leading(m)) {
 			return nil
 		}
 	case "by_owner":
@@ -70,10 +64,9 @@ func access(_ context.Context, w check.ResponseWriter, req check.Request, m prot
 			add("nobody can see whose it is in `%s`: `by_owner` needs a resource below a user or player, or one with a field that has `owner`", m.Input().Name())
 			return nil
 		}
-		want = "Needs " + own + " for your own, and " + others + " for others."
 	}
-	if got := needs.FindAllString(strings.Join(strings.Fields(leading(m)), " "), -1); !slices.Equal(got, []string{want}) {
-		add("write `%s` in the comment of `%s`, as its `access` says", want, m.Name())
+	if repeated := needs.FindString(strings.Join(strings.Fields(leading(m)), " ")); repeated != "" {
+		add("remove `%s` from the comment of `%s`: its `access` says it", repeated, m.Name())
 	}
 	return nil
 }

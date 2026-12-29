@@ -126,7 +126,7 @@ pub const COURSE_SERVICE_DELETE_COURSE_SPEC: ::connectrpc::Spec = ::connectrpc::
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Songs played in a row.
+/// Make and change courses: songs played in a row.
 ///
 /// The game skips a song that it does not have. So first look with ListSongs if all songs are in the projection of the
 /// game, such as with `in_course("courses/weekend-25014b") && !in_projection("projections/arcade")`.
@@ -226,7 +226,7 @@ pub trait CourseService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name. Needs Editor.
+    /// Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -249,9 +249,9 @@ pub trait CourseService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Changes a course. What the API cannot write stays in the file, such as its banner. What belongs to an entry,
-    /// such as `MODS`, stays with the same `song` or `rule`, also in a new order. The file keeps its
-    /// name, so the course keeps its path and its scores. Needs Editor.
+    /// Changes a course. What the API cannot write stays in the file, such as its banner. What belongs to an entry, such
+    /// as `MODS`, stays with the same `song` or `rule`, also in a new order. The file keeps its name, so the course keeps
+    /// its path and its scores.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -274,7 +274,7 @@ pub trait CourseService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes the file of a course. This cannot be taken back. The songs and the scores stay. Needs Editor.
+    /// Deletes the file of a course. This cannot be taken back. The songs and the scores stay.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

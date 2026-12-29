@@ -69,7 +69,7 @@ message Score {
   }
   option (buf.validate.message).cel = {
     id: "score.type"
-    message: "`CHART` has a `chart`, and `COURSE` a `course`, or the same with `unresolved_`"
+    message: "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place"
     expression: "this.type == 0 || ((has(this.chart) || has(this.unresolved_chart)) == (this.type == 1) && (has(this.course) || has(this.unresolved_course)) == (this.type == 2))"
   };
   // A song with that chart. Not set if `chart` is not.

@@ -1449,8 +1449,8 @@ pub struct UpdatePlayerRequestView<'a> {
     ///
     /// Field 2: `player`
     pub player: ::buffa::MessageFieldView<super::super::__buffa::view::PlayerView<'a>>,
-    /// The fields to write: `display_name` or `initials`. If not set, those that `player` has. To make the initials from
-    /// the name again, name `initials` here and leave it out of `player`. The name cannot be cleared.
+    /// The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
+    /// here and leave it out of `player`. The name cannot be cleared.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1789,8 +1789,8 @@ impl UpdatePlayerRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::PlayerView<'_>> {
         &self.0.reborrow().player
     }
-    /// The fields to write: `display_name` or `initials`. If not set, those that `player` has. To make the initials from
-    /// the name again, name `initials` here and leave it out of `player`. The name cannot be cleared.
+    /// The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
+    /// here and leave it out of `player`. The name cannot be cleared.
     ///
     /// Field 3: `update_mask`
     #[must_use]
