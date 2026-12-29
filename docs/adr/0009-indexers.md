@@ -51,7 +51,8 @@ Proposed
 - A queue shows each download. An import that fails stays there with its reason,
   until a person or an agent fixes or removes it.
 - An archive is untrusted: no path outside its folder, no symlinks, and a size
-  limit. It is unpacked in a folder of our own, outside `packs/`, and renamed into place when complete.
+  limit. It is unpacked in a hidden folder of the library, `._grooverr`, that no scan reads. So it is on the same disk, and is
+  renamed into place when complete.
 
 ### Single songs stay in their pack
 

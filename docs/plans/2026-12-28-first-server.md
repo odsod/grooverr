@@ -107,7 +107,12 @@ come first.
 
 ## Open questions
 
-- None that stops phase 1.
+Not built, and a PRD promises it:
+
+- The space that copies would take, before a projection is made on another disk ([existing library](../prd/existing-library.md)).
+- A hint when the folder of a library is one level too deep or too high (the same PRD).
+- Previews of songs from an indexer, and the indexer Zenius -I- vanisher ([discovery](../prd/discovery.md)).
+- The web page, as agreed.
 
 ## Done when
 
@@ -118,6 +123,8 @@ come first.
 
 Newest first.
 
+- 2026-12-29: Phase 4 has passed: projections, downloads, courses. Of phase 5: writing of courses, the container image with CI, and `restore`.
+- 2026-12-29: Phase 3 has passed: previews, corrections, deletes, health, favorites, scores, access and activity.
 - 2026-12-29: Phase 2 has passed: the catalog, players and playlists. No difference with DeadSync for 20,000 songs.
 - 2026-12-29: Phase 1 has passed: the base, users, keys and sessions.
 - 2026-12-29: Phase 1 started.

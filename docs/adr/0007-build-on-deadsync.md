@@ -28,6 +28,7 @@ a second version.
 | `deadsync-score`       | Read score files                            |
 | `deadsync-profile`     | Read and change `profile.ini`               |
 | `deadsync-chart`       | Types of the crates above                   |
+| `deadsync-rules`       | Get the times of the notes for a preview    |
 | `deadlib-audio-decode` | Get the length of the music                 |
 
 What we take in other ways:

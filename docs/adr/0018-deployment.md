@@ -83,8 +83,8 @@ Proposed
 ### Start and stop
 
 - At start, `/config` must be writable. For all other folders, grooverr needs only to read. It tests
-  what it can write, and if a hardlink works from the songs to a projection. What does not work turns off
-  only the features that need it, and a health issue names the folder, the user and the fix.
+  if it can write to a library, and if a hardlink works from there to a projection: the `Library` says so. For the others, the first
+  write that fails gives an error with the folder. What does not work turns off only the features that need it.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
   files at the next start. The queue goes on where it was.
 

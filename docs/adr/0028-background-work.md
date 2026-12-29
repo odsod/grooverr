@@ -19,12 +19,13 @@ Proposed
 
 **Each kind of work has one worker. A call never does the work, it only wakes the worker.**
 
-| Worker        | Goes through        | Is woken by                                                                                     |
-| ------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
-| Refresh       | All libraries       | Start, a change of a file, the night, RefreshLibrary                                            |
-| Projections   | The projections     | Start, a refresh that is done, a change of its filter, sync, lists or hearts, RefreshProjection |
-| Downloads     | The downloads       | Start, CreateDownload, RetryDownload, an upload                                                 |
-| Small folders | Courses to profiles | Every 30 s                                                                                      |
+| Worker          | Goes through                 | Is woken by                                                                                     |
+| --------------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| Refresh         | All libraries                | Start, a change of a file, the night, RefreshLibrary                                            |
+| Projections     | The projections              | Start, a refresh that is done, a change of its filter, sync, lists or hearts, RefreshProjection |
+| Downloads       | The downloads                | Start, CreateDownload, RetryDownload, an upload                                                 |
+| Small folders   | Courses to profiles          | Every 30 s                                                                                      |
+| Library changes | The folders of the libraries | The system, when a file changes. It only wakes the refresh                                      |
 
 - **It does one library, projection or download after the other.** They share one disk, so more at the same time is not faster.
 - One that fails is tried again later. The worker goes on with the next one meanwhile.
@@ -35,8 +36,8 @@ Proposed
   the song that they are at, so a new filter counts at once.
 - **What must survive a restart is in the database,** and never only in the signal: the filter of a projection, the row of a
   download.
-- **All workers are in `server/work.rs`,** which starts them, stops them and knows them all. No other code starts a task that
-  lives longer than its call.
+- **All workers are in one list in `app.rs`.** `server/work.rs` starts and stops them. No other code starts a task that lives longer
+  than its call.
 
 ### How a worker works
 
@@ -47,7 +48,8 @@ Proposed
 - **Its state** goes to the resource when it changes, and its progress at most once a second.
 - **An error that can pass** is tried again as in [ADR-0025](0025-building-projections.md#the-state). All other errors become a
   `Problem` of the resource.
-- **A panic** is a bug of ours. The worker starts again after a minute, and the resource has the problem `UNEXPECTED`.
+- **A panic** is a bug of ours. The worker starts again after a minute, and until it has done a round, the server has a health issue with
+  `UNEXPECTED`.
 
 ### In tests
 
