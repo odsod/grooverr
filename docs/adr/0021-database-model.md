@@ -34,7 +34,7 @@ Proposed
 | `steps`           | A chart in a song                    | `pack`, `song`, `position`    | Chart, difficulty, level, credit, description, chart name, shown tempo, attacks                                                                                                    |
 | `course`          | A `.crs` file                        | `course` (its path)           | Name, also in Latin letters, scripter, description, levels, type, lives, problems                                                                                                  |
 | `course_entry`    | A line of a course                   | `course`, `position`          | Pack and song, or the rule that picks one, slot, levels, modifiers, lives and seconds that it gives                                                                                |
-| `projection_song` | A song in the folder of a projection | `projection`, `pack`, `song`  | Sync that was written                                                                                                                                                              |
+| `projection_song` | A song in the folder of a projection | `projection`, `pack`, `song`  | The folder of the original, to know it also after its library is deleted                                                                                                           |
 | `player`          | A profile                            | `player` (the `Guid`)         | Name, initials, folder                                                                                                                                                             |
 | `favorite`        | A heart                              | `player`, `type`, `target`    | Type is chart, pack or series. The target is its hash or name                                                                                                                      |
 | `playlist`        | A playlist                           | `owner`, `name`               | The owner is a player or everybody                                                                                                                                                 |
@@ -69,7 +69,7 @@ Proposed
 | `projection`      | A projection                                            | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-projections.md)) |
 | `sync_choice`     | A choice by a person                                    | Pack, song, sync, time                                                                                 |
 | `pack_edit`       | A correction by a person                                | Pack, name, series, year, time                                                                         |
-| `player_edit`     | A heart or name that the game may overwrite             | Player, type, target or name, set or clear, time ([ADR-0005](0005-player-data.md))                     |
+| `player_edit`     | A heart or name that the game may overwrite             | Player, type, target or name, the name before, set or clear, time ([ADR-0005](0005-player-data.md))    |
 | `created`         | A course, playlist, player or favorite that a call made | Type, file or name, time                                                                               |
 | `activity`        | A call that wrote something                             | User, API key, method, time. Kept for a year                                                           |
 | `activity_change` | What an activity did to one resource                    | Activity, create, update or delete, path, name at that time, names of fields                           |
@@ -92,6 +92,10 @@ Proposed
   saved in small parts, so that others can write in between.
 - Tables are `STRICT`, and foreign keys are on inside each group. Times are UTC in RFC 3339.
 - Releases of indexers are kept in memory.
+- **What is wrong with the server itself,** such as a folder of players that cannot be read, is in the index table `server_problem`. It is
+  empty after a start, and is filled again.
+- **An activity has the user who alone may see it** (`owner`), if it changed one of their keys or logins. Else all can see it.
+  It is worked out once, when it is written, from the access of the Get method.
 
 ### Access from the code
 

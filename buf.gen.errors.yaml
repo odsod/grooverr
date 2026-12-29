@@ -1,0 +1,13 @@
+# The details of errors (ADR-0013). Our schema does not import them, so they need a run of their own.
+version: v2
+clean: true
+inputs:
+  - module: buf.build/googleapis/googleapis:7a6bc1e3207144b38e9066861e1de0ff
+    paths: [google/rpc/error_details.proto]
+plugins:
+  - local: protoc-gen-buffa
+    out: crates/grooverr-proto/src/gen/errors
+    opt: [json=true]
+  - local: protoc-gen-buffa-packaging
+    out: crates/grooverr-proto/src/gen/errors
+    strategy: all

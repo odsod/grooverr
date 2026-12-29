@@ -1,0 +1,32 @@
+# What is generated from the schema (ADR-0023). `mise run generate` runs it.
+version: v2
+clean: true
+inputs:
+  - directory: proto
+plugins:
+  - local: protoc-gen-buffa
+    out: crates/grooverr-proto/src/gen/messages
+    # `reflect_mode` puts the descriptors of the schema into the code. The server reads the options from them.
+    opt: [json=true, reflect_mode=bridge, exclude_package=.buf.validate]
+    strategy: all
+    include_imports: true
+  - local: protoc-gen-buffa-packaging
+    out: crates/grooverr-proto/src/gen/messages
+    opt: [exclude_package=.buf.validate]
+    strategy: all
+    include_imports: true
+  - local: protoc-gen-connect-rust
+    out: crates/grooverr-proto/src/gen/services
+    opt: [buffa_module=crate::messages]
+  - local: protoc-gen-buffa-packaging
+    out: crates/grooverr-proto/src/gen/services
+    opt: [filter=services]
+    strategy: all
+  - local: protoc-gen-protovalidate-buffa
+    out: crates/grooverr-proto/src/gen/validate
+    strategy: all
+  # For tools that want one.
+  - local: protoc-gen-connect-openapi
+    out: crates/grooverr-proto/src/gen/openapi
+    strategy: all
+    opt: [path=grooverr.openapi.yaml, base=buf.openapi.yaml]

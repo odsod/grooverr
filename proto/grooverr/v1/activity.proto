@@ -85,6 +85,7 @@ message Activity {
     // What was changed. It can be deleted since, or have a new path after a new name.
     string resource = 3 [(aep.api.field_info) = {
       resource_reference: [
+        "grooverr.dance/library",
         "grooverr.dance/pack",
         "grooverr.dance/song",
         "grooverr.dance/course",
@@ -93,6 +94,7 @@ message Activity {
         "grooverr.dance/favorite",
         "grooverr.dance/playlist",
         "grooverr.dance/user",
+        "grooverr.dance/user-access",
         "grooverr.dance/api-key",
         "grooverr.dance/session",
         "grooverr.dance/indexer",

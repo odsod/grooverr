@@ -1,0 +1,277 @@
+-- The index tables: what the files say, made for search (ADR-0021). To change them, edit this file: they are dropped and
+-- filled again (ADR-0026).
+--
+-- A `path` is the full path of the API. The `id` is only for joins, and is another one after the index is made again.
+-- `problems`, `chart.stats`, `course.levels` and `score.judgments` are JSON of our messages. Files are relative to the folder
+-- of their library, or to the folder of the courses.
+
+-- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
+CREATE TABLE server_problem (
+  key TEXT NOT NULL PRIMARY KEY,
+  -- A JSON list of `Problem`.
+  problems TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE library_state (
+  library TEXT NOT NULL PRIMARY KEY,
+  state TEXT NOT NULL,
+  -- A client asked for a refresh, and none has started since.
+  must_refresh INTEGER NOT NULL DEFAULT 0,
+  problems TEXT NOT NULL DEFAULT '[]',
+  writable INTEGER NOT NULL DEFAULT 0,
+  supports_hardlinks INTEGER NOT NULL DEFAULT 0,
+  -- What is in its folder, also if another library has the same.
+  pack_count INTEGER NOT NULL DEFAULT 0,
+  song_count INTEGER NOT NULL DEFAULT 0,
+  pending_song_count INTEGER NOT NULL DEFAULT 0,
+  -- Not set until all of it was read once. Until then, nothing counts as gone.
+  refresh_time TEXT
+) STRICT;
+
+CREATE TABLE pack (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  folder_name TEXT NOT NULL UNIQUE,
+  library TEXT NOT NULL,
+  folder TEXT NOT NULL,
+  folder_time TEXT NOT NULL,
+  -- What `Pack.ini` and the folders say.
+  ini_display_name TEXT NOT NULL,
+  ini_series_display_name TEXT,
+  ini_year INTEGER,
+  translit_title TEXT,
+  sort_title TEXT,
+  series_folder_name TEXT,
+  published_sync TEXT,
+  -- What counts, with the corrections of users and what is known about the download. `pack::apply_edits` writes it.
+  display_name TEXT NOT NULL,
+  -- The path of the series.
+  series TEXT,
+  series_display_name TEXT,
+  year INTEGER,
+  sync_choice TEXT,
+  incomplete INTEGER,
+  page_url TEXT,
+  banner TEXT,
+  background TEXT,
+  create_time TEXT NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT;
+
+CREATE INDEX pack_series ON pack (series);
+
+CREATE TABLE song (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  pack INTEGER NOT NULL REFERENCES pack (id) ON DELETE CASCADE,
+  pack_folder TEXT NOT NULL,
+  folder_name TEXT NOT NULL,
+  library TEXT NOT NULL,
+  folder TEXT NOT NULL,
+  -- If these are the same as on disk, the song is not read again.
+  simfile TEXT NOT NULL,
+  simfile_size INTEGER NOT NULL,
+  simfile_time TEXT NOT NULL,
+  folder_time TEXT NOT NULL,
+  display_name TEXT,
+  subtitle TEXT,
+  artist TEXT,
+  translit_title TEXT,
+  translit_subtitle TEXT,
+  translit_artist TEXT,
+  genre TEXT,
+  credit TEXT,
+  origin TEXT,
+  length_seconds INTEGER,
+  min_bpm REAL,
+  max_bpm REAL,
+  display_bpm TEXT,
+  offset_seconds REAL,
+  has_lua INTEGER,
+  -- The sync that counts, and why. `pack::apply_edits` writes it.
+  sync TEXT NOT NULL,
+  sync_reason TEXT NOT NULL,
+  sync_choice TEXT,
+  page_url TEXT,
+  problems TEXT NOT NULL DEFAULT '[]',
+  music TEXT,
+  banner TEXT,
+  background TEXT,
+  cdtitle TEXT,
+  jacket TEXT,
+  sample_start_seconds REAL,
+  sample_length_seconds REAL,
+  -- The same number for all copies of a song (ADR-0020). `song::settle` writes it.
+  copies INTEGER NOT NULL,
+  create_time TEXT NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT;
+
+CREATE INDEX song_pack ON song (pack);
+CREATE INDEX song_copies ON song (copies);
+-- Playlists and courses name a song without regard to capitals.
+CREATE INDEX song_folder_name ON song (folder_name COLLATE NOCASE, pack_folder COLLATE NOCASE);
+
+CREATE TABLE chart (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  -- Its first steps, those with the lowest level. Lists, favorites and scores show these. `chart::settle` writes them. This is
+  -- no reference, because the song can go while others have the chart.
+  song INTEGER NOT NULL,
+  level INTEGER NOT NULL,
+  steps_type TEXT NOT NULL,
+  simfile_steps_type TEXT,
+  min_bpm REAL,
+  max_bpm REAL,
+  -- Not set for a chart that DeadSync cannot play.
+  stats TEXT,
+  create_time TEXT NOT NULL
+) STRICT;
+
+CREATE INDEX chart_song ON chart (song);
+
+CREATE TABLE steps (
+  song INTEGER NOT NULL REFERENCES song (id) ON DELETE CASCADE,
+  -- The place in the simfile. A song can have the same chart two times.
+  position INTEGER NOT NULL,
+  chart INTEGER NOT NULL REFERENCES chart (id) ON DELETE CASCADE,
+  difficulty TEXT NOT NULL,
+  level INTEGER NOT NULL,
+  credit TEXT,
+  description TEXT,
+  chart_name TEXT,
+  display_bpm TEXT,
+  has_attacks INTEGER NOT NULL,
+  -- Credit, description and chart name, without capitals and accents, for `has_step_artist()`.
+  artist_text TEXT NOT NULL,
+  PRIMARY KEY (song, position)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX steps_chart ON steps (chart);
+
+-- For `search()`. The `rowid` is the `id` of the song.
+CREATE VIRTUAL TABLE song_text USING fts5 (
+  titles,
+  artists,
+  pack,
+  step_artists,
+  tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TABLE course (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  -- If these are the same as on disk, the file is not read again.
+  file TEXT NOT NULL UNIQUE,
+  file_size INTEGER NOT NULL,
+  file_time TEXT NOT NULL,
+  etag TEXT NOT NULL,
+  display_name TEXT,
+  translit_title TEXT,
+  scripter TEXT,
+  description TEXT,
+  levels TEXT NOT NULL DEFAULT '[]',
+  -- Not set for a course with a life bar.
+  life_count INTEGER,
+  endless INTEGER NOT NULL,
+  problems TEXT NOT NULL DEFAULT '[]',
+  banner TEXT,
+  background TEXT,
+  update_time TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE course_entry (
+  course INTEGER NOT NULL REFERENCES course (id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  -- A song by its folders, a rule that picks one, or the text that we cannot read. The song can be missing.
+  pack_folder TEXT COLLATE NOCASE,
+  song_folder TEXT COLLATE NOCASE,
+  rule TEXT,
+  unresolved TEXT,
+  difficulty TEXT,
+  min_level INTEGER,
+  max_level INTEGER,
+  modifiers TEXT,
+  gain_life_count INTEGER,
+  gain_seconds INTEGER,
+  PRIMARY KEY (course, position)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE projection_song (
+  projection TEXT NOT NULL,
+  pack_folder TEXT NOT NULL,
+  song_folder TEXT NOT NULL,
+  -- The full path of the folder of its original. It still says where to look when the library was taken out of the catalog.
+  -- Not set if nobody knows it.
+  original TEXT,
+  PRIMARY KEY (projection, pack_folder, song_folder)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE player (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  folder TEXT NOT NULL UNIQUE,
+  file_time TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  initials TEXT,
+  problems TEXT NOT NULL DEFAULT '[]',
+  update_time TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE favorite (
+  player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  -- The hash of the chart, or the name of the pack or series. It can be missing.
+  target TEXT NOT NULL,
+  path TEXT NOT NULL UNIQUE,
+  PRIMARY KEY (player, type, target)
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE playlist (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  -- Not set for a playlist for everybody.
+  player INTEGER REFERENCES player (id) ON DELETE CASCADE,
+  display_name TEXT NOT NULL,
+  file TEXT NOT NULL UNIQUE,
+  file_time TEXT NOT NULL,
+  etag TEXT NOT NULL,
+  update_time TEXT NOT NULL
+) STRICT;
+
+CREATE INDEX playlist_player ON playlist (player);
+
+CREATE TABLE playlist_entry (
+  playlist INTEGER NOT NULL REFERENCES playlist (id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  -- Either the name of a section, or the line of a song.
+  section TEXT,
+  line TEXT,
+  -- The folders in the line, if it has them. The song can be missing.
+  pack_folder TEXT COLLATE NOCASE,
+  song_folder TEXT COLLATE NOCASE,
+  PRIMARY KEY (playlist, position)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX playlist_entry_song ON playlist_entry (pack_folder, song_folder);
+
+CREATE TABLE score (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  -- The hash of the chart or course. It can be missing.
+  hash TEXT NOT NULL,
+  play_time TEXT NOT NULL,
+  score_percent REAL,
+  ex_score_percent REAL,
+  hard_ex_score_percent REAL,
+  grade TEXT,
+  passed INTEGER NOT NULL,
+  fail_offset_seconds REAL,
+  music_rate REAL,
+  judgments TEXT,
+  UNIQUE (player, hash, play_time)
+) STRICT;
+
+CREATE INDEX score_hash ON score (hash);

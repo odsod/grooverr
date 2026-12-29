@@ -1,0 +1,48 @@
+[package]
+name = "grooverr"
+description = "Manages songs for DeadSync"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+argon2.workspace = true
+axum.workspace = true
+buffa.workspace = true
+buffa-descriptor.workspace = true
+buffa-types.workspace = true
+bytes.workspace = true
+cel.workspace = true
+connectrpc.workspace = true
+futures-util.workspace = true
+grooverr-core.workspace = true
+grooverr-deadsync.workspace = true
+grooverr-indexers.workspace = true
+grooverr-proto.workspace = true
+jiff.workspace = true
+reqwest = { workspace = true, features = ["rustls"] }
+notify.workspace = true
+protovalidate-buffa.workspace = true
+rusqlite.workspace = true
+rusqlite_migration.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+deadsync-judge.workspace = true
+sha2.workspace = true
+tempfile.workspace = true

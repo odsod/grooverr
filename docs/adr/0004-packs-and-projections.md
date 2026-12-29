@@ -59,7 +59,9 @@ A projection must not lose songs because of a mistake somewhere else. The rules:
 1. **Only a song whose original is there can leave a projection.** If the original is gone, the projection has the
    last copy. So a disk that is not connected takes nothing out of the game.
 2. **If the filter names a playlist or player that is gone, nothing changes.** The projection fails and says why.
-3. **Grooverr changes only folders that have a projection.** It leaves alone any other folder in `projections/`, also
+3. **What cannot be read is not gone.** A library, pack, song, playlist, course or profile that is there but cannot be read keeps
+   what the index has of it, and shows a problem.
+4. **Grooverr changes only folders that have a projection.** It leaves alone any other folder in `projections/`, also
    after the database is lost, until an Admin makes a projection with its name.
 
 ### Deployment rule
@@ -112,7 +114,8 @@ its songs are copies in a projection.
 - A song on a playlist brings its copies in other packs too, because lists and hearts count for all
   copies ([ADR-0020](0020-duplicates.md)).
 - After the database is lost, the projections still work, but each needs its filter again.
-- An original can be deleted only as a clear, separate action.
+- An original can be deleted only as a clear, separate action. It takes the song out of all projections first, and then deletes the
+  original in each library that has it.
 - Hardlinks do not survive sync to another machine. That is fine, because the
   game gets only the projection.
 - A filesystem without hardlinks needs a fallback to copies.

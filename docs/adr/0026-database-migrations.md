@@ -36,12 +36,11 @@ crates/grooverr/
 ├── db/
 │   ├── migrations/
 │   │   └── 01-initial/up.sql   the lasting tables, one folder for each migration
-│   ├── index.sql               the index tables
-│   └── schema.sql              generated: all tables as they are now, only to read
+│   └── index.sql               the index tables
 ├── src/
 │   ├── server/database.rs      opens and upgrades the database, and the migrations that need Rust
 │   └── song.rs, ...            the queries of each resource
-└── tests/databases/1.0.0.sql   a saved database of each release
+└── tests/databases/1.sql       a saved database of each released migration
 ```
 
 - They are in the crate of the program, because it is the only one that uses the database. They are built into the program.
@@ -59,7 +58,8 @@ crates/grooverr/
 - **A breaking change is one migration.** To rename, split or drop needs no step between, because no old code runs.
 - **After a release, it never changes.** A mistake is corrected with the next one. Before the first release there is only
   one, and it is edited freely.
-- All are kept, so that every version can be updated to the newest at once.
+- All are kept, so that every version can be updated to the newest at once. Their order is the list in `database.rs`.
+- If a table moves from the index to the lasting ones, its migration drops the old one first, because it has the same name.
 - There is no way down. To go back is to put back the copy.
 
 ### At start
@@ -94,21 +94,18 @@ The code for this is one function. A migration cannot leave out a step.
   enums. To rename one of these in the schema also needs a migration.
 - Enums are saved as their name and not their number, so that a person can read them.
 
-### Tools
+### Tests
 
-| Command or check               | Does                                                                                                            |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `mise run db:migration <name>` | Makes the next migration, with the right number and an example                                                  |
-| `schema.sql`                   | All tables as they are after the last migration. It is generated, so a change of the database shows in the diff |
-| `mise run db:release`          | Saves a database of this version with test data in `tests/databases/<version>.sql`, as text                     |
-| `mise run check`: frozen       | Fails if a migration of the last release was edited or deleted, as `buf breaking` does for the API              |
-| `mise run check`: up to date   | Fails if `schema.sql` is old, or two migrations have the same number                                            |
-| Test: from each release        | Updates each saved database, starts the server, and compares all that the API gives with the saved answers      |
-| Test: a failed migration       | The database is the same as before, and the copy is there                                                       |
+| Test            | Proves                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| An upgrade      | The rows are still there, the copy has the old version, and `restore` brings it back                                |
+| One that fails  | The database is the same as before, and the copy is there                                                           |
+| Saved databases | Each upgrades to the newest, each row is there, each filter still works, and the tables are those of a new database |
 
-- The saved databases have a row in every lasting table, all enum values, and filters that use each field and function.
-  So a rename in the schema that was forgotten makes the test fail.
-- The release task runs `db:release`, so nobody must remember it.
+- The first two run with a second migration that only the test has.
+- **From the first release on, each released migration has a saved database** in `tests/databases/<number>.sql`, as text. It has a row in
+  every lasting table, all enum values, and filters that use each field and function. So a rename in the schema that was
+  forgotten makes the test fail, and also an edit of a migration that was released.
 
 ## Alternatives considered
 
@@ -120,15 +117,21 @@ The code for this is one function. A migration cannot leave out a step.
 ### Say how the schema should be, and let a tool find the steps
 
 - Such as [Atlas](https://atlasgo.io). Less to write. But from two schemas alone, nobody can see if a column was
-  renamed, or dropped and another one added. So each step must still be checked, and it is one more program. `schema.sql` gives the same overview.
+  renamed, or dropped and another one added. So each step must still be checked, and it is one more program.
 
 ### Change in several releases, first add and then remove
 
 - Needed when old and new code run at the same time. Here they do not.
 
+### A generated file with all tables, and commands that make migrations
+
+- Useful after many migrations. With one, `up.sql` and `index.sql` say the same. It can be added at any time.
+
 ### A resource as one JSON value in a column
 
-- New fields need no migration. But a rename does, and it does not show in `schema.sql`.
+- New fields need no migration. But a rename does, and it does not show in the tables.
+- Two things are JSON, because they are made again and never kept: the statistics of a chart, and `problems`. If the message changes,
+  a migration of a lasting table empties its `problems`.
 
 ## Consequences
 

@@ -61,13 +61,15 @@ What one setup needs holds for both. So there is no special case:
 
 ### What grooverr writes, and where
 
-| Step             | In the folders of the user                                | In its own folders                                                     |
-| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Look             | Nothing                                                   | Database and preview cache                                             |
-| Lists            | `playlists/*.txt` and the favorites files, in the profile |                                                                        |
-| Choose the songs | Nothing                                                   | A projection: hardlinks, a `Pack.ini` per pack, and corrected simfiles |
-| Download         | The new pack, complete. Only if the folder is writable    | The unfinished download, in a hidden folder in `projections/`          |
+| Step             | In the folders of the user                                                                                 | In its own folders                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Look             | Nothing                                                                                                    | Database and preview cache                                             |
+| Lists            | `playlists/*.txt` and the favorites files, in the profile                                                  |                                                                        |
+| Choose the songs | Nothing                                                                                                    | A projection: hardlinks, a `Pack.ini` per pack, and corrected simfiles |
+| Download         | The new pack, complete. Until then in a hidden folder there, `._grooverr`. Only if the library is writable |                                                                        |
 
+- The hidden folder is in the library, because only a move on the same disk is complete or not at all. DeadSync skips names
+  that start with `._`.
 - To remove grooverr is to delete its own folders.
 - `projections/` is beside the originals, never in them: a game would read it as packs.
 

@@ -37,6 +37,7 @@ message UserAccess {
   // the `problems` of the user say so, and the link works again when the profile is back.
   string player = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (aep.api.field_info).resource_reference = "grooverr.dance/player"
+    (aep.api.field_info).resource_reference = "grooverr.dance/player",
+    (buf.validate.field).string.not_in = "players/me"
   ];
 }

@@ -1,0 +1,627 @@
+//! `SongService`: the songs of all packs, and what a filter can ask about them.
+
+mod preview;
+
+use std::path::{Path, PathBuf};
+
+use buffa_types::google::protobuf::Empty;
+use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
+use grooverr_core::{copies, text::fold};
+use grooverr_deadsync::song::SongMedia;
+use grooverr_proto::v1::{
+    DeleteSongRequest, Difficulty, GetSongPreviewRequest, GetSongRequest, ListSongsRequest,
+    ListSongsResponse, Song, SongPreview, SongService, StepsType, Sync, UpdateSongRequest,
+    problem::Reason, song::SyncReason,
+};
+use rusqlite::{Connection, OptionalExtension, Row, params};
+
+use crate::{
+    app::{self, App},
+    pack,
+    server::{
+        caller::Caller,
+        database::Changes,
+        error::{self, Error},
+        files::relative_in,
+        filter::{self, Field, Kind, List, Order, Table},
+        functions, mask,
+        media::{self, MediaFile},
+        page::Page,
+        problems, row, time,
+    },
+};
+
+const SELECT: &str =
+    "SELECT song.*, pack.path AS pack_path, pack.display_name AS pack_display_name,
+        (SELECT json_group_array(copy.path ORDER BY copy.path) FROM song copy
+            WHERE copy.copies = song.copies AND copy.id <> song.id) AS copy_songs
+    FROM song JOIN pack ON pack.id = song.pack";
+
+/// What a filter for songs supports. A projection has one too.
+pub const TABLE: Table = Table {
+    fields: &[
+        Field {
+            name: "display_name",
+            sql: "song.display_name",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "folder_name",
+            sql: "song.folder_name",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "subtitle",
+            sql: "song.subtitle",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "artist",
+            sql: "song.artist",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "pack_display_name",
+            sql: "pack.display_name",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "genre",
+            sql: "song.genre",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "credit",
+            sql: "song.credit",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "origin",
+            sql: "song.origin",
+            kind: Kind::Text,
+        },
+        Field {
+            name: "pack",
+            sql: "pack.path",
+            kind: Kind::Path(Some(("pack", "path"))),
+        },
+        Field {
+            name: "length_seconds",
+            sql: "song.length_seconds",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "min_bpm",
+            sql: "song.min_bpm",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "max_bpm",
+            sql: "song.max_bpm",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "create_time",
+            sql: "song.create_time",
+            kind: Kind::Time,
+        },
+        Field {
+            name: "sync",
+            sql: "song.sync",
+            kind: Kind::Name(filter::names::<Sync>),
+        },
+        Field {
+            name: "sync_reason",
+            sql: "song.sync_reason",
+            kind: Kind::Name(filter::names::<SyncReason>),
+        },
+        Field {
+            name: "sync_choice",
+            sql: "song.sync_choice",
+            kind: Kind::Name(filter::names::<Sync>),
+        },
+        Field {
+            name: "has_lua",
+            sql: "song.has_lua",
+            kind: Kind::Flag,
+        },
+        Field {
+            name: "problems.size()",
+            sql: "json_array_length(song.problems)",
+            kind: Kind::Number,
+        },
+    ],
+    functions: functions::SONG,
+    lists: &[
+        List {
+            name: "steps",
+            sql: "song.id IN (SELECT steps.song FROM steps JOIN chart ON chart.id = steps.chart WHERE {})",
+            fields: &[
+                Field {
+                    name: "steps_type",
+                    sql: "chart.steps_type",
+                    kind: Kind::Name(filter::names::<StepsType>),
+                },
+                Field {
+                    name: "difficulty",
+                    sql: "steps.difficulty",
+                    kind: Kind::Name(filter::names::<Difficulty>),
+                },
+                Field {
+                    name: "level",
+                    sql: "steps.level",
+                    kind: Kind::Number,
+                },
+            ],
+        },
+        List {
+            name: "problems",
+            sql: "EXISTS (SELECT 1 FROM json_each(song.problems) problem WHERE {})",
+            fields: &[Field {
+                name: "reason",
+                sql: "problem.value ->> '$.reason'",
+                kind: Kind::Name(filter::names::<Reason>),
+            }],
+        },
+    ],
+};
+
+const ORDERS: &[Order] = &[
+    ("display_name", "song.display_name COLLATE NOCASE"),
+    ("artist", "song.artist COLLATE NOCASE"),
+    ("pack_display_name", "pack.display_name COLLATE NOCASE"),
+    ("length_seconds", "song.length_seconds"),
+    ("min_bpm", "song.min_bpm"),
+    ("max_bpm", "song.max_bpm"),
+    ("create_time", "song.create_time"),
+];
+
+/// A song as a refresh found it.
+#[derive(Debug)]
+pub struct OnDisk {
+    /// The path of the song.
+    pub path: String,
+    /// The name of the folder of the pack.
+    pub pack_folder: String,
+    /// The path of the library.
+    pub library: String,
+    /// The folder of the library. The files are saved relative to it.
+    pub library_folder: String,
+    /// The folder, relative to that of the library.
+    pub folder: String,
+    /// The simfile, relative to the folder of the library.
+    pub simfile: String,
+    /// When the song is read again.
+    pub version: Version,
+}
+
+/// If this is the same as before, a song is not read again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Version {
+    /// The size of the simfile.
+    pub simfile_size: i64,
+    /// When the simfile last changed.
+    pub simfile_time: String,
+    /// When a file last came into the folder, or left it.
+    pub folder_time: String,
+}
+
+#[expect(
+    refining_impl_trait,
+    reason = "a method answers with its message, and nobody needs another type"
+)]
+impl SongService for App {
+    async fn get_song(
+        &self,
+        _: RequestContext,
+        request: ServiceRequest<'_, GetSongRequest>,
+    ) -> ServiceResult<Song> {
+        let path = request.to_owned_message().path.expect("required");
+        Response::ok(self.db.read(move |conn| get(conn, &path)).await?)
+    }
+
+    async fn list_songs(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, ListSongsRequest>,
+    ) -> ServiceResult<ListSongsResponse> {
+        let request = request.to_owned_message();
+        let caller = Caller::of(&ctx).clone();
+        let include_copies = request.include_copies.unwrap_or_default();
+        let page = Page::new(
+            request.max_page_size,
+            request.page_token.as_deref(),
+            &[
+                request.parent.as_deref().unwrap_or_default(),
+                request.filter.as_deref().unwrap_or_default(),
+                request.order_by.as_deref().unwrap_or_default(),
+                &include_copies.to_string(),
+            ],
+        )?;
+        let read = move |conn: &Connection| list(conn, &caller, &request, &page);
+        Response::ok(self.db.read(read).await?)
+    }
+
+    async fn update_song(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, UpdateSongRequest>,
+    ) -> ServiceResult<Song> {
+        let request = request.to_owned_message();
+        let path = request.path.expect("required");
+        let new = request.song.into_option().expect("required");
+        let fields = mask::fields(request.update_mask.as_option(), &new);
+        let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            update(tx, changes, &path, &new, &fields)
+        });
+        let (updated, changed) = updated.await?;
+        if changed {
+            self.signals.projections.wake();
+        }
+        Response::ok(updated)
+    }
+
+    async fn delete_song(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, DeleteSongRequest>,
+    ) -> ServiceResult<Empty> {
+        let path = request.to_owned_message().path.expect("required");
+        // A refresh that runs could bring the song back for a moment.
+        let _no_refresh = self.refreshing.lock().await;
+        let files = self.files.lock().await;
+        let wanted = path.clone();
+        let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
+        pack::remove_original(
+            &self.db,
+            &self.config,
+            &files,
+            &pack_folder,
+            Some(&song_folder),
+        )
+        .await?;
+        let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            let song = remove(tx, &path)?;
+            changes.delete(&path, song.display_name.as_deref().unwrap_or_default());
+            app::settle(tx)
+        });
+        deleted.await?;
+        self.signals.refresh.wake();
+        Response::ok(Empty::default())
+    }
+
+    async fn get_song_preview(
+        &self,
+        _: RequestContext,
+        request: ServiceRequest<'_, GetSongPreviewRequest>,
+    ) -> ServiceResult<SongPreview> {
+        let path = request.to_owned_message().path.expect("required");
+        Response::ok(preview::get(self, path).await?)
+    }
+}
+
+fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
+    let path = row.get::<_, String>("path")?;
+    let url = |kind| -> rusqlite::Result<Option<String>> {
+        let file = row.get::<_, Option<String>>(kind)?;
+        Ok(file.map(|_| media::url(&path, kind)))
+    };
+    Ok(Song {
+        create_time: row::time(row, "create_time")?.into(),
+        update_time: row::time(row, "update_time")?.into(),
+        display_name: row.get("display_name")?,
+        problems: row::problems(row)?,
+        folder_name: row.get("folder_name")?,
+        subtitle: row.get("subtitle")?,
+        artist: row.get("artist")?,
+        translit_title: row.get("translit_title")?,
+        translit_subtitle: row.get("translit_subtitle")?,
+        translit_artist: row.get("translit_artist")?,
+        genre: row.get("genre")?,
+        credit: row.get("credit")?,
+        origin: row.get("origin")?,
+        pack: row.get("pack_path")?,
+        pack_display_name: row.get("pack_display_name")?,
+        length_seconds: row.get("length_seconds")?,
+        min_bpm: row.get("min_bpm")?,
+        max_bpm: row.get("max_bpm")?,
+        display_bpm: row.get("display_bpm")?,
+        offset_seconds: row.get("offset_seconds")?,
+        has_lua: row.get("has_lua")?,
+        copy_songs: row::json(row, "copy_songs")?.unwrap_or_default(),
+        sync: row::value(row, "sync")?,
+        sync_reason: row::value(row, "sync_reason")?,
+        sync_choice: row::value(row, "sync_choice")?,
+        page_url: row.get("page_url")?,
+        banner_url: url("banner")?,
+        background_url: url("background")?,
+        cdtitle_url: url("cdtitle")?,
+        jacket_url: url("jacket")?,
+        path: Some(path),
+        ..Song::default()
+    })
+}
+
+/// Reads one song.
+///
+/// # Errors
+///
+/// `NOT_FOUND`.
+pub fn get(conn: &Connection, path: &str) -> Result<Song, Error> {
+    let song = conn
+        .query_row(&format!("{SELECT} WHERE song.path = ?"), [path], from_row)
+        .optional()?;
+    song.ok_or_else(|| error::not_found(path))
+}
+
+/// The file for `/media/{path}/{kind}`, if there is one.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
+    let file = match kind {
+        "audio" => "song.music",
+        "banner" => "song.banner",
+        "background" => "song.background",
+        "cdtitle" => "song.cdtitle",
+        "jacket" => "song.jacket",
+        _ => return Ok(None),
+    };
+    let sql = format!(
+        "SELECT library.folder, {file} FROM song JOIN library ON library.path = song.library WHERE song.path = ?"
+    );
+    let found = conn.query_row(&sql, [path], media::from_row).optional()?;
+    Ok(found.flatten())
+}
+
+fn list(
+    conn: &Connection,
+    caller: &Caller,
+    request: &ListSongsRequest,
+    page: &Page,
+) -> Result<ListSongsResponse, Error> {
+    let parent = request.parent.as_deref().expect("required");
+    let mut values = Vec::new();
+    let in_parent = if parent == "packs/-" {
+        "TRUE"
+    } else {
+        pack::get(conn, parent)?;
+        values.push(parent.to_owned().into());
+        "pack.path = ?"
+    };
+    let condition = filter::compile(conn, &TABLE, caller, request.filter.as_deref())?;
+    values.extend(condition.values);
+    // The first that fits stands for its copies, so what is shown always fits the filter itself.
+    let group = if request.include_copies.unwrap_or_default() {
+        "song.id"
+    } else {
+        "song.copies"
+    };
+    let found = format!(
+        "SELECT min(song.path) AS path FROM song JOIN pack ON pack.id = song.pack WHERE {in_parent} AND {} GROUP BY {group}",
+        condition.sql
+    );
+    let count = format!("SELECT count(*) FROM ({found})");
+    let shuffled = format!("shuffle(song.id, {})", page.seed);
+    let order_by = request.order_by.as_deref();
+    let order = filter::order(order_by, "display_name", ORDERS, &shuffled, "song.path");
+    let limit = page.limit();
+    let sql = format!(
+        // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
+        "{SELECT} WHERE song.id IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE song.path IN ({found})
+            ORDER BY {order} {limit}) ORDER BY {order}"
+    );
+    let found = page.read(conn, &count, &sql, &values, from_row)?;
+    Ok(ListSongsResponse {
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
+        ..ListSongsResponse::default()
+    })
+}
+
+/// Writes a song that was read, in place of the older one, and gives its row. The charts, [`pack::apply_edits`],
+/// [`write_text`] and [`settle`] come after it.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn insert(
+    conn: &Connection,
+    found: &OnDisk,
+    song: &Song,
+    media: &SongMedia,
+) -> Result<i64, Error> {
+    delete(conn, &found.path)?;
+    // A simfile from the web can name any file of the server. One outside of the library is not ours to show.
+    let file = |file: &Option<PathBuf>| -> Option<String> {
+        relative_in(Path::new(&found.library_folder), file.as_ref()?)
+    };
+    let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, library, folder, simfile, simfile_size, simfile_time,
+            folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,
+            origin, length_seconds, min_bpm, max_bpm, display_bpm, offset_seconds, has_lua, problems, music, banner,
+            background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, sync, sync_reason, copies, create_time,
+            update_time)
+        SELECT ?1, pack.id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
+            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, 0, ?9, ?9
+        FROM pack WHERE pack.folder_name = ?2";
+    conn.prepare_cached(sql)?.execute(params![
+        found.path,
+        found.pack_folder,
+        song.folder_name,
+        found.library,
+        found.folder,
+        found.simfile,
+        found.version.simfile_size,
+        found.version.simfile_time,
+        found.version.folder_time,
+        song.display_name,
+        song.subtitle,
+        song.artist,
+        song.translit_title,
+        song.translit_subtitle,
+        song.translit_artist,
+        song.genre,
+        song.credit,
+        song.origin,
+        song.length_seconds,
+        song.min_bpm,
+        song.max_bpm,
+        song.display_bpm,
+        song.offset_seconds,
+        song.has_lua,
+        problems::to_json(&song.problems)?,
+        file(&media.music),
+        file(&media.banner),
+        file(&media.background),
+        file(&media.cdtitle),
+        file(&media.jacket),
+        media.sample_start_seconds,
+        media.sample_length_seconds,
+        row::name(Sync::SYNC_UNKNOWN),
+        row::name(SyncReason::SYNC_REASON_UNKNOWN),
+    ])?;
+    let id = conn.last_insert_rowid();
+    // Until the copies are known, it is alone.
+    conn.prepare_cached("UPDATE song SET copies = id WHERE id = ?")?
+        .execute([id])?;
+    Ok(id)
+}
+
+/// Writes the text that `search()` looks in. Call it after the charts of the song are written.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn write_text(conn: &Connection, id: i64) -> Result<(), Error> {
+    let sql = "INSERT INTO song_text (rowid, titles, artists, pack, step_artists)
+        SELECT song.id, concat_ws(' ', song.display_name, song.subtitle, song.translit_title, song.translit_subtitle),
+            concat_ws(' ', song.artist, song.translit_artist), pack.display_name,
+            (SELECT group_concat(DISTINCT artist_text) FROM steps WHERE steps.song = song.id)
+        FROM song JOIN pack ON pack.id = song.pack WHERE song.id = ?";
+    conn.prepare_cached(sql)?.execute([id])?;
+    Ok(())
+}
+
+/// Writes the choice of sync of a song, then works out what counts for it and its pack.
+///
+/// # Errors
+///
+/// `NOT_FOUND`, or if the database cannot be written.
+pub fn update(
+    conn: &Connection,
+    changes: &mut Changes,
+    path: &str,
+    new: &Song,
+    fields: &[String],
+) -> Result<(Song, bool), Error> {
+    let old = get(conn, path)?;
+    let desired = new.sync_choice.and_then(|sync| sync.as_known());
+    let has_choice = fields.iter().any(|field| field == "sync_choice");
+    if !has_choice || desired == old.sync_choice.and_then(|sync| sync.as_known()) {
+        return Ok((old, false));
+    }
+    let (pack_folder, song_folder) = folders(conn, path)?;
+    match desired {
+        Some(sync) => {
+            conn.execute(
+                "INSERT INTO sync_choice (pack_folder, song_folder, sync, update_time)
+                    VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET sync = excluded.sync,
+                    update_time = excluded.update_time",
+                params![pack_folder, song_folder, row::name(sync), time::now()],
+            )?;
+        }
+        None => {
+            conn.execute(
+                "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
+                params![pack_folder, song_folder],
+            )?;
+        }
+    }
+    pack::apply_edits(conn, &pack_folder)?;
+    let updated = get(conn, path)?;
+    changes.update(
+        path,
+        updated.display_name.as_deref().unwrap_or_default(),
+        vec!["sync_choice".to_owned()],
+    );
+    Ok((updated, true))
+}
+
+/// The folders of a song, for its choice of sync and for its files.
+fn folders(conn: &Connection, path: &str) -> Result<(String, String), Error> {
+    let sql = "SELECT pack_folder, folder_name FROM song WHERE path = ?";
+    let found = conn
+        .query_row(sql, [path], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .optional()?;
+    found.ok_or_else(|| error::not_found(path))
+}
+
+/// Takes a song and its choices out of the index. [`app::settle`] must follow.
+///
+/// # Errors
+///
+/// `NOT_FOUND`, or if the database cannot be written.
+pub fn remove(conn: &Connection, path: &str) -> Result<Song, Error> {
+    let song = get(conn, path)?;
+    let (pack_folder, song_folder) = folders(conn, path)?;
+    delete(conn, path)?;
+    conn.execute(
+        "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
+        params![pack_folder, song_folder],
+    )?;
+    conn.execute(
+        "DELETE FROM origin WHERE pack_folder = ? AND song_folder = ?",
+        params![pack_folder, song_folder],
+    )?;
+    Ok(song)
+}
+
+/// Takes a song out of the index, if it is there. [`app::settle`] must follow.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn delete(conn: &Connection, path: &str) -> Result<(), Error> {
+    let sql = "DELETE FROM song_text WHERE rowid = (SELECT id FROM song WHERE path = ?)";
+    conn.prepare_cached(sql)?.execute([path])?;
+    conn.prepare_cached("DELETE FROM song WHERE path = ?")?
+        .execute([path])?;
+    Ok(())
+}
+
+/// Finds the copies again (ADR-0020). Call it after songs came or went.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn settle(conn: &Connection) -> Result<(), Error> {
+    // All charts without an arrow have the same hash, and are not the same song.
+    let sql = "SELECT steps.song, steps.chart FROM steps JOIN chart ON chart.id = steps.chart
+        WHERE ifnull(chart.stats ->> '$.stepCount', 1) > 0";
+    let mut pairs = conn.prepare(sql)?;
+    let pairs = pairs.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    let groups = copies::groups(pairs.collect::<Result<Vec<_>, _>>()?);
+    let mut songs = conn.prepare("SELECT id, copies FROM song")?;
+    let songs = songs.query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))?;
+    let mut update = conn.prepare("UPDATE song SET copies = ? WHERE id = ?")?;
+    for song in songs.collect::<Result<Vec<_>, _>>()? {
+        let (id, old) = song;
+        let new = groups.get(&id).copied().unwrap_or(id);
+        if new != old {
+            update.execute([new, id])?;
+        }
+    }
+    Ok(())
+}
+
+/// The text for `has_step_artist()` of one of the steps.
+#[must_use]
+pub fn artist_text(texts: [&Option<String>; 3]) -> String {
+    let texts = texts.into_iter().flatten().map(|text| fold(text));
+    // A line end is in none of them, so no text is found across two.
+    texts.collect::<Vec<_>>().join("\n")
+}

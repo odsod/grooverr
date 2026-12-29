@@ -1,0 +1,268 @@
+//! What each call needs.
+
+use std::{fs, sync::Arc, time::Duration};
+
+use anyhow::{Context, Result};
+use connectrpc::Router;
+use grooverr_proto::v1::{
+    ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
+    FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt, LibraryServiceExt,
+    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, ProjectionServiceExt, ReleaseServiceExt,
+    ScoreServiceExt, SeriesServiceExt, SessionServiceExt, SongServiceExt, UserServiceExt,
+};
+use rusqlite::{Connection, Transaction};
+use tokio::{sync::Mutex, task::JoinHandle};
+
+use crate::{
+    chart, course, download, favorite, indexer, library, pack, player, playlist, projection,
+    release, score, series,
+    server::{
+        caller::Caller,
+        config::Config,
+        database::Db,
+        error::{self, Error},
+        files::Files,
+        media::MediaFile,
+        schema::Schema,
+        time,
+        work::{Signal, Signals, start_worker},
+    },
+    song,
+};
+
+/// What each call needs. It implements all services of the schema, each in the module with its name. A clone is the same
+/// server.
+#[derive(Debug, Clone)]
+pub struct App {
+    /// The folders and the waiting times.
+    pub config: Arc<Config>,
+    /// The database.
+    pub db: Db,
+    /// Changes files.
+    pub files: Files,
+    /// Only one refresh runs at a time.
+    pub refreshing: Arc<Mutex<()>>,
+    /// Wakes the workers.
+    pub signals: Signals,
+    /// What the schema says.
+    pub schema: Arc<Schema>,
+    /// The sites that grooverr asks for songs.
+    pub indexers: grooverr_indexers::Client,
+    /// Releases that a search or a get gave, for a short time.
+    pub releases: release::Cache,
+    /// How many failures in a row each indexer had, in memory.
+    pub retries: indexer::Retries,
+    /// Gets the files of links.
+    pub web: reqwest::Client,
+}
+
+/// Brings what is worked out from all songs up to date. Call it after songs came or went.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn settle(conn: &Connection) -> Result<(), Error> {
+    pack::settle(conn)?;
+    song::settle(conn)?;
+    chart::settle(conn)
+}
+
+impl App {
+    /// Makes an app with the work that is not done yet.
+    ///
+    /// # Errors
+    ///
+    /// If the system has no certificates to check web sites with.
+    pub fn new(config: Config, db: Db, schema: Arc<Schema>) -> Result<Self> {
+        let web = reqwest::Client::builder().connect_timeout(Duration::from_secs(30));
+        let web = web.build().context("Cannot make the web client")?;
+        let sites = config.indexer_sites.clone();
+        let indexers = grooverr_indexers::Client::new(web.clone(), sites, config.indexer_delay);
+        Ok(Self {
+            config: Arc::new(config),
+            db,
+            files: Files::default(),
+            refreshing: Arc::default(),
+            signals: Signals::default(),
+            schema,
+            indexers,
+            releases: release::Cache::default(),
+            retries: indexer::Retries::default(),
+            web,
+        })
+    }
+
+    /// All services of the schema.
+    #[must_use]
+    pub fn services(&self) -> Router {
+        let app = Arc::new(self.clone());
+        let mut router = Router::new();
+        router = ActivityServiceExt::register(Arc::clone(&app), router);
+        router = ApiKeyServiceExt::register(Arc::clone(&app), router);
+        router = ChartServiceExt::register(Arc::clone(&app), router);
+        router = CourseServiceExt::register(Arc::clone(&app), router);
+        router = DownloadServiceExt::register(Arc::clone(&app), router);
+        router = FavoriteServiceExt::register(Arc::clone(&app), router);
+        router = HealthIssueServiceExt::register(Arc::clone(&app), router);
+        router = IndexerServiceExt::register(Arc::clone(&app), router);
+        router = LibraryServiceExt::register(Arc::clone(&app), router);
+        router = PackServiceExt::register(Arc::clone(&app), router);
+        router = PlayerServiceExt::register(Arc::clone(&app), router);
+        router = PlaylistServiceExt::register(Arc::clone(&app), router);
+        router = ProjectionServiceExt::register(Arc::clone(&app), router);
+        router = ReleaseServiceExt::register(Arc::clone(&app), router);
+        router = ScoreServiceExt::register(Arc::clone(&app), router);
+        router = SeriesServiceExt::register(Arc::clone(&app), router);
+        router = SessionServiceExt::register(Arc::clone(&app), router);
+        router = SongServiceExt::register(Arc::clone(&app), router);
+        router = UserServiceExt::register(Arc::clone(&app), router);
+        router
+    }
+
+    /// See [`library::insert_first`].
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be written.
+    async fn add_first_library(&self) -> Result<()> {
+        let folder = &self.config.packs_dir;
+        // A disk that is not there yet is not a reason to stop: the library says so.
+        if let Err(error) = fs::create_dir_all(folder) {
+            tracing::warn!(folder = %folder.display(), %error, "cannot make the folder of the packs");
+        }
+        let folder = folder
+            .to_str()
+            .context("the folder of the packs must have a name in UTF-8")?
+            .to_owned();
+        let add = move |tx: &Transaction<'_>, _: &mut _| library::insert_first(tx, &folder);
+        self.db.write(&Caller::server(), add).await?;
+        Ok(())
+    }
+
+    /// Makes the rows of the indexers that this version knows, and keeps the rows that are there.
+    async fn add_indexers(&self) -> Result<()> {
+        let add = move |tx: &Transaction<'_>, _: &mut _| indexer::ensure(tx);
+        self.db.write(&Caller::server(), add).await?;
+        Ok(())
+    }
+
+    /// What must be done before the workers start. After an upgrade the index is empty: before the playlists and hearts are read, a
+    /// filter would find none, and a projection would lose its songs.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be used.
+    pub async fn prepare(&self) -> Result<()> {
+        self.add_first_library().await?;
+        self.add_indexers().await?;
+        self.read_small_folders().await?;
+        projection::build::clean(self).await?;
+        download::clean::clean(self, true).await?;
+        Ok(())
+    }
+
+    /// Starts all work in the background (ADR-0028).
+    #[must_use]
+    pub fn start_workers(&self) -> Vec<JoinHandle<()>> {
+        let watched = Arc::new(Mutex::new(library::watch::Watched::default()));
+        let refresh = move |app: Self| {
+            let watched = Arc::clone(&watched);
+            async move {
+                library::refresh::run(&app).await?;
+                let mut watched = watched.lock().await;
+                *watched = library::watch::watch(&app, std::mem::take(&mut watched)).await?;
+                Ok(Some(time::until_night()))
+            }
+        };
+        let quiet = |app: Self| async move {
+            library::watch::wait_until_quiet(&app).await;
+            Ok(None)
+        };
+        let small = |app: Self| async move {
+            app.read_small_folders().await?;
+            Ok(Some(app.config.small_folders_every))
+        };
+        let tries = Arc::new(Mutex::new(projection::build::Tries::default()));
+        let projections = move |app: Self| {
+            let tries = Arc::clone(&tries);
+            async move { projection::build::run(&app, &mut *tries.lock().await).await }
+        };
+        let downloads = |app: Self| async move { download::worker::run(&app).await };
+        let signals = &self.signals;
+        vec![
+            self.start_worker("refresh", &signals.refresh, refresh),
+            self.start_worker("library changes", &signals.library_change, quiet),
+            self.start_worker("small folders", &signals.small_folders, small),
+            self.start_worker("projections", &signals.projections, projections),
+            self.start_worker("downloads", &signals.downloads, downloads),
+        ]
+    }
+
+    /// Reads the files that the game and grooverr share, now and not only after 30 seconds.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be used.
+    pub async fn read_small_folders(&self) -> Result<(), Error> {
+        let files = self.files.lock().await;
+        let read = player::read_files(self, &files).await?;
+        // If the folder of the players is gone, so are all their files. That is no change, so none of them are looked for.
+        let players = match read {
+            Some(_) => Some(self.db.read(player::folders).await?),
+            None => None,
+        };
+        let players = players.as_deref();
+        let mut found = read.unwrap_or_default();
+        found.add(playlist::read_files(self, &files, players).await?);
+        found.add(course::read_files(self, &files).await?);
+        found.add(favorite::read_files(self, &files, players).await?);
+        found.add(score::read_files(self, &files, players).await?);
+        let players_there = players.is_some();
+        let save = move |tx: &Transaction<'_>, _: &mut _| {
+            let other_problems =
+                players_there && player::save_problems(tx, &found.player_problems)?;
+            Ok(found.changed || other_problems)
+        };
+        if self.db.write(&Caller::server(), save).await? {
+            self.signals.projections.wake();
+        }
+        Ok(())
+    }
+
+    /// The file at `/media/{path}/{kind}`. Each module knows those of its resources.
+    ///
+    /// # Errors
+    ///
+    /// `NOT_FOUND`.
+    pub async fn media_file(&self, path: &str, kind: &str) -> Result<MediaFile, Error> {
+        let missing = error::not_found(path);
+        let courses = self.config.courses_dir.clone();
+        let (path, kind) = (path.to_owned(), kind.to_owned());
+        let find = move |conn: &Connection| match path.split('/').collect::<Vec<_>>().as_slice() {
+            ["packs", _] => pack::media_file(conn, &path, &kind),
+            ["packs", _, "songs", _] => song::media_file(conn, &path, &kind),
+            ["series", _] => series::media_file(conn, &path, &kind),
+            ["courses", _] => course::media_file(conn, &courses, &path, &kind),
+            _ => Ok(None),
+        };
+        self.db.read(find).await?.ok_or(missing)
+    }
+
+    fn start_worker<F: Future<Output = Result<Option<Duration>, Error>> + Send>(
+        &self,
+        name: &'static str,
+        signal: &Signal,
+        work: impl Fn(Self) -> F + Send + Sync + 'static,
+    ) -> JoinHandle<()> {
+        let app = self.clone();
+        let work = move || work(app.clone());
+        start_worker(
+            name,
+            signal.clone(),
+            self.signals.stop.clone(),
+            self.config.restart_after,
+            self.db.clone(),
+            work,
+        )
+    }
+}

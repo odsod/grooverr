@@ -40,11 +40,13 @@ Proposed
 
 1. Notes the name, size, time and content hash of each file.
 2. Starts grooverr with the folder as a library that it can only read, and with new folders for all else.
-3. Compares all songs and charts of the API with the judge.
+3. Compares all songs and charts of the API with the judge, and each note of each preview.
 4. Makes a projection with all songs. The judge must find the same in it as in the original.
 5. Makes one with a filter and a sync, changes a list, and stops the server hard in the middle. Then it compares again.
-6. Notes the times, the memory and the size on disk.
+6. Notes the times, the memory and the size on disk. It fails if a time is above the target of a PRD.
 7. Checks that no file of the folder has changed.
+
+Its temporary folder must be on the same disk as the library (`TMPDIR`), because it tests hardlinks.
 
 It ends with a short report: what differs, with the file, and the numbers. **Each difference is a bug, or a line with a reason
 in the list of known ones.**
@@ -54,11 +56,20 @@ in the list of known ones.**
 - **It never gets the only copy of a library.** The guide says to use a copy or a snapshot, although grooverr only reads.
 - The report has names of songs and folders of a person, so it stays outside the repo.
 
+### Tests that read the schema
+
+They hold for each method, also for one that is added later:
+
+- A caller without a login, with a role that is too low, or with an unknown field gets the right error.
+- Each write makes an `Activity`.
+- Each example of a filter in the comments of the schema works.
+
 ### Done means proved
 
 - **Each acceptance criterion of a PRD names how it is checked,** and each test names its criterion.
 - `mise run criteria` lists all criteria with their tests and the last result: passed, failed, or no test. It is part of the
   report of each plan.
+- One that needs a real library shows as "by `validate`", and is not counted as proved, because `criteria` does not run it.
 - A criterion that needs a person is listed as not checked. No agent marks it as done.
 
 ## Alternatives considered

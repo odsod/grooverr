@@ -51,11 +51,11 @@ message ListActivitiesRequest {
   // Supported:
   // - Text: `method`. With `==`, `!=`, `in` and `startsWith()`.
   // - Time: `create_time`. With `==`, `!=`, `<`, `<=`, `>`, `>=` and `timestamp("2026-12-01T00:00:00Z")`.
-  // - Paths: `user` and `api_key`. With `==` and `!=`, also `users/me` for the user who calls, and
+  // - Paths: `user` and `api_key`. With `==`, `!=`, `in` and `startsWith()`, also `users/me` for the user who calls, and
   //   `api_key != null` for all that programs did.
   // - Number: `change_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
-  // - What it changed: `changes.exists(c, ...)`. In it `c.display_name` with `==`, `contains()` and
-  //   `startsWith()`, `c.type` with `==` and `!=`, `c.resource` with `==` and `startsWith()`, and `c.fields`
+  // - What it changed: `changes.exists(c, ...)`. In it `c.display_name` with `==`, `!=`, `in`, `contains()` and
+  //   `startsWith()`, `c.type` with `==`, `!=` and `in`, `c.resource` with `==`, `!=`, `in` and `startsWith()`, and `c.fields`
   //   with `in`.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is

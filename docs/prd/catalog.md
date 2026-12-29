@@ -74,7 +74,7 @@
 6. **AC-6** A catalog of 10,000 songs is ready within 60 s of the first start
    (target; bench confirms). _Check: bench._
 7. **AC-7** For a song with ITG sync, every offset in the game folder is exactly
-   9 ms lower than in the original, and the chart hashes are the same. _Check:
+   9 ms lower than in the original, to 1 ms, and the chart hashes are the same. _Check:
    system test._
 8. **AC-8** A song whose sync is unknown is byte-identical in the game folder and
    in the original. _Check: system test._

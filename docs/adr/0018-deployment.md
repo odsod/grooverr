@@ -60,17 +60,22 @@ Proposed
 
 ### User and permissions
 
-- The program never runs as root. The image has the user 1000, and `user:` in Compose or
+- The program never runs as root: it refuses to start. The image has the user 1000, and `user:` in Compose or
   `User=` in systemd chooses another.
 - Files in `/data` get their permissions from the umask, also when they replace a private
   file. `GROOVERR_UMASK` sets it. The default, 002, lets a shared group read and write, as
   the arr apps advise.
+- Only the owner can read the database and its copies (0600), because they have the hashes of
+  passwords. `/config` itself stays as the user made it.
 
 ### Settings
 
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
   folders, umask and log level. All else has a resource of its own, such as a user, projection or indexer. So
   there is no page of settings.
+- The folders: `GROOVERR_DATA_DIR` and `GROOVERR_CONFIG_DIR`. `GROOVERR_PROJECTIONS_DIR`, `GROOVERR_COURSES_DIR`,
+  `GROOVERR_PLAYLISTS_DIR` and `GROOVERR_PROFILES_DIR` move one of them out of `/data`. Others are `GROOVERR_UMASK` and
+  `GROOVERR_LOG`.
 - **The default port is 9481.** `GROOVERR_PORT` changes it. The number comes from the name:
   1024 + SHA-256(`grooverr`) mod 31744. This range is below the ports that Linux gives to
   outgoing connections. IANA lists 9481 as unassigned, and no app of the arr stack uses it.
@@ -78,8 +83,8 @@ Proposed
 ### Start and stop
 
 - At start, `/config` must be writable. For all other folders, grooverr needs only to read. It tests
-  what it can write, and if a hardlink works from the songs to a projection. What does not work turns off
-  only the features that need it, and a health issue names the folder, the user and the fix.
+  if it can write to a library, and if a hardlink works from there to a projection: the `Library` says so. For the others, the first
+  write that fails gives an error with the folder. What does not work turns off only the features that need it.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
   files at the next start. The queue goes on where it was.
 

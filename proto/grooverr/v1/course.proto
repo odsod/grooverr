@@ -32,9 +32,9 @@ message Course {
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When the file last changed.
   google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The name in the game.
+  // The name in the game. Not set if the file cannot be read. A new course must have one.
   string display_name = 4 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
@@ -215,13 +215,10 @@ message Course {
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
       (buf.validate.field).int32.gte = 0
     ];
-    // How many seconds the song gives, for a course against time (`GAINSECONDS`).
-    double gain_seconds = 10 [
+    // How many whole seconds the song gives, for a course against time (`GAINSECONDS`).
+    int32 gain_seconds = 10 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-      (buf.validate.field).double = {
-        gte: 0
-        finite: true
-      }
+      (buf.validate.field).int32.gte = 0
     ];
   }
 }

@@ -1,0 +1,19 @@
+[package]
+name = "grooverr-core"
+description = "The rules of grooverr, without files, network or database"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+buffa.workspace = true
+grooverr-proto.workspace = true
+sha2.workspace = true
+slug.workspace = true
+unicode-normalization.workspace = true

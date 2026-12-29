@@ -1,0 +1,410 @@
+//! `FavoriteService`: hearts on charts, packs and series. The truth is in the three favorite files of each profile, which
+//! DeadSync reads and the game also writes (ADR-0005).
+
+mod files;
+
+use buffa_types::google::protobuf::Empty;
+use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
+use grooverr_core::id;
+use grooverr_proto::v1::{
+    BatchCreateFavoritesRequest, BatchCreateFavoritesResponse, BatchDeleteFavoritesRequest,
+    CreateFavoriteRequest, DeleteFavoriteRequest, Favorite, FavoriteService, GetFavoriteRequest,
+    ListFavoritesRequest, ListFavoritesResponse,
+    favorite::{Target, Type},
+};
+use rusqlite::{Connection, OptionalExtension, Row, params};
+
+pub use self::files::read_files;
+use crate::{
+    app::App,
+    player::{self, Folder},
+    server::{
+        caller::Caller,
+        created,
+        error::{self, Error},
+        filter::{self, Field, Kind, Table},
+        page::Page,
+        row, time,
+        work::blocking,
+    },
+};
+
+const SELECT: &str = "SELECT favorite.path, favorite.type, favorite.target, created.create_time,
+    chart.path AS chart_path, pack.path AS pack_path, fav_series.series AS series_path,
+    COALESCE(song.display_name, pack.display_name, fav_series.series_display_name) AS display_name";
+
+const FROM: &str = "FROM favorite
+    LEFT JOIN player ON player.id = favorite.player
+    LEFT JOIN chart ON favorite.type = 'CHART' AND chart.path = 'charts/' || favorite.target
+    LEFT JOIN song ON song.id = chart.song
+    LEFT JOIN pack ON favorite.type = 'PACK' AND pack.folder_name = favorite.target
+    LEFT JOIN (SELECT DISTINCT series, series_display_name FROM pack WHERE series IS NOT NULL) fav_series
+        ON favorite.type = 'SERIES' AND fav_series.series_display_name = favorite.target
+    LEFT JOIN created ON created.path = favorite.path";
+
+const fn field(name: &'static str, sql: &'static str, kind: Kind) -> Field {
+    Field { name, sql, kind }
+}
+
+const TABLE: Table = Table {
+    fields: &[
+        field("type", "favorite.type", Kind::Name(filter::names::<Type>)),
+        field("chart", "chart.path", Kind::Path(Some(("chart", "path")))),
+        field("pack", "pack.path", Kind::Path(Some(("pack", "path")))),
+        field(
+            "series",
+            "fav_series.series",
+            Kind::Path(Some(("pack", "series"))),
+        ),
+        field(
+            "unresolved_chart",
+            "CASE WHEN favorite.type = 'CHART' AND chart.path IS NULL THEN favorite.target END",
+            Kind::Text,
+        ),
+        field(
+            "unresolved_pack",
+            "CASE WHEN favorite.type = 'PACK' AND pack.path IS NULL THEN favorite.target END",
+            Kind::Text,
+        ),
+        field(
+            "unresolved_series",
+            "CASE WHEN favorite.type = 'SERIES' AND fav_series.series IS NULL THEN favorite.target END",
+            Kind::Text,
+        ),
+    ],
+    functions: &[],
+    lists: &[],
+};
+
+/// A change to one heart: add it or remove it.
+pub(super) struct Change {
+    /// The kind of heart.
+    pub(super) kind: Type,
+    /// The chart hash, pack name or series name.
+    pub(super) target: String,
+    /// True to add the heart, false to remove it.
+    pub(super) set: bool,
+}
+
+/// A player and the changes to their hearts.
+struct Edit {
+    /// The player.
+    player: Folder,
+    /// The hearts to change.
+    changes: Vec<Change>,
+}
+
+#[expect(
+    refining_impl_trait,
+    reason = "a method answers with its message, and nobody needs another type"
+)]
+impl FavoriteService for App {
+    async fn get_favorite(
+        &self,
+        _: RequestContext,
+        request: ServiceRequest<'_, GetFavoriteRequest>,
+    ) -> ServiceResult<Favorite> {
+        let path = request.to_owned_message().path.expect("required");
+        Response::ok(self.db.read(move |conn| get(conn, &path)).await?)
+    }
+
+    async fn list_favorites(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, ListFavoritesRequest>,
+    ) -> ServiceResult<ListFavoritesResponse> {
+        let request = request.to_owned_message();
+        let caller = Caller::of(&ctx).clone();
+        let parent = request.parent.expect("required");
+        let filter = request.filter.unwrap_or_default();
+        let page = Page::new(
+            request.max_page_size,
+            request.page_token.as_deref(),
+            &[&parent, &filter],
+        )?;
+        let read = move |conn: &Connection| list(conn, &caller, &parent, &filter, &page);
+        Response::ok(self.db.read(read).await?)
+    }
+
+    async fn create_favorite(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, CreateFavoriteRequest>,
+    ) -> ServiceResult<Favorite> {
+        let request = request.to_owned_message();
+        let parent = request.parent.expect("required");
+        let favorite = request.favorite.into_option().expect("required");
+        Response::ok(
+            self.create_favorites(&ctx, parent, vec![favorite])
+                .await?
+                .remove(0),
+        )
+    }
+
+    async fn batch_create_favorites(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchCreateFavoritesRequest>,
+    ) -> ServiceResult<BatchCreateFavoritesResponse> {
+        let request = request.to_owned_message();
+        let parent = request.parent.expect("required");
+        let favorites = request
+            .requests
+            .into_iter()
+            .map(|request| request.favorite.into_option().expect("required"));
+        let results = self
+            .create_favorites(&ctx, parent, favorites.collect())
+            .await?;
+        Response::ok(BatchCreateFavoritesResponse {
+            results,
+            ..BatchCreateFavoritesResponse::default()
+        })
+    }
+
+    async fn delete_favorite(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, DeleteFavoriteRequest>,
+    ) -> ServiceResult<Empty> {
+        let path = request.to_owned_message().path.expect("required");
+        self.delete_favorites(&ctx, vec![path]).await?;
+        Response::ok(Empty::default())
+    }
+
+    async fn batch_delete_favorites(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchDeleteFavoritesRequest>,
+    ) -> ServiceResult<Empty> {
+        let request = request.to_owned_message();
+        self.delete_favorites(&ctx, request.paths).await?;
+        Response::ok(Empty::default())
+    }
+}
+
+impl App {
+    async fn create_favorites(
+        &self,
+        ctx: &RequestContext,
+        parent: String,
+        favorites: Vec<Favorite>,
+    ) -> Result<Vec<Favorite>, Error> {
+        let edit = self
+            .db
+            .read(move |conn| {
+                let player = player::folder(conn, &parent)?;
+                let changes = favorites
+                    .iter()
+                    .map(|favorite| change_for(conn, favorite))
+                    .collect::<Result<Vec<_>, _>>()?;
+                Ok(Edit { player, changes })
+            })
+            .await?;
+        let paths = edit
+            .changes
+            .iter()
+            .map(|change| path_of(&edit.player.path, change.kind, &change.target))
+            .collect::<Vec<_>>();
+        self.edit_hearts(ctx, &edit.player, edit.changes).await?;
+        let paths = move |conn: &Connection| {
+            paths
+                .iter()
+                .map(|path| get(conn, path))
+                .collect::<Result<Vec<_>, Error>>()
+        };
+        self.db.read(paths).await
+    }
+
+    async fn delete_favorites(
+        &self,
+        ctx: &RequestContext,
+        paths: Vec<String>,
+    ) -> Result<(), Error> {
+        let edit = self
+            .db
+            .read(move |conn| {
+                let owner = paths[0].rsplit_once("/favorites/").expect("a player").0;
+                let player = player::folder(conn, owner)?;
+                let changes = paths
+                    .iter()
+                    .map(|path| {
+                        let (kind, target) = conn
+                            .query_row(
+                                "SELECT type, target FROM favorite WHERE path = ?",
+                                [path],
+                                |row| {
+                                    Ok((row::known::<Type>(row, "type")?, row.get::<_, String>(1)?))
+                                },
+                            )
+                            .optional()?
+                            .ok_or_else(|| error::not_found(path))?;
+                        Ok(Change {
+                            kind,
+                            target,
+                            set: false,
+                        })
+                    })
+                    .collect::<Result<Vec<_>, Error>>()?;
+                Ok(Edit { player, changes })
+            })
+            .await?;
+        self.edit_hearts(ctx, &edit.player, edit.changes).await
+    }
+
+    /// Changes the favorite files of a player, and the index with them.
+    async fn edit_hearts(
+        &self,
+        ctx: &RequestContext,
+        player: &Folder,
+        changes: Vec<Change>,
+    ) -> Result<(), Error> {
+        let files = self.files.lock().await;
+        let folder = player.folder.clone();
+        let written = blocking(move || files::write_changes(&files, &folder, &changes)).await?;
+        let player = player.clone();
+        self.db
+            .write(Caller::of(ctx), move |tx, changes_log| {
+                for hearts in &written.after {
+                    files::save_kind(tx, &player, hearts.kind, &hearts.targets)?;
+                }
+                for change in &written.moved {
+                    let value = if change.set { "SET" } else { "CLEAR" };
+                    let sql = "INSERT INTO player_edit
+                        (player, type, target, value, old_value, update_time)
+                        VALUES (?, ?, ?, ?, NULL, ?)
+                        ON CONFLICT (player, type, target) DO UPDATE SET
+                            value = excluded.value,
+                            old_value = NULL,
+                            update_time = excluded.update_time";
+                    tx.execute(
+                        sql,
+                        params![
+                            &player.path,
+                            row::name(change.kind),
+                            change.target,
+                            value,
+                            time::now()
+                        ],
+                    )?;
+                    let path = path_of(&player.path, change.kind, &change.target);
+                    if change.set {
+                        created::set(tx, &path)?;
+                        let favorite = get(tx, &path)?;
+                        let name = favorite.display_name.as_deref().unwrap_or(&path);
+                        changes_log.create(&path, name);
+                    } else {
+                        changes_log.delete(&path, &path);
+                    }
+                }
+                Ok(())
+            })
+            .await?;
+        self.signals.projections.wake();
+        Ok(())
+    }
+}
+
+/// Finds the target that a favorite request names in the catalog.
+fn change_for(conn: &Connection, favorite: &Favorite) -> Result<Change, Error> {
+    let (kind, path) = match favorite.target.as_ref().expect("required") {
+        Target::Chart(path) => (Type::CHART, path),
+        Target::Pack(path) => (Type::PACK, path),
+        Target::Series(path) => (Type::SERIES, path),
+        _ => unreachable!("output-only fields are removed"),
+    };
+    let sql = "SELECT CASE ?1
+            WHEN 'CHART' THEN (SELECT substr(path, 8) FROM chart WHERE path = ?2)
+            WHEN 'PACK' THEN (SELECT folder_name FROM pack WHERE path = ?2)
+            ELSE (SELECT series_display_name FROM pack WHERE series = ?2 LIMIT 1)
+        END";
+    let target = conn
+        .query_row(sql, params![row::name(kind), path], |row| {
+            row.get::<_, Option<String>>(0)
+        })
+        .optional()?
+        .flatten()
+        .ok_or_else(|| error::not_found(path))?;
+    Ok(Change {
+        kind,
+        target,
+        set: true,
+    })
+}
+
+/// The path of one heart in the API.
+fn path_of(player: &str, kind: Type, target: &str) -> String {
+    let favorite = match kind {
+        Type::CHART => format!("chart-{target}"),
+        Type::PACK => format!("pack-{}", id::from_name(target)),
+        Type::SERIES => format!("series-{}", id::from_name(target)),
+        Type::TYPE_UNSPECIFIED => format!("unknown-{}", id::from_name(target)),
+    };
+    format!("{player}/favorites/{favorite}")
+}
+
+/// One favorite as the API sends it.
+fn from_row(row: &Row<'_>) -> rusqlite::Result<Favorite> {
+    let kind = row::known::<Type>(row, "type")?;
+    let raw = row.get::<_, String>("target")?;
+    let target = match kind {
+        Type::CHART | Type::TYPE_UNSPECIFIED => row
+            .get::<_, Option<String>>("chart_path")?
+            .map_or(Target::UnresolvedChart(raw), Target::Chart),
+        Type::PACK => row
+            .get::<_, Option<String>>("pack_path")?
+            .map_or(Target::UnresolvedPack(raw), Target::Pack),
+        Type::SERIES => row
+            .get::<_, Option<String>>("series_path")?
+            .map_or(Target::UnresolvedSeries(raw), Target::Series),
+    };
+    Ok(Favorite {
+        path: row.get("path")?,
+        create_time: row::time(row, "create_time")?.into(),
+        display_name: row.get("display_name")?,
+        r#type: Some(kind.into()),
+        target: Some(target),
+        ..Favorite::default()
+    })
+}
+
+/// Reads one heart.
+///
+/// # Errors
+///
+/// `NOT_FOUND`.
+pub fn get(conn: &Connection, path: &str) -> Result<Favorite, Error> {
+    let sql = format!("{SELECT} {FROM} WHERE favorite.path = ?");
+    let favorite = conn.query_row(&sql, [path], from_row).optional()?;
+    favorite.ok_or_else(|| error::not_found(path))
+}
+
+fn list(
+    conn: &Connection,
+    caller: &Caller,
+    parent: &str,
+    filter: &str,
+    page: &Page,
+) -> Result<ListFavoritesResponse, Error> {
+    if parent != "players/-" {
+        player::get(conn, parent)?;
+    }
+    let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
+    let mut values = Vec::new();
+    let mut where_sql = String::new();
+    if parent != "players/-" {
+        where_sql.push_str("player.path = ? AND ");
+        values.push(parent.to_owned().into());
+    }
+    where_sql.push_str(&condition.sql);
+    values.extend(condition.values);
+    let count = format!("SELECT count(*) {FROM} WHERE {where_sql}");
+    let limit = page.limit();
+    let sql = format!("{SELECT} {FROM} WHERE {where_sql} ORDER BY favorite.path {limit}");
+    let found = page.read(conn, &count, &sql, &values, from_row)?;
+    Ok(ListFavoritesResponse {
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
+        ..ListFavoritesResponse::default()
+    })
+}

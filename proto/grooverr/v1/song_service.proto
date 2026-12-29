@@ -77,12 +77,12 @@ message ListSongsRequest {
   // - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its charts has this text.
   //   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
   // - Text: `display_name`, `folder_name`, `subtitle`, `artist`, `pack_display_name`, `genre`, `credit`, `origin`.
-  //   With `==`, `!=`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
+  //   With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count. `null` finds those that are not
   //   set.
-  // - Path: `pack`. With `==`, `!=` and `in`.
+  // - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-  // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==` and `!=`, such as
+  // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==`, `!=` and `in`, such as
   //   `sync == "ITG_SYNC"`. `sync_choice == null` finds songs without a choice.
   // - True or false: `has_lua`.
   // - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
@@ -92,11 +92,11 @@ message ListSongsRequest {
   //   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
   //   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
   //   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
-  //   - `favorited_by("players/me")`: the player has a heart on one of its charts. A heart on its pack
+  //   - `favorited_by("players/me")`: the player has a heart on one of its charts, or on one of a copy. A heart on its pack
   //     does not count.
   //   - `played_by("players/me")`: the player has played one of its charts. ListCharts asks for each.
   // - Its steps: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.steps_type` and
-  //   `s.difficulty` with `==` and `!=`, and `s.level` as a number.
+  //   `s.difficulty` with `==`, `!=` and `in`, and `s.level` as a number.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.

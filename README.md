@@ -4,6 +4,37 @@ A self-hosted server that finds, curates and serves dance game simfiles. It
 does for DeadSync and ITGmania what the arr apps and Jellyfin do for video, in
 one app: people use its web page, and agents use its API.
 
+## Run it
+
+There is no release and no web page yet. This builds the server from the source.
+
+1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`.
+2. In [`deploy/compose.yaml`](deploy/compose.yaml), set the folder above it, such as `/srv/dance`, and the user that owns it.
+3. Make the folder for the database, and start the server:
+
+   ```sh
+   mkdir deploy/config
+   docker compose --file deploy/compose.yaml up --detach
+   ```
+
+4. Make the first user, who is an Admin. Do it at once: until then, anyone who reaches the server can.
+
+   ```sh
+   curl http://localhost:9481/grooverr.v1.UserService/CreateUser \
+     --header 'Content-Type: application/json' \
+     --data '{"id": "ann", "user": {"password": "a long password"}}'
+   ```
+
+- **Without a container:** `tools/fetch-deadsync.sh`, `cargo build --release`, and the example
+  [`deploy/grooverr.service`](deploy/grooverr.service) for systemd. The build needs `git`, a C compiler, and the libraries
+  `libdbus-1` and `libxcb` with its development files.
+- **Settings** are environment variables: [ADR-0018](docs/adr/0018-deployment.md#settings).
+- **Is it well?** `http://localhost:9481/ping` says if the server and its database work.
+- **Internet:** grooverr has no HTTPS. Put a proxy such as Caddy in front of it.
+- **Go back to an older version:** start it. It refuses the newer database, and shows the command that puts the copy from
+  before the upgrade back.
+- **Back up** `/data` and `/config`. Stop the server first, because a copy of a database in use can be broken.
+
 ## Docs
 
 - What a player sees and does: [`docs/prd/`](docs/prd/).

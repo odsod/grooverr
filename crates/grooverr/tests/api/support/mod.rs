@@ -1,0 +1,469 @@
+//! A server with users, and what calls it.
+
+pub mod files;
+pub mod site;
+pub mod songs;
+
+use std::{
+    fmt,
+    net::SocketAddr,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+use connectrpc::CodecFormat;
+use grooverr::server::{
+    config::Config,
+    start::{Running, start},
+};
+use reqwest::header::{
+    AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN, SET_COOKIE,
+};
+use serde_json::{Value as Json, json};
+use tempfile::TempDir;
+
+/// The password of the Admin.
+pub const PASSWORD: &str = "correct horse";
+
+/// A server of its own for one test, with a user for each role: `users/admin`, `users/editor` and `users/member`.
+pub struct TestServer {
+    pub running: Running,
+    folder: TempDir,
+    admin: Client,
+    editor: Client,
+    member: Client,
+}
+
+/// Calls the server as somebody.
+#[derive(Clone)]
+pub struct Client {
+    http: reqwest::Client,
+    address: String,
+    /// With the login.
+    pub headers: HeaderMap,
+}
+
+/// A call that failed.
+#[derive(Debug)]
+pub struct Failure {
+    pub status: u16,
+    /// Such as `NOT_FOUND`. Empty if the error has none.
+    pub reason: String,
+    pub json: Json,
+}
+
+/// The hash of a chart, from its path such as `charts/4084bc61acb512d3`.
+pub fn hash_of(chart: &Json) -> &str {
+    chart["path"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("charts/")
+        .unwrap()
+}
+
+/// The settings of a server that has all its files in `folder`.
+pub fn config(folder: &Path) -> Config {
+    Config {
+        address: ([127, 0, 0, 1], 0).into(),
+        config_dir: folder.join("config"),
+        packs_dir: folder.join("packs"),
+        projections_dir: folder.join("projections"),
+        courses_dir: folder.join("courses"),
+        playlists_dir: folder.join("playlists"),
+        profiles_dir: folder.join("profiles"),
+        umask: 0o002,
+        quiet_time: Duration::from_millis(50),
+        small_folders_every: Duration::from_millis(50),
+        restart_after: Duration::ZERO,
+        retry_for: Duration::from_millis(50),
+        indexer_sites: [("stepmania-online", "http://127.0.0.1:1".to_owned())].into(),
+        indexer_delay: Duration::ZERO,
+        indexer_backoff: Duration::from_millis(1),
+        indexer_retry_cap: Duration::from_millis(4),
+    }
+}
+
+/// A new server without a user.
+pub async fn new_server() -> (Running, TempDir) {
+    // The cause of an `INTERNAL` is only in the log. Another test may have set it.
+    let log = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::WARN)
+        .with_test_writer();
+    let _ = log.try_init();
+    let folder = tempfile::tempdir().unwrap();
+    (start(config(folder.path())).await.unwrap(), folder)
+}
+
+impl TestServer {
+    pub async fn start() -> Self {
+        let (running, folder) = new_server().await;
+        Self::with(running, folder).await
+    }
+
+    /// The same with files that are there already, but no database.
+    pub async fn start_in(folder: TempDir) -> Self {
+        Self::with(start(config(folder.path())).await.unwrap(), folder).await
+    }
+
+    /// Adds the users to a server that has none.
+    pub async fn with(running: Running, folder: TempDir) -> Self {
+        let nobody = Client::new(&running);
+        nobody
+            .call(
+                "CreateUser",
+                json!({"id": "admin", "user": {"password": PASSWORD}}),
+            )
+            .await
+            .unwrap();
+        let session = nobody.log_in("users/admin", PASSWORD).await;
+        let admin = session.with_key("users/admin", "ADMIN").await;
+        let [editor, member] = ["editor", "member"];
+        for user in [editor, member] {
+            admin
+                .call("CreateUser", json!({"id": user, "user": {}}))
+                .await
+                .unwrap();
+        }
+        let access = json!({"path": "users/editor/access", "user_access": {"role": "EDITOR"}});
+        admin.call("UpdateUserAccess", access).await.unwrap();
+        let editor = admin.with_key("users/editor", "EDITOR").await;
+        let member = admin.with_key("users/member", "MEMBER").await;
+        Self {
+            running,
+            folder,
+            admin,
+            editor,
+            member,
+        }
+    }
+
+    pub fn admin(&self) -> &Client {
+        &self.admin
+    }
+
+    pub fn editor(&self) -> &Client {
+        &self.editor
+    }
+
+    pub fn member(&self) -> &Client {
+        &self.member
+    }
+
+    pub fn nobody(&self) -> Client {
+        Client::new(&self.running)
+    }
+
+    /// The folder of the first library.
+    pub fn packs(&self) -> PathBuf {
+        self.folder.path().join("packs")
+    }
+
+    /// Reads the libraries now, and waits until that is done.
+    pub async fn refresh(&self) {
+        grooverr::library::refresh::run(&self.running.app)
+            .await
+            .unwrap();
+    }
+
+    /// The folder with all files of the server.
+    pub fn folder(&self) -> &Path {
+        self.folder.path()
+    }
+
+    /// Reads the profiles and playlists now.
+    pub async fn read_small_folders(&self) {
+        self.running.app.read_small_folders().await.unwrap();
+    }
+
+    /// Makes a player, gives it to the user, and gives its path and folder.
+    pub async fn player(&self, name: &str, user: &str) -> (String, PathBuf) {
+        let player = json!({"player": {"display_name": name}});
+        let player = self.admin.call("CreatePlayer", player).await.unwrap();
+        let access =
+            json!({"path": format!("{user}/access"), "user_access": {"player": player["path"]}});
+        self.admin.call("UpdateUserAccess", access).await.unwrap();
+        let path = player["path"].as_str().unwrap().to_owned();
+        (path, self.folder.path().join("profiles").join(name))
+    }
+
+    /// Calls a method as the member, and stops on an error.
+    pub async fn call(&self, method: &str, request: Json) -> Json {
+        self.member.call(method, request).await.unwrap()
+    }
+
+    /// Runs an action while nobody reads or writes the files.
+    pub async fn locked(&self, action: impl FnOnce()) {
+        let _files = self.running.app.files.lock().await;
+        action();
+    }
+
+    /// Calls a method as the member, and gives the failure.
+    pub async fn call_err(&self, method: &str, request: Json) -> Failure {
+        self.member.call(method, request).await.unwrap_err()
+    }
+
+    /// Writes a song in `Pack`, refreshes, and gives the paths of its song and chart.
+    pub async fn song(&self) -> (String, String) {
+        songs::TestSong::new("Song").write(&self.packs().join("Pack"));
+        self.refresh().await;
+        let songs = self.list("ListSongs", json!({"parent": "packs/-"})).await;
+        let charts = self.list("ListCharts", json!({})).await;
+        let path = |item: &Json| item["path"].as_str().unwrap().to_owned();
+        (path(&songs[0]), path(&charts[0]))
+    }
+
+    /// The results of a list, as the member gets them.
+    pub async fn list(&self, method: &str, request: Json) -> Vec<Json> {
+        let answer = self.member.call(method, request).await.unwrap();
+        answer["results"].as_array().cloned().unwrap_or_default()
+    }
+
+    /// The libraries, at a moment when none is being read. After a change of files the watcher can start one more refresh.
+    pub async fn libraries(&self) -> Vec<Json> {
+        loop {
+            let libraries = self.list("ListLibraries", json!({})).await;
+            let is_read =
+                |library: &Json| library["state"] == "ACTIVE" || library["state"] == "FAILED";
+            if libraries.iter().all(is_read) {
+                return libraries;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+
+    /// Waits until the work in the background made this true, but not for ever.
+    pub async fn until(&self, done: impl AsyncFn() -> bool) {
+        let wait = async {
+            while !done().await {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        };
+        let done = tokio::time::timeout(Duration::from_secs(20), wait).await;
+        done.expect("it takes too long");
+    }
+
+    /// Stops the server and gives the folder with its files.
+    pub async fn stop(self) -> TempDir {
+        self.running.stop().await.unwrap();
+        self.folder
+    }
+
+    /// Stops the server and starts it again with the same files.
+    pub async fn restart(self) -> (Running, TempDir) {
+        let folder = self.stop().await;
+        (start(config(folder.path())).await.unwrap(), folder)
+    }
+
+    /// The same server with the same users, after a stop and a start.
+    pub async fn started_again(self) -> Self {
+        self.started_again_after(|| ()).await
+    }
+
+    /// Changes files while the server is stopped.
+    pub async fn started_again_after(self, change: impl FnOnce()) -> Self {
+        let clients = [&self.admin, &self.editor, &self.member].map(Clone::clone);
+        let folder = self.stop().await;
+        change();
+        Self::again(folder, clients).await
+    }
+
+    /// Starts again with a changed configuration.
+    pub async fn started_again_with(self, change: impl FnOnce(&mut Config)) -> Self {
+        let clients = [&self.admin, &self.editor, &self.member].map(Clone::clone);
+        let folder = self.stop().await;
+        let mut config = config(folder.path());
+        change(&mut config);
+        let running = start(config).await.unwrap();
+        Self::with_running(running, folder, clients)
+    }
+
+    /// Starts a server that has users already.
+    pub async fn again(folder: TempDir, clients: [Client; 3]) -> Self {
+        let running = start(config(folder.path())).await.unwrap();
+        Self::with_running(running, folder, clients)
+    }
+
+    fn with_running(running: Running, folder: TempDir, clients: [Client; 3]) -> Self {
+        let [admin, editor, member] = clients.map(|client| client.at(&running));
+        Self {
+            running,
+            folder,
+            admin,
+            editor,
+            member,
+        }
+    }
+}
+
+impl Client {
+    /// Somebody without a login.
+    pub fn new(running: &Running) -> Self {
+        Self {
+            http: reqwest::Client::new(),
+            address: format!("http://{}", running.address),
+            headers: HeaderMap::new(),
+        }
+    }
+
+    /// The same user in a browser.
+    pub async fn log_in(&self, user: &str, password: &str) -> Self {
+        let request = json!({"parent": user, "session": {"password": password}});
+        let response = self.send("CreateSession", &request).await;
+        assert_eq!(response.status(), 200);
+        let cookie = response.headers()[SET_COOKIE]
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_owned();
+        self.with(COOKIE, &cookie).with(ORIGIN, &self.address)
+    }
+
+    /// A program with a new key of `user`.
+    pub async fn with_key(&self, user: &str, role: &str) -> Self {
+        let request = json!({"parent": user, "api_key": {"display_name": format!("Test {role}"), "role": role}});
+        let key = self.call("CreateApiKey", request).await.unwrap();
+        Self {
+            headers: HeaderMap::new(),
+            ..self.clone()
+        }
+        .with(
+            AUTHORIZATION,
+            &format!("Bearer {}", key["secretValue"].as_str().unwrap()),
+        )
+    }
+
+    pub fn with(&self, name: reqwest::header::HeaderName, value: &str) -> Self {
+        let mut client = self.clone();
+        client
+            .headers
+            .insert(name, HeaderValue::from_str(value).unwrap());
+        client
+    }
+
+    /// Uploads an archive to `/uploads/{name}`, with an optional declared length.
+    pub async fn upload(
+        &self,
+        name: &str,
+        body: Vec<u8>,
+        length: Option<u64>,
+    ) -> Result<Json, Failure> {
+        let mut request = self
+            .http
+            .post(format!("{}/uploads/{name}", self.address))
+            .headers(self.headers.clone())
+            .body(body);
+        if let Some(length) = length {
+            request = request.header(CONTENT_LENGTH, length.to_string());
+        }
+        let response = request.send().await.unwrap();
+        let status = response.status().as_u16();
+        let json = response.json::<Json>().await.unwrap();
+        if status == 200 {
+            return Ok(json);
+        }
+        let reason = json["details"][0]["debug"]["reason"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        Err(Failure {
+            status,
+            reason,
+            json,
+        })
+    }
+
+    /// Calls a method by its name.
+    pub async fn call(&self, method: &str, request: Json) -> Result<Json, Failure> {
+        let response = self.send(method, &request).await;
+        let status = response.status().as_u16();
+        let json = response.json::<Json>().await.unwrap();
+        if status == 200 {
+            return Ok(json);
+        }
+        let reason = json["details"][0]["debug"]["reason"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        Err(Failure {
+            status,
+            reason,
+            json,
+        })
+    }
+
+    async fn send(&self, method: &str, request: &Json) -> reqwest::Response {
+        self.post(method, CodecFormat::Json, request.to_string().into())
+            .await
+    }
+
+    /// Calls a method with a request that is encoded already, and gives the encoded answer.
+    pub async fn send_bytes(&self, method: &str, format: CodecFormat, request: Vec<u8>) -> Vec<u8> {
+        let response = self.post(method, format, request).await;
+        assert_eq!(response.status(), 200);
+        response.bytes().await.unwrap().into()
+    }
+
+    async fn post(&self, method: &str, format: CodecFormat, request: Vec<u8>) -> reqwest::Response {
+        let url = format!("{}{}", self.address, path_of(method));
+        let request = self
+            .http
+            .post(url)
+            .headers(self.headers.clone())
+            .body(request);
+        request
+            .header(CONTENT_TYPE, format.content_type())
+            .send()
+            .await
+            .unwrap()
+    }
+
+    /// A GET of a file that is not a call, with the same login.
+    pub async fn get(&self, path: &str) -> reqwest::Response {
+        self.http
+            .get(format!("{}{}", self.address, path))
+            .headers(self.headers.clone())
+            .send()
+            .await
+            .unwrap()
+    }
+
+    /// A HEAD of a file that is not a call, with the same login.
+    pub async fn head(&self, path: &str) -> reqwest::Response {
+        self.http
+            .head(format!("{}{}", self.address, path))
+            .headers(self.headers.clone())
+            .send()
+            .await
+            .unwrap()
+    }
+
+    /// The same user on another server, such as after a restart.
+    pub fn at(&self, running: &Running) -> Self {
+        self.at_address(running.address)
+    }
+
+    pub fn at_address(&self, address: SocketAddr) -> Self {
+        Self {
+            address: format!("http://{address}"),
+            ..self.clone()
+        }
+    }
+}
+
+/// Such as `/grooverr.v1.PackService/GetPack` for `GetPack`.
+fn path_of(method: &str) -> String {
+    let services = grooverr_proto::v1::descriptor_pool().services();
+    let service = services
+        .iter()
+        .find(|service| service.method(method).is_some());
+    let service = service.unwrap_or_else(|| panic!("there is no method {method}"));
+    format!("/{}/{method}", service.full_name())
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {}", self.status, self.json)
+    }
+}

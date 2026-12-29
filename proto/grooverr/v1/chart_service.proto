@@ -49,14 +49,14 @@ message ListChartsRequest {
   //   not count, and Latin letters find other scripts if the simfile has them.
   // - `has_step_artist("name")`: the `credit`, `description` or `chart_name` of one of its `steps` has this text.
   //   Capitals and accents do not count. It finds text and not people, so it also finds another note with it.
-  // - Text: `display_name`, `artist`. With `==`, `!=`, `contains()` and `startsWith()`.
+  // - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`.
   //   Capitals count.
-  // - Path: `path`. With `==`, `!=` and `in`.
+  // - Path: `path`. With `==`, `!=`, `in` and `startsWith()`.
   // - Name of a value: `steps_type`. With `==`, `!=` and `in`, such as
   //   `steps_type == "DANCE_SINGLE"`.
   // - Songs and levels: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.level` as a
   //   number, `s.difficulty` and `s.song` with `==`, `!=` and `in`, `s.song` also with `startsWith()`,
-  //   `s.credit`, `s.description` and `s.chart_name` with `==`, `!=`, `contains()` and `startsWith()`, and
+  //   `s.credit`, `s.description` and `s.chart_name` with `==`, `!=`, `in`, `contains()` and `startsWith()`, and
   //   `s.has_attacks` as true or false.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, and all numbers of `stats`, such as
   //   `stats.jump_count` and `stats.patterns.candle_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.

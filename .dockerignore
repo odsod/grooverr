@@ -1,0 +1,7 @@
+# Only what the program is built from.
+*
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!crates
+!tools/fetch-deadsync.sh

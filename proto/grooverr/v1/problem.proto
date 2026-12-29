@@ -29,9 +29,9 @@ message Problem {
     // A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
     // it: `folder` says which.
     STORAGE_FAILED = 4;
-    // A site does not answer, or asks to wait. Grooverr leaves it alone for some time: try again after the
-    // `retry_time` of the indexer, or use another indexer.
-    INDEXER_DOWN = 5;
+    // A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
+    // use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
+    SITE_DOWN = 5;
     // A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
     // for UpdateIndexer.
     INDEXER_NEEDS_COOKIE = 6;

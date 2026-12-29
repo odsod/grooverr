@@ -1,0 +1,486 @@
+//! Downloads from links and uploads, through the API.
+
+use std::{
+    fs,
+    io::{Cursor, Write},
+    os::unix::fs::PermissionsExt,
+    time::Duration,
+};
+
+use reqwest::header::ORIGIN;
+use serde_json::{Value as Json, json};
+use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
+
+use crate::support::{
+    Client, Failure, PASSWORD, TestServer,
+    files::{
+        create_link, files_under, get_download, judged_packs as judge, stopped_link, upload_good,
+        upload_sources, visible_in_library, wait_state,
+    },
+    site::{serve, serve_chunks},
+    songs::{TestSong, bare_zip, song_zip, zip_tree, zip_with},
+};
+
+async fn upload(client: &Client, name: &str, body: Vec<u8>) -> Result<Json, Failure> {
+    client.upload(name, body, None).await
+}
+
+#[tokio::test]
+async fn discovery_ac2_only_request_makes_download() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    assert_eq!(server.list("ListDownloads", json!({})).await.len(), 0);
+    assert_eq!(visible_in_library(&server), 0);
+
+    let url = serve(song_zip("Pack", &["Song"])).await;
+    let made = create_link(&server, &url).await;
+    assert_eq!(made["state"], "PENDING");
+    let path = made["path"].as_str().unwrap().to_owned();
+    let done = wait_state(&server, &path, "SUCCEEDED").await;
+    assert_eq!(done["packs"].as_array().unwrap().len(), 1);
+    assert!(server.packs().join("Pack/Song/song.sm").is_file());
+
+    let uploaded = upload(server.editor(), "other.zip", song_zip("Other", &["Song"]))
+        .await
+        .unwrap();
+    assert_eq!(uploaded["type"], "UPLOAD");
+    assert_eq!(uploaded["fileName"], "other.zip");
+    let path = uploaded["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    assert!(server.packs().join("Other/Song/song.sm").is_file());
+
+    let bare = upload_good(&server, "bare.zip", bare_zip("Solo")).await;
+    assert!(bare["song"].is_string());
+    assert!(server.packs().join("Singles/Solo/song.sm").is_file());
+    assert!(!server.packs().join("Singles/Pack.ini").exists());
+}
+
+#[tokio::test]
+async fn discovery_ac3_stop_leaves_no_partial_song() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let bad = upload(
+        server.editor(),
+        "bad.zip",
+        zip_with(&[("Pack/readme.txt".to_owned(), b"no songs".to_vec())]),
+    )
+    .await
+    .unwrap();
+    let bad_path = bad["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &bad_path, "FAILED").await;
+    assert_eq!(upload_sources(&server).len(), 1);
+
+    let path = stopped_link(
+        &server,
+        song_zip("Pack", &["One", "Two", "Three", "Four"]),
+        10,
+    )
+    .await;
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(failed["problems"][0]["reason"], "STORAGE_FAILED");
+    let packs = server.packs();
+    assert_eq!(judge(&packs), Vec::<usize>::new());
+    let before = packs.clone();
+    let server = server
+        .started_again_after(move || {
+            assert!(!before.join("Pack").exists());
+        })
+        .await;
+    assert_eq!(upload_sources(&server).len(), 1);
+    server
+        .editor()
+        .call("RetryDownload", json!({"path": path}))
+        .await
+        .unwrap();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    assert!(server.packs().join("Pack/Four/song.wav").is_file());
+
+    let url = serve_chunks(song_zip("Pack", &["Five"]), 10, Duration::from_millis(60)).await;
+    let made = create_link(&server, &url).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "DOWNLOADING").await;
+    let server = server.started_again().await;
+    wait_state(&server, &path, "SUCCEEDED").await;
+    assert!(server.packs().join("Pack/Five/song.sm").is_file());
+    let _ = server.stop().await;
+}
+
+#[tokio::test]
+async fn discovery_ac3_stop_in_commit_leaves_no_partial_song() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let first = stopped_link(
+        &server,
+        song_zip("Pack", &["One", "Two", "Three", "Four"]),
+        10,
+    )
+    .await;
+    let failed = wait_state(&server, &first, "FAILED").await;
+    assert_eq!(failed["problems"][0]["reason"], "STORAGE_FAILED");
+    let server = server.started_again().await;
+    server
+        .editor()
+        .call("RetryDownload", json!({"path": first}))
+        .await
+        .unwrap();
+    wait_state(&server, &first, "SUCCEEDED").await;
+
+    let path = stopped_link(
+        &server,
+        song_zip(
+            "Pack",
+            &[
+                "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
+            ],
+        ),
+        38,
+    )
+    .await;
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(failed["problems"][0]["reason"], "STORAGE_FAILED");
+    let packs = server.packs();
+    let counts = judge(&packs);
+    assert_eq!(counts.len(), 1);
+    assert!(counts[0] > 4 && counts[0] < 12, "{counts:?}");
+    let before = packs.clone();
+    let server = server
+        .started_again_after(move || {
+            let songs = fs::read_dir(before.join("Pack")).unwrap().count();
+            assert!(songs > 4 && songs < 12, "{songs}");
+        })
+        .await;
+    server
+        .editor()
+        .call("RetryDownload", json!({"path": path}))
+        .await
+        .unwrap();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    assert!(server.packs().join("Pack/Twelve/song.sm").is_file());
+    let folders = fs::read_dir(server.packs().join("Pack")).unwrap().count();
+    assert_eq!(folders, 12);
+    let _ = server.stop().await;
+}
+
+fn refused_archives() -> Vec<(String, Vec<u8>)> {
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let mut cases = vec![
+        (
+            "traversal".to_owned(),
+            zip_with(&[("Pack/../evil.sm".to_owned(), b"x".to_vec())]),
+        ),
+        (
+            "absolute".to_owned(),
+            zip_with(&[("/Pack/evil.sm".to_owned(), b"x".to_vec())]),
+        ),
+    ];
+    let mut two_roots = Vec::new();
+    let tmp = tempfile::tempdir().unwrap();
+    TestSong::new("One").write(&tmp.path().join("Pack"));
+    TestSong::new("Two").write(&tmp.path().join("Other"));
+    two_roots.push(zip_tree(tmp.path()));
+    cases.push(("second root".to_owned(), two_roots.remove(0)));
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    zip.start_file("Pack/Song/song.sm", options).unwrap();
+    zip.write_all(b"x").unwrap();
+    zip.add_symlink("Pack/Song/link.sm", "../../outside", options)
+        .unwrap();
+    cases.push(("symlink".to_owned(), zip.finish().unwrap().into_inner()));
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    let special = options.external_attributes(0o010_644 << 16);
+    zip.start_file("Pack/Song/song.sm", options).unwrap();
+    zip.write_all(b"x").unwrap();
+    zip.start_file("Pack/Song/pipe", special).unwrap();
+    cases.push((
+        "special file".to_owned(),
+        zip.finish().unwrap().into_inner(),
+    ));
+    cases.push((
+        "duplicate case".to_owned(),
+        zip_with(&[
+            ("Pack/Song/song.sm".to_owned(), b"one".to_vec()),
+            ("Pack/Song/SONG.SM".to_owned(), b"two".to_vec()),
+        ]),
+    ));
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    for index in 0..200_001 {
+        zip.start_file(format!("Pack/many/{index}"), options)
+            .unwrap();
+    }
+    cases.push((
+        "too many entries".to_owned(),
+        zip.finish().unwrap().into_inner(),
+    ));
+    let mut bytes = song_zip("Pack", &["Song"]);
+    let central = bytes
+        .windows(4)
+        .position(|window| window == b"PK\x01\x02")
+        .unwrap();
+    bytes[central + 24..central + 28].copy_from_slice(&(300_u32 * 1024 * 1024).to_le_bytes());
+    cases.push(("too large".to_owned(), bytes));
+    cases.push((
+        "no simfile".to_owned(),
+        zip_with(&[("Pack/readme.txt".to_owned(), b"nothing".to_vec())]),
+    ));
+    cases
+}
+
+#[tokio::test]
+async fn discovery_ac4_unsafe_archive_refused() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    for (index, (name, archive)) in refused_archives().into_iter().enumerate() {
+        let made = upload(server.editor(), &format!("bad-{index}.zip"), archive)
+            .await
+            .unwrap_or_else(|failure| panic!("{name}: {failure}"));
+        let path = made["path"].as_str().unwrap().to_owned();
+        let failed = wait_state(&server, &path, "FAILED").await;
+        assert_eq!(
+            failed["problems"][0]["reason"], "ARCHIVE_REFUSED",
+            "{name}: {failed}"
+        );
+    }
+    assert_eq!(visible_in_library(&server), 0);
+    assert_eq!(server.list("ListPacks", json!({})).await.len(), 0);
+    assert_eq!(
+        server
+            .list("ListSongs", json!({"parent": "packs/-"}))
+            .await
+            .len(),
+        0
+    );
+}
+
+#[tokio::test]
+async fn discovery_ac5_single_then_pack_same_files() {
+    let pack = song_zip("Pack", &["One", "Two"]);
+    let single = song_zip("Pack", &["One"]);
+
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let done = upload_good(&server, "single.zip", single.clone()).await;
+    assert!(done["song"].is_string());
+    assert_eq!(done["packs"].as_array().unwrap().len(), 1);
+    let after_single_pack = upload_good(&server, "pack.zip", pack.clone()).await;
+    assert!(after_single_pack.get("song").is_none());
+    let one_then_pack = files_under(&server.packs());
+    let _ = server.stop().await;
+
+    let server = TestServer::start().await;
+    server.refresh().await;
+    upload_good(&server, "pack.zip", pack.clone()).await;
+    let pack_at_once = files_under(&server.packs());
+    let _ = server.stop().await;
+
+    let server = TestServer::start().await;
+    server.refresh().await;
+    upload_good(&server, "pack.zip", pack).await;
+    upload_good(&server, "single.zip", single).await;
+    let pack_then_single = files_under(&server.packs());
+    let _ = server.stop().await;
+
+    assert_eq!(one_then_pack, pack_at_once);
+    assert_eq!(pack_then_single, pack_at_once);
+}
+
+#[tokio::test]
+async fn uploads_need_editor_and_origin() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let zip = || song_zip("Pack", &["Song"]);
+
+    let low = upload(server.member(), "pack.zip", zip())
+        .await
+        .unwrap_err();
+    assert_eq!(low.reason, "ROLE_TOO_LOW", "{low}");
+
+    let browser = server.nobody().log_in("users/admin", PASSWORD).await;
+    let other = browser.with(ORIGIN, "http://127.0.0.1:1");
+    let wrong = upload(&other, "pack.zip", zip()).await.unwrap_err();
+    assert_eq!(wrong.reason, "NOT_SIGNED_IN", "{wrong}");
+
+    let made = upload(server.editor(), "pack.zip", zip()).await.unwrap();
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let activities = server
+        .admin()
+        .call(
+            "ListActivities",
+            json!({"filter": "method == \"CreateDownload\"", "view": "FULL"}),
+        )
+        .await
+        .unwrap();
+    let activities = activities["results"].as_array().unwrap();
+    assert_eq!(activities.len(), 1, "{activities:?}");
+    assert_eq!(activities[0]["changes"][0]["type"], "CREATE");
+    assert_eq!(activities[0]["changes"][0]["resource"], path);
+}
+
+#[tokio::test]
+async fn upload_cap_and_bad_name() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let bad = upload(server.editor(), "bad%5Cname.zip", b"x".to_vec())
+        .await
+        .unwrap_err();
+    assert_eq!(bad.reason, "INVALID_FIELD", "{bad}");
+    let big = server
+        .editor()
+        .upload("big.zip", Vec::new(), Some(64_u64 * 1024 * 1024 * 1024 + 1))
+        .await
+        .unwrap_err();
+    assert_eq!(big.reason, "INVALID_FIELD", "{big}");
+    assert_eq!(server.list("ListDownloads", json!({})).await.len(), 0);
+    assert_eq!(visible_in_library(&server), 0);
+
+    fs::set_permissions(server.packs(), fs::Permissions::from_mode(0o555)).unwrap();
+    let blocked = upload(server.editor(), "pack.zip", song_zip("Pack", &["Song"]))
+        .await
+        .unwrap_err();
+    fs::set_permissions(server.packs(), fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(blocked.reason, "BLOCKED_BY_PROBLEM", "{blocked}");
+    assert_eq!(
+        blocked.json["details"][1]["debug"]["reason"], "STORAGE_FAILED",
+        "{blocked}"
+    );
+}
+
+#[tokio::test]
+async fn create_same_link_returns_existing() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let url = serve_chunks(song_zip("Pack", &["Song"]), 10, Duration::from_millis(60)).await;
+    let first = create_link(&server, &url).await;
+    let again = create_link(&server, &url).await;
+    assert_eq!(first["path"], again["path"]);
+    assert_eq!(server.list("ListDownloads", json!({})).await.len(), 1);
+    let path = first["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let later = create_link(&server, &url).await;
+    assert_ne!(later["path"], first["path"]);
+    assert_eq!(server.list("ListDownloads", json!({})).await.len(), 2);
+    let later = later["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &later, "SUCCEEDED").await;
+
+    let down = create_link(&server, "http://127.0.0.1:1/archive.zip").await;
+    let path = down["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(failed["problems"][0]["reason"], "SITE_DOWN");
+}
+
+#[tokio::test]
+async fn retry_only_failed() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let bad = upload(
+        server.editor(),
+        "bad.zip",
+        zip_with(&[("Pack/readme.txt".to_owned(), b"no songs".to_vec())]),
+    )
+    .await
+    .unwrap();
+    let bad_path = bad["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &bad_path, "FAILED").await;
+    assert_eq!(upload_sources(&server).len(), 1);
+    let retried = server
+        .editor()
+        .call("RetryDownload", json!({"path": bad_path}))
+        .await
+        .unwrap();
+    assert_eq!(retried["state"], "PENDING");
+    wait_state(&server, &bad_path, "FAILED").await;
+    assert_eq!(upload_sources(&server).len(), 1);
+
+    let url = serve(song_zip("Pack", &["Song"])).await;
+    let made = create_link(&server, &url).await;
+    let good_path = made["path"].as_str().unwrap().to_owned();
+    let done = wait_state(&server, &good_path, "SUCCEEDED").await;
+    let update_time = done["updateTime"].clone();
+    let same = server
+        .editor()
+        .call("RetryDownload", json!({"path": good_path}))
+        .await
+        .unwrap();
+    assert_eq!(same["state"], "SUCCEEDED");
+    assert_eq!(same["updateTime"], update_time);
+}
+
+#[tokio::test]
+async fn delete_stops_worker_and_keeps_songs() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    upload_good(&server, "keep.zip", song_zip("Keep", &["Song"])).await;
+    let url = serve_chunks(song_zip("Slow", &["Song"]), 20, Duration::from_millis(50)).await;
+    let made = create_link(&server, &url).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let id = path.rsplit('/').next().unwrap().to_owned();
+    wait_state(&server, &path, "DOWNLOADING").await;
+    server
+        .editor()
+        .call("DeleteDownload", json!({"path": path}))
+        .await
+        .unwrap();
+    let gone = server
+        .admin()
+        .call("GetDownload", json!({"path": path}))
+        .await
+        .unwrap_err();
+    assert_eq!(gone.reason, "NOT_FOUND");
+    let temp = server.packs().join("._grooverr").join(&id);
+    server.until(async || !temp.exists()).await;
+    server.refresh().await;
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert_eq!(songs.len(), 1);
+    assert_eq!(songs[0]["packDisplayName"], "Keep");
+    assert!(!server.packs().join("Slow").exists());
+}
+
+#[tokio::test]
+async fn list_downloads_filters_match_catalog() {
+    let server = TestServer::start().await;
+    TestSong::new("Keep").write(&server.packs().join("KeepPack"));
+    server.refresh().await;
+    let done = upload_good(&server, "one.zip", song_zip("Pack", &["Song"])).await;
+    let path = done["path"].as_str().unwrap().to_owned();
+    let pack = done["packs"][0].as_str().unwrap().to_owned();
+    let song = done["song"].as_str().unwrap().to_owned();
+
+    let filter = |filter: String| json!({"filter": filter});
+    for (condition, expected) in [
+        (format!("\"{pack}\" in packs"), 1),
+        ("packs.size() == 1".to_owned(), 1),
+        (format!("song == \"{song}\""), 1),
+    ] {
+        assert_eq!(
+            server.list("ListDownloads", filter(condition)).await.len(),
+            expected
+        );
+    }
+
+    fs::remove_dir_all(server.packs().join("Pack")).unwrap();
+    server.refresh().await;
+    let after = get_download(&server, &path).await;
+    assert!(after.get("packs").is_none(), "{after}");
+    assert!(after.get("song").is_none(), "{after}");
+    assert_eq!(
+        server
+            .list("ListDownloads", filter("packs.size() == 0".to_owned()))
+            .await
+            .len(),
+        1
+    );
+    assert_eq!(
+        server
+            .list("ListDownloads", filter(format!("\"{pack}\" in packs")))
+            .await
+            .len(),
+        0
+    );
+
+    server
+        .admin()
+        .call("DeleteUser", json!({"path": "users/editor", "force": true}))
+        .await
+        .unwrap();
+    let after = get_download(&server, &path).await;
+    assert!(after.get("user").is_none(), "{after}");
+}

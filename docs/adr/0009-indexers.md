@@ -51,7 +51,8 @@ Proposed
 - A queue shows each download. An import that fails stays there with its reason,
   until a person or an agent fixes or removes it.
 - An archive is untrusted: no path outside its folder, no symlinks, and a size
-  limit. It is unpacked in a folder of our own, outside `packs/`, and renamed into place when complete.
+  limit. It is unpacked in a hidden folder of the library, `._grooverr`, that no scan reads. So it is on the same disk, and is
+  renamed into place when complete.
 
 ### Single songs stay in their pack
 
@@ -69,6 +70,8 @@ As in Prowlarr:
 
 - Wait at least 2 s between requests to a site. Pause an indexer that fails, for
   longer each time. Obey `Retry-After`.
+- The same search asks a site again only after 10 minutes. The next page of a search asks no site.
+- An indexer whose site changed stays off until the server starts again, because a new version may read the site.
 - A user can store a browser cookie for a site that needs a login. The API never
   returns it.
 - `robots.txt` is not checked. A user asks for each download, and the rules above

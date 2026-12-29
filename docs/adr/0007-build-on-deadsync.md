@@ -21,11 +21,15 @@ Proposed
 Where DeadSync has code for a file that we both read, use that code. Do not write
 a second version.
 
-| Crate              | We use it to                                |
-| ------------------ | ------------------------------------------- |
-| `rssp`             | Parse simfiles, hash charts, get statistics |
-| `deadsync-simfile` | Scan `Songs/` folders and read `Pack.ini`   |
-| `deadsync-score`   | Read score files                            |
+| Crate                  | We use it to                                |
+| ---------------------- | ------------------------------------------- |
+| `rssp`                 | Parse simfiles, hash charts, get statistics |
+| `deadsync-simfile`     | Scan `Songs/` folders and read `Pack.ini`   |
+| `deadsync-score`       | Read score files                            |
+| `deadsync-profile`     | Read and change `profile.ini`               |
+| `deadsync-chart`       | Types of the crates above                   |
+| `deadsync-rules`       | Get the times of the notes for a preview    |
+| `deadlib-audio-decode` | Get the length of the music                 |
 
 What we take in other ways:
 
@@ -37,6 +41,7 @@ What we take in other ways:
 
 - `deadsync-online` is not a dependency. It keeps global state, its single-song
   download is private, and it needs the gameplay and input crates.
+- We use only functions without global state, and none that writes files with login keys.
 - **One adapter.** Only our crate `grooverr-deadsync` imports these crates. It turns what they
   read into the types of our schema ([ADR-0016](0016-code-structure.md#types)).
 - **Pinned.** Each repo is pinned to one commit, and `rssp` to the commit that

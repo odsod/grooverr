@@ -40,12 +40,11 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
 
 ### Refreshing a library
 
-- **Each library is refreshed by itself.** A refresh looks through all of it, and reads a song only if its files
-  have another size or time than before.
+- **A refresh looks through all libraries,** and reads a song only if its files have another size or time than before.
+  Without changes, that takes less than a second on a local disk. So there is no list of what changed.
 - **It starts by itself:**
   1. at the start of the server;
-  2. when a file changes, once the folder has been quiet for 10 s, so that a pack is copied to the end first.
-     Only the changed folders are read;
+  2. when a file changes, once the folder has been quiet for 10 s, so that a pack is copied to the end first;
   3. once a day, in the night, because a network disk often does not report changes.
 - **Courses, playlists and profiles** are looked through every 30 s. They are small, and a heart from the game must
   show soon.
@@ -65,6 +64,9 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
   renamed into place. So a game or a sync tool never sees half a song, and a stop costs one song at most.
 - **The files of a pack that are not songs** are compared in the same way, and come first.
 - **One bad song does not stop the others.** It is tried again at the end.
+- **The projection with the fewest songs to do comes first.** So a heart does not wait for a new projection with 10,000 songs.
+- **While something cannot be read that a filter can ask for,** such as the folder of the players, one score or a course with a mistake, no song leaves a projection.
+- **What grooverr does not know stays:** a simfile without an original, and hidden files, such as the mark of a sync tool.
 - **One at a time for each projection.** A change of the filter in the middle of the work counts from the next song.
 - **The rules that protect songs** ([ADR-0004](0004-packs-and-projections.md#when-a-projection-does-not-follow-its-filter))
   are checked when the difference is made, before anything is removed.
