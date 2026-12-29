@@ -77,48 +77,26 @@ fn problem_of(reason: Reason, message: impl Into<String>) -> Problem {
     }
 }
 
-/// The state of an indexer after a call. `None` and `NotFound` mean that the site worked.
+/// The state of an indexer after a call. Without a failure, or if only the release is gone, the site worked.
 fn state_of(
     app: &App,
     path: &str,
     failure: Option<&Failure>,
 ) -> (State, Vec<Problem>, Option<String>) {
-    match failure {
+    let failure = match failure {
         None | Some(Failure::NotFound) => {
             app.retries.reset(path);
-            (State::ACTIVE, Vec::new(), None)
+            return (State::ACTIVE, Vec::new(), None);
         }
-        Some(Failure::Down {
-            retry_after,
-            message,
-        }) => {
-            let wait = retry_after.unwrap_or_else(|| {
-                app.retries.next(
-                    path,
-                    app.config.indexer_backoff,
-                    app.config.indexer_retry_cap,
-                )
-            });
-            (
-                State::SUSPENDED,
-                vec![problem_of(Reason::SITE_DOWN, message)],
-                Some(time::from_now(wait)),
-            )
-        }
-        Some(Failure::NeedsCookie) => (
-            State::FAILED,
-            vec![problem_of(
-                Reason::INDEXER_NEEDS_COOKIE,
-                "The site needs a login. Log in there in a browser, and set its cookie.",
-            )],
-            None,
-        ),
-        Some(Failure::Changed(message)) => (
-            State::FAILED,
-            vec![problem_of(Reason::INDEXER_CHANGED, message)],
-            None,
-        ),
-    }
+        Some(failure) => failure,
+    };
+    let problems = vec![problem(failure)];
+    let Failure::Down { retry_after, .. } = failure else {
+        return (State::FAILED, problems, None);
+    };
+    let (first, longest) = (app.config.indexer_backoff, app.config.indexer_retry_cap);
+    let wait = retry_after.unwrap_or_else(|| app.retries.next(path, first, longest));
+    (State::SUSPENDED, problems, Some(time::from_now(wait)))
 }
 
 /// Saves the state when it is different. `update_time` stays, because a user did not change it.
@@ -162,6 +140,7 @@ pub(crate) async fn record(
 }
 
 /// Makes the row of each indexer that this version knows, and keeps the rows that are there.
+/// One whose site has changed is asked again, because this can be a version that reads the new site.
 pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
     for info in INDEXERS {
         let path = format!("indexers/{}", info.id);
@@ -171,6 +150,9 @@ pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
             [path],
         )?;
     }
+    let sql = "UPDATE indexer SET state = ?, problems = '[]' WHERE problems ->> '$[0].reason' = ?";
+    let changed = Reason::INDEXER_CHANGED;
+    conn.execute(sql, [row::name(State::ACTIVE), row::name(changed)])?;
     Ok(())
 }
 
