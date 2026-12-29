@@ -8,6 +8,7 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use grooverr::server::{config::Config, database::restore, start::start};
+use rustix::process::geteuid;
 use tokio::signal::unix::{SignalKind, signal};
 use tracing_subscriber::EnvFilter;
 
@@ -19,6 +20,10 @@ async fn main() -> Result<()> {
         .with_env_filter(log)
         .with_ansi(io::stdout().is_terminal())
         .init();
+    // The game could not change the files that root makes (ADR-0018).
+    if geteuid().is_root() {
+        bail!("do not start grooverr as root: start it as the user who has the files of the game");
+    }
     let config = Config::from_env()?;
     let arguments = env::args_os().skip(1).collect::<Vec<_>>();
     match arguments.as_slice() {

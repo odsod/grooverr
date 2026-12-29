@@ -204,18 +204,21 @@ fn look(known: Vec<Known>) -> Found {
 }
 
 /// Makes a link and deletes it, because a bind mount can refuse one on the same disk. Without a song there is nothing to
-/// link, so then the disks are compared.
+/// link, and without a projection there can be no folder for it yet, and a refresh makes none. Then the disks are compared.
 fn can_link(files: &FilesLock, library: &Looked, projections: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
 
-    if files.create_dir(projections).is_err() {
-        return false;
+    if let Some(simfile) = &library.simfile
+        && projections.is_dir()
+    {
+        return files.can_link(simfile, projections);
     }
-    let Some(simfile) = &library.simfile else {
-        let disk = |folder: &Path| fs::metadata(folder).map(|about| about.dev()).ok();
-        return disk(&library.folder).is_some() && disk(&library.folder) == disk(projections);
+    // A folder that is not there yet comes on the disk of the one above it.
+    let disk = |folder: &Path| {
+        let there = folder.ancestors().find_map(|at| fs::metadata(at).ok());
+        there.map(|about| about.dev())
     };
-    files.can_link(simfile, projections)
+    disk(&library.folder) == disk(projections)
 }
 
 /// Turns what the scan found into rows, and leaves out what cannot have a path of its own.

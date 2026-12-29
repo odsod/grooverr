@@ -174,6 +174,10 @@ async fn existing_library_ac2_all_folders_can_be_read_only() {
     assert_eq!(music.await.status(), 200);
     assert_eq!(server.list("ListPlaylists", json!({})).await.len(), 1);
 
+    // Without a projection there is no folder for them, and grooverr knows if it can link.
+    assert!(!server.folder().join("projections").exists());
+    assert_eq!(server.libraries().await[0]["supportsHardlinks"], true);
+
     set_writable(&of_the_user, true);
     assert_eq!(of_the_user.each_ref().map(|folder| tree(folder)), before);
 }
