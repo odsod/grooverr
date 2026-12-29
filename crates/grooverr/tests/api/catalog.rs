@@ -1,7 +1,8 @@
 //! What is in the libraries.
 
-use std::{collections::BTreeSet, fs};
+use std::{collections::BTreeSet, fs, os::unix::fs::PermissionsExt};
 
+use grooverr::library::refresh;
 use serde_json::{Value as Json, json};
 
 use crate::support::{TestServer, songs::TestSong};
@@ -131,18 +132,18 @@ async fn a_library_that_is_gone_keeps_its_songs() {
         assert_eq!(library["state"], "FAILED", "{library}");
         assert_eq!(library["problems"][0]["reason"], "STORAGE_FAILED");
     };
-    failed(server.list("ListLibraries", json!({})).await.remove(0));
+    failed(server.libraries().await.remove(0));
     // A disk that is not mounted is an empty folder.
     fs::create_dir(server.packs()).unwrap();
     server.refresh().await;
-    failed(server.list("ListLibraries", json!({})).await.remove(0));
+    failed(server.libraries().await.remove(0));
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
 
     fs::remove_dir(server.packs()).unwrap();
     fs::rename(&away, server.packs()).unwrap();
     server.refresh().await;
-    let library = server.list("ListLibraries", json!({})).await.remove(0);
+    let library = server.libraries().await.remove(0);
     assert_eq!(library["state"], "ACTIVE", "{library}");
     assert_eq!(library["songCount"], 1);
     assert_eq!(library["supportsHardlinks"], true);
@@ -205,4 +206,70 @@ async fn a_library_can_come_and_go() {
 
 fn text(json: &Json, field: &str) -> String {
     json[field].as_str().unwrap_or_default().to_owned()
+}
+
+#[tokio::test]
+async fn a_library_can_be_read_only() {
+    let server = TestServer::start().await;
+    let folder = server.folder().join("originals");
+    TestSong::new("Song").write(&folder.join("Pack"));
+    let folders = [
+        folder.join("Pack/Song"),
+        folder.join("Pack"),
+        folder.clone(),
+    ];
+    let set_mode = |mode| {
+        for folder in &folders {
+            fs::set_permissions(folder, fs::Permissions::from_mode(mode)).unwrap();
+        }
+    };
+    set_mode(0o555);
+    let library = json!({"library": {"folder": folder}});
+    let library = server.admin().call("CreateLibrary", library).await.unwrap();
+    server.refresh().await;
+    let mut libraries = server.libraries().await.into_iter();
+    let library = libraries.find(|other| other["path"] == library["path"]);
+    let library = library.unwrap();
+    set_mode(0o755);
+    assert_eq!(library["state"], "ACTIVE", "{library}");
+    assert_eq!(library["writable"], false);
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert_eq!(songs.len(), 1);
+}
+
+#[tokio::test]
+async fn a_stop_in_a_refresh_loses_nothing() {
+    const SONGS: usize = 1200;
+    let server = TestServer::start().await;
+    for number in 0..SONGS {
+        // Each has other steps, so none is a copy.
+        let arrows = (0..6).map(|place| match number >> (2 * place) & 3 {
+            0 => "1000\n",
+            1 => "0100\n",
+            2 => "0010\n",
+            _ => "0001\n",
+        });
+        let arrows = arrows.collect::<String>() + "0000\n0000";
+        let song = format!(
+            "#TITLE:{number};\n#BPMS:0=120;\n#NOTES:\ndance-single:\n:\nHard:\n7:\n:\n{arrows}\n;\n"
+        );
+        let folder = server.packs().join("Pack").join(number.to_string());
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("song.sm"), song).unwrap();
+    }
+    server
+        .until(async || {
+            !server
+                .list("ListSongs", json!({"parent": "packs/-"}))
+                .await
+                .is_empty()
+        })
+        .await;
+    let member = server.member().clone();
+    let (running, _folder) = server.restart().await;
+    refresh::run(&running.app).await.unwrap();
+    let all = json!({"parent": "packs/-"});
+    let songs = member.at(&running).call("ListSongs", all).await.unwrap();
+    assert_eq!(songs["totalSize"], SONGS);
+    running.stop().await.unwrap();
 }

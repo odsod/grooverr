@@ -78,8 +78,9 @@ fn files_in(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     found
 }
 
+/// A part of AC-8. The folder of the game comes with projections.
 #[tokio::test]
-async fn existing_library_ac8_empty_folder_removes_nothing() {
+async fn an_empty_library_removes_no_song() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
     let second = server.folder().join("second");
@@ -97,7 +98,7 @@ async fn existing_library_ac8_empty_folder_removes_nothing() {
     fs::remove_dir_all(server.packs().join("Pack")).unwrap();
     server.refresh().await;
     assert_eq!(songs().await, before);
-    let states = server.list("ListLibraries", json!({})).await;
+    let states = server.libraries().await;
     let states = states.iter().map(|library: &Json| library["state"].clone());
     assert_eq!(states.collect::<Vec<_>>(), ["FAILED", "ACTIVE"]);
 }

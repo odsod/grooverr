@@ -165,6 +165,19 @@ impl TestServer {
         answer["results"].as_array().cloned().unwrap_or_default()
     }
 
+    /// The libraries, at a moment when none is being read. After a change of files the watcher can start one more refresh.
+    pub async fn libraries(&self) -> Vec<Json> {
+        loop {
+            let libraries = self.list("ListLibraries", json!({})).await;
+            let is_read =
+                |library: &Json| library["state"] == "ACTIVE" || library["state"] == "FAILED";
+            if libraries.iter().all(is_read) {
+                return libraries;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+
     /// Waits until the work in the background made this true, but not for ever.
     pub async fn until(&self, done: impl AsyncFn() -> bool) {
         let wait = async {
