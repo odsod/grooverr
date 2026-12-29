@@ -1851,6 +1851,30 @@ components:
         - path
       additionalProperties: false
       description: The request of GetProjectionStats.
+    grooverr.v1.GetRankingEntryRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The entry.
+      title: GetRankingEntryRequest
+      required:
+        - path
+      additionalProperties: false
+      description: The request of GetRankingEntry.
+    grooverr.v1.GetRankingRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The ranking.
+      title: GetRankingRequest
+      required:
+        - path
+      additionalProperties: false
+      description: The request of GetRanking.
     grooverr.v1.GetReleasePreviewRequest:
       type: object
       properties:
@@ -2030,7 +2054,7 @@ components:
         enabled:
           type: boolean
           title: enabled
-          description: Grooverr may ask it. If not, it is left out of a search.
+          description: Grooverr may ask it. If not, it is left out of searches and rankings.
         acceptsCookie:
           type: boolean
           title: accepts_cookie
@@ -2055,10 +2079,10 @@ components:
       title: Indexer
       additionalProperties: false
       description: |
-        A site that offers packs or songs. ListReleases searches in all that are on, and CreateDownload gets what it
-         found.
+        A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
+         CreateDownload gets what it found. ListRankings has their lists.
 
-         Each indexer is code in grooverr that knows how to search one site, so nobody can make or delete one, and a new site
+         Each indexer is code in grooverr that knows how to read one site, so nobody can make or delete one, and a new site
          comes with a new version of grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
          login. To get songs from another site, use a link or an upload: see DownloadService.
 
@@ -2907,6 +2931,167 @@ components:
       title: ListProjectionsResponse
       additionalProperties: false
       description: The answer of ListProjections.
+    grooverr.v1.ListRankingEntriesRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          title: parent
+          description: The ranking.
+        maxPageSize:
+          type: integer
+          title: max_page_size
+          minimum: 0
+          format: int32
+          description: The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+        pageToken:
+          type: string
+          title: page_token
+          description: From the last answer, to get the next page.
+        filter:
+          type: string
+          title: filter
+          description: |-
+            Which entries to list, as a CEL expression.
+
+             Supported:
+             - Text: `display_name`, `artist`, `pack_display_name`, `unresolved_chart`. With `==`, `!=`, `in`, `contains()` and
+               `startsWith()`. Capitals count.
+             - Paths: `pack`, `song`, `chart`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
+               set.
+             - List of paths: `releases`. With `in` and `size()`.
+             - Names of values: `steps_type`, `difficulty`. With `==`, `!=` and `in`, such as `steps_type == "DANCE_SINGLE"`.
+             - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `level`. With `==`, `!=`, `<`, `<=`, `>` and
+               `>=`.
+
+             Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+             supported.
+
+             Examples:
+             - Packs that the catalog does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+             - Charts of an event that the catalog has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
+             - The first ten: `position <= 10`
+        orderBy:
+          type: string
+          title: order_by
+          description: |
+            Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+             `-score`. Supported: `position`, `score`, `play_count`, `player_count`, `level` and `display_name`. By `position` if not set.
+            must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `level`, `display_name`
+      title: ListRankingEntriesRequest
+      required:
+        - parent
+      additionalProperties: false
+      description: The request of ListRankingEntries.
+    grooverr.v1.ListRankingEntriesResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/grooverr.v1.RankingEntry'
+          title: results
+          maxItems: 1000
+          description: One page of results.
+        nextPageToken:
+          type: string
+          title: next_page_token
+          description: For the next page. Empty on the last page.
+        totalSize:
+          type: integer
+          title: total_size
+          minimum: 0
+          format: int32
+          description: How many there are on all pages.
+        unreachable:
+          type: array
+          items:
+            type: string
+          title: unreachable
+          uniqueItems: true
+          description: |-
+            The indexers that failed, such as `indexers/stepmania-online`. Their releases are missing in `releases`. GetIndexer says
+             why. More kinds of paths can be added.
+      title: ListRankingEntriesResponse
+      additionalProperties: false
+      description: The answer of ListRankingEntries.
+    grooverr.v1.ListRankingsRequest:
+      type: object
+      properties:
+        parent:
+          type: string
+          title: parent
+          description: The indexer, or `indexers/-` for all that are on.
+        maxPageSize:
+          type: integer
+          title: max_page_size
+          minimum: 0
+          format: int32
+          description: The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+        pageToken:
+          type: string
+          title: page_token
+          description: From the last answer, to get the next page.
+        filter:
+          type: string
+          title: filter
+          description: |-
+            Which rankings to list, as a CEL expression.
+
+             Supported:
+             - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+             - Names of values: `entry_type`. With `==`, `!=` and `in`, such as `entry_type == "PACK"`.
+             - Time: `update_time`, `start_time`, `end_time`. With `==`, `!=`, `<`, `<=`, `>` and `>=`, and
+               `timestamp("2026-12-01T00:00:00Z")`. `null` finds those that are not set.
+
+             Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+             supported.
+
+             Examples:
+             - Lists of packs: `entry_type == "PACK"`
+             - Events that are not over: `start_time != null && (end_time == null || end_time > timestamp("2026-12-29T00:00:00Z"))`
+        orderBy:
+          type: string
+          title: order_by
+          description: |
+            Fields to sort by, with `,` between them and `-` before one for the highest first, such as
+             `-update_time`. Supported: `display_name` and `update_time`. By `display_name` if not set.
+            must be names with `,` between them, and `-` before one for the highest first: `display_name`, `update_time`
+      title: ListRankingsRequest
+      required:
+        - parent
+      additionalProperties: false
+      description: The request of ListRankings.
+    grooverr.v1.ListRankingsResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/grooverr.v1.Ranking'
+          title: results
+          maxItems: 1000
+          description: One page of results.
+        nextPageToken:
+          type: string
+          title: next_page_token
+          description: For the next page. Empty on the last page.
+        totalSize:
+          type: integer
+          title: total_size
+          minimum: 0
+          format: int32
+          description: How many there are on all pages.
+        unreachable:
+          type: array
+          items:
+            type: string
+          title: unreachable
+          uniqueItems: true
+          description: The indexers that failed, such as `indexers/arrowcloud`. GetIndexer says why. More kinds of paths can be added.
+      title: ListRankingsResponse
+      additionalProperties: false
+      description: The answer of ListRankings.
     grooverr.v1.ListReleasesRequest:
       type: object
       properties:
@@ -3923,6 +4108,182 @@ components:
       title: Level
       additionalProperties: false
       description: The songs at one level.
+    grooverr.v1.Ranking:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The ID is fixed, such as `popular-packs`, or that of the site for lists that come and go.
+        updateTime:
+          title: update_time
+          description: When the site last changed it. Not set if the site does not say.
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        displayName:
+          type: string
+          title: display_name
+          description: The name, such as `Popular packs`.
+        description:
+          type: string
+          title: description
+          description: What decides the order, and what `score` means in its entries. For a pack of random songs, how they were chosen.
+        entryType:
+          title: entry_type
+          description: What its entries are. All are of one type.
+          $ref: '#/components/schemas/grooverr.v1.RankingEntry.Type'
+        entryCount:
+          type: integer
+          title: entry_count
+          minimum: 0
+          format: int32
+          description: How many entries it has. Not set if the site was not asked for them yet.
+        startTime:
+          title: start_time
+          description: 'For an event: when it starts. Not set for other lists.'
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        endTime:
+          title: end_time
+          description: 'For an event: when it ends. Not set for other lists, or if the site does not say.'
+          $ref: '#/components/schemas/google.protobuf.Timestamp'
+        pageUrl:
+          type: string
+          title: page_url
+          pattern: ^https?://[^\s]+$
+          description: |
+            The page about it on the site, for a person.
+            must start with `http://` or `https://`
+      title: Ranking
+      additionalProperties: false
+      description: |-
+        A list that a site publishes, such as its most played packs, the charts of an event, or the step artists that people like.
+         The entries are in the order of the site: see ListRankingEntries.
+
+         Use it to find something good to play. It is only to look at: nothing is downloaded because of it, and it changes no
+         projection. The same thing for a week and for all time are two rankings.
+
+         It has no names and no scores of players.
+    grooverr.v1.RankingEntry:
+      type: object
+      properties:
+        path:
+          type: string
+          title: path
+          description: The ID is that of the site, such as `304`, the chart hash, or the name of the step artist in the form of an ID.
+        displayName:
+          type: string
+          title: display_name
+          description: The name of the pack or the step artist, or the title of the song.
+        type:
+          title: type
+          description: What it is.
+          $ref: '#/components/schemas/grooverr.v1.RankingEntry.Type'
+        position:
+          type: integer
+          title: position
+          minimum: 1
+          format: int32
+          description: Its place in the list, from 1. The site chose the order.
+        score:
+          type: number
+          title: score
+          format: double
+          description: |
+            The number that the site gives it, such as its popularity or the points of an event. `description` of the ranking says
+             what it means. Compare it only inside one ranking. Not set if the site gives none.
+            double.finite = true
+        playCount:
+          type: integer
+          title: play_count
+          minimum: 0
+          format: int32
+          description: How often it was played, in the time that the ranking is about. Not set if the site does not say.
+        playerCount:
+          type: integer
+          title: player_count
+          minimum: 0
+          format: int32
+          description: How many people played it, in the time that the ranking is about. Not set if the site does not say.
+        pack:
+          type: string
+          title: pack
+          description: 'For `PACK`: the pack of the catalog that it is. Not set if the catalog does not have it.'
+        songCount:
+          type: integer
+          title: song_count
+          minimum: 0
+          format: int32
+          description: 'For `PACK`: how many songs it has. Not set if the site does not say.'
+        song:
+          type: string
+          title: song
+          description: 'For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.'
+        chart:
+          type: string
+          title: chart
+          description: 'For `CHART`: the chart of the catalog that it is.'
+        unresolvedChart:
+          type: string
+          title: unresolved_chart
+          pattern: ^[0-9a-f]{16}$
+          description: |-
+            For `CHART`: set in place of `chart` if the catalog has no such chart. The chart hash from the site, such as
+             `4084bc61acb512d3`.
+        stepsType:
+          title: steps_type
+          description: 'For `CHART`: the game and the pads of the steps. Not set if the site does not say.'
+          $ref: '#/components/schemas/grooverr.v1.StepsType'
+        difficulty:
+          title: difficulty
+          description: 'For `CHART`: the slot in the game. Not set if the site does not say.'
+          $ref: '#/components/schemas/grooverr.v1.Difficulty'
+        level:
+          type: integer
+          title: level
+          minimum: 0
+          format: int32
+          description: 'For `CHART`: the level. Not set if the site does not say.'
+        artist:
+          type: string
+          title: artist
+          description: 'For `SONG` and `CHART`: the artist of the music. Not set if the site does not say.'
+        packDisplayName:
+          type: string
+          title: pack_display_name
+          description: 'For `SONG` and `CHART`: the name of the pack that it is in on the site. Not set if the site does not say.'
+        releases:
+          type: array
+          items:
+            type: string
+          title: releases
+          uniqueItems: true
+          description: |-
+            Where to download it, from all indexers that are on. For `SONG` and `CHART`: the pack that it is in, if the site names it.
+             Packs are found by name, so an empty list does not mean that no indexer has it. Compare `song_count` with that of the
+             release to be sure that it is the same pack.
+      title: RankingEntry
+      additionalProperties: false
+      description: |
+        One line of a ranking: a pack, a song, a chart or a step artist, with its place and its numbers.
+
+         `pack`, `song` or `chart` says if the catalog has it, and `releases` where to get it: give one to CreateDownload. If
+         both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
+         ListCharts.
+        an entry of the type `CHART` has either `chart` or `unresolved_chart`, and no other has one
+        `steps_type`, `difficulty` and `level` are only for an entry of the type `CHART`
+        `artist` and `pack_display_name` are only for an entry of the type `SONG` or `CHART`
+        `pack` and `song_count` are only for an entry of the type `PACK`
+        an entry of the type `STEP_ARTIST` has no `releases`
+        `song` is only for an entry of the type `SONG`
+    grooverr.v1.RankingEntry.Type:
+      type: string
+      title: Type
+      enum:
+        - TYPE_UNSPECIFIED
+        - PACK
+        - SONG
+        - CHART
+        - STEP_ARTIST
+      description: What a line of a ranking is.
     grooverr.v1.RefreshLibraryRequest:
       type: object
       properties:
@@ -7715,6 +8076,164 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/grooverr.v1.Projection'
+  /grooverr.v1.RankingEntryService/GetRankingEntry:
+    post:
+      tags:
+        - grooverr.v1.RankingEntryService
+      summary: GetRankingEntry
+      description: Gets one entry of a ranking.
+      operationId: grooverr.v1.RankingEntryService.GetRankingEntry
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/grooverr.v1.GetRankingEntryRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/grooverr.v1.RankingEntry'
+  /grooverr.v1.RankingEntryService/ListRankingEntries:
+    post:
+      tags:
+        - grooverr.v1.RankingEntryService
+      summary: ListRankingEntries
+      description: Lists the entries of one ranking, in the order of the site.
+      operationId: grooverr.v1.RankingEntryService.ListRankingEntries
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/grooverr.v1.ListRankingEntriesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/grooverr.v1.ListRankingEntriesResponse'
+  /grooverr.v1.RankingService/GetRanking:
+    post:
+      tags:
+        - grooverr.v1.RankingService
+      summary: GetRanking
+      description: Gets a ranking. If grooverr has forgotten it, it asks the site again.
+      operationId: grooverr.v1.RankingService.GetRanking
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/grooverr.v1.GetRankingRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/grooverr.v1.Ranking'
+  /grooverr.v1.RankingService/ListRankings:
+    post:
+      tags:
+        - grooverr.v1.RankingService
+      summary: Lists the rankings of the sites. An indexer that has none gives none.
+      description: |-
+        Use `indexers/-` as the parent for all indexers that are on. If one of them fails, the rankings of the others are here,
+         and `unreachable` names it.
+      operationId: grooverr.v1.RankingService.ListRankings
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/grooverr.v1.ListRankingsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/grooverr.v1.ListRankingsResponse'
   /grooverr.v1.ReleaseService/GetRelease:
     post:
       tags:
@@ -8699,6 +9218,10 @@ tags:
       The folders of songs that games read. A projection has no list of songs to edit: to add or hide one song,
        put it on a playlist that the filter of the projection asks for. To see the songs of a projection, use ListSongs
        with the filter `in_projection("projections/arcade")`.
+  - name: grooverr.v1.RankingEntryService
+    description: What is in a ranking. To see which rankings there are, use RankingService.
+  - name: grooverr.v1.RankingService
+    description: 'What sites recommend: popular packs, events, step artists. To see what is in a list, use RankingEntryService.'
   - name: grooverr.v1.ReleaseService
     description: Search for packs and songs that the catalog does not have yet. To get one, use CreateDownload.
   - name: grooverr.v1.ScoreService

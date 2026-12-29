@@ -24,6 +24,7 @@ Proposed
 - **Grooverr has one indexer for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
   or off, and can store a cookie.
 - Each has a test, and a state: it works, it waits after a failure, or a person must correct something.
+- **A site that only says what is good is an indexer too,** without releases: see [ADR-0030](0030-rankings.md).
 - What an indexer can do is not listed, except if it accepts the cookie of a login, so that the page asks for one only there. Each result says if it is a pack or a song, and if it has a preview.
 - All indexers return the same kind of result, with an ID that is used to download
   it.

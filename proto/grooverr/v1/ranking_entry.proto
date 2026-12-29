@@ -1,0 +1,143 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/difficulty.proto";
+import "grooverr/v1/steps_type.proto";
+
+// One line of a ranking: a pack, a song, a chart or a step artist, with its place and its numbers.
+//
+// `pack`, `song` or `chart` says if the catalog has it, and `releases` where to get it: give one to CreateDownload. If
+// both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
+// ListCharts.
+message RankingEntry {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/ranking-entry"
+    singular: "ranking-entry"
+    plural: "ranking-entries"
+    pattern: "indexers/{indexer_id}/rankings/{ranking_id}/entries/{entry_id}"
+    parent: "grooverr.dance/ranking"
+  };
+  // The ID is that of the site, such as `304`, the chart hash, or the name of the step artist in the form of an ID.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of the pack or the step artist, or the title of the song.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What it is.
+  Type type = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // What a line of a ranking is.
+  export enum Type {
+    // Never used.
+    TYPE_UNSPECIFIED = 0;
+    // A pack.
+    PACK = 1;
+    // A song.
+    SONG = 2;
+    // A chart: one set of steps.
+    CHART = 3;
+    // Somebody who makes steps.
+    STEP_ARTIST = 4;
+  }
+
+  // Its place in the list, from 1. The site chose the order.
+  int32 position = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 1
+  ];
+  // The number that the site gives it, such as its popularity or the points of an event. `description` of the ranking says
+  // what it means. Compare it only inside one ranking. Not set if the site gives none.
+  double score = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double.finite = true
+  ];
+  // How often it was played, in the time that the ranking is about. Not set if the site does not say.
+  int32 play_count = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How many people played it, in the time that the ranking is about. Not set if the site does not say.
+  int32 player_count = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // For `PACK`: the pack of the catalog that it is. Not set if the catalog does not have it.
+  string pack = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack"
+  ];
+  // For `PACK`: how many songs it has. Not set if the site does not say.
+  int32 song_count = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  option (buf.validate.message).cel = {
+    id: "ranking_entry.pack_only"
+    message: "`pack` and `song_count` are only for an entry of the type `PACK`"
+    expression: "this.type == 1 || !(has(this.pack) || has(this.song_count))"
+  };
+  // For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
+  string song = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song"
+  ];
+  option (buf.validate.message).cel = {
+    id: "ranking_entry.song_only"
+    message: "`song` is only for an entry of the type `SONG`"
+    expression: "this.type == 2 || !has(this.song)"
+  };
+  // For `CHART`: the chart of the catalog that it is.
+  string chart = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/chart"
+  ];
+  // For `CHART`: set in place of `chart` if the catalog has no such chart. The chart hash from the site, such as
+  // `4084bc61acb512d3`.
+  string unresolved_chart = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.pattern = "^[0-9a-f]{16}$"
+  ];
+  option (buf.validate.message).cel = {
+    id: "ranking_entry.chart"
+    message: "an entry of the type `CHART` has either `chart` or `unresolved_chart`, and no other has one"
+    expression: "[has(this.chart), has(this.unresolved_chart)].filter(x, x).size() == (this.type == 3 ? 1 : 0)"
+  };
+  // For `CHART`: the game and the pads of the steps. Not set if the site does not say.
+  StepsType steps_type = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // For `CHART`: the slot in the game. Not set if the site does not say.
+  Difficulty difficulty = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // For `CHART`: the level. Not set if the site does not say.
+  int32 level = 15 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  option (buf.validate.message).cel = {
+    id: "ranking_entry.chart_only"
+    message: "`steps_type`, `difficulty` and `level` are only for an entry of the type `CHART`"
+    expression: "this.type == 3 || !(has(this.steps_type) || has(this.difficulty) || has(this.level))"
+  };
+  // For `SONG` and `CHART`: the artist of the music. Not set if the site does not say.
+  string artist = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // For `SONG` and `CHART`: the name of the pack that it is in on the site. Not set if the site does not say.
+  string pack_display_name = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "ranking_entry.music_only"
+    message: "`artist` and `pack_display_name` are only for an entry of the type `SONG` or `CHART`"
+    expression: "this.type in [2, 3] || !(has(this.artist) || has(this.pack_display_name))"
+  };
+  // Where to download it, from all indexers that are on. For `SONG` and `CHART`: the pack that it is in, if the site names it.
+  // Packs are found by name, so an empty list does not mean that no indexer has it. Compare `song_count` with that of the
+  // release to be sure that it is the same pack.
+  repeated string releases = 18 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/release",
+    (buf.validate.field).repeated.unique = true
+  ];
+  option (buf.validate.message).cel = {
+    id: "ranking_entry.releases"
+    message: "an entry of the type `STEP_ARTIST` has no `releases`"
+    expression: "this.type != 4 || this.releases.size() == 0"
+  };
+}

@@ -37,7 +37,7 @@ const CRATES: [(&str, &[&str], &[&str]); 6] = [
 
 /// The order of the schema (ADR-0022). A module uses only those before it, and `server`. A part of a service, such as
 /// `UserAccess`, is a module below that of the service.
-const MODULES: [&str; 19] = [
+const MODULES: [&str; 20] = [
     "series",
     "pack",
     "song",
@@ -54,6 +54,7 @@ const MODULES: [&str; 19] = [
     "session",
     "indexer",
     "release",
+    "ranking",
     "download",
     "health_issue",
     "activity",
