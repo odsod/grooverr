@@ -11,7 +11,8 @@ one app: people use its web page, and agents use its API.
 
 The web page has only a login, the library and the list of charts. This builds the server from the source.
 
-1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`.
+1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`. The game can read the same folder. Grooverr changes a pack
+   only when you ask for it, and keeps the original ([ADR-0004](docs/adr/0004-original-files.md)).
 2. In [`deploy/compose.yaml`](deploy/compose.yaml), set the folder above it, such as `/srv/dance`, and the user that owns it.
 3. Make the folder for the database, and start the server:
 

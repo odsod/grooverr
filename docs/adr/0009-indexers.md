@@ -41,18 +41,18 @@ Proposed
   [Simfile Archive](../research/simfile-archive.md), a web folder that lists zips, and
   [ITGdb](../research/itgdb.md) for details.
 
-### From search to catalog
+### From search to library
 
 - **Search, then grab**, as in [Sonarr](../research/sonarr.md). Every download
   starts with a request from a person or an agent.
 - Grooverr downloads by itself. No download client is needed.
 - **The same pack in several indexers is one result,** with the others in it. An indexer that fails is named, and
   the others still answer.
-- Each result says if the catalog has it. A match is the name and the number of songs. A song is matched by the name of its pack and its title.
+- Each result says if the library has it. A match is the name and the number of songs. A song is matched by the name of its pack and its title.
 - A queue shows each download. An import that fails stays there with its reason,
   until a person or an agent fixes or removes it.
 - An archive is untrusted: no path outside its folder, no symlinks, and a size
-  limit. It is unpacked in a hidden folder of the library, `._grooverr`, that no scan reads. So it is on the same disk, and is
+  limit. It is unpacked in a hidden folder beside the packs, `._grooverr`, that no scan reads. So it is on the same disk, and is
   renamed into place when complete.
 
 ### From a pack to one of its songs
@@ -77,7 +77,7 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
   - If none or several fit, the download fails with `NOT_IN_ARCHIVE`, and says to get the whole pack.
   - `HEAD` is never sent, and two reads of one pack wait for each other.
 - **A preview fetches ahead for the download.** What it got goes into the cache of previews ([ADR-0014](0014-chart-preview.md)), and the download of the song takes it from there.
-- **A song that the catalog has is previewed from the catalog.** `song` in the release says so, and no site is asked.
+- **A song that the library has is previewed from the library.** `song` in the release says so, and no site is asked.
 - **A site says what it knows.** A list can have only the lowest and the highest level, and GetRelease each one. What a site does not say is not set.
 
 ### Single songs stay in their pack

@@ -20,7 +20,7 @@ Proposed
 | [GrooveStats](https://www.groovestats.com) | The charts of the event ITL Online, with points for each            | 2025: no. 2026: yes |
 
 - DeadSync shows the popular packs of ArrowCloud in its song browser.
-- Agents and the web page need all of this in one form, with links to what the catalog has.
+- Agents and the web page need all of this in one form, with links to what the library has.
 
 ## Decision
 
@@ -46,8 +46,8 @@ Proposed
 
 ### From an entry to a song
 
-- **A pack, song or chart is linked if the catalog has it.** The link is made at each read, so a new download shows at once. A pack is matched as for a release:
-  by its name and number of songs. A chart has its hash, and is `unresolved_chart` if the catalog lacks it ([ADR-0013](0013-api.md)).
+- **A pack, song or chart is linked if the library has it.** The link is made at each read, so a new download shows at once. A pack is matched as for a release:
+  by its name and number of songs. A chart has its hash, and is `unresolved_chart` if the library lacks it ([ADR-0013](0013-api.md)).
 - **`releases` says where to get it,** from all indexers that are on. So the best packs that we lack, and can get, are one call.
   - Grooverr asks each indexer once for its full list of packs, and keeps it for 6 hours. It does not search for each entry.
   - A pack is found by its name. For a song or a chart, it is the pack that it is in, if the site names it.
@@ -64,7 +64,7 @@ Proposed
 ### Only to look at
 
 - **Nothing is downloaded because of a ranking,** as in [ADR-0009](0009-indexers.md).
-- **No filter of songs, charts or a projection knows rankings.** Else a site could change the folder of the game, and a site that is down could empty it. A person or an
+- **No filter of songs or charts knows rankings.** They come from a site, which can be slow or down. A person or an
   agent puts the songs on a playlist.
 - **Rankings are kept in memory, as releases are:** for 6 hours, and for 10 minutes if the list changes all the time. The database has nothing of them.
 
@@ -89,7 +89,7 @@ Proposed
 
 - No client does something else because of it. The name and the description say it to a person and to an agent.
 
-### `in_ranking()` in the filter of a projection
+### `in_ranking()` in the filter of songs
 
 - "All of this event" would follow the site by itself. It needs rankings in the database, and lets a site decide what the game shows. It can come later, from a saved copy that a
   person asks for.

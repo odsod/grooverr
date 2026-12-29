@@ -42,7 +42,7 @@ One interceptor does these steps, for all methods, with what the schema says:
 Each has the same parts, in this order. Most need only some of them:
 
 1. Take the request as the generated type.
-2. Read what is needed, and check what only the catalog knows: that it exists, the `etag`, and if something would go with it.
+2. Read what is needed, and check what only the library knows: that it exists, the `etag`, and if something would go with it.
 3. Change the files, if the truth is in files.
 4. `db.write`: change the tables, and note each change for the `Activity`.
 5. Wake the work that must follow ([ADR-0028](0028-background-work.md)).
@@ -75,7 +75,7 @@ In `server/`, with one way to do each thing. A module that needs something new h
 
 ### The model to copy
 
-- `library.rs`, `song.rs` and `playlist.rs` are the models: one with slow work, one with a large filter, and one that writes
+- `folder.rs`, `song.rs` and `playlist.rs` are the models: one with slow work, one with a large filter, and one that writes
   files. A new module looks like the nearest of them.
 - If a better way is found, all modules change in one commit, and this ADR too.
 

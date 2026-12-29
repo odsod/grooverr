@@ -23,8 +23,7 @@
 - Make, rename, order or delete a playlist → the game shows it after the sync
   and the next load of the profile.
 - A playlist can have sections, and keeps its order.
-- Add a song of the catalog to a playlist or to favorites → it comes into the game too, if the filter of the game
-  asks for lists and hearts, as Grooverr proposes. This works for every user who can edit the list. A song
+- Add a song of the library to a playlist or to favorites → it is on that list in the game. This works for every user who can edit the list. A song
   that must be downloaded first needs the Editor role.
 - Heart a song in Grooverr → it is a favorite in the game, at every difficulty.
 - Heart a song that is in several packs → every copy shows the heart. Remove it from one →
@@ -33,7 +32,6 @@
 - Heart or unheart a song in the game → Grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
   sync.
-- Take a song off its last list → it leaves the game too, with the same filter.
 
 ### Suggestions
 
@@ -81,7 +79,7 @@
 
 ### Covered by other PRDs
 
-- Which songs the game shows → the [catalog](catalog.md) PRD.
+- Packs and songs → the [library](library.md) PRD.
 
 ### Not planned
 

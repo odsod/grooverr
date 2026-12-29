@@ -99,7 +99,7 @@ type PlaylistSectionEntry = {
       song: SongPath;
     }
   | {
-      /** Set in place of `song` if the catalog has no such song. ... Must be one line. */
+      /** Set in place of `song` if the library has no such song. ... Must be one line. */
       unresolvedSong: string;
     }
 );
@@ -161,7 +161,7 @@ type PlaylistSectionEntry = {
 
 - One page less to read. But an agent sees about 90 methods before it knows which part it needs, and in a test one of two agents read about 40 pages of the reference to use about 20 methods.
 
-### Groups of services, such as Catalog and Discovery
+### Groups of services, such as Library and Discovery
 
 - Shorter to look through. But the schema does not have them, so they would be a second structure to keep. The list of services is short enough without them.
 

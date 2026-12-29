@@ -115,7 +115,7 @@ Songs/                       a root. There can be several
 ## What this means for Grooverr
 
 1. **A projection needs the shared files of a pack,** not only its songs. Without them, one song in five loses its banner or
-   background ([ADR-0004](../adr/0004-packs-and-projections.md)).
+   background ([ADR-0004](../adr/0004-original-files.md)).
 2. **A projection has no folders for series.** The name goes into `Pack.ini`. Then it works in both games, and the
    fault with two series cannot happen.
 3. **A folder with only a `.dwi` or `.sma` is a song with a problem.** People see that it is there, and why it is not in

@@ -11,7 +11,7 @@ Proposed
 ## Context
 
 - The page is mostly used on a computer to plan, and must work on a phone too.
-- It has long lists: a catalog of 10,000 songs with filters, sorting and keyboard
+- It has long lists: a library of 10,000 songs with filters, sorting and keyboard
   control, and a chart preview beside it ([ADR-0014](0014-chart-preview.md)).
 - The server is one Rust program ([ADR-0011](0011-rust.md)), and the page uses only the
   public API ([ADR-0013](0013-api.md)).
