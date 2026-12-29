@@ -1,6 +1,6 @@
 # Plan: Discovery, previews and rankings
 
-- Status: Active
+- Status: Done 2026-12-29
 - Design: [ADR-0009](../adr/0009-indexers.md), [ADR-0014](../adr/0014-chart-preview.md), [ADR-0030](../adr/0030-rankings.md),
   [discovery](../prd/discovery.md), [preview](../prd/preview.md)
 
@@ -29,7 +29,7 @@ One commit each, in this order.
 
 ## Open questions
 
-- Does the list of random packs of itgcontent.net have their songs, or does each need a request of its own?
+- None.
 
 ## Done when
 
@@ -38,4 +38,10 @@ One commit each, in this order.
 
 ## Progress log
 
+- 2026-12-29: Done. The two reviews had 8 findings: 7 are taken, and 1 was not true for the site.
+- 2026-12-29: By hand on the real sites: a chart of ITL led to a preview, a download and the same chart in the catalog.
+- 2026-12-29: A token bucket replaces the wait between requests ([ADR-0009](../adr/0009-indexers.md)).
+- 2026-12-29: A song whose folder has another name than its title has no preview. That was 2 of 20 songs in one pack, with a Japanese title and
+  an English folder. The whole pack still works.
+- 2026-12-29: The random packs of itgcontent.net come with their songs, in one answer.
 - 2026-12-29: Active.

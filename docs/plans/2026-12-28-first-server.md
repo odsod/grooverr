@@ -115,7 +115,6 @@ Not built, and a PRD promises it:
 
 - The space that copies would take, before a projection is made on another disk ([existing library](../prd/existing-library.md)).
 - A hint when the folder of a library is one level too deep or too high (the same PRD).
-- Previews of songs from an indexer ([discovery](../prd/discovery.md)).
 - The web page, as agreed.
 
 ## Done when
