@@ -79,6 +79,8 @@ flowchart LR
 - **A page that is not clear is corrected in the comment of the schema.** The renderer has no text about a single method. Only the start of
   `/docs`, which says how to call, is written by hand.
 - **An error leads to its page:** if a field or a method is wrong, the message names the page that helps.
+- **`/docs` also says where to report a problem,** so an agent that has only the server can file an issue. It asks the person first, because issues
+  are public.
 
 ### Types as TypeScript
 

@@ -35,7 +35,8 @@ Read first:
 
 ## Issues
 
-The backlog is in the [GitHub issues](https://github.com/odsod/grooverr/issues), and their status is the board.
+The backlog is in the [GitHub issues](https://github.com/odsod/grooverr/issues), and their status is
+the [board](https://github.com/odsod/grooverr/issues/views/MDQ6VmlldzQ2NzQz).
 
 | Status                   | Means                      | Who sets it                                |
 | ------------------------ | -------------------------- | ------------------------------------------ |
