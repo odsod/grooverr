@@ -29,9 +29,33 @@ pub fn effective(said: Statements) -> (Sync, SyncReason) {
     .unwrap_or((Sync::SYNC_UNKNOWN, SyncReason::SYNC_REASON_UNKNOWN))
 }
 
+/// ITG packs are made for a game that plays this much too late.
+const ITG_OFFSET_SECONDS: f32 = 0.009;
+
+/// How far the offsets of a song move, so that it has the sync `wanted`. Nothing if it has that already, or if nobody knows
+/// what it has.
+#[must_use]
+pub fn correction_delta(song: Sync, wanted: Sync) -> Option<f32> {
+    match (song, wanted) {
+        (Sync::ITG_SYNC, Sync::NULL_SYNC) => Some(-ITG_OFFSET_SECONDS),
+        (Sync::NULL_SYNC, Sync::ITG_SYNC) => Some(ITG_OFFSET_SECONDS),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_other_known_sync_is_corrected() {
+        let (null, itg, unknown) = (Sync::NULL_SYNC, Sync::ITG_SYNC, Sync::SYNC_UNKNOWN);
+        assert_eq!(correction_delta(itg, null), Some(-0.009));
+        assert_eq!(correction_delta(null, itg), Some(0.009));
+        for (song, wanted) in [(null, null), (itg, itg), (unknown, null), (unknown, itg)] {
+            assert_eq!(correction_delta(song, wanted), None);
+        }
+    }
 
     #[test]
     fn the_first_statement_wins() {

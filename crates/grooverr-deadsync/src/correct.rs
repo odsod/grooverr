@@ -1,0 +1,212 @@
+//! The files that are different in a projection: simfiles with another sync, and `Pack.ini` (ADR-0004, ADR-0010).
+
+use std::path::Path;
+
+use deadsync_simfile::sync_offset::shift_simfile_offsets;
+
+/// A simfile whose offset cannot be moved.
+#[derive(Debug, thiserror::Error)]
+#[error("has an offset that cannot be corrected: {0}")]
+pub struct OffsetError(String);
+
+/// If a game can read its steps from this file. DeadSync does not take what macOS leaves beside each file, as `._song.sm`.
+#[must_use]
+pub fn is_simfile(file: &Path) -> bool {
+    let is_hidden = file
+        .file_name()
+        .is_some_and(|name| name.as_encoded_bytes().starts_with(b"._"));
+    !is_hidden && has_extension(file, &["ssc", "sm"])
+}
+
+/// If the file makes its folder a song, also when DeadSync cannot read it.
+#[must_use]
+pub fn is_any_simfile(file: &Path) -> bool {
+    is_simfile(file) || has_extension(file, &["dwi", "sma"])
+}
+
+fn has_extension(file: &Path, extensions: &[&str]) -> bool {
+    file.extension()
+        .is_some_and(|own| extensions.iter().any(|one| own.eq_ignore_ascii_case(one)))
+}
+
+/// Moves each `#OFFSET` in a simfile, also those of single charts, as DeadSync does: to 1 ms.
+///
+/// # Errors
+///
+/// If one of them is not a number.
+pub fn move_offsets(simfile: &[u8], seconds: f32) -> Result<Vec<u8>, OffsetError> {
+    let (moved, _) = shift_simfile_offsets(simfile, seconds).map_err(OffsetError)?;
+    Ok(moved)
+}
+
+/// `Pack.ini` with these values, such as `("Series", "ITL")`. All else stays as it is, and so does the complete file if it has
+/// them already.
+///
+/// DeadSync ignores a file without a version or in another encoding. Then its lines do not count, and must not start to, so the
+/// new one has only these values.
+#[must_use]
+pub fn edit_pack_ini(original: &[u8], values: &[(&str, String)]) -> Vec<u8> {
+    let text = str::from_utf8(original).unwrap_or_default();
+    let text = match value_of(text, "Version") {
+        Some(version) if !version.is_empty() => text,
+        _ => "",
+    };
+    let mut wrong = values
+        .iter()
+        .filter(|(key, value)| value_of(text, key) != Some(value.as_str()))
+        .collect::<Vec<_>>();
+    if wrong.is_empty() {
+        return original.to_owned();
+    }
+    let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let text = if text.is_empty() {
+        "[Group]\nVersion=1\n"
+    } else {
+        text
+    };
+    // The last line with a key counts, so all of them get the new value.
+    let mut edited = String::new();
+    let mut after_heading = None;
+    for line in lines(text) {
+        let edit = line
+            .entry
+            .and_then(|(own, _)| values.iter().find(|(key, _)| own.eq_ignore_ascii_case(key)));
+        match edit {
+            Some((key, value)) => {
+                edited.extend([*key, "=", value.as_str(), end]);
+                wrong.retain(|(other, _)| other != key);
+            }
+            None => edited.push_str(line.text),
+        }
+        if line.is_heading && after_heading.is_none() {
+            after_heading = Some(edited.len());
+        }
+    }
+    let missing = wrong
+        .iter()
+        .map(|(key, value)| format!("{key}={value}{end}"));
+    // There is always a heading, because the version is below it.
+    edited.insert_str(
+        after_heading.unwrap_or_default(),
+        &missing.collect::<String>(),
+    );
+    edited.into_bytes()
+}
+
+/// A line of `Pack.ini`.
+struct Line<'a> {
+    /// With its end.
+    text: &'a str,
+    /// It is `[Group]`.
+    is_heading: bool,
+    /// The key and the value of a line below `[Group]`.
+    entry: Option<(&'a str, &'a str)>,
+}
+
+/// As DeadSync reads them.
+fn lines(text: &str) -> impl Iterator<Item = Line<'_>> {
+    let mut in_group = false;
+    text.split_inclusive('\n').map(move |text| {
+        let line = text.strip_prefix('\u{feff}').unwrap_or(text).trim();
+        let heading = line
+            .strip_prefix('[')
+            .and_then(|line| line.strip_suffix(']'));
+        if let Some(heading) = heading {
+            in_group = heading.trim().eq_ignore_ascii_case("group");
+        }
+        let counts = in_group && heading.is_none() && !line.starts_with([';', '#']);
+        let entry = line.split_once('=').filter(|_| counts);
+        Line {
+            text,
+            is_heading: in_group && heading.is_some(),
+            entry: entry.map(|(key, value)| (key.trim(), value.trim())),
+        }
+    })
+}
+
+fn value_of<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    let entries = lines(text).filter_map(|line| line.entry);
+    let own = entries.filter(|(own, _)| own.eq_ignore_ascii_case(key));
+    own.last().map(|(_, value)| value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn edit(original: &str, values: &[(&str, &str)]) -> String {
+        let values = values
+            .iter()
+            .map(|(key, value)| (*key, (*value).to_owned()))
+            .collect::<Vec<_>>();
+        String::from_utf8(edit_pack_ini(original.as_bytes(), &values)).unwrap()
+    }
+
+    #[test]
+    fn only_the_wrong_lines_of_pack_ini_change() {
+        let original = "\u{feff}[Group]\r\nVersion=1\r\nseries = Old\r\nBanner=b.png\r\n; Series=No\r\n[Other]\r\nSeries=Its own\r\n";
+        assert_eq!(edit(original, &[]), original);
+        assert_eq!(edit(original, &[("Series", "Old")]), original);
+        assert_eq!(
+            edit(original, &[("Series", "New"), ("SyncOffset", "NULL")]),
+            "\u{feff}[Group]\r\nSyncOffset=NULL\r\nVersion=1\r\nSeries=New\r\nBanner=b.png\r\n; Series=No\r\n[Other]\r\n\
+             Series=Its own\r\n"
+        );
+    }
+
+    #[test]
+    fn the_last_line_of_a_key_counts() {
+        let original = "[Group]\nVersion=1\nYear=2020\nYear=2021";
+        assert_eq!(edit(original, &[("Year", "2021")]), original);
+        assert_eq!(
+            edit(original, &[("Year", "2020")]),
+            "[Group]\nVersion=1\nYear=2020\nYear=2020\n"
+        );
+    }
+
+    #[test]
+    fn lines_that_the_game_ignores_do_not_start_to_count() {
+        assert_eq!(edit("", &[]), "");
+        for original in ["", "[Group]\nDisplayTitle=Never shown\n", "Version=1\n"] {
+            assert_eq!(edit(original, &[]), original);
+            assert_eq!(
+                edit(original, &[("SyncOffset", "ITG")]),
+                "[Group]\nSyncOffset=ITG\nVersion=1\n"
+            );
+        }
+        let latin = b"[Group]\nVersion=1\nDisplayTitle=\xe9\n";
+        assert_eq!(edit_pack_ini(latin, &[]), latin);
+    }
+
+    #[test]
+    fn each_offset_moves() {
+        let simfile = "#TITLE:A;\r\n#OFFSET:0.009;\r\n#NOTEDATA:;\r\n#offset: -0.100;\r\n";
+        assert_eq!(
+            move_offsets(simfile.as_bytes(), -0.009).unwrap(),
+            b"#TITLE:A;\r\n#OFFSET:0.000;\r\n#NOTEDATA:;\r\n#offset: -0.109;\r\n"
+        );
+        // Without one, it is 0.
+        assert_eq!(
+            move_offsets(b"#TITLE:A;\n", 0.009).unwrap(),
+            b"#OFFSET:0.009;\n#TITLE:A;\n"
+        );
+        move_offsets(b"#OFFSET:abc;", 0.009).unwrap_err();
+    }
+
+    #[test]
+    fn a_file_of_macos_is_no_simfile() {
+        let files = ["song.sm", "Song.SSC", "._song.sm", "song.dwi", "song.ogg"];
+        let found =
+            files.map(|file| (is_simfile(Path::new(file)), is_any_simfile(Path::new(file))));
+        assert_eq!(
+            found,
+            [
+                (true, true),
+                (true, true),
+                (false, false),
+                (false, true),
+                (false, false)
+            ]
+        );
+    }
+}
