@@ -1,8 +1,10 @@
+import { clearField, clone } from "@bufbuild/protobuf";
+
 import { counted } from "@/components/counted";
 import { readRule } from "@/courses/rule";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
-import type { Course, Course_Entry } from "@/gen/api/grooverr/v1/course_pb";
-import type { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
+import { type Course, type Course_Entry, Course_EntrySchema } from "@/gen/api/grooverr/v1/course_pb";
+import { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
 
 /** What is played at one place of a course. */
 export type Row = {
@@ -68,4 +70,32 @@ export function sumUp({ lifeCount, endless }: Course, rows: Row[]): string {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** The entries as lines that can move. The same song can be there twice, so its count is in the ID. */
+export function toItems(entries: Course_Entry[], rows: Row[]) {
+  const seen = new Map<string, number>();
+  return entries.flatMap((entry, index) => {
+    const row = rows[index];
+    if (!row) return [];
+    const value = entry.pick.value ?? "";
+    const count = (seen.get(value) ?? 0) + 1;
+    seen.set(value, count);
+    return [{ id: `${value}#${count}`, name: row.name, entry, row }];
+  });
+}
+
+/** The levels of a song that a course can name, the lowest first. A song can have many edits, so none of them. */
+export function difficultiesOf(song: string, charts: Chart[]): { difficulty: Difficulty; level: number }[] {
+  return charts
+    .flatMap(({ steps }) => steps.filter((each) => each.song === song && each.difficulty !== Difficulty.EDIT))
+    .toSorted((a, b) => a.level - b.level);
+}
+
+/** The same entry with one difficulty, in place of what it asked for before. */
+export function atDifficulty(entry: Course_Entry, difficulty: Difficulty): Course_Entry {
+  const next = clone(Course_EntrySchema, entry);
+  clearField(next, Course_EntrySchema.field.minLevel);
+  clearField(next, Course_EntrySchema.field.maxLevel);
+  return Object.assign(next, { difficulty });
 }
