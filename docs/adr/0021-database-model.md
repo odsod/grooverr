@@ -62,6 +62,7 @@ Proposed
 | `api_key`         | A key                                                   | User, name, key hash, role, last use                                                                |
 | `session`         | A login in a browser                                    | User, token hash, browser, start, end                                                               |
 | `indexer`         | An indexer                                              | ID, on or off, cookie, time of the last edit, state, problems, when to try again                    |
+| `site_answer`     | What a site answered to one question                    | Indexer, question, answer, when it was read. Kept for 30 days                                       |
 | `download`        | An item in the queue                                    | Type, release, link or file, state, bytes, problems, packs, song, user, times                       |
 | `origin`          | Where a pack or song came from                          | Pack, song, page on the web, time, whole pack or not, sync that the indexer states                  |
 | `player_edit`     | A heart or name that the game may overwrite             | Player, type, target or name, the name before, set or clear, time ([ADR-0005](0005-player-data.md)) |
@@ -88,7 +89,8 @@ Proposed
 - The index is updated from the files, never from what we meant to write. A long update is
   saved in small parts, so that others can write in between.
 - Tables are `STRICT`, and foreign keys are on inside each group. Times are UTC in RFC 3339.
-- Releases of indexers are kept in memory.
+- **`site_answer` can be lost without harm.** It is a lasting table only because no file has it. An answer is JSON of the messages of the schema, and one that this
+  version cannot read counts as not there. So a change of a message needs no migration.
 - **What is wrong with the server itself,** such as a folder of players that cannot be read, is in the index table `server_problem`. It is
   empty after a start, and is filled again.
 - **An activity has the user who alone may see it** (`owner`), if it changed one of their keys or logins. Else all can see it.

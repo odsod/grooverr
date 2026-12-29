@@ -29,13 +29,11 @@ flowchart TB
   discovery -- "asked for by a user" --> access
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
-  classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class series,pack,song,steps,chart,course,player,favorite,playlist,score files
-  class indexer,download,origin,user,apikey,session,activity db
-  class release,ranking memory
+  class indexer,release,ranking,download,origin,user,apikey,session,activity db
 ```
 
-**Blue** lives in files, **yellow** in the database, and **grey** only in memory.
+**Blue** lives in files, and **yellow** in the database.
 
 An arrow means "knows about". A suggestion is a playlist
 ([ADR-0019](adr/0019-domain-model.md#suggestions-are-playlists)).
@@ -133,9 +131,9 @@ erDiagram
 | Entity            | Is                                                                                               | Identity                 | Home     |
 | ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------ | -------- |
 | **Indexer**       | A site that offers songs or says what is good, on or off                                         | ID                       | Database |
-| **Release**       | A pack or song that an indexer offers                                                            | Indexer and its ID there | Memory   |
-| **Ranking**       | A list that a site publishes, such as popular packs or an event                                  | Indexer and its ID there | Memory   |
-| **Ranking entry** | One line in it: a pack, song, chart or step artist. A song or chart of the library is linked too | Ranking and its ID there | Memory   |
+| **Release**       | A pack or song that an indexer offers                                                            | Indexer and its ID there | Database |
+| **Ranking**       | A list that a site publishes, such as popular packs or an event                                  | Indexer and its ID there | Database |
+| **Ranking entry** | One line in it: a pack, song, chart or step artist. A song or chart of the library is linked too | Ranking and its ID there | Database |
 | **Download**      | A release, link or uploaded file on its way into the library                                     | Number                   | Database |
 | **Origin**        | The page on the web that a pack or song came from, and if it is all there                        | Pack or song             | Database |
 

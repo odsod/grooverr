@@ -87,6 +87,8 @@ Proposed
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
   folders, umask and log level. All else has a resource of its own, such as a user or indexer. So
   there is no page of settings.
+- One variable is not needed to start: `GROOVERR_SITE_CACHE_HOURS`, how long the answer of a site is good ([ADR-0009](0009-indexers.md#saved-answers)).
+  It is a whole number from 1 to 720, and 24 by default. It belongs to no resource, and a resource for one number is too much.
 - The folders: `GROOVERR_DATA_DIR` and `GROOVERR_CONFIG_DIR`. `GROOVERR_PACKS_DIR`,
   `GROOVERR_COURSES_DIR`, `GROOVERR_PLAYLISTS_DIR` and `GROOVERR_PROFILES_DIR` move one of them out of `/data`. Others are `GROOVERR_UMASK` and
   `GROOVERR_LOG`.
