@@ -24,21 +24,25 @@ function useClient() {
 /** How the directory of the library is, and not what is in it. */
 export function useLibraryState() {
   const client = useClient();
-  const queryClient = useQueryClient();
-  const query = useQuery({
+  return useQuery({
     queryKey: LIBRARY_STATE,
     queryFn: ({ signal }) => client.getLibrary({ path: PATH }, { signal }),
     refetchInterval: ({ state }) => (state.data && isBusy(state.data) ? BUSY_MS : false),
   });
-  // After each time that it was read, all lists of songs can be different. It can be read so fast that nobody sees it busy.
-  const readAt = query.data?.refreshTime && timestampMs(query.data.refreshTime);
+}
+
+/** Reads all lists again after each time that Grooverr read the library, on whatever page the user is. */
+export function useLibraryWatch() {
+  const queryClient = useQueryClient();
+  const { data: library } = useLibraryState();
+  // It can be read so fast that nobody sees it busy, so only the time counts. 0 is a library that was never read.
+  const readAt = library && (library.refreshTime ? timestampMs(library.refreshTime) : 0);
   const lastReadAt = useRef(readAt);
   useEffect(() => {
     if (lastReadAt.current !== undefined && lastReadAt.current !== readAt)
       void queryClient.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] !== LIBRARY_STATE[0] });
     lastReadAt.current = readAt;
   }, [readAt, queryClient]);
-  return query;
 }
 
 /** Looks for new and changed songs now. */
