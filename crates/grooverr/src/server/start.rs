@@ -16,6 +16,7 @@ use crate::{
         config::Config,
         database::Db,
         files::{self, Files},
+        media,
         schema::Schema,
         work::Signals,
     },
@@ -90,6 +91,7 @@ fn routes(app: &App) -> Router {
     };
     let api = ConnectRpcService::new(app.services()).with_interceptor(before);
     Router::new()
+        .merge(media::router(app))
         .route("/ping", get(|| async { "pong" }))
         .fallback_service(api)
         .layer(middleware::from_fn(check_origin))
