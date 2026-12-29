@@ -70,7 +70,7 @@ pub const INDEXERS: &[Info] = &[
         base_url: "https://zenius-i-vanisher.com/v5.2/",
         accepts_cookie: false,
         has_releases: true,
-        has_rankings: false,
+        has_rankings: true,
     },
     Info {
         id: arrowcloud::ID,
@@ -330,6 +330,7 @@ impl Client {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
             arrowcloud::ID => arrowcloud::rankings(self, base, cookie).await,
+            zenius_i_vanisher::ID => zenius_i_vanisher::rankings(self, base, cookie).await,
             itgcontent::ID => itgcontent::rankings(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }

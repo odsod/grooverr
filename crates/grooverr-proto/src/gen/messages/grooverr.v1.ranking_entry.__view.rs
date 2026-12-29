@@ -59,9 +59,10 @@ pub struct RankingEntryView<'a> {
     ///
     /// Field 12: `pack_display_name`
     pub pack_display_name: ::core::option::Option<&'a str>,
-    /// Where to download it, from all indexers that are on. For `SONG`: the pack that it is in, if the site names it.
-    /// Packs are found by name, so an empty list does not mean that no indexer has it. Compare `song_count` with that of the
-    /// release to be sure that it is the same pack.
+    /// Where to download it. For `PACK`: from all indexers that are on. For `SONG`: the song itself if the site of the
+    /// ranking has it, else the pack that it is in, from all indexers that are on. Packs are found by name, so an empty
+    /// list does not mean that no indexer has it. Compare `song_count` with that of the release to be sure that it is the
+    /// same pack.
     ///
     /// Field 13: `releases`
     pub releases: ::buffa::RepeatedView<'a, &'a str>,
@@ -571,9 +572,10 @@ impl RankingEntryOwnedView {
     pub fn pack_display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().pack_display_name
     }
-    /// Where to download it, from all indexers that are on. For `SONG`: the pack that it is in, if the site names it.
-    /// Packs are found by name, so an empty list does not mean that no indexer has it. Compare `song_count` with that of the
-    /// release to be sure that it is the same pack.
+    /// Where to download it. For `PACK`: from all indexers that are on. For `SONG`: the song itself if the site of the
+    /// ranking has it, else the pack that it is in, from all indexers that are on. Packs are found by name, so an empty
+    /// list does not mean that no indexer has it. Compare `song_count` with that of the release to be sure that it is the
+    /// same pack.
     ///
     /// Field 13: `releases`
     #[must_use]

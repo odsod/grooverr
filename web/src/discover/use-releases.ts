@@ -26,7 +26,7 @@ export function useSiteNames() {
   return (site: string) => data?.find(({ path }) => path === site)?.displayName ?? site.replace("indexers/", "");
 }
 
-/** The lists of packs that sites publish, such as the popular ones. */
+/** The lists of packs and songs that sites publish, such as the popular ones. */
 export function useRankings() {
   const transport = useTransport();
   const client = useMemo(() => createClient(RankingService, transport), [transport]);
@@ -35,21 +35,21 @@ export function useRankings() {
     staleTime: STALE_MS,
     queryFn: ({ signal }) =>
       client.listRankings(
-        { parent: "indexers/-", filter: 'entry_type == "PACK"', maxPageSize: LARGEST_PAGE },
+        { parent: "indexers/-", filter: 'entry_type == "PACK" || entry_type == "SONG"', maxPageSize: LARGEST_PAGE },
         { signal },
       ),
   });
 }
 
-export type PackList = {
+export type OfferList = {
   /** The path of a ranking, or `new`. */
   source: string;
   /** The only site to look at. */
   site?: string | undefined;
 };
 
-/** The packs of a ranking, or the new ones, that the library does not have and a site does. So many at a time. */
-export function useNewPacks({ source: list, site = ALL_SITES }: PackList) {
+/** The packs or songs of a ranking, or the new packs, that the library does not have and a site does. So many at a time. */
+export function useNewPacks({ source: list, site = ALL_SITES }: OfferList) {
   const transport = useTransport();
   const releases = useMemo(() => createClient(ReleaseService, transport), [transport]);
   const entries = useMemo(() => createClient(RankingEntryService, transport), [transport]);
@@ -65,7 +65,7 @@ export function useNewPacks({ source: list, site = ALL_SITES }: PackList) {
         const { results, ...rest } = await releases.listReleases(request, { signal });
         return { ...rest, offers: results.map((release) => ofRelease(release)), read: results };
       }
-      const request = { ...page, parent: list, filter: "pack == null && size(releases) > 0" };
+      const request = { ...page, parent: list, filter: "pack == null && song == null && size(releases) > 0" };
       const { results, ...rest } = await entries.listRankingEntries(request, { signal });
       return { ...rest, offers: results.flatMap((entry) => ofEntry(entry) ?? []), read: [] };
     },

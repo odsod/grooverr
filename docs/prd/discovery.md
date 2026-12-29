@@ -19,7 +19,8 @@ design:
 
 ## Behavior
 
-- Open Discover without a search → popular packs and new packs that the library lacks. Each list says which site it comes from.
+- Open Discover without a search → popular packs, popular songs and new packs that the library lacks. Each list says which site it comes from.
+- Popular songs come from a site that has their files. So each can be played as a preview, or downloaded by itself.
 - Search → results from all enabled indexers in one list. Each result shows its
   indexer, size, number of songs if known, and whether the library has it.
 - The same pack in several indexers → one result that names each of them. A download uses the first in the order that an Admin

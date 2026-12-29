@@ -7,10 +7,12 @@ import { ListBox, Loading } from "@/components/page";
 import { Segments } from "@/components/segments";
 import { Button } from "@/components/ui/button";
 import { type Offer, siteOf } from "@/discover/offer";
-import { type Opened, PackOffers } from "@/discover/release-rows";
+import { type Opened, PackOffers, SongOffers } from "@/discover/release-rows";
 import { Unreachable } from "@/discover/unreachable";
-import { NEW, type PackList, useNewPacks, useRankings, useSiteNames } from "@/discover/use-releases";
+import { NEW, type OfferList, useNewPacks, useRankings, useSiteNames } from "@/discover/use-releases";
+import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
+import { useSites } from "@/settings/use-sites";
 
 type NewPacksProps = Omit<Opened, "onPack"> & {
   /** The only site to look at. */
@@ -18,7 +20,7 @@ type NewPacksProps = Omit<Opened, "onPack"> & {
   /** The list in which `pack` is open. */
   from: string | undefined;
   onPack: (pack: string | undefined, from: string) => void;
-  /** The list that shows whole: the site whose popular packs these are, or `new`. */
+  /** The list that shows whole: a site's popular packs or songs, or `new`. */
   list: string | undefined;
   onList: (list: string) => void;
   /** The ranking that a person chose. */
@@ -30,27 +32,49 @@ type NewPacksProps = Omit<Opened, "onPack"> & {
 export function NewPacks({ site, list, onList, ranking, onRanking, from, pack, onPack, ...others }: NewPacksProps) {
   const rankings = useRankings();
   const nameOf = useSiteNames();
-  const all = rankings.data?.results ?? [];
-  const popular = [...Map.groupBy(all, ({ path }) => siteOf(path))].map(([ranked, of]) => {
-    // What is popular now moves more than what always was.
-    const ofSite = of.toSorted((a, b) => (a.periodDays || Infinity) - (b.periodDays || Infinity));
-    const chosen = (ofSite.find(({ path }) => path === ranking) ?? ofSite[0])?.path ?? "";
-    const options = ofSite.map((each) => ({ value: each.path, name: periodName(each) }));
-    return {
-      id: ranked,
-      source: chosen,
-      name: "Popular",
-      note: `on ${nameOf(ranked)}`,
-      tools: options.length > 1 && (
-        <Segments label="Popular when" options={options} value={chosen} onChange={onRanking} />
-      ),
-    };
-  });
-  // A ranking is of a site that has no files, so it is not what one site has.
-  const lists: (PackList & { id: string; name: string; note?: string; tools?: ReactNode })[] = [
-    ...(site === undefined ? popular : []),
-    { id: NEW, source: NEW, name: "New", site },
-  ];
+  const { data: sites = [] } = useSites();
+  const releaseSites = new Set(sites.filter(({ hasReleases }) => hasReleases).map(({ path }) => path));
+  const picked = (ranking ?? "").split(",").filter(Boolean);
+  const shown = (rankings.data?.results ?? [])
+    .filter(
+      ({ entryType, path }) =>
+        (site === undefined || siteOf(path) === site) &&
+        (entryType === RankingEntry_Type.PACK ||
+          (entryType === RankingEntry_Type.SONG && releaseSites.has(siteOf(path)))),
+    )
+    .toSorted((a, b) => a.entryType - b.entryType);
+  const popular: List[] = [...Map.groupBy(shown, ({ entryType, path }) => `${entryType}:${siteOf(path)}`)].map(
+    ([group, found]) => {
+      // What is popular now moves more than what always was.
+      const ofSite = found.toSorted((a, b) => (a.periodDays || Infinity) - (b.periodDays || Infinity));
+      const hasPeriods = ofSite.some(({ periodDays }) => periodDays > 0);
+      const chosen = (ofSite.find(({ path }) => picked.includes(path)) ?? ofSite[0])?.path ?? "";
+      const options = ofSite.map((each) => ({
+        value: each.path,
+        name: hasPeriods ? periodName(each) : each.displayName,
+      }));
+      const kind = group.startsWith(`${RankingEntry_Type.PACK}:`) ? "packs" : "songs";
+      const ranked = group.slice(group.indexOf(":") + 1);
+      const choose = (next: string) =>
+        onRanking([...picked.filter((path) => !ofSite.some((each) => each.path === path)), next].join(","));
+      return {
+        id: kind === "packs" ? ranked : `songs:${ranked}`,
+        kind,
+        source: chosen,
+        name: kind === "packs" ? "Popular" : "Popular songs",
+        note: `on ${nameOf(ranked)}`,
+        tools: options.length > 1 && (
+          <Segments
+            label={hasPeriods ? "Popular when" : "Popular songs"}
+            options={options}
+            value={chosen}
+            onChange={choose}
+          />
+        ),
+      };
+    },
+  );
+  const lists: List[] = [...popular, { id: NEW, kind: "packs", source: NEW, name: "New", site }];
   const openedIn = (id: string): Opened => ({
     ...others,
     pack: from === id ? pack : undefined,
@@ -73,12 +97,8 @@ export function NewPacks({ site, list, onList, ranking, onRanking, from, pack, o
   );
 }
 
-type ListProps = Opened &
-  PackList & {
-    name: string;
-    note?: string;
-    tools?: ReactNode;
-  };
+type List = OfferList & { id: string; kind: "packs" | "songs"; name: string; note?: string; tools?: ReactNode };
+type ListProps = Opened & Omit<List, "id">;
 
 function periodName({ periodDays }: Ranking): string {
   if (periodDays === 0) return "All time";
@@ -92,7 +112,7 @@ function useAddedTo(offers: Offer[]): string {
   return sites.size === 0 ? "" : `added to ${[...sites].map(nameOf).join(" and ")}`;
 }
 
-function FirstOf({ source, site, name, note, tools, onAll, ...opened }: ListProps & { onAll: () => void }) {
+function FirstOf({ source, kind, site, name, note, tools, onAll, ...opened }: ListProps & { onAll: () => void }) {
   const { data, error } = useNewPacks({ source, site });
   const [first] = data?.pages ?? [];
   const addedTo = useAddedTo(first?.offers ?? []);
@@ -119,12 +139,12 @@ function FirstOf({ source, site, name, note, tools, onAll, ...opened }: ListProp
       {first.totalSize === 0 && (
         <p className="border-b p-3 text-muted-foreground">The library has all that a site offers.</p>
       )}
-      <PackOffers offers={first.offers.slice(0, FEW)} {...opened} />
+      <OfferRows kind={kind} offers={first.offers.slice(0, FEW)} {...opened} />
     </Few>
   );
 }
 
-function WholeList({ source, site, name, note, tools, ...opened }: ListProps) {
+function WholeList({ source, kind, site, name, note, tools, ...opened }: ListProps) {
   const packs = useNewPacks({ source, site });
   const offers = packs.data?.pages.flatMap((page) => page.offers) ?? [];
   const addedTo = useAddedTo(offers);
@@ -147,7 +167,7 @@ function WholeList({ source, site, name, note, tools, ...opened }: ListProps) {
       )}
       {offers.length > 0 && (
         <ListBox>
-          <PackOffers offers={offers} {...opened} />
+          <OfferRows kind={kind} offers={offers} {...opened} />
           {packs.hasNextPage && (
             <Button
               variant="ghost"
@@ -161,5 +181,13 @@ function WholeList({ source, site, name, note, tools, ...opened }: ListProps) {
         </ListBox>
       )}
     </>
+  );
+}
+
+function OfferRows({ kind, offers, ...opened }: Opened & { kind: List["kind"]; offers: Offer[] }) {
+  return kind === "songs" ? (
+    <SongOffers offers={offers} song={opened.song} onSong={opened.onSong} onGet={opened.onGet} />
+  ) : (
+    <PackOffers offers={offers} {...opened} />
   );
 }

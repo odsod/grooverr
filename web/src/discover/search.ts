@@ -8,7 +8,7 @@ export type DiscoverSearch = {
   site?: string | undefined;
   /** The site whose popular packs show, or `new`. */
   list?: string | undefined;
-  /** The path of the ranking of popular packs that a person chose. */
+  /** The paths of the rankings that a person chose, with `,` between them. */
   ranking?: string | undefined;
   /** The release of the open pack. */
   pack?: string | undefined;

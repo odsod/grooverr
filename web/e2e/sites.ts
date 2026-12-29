@@ -7,6 +7,8 @@ import { type Grooverr, tone } from "./server.ts";
 const SMO = "indexers/stepmania-online/releases";
 const ZIV = "indexers/zenius-i-vanisher/releases";
 const POPULAR = "indexers/arrowcloud/rankings/popular-packs";
+const TOP = "indexers/zenius-i-vanisher/rankings/top-official";
+const TOP_USER = "indexers/zenius-i-vanisher/rankings/top-user";
 
 type Release = Record<string, unknown> & { path: string; displayName: string };
 
@@ -26,6 +28,30 @@ const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index
   artist: "Mira Vale",
   packRelease: `${SMO}/pack-1`,
   packDisplayName: "Lantern Nights",
+  lengthSeconds: 95,
+  minBpm: 140,
+  maxBpm: 140,
+  hasPreview: true,
+  steps: ["BEGINNER", "EASY", "MEDIUM", "HARD", "CHALLENGE"].map((difficulty, slot) => ({
+    stepsType: "DANCE_SINGLE",
+    difficulty,
+    level: slot * 3,
+  })),
+}));
+
+/** Made-up songs of the Zenius top rankings. */
+const TOP_SONGS: Release[] = (
+  [
+    ["song-40", "Sunset Arcade", "Mira Vale", "Lantern Nights"],
+    ["song-1", "Neon Parade", "Kite Parade", "Copper Garden"],
+    ["song-7", "Quiet Harbor", "Oda North", "Copper Garden"],
+  ] as const
+).map(([id, displayName, artist, packDisplayName]) => ({
+  path: `${ZIV}/${id}`,
+  displayName,
+  type: "SONG",
+  artist,
+  packDisplayName,
   lengthSeconds: 95,
   minBpm: 140,
   maxBpm: 140,
@@ -72,11 +98,55 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
           entryCount: 1,
           periodDays: 7,
         },
+        { path: TOP, displayName: "Official songs", entryType: "SONG", entryCount: 2 },
+        { path: TOP_USER, displayName: "User songs", entryType: "SONG", entryCount: 1 },
       ],
     })(route),
   );
   const entry = { displayName: "Lantern Nights", type: "PACK", position: 1, songCount: 2 };
   await on("RankingEntryService/ListRankingEntries", (route, { parent }) => {
+    if (parent === TOP)
+      return answer({
+        results: [
+          {
+            path: `${TOP}/entries/40`,
+            displayName: "Sunset Arcade",
+            type: "SONG",
+            position: 1,
+            artist: "Mira Vale",
+            packDisplayName: "Lantern Nights",
+            score: 48920,
+            releases: [`${ZIV}/song-40`],
+          },
+          {
+            path: `${TOP}/entries/1`,
+            displayName: "Neon Parade",
+            type: "SONG",
+            position: 2,
+            artist: "Kite Parade",
+            packDisplayName: "Copper Garden",
+            score: 42384,
+            releases: [`${ZIV}/song-1`],
+          },
+        ],
+        totalSize: 2,
+      })(route);
+    if (parent === TOP_USER)
+      return answer({
+        results: [
+          {
+            path: `${TOP_USER}/entries/7`,
+            displayName: "Quiet Harbor",
+            type: "SONG",
+            position: 1,
+            artist: "Oda North",
+            packDisplayName: "Copper Garden",
+            score: 26543,
+            releases: [`${ZIV}/song-7`],
+          },
+        ],
+        totalSize: 1,
+      })(route);
     return answer({
       results: [
         parent === POPULAR
@@ -95,7 +165,7 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
     return answer({ results, totalSize: results.length, unreachable: ["indexers/zenius-i-vanisher"] })(route);
   });
   await on("ReleaseService/GetRelease", (route, { path }) =>
-    answer(SONGS.find((song) => song.path === path) ?? {})(route),
+    answer([...SONGS, ...TOP_SONGS].find((song) => song.path === path) ?? {})(route),
   );
 
   const previewed: unknown[] = [];
