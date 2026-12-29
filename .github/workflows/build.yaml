@@ -85,6 +85,18 @@ jobs:
           path: grooverr-*.tar.gz
           if-no-files-found: error
 
+  # The one check that a pull request needs to be merged, because not each one builds all images.
+  ci:
+    if: always()
+    needs: [build, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: '[[ "$BUILD $IMAGE" == "success success" ]]'
+        env:
+          BUILD: ${{ needs.build.result }}
+          IMAGE: ${{ needs.image.result }}
+
   # Only if both images work. The release comes last, so one that is there is complete.
   release:
     if: github.event_name == 'push'
