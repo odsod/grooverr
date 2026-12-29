@@ -1,5 +1,5 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
@@ -16,6 +16,7 @@ import type { Opened } from "@/discover/release-rows";
 import { type DiscoverSearch, isLink, readDiscoverSearch } from "@/discover/search";
 import { useDownloads, useGet, type Wanted } from "@/discover/use-downloads";
 import { useCanChange } from "@/playlists/use-can-change";
+import { useSites } from "@/settings/use-sites";
 import { shortcuts } from "@/shortcuts";
 
 export const Route = createFileRoute("/_app/discover")({ validateSearch: readDiscoverSearch, component: Discover });
@@ -33,6 +34,7 @@ function Discover() {
     if (q === undefined && searchRef.current) searchRef.current.value = "";
   }, [q]);
 
+  const allOff = useSites().data?.every(({ enabled }) => !enabled) ?? false;
   const canGet = useCanChange()("");
   const get = useGet();
   const onGet = (wanted: Wanted) => get.mutate(wanted);
@@ -79,7 +81,19 @@ function Discover() {
       {q !== undefined && !isLink(q) && (
         <FoundOffers q={q} show={show} onShow={(next) => change({ show: next })} {...opened} />
       )}
-      {q === undefined && (
+      {q === undefined && allOff && (
+        <Notice
+          title="All sites are off"
+          action={
+            <Button asChild variant="outline">
+              <Link to="/settings/sites">Sites</Link>
+            </Button>
+          }
+        >
+          Turn one on to see what it has. A link or a zip file works also without them.
+        </Notice>
+      )}
+      {q === undefined && !allOff && (
         <NewPacks
           {...opened}
           list={list}

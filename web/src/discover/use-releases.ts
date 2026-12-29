@@ -6,10 +6,10 @@ import { useMemo } from "react";
 import { LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { ofEntry, ofRelease } from "@/discover/offer";
-import { IndexerService } from "@/gen/api/grooverr/v1/indexer_service_pb";
 import { RankingEntryService } from "@/gen/api/grooverr/v1/ranking_entry_service_pb";
 import { RankingService } from "@/gen/api/grooverr/v1/ranking_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
+import { useSites } from "@/settings/use-sites";
 
 /** Sites are slow and do not change by the minute, so nothing asks them again without a reason. */
 const STALE_MS = 10 * 60_000;
@@ -19,17 +19,9 @@ const PAGE_SIZE = 50;
 export const NEW = "new";
 
 /** The names of the sites by their paths. */
-export function useSites() {
-  const transport = useTransport();
-  const client = useMemo(() => createClient(IndexerService, transport), [transport]);
-  const { data } = useQuery({
-    queryKey: ["indexers"],
-    queryFn: async ({ signal }) => {
-      const { results } = await client.listIndexers({ maxPageSize: LARGEST_PAGE }, { signal });
-      return new Map(results.map(({ path, displayName }) => [path, displayName]));
-    },
-  });
-  return (site: string) => data?.get(site) ?? site.replace("indexers/", "");
+export function useSiteNames() {
+  const { data } = useSites();
+  return (site: string) => data?.find(({ path }) => path === site)?.displayName ?? site.replace("indexers/", "");
 }
 
 /** The lists of packs that sites publish, such as the popular ones. */

@@ -27,16 +27,17 @@ type Item = { id: string; name: string; isHeading?: boolean };
 
 type SortableListProps<T extends Item> = {
   items: T[];
-  /** `items` in the new order. */
-  onMove: (items: T[], moved: T) => void;
-  onRemove: (item: T) => void;
+  /** `items` in the new order. Not set for a role that cannot. */
+  onMove: ((items: T[], moved: T) => void) | undefined;
+  /** Not there if the list always has the same items. */
+  onRemove?: (item: T) => void;
   /** The last one must stay. */
   keepsOne?: boolean;
   /** What is between the handle and the button to remove. */
   children: (item: T) => ReactNode;
 };
 
-/** A list whose lines a person moves and removes, with a mouse, a finger or the keyboard. */
+/** A list whose lines a person moves, and can remove, with a mouse, a finger or the keyboard. */
 export function SortableList<T extends Item>({ items, onMove, onRemove, keepsOne, children }: SortableListProps<T>) {
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -46,7 +47,7 @@ export function SortableList<T extends Item>({ items, onMove, onRemove, keepsOne
     const from = items.findIndex(({ id }) => id === active.id);
     const to = items.findIndex(({ id }) => id === over?.id);
     const item = items[from];
-    if (item && to !== -1 && from !== to) onMove(arrayMove(items, from, to), item);
+    if (item && to !== -1 && from !== to) onMove?.(arrayMove(items, from, to), item);
   };
   // For a person who hears the page. Without these, they hear the IDs.
   const place = (wanted: UniqueIdentifier | undefined) => items.findIndex(({ id }) => id === wanted) + 1;
@@ -64,7 +65,20 @@ export function SortableList<T extends Item>({ items, onMove, onRemove, keepsOne
             <SortableLine
               key={item.id}
               item={item}
-              onRemove={keepsOne && items.length === 1 ? undefined : () => onRemove(item)}
+              isFixed={!onMove}
+              remove={
+                onRemove && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${item.name}`}
+                    disabled={keepsOne && items.length === 1}
+                    onClick={() => onRemove(item)}
+                  >
+                    <XIcon />
+                  </Button>
+                )
+              }
             >
               {children(item)}
             </SortableLine>
@@ -75,10 +89,13 @@ export function SortableList<T extends Item>({ items, onMove, onRemove, keepsOne
   );
 }
 
-type SortableLineProps = { item: Item; onRemove: (() => void) | undefined; children: ReactNode };
+type SortableLineProps = { item: Item; isFixed: boolean; remove: ReactNode; children: ReactNode };
 
-function SortableLine({ item: { id, name, isHeading }, onRemove, children }: SortableLineProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+function SortableLine({ item: { id, name, isHeading }, isFixed, remove, children }: SortableLineProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+    disabled: isFixed,
+  });
   return (
     <li
       ref={setNodeRef}
@@ -97,13 +114,12 @@ function SortableLine({ item: { id, name, isHeading }, onRemove, children }: Sor
         className="cursor-grab touch-none text-muted-foreground"
         {...attributes}
         {...listeners}
+        disabled={isFixed}
       >
         <GripVerticalIcon />
       </Button>
       <div className="min-w-0 flex-1">{children}</div>
-      <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} disabled={!onRemove} onClick={onRemove}>
-        <XIcon />
-      </Button>
+      {remove}
     </li>
   );
 }

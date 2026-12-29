@@ -40,6 +40,14 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
   if (!Array.isArray(indexers)) throw new Error("no indexers");
   for (const { path } of indexers) await call("IndexerService/UpdateIndexer", { path, indexer: { enabled: false } });
 
+  // For the page they are on.
+  await page.route("**/grooverr.v1.IndexerService/ListIndexers", async (route) => {
+    const answered: { results: object[] } = await (await route.fetch()).json();
+    return route.fulfill({
+      json: { ...answered, results: answered.results.map((site) => ({ ...site, enabled: true })) },
+    });
+  });
+
   const lantern = { ...pack("pack-1", "Lantern Nights", 2), copyReleases: [`${ZIV}/pack-7`] };
   const packs = [lantern, pack("pack-2", "Copper Garden", 12)];
   const on = (method: string, handler: (route: Route, request: Record<string, unknown>) => unknown) =>

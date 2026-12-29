@@ -1,8 +1,8 @@
-import { useSites } from "@/discover/use-releases";
+import { useSiteNames } from "@/discover/use-releases";
 
 /** Says which sites did not answer, so that nobody thinks that they have nothing. */
 export function Unreachable({ sites }: { sites: string[] }) {
-  const nameOf = useSites();
+  const nameOf = useSiteNames();
   if (sites.length === 0) return null;
   const names = sites.map(nameOf).join(" and ");
   return (

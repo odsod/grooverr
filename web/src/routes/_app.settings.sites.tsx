@@ -1,0 +1,51 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+
+import { meQuery } from "@/api/client";
+import { ErrorNotice } from "@/components/notice";
+import { Loading, Page } from "@/components/page";
+import { SortableList } from "@/components/sortable-list";
+import { Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import { Role } from "@/gen/api/grooverr/v1/role_pb";
+import { SiteLine } from "@/settings/site-line";
+import { useSiteChanges, useSites } from "@/settings/use-sites";
+
+export const Route = createFileRoute("/_app/settings/sites")({ component: Sites });
+
+/** The sites that Discover searches, and which one comes first. */
+function Sites() {
+  const { data: me } = useSuspenseQuery(meQuery);
+  const isAdmin = me.role === Role.ADMIN;
+  const sites = useSites();
+  const { turn, order, test } = useSiteChanges();
+  const error = sites.error ?? turn.error ?? order.error ?? test.error;
+  return (
+    <Page from="Settings" title="Sites">
+      <p className="max-w-3xl text-muted-foreground">
+        Discover asks the sites that are on. If several have the same pack, it comes from the one that is higher here.
+        {!isAdmin && " Only an Admin can change this."}
+      </p>
+      {error && <ErrorNotice error={error} />}
+      {sites.isPending && <Loading />}
+      {sites.data && (
+        <div className="max-w-3xl overflow-y-auto rounded-lg border bg-card text-card-foreground">
+          <SortableList
+            items={sites.data.map((site) => ({ id: site.path, name: site.displayName, site }))}
+            onMove={isAdmin ? (items) => order.mutate(items.map(({ site }) => site)) : undefined}
+          >
+            {({ site }) => (
+              <SiteLine
+                site={site}
+                disabled={!isAdmin}
+                onTurn={(enabled) => turn.mutate({ path: site.path, enabled })}
+                onTest={() => test.mutate(site.path)}
+                isTesting={test.isPending && test.variables === site.path}
+                works={test.data?.path === site.path && test.data.state === Indexer_State.ACTIVE}
+              />
+            )}
+          </SortableList>
+        </div>
+      )}
+    </Page>
+  );
+}

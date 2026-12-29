@@ -11,7 +11,7 @@ import {
 import { DownloadProgress } from "@/discover/download-progress";
 import { type Offer, siteOf } from "@/discover/offer";
 import { downloadOf, useDownloads, type Wanted } from "@/discover/use-downloads";
-import { useSites } from "@/discover/use-releases";
+import { useSiteNames } from "@/discover/use-releases";
 import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { useCanChange } from "@/playlists/use-can-change";
 
@@ -20,7 +20,7 @@ type GetButtonProps = { offer: Offer; onGet: (wanted: Wanted) => void };
 /** One press gets it from the default site. Then the button is the progress, and then the way to it (ADR-0033). */
 export function GetButton({ offer, onGet }: GetButtonProps) {
   const { data: downloads = [] } = useDownloads();
-  const nameOf = useSites();
+  const nameOf = useSiteNames();
   const canGet = useCanChange()("");
   const { name, releases, pack } = offer;
   const download = downloadOf(downloads, offer);

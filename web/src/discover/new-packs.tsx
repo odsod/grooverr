@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { siteOf } from "@/discover/offer";
 import { type Opened, PackOffers } from "@/discover/release-rows";
 import { Unreachable } from "@/discover/unreachable";
-import { NEW, useNewPacks, usePackRankings, useSites } from "@/discover/use-releases";
+import { NEW, useNewPacks, usePackRankings, useSiteNames } from "@/discover/use-releases";
 
 type NewPacksProps = Omit<Opened, "onPack"> & {
   /** The list in which `pack` is open. */
@@ -19,7 +19,7 @@ type NewPacksProps = Omit<Opened, "onPack"> & {
 /** What the library does not have: first what is popular, then what is new. */
 export function NewPacks({ list, onList, from, pack, onPack, ...others }: NewPacksProps) {
   const rankings = usePackRankings();
-  const nameOf = useSites();
+  const nameOf = useSiteNames();
   const lists = [
     ...(rankings.data?.results ?? []).map(({ path, displayName }) => ({
       id: path,
