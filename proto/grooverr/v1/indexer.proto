@@ -17,7 +17,8 @@ import "grooverr/v1/rules.proto";
 // login. To get songs from another site, use a link or an upload: see DownloadService.
 //
 // `state` says if the site works. After a failure it is `SUSPENDED`, and grooverr tries again by itself. If it is
-// `FAILED`, a person must correct something first, and TestIndexer then says if it works.
+// `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
+// again whose site had changed, because a new version may read it.
 message Indexer {
   option (aep.api.resource) = {
     type: "grooverr.dance/indexer"
