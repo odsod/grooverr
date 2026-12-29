@@ -1,0 +1,42 @@
+# The same as `mise run build` before a push (ADR-0017), and the image (ADR-0018). It publishes nothing yet.
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Only an older run of the same pull request. On `main`, a run that has started goes on.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The code of DeadSync links with them.
+      - run: sudo apt-get update && sudo apt-get install --yes libdbus-1-3 libxcb1-dev
+      # Before the cache, which has a key of the configuration of Cargo too.
+      - run: tools/fetch-deadsync.sh
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: mise run build
+
+  image:
+    needs: build
+    strategy:
+      matrix:
+        # A pull request needs only amd64. On `main` also arm64, which builds for itself, because to emulate it is very slow.
+        runner: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "ubuntu-24.04-arm"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --tag grooverr .
+      - run: tools/test-image.sh grooverr
