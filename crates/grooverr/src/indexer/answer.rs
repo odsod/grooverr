@@ -32,8 +32,10 @@ pub struct Locks(Arc<HashMap<String, Mutex<()>>>);
 
 impl Default for Locks {
     fn default() -> Self {
-        let locks = INDEXERS.map(|info| (format!("indexers/{}", info.id), Mutex::default()));
-        Self(Arc::new(locks.into()))
+        let locks = INDEXERS
+            .iter()
+            .map(|info| (format!("indexers/{}", info.id), Mutex::default()));
+        Self(Arc::new(locks.collect()))
     }
 }
 

@@ -54,7 +54,7 @@ pub struct RankingList {
 }
 
 /// All indexers that this version of Grooverr has.
-pub const INDEXERS: [Info; 5] = [
+pub const INDEXERS: &[Info] = &[
     Info {
         id: stepmania_online::ID,
         display_name: "StepManiaOnline",
@@ -115,8 +115,9 @@ pub type Sites = HashMap<&'static str, String>;
 #[must_use]
 pub fn sites() -> Sites {
     INDEXERS
+        .iter()
         .map(|info| (info.id, info.base_url.to_owned()))
-        .into()
+        .collect()
 }
 
 /// What a search asks an indexer for.

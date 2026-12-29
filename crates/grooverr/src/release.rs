@@ -134,7 +134,7 @@ const TABLE: Table = Table {
     lists: &[],
 };
 
-const ORDERS: [Order; 4] = [
+const ORDERS: &[Order] = &[
     (
         "display_name",
         "json_extract(value, '$.displayName') COLLATE NOCASE",
@@ -401,7 +401,7 @@ fn list(
     page: &Page,
     unreachable: Vec<String>,
 ) -> Result<ListReleasesResponse, Error> {
-    let found = crate::server::list::read(conn, releases, condition, order_by, &ORDERS, page)?;
+    let found = crate::server::list::read(conn, releases, condition, order_by, ORDERS, page)?;
     Ok(ListReleasesResponse {
         results: found.results,
         next_page_token: found.next_token,

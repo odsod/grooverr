@@ -135,7 +135,7 @@ fn push_raw(segments: &mut Vec<Segment>, bytes: &[u8]) {
 }
 
 fn tag_kind(tag: &[u8]) -> TagKind {
-    const KINDS: [(&str, TagKind); 12] = [
+    const KINDS: &[(&str, TagKind)] = &[
         ("COURSE", TagKind::Course),
         ("COURSETRANSLIT", TagKind::CourseTranslit),
         ("SCRIPTER", TagKind::Scripter),
@@ -291,7 +291,7 @@ fn text(bytes: &[u8]) -> String {
 
 /// Bytes that are not UTF-8 use the characters of CP1252, as the game does.
 fn cp1252(byte: u8) -> char {
-    const HIGH: [char; 32] = [
+    const HIGH: &[char] = &[
         '\u{20ac}', '\u{fffd}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}',
         '\u{2021}', '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{fffd}', '\u{17d}',
         '\u{fffd}', '\u{fffd}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}',

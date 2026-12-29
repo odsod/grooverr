@@ -463,7 +463,7 @@ fn backticked(text: &str) -> Vec<&str> {
 }
 
 fn is_method_name(token: &str) -> bool {
-    const VERBS: [&str; 14] = [
+    const VERBS: &[&str] = &[
         "Get", "List", "Create", "Update", "Delete", "Add", "Remove", "Batch", "Retry", "Rename",
         "Refresh", "Correct", "Restore", "Order",
     ];
