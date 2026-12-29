@@ -1,5 +1,9 @@
 //! `PackService`: folders with songs, as they were published.
 
+mod files;
+
+pub use self::files::remove_original;
+
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{
@@ -18,7 +22,6 @@ use crate::{
         caller::Caller,
         database::Changes,
         error::{self, Children, Error},
-        files,
         filter::{self, Field, Kind, Order, Table},
         functions, mask, media,
         page::{self, Page},
@@ -164,8 +167,10 @@ impl PackService for App {
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             update(tx, changes, &path, &new, &fields)
         });
-        let updated = updated.await?;
-        self.signals.projections.wake();
+        let (updated, changed) = updated.await?;
+        if changed {
+            self.signals.projections.wake();
+        }
         Response::ok(updated)
     }
 
@@ -177,39 +182,19 @@ impl PackService for App {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
-        let _refresh = self.refreshing.lock().await;
         let files = self.files.lock().await;
         let wanted = path.clone();
-        let (folder_name, song_count) = self
-            .db
-            .read(move |conn| {
-                let pack = get(conn, &wanted)?;
-                let folder_name = pack.folder_name.unwrap_or_default();
-                let count: i64 = conn.query_row(
-                    "SELECT count(*) FROM song WHERE pack_folder = ?",
-                    [&folder_name],
-                    |row| row.get(0),
-                )?;
-                Ok((folder_name, count))
-            })
-            .await?;
+        let pack = self.db.read(move |conn| get(conn, &wanted)).await?;
+        let folder_name = pack.folder_name.unwrap_or_default();
+        let song_count = usize::try_from(pack.song_count.unwrap_or_default()).unwrap_or(usize::MAX);
         if song_count > 0 && !force {
-            let count = usize::try_from(song_count).unwrap_or(usize::MAX);
             let children = [Children {
                 name: "songs",
-                count,
+                count: song_count,
             }];
             return Err(error::has_children(&path, &children).into());
         }
-        files::remove_original(
-            &self.db,
-            &self.config,
-            &files,
-            files::Original::Pack {
-                pack_folder: folder_name,
-            },
-        )
-        .await?;
+        remove_original(&self.db, &self.config, &files, &folder_name, None).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let (pack, songs) = delete(tx, &path)?;
             changes.delete(&path, pack.display_name.as_deref().unwrap_or_default());
@@ -219,7 +204,8 @@ impl PackService for App {
             Ok(())
         });
         deleted.await?;
-        self.signals.projections.wake();
+        drop(files);
+        self.refresh().await?;
         Response::ok(Empty::default())
     }
 }
@@ -304,36 +290,43 @@ pub fn update(
     path: &str,
     new: &Pack,
     fields: &[String],
-) -> Result<Pack, Error> {
+) -> Result<(Pack, bool), Error> {
     let old = get(conn, path)?;
     let folder = old.folder_name.as_deref().unwrap_or_default();
     let has = |name: &str| fields.iter().any(|field| field == name);
-    let edits = has("display_name") || has("series_display_name") || has("year");
-    if edits {
-        let existing = conn
-            .query_row(
-                "SELECT display_name, series_display_name, year FROM pack_edit WHERE pack_folder = ?",
-                [folder],
-                |row| {
-                    Ok((
-                        row.get::<_, Option<String>>(0)?,
-                        row.get::<_, Option<String>>(1)?,
-                        row.get::<_, Option<i32>>(2)?,
-                    ))
-                },
-            )
-            .optional()?;
-        let (mut display_name, mut series_name, mut year) = existing.unwrap_or((None, None, None));
-        if has("display_name") {
-            display_name.clone_from(&new.display_name);
+    let mut choices = choices(conn, path)?;
+    let mut edit_changed = false;
+    if has("display_name") {
+        let next = new.display_name.clone();
+        if old.display_name.as_deref().unwrap_or_default()
+            != next.as_deref().unwrap_or(&choices.ini_display_name)
+        {
+            choices.display_name = next;
+            edit_changed = true;
         }
-        if has("series_display_name") {
-            series_name.clone_from(&new.series_display_name);
+    }
+    if has("series_display_name") {
+        let next = new.series_display_name.clone();
+        if old.series_display_name.as_deref()
+            != next.as_deref().or(choices.ini_series_name.as_deref())
+        {
+            choices.series_name = next;
+            edit_changed = true;
         }
-        if has("year") {
-            year = new.year;
-        }
-        if display_name.is_none() && series_name.is_none() && year.is_none() {
+    }
+    if has("year") && old.year != new.year.or(choices.ini_year) {
+        choices.year = new.year;
+        edit_changed = true;
+    }
+    let desired_sync = new.sync_choice.and_then(|sync| sync.as_known());
+    let old_sync = old.sync_choice.and_then(|sync| sync.as_known());
+    let sync_changed = has("sync_choice") && desired_sync != old_sync;
+    if !edit_changed && !sync_changed {
+        return Ok((old, false));
+    }
+    if edit_changed {
+        if choices.display_name.is_none() && choices.series_name.is_none() && choices.year.is_none()
+        {
             conn.execute("DELETE FROM pack_edit WHERE pack_folder = ?", [folder])?;
         } else {
             conn.execute(
@@ -341,12 +334,18 @@ pub fn update(
                     VALUES (?, ?, ?, ?, ?) ON CONFLICT (pack_folder) DO UPDATE SET display_name = excluded.display_name,
                     series_display_name = excluded.series_display_name, year = excluded.year,
                     update_time = excluded.update_time",
-                params![folder, display_name, series_name, year, time::now()],
+                params![
+                    folder,
+                    choices.display_name,
+                    choices.series_name,
+                    choices.year,
+                    time::now()
+                ],
             )?;
         }
     }
-    if has("sync_choice") {
-        match new.sync_choice.and_then(|sync| sync.as_known()) {
+    if sync_changed {
+        match desired_sync {
             Some(sync) => {
                 conn.execute(
                     "INSERT INTO sync_choice (pack_folder, song_folder, sync, update_time)
@@ -363,9 +362,7 @@ pub fn update(
             }
         }
     }
-    if !fields.is_empty() {
-        apply_edits(conn, folder)?;
-    }
+    apply_edits(conn, folder)?;
     let updated = get(conn, path)?;
     let mut written = Vec::new();
     if has("display_name") && old.display_name != updated.display_name {
@@ -385,7 +382,32 @@ pub fn update(
         updated.display_name.as_deref().unwrap_or_default(),
         written,
     );
-    Ok(updated)
+    Ok((updated, true))
+}
+
+struct Choices {
+    ini_display_name: String,
+    ini_series_name: Option<String>,
+    ini_year: Option<i32>,
+    display_name: Option<String>,
+    series_name: Option<String>,
+    year: Option<i32>,
+}
+
+fn choices(conn: &Connection, path: &str) -> Result<Choices, Error> {
+    let sql = "SELECT pack.ini_display_name, pack.ini_series_display_name, pack.ini_year,
+            pack_edit.display_name, pack_edit.series_display_name, pack_edit.year
+        FROM pack LEFT JOIN pack_edit ON pack_edit.pack_folder = pack.folder_name WHERE pack.path = ?";
+    Ok(conn.query_row(sql, [path], |row| {
+        Ok(Choices {
+            ini_display_name: row.get(0)?,
+            ini_series_name: row.get(1)?,
+            ini_year: row.get(2)?,
+            display_name: row.get(3)?,
+            series_name: row.get(4)?,
+            year: row.get(5)?,
+        })
+    })?)
 }
 
 /// Takes a pack and its songs out of the index, and gives them for the `Activity`.
@@ -409,25 +431,7 @@ pub fn delete(conn: &Connection, path: &str) -> Result<(Pack, Vec<(String, Strin
     conn.execute("DELETE FROM sync_choice WHERE pack_folder = ?", [&folder])?;
     conn.execute("DELETE FROM pack_edit WHERE pack_folder = ?", [&folder])?;
     conn.execute("DELETE FROM origin WHERE pack_folder = ?", [&folder])?;
-    crate::app::settle_after_delete(conn)?;
     Ok((pack, songs))
-}
-
-/// Takes a pack out of the index when its last song is gone.
-///
-/// # Errors
-///
-/// If the database cannot be written.
-pub fn delete_if_empty(conn: &Connection, folder_name: &str) -> Result<(), Error> {
-    let count: i64 = conn.query_row(
-        "SELECT count(*) FROM song WHERE pack_folder = ?",
-        [folder_name],
-        |row| row.get(0),
-    )?;
-    if count == 0 {
-        conn.execute("DELETE FROM pack WHERE folder_name = ?", [folder_name])?;
-    }
-    Ok(())
 }
 
 /// Writes what the files say about a pack, new or changed. Call [`apply_edits`] after it.

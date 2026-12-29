@@ -1,220 +1,163 @@
 //! Health issues from resources and from the server itself.
 
-use grooverr::server::caller::Caller;
-use rusqlite::params;
+use std::fs;
+
+use grooverr::server::{caller::Caller, database::Db};
 use serde_json::{Value as Json, json};
 
-use crate::support::TestServer;
-
-const TIME: &str = "2026-12-28T00:00:00.000Z";
+use crate::support::{Failure, TestServer, songs::TestSong};
 
 #[tokio::test]
 async fn health_issues_from_resources_and_server() {
     let server = TestServer::start().await;
+    let db = &server.running.app.db;
+    TestSong::new("Song").write(&server.packs().join("Pack"));
     server.refresh().await;
-    seed_issues(&server).await;
+    let away = server.packs().with_file_name("away");
+    fs::rename(server.packs(), &away).unwrap();
+    server.refresh().await;
 
-    let answer = server
-        .member()
-        .call("ListHealthIssues", json!({}))
-        .await
-        .unwrap();
+    let (player, folder) = server.player("Broken", "users/editor").await;
+    fs::create_dir_all(folder.join("Playlists")).unwrap();
+    fs::write(folder.join("Playlists/Bad.txt"), [0xff]).unwrap();
+    let (_, gone) = server.player("Gone", "users/member").await;
+    fs::remove_dir_all(gone).unwrap();
+    server.read_small_folders().await;
+
+    let library = server.libraries().await.remove(0)["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    seed(db).await;
+
+    let answer = call(&server, "ListHealthIssues", json!({})).await.unwrap();
     let issues = answer["results"].as_array().unwrap();
-    assert_eq!(issues.len(), 7, "{answer}");
-    assert_eq!(answer["totalSize"], 7);
+    assert_eq!(
+        (issues.len(), &answer["totalSize"]),
+        (7, &json!(7)),
+        "{answer}"
+    );
     assert!(issues[0].get("resource").is_none());
     let resources = issues[1..]
         .iter()
-        .map(|issue| issue["resource"].as_str().unwrap())
-        .collect::<Vec<_>>();
-    let library = resources[2];
-    assert!(library.starts_with("libraries/packs-"), "{library}");
+        .map(|issue| issue["resource"].as_str().unwrap());
     assert_eq!(
-        [
-            resources[0],
-            resources[1],
-            "libraries/packs-",
-            resources[3],
-            resources[4],
-            resources[5],
-        ],
+        resources.collect::<Vec<_>>(),
         [
             "downloads/1",
             "indexers/enabled",
-            "libraries/packs-",
-            "players/p1",
+            &library,
+            &player,
             "projections/failed",
-            "users/missing",
+            "users/member"
         ]
     );
     for issue in issues {
         let path = issue["path"].as_str().unwrap();
-        assert!(path.starts_with("health-issues/"), "{issue}");
         let reason = issue["problem"]["reason"].as_str().unwrap();
+        assert!(path.starts_with("health-issues/"), "{issue}");
         assert!(path.contains(&reason.to_ascii_lowercase().replace('_', "-")));
     }
     let missing = issues
         .iter()
-        .find(|issue| issue["resource"] == "users/missing")
+        .find(|issue| issue["resource"] == "users/member")
         .unwrap();
     assert_eq!(missing["problem"]["reason"], "PLAYER_MISSING");
-}
 
-#[tokio::test]
-async fn health_issues_filter_get_and_empty() {
-    let server = TestServer::start().await;
-    server.refresh().await;
-    let cookie_problem =
-        json!([{"reason": "INDEXER_NEEDS_COOKIE", "message": "Log in at the site."}]).to_string();
-    let folder_problem = json!([{"reason": "STORAGE_FAILED", "message": "`/packs` cannot be used.", "folder": "/packs"}]).to_string();
-    let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        tx.execute(
-            "INSERT INTO indexer (path, enabled, state, problems)
-                VALUES ('indexers/enabled', 1, 'FAILED', ?)",
-            [&cookie_problem],
-        )?;
-        tx.execute("DELETE FROM server_problem", [])?;
-        tx.execute(
-            "INSERT INTO server_problem (key, problems) VALUES ('small-folder:profiles', ?)",
-            [&folder_problem],
-        )?;
-        Ok(())
-    };
-    server
-        .running
-        .app
-        .db
-        .write(&Caller::server(), write)
-        .await
-        .unwrap();
-
-    let filtered = server
-        .member()
-        .call(
-            "ListHealthIssues",
-            json!({"filter": "problem.reason == \"INDEXER_NEEDS_COOKIE\""}),
-        )
-        .await
-        .unwrap();
+    let filter = json!({"filter": "problem.reason == \"INDEXER_NEEDS_COOKIE\""});
+    let filtered = call(&server, "ListHealthIssues", filter).await.unwrap();
     assert_eq!(filtered["totalSize"], 1);
     let issue = &filtered["results"][0];
     assert_eq!(issue["resource"], "indexers/enabled");
     let path = issue["path"].as_str().unwrap().to_owned();
     assert!(path.starts_with("health-issues/indexer-needs-cookie-"));
-    let got = server
-        .member()
-        .call("GetHealthIssue", json!({"path": path}))
+    let got = call(&server, "GetHealthIssue", json!({"path": path}))
         .await
         .unwrap();
     assert_eq!(&got, issue);
 
-    let server_only = server
-        .member()
-        .call(
-            "ListHealthIssues",
-            json!({"filter": "resource == null || !resource.startsWith(\"downloads/\")"}),
-        )
+    fs::remove_file(folder.join("Playlists/Bad.txt")).unwrap();
+    server.read_small_folders().await;
+    fs::rename(&away, server.packs()).unwrap();
+    server.refresh().await;
+    let access = json!({"path": "users/member/access", "user_access": {}, "update_mask": "player"});
+    server
+        .admin()
+        .call("UpdateUserAccess", access)
         .await
         .unwrap();
-    let resources = server_only["results"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|issue| issue.get("resource").cloned().unwrap_or(Json::Null))
-        .collect::<Vec<_>>();
-    assert_eq!(resources, [Json::Null, json!("indexers/enabled")]);
-
-    let fix = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        tx.execute(
-            "UPDATE indexer SET state = 'ACTIVE', problems = '[]' WHERE path = 'indexers/enabled'",
-            [],
+    let clear = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        tx.execute_batch(
+            "DELETE FROM projection; DELETE FROM download; DELETE FROM indexer; DELETE FROM server_problem;",
         )?;
-        tx.execute("DELETE FROM server_problem", [])?;
         Ok(())
     };
-    server
-        .running
-        .app
-        .db
-        .write(&Caller::server(), fix)
-        .await
-        .unwrap();
-    let gone = server
-        .member()
-        .call("GetHealthIssue", json!({"path": path}))
+    db.write(&Caller::server(), clear).await.unwrap();
+    let gone = call(&server, "GetHealthIssue", json!({"path": path}))
         .await
         .unwrap_err();
     assert_eq!(gone.reason, "NOT_FOUND");
-    let empty = server
-        .member()
-        .call("ListHealthIssues", json!({}))
-        .await
-        .unwrap();
+    let empty = call(&server, "ListHealthIssues", json!({})).await.unwrap();
     assert_eq!(empty["totalSize"], 0);
+
+    check_panic(&server).await;
 }
 
-async fn seed_issues(server: &TestServer) {
-    let folder_problem = json!([{"reason": "STORAGE_FAILED", "message": "`/packs` cannot be used.", "folder": "/packs"}]).to_string();
-    let filter_problem = json!([{"reason": "UNRESOLVED_FILTER", "message": "`playlists/gone` is missing.", "missingResource": "playlists/gone"}]).to_string();
-    let cookie_problem =
-        json!([{"reason": "INDEXER_NEEDS_COOKIE", "message": "Log in at the site."}]).to_string();
-    let file_problem = json!([{"reason": "INVALID_FILE", "message": "`/x.ini` cannot be read.", "file": "/x.ini"}]).to_string();
-    let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        tx.execute(
-            "INSERT OR IGNORE INTO library_state (library, state) SELECT path, 'FAILED' FROM library",
-            [],
-        )?;
-        tx.execute(
-            "UPDATE library_state SET state = 'FAILED', problems = ?",
-            [&folder_problem],
-        )?;
-        tx.execute(
-            "INSERT INTO projection (path, display_name, filter, state, problems, create_time, update_time)
-                VALUES ('projections/failed', 'Failed', 'true', 'FAILED', ?, ?, ?),
-                    ('projections/active', 'Active', 'true', 'ACTIVE', ?, ?, ?)",
-            params![
-                filter_problem,
-                TIME,
-                TIME,
-                folder_problem,
-                TIME,
-                TIME
-            ],
-        )?;
-        tx.execute(
-            "INSERT INTO indexer (path, enabled, state, problems) VALUES
-                ('indexers/enabled', 1, 'FAILED', ?),
-                ('indexers/disabled', 0, 'FAILED', ?),
-                ('indexers/suspended', 1, 'SUSPENDED', ?)",
-            params![cookie_problem, cookie_problem, cookie_problem],
-        )?;
-        tx.execute(
-            "INSERT INTO download (display_name, type, state, problems, create_time, update_time)
-                VALUES ('Failed', 'LINK', 'FAILED', ?, ?, ?), ('Active', 'LINK', 'ACTIVE', ?, ?, ?)",
-            params![cookie_problem, TIME, TIME, cookie_problem, TIME, TIME],
-        )?;
-        tx.execute(
-            "INSERT INTO player (path, folder, file_time, display_name, problems, update_time)
-                VALUES ('players/p1', 'p1', ?, 'P1', ?, ?)",
-            params![TIME, file_problem, TIME],
-        )?;
-        tx.execute(
-            "INSERT INTO user (path, display_name, role, player, create_time, update_time, access_update_time)
-                VALUES ('users/missing', 'Missing', 'MEMBER', 'players/gone', ?, ?, ?)",
-            params![TIME, TIME, TIME],
-        )?;
-        tx.execute("DELETE FROM server_problem", [])?;
-        tx.execute(
-            "INSERT INTO server_problem (key, problems) VALUES ('small-folder:profiles', ?)",
-            [&folder_problem],
+async fn seed(db: &Db) {
+    let write = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        tx.execute_batch(
+            r#"
+            INSERT INTO projection (path, display_name, filter, state, problems, create_time, update_time) VALUES
+                ('projections/failed', 'Failed', 'true', 'FAILED', '[{"reason":"UNRESOLVED_FILTER","missingResource":"playlists/gone"}]', '', ''),
+                ('projections/active', 'Active', 'true', 'ACTIVE', '[]', '', '');
+            INSERT INTO indexer (path, enabled, state, problems) VALUES
+                ('indexers/enabled', 1, 'FAILED', '[{"reason":"INDEXER_NEEDS_COOKIE"}]'),
+                ('indexers/disabled', 0, 'FAILED', '[]'),
+                ('indexers/suspended', 1, 'SUSPENDED', '[]');
+            INSERT INTO download (display_name, type, state, problems, create_time, update_time) VALUES
+                ('Failed', 'LINK', 'FAILED', '[{"reason":"SITE_DOWN"}]', '', ''),
+                ('Active', 'LINK', 'ACTIVE', '[]', '', '');
+            INSERT INTO server_problem (key, problems) VALUES
+                ('small-folder:profiles', '[{"reason":"STORAGE_FAILED","folder":"/packs"}]');
+            "#,
         )?;
         Ok(())
     };
-    server
-        .running
-        .app
-        .db
-        .write(&Caller::server(), write)
+    db.write(&Caller::server(), write).await.unwrap();
+}
+
+async fn boom() -> &'static str {
+    panic!("boom");
+}
+
+async fn check_panic(server: &TestServer) {
+    let router = axum::Router::new()
+        .route("/boom", axum::routing::get(boom))
+        .layer(axum::middleware::from_fn_with_state(
+            server.running.app.db.clone(),
+            grooverr::server::call::catch_panic,
+        ));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let serve = tokio::spawn(async move {
+        axum::serve(listener, router).await.unwrap();
+    });
+    let response = reqwest::get(format!("http://{address}/boom"))
         .await
         .unwrap();
+    assert_eq!(response.status(), 500);
+    let body = response.json::<Json>().await.unwrap();
+    assert_eq!(body["details"][0]["debug"]["reason"], "INTERNAL");
+    let issues = server.list("ListHealthIssues", json!({})).await;
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0]["problem"]["reason"], "UNEXPECTED");
+    assert_eq!(
+        issues[0]["problem"]["message"],
+        "A call failed with a fault: boom. The log has more."
+    );
+    serve.abort();
+}
+
+async fn call(server: &TestServer, method: &str, request: Json) -> Result<Json, Failure> {
+    server.member().call(method, request).await
 }

@@ -163,6 +163,16 @@ async fn catalog_delete_song_removes_original_and_projection() {
     let charts = server.list("ListCharts", json!({})).await;
     assert_eq!(charts.len(), 1);
     assert_eq!(charts[0]["steps"][0]["song"], songs[0]["path"]);
+
+    // The last song of the library is gone before the refresh looks, so it is not `FAILED`.
+    server
+        .admin()
+        .call("DeleteSong", json!({"path": song_path("Other", "Same")}))
+        .await
+        .unwrap();
+    let libraries = server.libraries().await;
+    assert_eq!(libraries[0]["state"], "ACTIVE");
+    assert_eq!(libraries[0]["songCount"], 0);
 }
 
 #[tokio::test]

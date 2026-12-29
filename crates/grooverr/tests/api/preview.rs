@@ -8,29 +8,20 @@ use serde_json::json;
 use crate::support::{TestServer, songs::TestSong};
 
 #[tokio::test]
-async fn preview_ac1_notes_match_deadsync() {
+async fn preview_ac1_notes_match_hand_times() {
     let server = TestServer::start().await;
     let pack = server.packs().join("Pack");
-    TestSong {
-        charts: vec![
-            ("dance-single", "Easy", 2, "1000\n0000\n0000\n0000"),
-            ("dance-single", "Hard", 7, "2000\n0000\n3000\nM00F"),
-            (
-                "dance-double",
-                "Challenge",
-                12,
-                "10000000\n01000000\n00100000\n00010000",
-            ),
-        ],
-        ..TestSong::new("Preview")
-    }
-    .write(&pack);
-    let simfile = pack.join("Preview/song.sm");
-    let text = fs::read_to_string(&simfile).unwrap().replace(
-        "#BPMS:0=120;",
-        "#SAMPLESTART:0.5;\n#SAMPLELENGTH:0.25;\n#BPMS:0=120;",
-    );
-    fs::write(&simfile, text).unwrap();
+    TestSong::new("Preview").write(&pack);
+    let folder = pack.join("Preview");
+    fs::remove_file(folder.join("song.sm")).unwrap();
+    let ssc = "\
+#VERSION:0.83;\n#TITLE:Preview;\n#ARTIST:Tester;\n#MUSIC:song.wav;\n#OFFSET:0;\n\
+#SAMPLESTART:0.5;\n#SAMPLELENGTH:0.25;\n#BPMS:0=120,4=240;\n#STOPS:2=1;\n#WARPS:5=2;\n\
+#NOTEDATA:;\n#STEPSTYPE:dance-single;\n#DIFFICULTY:Hard;\n#METER:7;\n\
+#NOTES:\n2000\n0000\n0000\n3001\n,\nF000\n0100\n0010\n0001\n,\nM000\n0000\n0000\n0000\n;\n\
+#NOTEDATA:;\n#STEPSTYPE:dance-single;\n#DIFFICULTY:Easy;\n#METER:2;\n\
+#NOTES:\n1000\n0000\n0000\n0000\n;\n";
+    fs::write(folder.join("song.ssc"), ssc).unwrap();
     server.refresh().await;
     let song = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     let song_path = song[0]["path"].as_str().unwrap().to_owned();
@@ -52,20 +43,7 @@ async fn preview_ac1_notes_match_deadsync() {
         .iter()
         .map(|steps| steps["level"].as_u64().unwrap())
         .collect::<Vec<_>>();
-    assert_eq!(levels, [2, 7, 12]);
-
-    let cache = tempfile::tempdir().unwrap();
-    let judged = deadsync_judge::load(&server.packs(), cache.path()).unwrap();
-    let charts = &judged[0].songs[0].charts;
-    for steps in steps {
-        let hash = steps["chart"]
-            .as_str()
-            .unwrap()
-            .strip_prefix("charts/")
-            .unwrap();
-        let chart = charts.iter().find(|chart| chart.hash == hash).unwrap();
-        assert_eq!(steps["level"].as_u64().unwrap(), u64::from(chart.level));
-    }
+    assert_eq!(levels, [2, 7]);
 
     let easy = &steps[0]["notes"][0];
     assert_eq!(easy["type"], "TAP");
@@ -73,18 +51,33 @@ async fn preview_ac1_notes_match_deadsync() {
     assert_eq!(easy["quantization"], 4);
     near(easy["startOffsetSeconds"].as_f64().unwrap(), 0.0);
 
+    // Beats: 0 at 0 s; stop of 1 s at beat 2; beat 4 at 3 s; 240 BPM after;
+    // beat 5 at 3.25 s and the warp to beat 7 takes no time; beat 8 at 3.5 s.
     let hard = steps[1]["notes"].as_array().unwrap();
-    let hold = hard.iter().find(|note| note["type"] == "HOLD").unwrap();
-    near(hold["startOffsetSeconds"].as_f64().unwrap(), 0.0);
-    near(hold["endOffsetSeconds"].as_f64().unwrap(), 0.991);
-    assert!(hard.iter().any(|note| note["type"] == "MINE"));
-    assert!(hard.iter().any(|note| note["type"] == "FAKE"));
-    near(
-        hard.iter().find(|note| note["type"] == "MINE").unwrap()["startOffsetSeconds"]
-            .as_f64()
-            .unwrap(),
-        1.491,
-    );
+    let found = hard
+        .iter()
+        .map(|note| {
+            (
+                note["type"].as_str().unwrap(),
+                note["column"].as_i64().unwrap(),
+                note["startOffsetSeconds"].as_f64().unwrap(),
+                note["endOffsetSeconds"].as_f64(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(found.len(), 5, "{found:?}");
+    assert_eq!(found[0].0, "HOLD");
+    assert_eq!(found[0].1, 0);
+    near(found[0].2, 0.0);
+    near(found[0].3.unwrap(), 2.5);
+    assert_eq!((found[1].0, found[1].1), ("TAP", 3));
+    near(found[1].2, 2.5);
+    assert_eq!((found[2].0, found[2].1), ("FAKE", 0));
+    near(found[2].2, 3.0);
+    assert_eq!((found[3].0, found[3].1), ("TAP", 3));
+    near(found[3].2, 3.25);
+    assert_eq!((found[4].0, found[4].1), ("MINE", 0));
+    near(found[4].2, 3.5);
 
     // ITG files have 9 ms more in OFFSET. The preview shows their true sync.
     server
@@ -105,12 +98,12 @@ async fn preview_ac1_notes_match_deadsync() {
         .unwrap();
     let hard = preview["steps"][1]["notes"].as_array().unwrap();
     let hold = hard.iter().find(|note| note["type"] == "HOLD").unwrap();
-    near(hold["endOffsetSeconds"].as_f64().unwrap(), 1.0);
+    near(hold["endOffsetSeconds"].as_f64().unwrap(), 2.509);
     near(
         hard.iter().find(|note| note["type"] == "FAKE").unwrap()["startOffsetSeconds"]
             .as_f64()
             .unwrap(),
-        1.5,
+        3.009,
     );
 }
 

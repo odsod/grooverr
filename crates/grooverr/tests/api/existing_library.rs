@@ -35,6 +35,28 @@ async fn existing_library_ac3_one_form() {
 }
 
 #[tokio::test]
+async fn existing_library_ac1_previews_change_no_file() {
+    let server = TestServer::start().await;
+    for title in ["One", "Two"] {
+        TestSong::new(title).write(&server.packs().join("Pack"));
+    }
+    server.refresh().await;
+    let before = tree(&server.packs());
+    let request = json!({"parent": "packs/-", "include_copies": true});
+    let songs = server.list("ListSongs", request).await;
+    assert_eq!(songs.len(), 2);
+    for song in &songs {
+        let path = format!("{}/preview", song["path"].as_str().unwrap());
+        server
+            .member()
+            .call("GetSongPreview", json!({"path": path}))
+            .await
+            .unwrap();
+    }
+    assert_eq!(tree(&server.packs()), before);
+}
+
+#[tokio::test]
 async fn existing_library_ac9_lists_unchanged() {
     let server = TestServer::start().await;
     let (_, player) = server.player("Ann", "users/member").await;
@@ -66,8 +88,16 @@ async fn existing_library_ac9_lists_unchanged() {
 
 /// The files of the players and the playlists.
 fn files_in(folder: &Path) -> BTreeMap<String, Vec<u8>> {
+    [folder.join("profiles"), folder.join("playlists")]
+        .into_iter()
+        .flat_map(|folder| tree(&folder))
+        .collect()
+}
+
+/// All files below a folder.
+fn tree(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut found = BTreeMap::new();
-    let mut folders = vec![folder.join("profiles"), folder.join("playlists")];
+    let mut folders = vec![folder.to_owned()];
     while let Some(folder) = folders.pop() {
         for entry in fs::read_dir(folder).unwrap() {
             let path = entry.unwrap().path();

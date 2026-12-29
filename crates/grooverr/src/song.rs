@@ -22,7 +22,7 @@ use crate::{
         caller::Caller,
         database::Changes,
         error::{self, Error},
-        files::{self, relative_in},
+        files::relative_in,
         filter::{self, Field, Kind, List, Order, Table},
         functions, mask, media,
         page::{self, Page},
@@ -253,8 +253,10 @@ impl SongService for App {
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             update(tx, changes, &path, &new, &fields)
         });
-        let updated = updated.await?;
-        self.signals.projections.wake();
+        let (updated, changed) = updated.await?;
+        if changed {
+            self.signals.projections.wake();
+        }
         Response::ok(updated)
     }
 
@@ -264,29 +266,15 @@ impl SongService for App {
         request: ServiceRequest<'_, DeleteSongRequest>,
     ) -> ServiceResult<Empty> {
         let path = request.to_owned_message().path.expect("required");
-        let _refresh = self.refreshing.lock().await;
         let files = self.files.lock().await;
         let wanted = path.clone();
-        let (pack_folder, song_folder) = self
-            .db
-            .read(move |conn| {
-                let sql = "SELECT pack_folder, folder_name FROM song WHERE path = ?";
-                let found = conn
-                    .query_row(sql, [&wanted], |row| {
-                        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-                    })
-                    .optional()?;
-                found.ok_or_else(|| error::not_found(&wanted))
-            })
-            .await?;
-        files::remove_original(
+        let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
+        pack::remove_original(
             &self.db,
             &self.config,
             &files,
-            files::Original::Song {
-                pack_folder,
-                song_folder,
-            },
+            &pack_folder,
+            Some(&song_folder),
         )
         .await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
@@ -295,7 +283,8 @@ impl SongService for App {
             Ok(())
         });
         deleted.await?;
-        self.signals.projections.wake();
+        drop(files);
+        self.refresh().await?;
         Response::ok(Empty::default())
     }
 
@@ -505,59 +494,59 @@ pub fn update(
     path: &str,
     new: &Song,
     fields: &[String],
-) -> Result<Song, Error> {
+) -> Result<(Song, bool), Error> {
     let old = get(conn, path)?;
-    let sql = "SELECT pack_folder, folder_name FROM song WHERE path = ?";
-    let (pack_folder, song_folder) = conn.query_row(sql, [path], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-    })?;
+    let desired = new.sync_choice.and_then(|sync| sync.as_known());
     let has_choice = fields.iter().any(|field| field == "sync_choice");
-    if has_choice {
-        match new.sync_choice.and_then(|sync| sync.as_known()) {
-            Some(sync) => {
-                conn.execute(
-                    "INSERT INTO sync_choice (pack_folder, song_folder, sync, update_time)
-                        VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET sync = excluded.sync,
-                        update_time = excluded.update_time",
-                    params![pack_folder, song_folder, row::name(sync), time::now()],
-                )?;
-            }
-            None => {
-                conn.execute(
-                    "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
-                    params![pack_folder, song_folder],
-                )?;
-            }
+    if !has_choice || desired == old.sync_choice.and_then(|sync| sync.as_known()) {
+        return Ok((old, false));
+    }
+    let (pack_folder, song_folder) = folders(conn, path)?;
+    match desired {
+        Some(sync) => {
+            conn.execute(
+                "INSERT INTO sync_choice (pack_folder, song_folder, sync, update_time)
+                    VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET sync = excluded.sync,
+                    update_time = excluded.update_time",
+                params![pack_folder, song_folder, row::name(sync), time::now()],
+            )?;
+        }
+        None => {
+            conn.execute(
+                "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
+                params![pack_folder, song_folder],
+            )?;
         }
     }
-    if !fields.is_empty() {
-        pack::apply_edits(conn, &pack_folder)?;
-    }
+    pack::apply_edits(conn, &pack_folder)?;
     let updated = get(conn, path)?;
-    let mut written = Vec::new();
-    if has_choice && old.sync_choice != updated.sync_choice {
-        written.push("sync_choice".to_owned());
-    }
     changes.update(
         path,
         updated.display_name.as_deref().unwrap_or_default(),
-        written,
+        vec!["sync_choice".to_owned()],
     );
-    Ok(updated)
+    Ok((updated, true))
 }
 
-/// Takes a song and its original files' marks out of the index, then settles its pack and copies.
+/// The folders of a song, for its choice of sync and for its files.
+fn folders(conn: &Connection, path: &str) -> Result<(String, String), Error> {
+    let sql = "SELECT pack_folder, folder_name FROM song WHERE path = ?";
+    let found = conn
+        .query_row(sql, [path], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .optional()?;
+    found.ok_or_else(|| error::not_found(path))
+}
+
+/// Takes a song and its choices out of the index. A refresh settles its pack and copies.
 ///
 /// # Errors
 ///
 /// `NOT_FOUND`, or if the database cannot be written.
 pub fn remove(conn: &Connection, path: &str) -> Result<Song, Error> {
     let song = get(conn, path)?;
-    let (pack_folder, song_folder) = conn.query_row(
-        "SELECT pack_folder, folder_name FROM song WHERE path = ?",
-        [path],
-        |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
-    )?;
+    let (pack_folder, song_folder) = folders(conn, path)?;
     delete(conn, path)?;
     conn.execute(
         "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
@@ -567,12 +556,10 @@ pub fn remove(conn: &Connection, path: &str) -> Result<Song, Error> {
         "DELETE FROM origin WHERE pack_folder = ? AND song_folder = ?",
         params![pack_folder, song_folder],
     )?;
-    crate::app::settle_after_delete(conn)?;
-    pack::delete_if_empty(conn, &pack_folder)?;
     Ok(song)
 }
 
-/// Takes a song out of the index, if it is there. [`settle`] and `chart::settle` must follow in the end.
+/// Takes a song out of the index, if it is there. A refresh must follow.
 ///
 /// # Errors
 ///

@@ -3,11 +3,11 @@
 use std::fs;
 use std::path::Path;
 
-use deadsync_chart::GameplayChartData;
 use deadsync_chart::notes::step_type_lanes;
-use deadsync_rules::timing::BeatTimeCache;
+use deadsync_rules::timing::{BeatTimeCache, TimingData};
 use deadsync_simfile::cache::{
-    CachedChartPayload, CachedNoteType, SerializableChartData, build_gameplay_chart_from_payload,
+    CachedChartPayload, CachedNoteType, CachedParsedNote, SerializableChartData,
+    build_gameplay_chart_from_payload,
 };
 use deadsync_simfile::song::ParseSongOptions;
 use grooverr_core::steps_type;
@@ -80,36 +80,16 @@ fn chart_steps(chart: SerializableChartData, offset_delta_seconds: f32) -> Steps
     let lanes = step_type_lanes(&chart.chart_type);
     let column_count = i32::try_from(lanes).unwrap_or(i32::MAX);
     let path = format!("charts/{}", chart.short_hash);
-    let notes = chart
-        .parsed_notes
-        .iter()
-        .filter(|note| usize::from(note.column) < lanes)
-        .map(|note| ParsedNote {
-            column: i32::from(note.column),
-            kind: match note.note_type {
-                CachedNoteType::Tap => note::Type::TAP,
-                CachedNoteType::Hold => note::Type::HOLD,
-                CachedNoteType::Roll => note::Type::ROLL,
-                CachedNoteType::Mine => note::Type::MINE,
-                CachedNoteType::Lift => note::Type::LIFT,
-                CachedNoteType::Fake => note::Type::FAKE,
-            },
-            row: usize::try_from(note.row_index).unwrap_or(usize::MAX),
-            tail: note
-                .tail_row_index
-                .map(|row| usize::try_from(row).unwrap_or(usize::MAX)),
-        })
-        .collect::<Vec<_>>();
     let payload = CachedChartPayload {
         offset: chart.offset + offset_delta_seconds,
-        notes: chart.notes,
-        parsed_notes: chart.parsed_notes,
+        notes: Vec::new(),
+        parsed_notes: Vec::new(),
         row_to_beat: chart.row_to_beat,
         timing_segments: chart.timing_segments,
         chart_attacks: chart.chart_attacks,
     };
     let gameplay = build_gameplay_chart_from_payload(payload, 0.0);
-    let timed = timed_notes(&gameplay, &notes);
+    let timed = timed_notes(&gameplay.timing, &chart.parsed_notes, lanes);
     Steps {
         chart: Some(path),
         steps_type: Some(steps_type.into()),
@@ -121,32 +101,40 @@ fn chart_steps(chart: SerializableChartData, offset_delta_seconds: f32) -> Steps
     }
 }
 
-fn timed_notes(gameplay: &GameplayChartData, notes: &[ParsedNote]) -> Vec<steps::Note> {
-    let timing = &gameplay.timing;
+fn timed_notes(timing: &TimingData, notes: &[CachedParsedNote], lanes: usize) -> Vec<steps::Note> {
     let mut cursor =
         (notes.len() >= 16 && timing.supports_row_time_cache()).then(|| BeatTimeCache::new(timing));
     let mut timed = Vec::with_capacity(notes.len());
     for note in notes {
-        let Some(beat) = timing.get_beat_for_row(note.row) else {
+        if usize::from(note.column) >= lanes {
+            continue;
+        }
+        let row = usize::try_from(note.row_index).unwrap_or(usize::MAX);
+        let Some(beat) = timing.get_beat_for_row(row) else {
             continue;
         };
+        if timing.is_warp_at_beat(beat) {
+            continue;
+        }
         let time_ns = match cursor.as_mut() {
             Some(cursor) => timing.get_time_for_beat_ns_cached(beat, cursor),
             None => timing.get_time_for_beat_ns(beat),
         };
         let start = seconds(time_ns).max(0.0);
-        let end = matches!(note.kind, note::Type::HOLD | note::Type::ROLL).then(|| {
-            note.tail
+        let kind = note_type(note.note_type);
+        let end = matches!(kind, note::Type::HOLD | note::Type::ROLL).then(|| {
+            note.tail_row_index
+                .map(|row| usize::try_from(row).unwrap_or(usize::MAX))
                 .and_then(|row| timing.get_beat_for_row(row))
                 .map_or(start, |tail_beat| {
                     seconds(timing.get_time_for_beat_ns(tail_beat)).max(start)
                 })
         });
         timed.push(steps::Note {
-            r#type: Some(note.kind.into()),
+            r#type: Some(kind.into()),
             start_offset_seconds: Some(start),
             end_offset_seconds: end,
-            column: Some(note.column),
+            column: Some(i32::from(note.column)),
             quantization: Some(quantization_from_beat(beat)),
             ..steps::Note::default()
         });
@@ -159,11 +147,15 @@ fn timed_notes(gameplay: &GameplayChartData, notes: &[ParsedNote]) -> Vec<steps:
     timed
 }
 
-struct ParsedNote {
-    row: usize,
-    column: i32,
-    kind: note::Type,
-    tail: Option<usize>,
+fn note_type(note: CachedNoteType) -> note::Type {
+    match note {
+        CachedNoteType::Tap => note::Type::TAP,
+        CachedNoteType::Hold => note::Type::HOLD,
+        CachedNoteType::Roll => note::Type::ROLL,
+        CachedNoteType::Mine => note::Type::MINE,
+        CachedNoteType::Lift => note::Type::LIFT,
+        CachedNoteType::Fake => note::Type::FAKE,
+    }
 }
 
 #[expect(
@@ -201,26 +193,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn warps_keep_notes_and_move_later_times() {
+    fn warps_skip_notes_and_keep_fakes() {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("song.ssc");
         fs::write(
             &file,
             "#VERSION:0.83;\n#TITLE:Warp;\n#MUSIC:song.wav;\n#OFFSET:0;\n#BPMS:0=120;\n\
              #WARPS:1=1;\n#NOTEDATA:;\n#STEPSTYPE:dance-single;\n#DIFFICULTY:Hard;\n#METER:7;\n\
-             #NOTES:\n1000\n1000\n1000\n0000\n;\n",
+             #NOTES:\n1000\n0000\nF000\n0000\n;\n",
         )
         .unwrap();
         let steps = read_preview(&file, 0.0).unwrap();
         let notes = &steps[0].notes;
-        assert_eq!(notes.len(), 3);
+        assert_eq!(notes.len(), 2);
+        assert_eq!(notes[0].r#type, Some(note::Type::TAP.into()));
+        assert_eq!(notes[1].r#type, Some(note::Type::FAKE.into()));
         let starts = notes
             .iter()
             .map(|note| note.start_offset_seconds.unwrap())
             .collect::<Vec<_>>();
         assert!((starts[0] - 0.0).abs() < 1e-6, "{starts:?}");
         assert!((starts[1] - 0.5).abs() < 1e-6, "{starts:?}");
-        assert!((starts[2] - 0.5).abs() < 1e-6, "{starts:?}");
     }
 
     #[test]
