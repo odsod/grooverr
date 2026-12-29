@@ -9,10 +9,13 @@
 
 mod activity;
 mod catalog;
+mod catalog_edit;
 mod courses;
 mod existing_library;
+mod health;
 mod players;
 mod playlists;
+mod preview;
 mod projections;
 mod schema;
 mod server;

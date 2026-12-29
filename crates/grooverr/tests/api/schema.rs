@@ -10,7 +10,7 @@ use serde_json::{Value as Json, json};
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 /// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 16] = [
+const NOT_BUILT: [&str; 12] = [
     "BatchCreateFavorites",
     "BatchDeleteFavorites",
     "CreateCourse",
@@ -19,14 +19,10 @@ const NOT_BUILT: [&str; 16] = [
     "DeleteCourse",
     "DeleteDownload",
     "DeleteFavorite",
-    "DeletePack",
-    "DeleteSong",
     "RetryDownload",
     "TestIndexer",
     "UpdateCourse",
     "UpdateIndexer",
-    "UpdatePack",
-    "UpdateSong",
 ];
 
 #[tokio::test]
@@ -262,11 +258,41 @@ fn writes(server: &TestServer, player: &str, song: &str) -> Vec<(&'static str, J
             "DELETE projections/arcade",
         ),
     ];
-    let writes = writes.into_iter().map(|(method, request, change)| {
-        let changes = [change].into_iter().filter(|change| !change.is_empty());
-        (method, request, changes.map(ToOwned::to_owned).collect())
-    });
-    writes.collect()
+    let mut writes: Vec<(&'static str, Json, Vec<String>)> = writes
+        .into_iter()
+        .map(|(method, request, change)| {
+            let changes = [change].into_iter().filter(|change| !change.is_empty());
+            (method, request, changes.map(ToOwned::to_owned).collect())
+        })
+        .collect();
+    let doomed_pack = format!("packs/{}", id::from_name("Doomed Pack"));
+    let doomed_song = format!("{doomed_pack}/songs/{}", id::from_name("Doomed"));
+    writes.extend([
+        (
+            "UpdateSong",
+            json!({"path": song, "song": {"sync_choice": "NULL_SYNC"}}),
+            vec![format!("UPDATE {song}")],
+        ),
+        (
+            "DeleteSong",
+            json!({"path": song}),
+            vec![format!("DELETE {song}")],
+        ),
+        (
+            "UpdatePack",
+            json!({"path": doomed_pack, "pack": {"display_name": "Corrected"}}),
+            vec![format!("UPDATE {doomed_pack}")],
+        ),
+        (
+            "DeletePack",
+            json!({"path": doomed_pack, "force": true}),
+            vec![
+                format!("DELETE {doomed_pack}"),
+                format!("DELETE {doomed_song}"),
+            ],
+        ),
+    ]);
+    writes
 }
 
 /// All activities, the newest first, as the Admin sees them.
@@ -305,9 +331,21 @@ async fn every_write_makes_an_activity() {
     let server = TestServer::start().await;
     let (player, _) = server.player("Other", "users/admin").await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
+    TestSong::new("Doomed").write(&server.packs().join("Doomed Pack"));
     server.refresh().await;
-    let song = server.list("ListSongs", json!({"parent": "packs/-"})).await;
-    let writes = writes(&server, &player, song[0]["path"].as_str().unwrap());
+    let songs = server
+        .list(
+            "ListSongs",
+            json!({"parent": "packs/-", "include_copies": true}),
+        )
+        .await;
+    let song = songs
+        .iter()
+        .find(|song| song["displayName"] == "Song")
+        .unwrap()["path"]
+        .as_str()
+        .unwrap();
+    let writes = writes(&server, &player, song);
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;
@@ -364,9 +402,12 @@ fn filter_comments() -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 6] = [
+<<<<<<< conflict 3 of 3
++++++++ olrkwrno 713b4448 "refactor: tighten preview timing types" (rebased revision)
+const FILTERS: [&str; 7] = [
     "ListActivities",
     "ListCharts",
+    "ListHealthIssues",
     "ListPacks",
     "ListPlaylists",
     "ListSeries",
@@ -446,7 +487,8 @@ async fn filter_comments_match_the_code() {
                 continue;
             }
             for name in names.split('`').skip(1).step_by(2) {
-                assert!(fields.contains(name), "{method}: the code lacks {name}");
+                let known = fields.split(", ").any(|field| field.starts_with(name));
+                assert!(known, "{method}: the code lacks {name}");
             }
         }
     }

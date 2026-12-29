@@ -37,8 +37,7 @@ pub fn router(app: &App) -> Router {
 }
 
 async fn serve(State(app): State<App>, Path(path): Path<String>, request: Request) -> Response {
-    let login =
-        access::sign_in(&app.db, "Media".to_owned(), request.headers(), Role::MEMBER).await;
+    let login = access::sign_in(&app.db, "Media".to_owned(), request.headers(), Role::MEMBER).await;
     if let Err(error) = login {
         return ConnectError::from(error).into_response();
     }
@@ -59,9 +58,7 @@ async fn serve(State(app): State<App>, Path(path): Path<String>, request: Reques
     let mut file = ServeFile::new(&found);
     match file.try_call(request).await {
         Ok(response) => response.map(Body::new),
-        Err(cause) => {
-            ConnectError::from(error::storage_failed(&found, &cause)).into_response()
-        }
+        Err(cause) => ConnectError::from(error::storage_failed(&found, &cause)).into_response(),
     }
 }
 

@@ -332,6 +332,26 @@ impl Client {
             .unwrap()
     }
 
+    /// A GET of a file that is not a call, with the same login.
+    pub async fn get(&self, path: &str) -> reqwest::Response {
+        self.http
+            .get(format!("{}{}", self.address, path))
+            .headers(self.headers.clone())
+            .send()
+            .await
+            .unwrap()
+    }
+
+    /// A HEAD of a file that is not a call, with the same login.
+    pub async fn head(&self, path: &str) -> reqwest::Response {
+        self.http
+            .head(format!("{}{}", self.address, path))
+            .headers(self.headers.clone())
+            .send()
+            .await
+            .unwrap()
+    }
+
     /// The same user on another server, such as after a restart.
     pub fn at(&self, running: &Running) -> Self {
         self.at_address(running.address)
