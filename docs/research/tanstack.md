@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://tanstack.com
+---
+
 # TanStack
 
 - Site: https://tanstack.com. A family of TypeScript libraries, all MIT.

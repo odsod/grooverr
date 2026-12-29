@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0012: Users, roles and keys
-
-## Status
-
-Proposed
-
-## Date
-
-2026-12-28
 
 ## Context
 

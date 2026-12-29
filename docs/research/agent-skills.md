@@ -1,3 +1,12 @@
+---
+date: 2026-12-29
+sources:
+  - https://agentskills.io
+  - https://github.com/cloudflare/agent-skills-discovery-rfc
+  - https://github.com/vercel-labs/skills
+  - https://github.com/vercel-labs/agent-browser
+---
+
 # Agent Skills
 
 - Site: https://agentskills.io (read 2026-12-29). A format for instructions that an agent loads when a task needs them.

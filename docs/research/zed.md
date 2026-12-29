@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/zed-industries/zed
+---
+
 # Zed
 
 - Repo: https://github.com/zed-industries/zed @ `653d9b9f` (read 2026-12-28: the first

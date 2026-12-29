@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://itgdb.net
+---
+
 # ITGdb
 
 - Site: https://itgdb.net (checked 2026-12-28 with a search page and one pack

@@ -1,10 +1,13 @@
-# PRD: Players
+---
+status: accepted
+updated: 2026-12-28
+design:
+  - ../adr/0005-player-data.md
+  - ../adr/0006-file-sync-is-external.md
+  - ../adr/0012-users-and-rights.md
+---
 
-- Status: Draft
-- Updated: 2026-12-28
-- Design: [ADR-0005](../adr/0005-player-data.md),
-  [ADR-0006](../adr/0006-file-sync-is-external.md),
-  [ADR-0012](../adr/0012-users-and-rights.md)
+# PRD: Players
 
 ## Problem
 

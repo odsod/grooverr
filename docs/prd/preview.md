@@ -1,9 +1,12 @@
-# PRD: Preview
+---
+status: accepted
+updated: 2026-12-29
+design:
+  - ../adr/0014-chart-preview.md
+  - ../adr/0009-indexers.md
+---
 
-- Status: Draft
-- Updated: 2026-12-29
-- Design: [ADR-0014](../adr/0014-chart-preview.md),
-  [ADR-0009](../adr/0009-indexers.md)
+# PRD: Preview
 
 ## Problem
 

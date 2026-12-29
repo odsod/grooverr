@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/Prowlarr/Prowlarr
+  - https://github.com/Sonarr/Sonarr
+---
+
 # Arr stack
 
 The conventions that the apps share. For one app, see its own note.

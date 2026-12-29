@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/Prowlarr/Prowlarr
+  - https://github.com/Prowlarr/Indexers
+---
+
 # Prowlarr
 
 - Repos, studied 2026-12-28 by reading the source. The app was not run.

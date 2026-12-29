@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://www.linuxserver.io
+  - https://github.com/linuxserver/docker-sonarr
+---
+
 # LinuxServer.io images
 
 - Site: https://www.linuxserver.io. Many people run the arr apps from its images.

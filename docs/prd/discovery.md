@@ -1,11 +1,14 @@
-# PRD: Discovery
+---
+status: accepted
+updated: 2026-12-29
+design:
+  - ../adr/0009-indexers.md
+  - ../adr/0030-rankings.md
+  - ../adr/0033-places-and-patterns.md
+  - ../adr/0004-original-files.md
+---
 
-- Status: Draft
-- Updated: 2026-12-29
-- Design: [ADR-0009](../adr/0009-indexers.md),
-  [ADR-0030](../adr/0030-rankings.md),
-  [ADR-0033](../adr/0033-places-and-patterns.md),
-  [ADR-0004](../adr/0004-original-files.md)
+# PRD: Discovery
 
 ## Problem
 

@@ -1,8 +1,14 @@
-# Plan: First server
+---
+status: done
+done: 2026-12-29
+design:
+  - ../adr/0016-code-structure.md
+  - ../adr/0027-from-call-to-answer.md
+  - ../adr/0028-background-work.md
+  - ../adr/0029-validation.md
+---
 
-- Status: Active
-- Design: [ADR-0016](../adr/0016-code-structure.md), [ADR-0027](../adr/0027-from-call-to-answer.md),
-  [ADR-0028](../adr/0028-background-work.md), [ADR-0029](../adr/0029-validation.md)
+# Plan: First server
 
 ## Goal
 
@@ -111,11 +117,7 @@ come first.
 
 ## Open questions
 
-Not built, and a PRD promises it:
-
-- The space that copies would take, before a projection is made on another disk ([existing library](../prd/existing-library.md)).
-- A hint when the folder of a library is one level too deep or too high (the same PRD).
-- The web page, as agreed.
+- None. The hint for a folder one level too high or too low is [issue 51](https://github.com/odsod/grooverr/issues/51), and the web page has [its own plan](2026-12-29-web-page.md).
 
 ## Done when
 
@@ -126,6 +128,7 @@ Not built, and a PRD promises it:
 
 Newest first.
 
+- 2026-12-29: Done. Projections went away with [one library](2026-12-29-one-library.md), and the question about their space with them.
 - 2026-12-29: Phase 6: two reviews of the whole and the complete comparison with DeadSync, without differences. Indexers are built too.
 - 2026-12-29: Phase 4 has passed: projections, downloads, courses. Of phase 5: writing of courses, the container image with CI, and `restore`.
 - 2026-12-29: Phase 3 has passed: previews, corrections, deletes, health, favorites, scores, access and activity.

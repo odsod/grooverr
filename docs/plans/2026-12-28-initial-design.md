@@ -1,8 +1,11 @@
-# Plan: Initial design
+---
+status: done
+done: 2026-12-29
+design:
+  - ../adr/0002-high-level-architecture.md
+---
 
-- Status: Active
-- Design: [ADR-0002](../adr/0002-high-level-architecture.md) and the ADRs and
-  PRDs that it leads to
+# Plan: Initial design
 
 ## Goal
 
@@ -20,107 +23,30 @@
 
 ## Steps
 
-| Topic            | Documents                                                                                                                                                                   | State     |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs  | [catalog](../prd/library.md), [ADR-0004](../adr/0004-original-files.md)                                                                                                     | In review |
-| Existing library | [existing-library](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)                                                                       | In review |
-| Player data      | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                                        | In review |
-| Sync             | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                            | In review |
-| Upstream         | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                                                                             | In review |
-| Rust, code       | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md)                                                        | In review |
-| Arr stack        | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                                                                                     | In review |
-| Discovery        | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-indexers.md)                                                                                                       | In review |
-| 9 ms sync        | [ADR-0010](../adr/0010-sync-correction.md)                                                                                                                                  | In review |
-| Users, API       | [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)                                                                                                 | In review |
-| Preview          | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                                                                                      | In review |
-| Web page         | [ADR-0015](../adr/0015-web-stack.md)                                                                                                                                        | In review |
-| Deployment       | [ADR-0018](../adr/0018-deployment.md)                                                                                                                                       | In review |
-| Domain model     | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                                          | In review |
-| Database model   | [ADR-0021](../adr/0021-database-model.md), [ADR-0026](../adr/0026-database-migrations.md)                                                                                   | In review |
-| API schema       | [ADR-0013](../adr/0013-api.md), [ADR-0023](../adr/0023-protobuf-schema.md). [ADR-0022](../adr/0022-api-schema.md). The [schema](../../proto/grooverr/v1/) has all resources | Next      |
-| Main tasks       | Each task first as the calls of an agent, then as a page that uses the same calls. Check both against the domain model and the database                                     | Next      |
-| First version    | [The plan](2026-12-28-first-server.md), [ADR-0027](../adr/0027-from-call-to-answer.md), [ADR-0028](../adr/0028-background-work.md), [ADR-0029](../adr/0029-validation.md)   | In review |
+| Topic            | Documents                                                                                                                                                                   | State    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Songs and packs  | [catalog](../prd/library.md), [ADR-0004](../adr/0004-original-files.md)                                                                                                     | Accepted |
+| Existing library | [existing-library](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)                                                                       | Accepted |
+| Player data      | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                                        | Accepted |
+| Sync             | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                            | Accepted |
+| Upstream         | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                                                                             | Accepted |
+| Rust, code       | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md)                                                        | Accepted |
+| Arr stack        | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                                                                                     | Accepted |
+| Discovery        | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-indexers.md)                                                                                                       | Accepted |
+| 9 ms sync        | [ADR-0010](../adr/0010-sync-correction.md)                                                                                                                                  | Accepted |
+| Users, API       | [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)                                                                                                 | Accepted |
+| Preview          | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                                                                                      | Accepted |
+| Web page         | [ADR-0015](../adr/0015-web-stack.md)                                                                                                                                        | Accepted |
+| Deployment       | [ADR-0018](../adr/0018-deployment.md)                                                                                                                                       | Accepted |
+| Domain model     | [Domain model](../domain-model.md), [ADR-0019](../adr/0019-domain-model.md), [ADR-0020](../adr/0020-duplicates.md)                                                          | Accepted |
+| Database model   | [ADR-0021](../adr/0021-database-model.md), [ADR-0026](../adr/0026-database-migrations.md)                                                                                   | Accepted |
+| API schema       | [ADR-0013](../adr/0013-api.md), [ADR-0023](../adr/0023-protobuf-schema.md). [ADR-0022](../adr/0022-api-schema.md). The [schema](../../proto/grooverr/v1/) has all resources | Accepted |
+| Main tasks       | Each task first as the calls of an agent, then as a page that uses the same calls. Check both against the domain model and the database                                     | Accepted |
+| First version    | [The plan](2026-12-28-first-server.md), [ADR-0027](../adr/0027-from-call-to-answer.md), [ADR-0028](../adr/0028-background-work.md), [ADR-0029](../adr/0029-validation.md)   | Accepted |
 
 ## Open questions
 
-### Catalog
-
-- How does Grooverr know that a pack is for keyboard? The catalogue type is
-  missing for many packs
-  ([research](../research/stepmaniaonline.md#keyboard-packs)).
-
-### Existing libraries
-
-- How does DeadSync show a playlist whose songs are not in the game, such as `Hidden`?
-- How long does a projection take to follow a filter, with a large library on a slow disk?
-- Should Grooverr read profiles of ITGmania? DeadSync's import code could help. Without it, a user
-  with only ITGmania gets the catalog and no player data.
-- Both games run on Windows, and Grooverr does not. Is a container there good enough for a first try?
-- The PRDs say "in the game". With only one projection that is what a player means. Which words does the page
-  use with no projection, or with several?
-- Does ITGmania prefer the projection if its own folder has the same song?
-
-### Players
-
-- How do we connect a course score to its course? The game uses a hash of the path on its own
-  machine ([research](../research/deadsync-profiles.md#courses)).
-- Is a favorite pack worth showing? DeadSync has them.
-- What if one player uses two game machines?
-
-### Sync
-
-- Sync tools can put their own folders beside the profiles, such as `.stfolder`.
-  Do they disturb DeadSync?
-- What does Grooverr do with a conflict copy of `favorites.txt` that a sync tool
-  made?
-- Which tool does the setup guide use as its example? Proposal: Syncthing.
-
-### Discovery
-
-- Which indexers can give a preview? StepManiaOnline can, by reading parts of the zip.
-  Zenius-I-vanisher shows links to single files, not tested. The others are not
-  checked.
-- Do all phones play Ogg Vorbis, or must the server convert some music?
-- How do we know that two indexers have the same pack? Proposal: name and number of
-  songs, then chart hashes after the download.
-- Does "Download Pack" on Zenius-I-vanisher work without a login?
-- When do we ask the owner of StepManiaOnline about the load?
-
-### Users and API
-
-- The check of names in JSON (unknown fields, and both forms of a name) and the filter on charts are designed but not tried in code.
-- Can a user without a login see anything, for example on a screen at a party?
-
-### Deployment
-
-- Can one program file run on every Linux, also with DeadSync's crates and SQLite in it?
-- How does an Admin who forgot the password get in? Proposal: a command of the program.
-- The images on `ghcr.io` are private as long as the repo is. Until then, a server needs a
-  login to pull them.
-- Songs that a player installs in the game are not in Grooverr. What does it show for a
-  favorite or a score of such a song?
-
-### Project
-
-- ITGmania. Proposal: it can read a projection, but favorites, playlists and scores
-  work only with DeadSync at first.
-- Is `grooverr` the final name?
-- When does the repo become public?
-
-### Research to do
-
-- Jellyfin and Lidarr: users and libraries.
-- ITGmania: where its formats differ from DeadSync's.
-- ArrowCloud: which API paths give details about packs.
-
-### Numbers to confirm
-
-- Catalog AC-2: less than 1 MB of extra space per added song.
-- Catalog AC-6: 10,000 songs ready within 60 s of the first start.
-- Players AC-3: a removed favorite is gone within 60 s.
-- Preview AC-2: arrows within 20 ms of the sound.
-- ADR-0017: the time limits of the four commands, with DeadSync's crates included.
-- Preview AC-3: a preview from the catalog starts within 1 s.
+- None. What is left is in the [issues](https://github.com/odsod/grooverr/issues).
 
 ## Done when
 
@@ -131,6 +57,11 @@
 
 Newest first.
 
+- 2026-12-29: Done. The maintainer accepted all PRDs and ADRs. Most open questions are answered in them, or were about projections, which went
+  away. These became issues: the score of a course ([49](https://github.com/odsod/grooverr/issues/49)), conflict copies of a sync tool ([50](https://github.com/odsod/grooverr/issues/50)), a forgotten password
+  ([52](https://github.com/odsod/grooverr/issues/52)), and players with only ITGmania ([57](https://github.com/odsod/grooverr/issues/57)).
+  Dropped without an answer, until somebody needs one: if all phones play Ogg Vorbis, one player on two game machines, what a user without a
+  login can see, and when to ask the owner of StepManiaOnline about the load.
 - 2026-12-28: New: how a call is handled (ADR-0027), background work (ADR-0028), validation with real libraries (ADR-0029), and
   the [plan for the first server](2026-12-28-first-server.md). All files of a song go in a projection (ADR-0004).
 - 2026-12-28: Read all ADRs and PRDs again and corrected what was out of date: types of our own, the role annotation as a

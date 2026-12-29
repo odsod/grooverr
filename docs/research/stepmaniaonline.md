@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://stepmaniaonline.net
+---
+
 # StepManiaOnline
 
 - Site: https://stepmaniaonline.net (studied 2026-12-28)

@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0029: Validation with real libraries
-
-## Status
-
-Proposed
-
-## Date
-
-2026-12-28
 
 ## Context
 

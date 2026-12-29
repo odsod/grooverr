@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-29
+---
+
 # ADR-0010: ITG sync is corrected in the files
-
-## Status
-
-Proposed
-
-## Date
-
-2026-12-29
 
 ## Context
 

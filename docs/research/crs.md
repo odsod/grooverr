@@ -1,3 +1,11 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/itgmania/itgmania
+  - https://github.com/pnn64/deadsync
+  - https://github.com/pnn64/rssp
+---
+
 # CRS, the course file
 
 Studied 2026-12-28. A `.crs` file is a course: songs played in a row. An entry names a song, or has a rule

@@ -1,11 +1,14 @@
-# PRD: Library
+---
+status: accepted
+updated: 2026-12-29
+design:
+  - ../adr/0004-original-files.md
+  - ../adr/0010-sync-correction.md
+  - ../adr/0025-refreshing-the-library.md
+  - ../adr/0006-file-sync-is-external.md
+---
 
-- Status: Draft
-- Updated: 2026-12-29
-- Design: [ADR-0004](../adr/0004-original-files.md),
-  [ADR-0010](../adr/0010-sync-correction.md),
-  [ADR-0025](../adr/0025-refreshing-the-library.md),
-  [ADR-0006](../adr/0006-file-sync-is-external.md)
+# PRD: Library
 
 ## Problem
 

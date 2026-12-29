@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/tillvit/smeditor
+---
+
 # SMEditor
 
 - Repo: https://github.com/tillvit/smeditor @

@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/jellyfin/jellyfin
+  - https://github.com/jellyfin/jellyfin-packaging
+---
+
 # Jellyfin
 
 - Repos: https://github.com/jellyfin/jellyfin @ `8d9b2e8f` and

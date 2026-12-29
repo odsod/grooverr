@@ -1,3 +1,9 @@
+---
+date: 2026-12-29
+sources:
+  - https://zenius-i-vanisher.com
+---
+
 # Zenius-I-vanisher
 
 - Site: https://zenius-i-vanisher.com (checked 2026-12-29)

@@ -11,7 +11,7 @@ Read first:
 - [Domain model](docs/domain-model.md): the things in Grooverr and how they relate.
 - For the API: [ADR-0013](docs/adr/0013-api.md), [ADR-0022](docs/adr/0022-api-schema.md), and the
   one or two [AEPs](docs/aep/README.md) that your change needs.
-- The active plan in [`docs/plans/`](docs/plans/): what is open, what is next and
+- The plan of your work in [`docs/plans/`](docs/plans/), if it has one: what is open, what is next and
   what is not allowed yet.
 
 ## Rules

@@ -1,10 +1,13 @@
-# PRD: Existing library
+---
+status: accepted
+updated: 2026-12-29
+design:
+  - ../adr/0024-inside-or-outside-the-game.md
+  - ../adr/0004-original-files.md
+  - ../adr/0018-deployment.md
+---
 
-- Status: Draft
-- Updated: 2026-12-29
-- Design: [ADR-0024](../adr/0024-inside-or-outside-the-game.md),
-  [ADR-0004](../adr/0004-original-files.md),
-  [ADR-0018](../adr/0018-deployment.md)
+# PRD: Existing library
 
 ## Problem
 

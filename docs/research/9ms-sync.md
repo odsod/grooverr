@@ -1,3 +1,14 @@
+---
+date: 2026-12-28
+sources:
+  - https://itgwiki.dominick.cc/en/packs-and-simfiles/the-9ms-bias
+  - https://wiki.clubfantastic.dance/Sync
+  - https://web.archive.org/web/2023/https://meow.garden/killing-the-9ms-bias
+  - https://github.com/itgmania/itgmania/issues/266
+  - https://github.com/telperion/nine-or-null
+  - https://github.com/pnn64/null-or-die
+---
+
 # The 9 ms sync bias
 
 Studied 2026-12-28. Two conventions exist for the `#OFFSET` of a simfile:

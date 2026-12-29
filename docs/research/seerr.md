@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/seerr-team/seerr
+---
+
 # Seerr
 
 - Repo: https://github.com/seerr-team/seerr @

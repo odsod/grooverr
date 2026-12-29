@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0018: Deployment
-
-## Status
-
-Proposed
-
-## Date
-
-2026-12-28
 
 ## Context
 

@@ -1,3 +1,11 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/itgmania/itgmania
+  - https://github.com/pnn64/deadsync
+  - https://github.com/Simply-Love/Simply-Love-SM5
+---
+
 # Step artist
 
 Studied 2026-12-28. Who made the steps of a chart, as simfiles say it. We have the three texts of

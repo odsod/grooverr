@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/rust-lang/crates.io
+---
+
 # crates.io
 
 - Repo: https://github.com/rust-lang/crates.io @ `29d440ff` (studied 2026-12-28 by

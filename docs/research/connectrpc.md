@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://connectrpc.com
+  - https://github.com/connectrpc/connect-rust
+---
+
 # ConnectRPC
 
 - Site: https://connectrpc.com. Calls that are described in protobuf and sent as plain HTTP, with

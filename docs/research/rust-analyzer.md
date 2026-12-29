@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/rust-lang/rust-analyzer
+  - https://rust-analyzer.github.io/book/contributing/style.html
+---
+
 # rust-analyzer
 
 - Repo: https://github.com/rust-lang/rust-analyzer @ `49d15658` (read 2026-12-28:

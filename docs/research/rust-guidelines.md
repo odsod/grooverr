@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://microsoft.github.io/rust-guidelines/
+  - https://github.com/microsoft/rust-guidelines
+---
+
 # Pragmatic Rust Guidelines
 
 - Site: https://microsoft.github.io/rust-guidelines/

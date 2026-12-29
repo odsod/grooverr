@@ -1,3 +1,12 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/stepmania/stepmania
+  - https://github.com/itgmania/itgmania
+  - https://github.com/pnn64/deadsync
+  - https://github.com/pnn64/rssp
+---
+
 # StepsType
 
 Studied 2026-12-28. The value in a simfile that says which game and pads a chart is for, such as

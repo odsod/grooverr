@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://google.aip.dev
+---
+
 # Google AIP: batch methods
 
 - Date: 2026-12-28

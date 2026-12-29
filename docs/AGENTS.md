@@ -27,16 +27,35 @@ PRD. The order of a playlist is PRD. Its file format is ADR.
 - Only the maintainer accepts a PRD or an ADR.
 - Change a document and the code that implements it in the same commit.
 
+## Frontmatter
+
+Each PRD, ADR, plan and research note starts with YAML that says its state, so that a tool can search it. New text does not repeat it.
+
+| Key       | In                  | Is                                                                                                      |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `status`  | PRD, ADR, plan      | One of the values of its kind below, in lower case                                                      |
+| `date`    | ADR, research       | When it was decided, or first studied                                                                   |
+| `updated` | PRD                 | The last change of what it promises                                                                     |
+| `done`    | Plan that has ended | When it was done or dropped                                                                             |
+| `design`  | PRD, plan           | The documents that it builds on, as paths from its folder                                               |
+| `sources` | Research            | A list of the sites, repos and pages that it was read from. The versions and the method are in the text |
+
+- To find the active plans: `rg -l '^status: active' docs/plans`.
+- The domain model has none, because it has no state. The AEPs are copies.
+
 ## PRD
 
 One per capability in ADR-0002, at most about 120 lines.
 
 ```markdown
-# PRD: <Capability>
+---
+status: draft | accepted
+updated: YYYY-MM-DD
+design:
+  - ../adr/NNNN-<slug>.md
+---
 
-- Status: Draft | Accepted
-- Updated: YYYY-MM-DD
-- Design: <ADR links>
+# PRD: <Capability>
 
 ## Problem
 
@@ -68,7 +87,7 @@ One per capability in ADR-0002, at most about 120 lines.
 
 ## ADR
 
-One decision, about one page. Sections: Status, Date, Context, Decision,
+One decision, about one page. Frontmatter: `status`, `date`. Sections: Context, Decision,
 Alternatives considered, Consequences.
 
 - **Write one for** a decision that is expensive to reverse, a contract (path,
@@ -76,8 +95,8 @@ Alternatives considered, Consequences.
   Not for implementation details.
 - **Evergreen:** principles and strategy only. No open questions, progress,
   measurements or facts about today's setup.
-- **Status:** `Proposed` → `Accepted` → `Superseded by ADR-NNNN` or
-  `Deprecated`. Edit a proposed ADR freely. Change only the status of an accepted
+- **Status:** `proposed` → `accepted` → `superseded` or `deprecated`. A superseded one also has
+  `superseded_by: NNNN-<slug>.md`. Edit a proposed ADR freely. Change only the status of an accepted
   one. Never delete one.
 - A change that contradicts an accepted ADR needs a new ADR and the maintainer's
   approval first.
@@ -98,13 +117,12 @@ Alternatives considered, Consequences.
   overview. A part is a part of the subject, such as `deadsync-profiles.md`, not one of our
   features.
 - Extend the file of a subject that has one. Say what was not checked.
-- Name the date, the version or commit, and a method that others can repeat.
+- Frontmatter: `date` and `sources`. Name the version or commit, and a method that others can repeat.
 - Do not change old findings. Add a section with a new date.
 
 ## Plan
 
-- Header: Status (`Draft`, `Active`, `Done YYYY-MM-DD`, `Dropped YYYY-MM-DD`) and
-  Design (PRD and ADR links).
+- Frontmatter: `status` (`draft`, `active`, `done` or `dropped`), `done` with the date when it has ended, and `design`.
 - Sections: Goal, Scope, Steps, Open questions, Done when, Progress log.
 - When a question is answered, write the answer in its PRD or ADR, remove the
   question, and add a line to the progress log.

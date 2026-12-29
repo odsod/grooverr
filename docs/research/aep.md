@@ -1,3 +1,10 @@
+---
+date: 2026-12-28
+sources:
+  - https://aep.dev
+  - https://github.com/aep-dev/aeps
+---
+
 # AEP
 
 - Site: https://aep.dev. API Enhancement Proposals: an open design standard for APIs with

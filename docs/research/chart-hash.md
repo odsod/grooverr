@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/pnn64/deadsync
+---
+
 # Chart hash
 
 - The 16-digit hash that GrooveStats, ITGmania themes and DeadSync use to identify a

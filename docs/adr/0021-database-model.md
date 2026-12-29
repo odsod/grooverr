@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0021: Database model
-
-## Status
-
-Proposed
-
-## Date
-
-2026-12-28
 
 ## Context
 

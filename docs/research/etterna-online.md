@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://etternaonline.com
+---
+
 # Etterna Online
 
 - Site: https://etternaonline.com (checked 2026-12-28 with one kind of API

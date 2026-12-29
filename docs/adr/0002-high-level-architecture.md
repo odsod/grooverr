@@ -1,12 +1,9 @@
+---
+status: accepted
+date: 2026-12-28
+---
+
 # ADR-0002: High-level architecture
-
-## Status
-
-Proposed
-
-## Date
-
-2026-12-28
 
 ## Context
 

@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://buf.build
+---
+
 # buf
 
 - Site: https://buf.build. Tools for protobuf schemas.

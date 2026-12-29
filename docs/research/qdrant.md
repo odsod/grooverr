@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/qdrant/qdrant
+---
+
 # Qdrant
 
 - Repo: https://github.com/qdrant/qdrant @ `59dc45d1` (read 2026-12-28: the folders, and the start of two files; nothing

@@ -1,3 +1,11 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/pnn64/deadsync
+  - https://github.com/pnn64/rssp
+  - https://github.com/itgmania/itgmania
+---
+
 # The songs folder
 
 What DeadSync and ITGmania accept as a songs folder, and what is really in one. Studied 2026-12-28.

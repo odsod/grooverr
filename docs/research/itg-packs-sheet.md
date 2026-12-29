@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://itgpacks.com
+---
+
 # ITG Packs Release Spreadsheet
 
 - Site: https://itgpacks.com, which opens a public Google Sheet (checked

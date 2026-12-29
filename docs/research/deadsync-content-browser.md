@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/pnn64/deadsync
+---
+
 # DeadSync: content browser
 
 How a player gets songs in the game. Studied 2026-12-28. Overview and version: [DeadSync](deadsync.md).

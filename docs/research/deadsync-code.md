@@ -1,3 +1,9 @@
+---
+date: 2026-12-28
+sources:
+  - https://github.com/pnn64/deadsync
+---
+
 # DeadSync: code
 
 How the project is built, and what we can reuse. Studied 2026-12-28. Overview and version: [DeadSync](deadsync.md).
