@@ -1,4 +1,4 @@
-//! `IndexerService`: the sites that grooverr can ask for songs.
+//! `IndexerService`: the sites that Grooverr can ask for songs.
 
 use std::{
     collections::HashMap,

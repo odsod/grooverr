@@ -225,7 +225,7 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
     > + ::std::marker::Send;
     /// Adds a folder with songs to the catalog. The answer comes at once, with the state `CREATING`:
     /// `pending_song_count` is the progress. Fails if the folder is not there or cannot be read, or if it is in another
-    /// folder of grooverr or has one in it. In a container, first mount the folder. Needs Admin.
+    /// folder of Grooverr or has one in it. In a container, first mount the folder. Needs Admin.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

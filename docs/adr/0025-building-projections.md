@@ -35,7 +35,7 @@ A library works in the same way, one step before: the folders of the user say wh
 
 ```
 folders of the user  --- refresh --->  index  --- filter + sync --->  projection  --- file sync --->  game
-     Library: RefreshLibrary                    Projection: RefreshProjection          not grooverr
+     Library: RefreshLibrary                    Projection: RefreshProjection          not Grooverr
 ```
 
 ### Refreshing a library
@@ -66,7 +66,7 @@ folders of the user  --- refresh --->  index  --- filter + sync --->  projection
 - **One bad song does not stop the others.** It is tried again at the end.
 - **The projection with the fewest songs to do comes first.** So a heart does not wait for a new projection with 10,000 songs.
 - **While something cannot be read that a filter can ask for,** such as the folder of the players, one score or a course with a mistake, no song leaves a projection.
-- **What grooverr does not know stays:** a simfile without an original, and hidden files, such as the mark of a sync tool.
+- **What Grooverr does not know stays:** a simfile without an original, and hidden files, such as the mark of a sync tool.
 - **One at a time for each projection.** A change of the filter in the middle of the work counts from the next song.
 - **The rules that protect songs** ([ADR-0004](0004-packs-and-projections.md#when-a-projection-does-not-follow-its-filter))
   are checked when the difference is made, before anything is removed.
@@ -147,7 +147,7 @@ DeleteProjection works in every state.
 ## Consequences
 
 - All of a projection must be compared after each change. The index makes this one query.
-- After a change by hand in a projection, RefreshProjection or the next refresh of a library puts back what grooverr had made. A song that was put there
+- After a change by hand in a projection, RefreshProjection or the next refresh of a library puts back what Grooverr had made. A song that was put there
   by hand has no original, so it stays, and is a problem to look at.
 - The game can read a projection while songs come and go. The user sees some of them until the next reload.
 - Tests stop the work at every step, and check that the next run ends with the right folder.

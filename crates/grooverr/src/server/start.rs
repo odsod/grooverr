@@ -59,7 +59,7 @@ pub async fn start(config: Config) -> Result<Running> {
     let routes = routes(&app).into_make_service_with_connect_info::<SocketAddr>();
     let server = axum::serve(listener, routes).with_graceful_shutdown(stop.cancelled_owned());
     let server = tokio::spawn(server.into_future());
-    tracing::info!(%address, "grooverr runs");
+    tracing::info!(%address, "Grooverr runs");
     let workers = app.start_workers();
     Ok(Running {
         address,

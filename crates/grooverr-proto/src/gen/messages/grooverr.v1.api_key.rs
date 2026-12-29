@@ -43,7 +43,7 @@ pub struct ApiKey {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub role: ::core::option::Option<::buffa::EnumValue<Role>>,
-    /// The key itself. Only in the answer of CreateApiKey: grooverr does not keep it, so save it at once.
+    /// The key itself. Only in the answer of CreateApiKey: Grooverr does not keep it, so save it at once.
     ///
     /// Field 5: `secret_value`
     #[serde(

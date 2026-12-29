@@ -116,7 +116,7 @@ pub const INDEXER_SERVICE_TEST_INDEXER_SPEC: ::connectrpc::Spec = ::connectrpc::
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// The sites where grooverr searches. To search them, use ReleaseService.
+/// The sites where Grooverr searches. To search them, use ReleaseService.
 ///
 /// # Implementing handlers
 ///

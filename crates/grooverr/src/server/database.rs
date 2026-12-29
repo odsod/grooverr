@@ -47,7 +47,7 @@ pub struct Db {
     writer: Arc<tokio::sync::Mutex<Connection>>,
     free_readers: Arc<Semaphore>,
     schema: Arc<Schema>,
-    /// Another grooverr cannot open the database until this is closed.
+    /// Another Grooverr cannot open the database until this is closed.
     _lock: Arc<File>,
 }
 
@@ -96,7 +96,7 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// If another grooverr uses it, a newer version made it, or the upgrade fails. Then it is as before.
+    /// If another Grooverr uses it, a newer version made it, or the upgrade fails. Then it is as before.
     pub fn open(config_dir: &Path, schema: Arc<Schema>) -> Result<Self> {
         fs::create_dir_all(config_dir)
             .with_context(|| format!("cannot make {}", config_dir.display()))?;
@@ -255,7 +255,7 @@ fn lock(config_dir: &Path) -> Result<File> {
     match lock.try_lock() {
         Ok(()) => Ok(lock),
         Err(TryLockError::WouldBlock) => bail!(
-            "another grooverr uses {}. Stop it first",
+            "another Grooverr uses {}. Stop it first",
             config_dir.display()
         ),
         Err(TryLockError::Error(error)) => Err(error).context("cannot lock the database"),
@@ -268,7 +268,7 @@ fn lock(config_dir: &Path) -> Result<File> {
 ///
 /// # Errors
 ///
-/// If grooverr runs, or this version cannot use the copy. Then the database is as before.
+/// If Grooverr runs, or this version cannot use the copy. Then the database is as before.
 pub fn restore(config_dir: &Path, copy: &Path) -> Result<()> {
     let _lock = lock(config_dir)?;
     let copy = config_dir.join(copy);
@@ -294,7 +294,7 @@ fn put_back(copy: &Path, new: &Path, file: &Path, migrations: &[M<'_>]) -> Resul
     let version = version_of(&conn).context("it is not a database")?;
     if version == 0 || version > migrations.len() {
         bail!(
-            "it has the version {version}, and this grooverr knows 1 to {}",
+            "it has the version {version}, and this Grooverr knows 1 to {}",
             migrations.len()
         );
     }
@@ -360,7 +360,7 @@ fn open_writer(file: &Path, migrations: &[M<'_>]) -> Result<Connection> {
             },
         );
         bail!(
-            "a newer grooverr made it (version {version}, this one knows {newest}). Use that one again. {go_back}"
+            "a newer Grooverr made it (version {version}, this one knows {newest}). Use that one again. {go_back}"
         );
     }
     if version > 0 && version < newest {
@@ -563,7 +563,7 @@ mod tests {
         assert_eq!(mode & 0o777, 0o600);
 
         let error = restore(folder.path(), &copy).unwrap_err().to_string();
-        assert!(error.contains("another grooverr"), "{error}");
+        assert!(error.contains("another Grooverr"), "{error}");
         drop(running);
     }
 
@@ -606,7 +606,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let first = open(folder.path()).unwrap();
         let error = open(folder.path()).unwrap_err().to_string();
-        assert!(error.contains("another grooverr"), "{error}");
+        assert!(error.contains("another Grooverr"), "{error}");
         drop(first);
         open(folder.path()).unwrap();
     }
@@ -630,7 +630,7 @@ mod tests {
         drop(conn);
         let error = format!("{:#}", open(folder.path()).unwrap_err());
         assert!(
-            error.contains("a newer grooverr") && error.contains("There is no copy"),
+            error.contains("a newer Grooverr") && error.contains("There is no copy"),
             "{error}"
         );
     }

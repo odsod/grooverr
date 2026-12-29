@@ -12,7 +12,7 @@ use std::{
 use bytes::Bytes;
 use grooverr_proto::v1::Release;
 
-/// What grooverr knows about one indexer.
+/// What Grooverr knows about one indexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Info {
     /// The ID in the path of the indexer.
@@ -27,7 +27,7 @@ pub struct Info {
     pub accepts_cookie: bool,
 }
 
-/// All indexers that this version of grooverr has.
+/// All indexers that this version of Grooverr has.
 pub const INDEXERS: [Info; 2] = [
     Info {
         id: stepmania_online::ID,

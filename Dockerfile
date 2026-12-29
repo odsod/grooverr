@@ -1,4 +1,4 @@
-# The image of grooverr (ADR-0018). `docker build --tag grooverr .`
+# The image of Grooverr (ADR-0018). `docker build --tag grooverr .`
 
 FROM debian:trixie-slim AS build
 # The code of DeadSync links with `libdbus-1` and `libxcb`. The program does not need them.

@@ -9,7 +9,7 @@
 ///
 /// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 ///
-/// The files say all about it but the sync, which is often not in them. `sync` is what grooverr uses, and
+/// The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
 /// `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
@@ -217,7 +217,7 @@ pub struct Song {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub copy_songs: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
-    /// The sync that grooverr uses.
+    /// The sync that Grooverr uses.
     ///
     /// Field 24: `sync`
     #[serde(
@@ -246,7 +246,7 @@ pub struct Song {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub sync_choice: ::core::option::Option<::buffa::EnumValue<Sync>>,
-    /// The page on the web where it came from, if grooverr downloaded it.
+    /// The page on the web where it came from, if Grooverr downloaded it.
     ///
     /// Field 27: `page_url`
     #[serde(

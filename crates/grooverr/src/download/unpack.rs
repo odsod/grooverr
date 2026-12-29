@@ -339,7 +339,7 @@ fn zip_failure(error: ZipError, path: &Path) -> Failure {
     match error {
         ZipError::Io(error) => storage(path, error),
         error => Failure::Refused(Refused::new(format!(
-            "The file is not a ZIP archive that grooverr can open: {error}."
+            "The file is not a ZIP archive that Grooverr can open: {error}."
         ))),
     }
 }

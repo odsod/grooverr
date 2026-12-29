@@ -22,7 +22,7 @@ import "grooverr/v1/rules.proto";
 //   `Not for me` says what to leave out. See PlaylistService.
 // - To choose what the game has: the filter of a projection can ask for a list, with `in_playlist()`.
 //
-// It is a file of the game, so a person can also make or change it without grooverr. A song that the catalog does
+// It is a file of the game, so a person can also make or change it without Grooverr. A song that the catalog does
 // not have stays on it, as `unresolved_song`.
 //
 // To show the songs with more than their title, such as the artist or the banner, use ListSongs with `include_copies`

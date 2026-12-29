@@ -155,7 +155,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Library> {
     })
 }
 
-/// What grooverr can use, and not what only the system can.
+/// What Grooverr can use, and not what only the system can.
 fn free_bytes(folder: &str) -> Option<i64> {
     let disk = statvfs(folder).ok()?;
     i64::try_from(disk.f_bavail.saturating_mul(disk.f_frsize)).ok()
@@ -234,7 +234,7 @@ pub fn are_read(conn: &Connection) -> Result<bool, Error> {
     Ok(conn.query_row(sql, [row::name(State::CREATING)], |row| row.get(0))?)
 }
 
-/// A folder in another one would have its songs two times, or give what grooverr writes back to it.
+/// A folder in another one would have its songs two times, or give what Grooverr writes back to it.
 fn check_folder(config: &Config, libraries: &[String], folder: &str) -> Result<(), Error> {
     let wrong = |why: &str| error::invalid_field("library.folder", why);
     let real = fs::canonicalize(folder);
@@ -261,7 +261,7 @@ fn check_folder(config: &Config, libraries: &[String], folder: &str) -> Result<(
         let other_real = fs::canonicalize(other).unwrap_or_else(|_| other.to_owned());
         if real.starts_with(&other_real) || other_real.starts_with(&real) {
             return Err(wrong(&format!(
-                "It must not be in `{0}` or have it in it, because grooverr uses `{0}` already.",
+                "It must not be in `{0}` or have it in it, because Grooverr uses `{0}` already.",
                 other.display()
             )));
         }

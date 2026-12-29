@@ -67,7 +67,7 @@ async fn existing_library_ac9_lists_unchanged() {
     let server = TestServer::start().await;
     let (_, player) = server.player("Ann", "users/member").await;
     for (folder, file, text) in [
-        // Not as grooverr writes it: line ends of Windows, an empty line, and another folder name.
+        // Not as Grooverr writes it: line ends of Windows, an empty line, and another folder name.
         (
             player.join("Playlists"),
             "Mine.TXT",
@@ -174,7 +174,7 @@ async fn existing_library_ac2_all_folders_can_be_read_only() {
     assert_eq!(music.await.status(), 200);
     assert_eq!(server.list("ListPlaylists", json!({})).await.len(), 1);
 
-    // Without a projection there is no folder for them, and grooverr knows if it can link.
+    // Without a projection there is no folder for them, and Grooverr knows if it can link.
     assert!(!server.folder().join("projections").exists());
     assert_eq!(server.libraries().await[0]["supportsHardlinks"], true);
 
@@ -205,7 +205,7 @@ fn set_writable(folders: &[PathBuf], writable: bool) {
     }
 }
 
-/// Without grooverr, the player has all that they had, and what they changed with it.
+/// Without Grooverr, the player has all that they had, and what they changed with it.
 #[tokio::test]
 async fn existing_library_ac7_the_game_needs_no_grooverr() {
     let server = TestServer::start().await;

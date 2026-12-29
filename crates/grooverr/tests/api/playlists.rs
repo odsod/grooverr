@@ -125,7 +125,7 @@ async fn an_edit_of_another_is_not_lost() {
     let member = server.member();
     let playlist = json!({"playlist": {"display_name": "Party"}});
     let made = member.call("CreatePlaylist", playlist).await.unwrap();
-    // A person edits the file, and grooverr has not seen it yet.
+    // A person edits the file, and Grooverr has not seen it yet.
     let file = server.folder().join("playlists/Party.txt");
     write_later(&file, "Pack/Second\n");
     let update = |etag: &Json| {

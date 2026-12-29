@@ -2,7 +2,7 @@
 // source: grooverr/v1/projection.proto
 
 /// A folder of songs that a game reads, chosen by a filter. The songs are links to the originals in the
-/// packs, as `<Pack>/<Song>/`, together with the files that the songs of a pack share, such as a banner. The filter and the sync say what the folder must be, and grooverr works in the background
+/// packs, as `<Pack>/<Song>/`, together with the files that the songs of a pack share, such as a banner. The filter and the sync say what the folder must be, and Grooverr works in the background
 /// until it is so: `state` says how far it is. A game can also read the originals itself. Then it shows
 /// all of them, and needs no projection.
 #[derive(Clone, PartialEq, Default)]
@@ -549,7 +549,7 @@ pub const __PROJECTION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa:
 pub mod projection {
     #[allow(unused_imports)]
     use super::*;
-    /// How far the folder is. In the states that end in `ING`, grooverr works, and tries again by itself
+    /// How far the folder is. In the states that end in `ING`, Grooverr works, and tries again by itself
     /// after an error.
     #[allow(non_camel_case_types)]
     #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

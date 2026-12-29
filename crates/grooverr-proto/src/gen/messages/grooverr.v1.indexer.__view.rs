@@ -4,11 +4,11 @@
 /// A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
 /// CreateDownload gets what it found. ListRankings has their lists.
 ///
-/// Each indexer is code in grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-/// comes with a new version of grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
+/// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
+/// comes with a new version of Grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
 /// login. To get songs from another site, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After a failure it is `SUSPENDED`, and grooverr tries again by itself. If it is
+/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
 /// `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
 /// again whose site had changed, because a new version may read it.
 #[derive(Clone, Default)]
@@ -60,7 +60,7 @@ pub struct IndexerView<'a> {
     ///
     /// Field 10: `has_cookie`
     pub has_cookie: ::core::option::Option<bool>,
-    /// When grooverr asks it again. Only set in the state `SUSPENDED`.
+    /// When Grooverr asks it again. Only set in the state `SUSPENDED`.
     ///
     /// Field 11: `retry_time`
     pub retry_time: ::buffa::MessageFieldView<
@@ -631,7 +631,7 @@ impl IndexerOwnedView {
     pub fn has_cookie(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().has_cookie
     }
-    /// When grooverr asks it again. Only set in the state `SUSPENDED`.
+    /// When Grooverr asks it again. Only set in the state `SUSPENDED`.
     ///
     /// Field 11: `retry_time`
     #[must_use]

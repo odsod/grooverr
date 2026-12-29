@@ -112,7 +112,7 @@ Songs/                       a root. There can be several
 - 21 songs are in a folder of songs beside other songs, so the games leave them out. 7 simfiles are in a folder inside a song.
 - One _folder_ has a name that ends in `.sm`.
 
-## What this means for grooverr
+## What this means for Grooverr
 
 1. **A projection needs the shared files of a pack,** not only its songs. Without them, one song in five loses its banner or
    background ([ADR-0004](../adr/0004-packs-and-projections.md)).

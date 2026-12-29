@@ -322,7 +322,7 @@ pub fn internal(cause: &dyn fmt::Display) -> Error {
 /// The answer of a method that is in the schema and not built yet.
 #[must_use]
 pub fn not_built() -> ConnectError {
-    ConnectError::unimplemented("This version of grooverr does not have this method yet.")
+    ConnectError::unimplemented("This version of Grooverr does not have this method yet.")
 }
 
 impl Error {

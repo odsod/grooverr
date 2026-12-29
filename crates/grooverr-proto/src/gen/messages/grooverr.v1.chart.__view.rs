@@ -8,7 +8,7 @@
 pub struct ChartView<'a> {
     /// Such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats and DeadSync, 16
     /// digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
-    /// and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
+    /// and gets one from Grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
@@ -534,7 +534,7 @@ impl ChartOwnedView {
     }
     /// Such as `charts/4084bc61acb512d3`. The ID is the chart hash of GrooveStats and DeadSync, 16
     /// digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
-    /// and gets one from grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
+    /// and gets one from Grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
     ///
     /// Field 1: `path`
     #[must_use]

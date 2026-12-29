@@ -10,7 +10,7 @@ import "grooverr/v1/release_preview.proto";
 
 // Search for packs and songs that the catalog does not have yet. To get one, use CreateDownload.
 service ReleaseService {
-  // Gets a release. If grooverr has forgotten it, it asks the indexer again.
+  // Gets a release. If Grooverr has forgotten it, it asks the indexer again.
   rpc GetRelease(GetReleaseRequest) returns (Release) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

@@ -66,7 +66,7 @@ crates/grooverr/
 
 ### At start
 
-1. Lock the file `/config/grooverr.lock`. If another grooverr has it, stop and say so.
+1. Lock the file `/config/grooverr.lock`. If another Grooverr has it, stop and say so.
 2. A database that is newer than the program: stop, and name the copy that fits.
 3. Something to do: make a copy with `VACUUM INTO`. Its name has the version of the database, so a program that starts
    again and again replaces the same copy, and never pushes out the older ones. The last three versions are kept.

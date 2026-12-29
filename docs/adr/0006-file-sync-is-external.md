@@ -39,9 +39,9 @@ interface is normal folders.
 
 - The game reads the projection as an extra, read-only song folder
   (`AdditionalSongFoldersReadOnly` in DeadSync). Songs that a player installs in the
-  game itself go to the game's own folder, and are not in grooverr.
+  game itself go to the game's own folder, and are not in Grooverr.
 
-### What grooverr guarantees to any tool
+### What Grooverr guarantees to any tool
 
 - **One writer for each file**, except `favorites.txt`
   ([ADR-0005](0005-player-data.md)). This makes sync in both directions safe.
@@ -66,7 +66,7 @@ interface is normal folders.
 
 ### Control a sync tool through its API
 
-- It ties grooverr to one tool and its versions.
+- It ties Grooverr to one tool and its versions.
 
 ## Consequences
 

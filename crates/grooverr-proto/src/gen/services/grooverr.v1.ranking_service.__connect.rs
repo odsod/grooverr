@@ -147,7 +147,7 @@ pub const RANKING_SERVICE_LIST_RANKINGS_SPEC: ::connectrpc::Spec = ::connectrpc:
 /// example` doc.
 #[allow(clippy::type_complexity)]
 pub trait RankingService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets a ranking. If grooverr has forgotten it, it asks the site again.
+    /// Gets a ranking. If Grooverr has forgotten it, it asks the site again.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

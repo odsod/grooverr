@@ -8,7 +8,7 @@
 
 ## Problem
 
-- A person who tries grooverr has a library already: years of packs, in a folder that the game
+- A person who tries Grooverr has a library already: years of packs, in a folder that the game
   reads, in an order that works.
 - They do not trust a new program with it. A tool that first wants to move, rename or import
   everything is not tried at all.
@@ -25,8 +25,8 @@ The user goes one step at a time. Each step has a value of its own, and nobody m
 
 Grooverr only reads. The game does not notice it.
 
-- Start grooverr with the folder of the game → make the first user → the library shows, and fills
-  while grooverr reads it. There are no other questions.
+- Start Grooverr with the folder of the game → make the first user → the library shows, and fills
+  while Grooverr reads it. There are no other questions.
 - The page says what it found: packs, songs, players, and songs that it could not read.
 - A folder is one level too high or too low → the page says what it found there, and which folder
   is probably right.
@@ -44,13 +44,13 @@ Grooverr only reads. The game does not notice it.
 ### Step 2: Lists
 
 - Make a playlist or set a heart → it shows in the game, as in the [players](players.md) PRD.
-- The playlists and hearts that were there before → they show in grooverr, and stay as they are.
+- The playlists and hearts that were there before → they show in Grooverr, and stay as they are.
 
 ### Step 3: Choose what the game shows
 
 For a player who wants to hide songs, or to have the same sync in all of them.
 
-- Turn it on → grooverr makes a second song folder for the game, with every song in it. The page
+- Turn it on → Grooverr makes a second song folder for the game, with every song in it. The page
   says which setting of the game to change, and how to change it back.
 - The user changes the setting → the game shows the same songs as before. Playlists, hearts and
   scores are there.
@@ -61,7 +61,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
 
 ### Leave
 
-- Stop using grooverr → the game works as before. The playlists and hearts stay.
+- Stop using Grooverr → the game works as before. The playlists and hearts stay.
 
 ### When something fails
 
@@ -71,7 +71,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
   does not take songs out of lists or out of the game because of it.
 - There are no players, such as with only ITGmania → songs, preview and search work. The page of
   players says that it needs a profile of DeadSync.
-- The second folder cannot share the disk space of the first → grooverr says so before it makes
+- The second folder cannot share the disk space of the first → Grooverr says so before it makes
   anything, with the space that copies would take.
 - The game still reads the old folder too → hidden songs still show. The guide names this as the
   first thing to check.
@@ -80,7 +80,7 @@ For a player who wants to hide songs, or to have the same sync in all of them.
 
 1. **AC-1** After step 1, with a full refresh, a search and a preview, the folders of the game have the
    same files, with the same content, names and times. _Check: system test._
-2. **AC-2** All of step 1 works when grooverr can only read the folders. _Check: system test._
+2. **AC-2** All of step 1 works when Grooverr can only read the folders. _Check: system test._
 3. **AC-3** From the first start to a page with songs, the user fills in one form: the name and
    password of the first user. _Check: system test._
 4. **AC-4** The first songs show within 10 s of the first start, in a library of 10,000 songs
@@ -89,11 +89,11 @@ For a player who wants to hide songs, or to have the same sync in all of them.
    hashes in the second folder as in the first. _Check: system test._
 6. **AC-6** Steps 1 to 3, with songs hidden and corrected, change, move and delete no file in the
    folder that was there. _Check: system test._
-7. **AC-7** After grooverr and all its own folders are deleted, DeadSync's own code finds the same
+7. **AC-7** After Grooverr and all its own folders are deleted, DeadSync's own code finds the same
    songs, playlists and hearts in the folders of the user. _Check: system test._
 8. **AC-8** A library folder that is empty at a refresh removes no song from the second folder and no
    line from a playlist. _Check: system test._
-9. **AC-9** Playlists and hearts that were there before grooverr are byte-identical until a user
+9. **AC-9** Playlists and hearts that were there before Grooverr are byte-identical until a user
    edits them. _Check: system test._
 
 ## Boundaries

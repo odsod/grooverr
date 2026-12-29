@@ -4,11 +4,11 @@
 /// A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
 /// CreateDownload gets what it found. ListRankings has their lists.
 ///
-/// Each indexer is code in grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-/// comes with a new version of grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
+/// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
+/// comes with a new version of Grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
 /// login. To get songs from another site, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After a failure it is `SUSPENDED`, and grooverr tries again by itself. If it is
+/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
 /// `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
 /// again whose site had changed, because a new version may read it.
 #[derive(Clone, PartialEq, Default)]
@@ -98,7 +98,7 @@ pub struct Indexer {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub has_cookie: ::core::option::Option<bool>,
-    /// When grooverr asks it again. Only set in the state `SUSPENDED`.
+    /// When Grooverr asks it again. Only set in the state `SUSPENDED`.
     ///
     /// Field 11: `retry_time`
     #[serde(
@@ -581,7 +581,7 @@ pub mod indexer {
         STATE_UNSPECIFIED = 0i32,
         /// It works, or was not asked yet.
         ACTIVE = 1i32,
-        /// It failed, and grooverr leaves it alone until `retry_time`: `problems` says why. The time gets
+        /// It failed, and Grooverr leaves it alone until `retry_time`: `problems` says why. The time gets
         /// longer with each failure.
         SUSPENDED = 2i32,
         /// It cannot work until a person corrects something: `problems` says what.

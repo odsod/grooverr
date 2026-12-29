@@ -135,7 +135,7 @@ As in Prowlarr:
 
 ## Consequences
 
-- A new site needs a new release of grooverr. A link or an upload works
+- A new site needs a new release of Grooverr. A link or an upload works
   without one.
 - A web page can change and break an indexer. Its status shows that.
 - The game can show a pack with only one song.

@@ -32,7 +32,7 @@ before we invent our own.
 - **The model covers all that these formats can say**, also what nobody has asked for yet. What
   we build first is another question ([ADR-0002](0002-high-level-architecture.md)). A model
   with holes is hard to extend later.
-- **Keep what we do not understand.** When grooverr edits a file, unknown lines and values stay.
+- **Keep what we do not understand.** When Grooverr edits a file, unknown lines and values stay.
   A value that we do not know, such as a new steps type
   ([research](../research/steps-type.md)), is not an error.
 - When the games differ, DeadSync wins.
@@ -54,7 +54,7 @@ before we invent our own.
 
 ### Our own metadata files beside the songs
 
-- Only grooverr could read them, and they could disagree with `Pack.ini`.
+- Only Grooverr could read them, and they could disagree with `Pack.ini`.
 
 ### Model only what we use now
 

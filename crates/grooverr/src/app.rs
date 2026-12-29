@@ -47,7 +47,7 @@ pub struct App {
     pub signals: Signals,
     /// What the schema says.
     pub schema: Arc<Schema>,
-    /// The sites that grooverr asks for songs.
+    /// The sites that Grooverr asks for songs.
     pub indexers: grooverr_indexers::Client,
     /// Releases that a search or a get gave, for a short time.
     pub releases: release::Cache,
@@ -201,7 +201,7 @@ impl App {
         ]
     }
 
-    /// Reads the files that the game and grooverr share, now and not only after 30 seconds.
+    /// Reads the files that the game and Grooverr share, now and not only after 30 seconds.
     ///
     /// # Errors
     ///

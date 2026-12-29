@@ -12,7 +12,7 @@ Proposed
 
 - Agents write the code, and the maintainer reviews designs and not every line. A border
   that the compiler guards holds. A border in a document does not.
-- The rules of grooverr, such as what a sync correction is, are easy to test when they are
+- The rules of Grooverr, such as what a sync correction is, are easy to test when they are
   apart from files, network and database.
 - The [schema](../../proto/grooverr/v1/) says already what each thing is, with its fields, comments and rules.
 - A crate is a hard border: it can use only the crates that it lists, and never in a circle. A module is a part of a

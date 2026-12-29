@@ -5,7 +5,7 @@
 /// more, or a person puts the folder into a library by hand.
 ///
 /// Use it to see what the catalog has, and to correct what the maker wrote. UpdatePack changes the name, series, year
-/// or sync in grooverr, and never the original files. Each projection gets the corrected values in its own `Pack.ini`.
+/// or sync in Grooverr, and never the original files. Each projection gets the corrected values in its own `Pack.ini`.
 /// A game that reads the originals shows what the maker wrote.
 ///
 /// Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
@@ -157,7 +157,7 @@ pub struct Pack {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
     )]
     pub steps_types: ::buffa::alloc::vec::Vec<::buffa::EnumValue<StepsType>>,
-    /// Some songs of the published pack are missing. Not set if grooverr does not know what was published.
+    /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
     ///
     /// Field 16: `incomplete`
     #[serde(
@@ -165,7 +165,7 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub incomplete: ::core::option::Option<bool>,
-    /// The page on the web where it came from, if grooverr downloaded it. It stays when the download is deleted. To see who
+    /// The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who
     /// asked for it and when, use ListDownloads with the filter `"packs/itl-online-2024-e29c1c" in packs`.
     ///
     /// Field 17: `page_url`

@@ -15,7 +15,7 @@ const DEFAULT_PORT: u16 = 9481;
 /// A shared group can write, as the arr apps advise.
 const DEFAULT_UMASK: u32 = 0o002;
 
-/// Where grooverr listens, and the folders that it uses.
+/// Where Grooverr listens, and the folders that it uses.
 #[derive(Debug, Clone)]
 pub struct Config {
     /// Where the server listens. Port 0 takes any that is free.

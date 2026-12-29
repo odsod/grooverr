@@ -49,7 +49,7 @@ pub enum ErrorReason {
     /// The server is busy, such as after a start. Try the same call again after the time in the
     /// `google.rpc.RetryInfo`.
     BUSY = 15i32,
-    /// A fault in grooverr. Try once more, and then tell the person the `request_id`, which is also in
+    /// A fault in Grooverr. Try once more, and then tell the person the `request_id`, which is also in
     /// the log.
     INTERNAL = 16i32,
 }

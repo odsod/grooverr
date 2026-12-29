@@ -4,7 +4,7 @@
 /// A person who dances: a profile of the game, with their scores, hearts and playlists. The game or CreatePlayer
 /// makes it.
 ///
-/// It is not a User, who logs in to grooverr. A user can have one player, and `players/me` is that one.
+/// It is not a User, who logs in to Grooverr. A user can have one player, and `players/me` is that one.
 ///
 /// To choose songs for somebody, read their PlayerStats: at which levels they play, how well, and what they like.
 #[derive(Clone, Debug, Default)]

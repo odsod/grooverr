@@ -16,7 +16,7 @@ Proposed
 
 ## Decision
 
-**We own what only grooverr can do correctly. The tools of the host do the rest.**
+**We own what only Grooverr can do correctly. The tools of the host do the rest.**
 
 | Ours                                       | Not ours                                         |
 | ------------------------------------------ | ------------------------------------------------ |
@@ -87,7 +87,7 @@ Proposed
 
 ### Start and stop
 
-- At start, `/config` must be writable. For all other folders, grooverr needs only to read. It tests
+- At start, `/config` must be writable. For all other folders, Grooverr needs only to read. It tests
   if it can write to a library, and if a hardlink works from there to a projection: the `Library` says so. For the others, the first
   write that fails gives an error with the folder. What does not work turns off only the features that need it.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
@@ -103,7 +103,7 @@ Proposed
 
 ### Health and backup
 
-- `/ping` needs no login and says if the server and its database work, and the version of grooverr. The image uses it
+- `/ping` needs no login and says if the server and its database work, and the version of Grooverr. The image uses it
   as its health check. Problems with advice are health issues ([ADR-0013](0013-api.md)).
 - The guide says what to back up: `/data` and `/config`. For the database: a snapshot of
   the disk, a stop first, or SQLite's own backup command. A plain copy of a live database

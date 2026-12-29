@@ -24,7 +24,7 @@ pub struct ApiKeyView<'a> {
     ///
     /// Field 4: `role`
     pub role: ::core::option::Option<::buffa::EnumValue<super::super::Role>>,
-    /// The key itself. Only in the answer of CreateApiKey: grooverr does not keep it, so save it at once.
+    /// The key itself. Only in the answer of CreateApiKey: Grooverr does not keep it, so save it at once.
     ///
     /// Field 5: `secret_value`
     pub secret_value: ::core::option::Option<&'a str>,
@@ -437,7 +437,7 @@ impl ApiKeyOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::Role>> {
         self.0.reborrow().role
     }
-    /// The key itself. Only in the answer of CreateApiKey: grooverr does not keep it, so save it at once.
+    /// The key itself. Only in the answer of CreateApiKey: Grooverr does not keep it, so save it at once.
     ///
     /// Field 5: `secret_value`
     #[must_use]

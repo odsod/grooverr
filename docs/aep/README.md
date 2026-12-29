@@ -1,6 +1,6 @@
 # API Enhancement Proposals
 
-The [AEPs](https://aep.dev) that matter for the grooverr API, to read offline. How we use them, and
+The [AEPs](https://aep.dev) that matter for the Grooverr API, to read offline. How we use them, and
 where we differ, is in [ADR-0013](../adr/0013-api.md).
 
 - **Do not edit these files.** `mise run aep:update` writes them again.

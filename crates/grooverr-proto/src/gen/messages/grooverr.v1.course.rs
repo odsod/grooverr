@@ -966,7 +966,7 @@ pub mod course {
     /// One song of a course.
     ///
     /// `rule` and `unresolved_song` are text from the `.crs` file, in the format of StepMania. The game runs
-    /// the rule, and grooverr does not. To search in grooverr, use the `filter` of ListCharts.
+    /// the rule, and Grooverr does not. To search in Grooverr, use the `filter` of ListCharts.
     ///
     /// To write one, set `song` or `rule`, and which chart: `difficulty`, or `min_level` and `max_level`. Only a rule
     /// of parts has neither. An entry that cannot play is an error, but one that is in the file already can stay.

@@ -1,6 +1,6 @@
 # An example. Copy it to `/etc/systemd/system/`, the program to `/usr/local/bin/`, and change the user and the folder.
 [Unit]
-Description=grooverr
+Description=Grooverr
 Wants=network-online.target
 After=network-online.target
 RequiresMountsFor=/srv/grooverr

@@ -8,7 +8,7 @@ import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/indexer.proto";
 
-// The sites where grooverr searches. To search them, use ReleaseService.
+// The sites where Grooverr searches. To search them, use ReleaseService.
 service IndexerService {
   // Gets an indexer.
   rpc GetIndexer(GetIndexerRequest) returns (Indexer) {

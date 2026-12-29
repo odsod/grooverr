@@ -289,7 +289,7 @@ async fn test_indexer_states_and_retry_after() {
     );
     assert!(changed.get("retryTime").is_none(), "{changed}");
 
-    // Another version of grooverr can perhaps read the site again.
+    // Another version of Grooverr can perhaps read the site again.
     let server = server.started_again_with(|_| {}).await;
     let started = server.call("GetIndexer", json!({"path": INDEXER})).await;
     assert_eq!(started["state"], "ACTIVE", "{started}");
