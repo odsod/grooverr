@@ -34,12 +34,28 @@ pub struct Cache {
     answers: Arc<Mutex<Vec<Answer>>>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Query {
+    Newest,
+    Search(String),
+    Pack(String),
+}
+
+impl Query {
+    fn want(&self) -> Want<'_> {
+        match self {
+            Self::Newest => Want::Newest,
+            Self::Search(words) => Want::Search(words),
+            Self::Pack(id) => Want::Pack(id),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Answer {
     /// The path of the indexer, or of the one release that was asked for.
     asked: String,
-    /// The words of a search.
-    words: Option<String>,
+    query: Query,
     releases: Vec<Release>,
     at: Instant,
 }
@@ -53,11 +69,10 @@ impl Cache {
     }
 
     /// What an indexer answered to the same search.
-    fn list(&self, indexer: &str, words: Option<&str>) -> Option<Vec<Release>> {
+    fn list(&self, indexer: &str, query: &Query) -> Option<Vec<Release>> {
         let answers = self.answers();
         let mut answers = answers.iter().rev();
-        let same =
-            answers.find(|answer| answer.asked == indexer && answer.words.as_deref() == words);
+        let same = answers.find(|answer| answer.asked == indexer && &answer.query == query);
         same.map(|answer| answer.releases.clone())
     }
 
@@ -69,10 +84,10 @@ impl Cache {
         same.cloned()
     }
 
-    fn put(&self, asked: &str, words: Option<&str>, releases: Vec<Release>) {
+    fn put(&self, asked: &str, query: Query, releases: Vec<Release>) {
         self.answers().push(Answer {
             asked: asked.to_owned(),
-            words: words.map(ToOwned::to_owned),
+            query,
             releases,
             at: Instant::now(),
         });
@@ -228,7 +243,7 @@ pub(crate) async fn fetch(app: &App, path: &str) -> Result<Release, FetchError> 
         .await;
     indexer::record(app, &indexer_path, result.as_ref().err()).await?;
     let release = result.map_err(|failure| failure_error(&failure))?;
-    app.releases.put(path, None, vec![release.clone()]);
+    app.releases.put(path, Query::Newest, vec![release.clone()]);
     Ok(decorate_one(app, release).await?)
 }
 
@@ -311,8 +326,28 @@ impl ReleaseService for App {
             Ok((targets, condition))
         };
         let (targets, condition) = self.db.read(read).await?;
-        let words = condition.search.as_deref();
-        let (mut releases, unreachable) = ask_all(self, &targets, words).await?;
+        let pack_path = condition
+            .exact_paths
+            .iter()
+            .find(|(name, _)| *name == "pack_release")
+            .map(|(_, path)| path.clone());
+        let (targets, query) = if let Some(path) = pack_path {
+            match parts(&path) {
+                Some((_, owner, release_id)) => (
+                    targets
+                        .into_iter()
+                        .filter(|target| target.path == owner)
+                        .collect(),
+                    Query::Pack(release_id),
+                ),
+                None => (Vec::new(), Query::Newest),
+            }
+        } else if let Some(words) = condition.search.clone() {
+            (targets, Query::Search(words))
+        } else {
+            (targets, Query::Newest)
+        };
+        let (mut releases, unreachable) = ask_all(self, &targets, &query).await?;
         let read = move |conn: &Connection| {
             decorate_all(conn, &mut releases)?;
             list(conn, &releases, &condition, &order_by, &page, unreachable)
@@ -343,9 +378,9 @@ struct Target {
 async fn ask_all(
     app: &App,
     targets: &[Target],
-    words: Option<&str>,
+    query: &Query,
 ) -> Result<(Vec<Release>, Vec<String>), Error> {
-    let want = words.map_or(Want::Newest, Want::Search);
+    let want = query.want();
     let now = jiff::Timestamp::now().as_second();
     let mut releases = Vec::new();
     let mut unreachable = Vec::new();
@@ -355,7 +390,7 @@ async fn ask_all(
         cookie,
     } in targets
     {
-        if let Some(found) = app.releases.list(path, words) {
+        if let Some(found) = app.releases.list(path, query) {
             releases.extend(found);
             continue;
         }
@@ -374,7 +409,7 @@ async fn ask_all(
         indexer::record(app, path, found.as_ref().err()).await?;
         match found {
             Ok(found) => {
-                app.releases.put(path, words, found.clone());
+                app.releases.put(path, query.clone(), found.clone());
                 releases.extend(found);
             }
             Err(_) => unreachable.push(path.clone()),

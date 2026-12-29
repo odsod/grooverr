@@ -16,5 +16,6 @@ buffa-types.workspace = true
 bytes.workspace = true
 grooverr-proto.workspace = true
 reqwest.workspace = true
+scraper.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

@@ -44,20 +44,27 @@ struct Claimed {
 /// What is known about the archive, and not in it.
 #[derive(Default)]
 struct Origin {
-    page_url: Option<String>,
+    pack_page_url: Option<String>,
+    song_page_url: Option<String>,
     sync: Option<&'static str>,
-    /// If the archive has all songs of its pack. If nobody says so, one with a single song does not.
+    /// If the release is a pack or a song. None for a link or upload, where the archive decides.
     is_complete: Option<bool>,
+    /// The name of the pack release, also for a song of it.
+    pack_name: Option<String>,
 }
 
 impl From<&Release> for Origin {
     fn from(release: &Release) -> Self {
         let sync = release.published_sync.and_then(|sync| sync.as_known());
         let kind = release.r#type.and_then(|kind| kind.as_known());
+        let is_pack = kind == Some(Type::PACK);
+        let is_song = kind == Some(Type::SONG);
         Self {
-            page_url: release.page_url.clone(),
+            pack_page_url: is_pack.then(|| release.page_url.clone()).flatten(),
+            song_page_url: is_song.then(|| release.page_url.clone()).flatten(),
             sync: sync.map(row::name),
-            is_complete: (kind == Some(Type::PACK)).then_some(true),
+            is_complete: is_pack.then_some(true).or(is_song.then_some(false)),
+            pack_name: None,
         }
     }
 }
@@ -218,13 +225,15 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     }
     check(app)?;
     let id = claimed.id;
-    let (archive, origin) = get_archive(app, claimed).await?;
+    let (archive, mut origin) = get_archive(app, claimed).await?;
     check(app)?;
     let plan = {
         let archive = archive.clone();
-        blocking(move || Ok(unpack::inspect(&archive))).await??
+        let pack_name = origin.pack_name.clone();
+        blocking(move || Ok(unpack::inspect(&archive, pack_name.as_deref()))).await??
     };
-    let destination = destination(app, plan.pack_folder()).await?;
+    origin.is_complete = Some(origin.is_complete.unwrap_or(plan.has_pack_folder()));
+    let destination = destination(app, &plan.pack_folder).await?;
     let tree = staging(&destination.library)
         .join(id.to_string())
         .join("tree");
@@ -310,14 +319,38 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
         Content::Url(url) => {
             let archive = link::from_url(app, id, &url).await?;
             let origin = Origin {
-                page_url: Some(url),
+                pack_page_url: Some(url.clone()),
+                song_page_url: Some(url),
                 ..Origin::default()
             };
             (archive, origin)
         }
         Content::Release(path) => {
             let release = release::fetch(app, &path).await?;
-            let origin = Origin::from(&release);
+            let mut origin = Origin::from(&release);
+            match release.r#type.and_then(|kind| kind.as_known()) {
+                Some(Type::PACK) => {
+                    origin.pack_name = Some(release.display_name.clone().ok_or_else(|| {
+                        failed(problems::new(
+                            Reason::INDEXER_CHANGED,
+                            format!("The pack release `{path}` has no name."),
+                        ))
+                    })?);
+                }
+                Some(Type::SONG) => {
+                    if let Some(pack_path) = release.pack_release.as_deref() {
+                        let pack = release::fetch(app, pack_path).await?;
+                        origin.pack_page_url = pack.page_url;
+                        origin.pack_name = Some(pack.display_name.ok_or_else(|| {
+                            failed(problems::new(
+                                Reason::INDEXER_CHANGED,
+                                format!("The pack release `{pack_path}` has no name."),
+                            ))
+                        })?);
+                    }
+                }
+                _ => {}
+            }
             (link::from_release(app, id, &path, release).await?, origin)
         }
     };
@@ -371,23 +404,30 @@ async fn destination(app: &App, pack_folder: &str) -> Result<Destination, Halt> 
 async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), Error> {
     let Committed { pack, song } = committed.clone();
     let save = move |tx: &Transaction<'_>, _: &mut _| {
-        let is_complete = origin.is_complete.unwrap_or(song.is_none());
+        let is_complete = origin.is_complete.unwrap_or(false);
         let sql = "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time)
             VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
                 sync = coalesce(sync, excluded.sync), complete = max(coalesce(complete, 0), excluded.complete)";
         let mut insert = tx.prepare_cached(sql)?;
-        let (page_url, now) = (origin.page_url, time::now());
+        let now = time::now();
         insert.execute(params![
             pack,
             None::<&str>,
-            page_url,
+            origin.pack_page_url,
             origin.sync,
             is_complete,
             now
         ])?;
         if let Some(song) = song {
-            insert.execute(params![pack, song, page_url, origin.sync, false, now])?;
+            insert.execute(params![
+                pack,
+                song,
+                origin.song_page_url,
+                origin.sync,
+                false,
+                now
+            ])?;
         }
         Ok(())
     };
@@ -415,12 +455,32 @@ mod tests {
 
     #[test]
     fn only_the_release_of_a_pack_is_complete() {
-        for (kind, expected) in [(Type::PACK, Some(true)), (Type::SONG, None)] {
+        for (kind, expected) in [(Type::PACK, Some(true)), (Type::SONG, Some(false))] {
             let release = Release {
                 r#type: Some(kind.into()),
                 ..Release::default()
             };
             assert_eq!(Origin::from(&release).is_complete, expected);
         }
+    }
+
+    #[test]
+    fn a_song_keeps_its_page_off_the_pack() {
+        let song = Release {
+            r#type: Some(Type::SONG.into()),
+            page_url: Some("song-page".to_owned()),
+            ..Release::default()
+        };
+        let origin = Origin::from(&song);
+        assert_eq!(origin.pack_page_url, None);
+        assert_eq!(origin.song_page_url.as_deref(), Some("song-page"));
+        let pack = Release {
+            r#type: Some(Type::PACK.into()),
+            page_url: Some("pack-page".to_owned()),
+            ..Release::default()
+        };
+        let origin = Origin::from(&pack);
+        assert_eq!(origin.pack_page_url.as_deref(), Some("pack-page"));
+        assert_eq!(origin.song_page_url, None);
     }
 }

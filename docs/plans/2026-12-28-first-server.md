@@ -95,7 +95,7 @@ come first.
 - **A delete finds its folders with the scan of the refresh.** A pack that DeadSync does not take cannot be deleted through the API.
 - **Courses have no comments.** DeadSync plays a line behind `//`, so grooverr shows it. `gain_seconds` is a whole number, as in the
   game.
-- **Only StepManiaOnline is an indexer.** Nobody has seen the pages of Zenius -I- vanisher yet, so a parser would be a guess.
+- **There are two indexers, StepManiaOnline and Zenius-I-vanisher.** Zenius reads HTML with `scraper`; the release says if a download is a pack or a song.
 - **Migrations need fewer tools.** `schema.sql`, `db:migration`, `db:release` and the check for frozen files are gone from ADR-0026. Saved
   databases start with the first release, because until then migration 1 is edited freely.
 - **A note of a preview can be before the music, and `fake` is a field and not a type.** The game plays 22 songs of the test library that
@@ -115,7 +115,7 @@ Not built, and a PRD promises it:
 
 - The space that copies would take, before a projection is made on another disk ([existing library](../prd/existing-library.md)).
 - A hint when the folder of a library is one level too deep or too high (the same PRD).
-- Previews of songs from an indexer, and the indexer Zenius -I- vanisher ([discovery](../prd/discovery.md)).
+- Previews of songs from an indexer ([discovery](../prd/discovery.md)).
 - The web page, as agreed.
 
 ## Done when

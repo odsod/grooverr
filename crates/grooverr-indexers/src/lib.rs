@@ -1,6 +1,7 @@
 //! The websites that have songs, and how to ask them.
 
 mod stepmania_online;
+mod zenius_i_vanisher;
 
 use std::{
     collections::HashMap,
@@ -18,19 +19,31 @@ pub struct Info {
     pub id: &'static str,
     /// The name of the site.
     pub display_name: &'static str,
-    /// The address of the site.
+    /// The address of the site, for a person.
     pub site_url: &'static str,
+    /// The base address for requests, which can have a path.
+    pub base_url: &'static str,
     /// If it can use the cookie of a login.
     pub accepts_cookie: bool,
 }
 
 /// All indexers that this version of grooverr has.
-pub const INDEXERS: [Info; 1] = [Info {
-    id: stepmania_online::ID,
-    display_name: "StepManiaOnline",
-    site_url: "https://stepmaniaonline.net/",
-    accepts_cookie: false,
-}];
+pub const INDEXERS: [Info; 2] = [
+    Info {
+        id: stepmania_online::ID,
+        display_name: "StepManiaOnline",
+        site_url: "https://stepmaniaonline.net/",
+        base_url: "https://stepmaniaonline.net/",
+        accepts_cookie: false,
+    },
+    Info {
+        id: zenius_i_vanisher::ID,
+        display_name: "Zenius-I-vanisher",
+        site_url: "https://zenius-i-vanisher.com/",
+        base_url: "https://zenius-i-vanisher.com/v5.2/",
+        accepts_cookie: false,
+    },
+];
 
 /// Find the information of an indexer by its ID.
 #[must_use]
@@ -45,7 +58,7 @@ pub type Sites = HashMap<&'static str, String>;
 #[must_use]
 pub fn sites() -> Sites {
     INDEXERS
-        .map(|info| (info.id, info.site_url.to_owned()))
+        .map(|info| (info.id, info.base_url.to_owned()))
         .into()
 }
 
@@ -56,6 +69,8 @@ pub enum Want<'a> {
     Newest,
     /// Packs that match these words.
     Search(&'a str),
+    /// The songs of one pack, by its release ID.
+    Pack(&'a str),
 }
 
 /// Why a call to a site failed.
@@ -74,6 +89,8 @@ pub enum Failure {
     Changed(String),
     /// The site no longer has this release.
     NotFound,
+    /// The site has no pack archive for this category.
+    NoArchive,
 }
 
 /// A download from a site, as a stream of chunks.
@@ -144,6 +161,7 @@ impl Client {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
             stepmania_online::ID => stepmania_online::list(self, base, want, cookie).await,
+            zenius_i_vanisher::ID => zenius_i_vanisher::list(self, base, want, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -162,6 +180,7 @@ impl Client {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
             stepmania_online::ID => stepmania_online::get(self, base, release_id, cookie).await,
+            zenius_i_vanisher::ID => zenius_i_vanisher::get(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -175,6 +194,7 @@ impl Client {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
             stepmania_online::ID => stepmania_online::test(self, base, cookie).await,
+            zenius_i_vanisher::ID => zenius_i_vanisher::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -194,6 +214,9 @@ impl Client {
         match id {
             stepmania_online::ID => {
                 stepmania_online::download(self, base, release_id, cookie).await
+            }
+            zenius_i_vanisher::ID => {
+                zenius_i_vanisher::download(self, base, release_id, cookie).await
             }
             _ => Err(Failure::NotFound),
         }
@@ -225,6 +248,44 @@ impl Client {
         if let Some(cookie) = cookie {
             request = request.header(reqwest::header::COOKIE, cookie);
         }
+        self.send_response(request, allow_not_found).await
+    }
+
+    async fn post_form(
+        &self,
+        base: &str,
+        path: &str,
+        fields: &[(&str, String)],
+        cookie: Option<&str>,
+        max: usize,
+    ) -> Result<String, Failure> {
+        let url = format!("{}{}", base.trim_end_matches('/'), path);
+        let body = fields
+            .iter()
+            .map(|(name, value)| format!("{}={}", percent_encode(name), percent_encode(value)))
+            .collect::<Vec<_>>()
+            .join("&");
+        self.wait_turn(base).await;
+        let mut request = self
+            .http
+            .post(&url)
+            .header(
+                reqwest::header::CONTENT_TYPE,
+                "application/x-www-form-urlencoded",
+            )
+            .body(body);
+        if let Some(cookie) = cookie {
+            request = request.header(reqwest::header::COOKIE, cookie);
+        }
+        let response = self.send_response(request, false).await?;
+        read_text(response, max).await
+    }
+
+    async fn send_response(
+        &self,
+        request: reqwest::RequestBuilder,
+        allow_not_found: bool,
+    ) -> Result<reqwest::Response, Failure> {
         let response = request.send().await.map_err(|error| Failure::Down {
             retry_after: None,
             message: format!("The site did not answer: {error}."),
@@ -265,27 +326,50 @@ impl Client {
         max: usize,
     ) -> Result<String, Failure> {
         let response = self.get_response(base, path, cookie, false).await?;
-        if response
-            .content_length()
-            .is_some_and(|size| size > max as u64)
-        {
-            return Err(Failure::Changed(format!(
-                "The answer from the site is larger than {max} bytes."
-            )));
-        }
-        let bytes = response.bytes().await.map_err(|error| Failure::Down {
-            retry_after: None,
-            message: format!("The site stopped sending its answer: {error}."),
-        })?;
-        if bytes.len() > max {
-            return Err(Failure::Changed(format!(
-                "The answer from the site is larger than {max} bytes."
-            )));
-        }
-        String::from_utf8(bytes.to_vec()).map_err(|error| {
-            Failure::Changed(format!(
-                "The answer from the site is not text in UTF-8: {error}."
-            ))
-        })
+        read_text(response, max).await
     }
+}
+
+async fn read_text(response: reqwest::Response, max: usize) -> Result<String, Failure> {
+    if response
+        .content_length()
+        .is_some_and(|size| size > max as u64)
+    {
+        return Err(Failure::Changed(format!(
+            "The answer from the site is larger than {max} bytes."
+        )));
+    }
+    let bytes = response.bytes().await.map_err(|error| Failure::Down {
+        retry_after: None,
+        message: format!("The site stopped sending its answer: {error}."),
+    })?;
+    if bytes.len() > max {
+        return Err(Failure::Changed(format!(
+            "The answer from the site is larger than {max} bytes."
+        )));
+    }
+    String::from_utf8(bytes.to_vec()).map_err(|error| {
+        Failure::Changed(format!(
+            "The answer from the site is not text in UTF-8: {error}."
+        ))
+    })
+}
+
+pub(crate) fn percent_encode(value: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut out = String::with_capacity(value.len());
+    for &byte in value.as_bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char);
+            }
+            b' ' => out.push_str("%20"),
+            _ => {
+                out.push('%');
+                out.push(HEX[usize::from(byte >> 4)] as char);
+                out.push(HEX[usize::from(byte & 0x0f)] as char);
+            }
+        }
+    }
+    out
 }

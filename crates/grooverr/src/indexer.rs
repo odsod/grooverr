@@ -65,6 +65,11 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
             "The site needs a login. Log in there in a browser, and set its cookie.".to_owned(),
         ),
         Failure::Changed(message) => (Reason::INDEXER_CHANGED, message.clone()),
+        Failure::NoArchive => (
+            Reason::NO_ARCHIVE,
+            "The site has no pack archive. Get its songs one at a time: use ListReleases with a filter on `pack_release`."
+                .to_owned(),
+        ),
     };
     problems::new(reason, message)
 }
@@ -76,7 +81,7 @@ fn state_of(
     failure: Option<&Failure>,
 ) -> (State, Vec<Problem>, Option<String>) {
     let failure = match failure {
-        None | Some(Failure::NotFound) => {
+        None | Some(Failure::NotFound | Failure::NoArchive) => {
             app.retries.reset(path);
             return (State::ACTIVE, Vec::new(), None);
         }

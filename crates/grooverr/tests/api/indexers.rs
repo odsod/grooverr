@@ -2,6 +2,7 @@
 
 use std::{
     fmt::Write as _,
+    fs,
     sync::{
         Arc,
         atomic::{AtomicU8, Ordering},
@@ -14,13 +15,16 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
-    files::wait_state,
-    site::{FakeSite, Reply},
-    songs::{TestSong, song_zip},
+    files::{files_under, wait_state},
+    site::{Asked, FakeSite, Reply},
+    songs::{TestSong, song_zip, zip_tree},
 };
 
 const INDEXER: &str = "indexers/stepmania-online";
+const ZENIUS: &str = "indexers/zenius-i-vanisher";
 const RELEASE: &str = "indexers/stepmania-online/releases/pack-1";
+const ZENIUS_PACK: &str = "indexers/zenius-i-vanisher/releases/pack-10";
+const ZENIUS_SONG: &str = "indexers/zenius-i-vanisher/releases/song-101";
 
 #[derive(Clone)]
 struct SiteData {
@@ -139,7 +143,7 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 1);
+    assert_eq!(list.len(), 2);
     let indexer = &list[0];
     assert_eq!(indexer["path"], INDEXER);
     assert_eq!(indexer["displayName"], "StepManiaOnline");
@@ -150,6 +154,16 @@ async fn indexers_are_fixed_and_sorted() {
     assert_eq!(indexer["hasCookie"], false);
     let got = server.call("GetIndexer", json!({"path": INDEXER})).await;
     assert_eq!(&got, indexer);
+    let zenius = &list[1];
+    assert_eq!(zenius["path"], ZENIUS);
+    assert_eq!(zenius["displayName"], "Zenius-I-vanisher");
+    assert_eq!(zenius["siteUrl"], "https://zenius-i-vanisher.com/");
+    assert_eq!(zenius["state"], "ACTIVE");
+    assert_eq!(zenius["enabled"], true);
+    assert_eq!(zenius["acceptsCookie"], false);
+    assert_eq!(zenius["hasCookie"], false);
+    let got = server.call("GetIndexer", json!({"path": ZENIUS})).await;
+    assert_eq!(&got, zenius);
     assert_eq!(site.requests().len(), 0);
 }
 
@@ -241,7 +255,7 @@ async fn test_indexer_states_and_retry_after() {
         .await
         .unwrap();
     assert_eq!(results(&answer).len(), 0);
-    assert_eq!(answer["unreachable"], json!([INDEXER]));
+    assert_eq!(answer["unreachable"], json!([INDEXER, ZENIUS]));
     assert_eq!(site.requests().len(), before);
 
     server
@@ -664,7 +678,7 @@ async fn an_indexer_that_is_down_is_named() {
         .unwrap();
     assert_eq!(results(&answer).len(), 0);
     assert_eq!(answer["totalSize"], 0);
-    assert_eq!(answer["unreachable"], json!([INDEXER]));
+    assert_eq!(answer["unreachable"], json!([INDEXER, ZENIUS]));
     let indexer = server
         .member()
         .call("GetIndexer", json!({"path": INDEXER}))
@@ -672,4 +686,501 @@ async fn an_indexer_that_is_down_is_named() {
         .unwrap();
     assert_eq!(indexer["state"], "SUSPENDED", "{indexer}");
     assert_eq!(indexer["problems"][0]["reason"], "SITE_DOWN", "{indexer}");
+}
+
+fn page(body: String) -> Reply {
+    Reply::ok(body).header("Content-Type", "text/html; charset=utf-8")
+}
+
+fn zip_reply(bytes: Vec<u8>, name: &str) -> Reply {
+    Reply::ok(bytes)
+        .header("Content-Type", "application/zip")
+        .header(
+            "Content-Disposition",
+            &format!("attachment; filename=\"{name}\""),
+        )
+}
+
+fn root_zip(songs: &[&'static str], extra: &[(&str, &[u8])]) -> Vec<u8> {
+    let folder = tempfile::tempdir().unwrap();
+    for song in songs {
+        TestSong::new(song).write(folder.path());
+    }
+    for (name, bytes) in extra {
+        fs::write(folder.path().join(name), bytes).unwrap();
+    }
+    zip_tree(folder.path())
+}
+
+fn zenius_latest() -> String {
+    r#"<html><body><table>
+        <tr><th colspan="3">Latest User Simfiles</th></tr>
+        <tr><td><a href="viewsimfile.php?simfileid=101" title="First Song / Artist One">First Song</a></td>
+            <td><a href="viewsimfilecategory.php?categoryid=10">First Pack</a></td><td>now</td></tr>
+        <tr><td><a href="viewsimfile.php?simfileid=102" title="Second Song / Artist Two">Second Song</a></td>
+            <td><a href="viewsimfilecategory.php?categoryid=20">Second Pack</a></td><td>now</td></tr>
+    </table></body></html>"#
+        .to_owned()
+}
+
+fn zenius_listing() -> String {
+    r#"<html><body>
+        <select><option value="0">Select Simfile Category</option>
+            <option value="10">First Pack</option></select>
+        <select><option value="20">Second Pack</option>
+            <option value="30">Third Pack</option></select>
+    </body></html>"#
+        .to_owned()
+}
+
+fn zenius_search(rows: &str) -> String {
+    format!(
+        r#"<div><h2>Search Results</h2></div><div><table>
+        <thead><tr><th colspan="4">User Simfiles</th></tr>
+        <tr><th>Name</th><th>SP</th><th>DP</th><th>Category</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>"#
+    )
+}
+
+fn zenius_search_row(
+    id: u64,
+    title: &str,
+    artist: &str,
+    sp: &str,
+    dp: &str,
+    category: u64,
+    pack: &str,
+) -> String {
+    format!(
+        r#"<tr><td><a href="viewsimfile.php?simfileid={id}" title="{title} / {artist}">{title}</a></td>
+        <td>{sp}</td><td>{dp}</td>
+        <td><a href="viewsimfilecategory.php?categoryid={category}">{pack}</a></td></tr>"#
+    )
+}
+
+fn zenius_category(
+    id: u64,
+    name: &str,
+    pack: Option<&str>,
+    song: u64,
+    title: &str,
+    artist: &str,
+) -> String {
+    let download = match pack {
+        Some(size) => format!(
+            r#"<a href="download.php?type=ddrpack&amp;categoryid={id}" title="{size} - 3 downloads">Download Pack</a>"#
+        ),
+        None => String::new(),
+    };
+    format!(
+        r#"<html><body><h1>{name}</h1><input type="hidden" id="simfile-category-id" value="{id}" />
+        {download}
+        <table><tr>
+            <td><strong><a href="viewsimfile.php?simfileid={song}" title="{title} / {artist}">{title}</a></strong></td>
+            <td><a href="simfiles_getstepchart.php?simfileid={song}&amp;difficulty=basic&amp;style=dance-single">4</a></td>
+            <td><a href="simfiles_getstepchart.php?simfileid={song}&amp;difficulty=expert&amp;style=dance-double">9</a></td>
+        </tr></table></body></html>"#
+    )
+}
+
+fn zenius_song(id: u64, title: &str, artist: &str, category: u64, pack: &str) -> String {
+    format!(
+        r#"<html><body><h1>{title} / {artist}</h1>
+        <a href="viewsimfilecategory.php?categoryid={category}">{pack}</a>
+        <table><tr><th colspan="4">Simfile Progress Information</th></tr>
+            <tr><td>Single Basic</td><td><span>Done - Level 4</span></td>
+                <td>Double Expert</td><td><span>Done - Level 9</span></td></tr>
+            <tr><td>Single Beginner</td><td><span>None</span></td>
+                <td>Double Basic</td><td><span>None</span></td></tr>
+        </table>
+        <a href="download.php?type=ddrsimfile&amp;simfileid={id}">ZIP</a>
+        </body></html>"#
+    )
+}
+
+#[derive(Clone)]
+struct ZeniusData {
+    latest: String,
+    listing: String,
+    search_title: String,
+    search_artist: String,
+    category10: String,
+    category20: String,
+    category30: String,
+    song101: String,
+    song102: String,
+    song_archive: Vec<u8>,
+    pack_archive: Vec<u8>,
+}
+
+impl ZeniusData {
+    fn new() -> Self {
+        let song_archive = root_zip(&["One"], &[]);
+        let pack_archive = root_zip(&["One"], &[("Banner.png", b"banner")]);
+        let category10 = zenius_category(
+            10,
+            "First Pack",
+            Some("2.50mb"),
+            101,
+            "First Song",
+            "Artist One",
+        );
+        let category20 = zenius_category(
+            20,
+            "Second Pack",
+            Some("1.00mb"),
+            102,
+            "Second Song",
+            "Artist Two",
+        );
+        let category30 = zenius_category(30, "Third Pack", None, 103, "Third Song", "Artist Three");
+        Self {
+            latest: zenius_latest(),
+            listing: zenius_listing(),
+            search_title: zenius_search(&zenius_search_row(
+                101,
+                "First Song",
+                "Artist One",
+                "2/4/6/8/-/-",
+                "-/5/7/-/-/-",
+                10,
+                "First Pack",
+            )),
+            search_artist: zenius_search(&zenius_search_row(
+                102,
+                "Second Song",
+                "Artist Two",
+                "1/3/5/-/-/-",
+                "-/-/-/-/-/-",
+                20,
+                "Second Pack",
+            )),
+            category10,
+            category20,
+            category30,
+            song101: zenius_song(101, "First Song", "Artist One", 10, "First Pack"),
+            song102: zenius_song(102, "Second Song", "Artist Two", 20, "Second Pack"),
+            song_archive,
+            pack_archive,
+        }
+    }
+}
+
+fn zenius_handler(data: ZeniusData) -> impl Fn(&Asked) -> Reply + Send + Sync + 'static {
+    move |asked| {
+        if asked.method == "POST" && asked.path == "/simfiles_search_ajax.php" {
+            return if asked.body.starts_with("songtitle=first&") {
+                page(data.search_title.clone())
+            } else {
+                page(data.search_artist.clone())
+            };
+        }
+        match asked.path.as_str() {
+            "/simfiles.php?category=latest-user" => page(data.latest.clone()),
+            "/simfiles.php?category=simfiles" => page(data.listing.clone()),
+            "/viewsimfilecategory.php?categoryid=10" => page(data.category10.clone()),
+            "/viewsimfilecategory.php?categoryid=20" => page(data.category20.clone()),
+            "/viewsimfilecategory.php?categoryid=30"
+            | "/download.php?type=ddrpack&categoryid=30" => page(data.category30.clone()),
+            "/viewsimfile.php?simfileid=101" => page(data.song101.clone()),
+            "/viewsimfile.php?simfileid=102" => page(data.song102.clone()),
+            "/download.php?type=ddrpack&categoryid=10" => {
+                Reply::status(302).header("Location", "/zip/pack_10_tiny.zip")
+            }
+            "/zip/pack_10_tiny.zip" => zip_reply(data.pack_archive.clone(), "pack_10.zip"),
+            path if path.starts_with("/download.php?type=ddrsimfile") => {
+                zip_reply(data.song_archive.clone(), "song.zip")
+            }
+            _ => Reply::status(404),
+        }
+    }
+}
+
+async fn server_with_sites(
+    stepmania: &FakeSite,
+    zenius: &FakeSite,
+    adjust: impl FnOnce(&mut Config),
+) -> TestServer {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [
+        ("stepmania-online", stepmania.url.clone()),
+        ("zenius-i-vanisher", zenius.url.clone()),
+    ]
+    .into();
+    adjust(&mut config);
+    let running = start(config).await.unwrap();
+    TestServer::with(running, folder).await
+}
+
+async fn zenius_server(zenius: &FakeSite) -> TestServer {
+    let stepmania = FakeSite::start(|_| Reply::status(500)).await;
+    server_with_sites(&stepmania, zenius, |_| {}).await
+}
+
+fn has_path(answer: &Json, release: &str) -> bool {
+    results(answer)
+        .iter()
+        .any(|result| result["path"] == release)
+}
+
+#[tokio::test]
+async fn zenius_search_uses_three_delayed_requests() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": ZENIUS, "filter": "search(\"first\")"}),
+        )
+        .await
+        .unwrap();
+    assert!(has_path(&answer, ZENIUS_SONG), "{answer}");
+    assert!(
+        has_path(&answer, "indexers/zenius-i-vanisher/releases/song-102"),
+        "{answer}"
+    );
+    assert!(has_path(&answer, ZENIUS_PACK), "{answer}");
+    let song = results(&answer)
+        .into_iter()
+        .find(|result| result["path"] == ZENIUS_SONG)
+        .unwrap();
+    assert_eq!(song["displayName"], "First Song");
+    assert_eq!(song["artist"], "Artist One");
+    assert_eq!(song["packRelease"], ZENIUS_PACK);
+    assert_eq!(song["hasPreview"], false);
+    assert_eq!(song["steps"].as_array().unwrap().len(), 6);
+    let pack = results(&answer)
+        .into_iter()
+        .find(|result| result["path"] == ZENIUS_PACK)
+        .unwrap();
+    assert!(pack.get("songCount").is_none(), "{pack}");
+    let asked = site.asked();
+    assert_eq!(asked.len(), 3, "{asked:?}");
+    assert_eq!(asked[0].method, "POST");
+    assert!(asked[0].body.contains("songtitle=first"));
+    assert_eq!(asked[1].method, "POST");
+    assert!(asked[1].body.contains("songartist=first"));
+    assert_eq!(asked[2].method, "GET");
+    assert_eq!(asked[2].path, "/simfiles.php?category=simfiles");
+}
+
+#[tokio::test]
+async fn zenius_search_waits_two_seconds_by_default() {
+    // The default config sets 2 s; tests use a small delay here so the test stays fast.
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    let stepmania = FakeSite::start(|_| Reply::status(500)).await;
+    config.indexer_sites = [
+        ("stepmania-online", stepmania.url.clone()),
+        ("zenius-i-vanisher", site.url.clone()),
+    ]
+    .into();
+    config.indexer_delay = Duration::from_millis(60);
+    let running = start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": ZENIUS, "filter": "search(\"first\")"}),
+        )
+        .await
+        .unwrap();
+    let times = site.times();
+    assert_eq!(times.len(), 3);
+    for pair in times.windows(2) {
+        assert!(
+            pair[1].duration_since(pair[0]) >= Duration::from_millis(45),
+            "{times:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn zenius_pack_download_follows_redirect_and_reads_size() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    let pack = server
+        .member()
+        .call("GetRelease", json!({"path": ZENIUS_PACK}))
+        .await
+        .unwrap();
+    assert_eq!(pack["displayName"], "First Pack");
+    assert_eq!(pack["type"], "PACK");
+    assert_eq!(pack["songCount"], 1);
+    assert_eq!(pack["sizeBytes"], "2621440");
+    let made = create_release(&server, ZENIUS_PACK).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let done = wait_state(&server, &path, "SUCCEEDED").await;
+    assert_eq!(done["packs"].as_array().unwrap().len(), 1);
+    assert!(server.packs().join("First Pack/One/song.sm").is_file());
+    assert!(server.packs().join("First Pack/Banner.png").is_file());
+    assert!(server.packs().join("First Pack/One/song.wav").is_file());
+    let paths = site.paths();
+    assert!(
+        paths
+            .iter()
+            .any(|path| path == "/download.php?type=ddrpack&categoryid=10")
+    );
+    assert!(paths.iter().any(|path| path == "/zip/pack_10_tiny.zip"));
+    let song = server
+        .member()
+        .call("GetRelease", json!({"path": ZENIUS_SONG}))
+        .await
+        .unwrap();
+    assert_eq!(song["displayName"], "First Song");
+    assert_eq!(song["artist"], "Artist One");
+    assert_eq!(song["packRelease"], ZENIUS_PACK);
+    assert_eq!(song["steps"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn zenius_pack_without_download_pack_stays_active() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    let pack = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/zenius-i-vanisher/releases/pack-30"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pack["displayName"], "Third Pack");
+    assert_eq!(pack["songCount"], 1);
+    assert!(pack.get("sizeBytes").is_none(), "{pack}");
+    let before = site
+        .paths()
+        .iter()
+        .filter(|path| *path == "/viewsimfilecategory.php?categoryid=30")
+        .count();
+    let made = create_release(&server, "indexers/zenius-i-vanisher/releases/pack-30").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(failed["problems"][0]["reason"], "NO_ARCHIVE", "{failed}");
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| *path == "/viewsimfilecategory.php?categoryid=30")
+            .count(),
+        before
+    );
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ZENIUS}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+    assert!(indexer.get("problems").is_none(), "{indexer}");
+}
+
+#[tokio::test]
+async fn pack_release_filter_lists_songs() {
+    let zenius = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let stepmania = FakeSite::start(|_| Reply::status(500)).await;
+    let server = server_with_sites(&stepmania, &zenius, |_| {}).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": format!("pack_release == \"{ZENIUS_PACK}\" && type == \"SONG\"")
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(paths(&answer), vec![ZENIUS_SONG.to_owned()], "{answer}");
+    assert!(answer.get("unreachable").is_none(), "{answer}");
+    let asked = zenius.asked();
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert_eq!(asked[0].method, "GET");
+    assert_eq!(asked[0].path, "/viewsimfilecategory.php?categoryid=10");
+}
+
+#[tokio::test]
+async fn discovery_ac1_one_indexer_down_keeps_others() {
+    let stepmania = FakeSite::start(|_| Reply::status(500)).await;
+    let zenius = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = server_with_sites(&stepmania, &zenius, |_| {}).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": "indexers/-", "filter": "search(\"first\")"}),
+        )
+        .await
+        .unwrap();
+    assert!(has_path(&answer, ZENIUS_SONG), "{answer}");
+    assert!(has_path(&answer, ZENIUS_PACK), "{answer}");
+    assert_eq!(answer["unreachable"], json!([INDEXER]), "{answer}");
+    let down = server
+        .member()
+        .call("GetIndexer", json!({"path": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(down["state"], "SUSPENDED", "{down}");
+    let active = server
+        .member()
+        .call("GetIndexer", json!({"path": ZENIUS}))
+        .await
+        .unwrap();
+    assert_eq!(active["state"], "ACTIVE", "{active}");
+}
+
+#[tokio::test]
+async fn zenius_song_goes_in_pack_and_pack_completes_it() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    server.refresh().await;
+    let made = create_release(&server, ZENIUS_SONG).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let done = wait_state(&server, &path, "SUCCEEDED").await;
+    assert!(done["song"].as_str().is_some(), "{done}");
+    assert!(server.packs().join("First Pack/One/song.sm").is_file());
+    assert!(!server.packs().join("Singles").exists());
+    let packs = server.list("ListPacks", json!({})).await;
+    assert_eq!(packs.len(), 1);
+    assert_eq!(packs[0]["displayName"], "First Pack");
+    assert_eq!(
+        packs[0]["pageUrl"],
+        format!("{}/viewsimfilecategory.php?categoryid=10", site.url),
+        "{packs:?}"
+    );
+    assert_eq!(packs[0]["incomplete"], true, "{packs:?}");
+    let made = create_release(&server, ZENIUS_PACK).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let packs = server.list("ListPacks", json!({})).await;
+    assert_eq!(packs.len(), 1);
+    assert_eq!(packs[0]["incomplete"], false, "{packs:?}");
+}
+
+#[tokio::test]
+async fn discovery_ac5_song_then_pack_from_indexer_same_files() {
+    let data = ZeniusData::new();
+    let site = FakeSite::start_asked(zenius_handler(data)).await;
+    let server = zenius_server(&site).await;
+    server.refresh().await;
+    let made = create_release(&server, ZENIUS_SONG).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let made = create_release(&server, ZENIUS_PACK).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let one_then_pack = files_under(&server.packs());
+    let _ = server.stop().await;
+
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    server.refresh().await;
+    let made = create_release(&server, ZENIUS_PACK).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let pack_at_once = files_under(&server.packs());
+    let _ = server.stop().await;
+    assert_eq!(one_then_pack, pack_at_once);
 }
