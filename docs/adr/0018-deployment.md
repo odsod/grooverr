@@ -65,6 +65,8 @@ Proposed
 - Files in `/data` get their permissions from the umask, also when they replace a private
   file. `GROOVERR_UMASK` sets it. The default, 002, lets a shared group read and write, as
   the arr apps advise.
+- Only the owner can read the database and its copies (0600), because they have the hashes of
+  passwords. `/config` itself stays as the user made it.
 
 ### Settings
 

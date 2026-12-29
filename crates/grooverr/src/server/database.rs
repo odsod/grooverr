@@ -1,8 +1,9 @@
 //! The database: one SQLite file with one connection that writes and a few that read (ADR-0021, ADR-0026).
 
 use std::{
-    fs::{self, File, TryLockError},
+    fs::{self, File, OpenOptions, Permissions, TryLockError},
     ops::Deref,
+    os::unix::fs::{OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
@@ -262,8 +263,25 @@ fn migrations() -> Migrations<'static> {
     ])
 }
 
+/// Makes a file that only its owner can read, because it has the hashes of passwords. One that is there becomes so.
+fn make_private(file: &Path) -> Result<()> {
+    let mut options = OpenOptions::new();
+    let made = options.append(true).create(true).mode(0o600).open(file);
+    made.and_then(|made| made.set_permissions(Permissions::from_mode(0o600)))
+        .with_context(|| format!("cannot make {} private", file.display()))
+}
+
 /// The steps of ADR-0026, in their order.
 fn open_writer(file: &Path) -> Result<Connection> {
+    // SQLite gives new files beside it, such as `-wal`, the same permissions. A crash can have left old ones.
+    make_private(file)?;
+    for end in ["-wal", "-shm"] {
+        let mut beside = file.as_os_str().to_owned();
+        beside.push(end);
+        if Path::new(&beside).exists() {
+            make_private(Path::new(&beside))?;
+        }
+    }
     let mut conn = Connection::open(file)?;
     add_functions(&conn)?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
@@ -319,6 +337,8 @@ fn copy(conn: &Connection, file: &Path, version: i64) -> Result<()> {
     let name = copy
         .to_str()
         .context("the folder of the settings must have a name in UTF-8")?;
+    // SQLite writes into a file that is there, if it is empty.
+    make_private(&copy)?;
     conn.execute("VACUUM INTO ?", [name])
         .context("cannot copy the database before the upgrade")?;
     let folder = file.parent().context("the database is in a folder")?;
@@ -441,6 +461,34 @@ mod tests {
             error.contains("a newer grooverr") && error.contains("grooverr-0001.db"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn only_the_owner_can_read_the_database() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = |name: &str| folder.path().join(name);
+        let modes = |names: &[&str]| {
+            let mode = |name| fs::metadata(path(name)).unwrap().permissions().mode() & 0o777;
+            names.iter().copied().map(mode).collect::<Vec<_>>()
+        };
+        let all = ["grooverr.db", "grooverr.db-wal", "grooverr.db-shm"];
+        let before = modes(&["."]);
+        let first = open(folder.path()).unwrap();
+        assert_eq!(modes(&all), [0o600; 3]);
+        // As an older version and a crash left them.
+        let left = all.map(|name| (name, fs::read(path(name)).unwrap()));
+        drop(first);
+        for (name, content) in left {
+            fs::write(path(name), content).unwrap();
+            fs::set_permissions(path(name), Permissions::from_mode(0o644)).unwrap();
+        }
+        let _second = open(folder.path()).unwrap();
+        assert_eq!(modes(&all), [0o600; 3]);
+        assert_eq!(modes(&["."]), before);
+
+        let conn = Connection::open(path("grooverr.db")).unwrap();
+        copy(&conn, &path("grooverr.db"), 1).unwrap();
+        assert_eq!(modes(&["grooverr-0001.db"]), [0o600]);
     }
 
     #[test]
