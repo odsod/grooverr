@@ -1,3 +1,4 @@
+import { counted } from "@/components/counted";
 import { Fold } from "@/components/fold";
 import { ListBox } from "@/components/page";
 import { PackRow } from "@/library/pack-row";
@@ -22,7 +23,7 @@ export function PackTree({ groups, closed = [], onToggle, open, onChange }: Pack
         <Fold
           key={path}
           name={name}
-          note={packCount(packs.length)}
+          note={counted(packs.length, "pack")}
           isOpen={!closed.includes(path)}
           onToggle={onToggle && (() => onToggle(path))}
         >
@@ -40,8 +41,4 @@ export function PackTree({ groups, closed = [], onToggle, open, onChange }: Pack
       ))}
     </ListBox>
   );
-}
-
-export function packCount(count: number): string {
-  return `${count.toLocaleString("en")} ${count === 1 ? "pack" : "packs"}`;
 }

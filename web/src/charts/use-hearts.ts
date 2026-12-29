@@ -8,7 +8,9 @@ import { meQuery } from "@/api/client";
 import { quote } from "@/api/filter";
 import { FavoriteService } from "@/gen/api/grooverr/v1/favorite_service_pb";
 
-const KEY = ["hearts of me"];
+/** All that is about hearts starts with this, so that a change asks for all of it again. */
+const HEARTS = ["hearts"];
+const KEY = [...HEARTS, "of me"];
 /** The hearts also change in the game, and the server reads its files every 30 s. */
 const ASK_AGAIN_MS = 30_000;
 
@@ -50,7 +52,7 @@ export function useHearts() {
       });
     },
     onSettled: () => {
-      if (queryClient.isMutating() === 1) return queryClient.invalidateQueries({ queryKey: KEY });
+      if (queryClient.isMutating() === 1) return queryClient.invalidateQueries({ queryKey: HEARTS });
       return undefined;
     },
   });
