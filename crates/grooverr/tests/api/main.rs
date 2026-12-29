@@ -15,6 +15,7 @@ mod downloads;
 mod existing_library;
 mod favorites;
 mod health;
+mod indexers;
 mod players;
 mod playlists;
 mod preview;

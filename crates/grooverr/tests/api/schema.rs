@@ -10,7 +10,7 @@ use serde_json::{Value as Json, json};
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 /// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 2] = ["TestIndexer", "UpdateIndexer"];
+const NOT_BUILT: [&str; 0] = [];
 
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
 
@@ -306,6 +306,16 @@ fn writes(
             &format!("DELETE {chart_favorite}"),
         ),
         (
+            "UpdateIndexer",
+            json!({"path": "indexers/stepmania-online", "indexer": {"enabled": false}, "update_mask": "enabled"}),
+            "UPDATE indexers/stepmania-online",
+        ),
+        (
+            "TestIndexer",
+            json!({"path": "indexers/stepmania-online"}),
+            "UPDATE indexers/stepmania-online",
+        ),
+        (
             "CreateDownload",
             json!({"download": {"url": slow_url}}),
             "CREATE downloads/*",
@@ -471,7 +481,7 @@ fn filter_comments() -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 10] = [
+const FILTERS: [&str; 11] = [
     "ListActivities",
     "ListCharts",
     "ListDownloads",
@@ -479,6 +489,7 @@ const FILTERS: [&str; 10] = [
     "ListHealthIssues",
     "ListPacks",
     "ListPlaylists",
+    "ListReleases",
     "ListScores",
     "ListSeries",
     "ListSongs",
@@ -488,6 +499,7 @@ fn list_request(method: &str, filter: &str) -> Json {
     match method {
         "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
         "ListFavorites" | "ListScores" => json!({"parent": "players/-", "filter": filter}),
+        "ListReleases" => json!({"parent": "indexers/-", "filter": filter}),
         _ => json!({"filter": filter}),
     }
 }

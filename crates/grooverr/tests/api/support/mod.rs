@@ -76,6 +76,12 @@ pub fn config(folder: &Path) -> Config {
         small_folders_every: Duration::from_millis(50),
         restart_after: Duration::ZERO,
         retry_for: Duration::from_millis(50),
+        indexer_sites: grooverr_indexers::Sites {
+            stepmania_online: "http://127.0.0.1:1".to_owned(),
+        },
+        indexer_delay: Duration::ZERO,
+        indexer_backoff: Duration::from_millis(1),
+        indexer_retry_cap: Duration::from_millis(4),
     }
 }
 
@@ -263,9 +269,23 @@ impl TestServer {
         Self::again(folder, clients).await
     }
 
+    /// Starts again with a changed configuration.
+    pub async fn started_again_with(self, change: impl FnOnce(&mut Config)) -> Self {
+        let clients = [&self.admin, &self.editor, &self.member].map(Clone::clone);
+        let folder = self.stop().await;
+        let mut config = config(folder.path());
+        change(&mut config);
+        let running = start(config).await.unwrap();
+        Self::with_running(running, folder, clients)
+    }
+
     /// Starts a server that has users already.
     pub async fn again(folder: TempDir, clients: [Client; 3]) -> Self {
         let running = start(config(folder.path())).await.unwrap();
+        Self::with_running(running, folder, clients)
+    }
+
+    fn with_running(running: Running, folder: TempDir, clients: [Client; 3]) -> Self {
         let [admin, editor, member] = clients.map(|client| client.at(&running));
         Self {
             running,
