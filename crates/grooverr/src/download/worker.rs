@@ -14,6 +14,7 @@ use buffa::Enumeration;
 use grooverr_proto::v1::{
     Problem,
     download::{State, Type},
+    problem::Reason,
 };
 use rusqlite::{OptionalExtension, params};
 use tokio_util::sync::CancellationToken;
@@ -25,7 +26,7 @@ use super::{
 use crate::{
     app::App,
     download::{
-        self, archive_refused, first_writable, no_writable_problem, unexpected,
+        self, staging,
         unpack::{self, Failure as UnpackFailure, Plan},
     },
     library,
@@ -177,7 +178,10 @@ async fn claim(app: &App) -> Result<Option<Claimed>, Error> {
                 };
                 let kind = Type::from_proto_name(&kind_name).unwrap_or(Type::TYPE_UNSPECIFIED);
                 if !matches!(kind, Type::Link | Type::Upload | Type::Release) {
-                    let problem = [unexpected("This kind of download is not built yet.")];
+                    let problem = [problems::new(
+                        Reason::UNEXPECTED,
+                        "This kind of download is not built yet.",
+                    )];
                     download::update_state(tx, id, State::Pending, State::Failed, &problem)?;
                     continue;
                 }
@@ -234,8 +238,10 @@ async fn process(
                 .await?;
         }
         Err(Step::Fault(error)) => {
-            let problem =
-                unexpected("Grooverr had a fault while it handled the download. The log has more.");
+            let problem = problems::new(
+                Reason::UNEXPECTED,
+                "Grooverr had a fault while it handled the download. The log has more.",
+            );
             let id = row.id;
             let _ = app
                 .db
@@ -321,16 +327,8 @@ async fn work(
 }
 
 async fn ensure_libraries_read(app: &App) -> Result<(), Step> {
-    let unread = app
-        .db
-        .read(|conn| {
-            let sql = "SELECT EXISTS (SELECT 1 FROM library
-                LEFT JOIN library_state ON library_state.library = library.path
-                WHERE library_state.library IS NULL)";
-            Ok(conn.query_row(sql, [], |row| row.get::<_, bool>(0))?)
-        })
-        .await?;
-    if unread && !app.signals.stop.is_cancelled() {
+    let are_read = app.db.read(library::are_read).await?;
+    if !are_read && !app.signals.stop.is_cancelled() {
         library::refresh::run(app).await?;
     }
     Ok(())
@@ -369,7 +367,10 @@ async fn get_file(
         Type::Release => release_file(app, claim, wake, stop).await,
         Type::TYPE_UNSPECIFIED => Err(failed(
             State::Pending,
-            unexpected("This kind of download is not built yet."),
+            problems::new(
+                Reason::UNEXPECTED,
+                "This kind of download is not built yet.",
+            ),
         )),
     }
 }
@@ -419,9 +420,10 @@ async fn fetch_release(app: &App, path: &str) -> Result<grooverr_proto::v1::Rele
         Ok(release) => Ok(release),
         Err(crate::release::FetchError::NotFound) => Err(failed(
             State::Downloading,
-            download::site_down(format!(
-                "The site no longer has `{path}`. Delete this download."
-            )),
+            problems::new(
+                Reason::SITE_DOWN,
+                format!("The site no longer has `{path}`. Delete this download."),
+            ),
         )),
         Err(crate::release::FetchError::Site(problem)) => Err(failed(State::Downloading, *problem)),
         Err(crate::release::FetchError::Fault(error)) => Err(Step::Fault(error)),
@@ -451,21 +453,13 @@ async fn set_release_fields(
 }
 
 async fn upload_source(app: &App, claim: &Claimed) -> Result<PathBuf, Step> {
-    let folders = app
-        .db
-        .read(|conn| {
-            let mut libraries =
-                conn.prepare("SELECT folder FROM library ORDER BY create_time, path")?;
-            let folders = libraries.query_map([], |row| row.get::<_, String>(0))?;
-            Ok(folders.collect::<Result<Vec<_>, _>>()?)
-        })
-        .await?;
+    let folders = app.db.read(library::folders).await?;
     let first = folders.first().cloned();
     let name = claim.source_file.clone().unwrap_or_default();
     let source = blocking(move || {
         Ok(folders
             .into_iter()
-            .map(|folder| Path::new(&folder).join("._grooverr/uploads").join(&name))
+            .map(|folder| staging(Path::new(&folder)).join("uploads").join(&name))
             .find(|path| path.is_file()))
     })
     .await?;
@@ -495,9 +489,10 @@ async fn inspect_plan(archive: &Path, stop: &CancellationToken) -> Result<Plan, 
             .len();
         match unpack::inspect(&path, bytes) {
             Ok(plan) => Ok(plan),
-            Err(UnpackFailure::Refused(refused)) => {
-                Err(failed(State::Importing, archive_refused(refused.message)))
-            }
+            Err(UnpackFailure::Refused(refused)) => Err(failed(
+                State::Importing,
+                problems::new(Reason::ARCHIVE_REFUSED, refused.message),
+            )),
             Err(UnpackFailure::Storage { path, error }) => {
                 Err(failed(State::Importing, storage_problem(&path, &error)))
             }
@@ -529,12 +524,10 @@ async fn choose_destination(app: &App, plan: &Plan) -> Result<Destination, Step>
             existing: Some(commit::Existing { folder }),
         });
     }
-    let Some(root) = first_writable(app).await? else {
-        let problem = app.db.read(no_writable_problem).await?;
-        return Err(failed(State::Importing, problem));
-    };
+    let writable = library::first_writable(app).await?;
+    let library_root = writable.map_err(|problem| failed(State::Importing, problem))?;
     Ok(Destination {
-        library_root: PathBuf::from(root),
+        library_root,
         existing: None,
     })
 }
@@ -586,7 +579,7 @@ async fn extract(
 ) -> Result<PathBuf, Step> {
     // Only this worker reads staging, so each file change takes the lock and extraction does not hold it long.
     let files = app.files.unshared();
-    let temp_dir = library_root.join("._grooverr").join(id.to_string());
+    let temp_dir = staging(library_root).join(id.to_string());
     let tree = temp_dir.join("tree");
     let setup_dir = temp_dir.clone();
     let setup_tree = tree.clone();
@@ -624,9 +617,10 @@ async fn extract(
         ) {
             Ok(true) => Ok(()),
             Ok(false) => Err(Step::Stopped),
-            Err(UnpackFailure::Refused(refused)) => {
-                Err(failed(State::Importing, archive_refused(refused.message)))
-            }
+            Err(UnpackFailure::Refused(refused)) => Err(failed(
+                State::Importing,
+                problems::new(Reason::ARCHIVE_REFUSED, refused.message),
+            )),
             Err(UnpackFailure::Storage { path, error }) => {
                 Err(failed(State::Importing, storage_problem(&path, &error)))
             }
@@ -724,9 +718,10 @@ async fn refresh(app: &App) -> Result<(), Step> {
     if let Err(error) = library::refresh::run(app).await {
         return Err(failed(
             State::Importing,
-            unexpected(format!(
-                "Grooverr could not read the library after the download: {error}."
-            )),
+            problems::new(
+                Reason::UNEXPECTED,
+                format!("Grooverr could not read the library after the download: {error}."),
+            ),
         ));
     }
     Ok(())

@@ -19,6 +19,7 @@ use super::folder::{
 };
 use crate::{
     app::App,
+    library,
     server::{
         caller::Caller,
         error::{self, Error},
@@ -170,12 +171,9 @@ async fn round(app: &App, tries: &mut Tries) -> Result<bool, Error> {
     Ok(true)
 }
 
-/// The projections, and if they have problems. Nothing while a library is read for the first time: a song that is not in the
-/// index then is not gone.
+/// The projections, and if they have problems. Nothing while a library is read for the first time.
 fn to_build(conn: &Connection) -> Result<Option<BTreeMap<String, bool>>, Error> {
-    let sql = "SELECT EXISTS (SELECT 1 FROM library LEFT JOIN library_state ON library_state.library = library.path
-        WHERE ifnull(state, ?1) = ?1)";
-    if conn.query_row(sql, [row::name(State::CREATING)], |row| row.get(0))? {
+    if !library::are_read(conn)? {
         return Ok(None);
     }
     let mut projections = conn.prepare("SELECT path, problems <> '[]' FROM projection")?;
@@ -296,13 +294,10 @@ fn asked(
 }
 
 fn unresolved(missing: &str) -> Problem {
+    let what = format!("The filter names `{missing}`, which is gone. Nothing was changed.");
     Problem {
-        reason: Some(Reason::UNRESOLVED_FILTER.into()),
-        message: Some(format!(
-            "The filter names `{missing}`, which is gone. Nothing was changed."
-        )),
         missing_resource: Some(missing.to_owned()),
-        ..Problem::default()
+        ..problems::new(Reason::UNRESOLVED_FILTER, what)
     }
 }
 
@@ -436,13 +431,12 @@ impl Difference {
 
 fn last_copy(folder: &Path) -> Fault {
     let folder = folder.display().to_string();
+    let what = format!(
+        "`{folder}` stays, because its original is gone or cannot be read. Copy it back to a library, or delete it by hand."
+    );
     Fault::Lasting(Box::new(Problem {
-        reason: Some(Reason::ORIGINAL_MISSING.into()),
-        message: Some(format!(
-            "`{folder}` stays, because its original is gone or cannot be read. Copy it back to a library, or delete it by hand."
-        )),
         folder: Some(folder),
-        ..Problem::default()
+        ..problems::new(Reason::ORIGINAL_MISSING, what)
     }))
 }
 
@@ -678,13 +672,8 @@ async fn fail(app: &App, path: &str, error: &Error) -> Result<(), Error> {
     tracing::error!(projection = path, %error, "a projection cannot be built");
     let path = path.to_owned();
     let save = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        let problem = Problem {
-            reason: Some(Reason::UNEXPECTED.into()),
-            message: Some(
-                "Grooverr had a fault while it built the projection. The log has more.".to_owned(),
-            ),
-            ..Problem::default()
-        };
+        let what = "Grooverr had a fault while it built the projection. The log has more.";
+        let problem = problems::new(Reason::UNEXPECTED, what);
         tx.execute(
             "UPDATE projection SET state = ?, problems = ? WHERE path = ?",
             [

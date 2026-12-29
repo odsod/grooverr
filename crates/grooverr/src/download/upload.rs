@@ -21,7 +21,8 @@ use grooverr_proto::v1::{
 use super::{insert, unpack};
 use crate::{
     app::App,
-    server::{access, caller::Caller, error, secret, work::blocking},
+    library,
+    server::{access, caller::Caller, error, files::file_name, secret, work::blocking},
 };
 
 /// POST `/uploads/{file_name}`: who may upload, and how large.
@@ -47,16 +48,13 @@ pub(crate) async fn upload_route(
 pub(crate) async fn upload(
     app: &App,
     caller: Caller,
-    file_name: String,
+    name: String,
     body: Body,
 ) -> Result<Download, error::Error> {
-    let file_name = check_upload_name(&file_name)?;
-    let Some(folder) = super::first_writable(app).await? else {
-        let problem = app.db.read(super::no_writable_problem).await?;
-        return Err(error::blocked_by_problem(problem));
-    };
-    let library_root = PathBuf::from(&folder);
-    let uploads = library_root.join("._grooverr").join("uploads");
+    let file_name = file_name("file_name", Some(&name))?;
+    let writable = library::first_writable(app).await?;
+    let library_root = writable.map_err(error::blocked_by_problem)?;
+    let uploads = super::staging(&library_root).join("uploads");
     let token = secret::random();
     let source_file = token[..16].to_owned();
     let temp = uploads.join(format!("incoming-{source_file}"));
@@ -135,24 +133,6 @@ pub(crate) async fn upload(
             Err(error)
         }
     }
-}
-
-fn check_upload_name(name: &str) -> Result<String, error::Error> {
-    let name = name.trim();
-    let bad = name.is_empty()
-        || name == "."
-        || name == ".."
-        || name.len() > 255
-        || name
-            .chars()
-            .any(|character| character.is_control() || character == '/' || character == '\\');
-    if bad {
-        return Err(error::invalid_field(
-            "file_name",
-            "It must be the name of one file, with at most 255 bytes and no slashes or control characters.",
-        ));
-    }
-    Ok(name.to_owned())
 }
 
 fn upload_too_large() -> error::Error {

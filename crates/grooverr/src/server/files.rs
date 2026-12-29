@@ -11,6 +11,7 @@ use std::{
     },
 };
 
+use grooverr_core::id::sha256;
 use rustix::{
     fs::{CWD, RenameFlags, renameat_with},
     io::Errno,
@@ -30,20 +31,21 @@ pub struct Files {
     changes_left: Arc<AtomicUsize>,
 }
 
-/// The name of a new file from its `display_name`, without the spaces around it.
+/// The name of a file from a field of a request, without the spaces around it.
 ///
 /// # Errors
 ///
 /// `INVALID_FIELD` if it is empty, too long, or has a path part.
-pub fn file_name(name: Option<&str>) -> Result<String, Error> {
+pub fn file_name(field: &str, name: Option<&str>) -> Result<String, Error> {
     // The most bytes that a file name can have on Linux, without what we put after it.
-    const MAX_BYTES: usize = 200;
+    const MAX_BYTES: usize = 237;
     let name = name.unwrap_or_default().trim();
-    if name.is_empty() || name.len() > MAX_BYTES || name.contains(['/', '\\', '\0']) {
+    let is_wrong = |letter: char| letter.is_control() || ['/', '\\'].contains(&letter);
+    if name.is_empty() || name.len() > MAX_BYTES || name.contains(is_wrong) {
         let why = format!(
-            "It must have 1 to {MAX_BYTES} bytes without the spaces around it, and no `/`, `\\` or NUL, because it is the name of a file."
+            "It must have 1 to {MAX_BYTES} bytes without the spaces around it, and no `/`, `\\` or control characters, because it is the name of a file."
         );
-        return Err(error::invalid_field("display_name", &why));
+        return Err(error::invalid_field(field, &why));
     }
     Ok(name.to_owned())
 }
@@ -253,6 +255,43 @@ fn without_dots(path: &Path) -> Option<PathBuf> {
     Some(plain)
 }
 
+/// What is in a folder, sorted by name, so that the same thing comes first each time. Nothing if there is no such folder.
+///
+/// # Errors
+///
+/// If it is there and cannot be read.
+pub fn list(folder: &Path) -> io::Result<Option<Vec<PathBuf>>> {
+    let entries = match fs::read_dir(folder) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        entries => entries?,
+    };
+    let entries = entries.map(|entry| Ok(entry?.path()));
+    let mut entries = entries.collect::<io::Result<Vec<_>>>()?;
+    entries.sort();
+    Ok(Some(entries))
+}
+
+/// What has this name in a folder. The game does not look at capitals, so another one can fit too. Nothing if there is none, or
+/// no such folder.
+///
+/// # Errors
+///
+/// If the folder is there and cannot be read.
+pub fn child(folder: &Path, name: &str) -> io::Result<Option<PathBuf>> {
+    let entries = list(folder)?.unwrap_or_default().into_iter();
+    let same = entries.filter(|path| {
+        let own = path.file_name();
+        own.is_some_and(|own| own.eq_ignore_ascii_case(name))
+    });
+    Ok(same.min_by_key(|path| path.file_name() != Some(name.as_ref())))
+}
+
+/// Says if a file is still the same one, for the `etag` of its resource.
+#[must_use]
+pub fn etag(content: &[u8]) -> String {
+    sha256(content)[..16].to_owned()
+}
+
 /// Deletes the half files that a crash left in `folder` and below it.
 ///
 /// # Errors
@@ -312,6 +351,18 @@ mod tests {
         files.rename(&old, &new).unwrap_err();
         files.rename(&old, &folder.path().join("other")).unwrap();
         assert!(!old.exists() && new.exists());
+    }
+
+    #[test]
+    fn a_child_with_the_same_capitals_comes_first() {
+        let folder = tempfile::tempdir().unwrap();
+        for name in ["PLAYLISTS", "Playlists", "playlists"] {
+            fs::create_dir(folder.path().join(name)).unwrap();
+        }
+        let found = |name| child(folder.path(), name).unwrap();
+        assert_eq!(found("Playlists"), Some(folder.path().join("Playlists")));
+        assert_eq!(found("playLists"), Some(folder.path().join("PLAYLISTS")));
+        assert_eq!(found("other"), None);
     }
 
     #[test]

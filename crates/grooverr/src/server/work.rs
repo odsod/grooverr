@@ -3,7 +3,7 @@
 use std::{panic::AssertUnwindSafe, sync::Arc, time::Duration};
 
 use futures_util::FutureExt;
-use grooverr_proto::v1::{Problem, problem::Reason};
+use grooverr_proto::v1::problem::Reason;
 use rusqlite::Transaction;
 use tokio::{sync::Notify, task::JoinHandle, time::sleep};
 use tokio_util::sync::CancellationToken;
@@ -100,13 +100,10 @@ pub fn start_worker<F: Future<Output = Result<Option<Duration>, Error>> + Send>(
 }
 
 async fn set_problem(db: &Db, worker: &str, failed: bool) {
-    let problem = failed.then(|| Problem {
-        reason: Some(Reason::UNEXPECTED.into()),
-        message: Some(format!(
-            "The work in the background for `{worker}` failed. Grooverr tries it again. The log has more."
-        )),
-        ..Problem::default()
-    });
+    let what = format!(
+        "The work in the background for `{worker}` failed. Grooverr tries it again. The log has more."
+    );
+    let problem = failed.then(|| problems::new(Reason::UNEXPECTED, what));
     let key = format!("worker/{worker}");
     let set = move |tx: &Transaction<'_>, _: &mut _| problems::set(tx, &key, problem.as_slice());
     if let Err(error) = db.write(&Caller::server(), set).await {

@@ -14,10 +14,10 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::id;
 use grooverr_proto::v1::{
     CreateLibraryRequest, DeleteLibraryRequest, GetLibraryRequest, Library, LibraryService,
-    ListLibrariesRequest, ListLibrariesResponse, RefreshLibraryRequest, library::State,
+    ListLibrariesRequest, ListLibrariesResponse, Problem, RefreshLibraryRequest, library::State,
 };
 use rusqlite::{Connection, OptionalExtension, Row};
-use rustix::fs::statvfs;
+use rustix::fs::{Access, access, statvfs};
 
 use crate::{
     app::App,
@@ -27,7 +27,7 @@ use crate::{
         database::Changes,
         error::{self, Error},
         page::{self, Page},
-        row, time,
+        problems, row, time,
         work::blocking,
     },
 };
@@ -190,10 +190,48 @@ fn list(conn: &Connection, page: &Page) -> Result<ListLibrariesResponse, Error> 
     })
 }
 
-fn folders(conn: &Connection) -> Result<Vec<String>, Error> {
-    let mut folders = conn.prepare("SELECT folder FROM library")?;
+/// The folders of all libraries, in the order that they were added.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn folders(conn: &Connection) -> Result<Vec<String>, Error> {
+    let mut folders = conn.prepare("SELECT folder FROM library ORDER BY create_time, path")?;
     let folders = folders.query_map([], |row| row.get(0))?;
     Ok(folders.collect::<Result<_, _>>()?)
+}
+
+/// The folder of the first library that can be written, or why there is none.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub async fn first_writable(app: &App) -> Result<Result<PathBuf, Problem>, Error> {
+    let folders = app.db.read(folders).await?;
+    blocking(move || {
+        let mut all = folders.iter().map(Path::new);
+        if let Some(folder) = all.find(|folder| access(*folder, Access::WRITE_OK).is_ok()) {
+            return Ok(Ok(folder.to_owned()));
+        }
+        let Some(first) = folders.first() else {
+            let what = "are empty: add a library folder that can be written";
+            return Ok(Err(problems::storage_failed("libraries", what)));
+        };
+        let what = "cannot be written, and there is no other library that can be written";
+        Ok(Err(problems::storage_failed(first, what)))
+    })
+    .await
+}
+
+/// If all libraries were read at least one time. Before that, a song that is not in the index is not gone.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub fn are_read(conn: &Connection) -> Result<bool, Error> {
+    let sql = "SELECT NOT EXISTS (SELECT 1 FROM library LEFT JOIN library_state ON library_state.library = library.path
+        WHERE ifnull(state, ?1) = ?1)";
+    Ok(conn.query_row(sql, [row::name(State::CREATING)], |row| row.get(0))?)
 }
 
 /// A folder in another one would have its songs two times, or give what grooverr writes back to it.

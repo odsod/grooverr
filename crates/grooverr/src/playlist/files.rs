@@ -6,10 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use grooverr_core::{
-    id::sha256,
-    playlist::{Line, folders, parse, render},
-};
+use grooverr_core::playlist::{Line, folders, parse, render};
 use grooverr_proto::v1::Problem;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -21,7 +18,7 @@ use crate::{
         caller::Caller,
         created,
         error::{self, Error},
-        files::FilesLock,
+        files::{FilesLock, child, etag, list},
         problems,
         small_files::{self, Found},
         time,
@@ -52,9 +49,13 @@ pub struct OnDisk {
 /// The folder for new playlists, for a player or for everybody.
 pub fn folder(player_folder: Option<&str>, everybody: &Path) -> io::Result<PathBuf> {
     match player_folder {
-        Some(folder) => small_files::child(Path::new(folder), FOLDER),
+        Some(folder) => folder_of(Path::new(folder)),
         None => Ok(everybody.to_owned()),
     }
+}
+
+fn folder_of(profile: &Path) -> io::Result<PathBuf> {
+    Ok(child(profile, FOLDER)?.unwrap_or_else(|| profile.join(FOLDER)))
 }
 
 /// What the index has of one playlist, without its lines.
@@ -88,7 +89,7 @@ fn read(file: &Path, player: Option<&str>, name: &str) -> io::Result<OnDisk> {
         name: name.to_owned(),
         file_time: time::of_file(&fs::metadata(file)?),
         file: file.to_owned(),
-        etag: sha256(text.as_bytes())[..16].to_owned(),
+        etag: etag(text.as_bytes()),
         lines: parse(&text),
     })
 }
@@ -340,10 +341,10 @@ fn read_folder(
 ) -> Result<(), String> {
     let cannot = |error: io::Error| format!("cannot be read: {error}");
     let playlists = match &folder.player {
-        Some(_) => small_files::child(&folder.folder, FOLDER).map_err(cannot)?,
+        Some(_) => folder_of(&folder.folder).map_err(cannot)?,
         None => folder.folder.clone(),
     };
-    let files = small_files::list(&playlists).map_err(cannot)?;
+    let files = list(&playlists).map_err(cannot)?;
     for file in files.unwrap_or_default() {
         let is_text = file
             .extension()

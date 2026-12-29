@@ -12,7 +12,7 @@ use crate::{
     server::{
         error::{self, Error},
         files::relative_in,
-        media, row,
+        media, problems, row,
         work::blocking,
     },
 };
@@ -57,10 +57,8 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
     let steps = blocking(move || {
         read_preview(&simfile, delta).map_err(|cause| {
             error::blocked_by_problem(Problem {
-                reason: Some(Reason::INVALID_FILE.into()),
-                message: Some(format!("{cause}.")),
                 file: Some(shown_file),
-                ..Problem::default()
+                ..problems::new(Reason::INVALID_FILE, format!("{cause}."))
             })
         })
     })

@@ -16,7 +16,8 @@ use grooverr_proto::v1::Problem;
 
 use crate::server::{files::FilesLock, problems};
 
-/// Where songs are built. No projection can have this name.
+/// Where songs are built. No projection can have this name. The game looks only into the projections and not beside them, so it
+/// needs no name that the game leaves out, as the folder of the downloads in a library does.
 const WORKSHOP: &str = ".grooverr";
 const PACK_INI: &str = "Pack.ini";
 

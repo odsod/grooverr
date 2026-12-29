@@ -5,22 +5,20 @@ use std::{
 
 use bytes::Bytes;
 use grooverr_indexers::{Download, Failure};
-use grooverr_proto::v1::{Problem, download::State};
+use grooverr_proto::v1::{Problem, download::State, problem::Reason};
 use rusqlite::params;
 use tokio_util::sync::CancellationToken;
 
 use super::worker::{Step, at, blocking_step, check, failed, row_active, storage_problem};
-use super::{
-    archive_refused, first_writable, no_writable_problem, site_down, unpack, upload::FileWriter,
-};
+use super::{staging, unpack, upload::FileWriter};
 use crate::{
     app::App,
-    indexer,
+    indexer, library,
     release::{self, FetchError},
     server::{
         caller::Caller,
         error::{self, Error},
-        row,
+        problems, row,
         work::Signal,
     },
 };
@@ -57,12 +55,9 @@ impl Chunks for Download {
 }
 
 async fn prepare(app: &App, id: i64) -> Result<PathBuf, Step> {
-    let Some(folder) = first_writable(app).await? else {
-        let problem = app.db.read(no_writable_problem).await?;
-        return Err(failed(State::Downloading, problem));
-    };
-    let library_root = PathBuf::from(&folder);
-    let temp_dir = library_root.join("._grooverr").join(id.to_string());
+    let writable = library::first_writable(app).await?;
+    let library_root = writable.map_err(|problem| failed(State::Downloading, problem))?;
+    let temp_dir = staging(&library_root).join(id.to_string());
     let archive = temp_dir.join("archive.zip");
     let dir = temp_dir.clone();
     let root = library_root.clone();
@@ -95,7 +90,7 @@ pub(super) async fn download(
             result = &mut request => match result {
                 Ok(response) => break response,
                 Err(error) => {
-                    return Err(failed(State::Downloading, site_down(format!(
+                    return Err(failed(State::Downloading, problems::new(Reason::SITE_DOWN, format!(
                         "The site of the link did not answer: {error}."
                     ))));
                 }
@@ -111,10 +106,13 @@ pub(super) async fn download(
     if !status.is_success() {
         return Err(failed(
             State::Downloading,
-            site_down(format!(
-                "The site of the link answered with status {}.",
-                status.as_u16()
-            )),
+            problems::new(
+                Reason::SITE_DOWN,
+                format!(
+                    "The site of the link answered with status {}.",
+                    status.as_u16()
+                ),
+            ),
         ));
     }
     receive(
@@ -122,7 +120,12 @@ pub(super) async fn download(
         id,
         &archive,
         &mut response,
-        |error| site_down(format!("The site stopped sending the file: {error}.")),
+        |error| {
+            problems::new(
+                Reason::SITE_DOWN,
+                format!("The site stopped sending the file: {error}."),
+            )
+        },
         wake,
         stop,
     )
@@ -155,7 +158,7 @@ pub(super) async fn download_release(
                 Err(FetchError::NotFound) => {
                     return Err(failed(
                         State::Downloading,
-                        site_down(format!(
+                        problems::new(Reason::SITE_DOWN, format!(
                             "The site no longer has `{path}`. Delete this download."
                         )),
                     ));
@@ -266,9 +269,10 @@ async fn receive<S: Chunks>(
             {
                 return Err(failed(
                     State::Downloading,
-                    site_down(format!(
-                        "The site sent {total} bytes but said it would send {expected}."
-                    )),
+                    problems::new(
+                        Reason::SITE_DOWN,
+                        format!("The site sent {total} bytes but said it would send {expected}."),
+                    ),
                 ));
             }
             if !set_progress(app, id, total, None, State::Downloading).await? {
@@ -282,10 +286,13 @@ async fn receive<S: Chunks>(
 }
 
 pub(super) fn too_large() -> Problem {
-    archive_refused(format!(
-        "The archive of the link is larger than {} GiB.",
-        unpack::MAX_ARCHIVE_BYTES / (1024 * 1024 * 1024)
-    ))
+    problems::new(
+        Reason::ARCHIVE_REFUSED,
+        format!(
+            "The archive of the link is larger than {} GiB.",
+            unpack::MAX_ARCHIVE_BYTES / (1024 * 1024 * 1024)
+        ),
+    )
 }
 
 pub(super) async fn set_progress(

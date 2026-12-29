@@ -8,7 +8,7 @@ use std::{
 
 use grooverr_core::{
     course::{parse, song_folders},
-    id::{from_name_and, sha256},
+    id::from_name_and,
 };
 use grooverr_deadsync::course::banner;
 use grooverr_proto::v1::{Course, Problem, course::entry::Pick};
@@ -20,7 +20,7 @@ use crate::{
         caller::Caller,
         created,
         error::{self, Error},
-        files::{FilesLock, relative_in},
+        files::{FilesLock, etag, relative_in},
         problems, row,
         small_files::{self, Found},
         time,
@@ -260,7 +260,7 @@ fn read_file(file: &FoundFile, root: &Path, path: String) -> OnDisk {
     };
     let (etag, course, banner, background) = match failed {
         Some(source) => (
-            sha256(&[])[..16].to_owned(),
+            etag(&[]),
             invalid_course(&file.path, &format!("cannot be read: {source}")),
             None,
             None,
@@ -306,7 +306,7 @@ fn parse_bytes(
     root: &Path,
     bytes: &[u8],
 ) -> (String, Course, Option<String>, Option<String>) {
-    let etag = sha256(bytes)[..16].to_owned();
+    let etag = etag(bytes);
     match parse(bytes) {
         Ok(parsed) => {
             let banner_file = banner(file, &parsed.banner);
@@ -381,7 +381,7 @@ pub(crate) fn create(
 ///
 /// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if it cannot be written.
 pub(crate) fn write(files: &FilesLock, current: OnDisk, bytes: &[u8]) -> Result<OnDisk, Error> {
-    if sha256(bytes)[..16] == current.etag {
+    if etag(bytes) == current.etag {
         return Ok(current);
     }
     files

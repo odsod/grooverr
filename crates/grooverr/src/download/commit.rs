@@ -7,7 +7,10 @@ use grooverr_proto::v1::download::State;
 
 use super::unpack::{Plan, Shape};
 use super::worker::{Step, failed, storage_problem};
-use crate::server::{files::FilesLock, problems};
+use crate::server::{
+    files::{FilesLock, child},
+    problems,
+};
 
 #[derive(Clone)]
 pub(super) struct Existing {
@@ -53,7 +56,7 @@ fn resolve_pack_path(
     if let Some(existing) = existing {
         return Ok(library_root.join(&existing.folder));
     }
-    find_child_ci(library_root, wanted)
+    child(library_root, wanted)
         .map(|found| found.unwrap_or_else(|| library_root.join(wanted)))
         .map_err(|cause| failed(State::Importing, storage_problem(library_root, &cause)))
 }
@@ -79,7 +82,7 @@ fn commit_song(
 ) -> Result<Committed, Step> {
     io_step(ensure_dir(files, pack_path), pack_path)?;
     let song_name = plan.folder.as_str();
-    let existing = io_step(find_child_ci(pack_path, song_name), pack_path)?;
+    let existing = io_step(child(pack_path, song_name), pack_path)?;
     let song_folder = if let Some(path) = existing {
         name_of(&path, song_name)
     } else {
@@ -127,9 +130,9 @@ fn commit_pack(
             Err(cause) => return Err(failed(State::Importing, storage_problem(tree, &cause))),
         };
         children.sort();
-        for child in children {
-            let child_name = child.to_string_lossy().into_owned();
-            match find_child_ci(pack_path, &child_name) {
+        for name in children {
+            let child_name = name.to_string_lossy().into_owned();
+            match child(pack_path, &child_name) {
                 Ok(Some(_)) => continue,
                 Ok(None) => {}
                 Err(cause) => {
@@ -139,8 +142,8 @@ fn commit_pack(
             if check_stop() {
                 return Err(Step::Stopped);
             }
-            let destination = pack_path.join(&child);
-            io_step(files.rename(&tree.join(&child), &destination), &destination)?;
+            let destination = pack_path.join(&name);
+            io_step(files.rename(&tree.join(&name), &destination), &destination)?;
         }
     } else {
         if let Some(parent) = pack_path.parent() {
@@ -153,7 +156,7 @@ fn commit_pack(
         io_step(files.move_into_place(tree, pack_path, &aside), pack_path)?;
     }
     let song_folder = match plan.single_song.as_deref() {
-        Some(song) => Some(match find_child_ci(pack_path, song) {
+        Some(song) => Some(match child(pack_path, song) {
             Ok(Some(path)) => name_of(&path, song),
             Ok(None) => song.to_owned(),
             Err(cause) => {
@@ -185,23 +188,4 @@ fn ensure_dir(files: &FilesLock, path: &Path) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => files.create_dir(path),
         Err(error) => Err(error),
     }
-}
-
-fn find_child_ci(parent: &Path, name: &str) -> io::Result<Option<PathBuf>> {
-    let entries = match fs::read_dir(parent) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
-    };
-    for entry in entries {
-        let entry = entry?;
-        if entry
-            .file_name()
-            .to_string_lossy()
-            .eq_ignore_ascii_case(name)
-        {
-            return Ok(Some(entry.path()));
-        }
-    }
-    Ok(None)
 }

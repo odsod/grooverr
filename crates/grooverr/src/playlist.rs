@@ -28,6 +28,7 @@ use crate::{
         caller::Caller,
         created,
         error::{self, Error},
+        files::file_name,
         filter::{self, Field, Kind, Table},
         functions,
         page::{self, Page},
@@ -106,7 +107,7 @@ impl PlaylistService for App {
     ) -> ServiceResult<Playlist> {
         let playlist = request.to_owned_message().playlist;
         let playlist = playlist.into_option().expect("required");
-        let name = crate::server::files::file_name(playlist.display_name.as_deref())?;
+        let name = file_name("display_name", playlist.display_name.as_deref())?;
         let files = self.files.lock().await;
         let everybody = self.config.playlists_dir.clone();
         let player = playlist.player.clone();
@@ -158,7 +159,7 @@ impl PlaylistService for App {
     ) -> ServiceResult<Playlist> {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
-        let name = crate::server::files::file_name(request.display_name.as_deref())?;
+        let name = file_name("display_name", request.display_name.as_deref())?;
         let files = self.files.lock().await;
         let wanted = name.clone();
         let read = self.db.read(move |conn| {

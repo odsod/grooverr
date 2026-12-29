@@ -3,8 +3,10 @@ use std::{collections::HashSet, fs, io, path::Path};
 use grooverr_proto::v1::download::{State, Type};
 use rusqlite::params;
 
+use super::staging;
 use crate::{
     app::App,
+    library,
     server::{error::Error, files::FilesLock, row, work::blocking},
 };
 
@@ -13,11 +15,7 @@ pub(super) async fn clean(app: &App, startup: bool) -> Result<(), Error> {
     let (libraries, waiting) = app
         .db
         .read(|conn| {
-            let mut libraries =
-                conn.prepare("SELECT folder FROM library ORDER BY create_time, path")?;
-            let libraries = libraries
-                .query_map([], |row| row.get::<_, String>(0))?
-                .collect::<Result<Vec<_>, _>>()?;
+            let libraries = library::folders(conn)?;
             let mut uploads = conn.prepare(
                 "SELECT source_file FROM download WHERE type = ? AND state <> ?
                     AND source_file IS NOT NULL",
@@ -34,7 +32,7 @@ pub(super) async fn clean(app: &App, startup: bool) -> Result<(), Error> {
     let for_clean = files.clone();
     blocking(move || {
         for library in libraries {
-            let hidden = Path::new(&library).join("._grooverr");
+            let hidden = staging(Path::new(&library));
             let entries = match fs::read_dir(&hidden) {
                 Ok(entries) => entries,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,

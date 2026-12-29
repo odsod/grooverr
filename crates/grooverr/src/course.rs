@@ -21,6 +21,7 @@ use crate::{
         caller::Caller,
         created,
         error::{self, Error, Mistake},
+        files::file_name,
         mask,
         media::{self, MediaFile},
         page::{self, Page},
@@ -65,7 +66,7 @@ impl CourseService for App {
             .course
             .into_option()
             .expect("required");
-        let name = crate::server::files::file_name(course.display_name.as_deref())?;
+        let name = file_name("display_name", course.display_name.as_deref())?;
         let files = self.files.lock().await;
         let root = self.config.courses_dir.clone();
         let path = files::path_of(&format!("{name}.crs"));

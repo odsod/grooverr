@@ -23,14 +23,22 @@ pub fn set(conn: &Connection, key: &str, problems: &[Problem]) -> Result<bool, E
     Ok(changed > 0)
 }
 
+/// One with only a reason and a message.
+#[must_use]
+pub fn new(reason: Reason, message: impl Into<String>) -> Problem {
+    Problem {
+        reason: Some(reason.into()),
+        message: Some(message.into()),
+        ..Problem::default()
+    }
+}
+
 /// `STORAGE_FAILED`: a folder is not as it must be. `what` goes on after its name, such as `cannot be read`.
 #[must_use]
 pub fn storage_failed(folder: &str, what: &str) -> Problem {
     Problem {
-        reason: Some(Reason::STORAGE_FAILED.into()),
-        message: Some(format!("`{folder}` {what}.")),
         folder: Some(folder.to_owned()),
-        ..Problem::default()
+        ..new(Reason::STORAGE_FAILED, format!("`{folder}` {what}."))
     }
 }
 
@@ -38,10 +46,8 @@ pub fn storage_failed(folder: &str, what: &str) -> Problem {
 #[must_use]
 pub fn invalid_file(file: &str, what: &str) -> Problem {
     Problem {
-        reason: Some(Reason::INVALID_FILE.into()),
-        message: Some(format!("`{file}` {what}.")),
         file: Some(file.to_owned()),
-        ..Problem::default()
+        ..new(Reason::INVALID_FILE, format!("`{file}` {what}."))
     }
 }
 

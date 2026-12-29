@@ -13,7 +13,7 @@ use connectrpc::{
     interceptor::{RequestHead, UnaryRequest, UnaryResponse},
 };
 use futures_util::FutureExt;
-use grooverr_proto::v1::{Problem, problem::Reason};
+use grooverr_proto::v1::problem::Reason;
 
 use crate::server::{
     access,
@@ -96,7 +96,11 @@ pub async fn catch_panic(State(db): State<Db>, request: Request, next: NextLayer
         Ok(response) => response,
         Err(panic) => {
             let error = error_of_panic(&*panic);
-            let problem = panic_problem(&*panic);
+            let what = format!(
+                "A call failed with a fault: {}. The log has more.",
+                panic_text(&*panic)
+            );
+            let problem = problems::new(Reason::UNEXPECTED, what);
             let recorded = db
                 .write(&Caller::server(), move |tx, _| {
                     problems::set(tx, "panic", &[problem])
@@ -114,17 +118,6 @@ pub async fn catch_panic(State(db): State<Db>, request: Request, next: NextLayer
 #[must_use]
 pub fn error_of_panic(panic: &(dyn std::any::Any + Send)) -> Error {
     error::internal(&format!("panic: {}", panic_text(panic)))
-}
-
-fn panic_problem(panic: &(dyn std::any::Any + Send)) -> Problem {
-    Problem {
-        reason: Some(Reason::UNEXPECTED.into()),
-        message: Some(format!(
-            "A call failed with a fault: {}. The log has more.",
-            panic_text(panic)
-        )),
-        ..Problem::default()
-    }
 }
 
 fn panic_text(panic: &(dyn std::any::Any + Send)) -> &str {

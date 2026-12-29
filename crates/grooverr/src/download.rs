@@ -7,7 +7,7 @@ pub(crate) mod unpack;
 pub(crate) mod upload;
 pub(crate) mod worker;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use axum::{Json, body::Body, http::HeaderMap};
 use buffa_types::google::protobuf::Empty;
@@ -16,20 +16,18 @@ use grooverr_proto::v1::{
     CreateDownloadRequest, DeleteDownloadRequest, Download, DownloadService, GetDownloadRequest,
     ListDownloadsRequest, ListDownloadsResponse, Problem, RetryDownloadRequest,
     download::{Content, State, Type},
-    problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 
 use crate::{
     app::App,
-    indexer, release,
+    indexer, library, release,
     server::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Field, Kind, Table},
         page::{self, Page},
         problems, row, time,
-        work::blocking,
     },
 };
 
@@ -106,33 +104,6 @@ const TABLE: Table = Table {
     lists: &[],
 };
 
-/// A problem for a link whose site does not answer or does not give the file.
-pub(crate) fn site_down(message: impl Into<String>) -> Problem {
-    Problem {
-        reason: Some(Reason::SITE_DOWN.into()),
-        message: Some(message.into()),
-        ..Problem::default()
-    }
-}
-
-/// A problem for a fault of ours.
-pub(crate) fn unexpected(message: impl Into<String>) -> Problem {
-    Problem {
-        reason: Some(Reason::UNEXPECTED.into()),
-        message: Some(message.into()),
-        ..Problem::default()
-    }
-}
-
-/// The archive could not be opened or is not safe.
-pub(crate) fn archive_refused(message: impl Into<String>) -> Problem {
-    Problem {
-        reason: Some(Reason::ARCHIVE_REFUSED.into()),
-        message: Some(message.into()),
-        ..Problem::default()
-    }
-}
-
 #[expect(
     refining_impl_trait,
     reason = "a method answers with its message, and nobody needs another type"
@@ -196,7 +167,7 @@ impl DownloadService for App {
             }
             Content::FileName(_) => return Err(error::not_built()),
         };
-        let writable = first_writable(self).await?.is_some();
+        let writable = library::first_writable(self).await?;
         let caller = Caller::of(&ctx).clone();
         let user = caller.signed_in().map(|user| user.user.clone());
         let created = self.db.write(&caller, move |tx, changes| {
@@ -225,9 +196,7 @@ impl DownloadService for App {
             if let Some(path) = existing {
                 return Ok((get(tx, &path)?, false));
             }
-            if !writable {
-                return Err(error::blocked_by_problem(no_writable_problem(tx)?));
-            }
+            writable.map_err(error::blocked_by_problem)?;
             let kind = match &content {
                 Content::Release(_) => Type::Release,
                 _ => Type::Link,
@@ -492,43 +461,8 @@ fn display_name_of_url(url: &str) -> String {
     }
 }
 
-/// The first library that can be written, in the order that they were added.
-pub(crate) async fn first_writable(app: &App) -> Result<Option<String>, Error> {
-    let folders = app
-        .db
-        .read(|conn| {
-            let mut libraries =
-                conn.prepare("SELECT folder FROM library ORDER BY create_time, path")?;
-            let folders = libraries.query_map([], |row| row.get::<_, String>(0))?;
-            Ok(folders.collect::<Result<Vec<_>, _>>()?)
-        })
-        .await?;
-    blocking(move || {
-        Ok(folders.into_iter().find(|folder| {
-            rustix::fs::access(Path::new(folder), rustix::fs::Access::WRITE_OK).is_ok()
-        }))
-    })
-    .await
-}
-
-/// Why no library can take a download now.
-pub(crate) fn no_writable_problem(conn: &Connection) -> Result<Problem, Error> {
-    let folder = conn
-        .query_row(
-            "SELECT folder FROM library ORDER BY create_time, path LIMIT 1",
-            [],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?;
-    let problem = match folder {
-        Some(folder) => problems::storage_failed(
-            &folder,
-            "cannot be written, and there is no other library that can be written",
-        ),
-        None => problems::storage_failed(
-            "libraries",
-            "are empty: add a library folder that can be written",
-        ),
-    };
-    Ok(problem)
+/// Where downloads are unpacked. It is in the library, so that a song can move to its place in one step. DeadSync leaves out what
+/// starts with `._`, and so do our scans.
+pub(crate) fn staging(library: &Path) -> PathBuf {
+    library.join("._grooverr")
 }

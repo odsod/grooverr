@@ -12,7 +12,7 @@ use crate::{
         caller::Caller,
         created,
         error::Error,
-        files::FilesLock,
+        files::{FilesLock, list},
         problems,
         small_files::{self, Found},
         time,
@@ -50,7 +50,7 @@ pub fn create(
     let ini = profile::new_ini(name, initials);
     let guid = profile::player(&ini).and_then(|player| player.path);
     let guid = guid.unwrap_or_default().replace("players/", "");
-    let existing = small_files::list(profiles)?.unwrap_or_default();
+    let existing = list(profiles)?.unwrap_or_default();
     let existing = existing.iter().filter_map(|folder| folder.file_name());
     let existing = existing.map(|name| name.to_string_lossy().into_owned());
     let folder = profile::folder_name(name, &guid, &existing.collect::<Vec<_>>());
@@ -257,7 +257,7 @@ struct Profiles {
 
 fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
     let folder = profiles.display().to_string();
-    let folders = match small_files::list(profiles) {
+    let folders = match list(profiles) {
         Err(error) => {
             let problem = problems::storage_failed(&folder, &format!("cannot be read: {error}"));
             return Profiles {

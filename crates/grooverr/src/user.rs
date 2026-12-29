@@ -6,7 +6,7 @@ use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
     CreateUserRequest, DeleteUserRequest, GetUserAccessRequest, GetUserRequest, ListUsersRequest,
-    ListUsersResponse, Problem, Role, UpdateUserAccessRequest, UpdateUserRequest, User, UserAccess,
+    ListUsersResponse, Role, UpdateUserAccessRequest, UpdateUserRequest, User, UserAccess,
     UserService, problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row};
@@ -20,7 +20,7 @@ use crate::{
         error::{self, Children, Error},
         mask,
         page::{self, Page},
-        row, secret, time,
+        problems, row, secret, time,
     },
 };
 
@@ -220,12 +220,10 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<User> {
     let display_name = row.get::<_, Option<String>>("display_name")?;
     let linked = row.get::<_, Option<String>>("player")?;
     let player = row.get::<_, Option<String>>("found_player")?;
-    let missing = linked.filter(|_| player.is_none()).map(|linked| Problem {
-        reason: Some(Reason::PLAYER_MISSING.into()),
-        message: Some(format!(
-            "The profile of `{linked}` is gone. Bring it back, or set another player."
-        )),
-        ..Problem::default()
+    let missing = linked.filter(|_| player.is_none()).map(|linked| {
+        let what =
+            format!("The profile of `{linked}` is gone. Bring it back, or set another player.");
+        problems::new(Reason::PLAYER_MISSING, what)
     });
     Ok(User {
         create_time: row::time(row, "create_time")?.into(),

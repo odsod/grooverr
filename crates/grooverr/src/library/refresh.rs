@@ -82,13 +82,8 @@ pub async fn run(app: &App) -> Result<(), Error> {
     let done = refresh(app).await;
     if done.is_err() {
         let fail = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-            let problem = Problem {
-                reason: Some(Reason::UNEXPECTED.into()),
-                message: Some(
-                    "Grooverr had a fault while it read the library. The log has more.".to_owned(),
-                ),
-                ..Problem::default()
-            };
+            let what = "Grooverr had a fault while it read the library. The log has more.";
+            let problem = problems::new(Reason::UNEXPECTED, what);
             tx.execute(
                 "UPDATE library_state SET state = ?, problems = ?",
                 [row::name(State::FAILED), &problems::to_json(&[problem])?],
@@ -481,10 +476,8 @@ fn save(conn: &Connection, batch: Vec<(Todo, Result<ReadSong, ReadError>)>) -> R
         let read = read.unwrap_or_else(|error| ReadSong {
             song: Song {
                 problems: vec![Problem {
-                    reason: Some(Reason::INVALID_FILE.into()),
-                    message: Some(format!("{error}.")),
                     file: Some(simfile.display().to_string()),
-                    ..Problem::default()
+                    ..problems::new(Reason::INVALID_FILE, format!("{error}."))
                 }],
                 ..Song::default()
             },

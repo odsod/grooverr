@@ -21,7 +21,7 @@ use crate::{
         error::{self, Error},
         mask,
         page::{self, Page},
-        problems as problem_list, row, time,
+        problems, row, time,
     },
 };
 
@@ -66,15 +66,7 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
         ),
         Failure::Changed(message) => (Reason::INDEXER_CHANGED, message.clone()),
     };
-    problem_of(reason, message)
-}
-
-fn problem_of(reason: Reason, message: impl Into<String>) -> Problem {
-    Problem {
-        reason: Some(reason.into()),
-        message: Some(message.into()),
-        ..Problem::default()
-    }
+    problems::new(reason, message)
 }
 
 /// The state of an indexer after a call. Without a failure, or if only the release is gone, the site worked.
@@ -104,10 +96,10 @@ fn save(
     conn: &Connection,
     path: &str,
     state: State,
-    problems: &[Problem],
+    found: &[Problem],
     retry_time: Option<&str>,
 ) -> Result<bool, Error> {
-    let problems = problem_list::to_json(problems)?;
+    let problems = problems::to_json(found)?;
     let changed = conn.execute(
         "UPDATE indexer SET state = ?, problems = ?, retry_time = ?
             WHERE path = ? AND (state IS NOT ? OR problems IS NOT ? OR retry_time IS NOT ?)",
