@@ -1011,6 +1011,7 @@ dependencies = [
  "futures-util",
  "grooverr-core",
  "grooverr-deadsync",
+ "grooverr-indexers",
  "grooverr-proto",
  "jiff 1.1.1",
  "notify",
@@ -1063,6 +1064,14 @@ dependencies = [
 [[package]]
 name = "grooverr-indexers"
 version = "0.0.0"
+dependencies = [
+ "buffa-types",
+ "bytes",
+ "grooverr-proto",
+ "reqwest",
+ "serde_json",
+ "tokio",
+]
 
 [[package]]
 name = "grooverr-proto"

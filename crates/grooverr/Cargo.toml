@@ -24,6 +24,7 @@ connectrpc.workspace = true
 futures-util.workspace = true
 grooverr-core.workspace = true
 grooverr-deadsync.workspace = true
+grooverr-indexers.workspace = true
 grooverr-proto.workspace = true
 jiff.workspace = true
 reqwest = { workspace = true, features = ["rustls"] }

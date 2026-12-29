@@ -14,6 +14,7 @@ publish = false
 grooverr-core = { path = "crates/grooverr-core" }
 grooverr-deadsync = { path = "crates/grooverr-deadsync" }
 grooverr-proto = { path = "crates/grooverr-proto" }
+grooverr-indexers = { path = "crates/grooverr-indexers" }
 deadsync-judge = { path = "crates/deadsync-judge" }
 
 anyhow = "1"

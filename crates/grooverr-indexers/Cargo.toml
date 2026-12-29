@@ -12,3 +12,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+buffa-types.workspace = true
+bytes.workspace = true
+grooverr-proto.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
