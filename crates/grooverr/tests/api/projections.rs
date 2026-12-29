@@ -275,10 +275,11 @@ async fn catalog_ac4_without_the_database_the_songs_stay() {
     assert!(server.arcade().join(".stfolder").exists() && server.arcade().join("Notes").exists());
 }
 
-fn offset(song: &Path) -> f32 {
-    let simfile = fs::read_to_string(song.join("song.sm")).unwrap();
+/// Nothing if the song is not there, as for a moment while another one takes its place.
+fn offset(song: &Path) -> Option<f32> {
+    let simfile = fs::read_to_string(song.join("song.sm")).ok()?;
     let offset = simfile.split("#OFFSET:").nth(1).unwrap();
-    offset.split(';').next().unwrap().parse().unwrap()
+    Some(offset.split(';').next().unwrap().parse().unwrap())
 }
 
 #[tokio::test]
@@ -290,7 +291,7 @@ async fn catalog_ac7_a_song_with_itg_sync_moves_by_9_ms() {
         .await;
     let charts = server.list("ListCharts", json!({})).await;
     let song = server.arcade().join("Pack/One");
-    assert!(offset(&song).abs() < 0.000_1);
+    assert!(offset(&song).unwrap().abs() < 0.000_1);
     let cache = tempfile::tempdir().unwrap();
     let judged = deadsync_judge::load(&server.arcade(), cache.path()).unwrap();
     assert_eq!((judged.len(), judged[0].sync), (1, Some("NULL")));
@@ -308,7 +309,7 @@ async fn catalog_ac7_a_song_with_itg_sync_moves_by_9_ms() {
     let read = server.list("ListSongs", one).await[0]["offsetSeconds"].clone();
     assert!((read.as_f64().unwrap() - 0.109).abs() < 0.000_1);
     server
-        .until(async || (offset(&song) - 0.1).abs() < 0.000_1)
+        .until(async || offset(&song).is_some_and(|offset| (offset - 0.1).abs() < 0.000_1))
         .await;
 
     // Back to the sync of the original, and then as it was published.
@@ -533,10 +534,11 @@ async fn a_library_that_is_taken_out_takes_its_songs_along() {
     assert_eq!(songs_in(&server.arcade()).len(), 3);
     let path = json!({"path": library["path"]});
     server.admin().call("DeleteLibrary", path).await.unwrap();
+    // The folder of the pack leaves after its last song.
     server
-        .until(async || songs_in(&server.arcade()) == ["Pack/One", "Pack/Two"])
+        .until(async || !server.arcade().join("Other Pack").exists())
         .await;
-    assert!(!server.arcade().join("Other Pack").exists());
+    assert_eq!(songs_in(&server.arcade()), ["Pack/One", "Pack/Two"]);
     assert_eq!(server.settled().await["state"], "ACTIVE");
 }
 
