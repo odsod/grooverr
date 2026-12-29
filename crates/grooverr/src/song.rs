@@ -1,5 +1,7 @@
 //! `SongService`: the songs of all packs, and what a filter can ask about them.
 
+mod preview;
+
 use std::path::{Path, PathBuf};
 
 use buffa_types::google::protobuf::Empty;
@@ -256,13 +258,13 @@ impl SongService for App {
         Err(error::not_built())
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "it is not built yet")]
     async fn get_song_preview(
         &self,
         _: RequestContext,
-        _: ServiceRequest<'_, GetSongPreviewRequest>,
+        request: ServiceRequest<'_, GetSongPreviewRequest>,
     ) -> ServiceResult<SongPreview> {
-        Err(error::not_built())
+        let path = request.to_owned_message().path.expect("required");
+        Response::ok(preview::get(self, path).await?)
     }
 }
 
