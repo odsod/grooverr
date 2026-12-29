@@ -94,6 +94,8 @@ come first.
 - **Courses have no comments.** DeadSync plays a line behind `//`, so grooverr shows it. `gain_seconds` is a whole number, as in the
   game.
 - **Only StepManiaOnline is an indexer.** Nobody has seen the pages of Zenius -I- vanisher yet, so a parser would be a guess.
+- **Migrations need fewer tools.** `schema.sql`, `db:migration`, `db:release` and the check for frozen files are gone from ADR-0026. Saved
+  databases start with the first release, because until then migration 1 is edited freely.
 - **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).
 - **The name of a course is not set if its file cannot be read,** as for a song (schema).
 
