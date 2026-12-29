@@ -37,7 +37,7 @@ pub(super) async fn download(
     let archive = temp_dir.join("archive.zip");
     let dir = temp_dir.clone();
     let root = library_root.clone();
-    let files = app.files.lock().await;
+    let files = app.files.unshared();
     blocking_step(move || at(files.create_dir(&dir), State::Downloading, &root)).await?;
     check(stop)?;
     let client = match reqwest::Client::builder()

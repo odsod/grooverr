@@ -78,7 +78,6 @@ fn commit_song(
     check_stop: &mut dyn FnMut() -> bool,
 ) -> Result<Committed, Step> {
     io_step(ensure_dir(files, pack_path), pack_path)?;
-    write_singles_ini(files, pack_path);
     let song_name = plan.folder.as_str();
     let existing = io_step(find_child_ci(pack_path, song_name), pack_path)?;
     let song_folder = if let Some(path) = existing {
@@ -206,19 +205,3 @@ fn find_child_ci(parent: &Path, name: &str) -> io::Result<Option<PathBuf>> {
     }
     Ok(None)
 }
-
-fn write_singles_ini(files: &FilesLock, pack_path: &Path) {
-    let written = match find_child_ci(pack_path, "Pack.ini") {
-        Ok(Some(_)) => Ok(()),
-        Ok(None) => files.replace(&pack_path.join("Pack.ini"), SINGLES_PACK_INI.as_bytes()),
-        Err(error) => Err(error),
-    };
-    if let Err(error) = written {
-        tracing::warn!(path = %pack_path.display(), %error, "cannot write Pack.ini");
-    }
-}
-
-const SINGLES_PACK_INI: &str = "[Group]\n# Written by DeadSync's Find Content.\n\
-# Songs downloaded one at a time land here, all null-synced: one from\n\
-# an ITG-synced pack has its offsets moved 9 ms as it installs.\n\
-Version=1\nSyncOffset=NULL\n";

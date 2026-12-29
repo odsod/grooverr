@@ -51,7 +51,7 @@ pub fn file_name(name: Option<&str>) -> Result<String, Error> {
 /// The right to change files, until it and its clones are dropped.
 #[derive(Debug, Clone)]
 pub struct FilesLock {
-    _guard: Arc<OwnedMutexGuard<()>>,
+    _guard: Option<Arc<OwnedMutexGuard<()>>>,
     changes_left: Arc<AtomicUsize>,
 }
 
@@ -59,7 +59,17 @@ impl Files {
     /// Waits until nobody else changes files. One lock is enough: a change takes milliseconds.
     pub async fn lock(&self) -> FilesLock {
         FilesLock {
-            _guard: Arc::new(Arc::clone(&self.lock).lock_owned().await),
+            _guard: Some(Arc::new(Arc::clone(&self.lock).lock_owned().await)),
+            changes_left: Arc::clone(&self.changes_left),
+        }
+    }
+
+    /// The right to change what nobody else reads, such as what a download unpacks in `._grooverr`. It takes minutes, so nobody
+    /// waits for it.
+    #[must_use]
+    pub fn unshared(&self) -> FilesLock {
+        FilesLock {
+            _guard: None,
             changes_left: Arc::clone(&self.changes_left),
         }
     }

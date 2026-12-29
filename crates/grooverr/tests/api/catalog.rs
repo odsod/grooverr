@@ -151,6 +151,25 @@ async fn a_library_that_is_gone_keeps_its_songs() {
 }
 
 #[tokio::test]
+async fn a_hidden_grooverr_folder_is_not_in_the_catalog() {
+    let server = TestServer::start().await;
+    TestSong::new("Hidden").write(&server.packs().join("._grooverr/Temp"));
+    server.refresh().await;
+    let library = server.libraries().await.remove(0);
+    assert_eq!(library["packCount"], 0, "{library}");
+    assert_eq!(library["songCount"], 0, "{library}");
+    assert_eq!(library.get("problems"), None, "{library}");
+    assert_eq!(
+        server.list("ListPacks", json!({})).await,
+        Vec::<Json>::new()
+    );
+    assert_eq!(
+        server.list("ListSongs", json!({"parent": "packs/-"})).await,
+        Vec::<Json>::new()
+    );
+}
+
+#[tokio::test]
 async fn a_song_that_cannot_be_read_says_why() {
     let server = TestServer::start().await;
     let pack = server.packs().join("Pack");

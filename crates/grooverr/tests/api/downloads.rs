@@ -52,7 +52,7 @@ async fn discovery_ac2_only_request_makes_download() {
     let bare = upload_good(&server, "bare.zip", bare_zip("Solo")).await;
     assert!(bare["song"].is_string());
     assert!(server.packs().join("Singles/Solo/song.sm").is_file());
-    assert!(server.packs().join("Singles/Pack.ini").is_file());
+    assert!(!server.packs().join("Singles/Pack.ini").exists());
 }
 
 #[tokio::test]

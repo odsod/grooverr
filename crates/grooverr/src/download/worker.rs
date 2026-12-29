@@ -45,6 +45,7 @@ struct Claimed {
     source_file: Option<String>,
 }
 
+/// The outcome of a step: a stop with no error, problems for the person in a state, or a fault of ours.
 pub(super) enum Step {
     Stopped,
     Failed { from: State, problems: Vec<Problem> },
@@ -117,6 +118,7 @@ pub(crate) async fn run(
     Ok(None)
 }
 
+/// Puts rows that were active when the server stopped back in the queue; staging is still there.
 async fn reset(app: &App) -> Result<(), Error> {
     app.db
         .write(&Caller::server(), |tx, _| {
@@ -136,6 +138,7 @@ async fn reset(app: &App) -> Result<(), Error> {
     Ok(())
 }
 
+/// Moves the oldest pending row to its active state, and fails rows of kinds not built, in one transaction.
 async fn claim(app: &App) -> Result<Option<Claimed>, Error> {
     app.db
         .write(&Caller::server(), |tx, _| {
@@ -402,6 +405,7 @@ async fn inspect_plan(archive: &Path, stop: &CancellationToken) -> Result<Plan, 
     .await
 }
 
+/// Uses the library where a pack with this name already is, and else the first writable library.
 async fn choose_destination(app: &App, plan: &Plan) -> Result<Destination, Step> {
     let wanted = plan.pack_folder().to_owned();
     let query = wanted.clone();
@@ -435,6 +439,7 @@ async fn choose_destination(app: &App, plan: &Plan) -> Result<Destination, Step>
     })
 }
 
+/// Runs blocking file work on a worker thread, and stops it between entries when the row is gone or fails.
 async fn watching<T: Send + 'static>(
     app: &App,
     id: i64,
@@ -479,7 +484,8 @@ async fn extract(
     wake: &Signal,
     stop: &CancellationToken,
 ) -> Result<PathBuf, Step> {
-    let files = app.files.lock().await;
+    // Only this worker reads staging, so each file change takes the lock and extraction does not hold it long.
+    let files = app.files.unshared();
     let temp_dir = library_root.join("._grooverr").join(id.to_string());
     let tree = temp_dir.join("tree");
     let setup_dir = temp_dir.clone();
@@ -527,7 +533,6 @@ async fn extract(
         }
     })
     .await?;
-    drop(files);
     Ok(tree)
 }
 

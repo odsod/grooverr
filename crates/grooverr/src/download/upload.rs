@@ -63,7 +63,7 @@ pub(crate) async fn upload(
     let source = uploads.join(&source_file);
     let dir = uploads.clone();
     let root = library_root.clone();
-    let files = app.files.lock().await;
+    let files = app.files.unshared();
     let made = blocking(move || {
         files
             .create_dir(&dir)
