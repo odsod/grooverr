@@ -3,13 +3,13 @@
 mod stepmania_online;
 
 use std::{
-    sync::Arc,
+    collections::HashMap,
+    sync::{Arc, Mutex, PoisonError},
     time::{Duration, Instant},
 };
 
 use bytes::Bytes;
 use grooverr_proto::v1::Release;
-use tokio::sync::Mutex;
 
 /// What grooverr knows about one indexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,7 +26,7 @@ pub struct Info {
 
 /// All indexers that this version of grooverr has.
 pub const INDEXERS: [Info; 1] = [Info {
-    id: "stepmania-online",
+    id: stepmania_online::ID,
     display_name: "StepManiaOnline",
     site_url: "https://stepmaniaonline.net/",
     accepts_cookie: false,
@@ -38,28 +38,15 @@ pub fn info(id: &str) -> Option<&'static Info> {
     INDEXERS.iter().find(|info| info.id == id)
 }
 
-/// The addresses of the sites. Tests point them at a fake site.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Sites {
-    /// The address of `StepManiaOnline`.
-    pub stepmania_online: String,
-}
+/// The address of each site, by the ID of its indexer. Tests point them at a fake site.
+pub type Sites = HashMap<&'static str, String>;
 
-impl Default for Sites {
-    fn default() -> Self {
-        Self {
-            stepmania_online: INDEXERS[0].site_url.to_owned(),
-        }
-    }
-}
-
-impl Sites {
-    fn base(&self, id: &str) -> Option<&str> {
-        match id {
-            "stepmania-online" => Some(&self.stepmania_online),
-            _ => None,
-        }
-    }
+/// The real addresses.
+#[must_use]
+pub fn sites() -> Sites {
+    INDEXERS
+        .map(|info| (info.id, info.site_url.to_owned()))
+        .into()
 }
 
 /// What a search asks an indexer for.
@@ -121,13 +108,14 @@ impl Download {
     }
 }
 
-/// The HTTP client for the sites. A clone is the same pace.
+/// The HTTP client for the sites. A clone waits for the same turns.
 #[derive(Debug, Clone)]
 pub struct Client {
     http: reqwest::Client,
     sites: Sites,
     delay: Duration,
-    pace: Arc<Mutex<Option<Instant>>>,
+    /// When the next request to each site can be.
+    turns: Arc<Mutex<HashMap<String, Instant>>>,
 }
 
 impl Client {
@@ -138,7 +126,7 @@ impl Client {
             http,
             sites,
             delay,
-            pace: Arc::new(Mutex::new(None)),
+            turns: Arc::default(),
         }
     }
 
@@ -153,9 +141,9 @@ impl Client {
         want: Want<'_>,
         cookie: Option<&str>,
     ) -> Result<Vec<Release>, Failure> {
-        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::list(self, base, want, cookie).await,
+            stepmania_online::ID => stepmania_online::list(self, base, want, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -171,9 +159,9 @@ impl Client {
         release_id: &str,
         cookie: Option<&str>,
     ) -> Result<Release, Failure> {
-        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::get(self, base, release_id, cookie).await,
+            stepmania_online::ID => stepmania_online::get(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -184,9 +172,9 @@ impl Client {
     ///
     /// If the site does not answer or its answer cannot be read.
     pub async fn test(&self, id: &str, cookie: Option<&str>) -> Result<(), Failure> {
-        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::test(self, base, cookie).await,
+            stepmania_online::ID => stepmania_online::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -202,22 +190,26 @@ impl Client {
         release_id: &str,
         cookie: Option<&str>,
     ) -> Result<Download, Failure> {
-        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::download(self, base, release_id, cookie).await,
+            stepmania_online::ID => {
+                stepmania_online::download(self, base, release_id, cookie).await
+            }
             _ => Err(Failure::NotFound),
         }
     }
 
-    async fn wait_turn(&self) {
-        let mut last = self.pace.lock().await;
-        if let Some(last) = *last {
-            let elapsed = last.elapsed();
-            if let Some(wait) = self.delay.checked_sub(elapsed) {
-                tokio::time::sleep(wait).await;
-            }
-        }
-        *last = Some(Instant::now());
+    /// Each request to a site takes the next turn there, and nobody waits because of another site.
+    async fn wait_turn(&self, base: &str) {
+        let now = Instant::now();
+        let turn = {
+            let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
+            let next = turns.entry(base.to_owned()).or_insert(now);
+            let turn = now.max(*next);
+            *next = turn + self.delay;
+            turn
+        };
+        tokio::time::sleep_until(turn.into()).await;
     }
 
     async fn get_response(
@@ -228,7 +220,7 @@ impl Client {
         allow_not_found: bool,
     ) -> Result<reqwest::Response, Failure> {
         let url = format!("{}{}", base.trim_end_matches('/'), path);
-        self.wait_turn().await;
+        self.wait_turn(base).await;
         let mut request = self.http.get(&url);
         if let Some(cookie) = cookie {
             request = request.header(reqwest::header::COOKIE, cookie);

@@ -186,13 +186,12 @@ pub(crate) fn indexer_path(path: &str) -> Option<String> {
 }
 
 fn parts(path: &str) -> Option<(&'static Info, String, String)> {
-    let rest = path.strip_prefix("indexers/")?;
-    let (id, release_id) = rest.split_once("/releases/")?;
+    let (indexer, release_id) = path.split_once("/releases/")?;
     if release_id.is_empty() || release_id.contains('/') {
         return None;
     }
-    let info = grooverr_indexers::info(id)?;
-    Some((info, format!("indexers/{}", info.id), release_id.to_owned()))
+    let info = indexer::info_of(indexer)?;
+    Some((info, indexer.to_owned(), release_id.to_owned()))
 }
 
 fn failure_error(failure: &Failure) -> FetchError {
@@ -366,12 +365,12 @@ async fn ask_all(
             Some(State::SUSPENDED) => retry.is_none_or(|retry| retry.seconds <= now),
             _ => true,
         };
-        let id = indexer::id_of(path).filter(|_| can_ask);
-        let Some(id) = id else {
+        let info = indexer::info_of(path).filter(|_| can_ask);
+        let Some(info) = info else {
             unreachable.push(path.clone());
             continue;
         };
-        let found = app.indexers.list(id, want, cookie.as_deref()).await;
+        let found = app.indexers.list(info.id, want, cookie.as_deref()).await;
         indexer::record(app, path, found.as_ref().err()).await?;
         match found {
             Ok(found) => {

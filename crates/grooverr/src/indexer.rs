@@ -148,14 +148,9 @@ pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
     Ok(())
 }
 
-fn info_of(path: &str) -> Option<&'static Info> {
-    path.strip_prefix("indexers/")
-        .and_then(|id| INDEXERS.iter().find(|info| info.id == id))
-}
-
-/// The fixed ID of an indexer from its path.
-pub(crate) fn id_of(path: &str) -> Option<&'static str> {
-    info_of(path).map(|info| info.id)
+/// What this version knows about the indexer with this path.
+pub(crate) fn info_of(path: &str) -> Option<&'static Info> {
+    grooverr_indexers::info(path.strip_prefix("indexers/")?)
 }
 
 pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> {
@@ -316,7 +311,7 @@ impl IndexerService for App {
         request: ServiceRequest<'_, TestIndexerRequest>,
     ) -> ServiceResult<Indexer> {
         let path = request.to_owned_message().path.expect("required");
-        let id = id_of(&path).ok_or_else(|| error::not_found(&path))?;
+        let info = info_of(&path).ok_or_else(|| error::not_found(&path))?;
         let cookie_path = path.clone();
         let cookie = self
             .db
@@ -325,16 +320,15 @@ impl IndexerService for App {
                 cookie(conn, &cookie_path)
             })
             .await?;
-        let failure = self.indexers.test(id, cookie.as_deref()).await.err();
+        let failure = self.indexers.test(info.id, cookie.as_deref()).await.err();
         let (state, problems, retry_time) = state_of(self, &path, failure.as_ref());
-        let display_name = info_of(&path).map_or("", |info| info.display_name);
         let caller = Caller::of(&ctx);
         let wanted = path.clone();
         let updated = self.db.write(caller, move |tx, changes| {
             if save(tx, &wanted, state, &problems, retry_time.as_deref())? {
                 changes.update(
                     &wanted,
-                    display_name,
+                    info.display_name,
                     vec![
                         "state".to_owned(),
                         "problems".to_owned(),

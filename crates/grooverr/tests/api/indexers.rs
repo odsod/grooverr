@@ -105,7 +105,7 @@ fn handler(data: SiteData) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
 async fn server_with(site: &FakeSite, adjust: impl FnOnce(&mut Config)) -> TestServer {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
-    config.indexer_sites.stepmania_online = site.url.clone();
+    config.indexer_sites = [("stepmania-online", site.url.clone())].into();
     adjust(&mut config);
     let running = start(config).await.unwrap();
     TestServer::with(running, folder).await
@@ -527,7 +527,7 @@ async fn release_get_after_restart_asks_site() {
     let site_url = site.url.clone();
     let server = server
         .started_again_with(move |config| {
-            config.indexer_sites.stepmania_online = site_url;
+            config.indexer_sites = [("stepmania-online", site_url)].into();
         })
         .await;
     let got = server
@@ -635,7 +635,7 @@ async fn release_download_writes_origin_and_survives_restart() {
     let site_url = site.url.clone();
     let server = server
         .started_again_with(move |config| {
-            config.indexer_sites.stepmania_online = site_url;
+            config.indexer_sites = [("stepmania-online", site_url)].into();
         })
         .await;
     let after = server

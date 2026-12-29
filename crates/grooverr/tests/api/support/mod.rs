@@ -76,9 +76,7 @@ pub fn config(folder: &Path) -> Config {
         small_folders_every: Duration::from_millis(50),
         restart_after: Duration::ZERO,
         retry_for: Duration::from_millis(50),
-        indexer_sites: grooverr_indexers::Sites {
-            stepmania_online: "http://127.0.0.1:1".to_owned(),
-        },
+        indexer_sites: [("stepmania-online", "http://127.0.0.1:1".to_owned())].into(),
         indexer_delay: Duration::ZERO,
         indexer_backoff: Duration::from_millis(1),
         indexer_retry_cap: Duration::from_millis(4),

@@ -87,7 +87,7 @@ impl Config {
             small_folders_every: Duration::from_secs(30),
             restart_after: Duration::from_mins(1),
             retry_for: Duration::from_mins(5),
-            indexer_sites: Sites::default(),
+            indexer_sites: grooverr_indexers::sites(),
             indexer_delay: Duration::from_secs(2),
             indexer_backoff: Duration::from_mins(1),
             indexer_retry_cap: Duration::from_hours(24),

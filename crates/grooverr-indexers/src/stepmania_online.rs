@@ -7,7 +7,7 @@ use grooverr_proto::v1::{Release, Sync, release::Type};
 
 use crate::{Client, Failure, Want};
 
-const ID: &str = "stepmania-online";
+pub(crate) const ID: &str = "stepmania-online";
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CATALOG_ROWS: usize = 20_000;
