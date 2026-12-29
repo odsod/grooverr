@@ -16,6 +16,7 @@ buffa-types.workspace = true
 bytes.workspace = true
 grooverr-core.workspace = true
 grooverr-proto.workspace = true
+governor.workspace = true
 jiff.workspace = true
 reqwest.workspace = true
 scraper.workspace = true

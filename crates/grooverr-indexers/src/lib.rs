@@ -10,12 +10,14 @@ mod zenius_i_vanisher;
 use std::{
     collections::HashMap,
     io::{Read, Seek, SeekFrom},
-    sync::{Arc, Mutex, PoisonError},
-    time::{Duration, Instant, SystemTime},
+    num::NonZeroU32,
+    sync::Arc,
+    time::{Duration, SystemTime},
 };
 
 use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
+use governor::{DefaultKeyedRateLimiter, Quota};
 use grooverr_proto::v1::{Ranking, RankingEntry, Release};
 use scraper::{ElementRef, Selector};
 use serde::Deserialize;
@@ -227,27 +229,35 @@ pub(crate) fn temporary_file(error: &std::io::Error) -> Failure {
     Failure::Storage(format!("Grooverr could not use a temporary file: {error}."))
 }
 
-/// The HTTP client for the sites. A clone waits for the same turns.
+/// How many requests one site gets at once.
+const BURST: u32 = 5;
+
+/// The HTTP client for the sites. A clone shares the limiter.
 #[derive(Debug, Clone)]
 pub struct Client {
     http: reqwest::Client,
     sites: Sites,
-    delay: Duration,
-    /// When the next request to each site can be.
-    turns: Arc<Mutex<HashMap<String, Instant>>>,
+    /// The requests that each site can make now.
+    limiter: Arc<DefaultKeyedRateLimiter<String>>,
     /// The ends of the last pack archives that a song was read from.
     pack_ends: Arc<AsyncMutex<Vec<PackEnd>>>,
 }
 
 impl Client {
-    /// Makes a client that waits `delay` between requests to one site.
+    /// Makes a client that lets one site have `BURST` requests at once, then one more after `delay`.
+    ///
+    /// # Panics
+    ///
+    /// If `delay` is zero.
     #[must_use]
     pub fn new(http: reqwest::Client, sites: Sites, delay: Duration) -> Self {
+        let quota = Quota::with_period(delay)
+            .expect("the delay between requests to a site must not be zero")
+            .allow_burst(NonZeroU32::new(BURST).expect("the burst must not be zero"));
         Self {
             http,
             sites,
-            delay,
-            turns: Arc::default(),
+            limiter: Arc::new(DefaultKeyedRateLimiter::keyed(quota)),
             pack_ends: Arc::new(AsyncMutex::new(Vec::new())),
         }
     }
@@ -373,17 +383,8 @@ impl Client {
             .retain(|end| end.pack_id != pack_id);
     }
 
-    /// Each request to a site takes the next turn there, and nobody waits because of another site.
-    async fn wait_turn(&self, base: &str) {
-        let now = Instant::now();
-        let turn = {
-            let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
-            let next = turns.entry(base.to_owned()).or_insert(now);
-            let turn = now.max(*next);
-            *next = turn + self.delay;
-            turn
-        };
-        tokio::time::sleep_until(turn.into()).await;
+    async fn wait_for_request(&self, base: &str) {
+        self.limiter.until_key_ready(&base.to_owned()).await;
     }
 
     async fn get_response(
@@ -395,7 +396,7 @@ impl Client {
         range: Option<&str>,
     ) -> Result<reqwest::Response, Failure> {
         let url = format!("{}{}", base.trim_end_matches('/'), path);
-        self.wait_turn(base).await;
+        self.wait_for_request(base).await;
         let mut request = self.http.get(&url);
         if let Some(cookie) = cookie {
             request = request.header(reqwest::header::COOKIE, cookie);
@@ -426,7 +427,7 @@ impl Client {
             .map(|(name, value)| format!("{}={}", percent_encode(name), percent_encode(value)))
             .collect::<Vec<_>>()
             .join("&");
-        self.wait_turn(base).await;
+        self.wait_for_request(base).await;
         let mut request = self
             .http
             .post(&url)

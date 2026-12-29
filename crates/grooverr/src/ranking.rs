@@ -50,10 +50,6 @@ macro_rules! json_field {
     };
 }
 
-const fn order(name: &'static str, sql: &'static str) -> Order {
-    (name, sql)
-}
-
 const RANKING_TABLE: Table = Table {
     fields: &[
         json_field!("display_name", "displayName", Kind::Text),
@@ -79,11 +75,11 @@ const RANKING_TABLE: Table = Table {
 };
 
 const RANKING_ORDERS: [Order; 2] = [
-    order(
+    (
         "display_name",
         "json_extract(value, '$.displayName') COLLATE NOCASE",
     ),
-    order(
+    (
         "update_time",
         "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.updateTime'))",
     ),
@@ -122,12 +118,12 @@ const ENTRY_TABLE: Table = Table {
 };
 
 const ENTRY_ORDERS: [Order; 6] = [
-    order("position", "json_extract(value, '$.position')"),
-    order("score", "json_extract(value, '$.score')"),
-    order("play_count", "json_extract(value, '$.playCount')"),
-    order("player_count", "json_extract(value, '$.playerCount')"),
-    order("level", "json_extract(value, '$.level')"),
-    order(
+    ("position", "json_extract(value, '$.position')"),
+    ("score", "json_extract(value, '$.score')"),
+    ("play_count", "json_extract(value, '$.playCount')"),
+    ("player_count", "json_extract(value, '$.playerCount')"),
+    ("level", "json_extract(value, '$.level')"),
+    (
         "display_name",
         "json_extract(value, '$.displayName') COLLATE NOCASE",
     ),
@@ -291,21 +287,11 @@ fn link_entry(
             }
         }
         Some(EntryType::CHART) => {
-            let hash = entry.unresolved_chart.clone().or_else(|| {
-                entry
-                    .chart
-                    .as_deref()
-                    .and_then(|path| path.strip_prefix("charts/"))
-                    .map(ToOwned::to_owned)
-            });
-            if let Some(hash) = hash {
-                if let Some(chart) = catalog.chart_by_hash(&hash)? {
-                    entry.chart = Some(chart);
-                    entry.unresolved_chart = None;
-                } else {
-                    entry.chart = None;
-                    entry.unresolved_chart = Some(hash);
-                }
+            if let Some(hash) = entry.unresolved_chart.clone()
+                && let Some(chart) = catalog.chart_by_hash(&hash)?
+            {
+                entry.chart = Some(chart);
+                entry.unresolved_chart = None;
             }
         }
         _ => {}

@@ -84,7 +84,7 @@ pub fn config(folder: &Path) -> Config {
             ("itl-online-2025", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
-        indexer_delay: Duration::ZERO,
+        indexer_delay: Duration::from_nanos(1),
         indexer_backoff: Duration::from_millis(1),
         indexer_retry_cap: Duration::from_millis(4),
     }

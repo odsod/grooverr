@@ -395,25 +395,47 @@ async fn test_indexer_states_and_retry_after() {
 }
 
 #[tokio::test]
-async fn indexer_waits_between_requests() {
-    let site = FakeSite::start(handler(SiteData::default())).await;
-    let server = server_with(&site, |config| {
-        config.indexer_delay = Duration::from_millis(80);
-    })
-    .await;
-    server
-        .member()
-        .call("ListReleases", json!({"parent": "indexers/-"}))
-        .await
-        .unwrap();
-    let times = site.times();
-    assert!(times.len() >= 2, "{times:?}");
-    for pair in times.windows(2) {
-        assert!(
-            pair[1].duration_since(pair[0]) >= Duration::from_millis(60),
-            "{times:?}"
-        );
+async fn five_requests_go_at_once_and_the_sixth_waits() {
+    let first =
+        FakeSite::start(|_| Reply::ok(r#"{"data":[{"id":1,"name":"Pack","popularity":1}]}"#)).await;
+    let second = FakeSite::start(|_| Reply::ok(r#"{"built":"2026-12-28","authors":[]}"#)).await;
+    let sites = [
+        ("arrowcloud", first.url.clone()),
+        ("itgcontent", second.url.clone()),
+    ]
+    .into();
+    let client =
+        grooverr_indexers::Client::new(reqwest::Client::new(), sites, Duration::from_millis(100));
+    let start = std::time::Instant::now();
+    let mut tasks = tokio::task::JoinSet::new();
+    for _ in 0..6 {
+        let client = client.clone();
+        tasks.spawn(async move { client.test("arrowcloud", None).await });
     }
+    let other = {
+        let client = client.clone();
+        tokio::spawn(async move { client.test("itgcontent", None).await })
+    };
+    while let Some(result) = tasks.join_next().await {
+        result.unwrap().unwrap();
+    }
+    other.await.unwrap().unwrap();
+    let mut times = first.times();
+    times.sort();
+    assert_eq!(times.len(), 6, "{times:?}");
+    assert!(
+        times[4].duration_since(times[0]) < Duration::from_millis(50),
+        "the first five go out at once: {times:?}"
+    );
+    assert!(
+        times[5].duration_since(times[0]) >= Duration::from_millis(80),
+        "the sixth waits: {times:?}"
+    );
+    let other = second.times()[0];
+    assert!(
+        other.duration_since(start) < Duration::from_millis(50),
+        "another site does not wait: {other:?}, {times:?}"
+    );
 }
 
 #[tokio::test]
@@ -1067,39 +1089,6 @@ async fn zenius_search_uses_three_delayed_requests() {
     assert!(asked[1].body.contains("songartist=first"));
     assert_eq!(asked[2].method, "GET");
     assert_eq!(asked[2].path, "/simfiles.php?category=simfiles");
-}
-
-#[tokio::test]
-async fn zenius_search_waits_two_seconds_by_default() {
-    // The default config sets 2 s; tests use a small delay here so the test stays fast.
-    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
-    let folder = tempfile::tempdir().unwrap();
-    let mut config = test_config(folder.path());
-    let stepmania = FakeSite::start(|_| Reply::status(500)).await;
-    config.indexer_sites = [
-        ("stepmania-online", stepmania.url.clone()),
-        ("zenius-i-vanisher", site.url.clone()),
-    ]
-    .into();
-    config.indexer_delay = Duration::from_millis(60);
-    let running = start(config).await.unwrap();
-    let server = TestServer::with(running, folder).await;
-    server
-        .member()
-        .call(
-            "ListReleases",
-            json!({"parent": ZENIUS, "filter": "search(\"first\")"}),
-        )
-        .await
-        .unwrap();
-    let times = site.times();
-    assert_eq!(times.len(), 3);
-    for pair in times.windows(2) {
-        assert!(
-            pair[1].duration_since(pair[0]) >= Duration::from_millis(45),
-            "{times:?}"
-        );
-    }
 }
 
 #[tokio::test]
@@ -1894,7 +1883,7 @@ async fn stepmania_two_songs_at_once_ask_the_end_once() {
     let client = grooverr_indexers::Client::new(
         reqwest::Client::new(),
         [("stepmania-online", site.url.clone())].into(),
-        Duration::ZERO,
+        Duration::from_nanos(1),
     );
     let release = |id: &str, title: &str| Release {
         path: Some(format!("indexers/stepmania-online/releases/song-{id}")),

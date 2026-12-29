@@ -28,6 +28,7 @@ bytes = "1"
 cel = { version = "0.16.1", default-features = false }
 connectrpc = { version = "0.10.0", features = ["axum", "server"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+governor = { version = "0.10.4", default-features = false, features = ["std"] }
 jiff = "1"
 notify = "8"
 protovalidate-buffa = { version = "0.9.3", default-features = false }

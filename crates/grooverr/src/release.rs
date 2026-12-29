@@ -33,7 +33,7 @@ const CACHE_TIME: Duration = Duration::from_mins(10);
 const ALL_PACKS_TIME: Duration = Duration::from_hours(6);
 
 /// What the sites answered a short time ago. So the next page of a search asks no site, and a release that was found can be
-/// downloaded. It needs no limit, because the wait between requests is one.
+/// downloaded. It needs no limit, because the limiter slows requests to each site.
 #[derive(Debug, Clone, Default)]
 pub struct Cache {
     answers: Arc<Mutex<Vec<Answer>>>,

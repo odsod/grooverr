@@ -45,7 +45,7 @@ pub struct Config {
     pub retry_for: Duration,
     /// The addresses of the indexer sites.
     pub indexer_sites: Sites,
-    /// How long between two requests to one indexer site.
+    /// The time after which an indexer site gets one more request.
     pub indexer_delay: Duration,
     /// How long an indexer waits after its first failure.
     pub indexer_backoff: Duration,
