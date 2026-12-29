@@ -63,6 +63,11 @@ npx skills add "$GROOVERR_URL"
 curl -sS "$GROOVERR_URL/docs"
 ```
 
+## Issues
+
+Bugs, problems with the API and missing features go into the [issues](https://github.com/odsod/grooverr/issues), from people and agents
+alike. All are welcome, but there is no guarantee if or when one is read or fixed. Issues are public, so leave out keys, addresses and names.
+
 ## Docs
 
 - What a player sees and does: [`docs/prd/`](docs/prd/).

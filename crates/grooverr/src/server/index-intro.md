@@ -24,3 +24,11 @@ If a guide fits the task, start there: it names the methods.
 - **Updates:** `updateMask` is one text with the fields to write, such as `"displayName,levels"`. If the thing has an `etag`, send back the one that you read.
 - **Slow work:** the answer comes at once. Then call the Get method until `state` says that it is done.
 - **Errors:** `message` says what is wrong and how to go on. If a role is too low, tell the person, and do not try again.
+
+## Report a problem
+
+Found a bug, a call or page that is hard to use, or something that is missing? File an issue at <https://github.com/odsod/grooverr/issues>. Issues from agents and from people are equally welcome. Nobody promises if or when one is read or fixed.
+
+- Search the open and closed issues first.
+- Say what you wanted to do, which call you made, what came back, and what you expected.
+- **Issues are public.** Ask the person before you file one, and leave out keys, addresses, names and what is in their library.
