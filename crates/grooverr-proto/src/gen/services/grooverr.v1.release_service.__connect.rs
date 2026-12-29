@@ -195,7 +195,7 @@ pub const RELEASE_SERVICE_GET_RELEASE_PREVIEW_SPEC: ::connectrpc::Spec = ::conne
 /// example` doc.
 #[allow(clippy::type_complexity)]
 pub trait ReleaseService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets a release. If Grooverr has forgotten it, it asks the indexer again.
+    /// Gets a release. If Grooverr does not have it, or only an old one, it asks the site.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -222,7 +222,9 @@ pub trait ReleaseService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// pack in several indexers is one result, with the others in `copy_releases`.
     ///
     /// Use `indexers/-` as the parent to search all indexers that are on. If one of them fails, the results of
-    /// the others are here, and `unreachable` names it.
+    /// the others are here, and `unreachable` names it. What it answered before is here too, with its `read_time`.
+    ///
+    /// The same list asks a site again only after a day. To ask now, call RefreshIndexer first.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

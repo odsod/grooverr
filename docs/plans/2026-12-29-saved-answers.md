@@ -1,6 +1,6 @@
 # Plan: Saved answers of the sites
 
-- Status: Draft
+- Status: Done 2026-12-29
 - Design: [ADR-0009](../adr/0009-indexers.md#saved-answers), [ADR-0018](../adr/0018-deployment.md#settings),
   [ADR-0021](../adr/0021-database-model.md), [ADR-0030](../adr/0030-rankings.md), [discovery](../prd/discovery.md)
 
@@ -32,10 +32,10 @@
 
 ## Steps
 
-One commit each. The tests come with the code, and use only made-up sites.
+The tests come with the code, and use only made-up sites.
 
 1. **`has_releases`** in the schema and the answer.
-2. **One module for saved answers,** `site_answer.rs`: read, save, and "ask, or take the old one". Releases and rankings both use it, and the two caches in memory go
+2. **One module for saved answers,** `indexer/answer.rs`: read, save, and "ask, or take the old one". Releases and rankings both use it, and the two caches in memory go
    away. So do `rankings_kept` (`has_rankings` takes its place) and the fixed times. The setting comes with it.
    - Two calls at the same time with the same question ask the site once. Rankings have a lock for that today, and releases have none.
 3. **`read_time`,** and the old answer if a site is down, in the lists and in GetRelease, GetRanking and the entries.
@@ -62,4 +62,7 @@ One commit each. The tests come with the code, and use only made-up sites.
 
 Newest first.
 
+- 2026-12-29: Tried with the real sites: the first lists took 2 to 3 s each. After a new start they took 0.05 s or less, with no way to reach a site. After
+  RefreshIndexer, still with no way to reach one, the same lists came, and the sites were named.
+- 2026-12-29: All steps are built.
 - 2026-12-29: The plan is written.

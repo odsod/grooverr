@@ -38,6 +38,18 @@ pub struct Ranking {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
+    /// When Grooverr read it on the site, with its entries. An old one is still here if the site is down.
+    ///
+    /// Field 10: `read_time`
+    #[serde(
+        rename = "readTime",
+        alias = "read_time",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub read_time: ::buffa::MessageField<
+        ::buffa_types::google::protobuf::Timestamp,
+        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
+    >,
     /// What decides the order, and what `score` means in its entries. For a pack of random songs, how they were chosen.
     ///
     /// Field 4: `description`
@@ -109,6 +121,7 @@ impl ::core::fmt::Debug for Ranking {
             .field("path", &self.path)
             .field("update_time", &self.update_time)
             .field("display_name", &self.display_name)
+            .field("read_time", &self.read_time)
             .field("description", &self.description)
             .field("entry_type", &self.entry_type)
             .field("entry_count", &self.entry_count)
@@ -300,6 +313,14 @@ impl ::buffa::Message for Ranking {
         if let Some(ref v) = self.page_url {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if self.read_time.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.read_time.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -351,6 +372,14 @@ impl ::buffa::Message for Ranking {
         }
         if let Some(ref v) = self.page_url {
             ::buffa::types::put_string_field(9u32, v, buf);
+        }
+        if self.read_time.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                10u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.read_time.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -462,6 +491,17 @@ impl ::buffa::Message for Ranking {
                     buf,
                 )?;
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.read_time.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -479,6 +519,7 @@ impl ::buffa::Message for Ranking {
         self.start_time = ::buffa::MessageField::none();
         self.end_time = ::buffa::MessageField::none();
         self.page_url = ::core::option::Option::None;
+        self.read_time = ::buffa::MessageField::none();
         self.__buffa_unknown_fields.clear();
     }
 }

@@ -2,13 +2,10 @@
 
 pub(crate) mod preview;
 
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
-    time::{Duration, Instant},
-};
+use std::collections::HashMap;
 
 use buffa::Message;
+use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
 use grooverr_indexers::{Info, Want};
@@ -20,7 +17,7 @@ use rusqlite::Connection;
 
 use crate::{
     app::App,
-    indexer::{self, FetchError},
+    indexer::{self, FetchError, answer},
     server::{
         caller::Caller,
         error::Error,
@@ -28,89 +25,6 @@ use crate::{
         page::Page,
     },
 };
-
-const CACHE_TIME: Duration = Duration::from_mins(10);
-const ALL_PACKS_TIME: Duration = Duration::from_hours(6);
-
-/// What the sites answered a short time ago. So the next page of a search asks no site, and a release that was found can be
-/// downloaded. It needs no limit, because the limiter slows requests to each site.
-#[derive(Debug, Clone, Default)]
-pub struct Cache {
-    answers: Arc<Mutex<Vec<Answer>>>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Query {
-    Newest,
-    Search(String),
-    Pack(String),
-    AllPacks,
-}
-
-impl Query {
-    fn want(&self) -> Want<'_> {
-        match self {
-            Self::Newest => Want::Newest,
-            Self::Search(words) => Want::Search(words),
-            Self::Pack(id) => Want::Pack(id),
-            Self::AllPacks => Want::AllPacks,
-        }
-    }
-}
-
-#[derive(Debug)]
-struct Answer {
-    /// The path of the indexer, or of the one release that was asked for.
-    asked: String,
-    query: Query,
-    releases: Vec<Release>,
-    at: Instant,
-    kept: Duration,
-}
-
-impl Cache {
-    /// The answers that are still new, the newest last.
-    fn answers(&self) -> MutexGuard<'_, Vec<Answer>> {
-        let mut answers = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
-        answers.retain(|answer| answer.at.elapsed() < answer.kept);
-        answers
-    }
-
-    /// What an indexer answered to the same search.
-    fn list(&self, indexer: &str, query: &Query) -> Option<Vec<Release>> {
-        let answers = self.answers();
-        let mut answers = answers.iter().rev();
-        let same = answers.find(|answer| answer.asked == indexer && &answer.query == query);
-        same.map(|answer| answer.releases.clone())
-    }
-
-    /// A release that is in any answer, but not in the list of all packs.
-    pub(crate) fn get(&self, path: &str) -> Option<Release> {
-        let answers = self.answers();
-        let mut releases = answers
-            .iter()
-            .rev()
-            .filter(|answer| answer.query != Query::AllPacks)
-            .flat_map(|answer| &answer.releases);
-        let same = releases.find(|release| release.path.as_deref() == Some(path));
-        same.cloned()
-    }
-
-    fn put(&self, asked: &str, query: Query, releases: Vec<Release>) {
-        let kept = if query == Query::AllPacks {
-            ALL_PACKS_TIME
-        } else {
-            CACHE_TIME
-        };
-        self.answers().push(Answer {
-            asked: asked.to_owned(),
-            query,
-            releases,
-            at: Instant::now(),
-            kept,
-        });
-    }
-}
 
 const PUBLISH_TIME: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.publishTime'))";
 
@@ -270,12 +184,12 @@ async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error>
         .await
 }
 
-/// Gets every pack of the indexers that have releases, kept for 6 hours.
+/// Gets every pack of the indexers that have releases.
 pub(crate) async fn all_packs(
     app: &App,
     targets: &[String],
 ) -> Result<(Vec<Release>, Vec<String>), Error> {
-    ask_all(app, targets, &Query::AllPacks).await
+    ask_all(app, targets, Want::AllPacks).await
 }
 
 /// Gets one release, from the cache or from its indexer.
@@ -285,18 +199,36 @@ pub(crate) async fn fetch(app: &App, path: &str) -> Result<Release, FetchError> 
 
 async fn fetch_with(app: &App, path: &str, details: bool) -> Result<Release, FetchError> {
     let (_, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
-    if let Some(release) = app.releases.get(path) {
-        if !details || !needs_details(&release) {
-            return Ok(decorate_one(app, release).await?);
-        }
-        let detail = get_from_site(app, &indexer_path, &release_id).await?;
-        let merged = merge_details(release, &detail);
-        app.releases.put(path, Query::Newest, vec![merged.clone()]);
-        return Ok(decorate_one(app, merged).await?);
+    let saved = answer::release::<Release>(app, &indexer_path, path).await?;
+    let enough = |release: &Release| !details || !needs_details(release);
+    if let Some(answer) = &saved
+        && !answer.old
+        && enough(&answer.value)
+    {
+        return Ok(decorate_one(app, answer.value.clone()).await?);
     }
-    let release = get_from_site(app, &indexer_path, &release_id).await?;
-    app.releases.put(path, Query::Newest, vec![release.clone()]);
-    Ok(decorate_one(app, release).await?)
+    let listed = saved.map(|answer| answer.value);
+    let query = format!("release:{release_id}");
+    let answer = answer::get(app, &indexer_path, &query, async |info, cookie| {
+        let client = &app.indexers;
+        let mut detail = client.get(info.id, &release_id, cookie.as_deref()).await?;
+        if let Some(listed) = listed.clone() {
+            detail = merge_details(listed, &detail);
+        }
+        detail.read_time = Timestamp::now().into();
+        Ok(vec![detail])
+    })
+    .await;
+    let release = match answer {
+        Ok(answer) => answer.value.into_iter().next(),
+        // The site is down, and a list has all that is needed.
+        Err(FetchError::Site(problem)) => {
+            let listed = listed.filter(enough);
+            Some(listed.ok_or(FetchError::Site(problem))?)
+        }
+        Err(error) => return Err(error),
+    };
+    Ok(decorate_one(app, release.ok_or(FetchError::NotFound)?).await?)
 }
 
 fn needs_details(release: &Release) -> bool {
@@ -318,19 +250,6 @@ fn merge_details(mut cached: Release, detail: &Release) -> Release {
         cached.artist = artist;
     }
     cached
-}
-
-async fn get_from_site(
-    app: &App,
-    indexer_path: &str,
-    release_id: &str,
-) -> Result<Release, FetchError> {
-    indexer::ask(app, indexer_path, async |info, cookie| {
-        app.indexers
-            .get(info.id, release_id, cookie.as_deref())
-            .await
-    })
-    .await
 }
 
 /// Gets one release for a call.
@@ -405,23 +324,17 @@ impl ReleaseService for App {
             .iter()
             .find(|(name, _)| *name == "pack_release")
             .map(|(_, path)| path.clone());
-        let (targets, query) = if let Some(path) = pack_path {
-            match parts(&path) {
-                Some((_, owner, release_id)) => (
-                    targets
-                        .into_iter()
-                        .filter(|target| *target == owner)
-                        .collect(),
-                    Query::Pack(release_id),
-                ),
-                None => (Vec::new(), Query::Newest),
+        let pack = pack_path.map(|path| parts(&path));
+        let (targets, want) = match (&pack, &condition.search) {
+            (Some(Some((_, owner, release_id))), _) => {
+                let owner = targets.into_iter().filter(|target| target == owner);
+                (owner.collect(), Want::Pack(release_id))
             }
-        } else if let Some(words) = condition.search.clone() {
-            (targets, Query::Search(words))
-        } else {
-            (targets, Query::Newest)
+            (Some(None), _) => (Vec::new(), Want::Newest),
+            (None, Some(words)) => (targets, Want::Search(words)),
+            (None, None) => (targets, Want::Newest),
         };
-        let (mut releases, unreachable) = ask_all(self, &targets, &query).await?;
+        let (mut releases, unreachable) = ask_all(self, &targets, want).await?;
         let read = move |conn: &Connection| {
             merge_copies(&mut releases);
             decorate_all(conn, &mut releases)?;
@@ -440,28 +353,37 @@ impl ReleaseService for App {
     }
 }
 
-/// Asks each site that has not answered the same a short time ago, one after the other. Gives the releases, and the indexers that did not answer or must not be asked now.
+/// Asks one site after the other, or takes its saved answer. Gives the releases, and the indexers that did not answer or must not be asked now.
 async fn ask_all(
     app: &App,
     targets: &[String],
-    query: &Query,
+    want: Want<'_>,
 ) -> Result<(Vec<Release>, Vec<String>), Error> {
-    let want = query.want();
+    let query = match want {
+        Want::Newest => "newest".to_owned(),
+        Want::Search(words) => format!("search:{words}"),
+        Want::Pack(id) => format!("pack:{id}"),
+        Want::AllPacks => answer::ALL_PACKS.to_owned(),
+    };
     let mut releases = Vec::new();
     let mut unreachable = Vec::new();
     for path in targets {
-        if let Some(found) = app.releases.list(path, query) {
-            releases.extend(found);
-            continue;
-        }
-        let answer = indexer::ask(app, path, async |info, cookie| {
-            app.indexers.list(info.id, want, cookie.as_deref()).await
+        let answer = answer::get(app, path, &query, async |info, cookie| {
+            let client = &app.indexers;
+            let mut found = client.list(info.id, want, cookie.as_deref()).await?;
+            let now = Timestamp::now();
+            for release in &mut found {
+                release.read_time = now.clone().into();
+            }
+            Ok(found)
         })
         .await;
         match answer {
-            Ok(found) => {
-                app.releases.put(path, query.clone(), found.clone());
-                releases.extend(found);
+            Ok(answer) => {
+                releases.extend(answer.value);
+                if answer.old {
+                    unreachable.push(path.clone());
+                }
             }
             Err(FetchError::Fault(error)) => return Err(error),
             Err(_) => unreachable.push(path.clone()),
@@ -777,25 +699,6 @@ mod tests {
             song_count,
             ..Release::default()
         }
-    }
-
-    #[test]
-    fn get_leaves_out_all_packs_answers() {
-        let cache = Cache::default();
-        let mut full = pack("zenius-i-vanisher", "Pack", Some(3));
-        full.size_bytes = Some(123);
-        let mut bare = full.clone();
-        bare.song_count = None;
-        bare.size_bytes = None;
-        let path = full.path.clone().unwrap();
-        cache.put("indexers/zenius-i-vanisher", Query::Newest, vec![full]);
-        cache.put("indexers/zenius-i-vanisher", Query::AllPacks, vec![bare]);
-        let got = cache.get(&path).unwrap();
-        assert_eq!((got.song_count, got.size_bytes), (Some(3), Some(123)));
-
-        let only = Cache::default();
-        only.put("indexers/zenius-i-vanisher", Query::AllPacks, vec![got]);
-        assert!(only.get(&path).is_none());
     }
 
     #[test]

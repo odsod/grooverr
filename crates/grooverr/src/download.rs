@@ -17,7 +17,7 @@ use bytes::Bytes;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
     CreateDownloadRequest, DeleteDownloadRequest, Download, DownloadService, GetDownloadRequest,
-    ListDownloadsRequest, ListDownloadsResponse, RetryDownloadRequest,
+    ListDownloadsRequest, ListDownloadsResponse, Release, RetryDownloadRequest,
     download::{Content, State, Type},
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -25,7 +25,8 @@ use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
-    indexer, release,
+    indexer::{self, answer},
+    release,
     server::{
         caller::Caller,
         error::{self, Error},
@@ -162,7 +163,8 @@ impl DownloadService for App {
                 let indexer = release::indexer_path(path);
                 let indexer = indexer.ok_or_else(|| error::not_found(path))?;
                 // The worker asks the site for the rest.
-                let known = self.releases.get(path).unwrap_or_default();
+                let known = answer::release::<Release>(self, &indexer, path).await?;
+                let known = known.map_or_else(Release::default, |answer| answer.value);
                 let (name, size) = (known.display_name, known.size_bytes);
                 (path.clone(), Some(indexer), name, size)
             }

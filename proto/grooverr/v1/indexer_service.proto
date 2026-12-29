@@ -25,6 +25,13 @@ service IndexerService {
     option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
   }
+  // Asks a site again for what Grooverr has saved of it, such as its newest packs and its rankings. The answer comes at once: from now on, the
+  // next list asks the site, and not what was saved. Without it, a list asks the site again after a day. If the site
+  // is down, what was saved is still there.
+  rpc RefreshIndexer(RefreshIndexerRequest) returns (Indexer) {
+    option (access).role = MEMBER;
+    option idempotency_level = IDEMPOTENT;
+  }
   // Checks now if a site works, such as after a new cookie. It asks the site one time, also if it is off or
   // suspended, and answers when it is done: `state` says if it works.
   rpc TestIndexer(TestIndexerRequest) returns (Indexer) {
@@ -88,6 +95,16 @@ message UpdateIndexerRequest {
         "priority"
       ]
     }
+  ];
+}
+
+// The request of RefreshIndexer.
+message RefreshIndexerRequest {
+  // The indexer.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
+    (buf.validate.field).required = true
   ];
 }
 

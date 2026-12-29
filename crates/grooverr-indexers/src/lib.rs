@@ -20,7 +20,7 @@ use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
 use grooverr_proto::v1::{Ranking, RankingEntry, Release};
 use scraper::{ElementRef, Selector};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as AsyncMutex;
 
 use pack_archive::PackEnd;
@@ -40,12 +40,12 @@ pub struct Info {
     pub accepts_cookie: bool,
     /// If it has releases to list and get.
     pub has_releases: bool,
-    /// How long its rankings are kept, or `None` if it has none.
-    pub rankings_kept: Option<Duration>,
+    /// If it has rankings.
+    pub has_rankings: bool,
 }
 
 /// All rankings of one site, with their entries.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RankingList {
     /// The ranking.
     pub ranking: Ranking,
@@ -62,7 +62,7 @@ pub const INDEXERS: [Info; 5] = [
         base_url: "https://stepmaniaonline.net/",
         accepts_cookie: false,
         has_releases: true,
-        rankings_kept: None,
+        has_rankings: false,
     },
     Info {
         id: zenius_i_vanisher::ID,
@@ -71,7 +71,7 @@ pub const INDEXERS: [Info; 5] = [
         base_url: "https://zenius-i-vanisher.com/v5.2/",
         accepts_cookie: false,
         has_releases: true,
-        rankings_kept: None,
+        has_rankings: false,
     },
     Info {
         id: arrowcloud::ID,
@@ -80,7 +80,7 @@ pub const INDEXERS: [Info; 5] = [
         base_url: "https://api.arrowcloud.dance/",
         accepts_cookie: false,
         has_releases: false,
-        rankings_kept: Some(Duration::from_hours(6)),
+        has_rankings: true,
     },
     Info {
         id: itgcontent::ID,
@@ -89,7 +89,7 @@ pub const INDEXERS: [Info; 5] = [
         base_url: "https://itgcontent.net/",
         accepts_cookie: false,
         has_releases: false,
-        rankings_kept: Some(Duration::from_mins(10)),
+        has_rankings: true,
     },
     Info {
         id: itl::ID,
@@ -98,7 +98,7 @@ pub const INDEXERS: [Info; 5] = [
         base_url: "https://itl2025.groovestats.com/",
         accepts_cookie: false,
         has_releases: false,
-        rankings_kept: Some(Duration::from_hours(6)),
+        has_rankings: true,
     },
 ];
 

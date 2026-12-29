@@ -15,8 +15,8 @@ use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, indexer, library, pack, player, playlist, ranking, release,
-    score, series,
+    chart, course, download, favorite, indexer, library, pack, player, playlist, release, score,
+    series,
     server::{
         caller::Caller,
         config::Config,
@@ -49,10 +49,8 @@ pub struct App {
     pub schema: Arc<Schema>,
     /// The sites that Grooverr asks for songs.
     pub indexers: grooverr_indexers::Client,
-    /// Releases that a search or a get gave, for a short time.
-    pub releases: release::Cache,
-    /// Rankings that a site gave, for the time of the site.
-    pub rankings: ranking::Cache,
+    /// Lets only one call at a time ask a site for an answer that is saved.
+    pub locks: indexer::answer::Locks,
     /// The cache of previews of releases.
     pub previews: release::preview::PreviewCache,
     /// How many failures in a row each indexer had, in memory.
@@ -142,8 +140,7 @@ impl App {
             signals: Signals::default(),
             schema,
             indexers,
-            releases: release::Cache::default(),
-            rankings: ranking::Cache::default(),
+            locks: indexer::answer::Locks::default(),
             previews: release::preview::PreviewCache::default(),
             retries: indexer::Retries::default(),
             web,

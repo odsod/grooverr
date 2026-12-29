@@ -276,6 +276,11 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
             "UPDATE indexers/stepmania-online",
         ),
         (
+            "RefreshIndexer",
+            json!({"path": "indexers/stepmania-online"}),
+            "",
+        ),
+        (
             "CreateDownload",
             json!({"download": {"url": slow_url}}),
             "CREATE downloads/*",

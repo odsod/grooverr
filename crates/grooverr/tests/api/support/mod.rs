@@ -86,6 +86,7 @@ pub fn config(folder: &Path) -> Config {
         indexer_delay: Duration::from_nanos(1),
         indexer_backoff: Duration::from_millis(1),
         indexer_retry_cap: Duration::from_millis(4),
+        site_cache: Duration::from_hours(24),
     }
 }
 
