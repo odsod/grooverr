@@ -136,6 +136,38 @@ pub(crate) async fn record(
         .await
 }
 
+/// Asks one site if it may be asked now. Gives its cookie, and saves the state of its indexer.
+pub(crate) async fn ask<T>(
+    app: &App,
+    path: &str,
+    call: impl AsyncFnOnce(Info, Option<String>) -> Result<T, Failure>,
+) -> Result<Option<Result<T, Failure>>, Error> {
+    let wanted = path.to_owned();
+    let (indexer, cookie) = app
+        .db
+        .read(move |conn| {
+            let indexer = get(conn, &wanted)?;
+            let cookie = cookie(conn, &wanted)?;
+            Ok((indexer, cookie))
+        })
+        .await?;
+    let now = jiff::Timestamp::now().as_second();
+    let can_ask = match indexer.state.and_then(|state| state.as_known()) {
+        Some(State::FAILED) => false,
+        Some(State::SUSPENDED) => indexer
+            .retry_time
+            .as_option()
+            .is_none_or(|retry| retry.seconds <= now),
+        _ => true,
+    };
+    let Some(info) = info_of(path).filter(|_| can_ask) else {
+        return Ok(None);
+    };
+    let result = call(*info, cookie).await;
+    record(app, path, result.as_ref().err()).await?;
+    Ok(Some(result))
+}
+
 /// Makes the row of each indexer that this version knows, and keeps the rows that are there.
 /// One whose site has changed is asked again, because this can be a version that reads the new site.
 pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {

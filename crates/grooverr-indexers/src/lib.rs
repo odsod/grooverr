@@ -25,6 +25,8 @@ pub struct Info {
     pub base_url: &'static str,
     /// If it can use the cookie of a login.
     pub accepts_cookie: bool,
+    /// If it has releases to list and get.
+    pub has_releases: bool,
 }
 
 /// All indexers that this version of Grooverr has.
@@ -35,6 +37,7 @@ pub const INDEXERS: [Info; 2] = [
         site_url: "https://stepmaniaonline.net/",
         base_url: "https://stepmaniaonline.net/",
         accepts_cookie: false,
+        has_releases: true,
     },
     Info {
         id: zenius_i_vanisher::ID,
@@ -42,6 +45,7 @@ pub const INDEXERS: [Info; 2] = [
         site_url: "https://zenius-i-vanisher.com/",
         base_url: "https://zenius-i-vanisher.com/v5.2/",
         accepts_cookie: false,
+        has_releases: true,
     },
 ];
 
@@ -353,6 +357,40 @@ async fn read_text(response: reqwest::Response, max: usize) -> Result<String, Fa
             "The answer from the site is not text in UTF-8: {error}."
         ))
     })
+}
+
+/// The numbers in a text.
+pub(crate) fn numbers(text: &str) -> Vec<&str> {
+    text.split(|character: char| !(character.is_ascii_digit() || character == '.'))
+        .filter(|part| !part.is_empty())
+        .collect()
+}
+
+/// Reads a tempo, such as `150-190` or `131`, as the lowest and highest.
+pub(crate) fn parse_bpm(text: &str) -> Option<(f64, f64)> {
+    let mut values = numbers(text).into_iter();
+    let first = values.next()?.parse::<f64>().ok()?;
+    let last = values.next().map_or(Ok(first), str::parse::<f64>).ok()?;
+    if !first.is_finite() || !last.is_finite() || first < 0.0 || last < 0.0 {
+        return None;
+    }
+    Some((first.min(last), first.max(last)))
+}
+
+/// Fills the lowest and highest level from the steps when the site gave only those.
+pub(crate) fn fill_levels(release: &mut Release) {
+    if release.min_level.is_some() || release.max_level.is_some() {
+        return;
+    }
+    let mut levels = release.steps.iter().filter_map(|step| step.level);
+    let Some(first) = levels.next() else {
+        return;
+    };
+    let (min, max) = levels.fold((first, first), |(min, max), level| {
+        (min.min(level), max.max(level))
+    });
+    release.min_level = Some(min);
+    release.max_level = Some(max);
 }
 
 pub(crate) fn percent_encode(value: &str) -> String {

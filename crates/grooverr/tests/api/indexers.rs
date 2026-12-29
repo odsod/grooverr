@@ -33,6 +33,7 @@ struct SiteData {
     credit: String,
     title: String,
     archive: Vec<u8>,
+    pages: Vec<(String, String)>,
 }
 
 impl Default for SiteData {
@@ -51,6 +52,7 @@ impl Default for SiteData {
             credit: r#"{"results":[]}"#.to_owned(),
             title: r#"{"results":[]}"#.to_owned(),
             archive: song_zip("Alpha", &["One", "Two"]),
+            pages: Vec::new(),
         }
     }
 }
@@ -100,10 +102,82 @@ fn handler(data: SiteData) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
             }
         } else if path.starts_with("/download/pack/") {
             Reply::ok(data.archive.clone())
+        } else if let Some((_, body)) = data.pages.iter().find(|(page, _)| page == path) {
+            Reply::ok(body.clone())
         } else {
             Reply::status(404)
         }
     }
+}
+
+struct SmoRow<'a> {
+    id: u64,
+    title: &'a str,
+    artist: Option<&'a str>,
+    length: &'a str,
+    bpm: &'a str,
+    credit: &'a str,
+    styles: &'a str,
+    meters: &'a str,
+}
+
+fn smo_pack_page(name: &str, rows: &[SmoRow<'_>]) -> String {
+    let mut body = String::new();
+    for row in rows {
+        let artist = row.artist.map_or_else(String::new, |artist| {
+            format!(r#"<span class="small translatable text-gray-400">{artist}</span>"#)
+        });
+        let styles = row
+            .styles
+            .split(',')
+            .map(|style| format!("&#x27;{}&#x27;", style.trim()))
+            .collect::<Vec<_>>()
+            .join(", ");
+        write!(
+            body,
+            r#"<tr><td><img src="/media/images/nobanner.png"></td>
+            <td><a href="/song/{id}">{title}</a>{artist}</td>
+            <td></td><td>{length}</td><td>{bpm}</td><td>{credit}</td>
+            <td data-sort="[{styles}]"></td><td>{meters}</td></tr>"#,
+            id = row.id,
+            title = row.title,
+            length = row.length,
+            bpm = row.bpm,
+            credit = row.credit,
+            meters = row.meters,
+        )
+        .unwrap();
+    }
+    format!("<html><body><h1>{name}</h1><table>{body}</table></body></html>")
+}
+
+fn smo_tab(style: &str, charts: &[(&str, i32)]) -> String {
+    let mut labels = String::new();
+    for (difficulty, level) in charts {
+        write!(
+            labels,
+            r#"<label for="button-0">{difficulty} {level}</label>"#
+        )
+        .unwrap();
+    }
+    format!(
+        r#"<div class="tab-content" id="{style}StyleContent">
+        <div class="tab-pane p-0 fade show" id="{style}" role="tablist">{labels}</div></div>"#
+    )
+}
+
+fn smo_song_page(
+    title: &str,
+    artist: &str,
+    pack_id: u64,
+    pack_name: &str,
+    tabs: &[String],
+) -> String {
+    format!(
+        r#"<html><body><h1>{title} / {artist}</h1>
+        <a href="/pack/{pack_id}">{pack_name}</a>{tabs}</body></html>"#,
+        tabs = tabs.concat()
+    )
 }
 
 async fn server_with(site: &FakeSite, adjust: impl FnOnce(&mut Config)) -> TestServer {
@@ -787,7 +861,9 @@ fn zenius_song(id: u64, title: &str, artist: &str, category: u64, pack: &str) ->
     format!(
         r#"<html><body><h1>{title} / {artist}</h1>
         <a href="viewsimfilecategory.php?categoryid={category}">{pack}</a>
-        <table><tr><th colspan="4">Simfile Progress Information</th></tr>
+        <table>
+            <tr><td>BPM</td><td>131-190</td></tr>
+            <tr><th colspan="4">Simfile Progress Information</th></tr>
             <tr><td>Single Basic</td><td><span>Done - Level 4</span></td>
                 <td>Double Expert</td><td><span>Done - Level 9</span></td></tr>
             <tr><td>Single Beginner</td><td><span>None</span></td>
@@ -948,8 +1024,11 @@ async fn zenius_search_uses_three_delayed_requests() {
         .unwrap();
     assert_eq!(song["displayName"], "First Song");
     assert_eq!(song["artist"], "Artist One");
+    assert_eq!(song["packDisplayName"], "First Pack");
     assert_eq!(song["packRelease"], ZENIUS_PACK);
     assert_eq!(song["hasPreview"], false);
+    assert_eq!(song["minLevel"], 2);
+    assert_eq!(song["maxLevel"], 8);
     assert_eq!(song["steps"].as_array().unwrap().len(), 6);
     let pack = results(&answer)
         .into_iter()
@@ -1033,7 +1112,12 @@ async fn zenius_pack_download_follows_redirect_and_reads_size() {
         .unwrap();
     assert_eq!(song["displayName"], "First Song");
     assert_eq!(song["artist"], "Artist One");
+    assert_eq!(song["packDisplayName"], "First Pack");
     assert_eq!(song["packRelease"], ZENIUS_PACK);
+    assert_eq!(song["minLevel"], 4);
+    assert_eq!(song["maxLevel"], 9);
+    assert_eq!(song["minBpm"], json!(131.0));
+    assert_eq!(song["maxBpm"], json!(190.0));
     assert_eq!(song["steps"].as_array().unwrap().len(), 2);
 }
 
@@ -1094,6 +1178,9 @@ async fn pack_release_filter_lists_songs() {
         .await
         .unwrap();
     assert_eq!(paths(&answer), vec![ZENIUS_SONG.to_owned()], "{answer}");
+    assert_eq!(results(&answer)[0]["packDisplayName"], "First Pack");
+    assert_eq!(results(&answer)[0]["minLevel"], 4);
+    assert_eq!(results(&answer)[0]["maxLevel"], 9);
     assert!(answer.get("unreachable").is_none(), "{answer}");
     let asked = zenius.asked();
     assert_eq!(asked.len(), 1, "{asked:?}");
@@ -1183,4 +1270,447 @@ async fn discovery_ac5_song_then_pack_from_indexer_same_files() {
     let pack_at_once = files_under(&server.packs());
     let _ = server.stop().await;
     assert_eq!(one_then_pack, pack_at_once);
+}
+
+fn smo_alpha_site() -> impl Fn(&str) -> Reply + Send + Sync + 'static {
+    let pack_page = smo_pack_page(
+        "Alpha",
+        &[
+            SmoRow {
+                id: 91,
+                title: "First Song",
+                artist: Some("Artist One"),
+                length: "1:52",
+                bpm: "150-190",
+                credit: "Charter One",
+                styles: "dance-single, dance-double",
+                meters: "3, 9",
+            },
+            SmoRow {
+                id: 92,
+                title: "Second Song",
+                artist: None,
+                length: "2:00",
+                bpm: "131",
+                credit: "",
+                styles: "dance-single",
+                meters: "4, 17",
+            },
+        ],
+    );
+    let song_page = smo_song_page(
+        "First Song",
+        "Artist One",
+        1,
+        "Alpha",
+        &[
+            smo_tab("dance-single", &[("Beginner", 3), ("Challenge", 12)]),
+            smo_tab("dance-double", &[("Hard", 9)]),
+        ],
+    );
+    handler(SiteData {
+        pages: vec![
+            ("/pack/1".to_owned(), pack_page),
+            ("/song/91".to_owned(), song_page),
+        ],
+        ..SiteData::default()
+    })
+}
+
+async fn smo_alpha() -> (FakeSite, TestServer) {
+    let site = FakeSite::start(smo_alpha_site()).await;
+    let server = server_for(&site).await;
+    (site, server)
+}
+
+#[tokio::test]
+async fn discovery_ac7_listing_pack_songs_reads_no_archive() {
+    let (site, server) = smo_alpha().await;
+    let song_91 = "indexers/stepmania-online/releases/song-91";
+    let song_92 = "indexers/stepmania-online/releases/song-92";
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/stepmania-online/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(paths(&answer), vec![song_91.to_owned(), song_92.to_owned()]);
+    let first = &results(&answer)[0];
+    assert_eq!(first["type"], "SONG");
+    assert_eq!(first["displayName"], "First Song");
+    assert_eq!(first["artist"], "Artist One");
+    assert_eq!(first["lengthSeconds"], 112);
+    assert_eq!(first["minBpm"], json!(150.0));
+    assert_eq!(first["maxBpm"], json!(190.0));
+    assert_eq!(first["credit"], "Charter One");
+    assert_eq!(first["minLevel"], 3);
+    assert_eq!(first["maxLevel"], 9);
+    assert_eq!(
+        first["packRelease"],
+        "indexers/stepmania-online/releases/pack-1"
+    );
+    assert_eq!(first["packDisplayName"], "Alpha");
+    assert_eq!(first["hasPreview"], false);
+    assert_eq!(first["stepsTypes"].as_array().unwrap().len(), 2);
+    assert!(first.get("steps").is_none(), "{first}");
+    assert!(first["pageUrl"].as_str().unwrap().ends_with("/song/91"));
+    let second = &results(&answer)[1];
+    assert_eq!(second["minBpm"], json!(131.0));
+    assert_eq!(second["maxBpm"], json!(131.0));
+    assert_eq!(second["minLevel"], 4);
+    assert_eq!(second["maxLevel"], 17);
+    assert_eq!(second["stepsTypes"].as_array().unwrap().len(), 1);
+    assert!(
+        !site
+            .paths()
+            .iter()
+            .any(|path| path.starts_with("/download/")),
+        "{:?}",
+        site.paths()
+    );
+}
+
+#[tokio::test]
+async fn stepmania_song_page_adds_steps_and_pack() {
+    let (site, server) = smo_alpha().await;
+    let song = "indexers/stepmania-online/releases/song-91";
+    let got = server
+        .member()
+        .call("GetRelease", json!({"path": song}))
+        .await
+        .unwrap();
+    assert_eq!(got["steps"].as_array().unwrap().len(), 3);
+    assert_eq!(got["minLevel"], 3);
+    assert_eq!(got["maxLevel"], 12);
+    assert_eq!(got["packDisplayName"], "Alpha");
+    assert_eq!(got["displayName"], "First Song");
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| *path == "/song/91")
+            .count(),
+        1,
+        "{:?}",
+        site.paths()
+    );
+}
+
+#[tokio::test]
+async fn stepmania_get_release_keeps_list_fields_and_adds_steps() {
+    let (site, server) = smo_alpha().await;
+    let song = "indexers/stepmania-online/releases/song-91";
+    server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/stepmania-online/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    let got = server
+        .member()
+        .call("GetRelease", json!({"path": song}))
+        .await
+        .unwrap();
+    assert_eq!(got["displayName"], "First Song");
+    assert_eq!(got["artist"], "Artist One");
+    assert_eq!(got["lengthSeconds"], 112);
+    assert_eq!(got["minBpm"], json!(150.0));
+    assert_eq!(got["credit"], "Charter One");
+    assert_eq!(got["packDisplayName"], "Alpha");
+    assert_eq!(got["steps"].as_array().unwrap().len(), 3);
+    assert_eq!(got["maxLevel"], 12);
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| *path == "/song/91")
+            .count(),
+        1,
+        "{:?}",
+        site.paths()
+    );
+}
+
+#[tokio::test]
+async fn stepmania_pack_page_without_markers_is_changed() {
+    let data = SiteData {
+        pages: vec![(
+            "/pack/1".to_owned(),
+            "<html><body>changed page</body></html>".to_owned(),
+        )],
+        ..SiteData::default()
+    };
+    let site = FakeSite::start(handler(data)).await;
+    let server = server_for(&site).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/stepmania-online/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    assert!(results(&answer).is_empty(), "{answer}");
+    assert_eq!(answer["unreachable"], json!([INDEXER]), "{answer}");
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "FAILED", "{indexer}");
+    assert_eq!(indexer["problems"][0]["reason"], "INDEXER_CHANGED");
+}
+
+#[tokio::test]
+async fn get_release_asks_song_page_only_when_list_had_no_steps() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    let listed = server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    let song = results(&listed)
+        .into_iter()
+        .find(|result| result["path"] == ZENIUS_SONG)
+        .unwrap();
+    assert!(song.get("steps").is_none(), "{song}");
+    let song_page = "/viewsimfile.php?simfileid=101";
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| *path == song_page)
+            .count(),
+        0
+    );
+    let got = server
+        .member()
+        .call("GetRelease", json!({"path": ZENIUS_SONG}))
+        .await
+        .unwrap();
+    assert_eq!(got["steps"].as_array().unwrap().len(), 2);
+    assert_eq!(got["minBpm"], json!(131.0));
+    assert_eq!(got["maxBpm"], json!(190.0));
+    assert_eq!(got["packDisplayName"], "First Pack");
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| *path == song_page)
+            .count(),
+        1
+    );
+    server
+        .member()
+        .call("GetRelease", json!({"path": ZENIUS_SONG}))
+        .await
+        .unwrap();
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| *path == song_page)
+            .count(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn download_of_listed_song_asks_no_song_page() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    let listed = server
+        .member()
+        .call("ListReleases", json!({"parent": ZENIUS}))
+        .await
+        .unwrap();
+    assert!(has_path(&listed, ZENIUS_SONG));
+    let made = create_release(&server, ZENIUS_SONG).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| *path == "/viewsimfile.php?simfileid=101")
+            .count(),
+        0,
+        "{:?}",
+        site.paths()
+    );
+}
+
+async fn catalog_links_songs() -> (TestServer, String, String, String) {
+    let server = TestServer::start().await;
+    let folder = server.packs().join("Alpha Pack");
+    TestSong::new("Shared Song")
+        .with_artist("One")
+        .with_charts(vec![("dance-single", "Hard", 7, "1000\n0100\n0010\n0001")])
+        .write_in(&folder, "Shared One");
+    TestSong::new("Shared Song")
+        .with_artist("Two")
+        .with_charts(vec![("dance-single", "Hard", 7, "0100\n0010\n0001\n1000")])
+        .write_in(&folder, "Shared Two");
+    TestSong::new("日本語")
+        .with_translit_title("Translit Song")
+        .with_charts(vec![("dance-single", "Hard", 7, "0010\n0001\n1000\n0100")])
+        .write_in(&folder, "Japanese");
+    server.refresh().await;
+    let songs = server
+        .list(
+            "ListSongs",
+            json!({"parent": "packs/-", "include_copies": true}),
+        )
+        .await;
+    let pack_path = songs[0]["pack"].as_str().unwrap().to_owned();
+    let path_of = |folder: &str| {
+        songs
+            .iter()
+            .find(|song| song["folderName"] == folder)
+            .unwrap()["path"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let shared_two = path_of("Shared Two");
+    let translit = path_of("Japanese");
+    (server, pack_path, shared_two, translit)
+}
+
+fn links_pack_page() -> String {
+    let row = |id, title, artist| SmoRow {
+        id,
+        title,
+        artist: Some(artist),
+        length: "1:00",
+        bpm: "120",
+        credit: "",
+        styles: "dance-single",
+        meters: "7",
+    };
+    smo_pack_page(
+        "alpha pack",
+        &[
+            row(91, "shared song", "Two"),
+            row(92, "Translit Song", "Nobody"),
+            row(93, "shared song", "Nobody"),
+            row(94, "Missing Song", "One"),
+        ],
+    )
+}
+
+#[tokio::test]
+async fn release_song_links_catalog_by_names() {
+    let (server, pack_path, shared_two, translit) = catalog_links_songs().await;
+    let data = SiteData {
+        pages: vec![("/pack/1".to_owned(), links_pack_page())],
+        ..SiteData::default()
+    };
+    let site = FakeSite::start(handler(data)).await;
+    let site_url = site.url.clone();
+    let server = server
+        .started_again_with(move |config| {
+            config.indexer_sites = [("stepmania-online", site_url)].into();
+        })
+        .await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/stepmania-online/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    let found = results(&answer);
+    assert_eq!(found.len(), 4, "{answer}");
+    for release in &found {
+        assert_eq!(release["pack"], pack_path, "{release}");
+    }
+    assert_eq!(found[0]["song"], shared_two);
+    assert_eq!(found[1]["song"], translit);
+    assert!(found[2].get("song").is_none(), "{}", found[2]);
+    assert!(found[3].get("song").is_none(), "{}", found[3]);
+}
+
+#[tokio::test]
+async fn release_song_links_catalog_by_origin_page() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    server.refresh().await;
+    let made = create_release(&server, ZENIUS_SONG).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(&server, &path, "SUCCEEDED").await;
+    let packs = server.list("ListPacks", json!({})).await;
+    let pack_path = packs[0]["path"].as_str().unwrap().to_owned();
+    let songs = server
+        .list(
+            "ListSongs",
+            json!({"parent": pack_path, "include_copies": true}),
+        )
+        .await;
+    let song_path = songs[0]["path"].as_str().unwrap().to_owned();
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": ZENIUS, "filter": "search(\"first\")"}),
+        )
+        .await
+        .unwrap();
+    let song = results(&answer)
+        .into_iter()
+        .find(|result| result["path"] == ZENIUS_SONG)
+        .unwrap();
+    assert_eq!(song["displayName"], "First Song");
+    assert_eq!(song["pack"], pack_path, "{song}");
+    assert_eq!(song["song"], song_path, "{song}");
+}
+
+#[tokio::test]
+async fn list_releases_merges_packs_from_two_indexers() {
+    let stepmania = FakeSite::start(handler(SiteData {
+        catalog: catalog(&[(1, "Alpha", 2, 1000, "null")]),
+        details: details(&[detail_row(1, "Alpha", 2, 1000, 2026, 12, 1)]),
+        ..SiteData::default()
+    }))
+    .await;
+    let listing = r#"<html><body><select>
+        <option value="0">Select Simfile Category</option>
+        <option value="10">ALPHA</option>
+    </select></body></html>"#
+        .to_owned();
+    let empty = zenius_search("");
+    let zenius_data = ZeniusData {
+        listing,
+        search_title: empty.clone(),
+        search_artist: empty,
+        ..ZeniusData::new()
+    };
+    let zenius = FakeSite::start_asked(zenius_handler(zenius_data)).await;
+    let server = server_with_sites(&stepmania, &zenius, |_| {}).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": "indexers/-", "filter": "search(\"alpha\")"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        vec!["indexers/stepmania-online/releases/pack-1".to_owned()]
+    );
+    assert_eq!(results(&answer)[0]["copyReleases"], json!([ZENIUS_PACK]));
+    assert_eq!(answer["totalSize"], 1);
 }

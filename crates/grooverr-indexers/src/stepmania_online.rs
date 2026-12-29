@@ -3,13 +3,19 @@
 use std::collections::{HashMap, HashSet};
 
 use buffa_types::google::protobuf::Timestamp;
-use grooverr_proto::v1::{Release, Sync, release::Type};
+use grooverr_core::steps_type::from_simfile;
+use grooverr_proto::v1::{
+    Difficulty, Release, StepsType, Sync,
+    release::{Steps, Type},
+};
+use scraper::{ElementRef, Html, Selector};
 
-use crate::{Client, Failure, Want, percent_encode};
+use crate::{Client, Failure, Want, fill_levels, numbers, parse_bpm, percent_encode};
 
 pub(crate) const ID: &str = "stepmania-online";
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
+const MAX_PAGE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_CATALOG_ROWS: usize = 20_000;
 const MAX_CATALOG_LINE_BYTES: usize = 2 * 1024;
 const PAGE_LEN: usize = 200;
@@ -51,7 +57,12 @@ pub(crate) async fn list(
     match want {
         Want::Newest => newest(client, base, cookie).await,
         Want::Search(words) => search(client, base, words, cookie).await,
-        Want::Pack(_) => Ok(Vec::new()),
+        Want::Pack(release_id) => {
+            let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
+            let path = format!("/pack/{id}");
+            let html = client.get_text(base, &path, cookie, MAX_PAGE_BYTES).await?;
+            parse_pack_page(&html, base, id).map_err(Failure::Changed)
+        }
     }
 }
 
@@ -61,13 +72,20 @@ pub(crate) async fn get(
     release_id: &str,
     cookie: Option<&str>,
 ) -> Result<Release, Failure> {
-    let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
-    let catalog = fetch_catalog(client, base, cookie).await?;
-    let pack = catalog
-        .into_iter()
-        .find(|pack| pack.id == id)
-        .ok_or(Failure::NotFound)?;
-    Ok(release(base, &pack, None))
+    if let Some(id) = pack_id_of(release_id) {
+        let catalog = fetch_catalog(client, base, cookie).await?;
+        let pack = catalog
+            .into_iter()
+            .find(|pack| pack.id == id)
+            .ok_or(Failure::NotFound)?;
+        return Ok(release(base, &pack, None));
+    }
+    if let Some(id) = song_id_of(release_id) {
+        let path = format!("/song/{id}");
+        let html = client.get_text(base, &path, cookie, MAX_PAGE_BYTES).await?;
+        return parse_song_page(&html, base, id).map_err(Failure::Changed);
+    }
+    Err(Failure::NotFound)
 }
 
 pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
@@ -307,6 +325,10 @@ fn release(base: &str, pack: &Pack, date_added: Option<&str>) -> Release {
 
 fn pack_id_of(release_id: &str) -> Option<u64> {
     release_id.strip_prefix("pack-")?.parse().ok()
+}
+
+fn song_id_of(release_id: &str) -> Option<u64> {
+    release_id.strip_prefix("song-")?.parse().ok()
 }
 
 fn parse_catalog(text: &str) -> Result<Vec<Pack>, String> {
@@ -563,6 +585,252 @@ fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+fn selector(value: &str) -> Selector {
+    Selector::parse(value).expect("the selector is valid")
+}
+
+fn href<'a>(element: &ElementRef<'a>) -> &'a str {
+    element.value().attr("href").unwrap_or_default()
+}
+
+fn id_after(value: &str, marker: &str) -> Option<u64> {
+    let rest = &value[value.find(marker)? + marker.len()..];
+    let digits = rest
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect::<String>();
+    digits.parse().ok()
+}
+
+fn element_text(element: &ElementRef<'_>) -> String {
+    clean(&element.text().collect::<Vec<_>>().join(" "))
+}
+
+fn parse_length(text: &str) -> Option<i32> {
+    let parts = text
+        .trim()
+        .split(':')
+        .map(|part| part.trim().parse::<i32>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    let seconds = match parts.as_slice() {
+        [minutes, seconds] => minutes.checked_mul(60)?.checked_add(*seconds)?,
+        [hours, minutes, seconds] => hours
+            .checked_mul(3600)?
+            .checked_add(minutes.checked_mul(60)?)?
+            .checked_add(*seconds)?,
+        _ => return None,
+    };
+    (seconds >= 0).then_some(seconds)
+}
+
+fn parse_meters(text: &str) -> Option<(i32, i32)> {
+    let levels = numbers(text)
+        .into_iter()
+        .map(str::parse::<i32>)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    Some((*levels.iter().min()?, *levels.iter().max()?))
+}
+
+fn credit_text(cell: &ElementRef<'_>) -> Option<String> {
+    let text = clean(&cell.text().collect::<Vec<_>>().join(", "));
+    let text = text
+        .trim_end_matches(|character: char| character == ',' || character.is_whitespace())
+        .to_owned();
+    (!text.is_empty()).then_some(text)
+}
+
+fn page_url(base: &str, path: &str) -> String {
+    format!("{}{}", base.trim_end_matches('/'), path)
+}
+
+fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<Vec<Release>, String> {
+    let document = Html::parse_document(html);
+    let pack_name = document
+        .select(&selector("h1"))
+        .next()
+        .map(|heading| element_text(&heading))
+        .filter(|text| !text.is_empty());
+    let rows = selector("tr");
+    let cells = selector("td");
+    let links = selector("a[href]");
+    let spans = selector("span");
+    let mut releases = Vec::new();
+    let mut seen = HashSet::new();
+    for row in document.select(&rows) {
+        let anchors = row.select(&links).collect::<Vec<_>>();
+        let Some(anchor) = anchors
+            .iter()
+            .find(|anchor| href(anchor).contains("/song/"))
+        else {
+            continue;
+        };
+        let row_cells = row.select(&cells).collect::<Vec<_>>();
+        if row_cells.len() < 8 {
+            return Err("a song row has fewer than eight cells".to_owned());
+        }
+        let id = id_after(href(anchor), "/song/")
+            .ok_or_else(|| "a song row has no song ID".to_owned())?;
+        if !seen.insert(id) {
+            continue;
+        }
+        let title = element_text(anchor);
+        if title.is_empty() {
+            return Err(format!("song {id} has no title"));
+        }
+        let title_cell = &row_cells[1];
+        let artist = title_cell
+            .select(&spans)
+            .find(|span| span.value().classes().any(|class| class == "text-gray-400"))
+            .map(|span| element_text(&span))
+            .filter(|text| !text.is_empty());
+        let bpm = parse_bpm(&element_text(&row_cells[4]));
+        let levels = parse_meters(&element_text(&row_cells[7]));
+        let mut steps_types = Vec::new();
+        for style in row_cells[6]
+            .value()
+            .attr("data-sort")
+            .unwrap_or_default()
+            .split(|character: char| !(character.is_ascii_alphanumeric() || character == '-'))
+        {
+            let kind = from_simfile(style);
+            if style.is_empty() || kind == StepsType::STEPS_TYPE_UNKNOWN {
+                continue;
+            }
+            let kind = kind.into();
+            if !steps_types.contains(&kind) {
+                steps_types.push(kind);
+            }
+        }
+        releases.push(Release {
+            path: Some(format!("indexers/{ID}/releases/song-{id}")),
+            display_name: Some(title),
+            r#type: Some(Type::SONG.into()),
+            steps_types,
+            page_url: Some(page_url(base, &format!("/song/{id}"))),
+            pack_release: Some(format!("indexers/{ID}/releases/pack-{pack_id}")),
+            pack_display_name: pack_name.clone(),
+            artist,
+            steps: Vec::new(),
+            has_preview: Some(false),
+            length_seconds: parse_length(&element_text(&row_cells[3])),
+            min_bpm: bpm.map(|(min, _)| min),
+            max_bpm: bpm.map(|(_, max)| max),
+            min_level: levels.map(|(min, _)| min),
+            max_level: levels.map(|(_, max)| max),
+            credit: credit_text(&row_cells[5]),
+            ..Release::default()
+        });
+    }
+    if releases.is_empty() {
+        return Err(format!("pack {pack_id} has no songs"));
+    }
+    Ok(releases)
+}
+
+fn parse_step_label(text: &str) -> (String, Option<i32>) {
+    if let Some((name, value)) = text.rsplit_once(' ')
+        && let Ok(level) = value.parse::<i32>()
+    {
+        return (name.to_owned(), (level >= 0).then_some(level));
+    }
+    (text.to_owned(), None)
+}
+
+fn difficulty_of(value: &str) -> Option<Difficulty> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "beginner" | "novice" => Some(Difficulty::BEGINNER),
+        "easy" | "basic" | "light" => Some(Difficulty::EASY),
+        "medium" | "difficult" | "standard" | "another" | "trick" => Some(Difficulty::MEDIUM),
+        "hard" | "heavy" | "maniac" | "ssr" => Some(Difficulty::HARD),
+        "challenge" | "expert" | "oni" | "smaniac" => Some(Difficulty::CHALLENGE),
+        "edit" => Some(Difficulty::EDIT),
+        _ => None,
+    }
+}
+
+fn parse_song_page(html: &str, base: &str, id: u64) -> Result<Release, String> {
+    let document = Html::parse_document(html);
+    let links = selector("a[href]");
+    let mut steps = Vec::new();
+    let mut steps_types = Vec::new();
+    let mut found_tab = false;
+    for pane in document.select(&selector("div.tab-pane[id]")) {
+        let Some(style) = pane.value().attr("id") else {
+            continue;
+        };
+        let steps_type = from_simfile(style);
+        if steps_type == StepsType::STEPS_TYPE_UNKNOWN {
+            continue;
+        }
+        found_tab = true;
+        for label in pane.select(&selector("label")) {
+            let text = element_text(&label);
+            if text.is_empty() {
+                continue;
+            }
+            let (name, level) = parse_step_label(&text);
+            let Some(difficulty) = difficulty_of(&name) else {
+                continue;
+            };
+            let kind = steps_type.into();
+            if !steps_types.contains(&kind) {
+                steps_types.push(kind);
+            }
+            steps.push(Steps {
+                steps_type: Some(steps_type.into()),
+                difficulty: Some(difficulty.into()),
+                level,
+                ..Steps::default()
+            });
+        }
+    }
+    if !found_tab || steps.is_empty() {
+        return Err(format!("song {id} has no charts"));
+    }
+    let (display_name, artist) = document
+        .select(&selector("h1"))
+        .next()
+        .map(|heading| element_text(&heading))
+        .filter(|text| !text.is_empty())
+        .map_or((None, None), |text| {
+            let Some((title, artist)) = text.rsplit_once(" / ") else {
+                return (Some(text), None);
+            };
+            let title = title.trim();
+            let artist = artist.trim();
+            (
+                (!title.is_empty()).then(|| title.to_owned()),
+                (!artist.is_empty()).then(|| artist.to_owned()),
+            )
+        });
+    let pack_link = document.select(&links).find(|anchor| {
+        let value = href(anchor);
+        !value.contains("/download/") && id_after(value, "/pack/").is_some()
+    });
+    let pack_id = pack_link
+        .as_ref()
+        .and_then(|anchor| id_after(href(anchor), "/pack/"));
+    let pack_name = pack_link
+        .map(|anchor| element_text(&anchor))
+        .filter(|text| !text.is_empty());
+    let mut release = Release {
+        path: Some(format!("indexers/{ID}/releases/song-{id}")),
+        display_name,
+        r#type: Some(Type::SONG.into()),
+        steps_types,
+        page_url: Some(page_url(base, &format!("/song/{id}"))),
+        pack_release: pack_id.map(|pack| format!("indexers/{ID}/releases/pack-{pack}")),
+        pack_display_name: pack_name,
+        artist,
+        steps,
+        has_preview: Some(false),
+        ..Release::default()
+    };
+    fill_levels(&mut release);
+    Ok(release)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -605,6 +873,137 @@ mod tests {
         assert_eq!(details[0].date_added.as_deref(), Some("2022-08-28"));
         assert_eq!(date_timestamp("1970-01-01").unwrap().seconds, 0);
         assert_eq!(date_timestamp("2022-08-28").unwrap().seconds, 1_661_644_800);
+    }
+
+    const PACK_PAGE: &str = r#"
+        <h1>Vertex Pack</h1>
+        <table>
+        <tr><th>Art</th><th>Song</th><th>Subtitle</th><th>Length</th><th>BPM</th><th>Credit</th><th>Styles</th><th>Meters</th></tr>
+        <tr>
+          <td><img src="/media/images/songs/12.png"></td>
+          <td><a href="/song/91">Vertex &amp; Beta</a>
+              <span class="small translatable text-gray-400">Kyzentun</span></td>
+          <td>subtitle</td><td>1:52</td><td>150-190</td>
+          <td>Alice<br>Bob,</td>
+          <td data-sort="[&#x27;dance-double&#x27;, &#x27;dance-single&#x27;]"></td>
+          <td>3, 6, 9, 12</td>
+        </tr>
+        <tr>
+          <td><img src="/media/images/nobanner.png"></td>
+          <td><a href="/song/92">Second</a></td>
+          <td></td><td>2:00</td><td>170</td><td></td>
+          <td data-sort="[&#x27;dance-single&#x27;]"></td><td>4, 17</td>
+        </tr>
+        </table>"#;
+
+    const SONG_PAGE: &str = r#"
+        <h1>Vertex &amp; Beta / Kyzentun</h1>
+        <a href="/pack/10">Vertex Pack</a>
+        <div class="tab-content" id="dance-singleStyleContent">
+          <div class="tab-pane p-0 fade show active" id="dance-single" role="tablist">
+            <label for="button-1">Beginner 1</label>
+            <label for="button-2">Challenge 10</label>
+          </div>
+        </div>
+        <div class="tab-content" id="dance-doubleStyleContent">
+          <div class="tab-pane p-0 fade show" id="dance-double" role="tablist">
+            <label for="button-3">Hard 12</label>
+          </div>
+        </div>"#;
+
+    #[test]
+    fn pack_page_reads_songs_with_their_fields() {
+        let releases = parse_pack_page(PACK_PAGE, "http://example.test", 10).unwrap();
+        assert_eq!(releases.len(), 2);
+        let first = &releases[0];
+        assert_eq!(
+            first.path.as_deref(),
+            Some("indexers/stepmania-online/releases/song-91")
+        );
+        assert_eq!(first.display_name.as_deref(), Some("Vertex & Beta"));
+        assert_eq!(first.artist.as_deref(), Some("Kyzentun"));
+        assert_eq!(first.length_seconds, Some(112));
+        assert_eq!(first.min_bpm, Some(150.0));
+        assert_eq!(first.max_bpm, Some(190.0));
+        assert_eq!(first.credit.as_deref(), Some("Alice, Bob"));
+        assert_eq!(first.min_level, Some(3));
+        assert_eq!(first.max_level, Some(12));
+        assert_eq!(first.pack_display_name.as_deref(), Some("Vertex Pack"));
+        assert_eq!(
+            first.pack_release.as_deref(),
+            Some("indexers/stepmania-online/releases/pack-10")
+        );
+        assert_eq!(
+            first.page_url.as_deref(),
+            Some("http://example.test/song/91")
+        );
+        assert_eq!(first.has_preview, Some(false));
+        assert_eq!(first.steps.len(), 0);
+        let mut kinds = Vec::new();
+        for kind in &first.steps_types {
+            kinds.push(kind.as_known());
+        }
+        assert_eq!(
+            kinds,
+            vec![Some(StepsType::DANCE_DOUBLE), Some(StepsType::DANCE_SINGLE)]
+        );
+        let second = &releases[1];
+        assert_eq!(second.min_bpm, Some(170.0));
+        assert_eq!(second.max_bpm, Some(170.0));
+        assert_eq!(second.length_seconds, Some(120));
+        assert_eq!(second.credit, None);
+        assert_eq!(second.artist, None);
+    }
+
+    #[test]
+    fn song_page_reads_steps_and_pack() {
+        let release = parse_song_page(SONG_PAGE, "http://example.test", 91).unwrap();
+        assert_eq!(release.display_name.as_deref(), Some("Vertex & Beta"));
+        assert_eq!(release.artist.as_deref(), Some("Kyzentun"));
+        assert_eq!(release.steps.len(), 3);
+        assert_eq!(release.min_level, Some(1));
+        assert_eq!(release.max_level, Some(12));
+        assert_eq!(release.pack_display_name.as_deref(), Some("Vertex Pack"));
+        assert_eq!(
+            release.pack_release.as_deref(),
+            Some("indexers/stepmania-online/releases/pack-10")
+        );
+        assert_eq!(
+            release.page_url.as_deref(),
+            Some("http://example.test/song/91")
+        );
+        assert_eq!(release.has_preview, Some(false));
+        let mut kinds = Vec::new();
+        for kind in &release.steps_types {
+            kinds.push(kind.as_known());
+        }
+        assert_eq!(
+            kinds,
+            vec![Some(StepsType::DANCE_SINGLE), Some(StepsType::DANCE_DOUBLE)]
+        );
+    }
+
+    #[test]
+    fn a_step_without_a_level_has_no_level() {
+        let html = r#"<h1>Song / Artist</h1>
+            <div class="tab-pane" id="dance-single">
+            <label>Challenge</label><label>Easy 4</label></div>"#;
+        let release = parse_song_page(html, "http://x", 1).unwrap();
+        assert_eq!(release.steps.len(), 2);
+        assert_eq!(release.steps[0].level, None);
+        assert_eq!(release.steps[1].level, Some(4));
+        assert_eq!(release.min_level, Some(4));
+        assert_eq!(release.max_level, Some(4));
+    }
+
+    #[test]
+    fn pages_without_markers_are_changed() {
+        let _ = parse_pack_page("<html><body>gone</body></html>", "http://x", 1).unwrap_err();
+        let _ = parse_song_page("<html><body>gone</body></html>", "http://x", 1).unwrap_err();
+        assert_eq!(parse_length("1:52"), Some(112));
+        assert_eq!(parse_length("bad"), None);
+        assert_eq!(parse_bpm("150-190"), Some((150.0, 190.0)));
+        assert_eq!(parse_bpm("131"), Some((131.0, 131.0)));
     }
 
     #[test]
