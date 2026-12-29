@@ -7,7 +7,9 @@ use std::{
 };
 
 use deadsync_chart::SyncPref;
-use deadsync_simfile::scan::{PackScan, SongScan, merge_pack_scans, scan_song_roots};
+use deadsync_simfile::scan::{
+    PackScan, SongScan, merge_pack_scans, scan_pack_dirs, scan_song_roots,
+};
 use grooverr_proto::v1::{Pack, Sync};
 use rssp::assets::resolve_song_assets;
 
@@ -83,33 +85,60 @@ pub fn song_simfile(folder: &Path) -> Option<PathBuf> {
 #[must_use]
 pub fn scan(folders: &[PathBuf]) -> Scan {
     let mut all_packs = Vec::new();
-    let mut ignored = Vec::new();
-    let mut scan = Scan::default();
+    let mut failures = Vec::new();
+    let mut counts = Vec::with_capacity(folders.len());
     for folder in folders {
-        let (mut packs, failures) = scan_song_roots(std::slice::from_ref(folder));
+        let (mut packs, failed) = scan_song_roots(std::slice::from_ref(folder));
         for pack in &mut packs {
             add_unreadable_songs(pack);
         }
-        scan.counts.push(Count {
+        counts.push(Count {
             packs: packs.len(),
             songs: packs.iter().map(|pack| pack.songs.len()).sum(),
         });
-        let failures = failures.into_iter().map(|failure| Refused {
+        failures.extend(failed.into_iter().map(|failure| Refused {
             folder: failure.path,
             reason: failure.error,
-        });
-        // DeadSync says it in the same way if it takes a pack without some of its songs, and if it does not take it.
-        let (some, all): (Vec<_>, Vec<_>) =
-            failures.partition(|refused| packs.iter().any(|pack| pack.dir == refused.folder));
-        ignored.extend(some);
-        scan.refused.extend(all);
+        }));
         all_packs.extend(packs);
     }
-    scan.packs = merge_pack_scans(all_packs)
+    finish(all_packs, failures, counts)
+}
+
+/// Looks through some packs, with the same rules as [`scan`].
+#[must_use]
+pub fn scan_packs(folders: &[PathBuf], pack_dirs: &[PathBuf]) -> Scan {
+    let (mut packs, failures) = scan_pack_dirs(pack_dirs, folders);
+    for pack in &mut packs {
+        add_unreadable_songs(pack);
+    }
+    let count = Count {
+        packs: packs.len(),
+        songs: packs.iter().map(|pack| pack.songs.len()).sum(),
+    };
+    let failures = failures.into_iter().map(|failure| Refused {
+        folder: failure.path,
+        reason: failure.error,
+    });
+    finish(packs, failures.collect(), vec![count])
+}
+
+fn finish(packs: Vec<PackScan>, failures: Vec<Refused>, counts: Vec<Count>) -> Scan {
+    let mut ignored = Vec::new();
+    // DeadSync says it in the same way if it takes a pack without some of its songs, and if it does not take it.
+    let (some, all): (Vec<_>, Vec<_>) = failures
+        .into_iter()
+        .partition(|refused| packs.iter().any(|pack| pack.dir == refused.folder));
+    ignored.extend(some);
+    let packs = merge_pack_scans(packs)
         .into_iter()
         .map(|pack| pack_folder(pack, &mut ignored))
         .collect();
-    scan
+    Scan {
+        packs,
+        refused: all,
+        counts,
+    }
 }
 
 /// Adds the songs with only a format that DeadSync does not read. It skips them without a word, and a person must hear why a
@@ -159,7 +188,7 @@ fn pack_folder(scan: PackScan, ignored: &mut Vec<Refused>) -> PackFolder {
         folder_name: Some(folder_name),
         // DeadSync has 0 or less for a pack without a year.
         year: (scan.year > 0).then_some(scan.year),
-        published_sync: published_sync(scan.sync_pref).map(Into::into),
+        sync: Some(sync(scan.sync_pref).into()),
         ..Pack::default()
     };
     let songs = scan.songs.into_iter().map(|song| SongFolder {
@@ -187,11 +216,11 @@ fn background(pack: &Path) -> Option<PathBuf> {
     resolve_song_assets(pack, "", name).1
 }
 
-fn published_sync(sync: SyncPref) -> Option<Sync> {
+fn sync(sync: SyncPref) -> Sync {
     match sync {
-        SyncPref::Default => None,
-        SyncPref::Null => Some(Sync::NULL_SYNC),
-        SyncPref::Itg => Some(Sync::ITG_SYNC),
+        SyncPref::Default => Sync::SYNC_UNKNOWN,
+        SyncPref::Null => Sync::NULL_SYNC,
+        SyncPref::Itg => Sync::ITG_SYNC,
     }
 }
 

@@ -6,10 +6,10 @@ use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
-    FavoriteServiceExt, FolderServiceExt, HealthIssueServiceExt, IndexerServiceExt, PackServiceExt,
-    PlayerServiceExt, PlaylistServiceExt, RankingEntryServiceExt, RankingServiceExt,
-    ReleaseServiceExt, ScoreServiceExt, SeriesServiceExt, SessionServiceExt, SongServiceExt,
-    UserServiceExt,
+    FavoriteServiceExt, FolderServiceExt, HealthIssueServiceExt, IndexerServiceExt, Pack,
+    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, RankingEntryServiceExt,
+    RankingServiceExt, ReleaseServiceExt, ScoreServiceExt, SeriesServiceExt, SessionServiceExt,
+    Song, SongServiceExt, UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
@@ -26,7 +26,7 @@ use crate::{
         media::MediaFile,
         schema::Schema,
         time,
-        work::{Signal, Signals, start_worker},
+        work::{Signal, Signals, blocking, start_worker},
     },
     song,
 };
@@ -70,6 +70,52 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
     pack::settle(conn)?;
     song::settle(conn)?;
     chart::settle(conn)
+}
+
+/// Locks files, plans the change, changes the files, reads the pack again and records the activity.
+pub(crate) async fn change(
+    app: &App,
+    caller: Caller,
+    plan: impl FnOnce(&Connection) -> Result<(String, crate::pack::originals::Planned), Error>
+    + Send
+    + 'static,
+) -> Result<Pack, Error> {
+    let _only_one = app.refreshing.lock().await;
+    let files = app.files.lock().await;
+    let (pack_path, planned) = app.db.read(plan).await?;
+    if planned.is_empty() {
+        let wanted = pack_path;
+        return app
+            .db
+            .read(move |conn| crate::pack::get(conn, &wanted))
+            .await;
+    }
+    let written = {
+        let files = files.clone();
+        blocking(move || planned.apply(&files)).await
+    };
+    if let Err(error) = written {
+        if let Err(reload) = folder::refresh::reload_pack(app, &pack_path, &Caller::server()).await
+        {
+            tracing::warn!(%reload, "cannot read the pack again after a failed change");
+        }
+        return Err(error);
+    }
+    folder::refresh::reload_pack(app, &pack_path, &caller).await
+}
+
+/// The same for one song. Gives the song after the change.
+pub(crate) async fn change_song(
+    app: &App,
+    caller: Caller,
+    song_path: &str,
+    plan: impl FnOnce(&Connection) -> Result<(String, crate::pack::originals::Planned), Error>
+    + Send
+    + 'static,
+) -> Result<Song, Error> {
+    change(app, caller, plan).await?;
+    let wanted = song_path.to_owned();
+    app.db.read(move |conn| song::get(conn, &wanted)).await
 }
 
 impl App {

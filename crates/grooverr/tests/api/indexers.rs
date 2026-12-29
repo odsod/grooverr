@@ -596,7 +596,7 @@ async fn release_download_writes_origin_and_survives_restart() {
     assert_eq!(songs.len(), 2);
     for song in &songs {
         assert_eq!(song["sync"], "NULL_SYNC", "{song}");
-        assert_eq!(song["syncReason"], "INDEXER", "{song}");
+        assert_eq!(song["corrected"], false, "{song}");
         assert_eq!(song["pageUrl"], page, "{song}");
     }
     assert!(server.packs().join("Alpha/One/song.sm").is_file());

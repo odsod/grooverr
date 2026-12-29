@@ -105,24 +105,6 @@ CREATE TABLE origin (
 
 CREATE UNIQUE INDEX origin_folder ON origin (pack_folder, ifnull(song_folder, ''));
 
-CREATE TABLE sync_choice (
-  pack_folder TEXT NOT NULL,
-  -- Not set for a choice for the whole pack.
-  song_folder TEXT,
-  sync TEXT NOT NULL,
-  update_time TEXT NOT NULL
-) STRICT;
-
-CREATE UNIQUE INDEX sync_choice_folder ON sync_choice (pack_folder, ifnull(song_folder, ''));
-
-CREATE TABLE pack_edit (
-  pack_folder TEXT NOT NULL PRIMARY KEY,
-  display_name TEXT,
-  series_display_name TEXT,
-  year INTEGER,
-  update_time TEXT NOT NULL
-) STRICT;
-
 -- What we wrote to a file of a player and the game may write over. A lost edit is found by comparing the file with the index
 -- (ADR-0005).
 CREATE TABLE player_edit (

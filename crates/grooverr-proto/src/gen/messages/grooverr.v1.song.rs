@@ -9,8 +9,9 @@
 ///
 /// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 ///
-/// The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
-/// `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
+/// The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+/// indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+/// the original of every file that it changes.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -32,7 +33,7 @@ pub struct Song {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
-    /// When its files last changed, or a user chose its sync.
+    /// When its files last changed.
     ///
     /// Field 3: `update_time`
     #[serde(
@@ -186,7 +187,7 @@ pub struct Song {
     )]
     pub display_bpm: ::core::option::Option<::buffa::alloc::string::String>,
     /// `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-    /// half a second into it. A change of the sync does not change it here.
+    /// half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
     ///
     /// Field 21: `offset_seconds`
     #[serde(
@@ -217,7 +218,8 @@ pub struct Song {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub copy_songs: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
-    /// The sync that Grooverr uses.
+    /// The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+    /// `SYNC_UNKNOWN`.
     ///
     /// Field 24: `sync`
     #[serde(
@@ -226,29 +228,17 @@ pub struct Song {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub sync: ::core::option::Option<::buffa::EnumValue<Sync>>,
-    /// How we know the sync.
+    /// Grooverr changed a simfile of it, and has the original. RestoreSong can go back.
     ///
-    /// Field 25: `sync_reason`
+    /// Field 25: `corrected`
     #[serde(
-        rename = "syncReason",
-        alias = "sync_reason",
-        with = "::buffa::json_helpers::opt_enum",
+        rename = "corrected",
         skip_serializing_if = "::core::option::Option::is_none"
     )]
-    pub sync_reason: ::core::option::Option<::buffa::EnumValue<song::SyncReason>>,
-    /// The sync that a user chose for this song. Not set if nobody has.
-    ///
-    /// Field 26: `sync_choice`
-    #[serde(
-        rename = "syncChoice",
-        alias = "sync_choice",
-        with = "::buffa::json_helpers::opt_enum",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    pub sync_choice: ::core::option::Option<::buffa::EnumValue<Sync>>,
+    pub corrected: ::core::option::Option<bool>,
     /// The page on the web where it came from, if Grooverr downloaded it.
     ///
-    /// Field 27: `page_url`
+    /// Field 26: `page_url`
     #[serde(
         rename = "pageUrl",
         alias = "page_url",
@@ -257,7 +247,7 @@ pub struct Song {
     pub page_url: ::core::option::Option<::buffa::alloc::string::String>,
     /// The address of the banner, as a path on this server. Not set if the song has none.
     ///
-    /// Field 28: `banner_url`
+    /// Field 27: `banner_url`
     #[serde(
         rename = "bannerUrl",
         alias = "banner_url",
@@ -266,7 +256,7 @@ pub struct Song {
     pub banner_url: ::core::option::Option<::buffa::alloc::string::String>,
     /// The address of the background, as a path on this server. Not set if the song has none.
     ///
-    /// Field 29: `background_url`
+    /// Field 28: `background_url`
     #[serde(
         rename = "backgroundUrl",
         alias = "background_url",
@@ -276,7 +266,7 @@ pub struct Song {
     /// The address of the CD title, a small logo of who made the simfile, as a path on this server. Not set if the
     /// song has none.
     ///
-    /// Field 30: `cdtitle_url`
+    /// Field 29: `cdtitle_url`
     #[serde(
         rename = "cdtitleUrl",
         alias = "cdtitle_url",
@@ -285,7 +275,7 @@ pub struct Song {
     pub cdtitle_url: ::core::option::Option<::buffa::alloc::string::String>,
     /// The address of the jacket, a square cover, as a path on this server. Not set if the song has none.
     ///
-    /// Field 31: `jacket_url`
+    /// Field 30: `jacket_url`
     #[serde(
         rename = "jacketUrl",
         alias = "jacket_url",
@@ -323,8 +313,7 @@ impl ::core::fmt::Debug for Song {
             .field("has_lua", &self.has_lua)
             .field("copy_songs", &self.copy_songs)
             .field("sync", &self.sync)
-            .field("sync_reason", &self.sync_reason)
-            .field("sync_choice", &self.sync_choice)
+            .field("corrected", &self.corrected)
             .field("page_url", &self.page_url)
             .field("banner_url", &self.banner_url)
             .field("background_url", &self.background_url)
@@ -525,22 +514,9 @@ impl Song {
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::sync_reason`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_sync_reason(
-        mut self,
-        value: impl Into<::buffa::EnumValue<song::SyncReason>>,
-    ) -> Self {
-        self.sync_reason = Some(value.into());
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::sync_choice`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_sync_choice(
-        mut self,
-        value: impl Into<::buffa::EnumValue<Sync>>,
-    ) -> Self {
-        self.sync_choice = Some(value.into());
+    ///Sets [`Self::corrected`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_corrected(mut self, value: bool) -> Self {
+        self.corrected = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -755,11 +731,8 @@ impl ::buffa::Message for Song {
         if let Some(ref v) = self.sync {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.sync_reason {
-            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
-        }
-        if let Some(ref v) = self.sync_choice {
-            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        if self.corrected.is_some() {
+            size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         if let Some(ref v) = self.page_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
@@ -873,26 +846,23 @@ impl ::buffa::Message for Song {
         if let Some(ref v) = self.sync {
             ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.sync_reason {
-            ::buffa::types::put_int32_field(25u32, v.to_i32(), buf);
-        }
-        if let Some(ref v) = self.sync_choice {
-            ::buffa::types::put_int32_field(26u32, v.to_i32(), buf);
+        if let Some(v) = self.corrected {
+            ::buffa::types::put_bool_field(25u32, v, buf);
         }
         if let Some(ref v) = self.page_url {
-            ::buffa::types::put_string_field(27u32, v, buf);
+            ::buffa::types::put_string_field(26u32, v, buf);
         }
         if let Some(ref v) = self.banner_url {
-            ::buffa::types::put_string_field(28u32, v, buf);
+            ::buffa::types::put_string_field(27u32, v, buf);
         }
         if let Some(ref v) = self.background_url {
-            ::buffa::types::put_string_field(29u32, v, buf);
+            ::buffa::types::put_string_field(28u32, v, buf);
         }
         if let Some(ref v) = self.cdtitle_url {
-            ::buffa::types::put_string_field(30u32, v, buf);
+            ::buffa::types::put_string_field(29u32, v, buf);
         }
         if let Some(ref v) = self.jacket_url {
-            ::buffa::types::put_string_field(31u32, v, buf);
+            ::buffa::types::put_string_field(30u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1167,20 +1137,11 @@ impl ::buffa::Message for Song {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                self.sync_reason = ::core::option::Option::Some(
-                    ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                self.corrected = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
                 );
             }
             26u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.sync_choice = ::core::option::Option::Some(
-                    ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
-                );
-            }
-            27u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -1192,7 +1153,7 @@ impl ::buffa::Message for Song {
                     buf,
                 )?;
             }
-            28u32 => {
+            27u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -1204,7 +1165,7 @@ impl ::buffa::Message for Song {
                     buf,
                 )?;
             }
-            29u32 => {
+            28u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -1216,7 +1177,7 @@ impl ::buffa::Message for Song {
                     buf,
                 )?;
             }
-            30u32 => {
+            29u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -1228,7 +1189,7 @@ impl ::buffa::Message for Song {
                     buf,
                 )?;
             }
-            31u32 => {
+            30u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -1272,8 +1233,7 @@ impl ::buffa::Message for Song {
         self.has_lua = ::core::option::Option::None;
         self.copy_songs.clear();
         self.sync = ::core::option::Option::None;
-        self.sync_reason = ::core::option::Option::None;
-        self.sync_choice = ::core::option::Option::None;
+        self.corrected = ::core::option::Option::None;
         self.page_url = ::core::option::Option::None;
         self.banner_url = ::core::option::Option::None;
         self.background_url = ::core::option::Option::None;
@@ -1311,180 +1271,3 @@ pub const __SONG_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_
     from_json: ::buffa::type_registry::any_from_json::<Song>,
     is_wkt: false,
 };
-pub mod song {
-    #[allow(unused_imports)]
-    use super::*;
-    /// How we know the sync.
-    #[allow(non_camel_case_types)]
-    #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-    #[repr(i32)]
-    pub enum SyncReason {
-        /// Never used.
-        SYNC_REASON_UNSPECIFIED = 0i32,
-        /// Nobody has said, so the sync is `SYNC_UNKNOWN`.
-        SYNC_REASON_UNKNOWN = 1i32,
-        /// A user chose it, for the song or the pack.
-        USER = 2i32,
-        /// `Pack.ini` says it.
-        PACK = 3i32,
-        /// The indexer that it came from says it.
-        INDEXER = 4i32,
-    }
-    impl SyncReason {
-        ///Idiomatic alias for [`Self::SYNC_REASON_UNSPECIFIED`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const SyncReasonUnspecified: Self = Self::SYNC_REASON_UNSPECIFIED;
-        ///Idiomatic alias for [`Self::SYNC_REASON_UNKNOWN`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const SyncReasonUnknown: Self = Self::SYNC_REASON_UNKNOWN;
-        ///Idiomatic alias for [`Self::USER`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const User: Self = Self::USER;
-        ///Idiomatic alias for [`Self::PACK`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const Pack: Self = Self::PACK;
-        ///Idiomatic alias for [`Self::INDEXER`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const Indexer: Self = Self::INDEXER;
-    }
-    impl ::core::default::Default for SyncReason {
-        fn default() -> Self {
-            Self::SYNC_REASON_UNSPECIFIED
-        }
-    }
-    impl ::serde::Serialize for SyncReason {
-        fn serialize<S: ::serde::Serializer>(
-            &self,
-            s: S,
-        ) -> ::core::result::Result<S::Ok, S::Error> {
-            s.serialize_str(::buffa::Enumeration::proto_name(self))
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for SyncReason {
-        fn deserialize<D: ::serde::Deserializer<'de>>(
-            d: D,
-        ) -> ::core::result::Result<Self, D::Error> {
-            struct _V;
-            impl ::serde::de::Visitor<'_> for _V {
-                type Value = SyncReason;
-                fn expecting(
-                    &self,
-                    f: &mut ::core::fmt::Formatter<'_>,
-                ) -> ::core::fmt::Result {
-                    f.write_str(
-                        concat!(
-                            "a string, integer, or null for ", stringify!(SyncReason)
-                        ),
-                    )
-                }
-                fn visit_str<E: ::serde::de::Error>(
-                    self,
-                    v: &str,
-                ) -> ::core::result::Result<SyncReason, E> {
-                    <SyncReason as ::buffa::Enumeration>::from_proto_name(v)
-                        .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
-                }
-                fn visit_i64<E: ::serde::de::Error>(
-                    self,
-                    v: i64,
-                ) -> ::core::result::Result<SyncReason, E> {
-                    let v32 = i32::try_from(v)
-                        .map_err(|_| {
-                            ::serde::de::Error::custom(
-                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
-                            )
-                        })?;
-                    <SyncReason as ::buffa::Enumeration>::from_i32(v32)
-                        .ok_or_else(|| {
-                            ::serde::de::Error::custom(
-                                ::buffa::alloc::format!("unknown enum value {v32}"),
-                            )
-                        })
-                }
-                fn visit_u64<E: ::serde::de::Error>(
-                    self,
-                    v: u64,
-                ) -> ::core::result::Result<SyncReason, E> {
-                    let v32 = i32::try_from(v)
-                        .map_err(|_| {
-                            ::serde::de::Error::custom(
-                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
-                            )
-                        })?;
-                    <SyncReason as ::buffa::Enumeration>::from_i32(v32)
-                        .ok_or_else(|| {
-                            ::serde::de::Error::custom(
-                                ::buffa::alloc::format!("unknown enum value {v32}"),
-                            )
-                        })
-                }
-                fn visit_unit<E: ::serde::de::Error>(
-                    self,
-                ) -> ::core::result::Result<SyncReason, E> {
-                    ::core::result::Result::Ok(::core::default::Default::default())
-                }
-            }
-            d.deserialize_any(_V)
-        }
-    }
-    impl ::buffa::json_helpers::ProtoElemJson for SyncReason {
-        fn serialize_proto_json<S: ::serde::Serializer>(
-            v: &Self,
-            s: S,
-        ) -> ::core::result::Result<S::Ok, S::Error> {
-            ::serde::Serialize::serialize(v, s)
-        }
-        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
-            d: D,
-        ) -> ::core::result::Result<Self, D::Error> {
-            <Self as ::serde::Deserialize>::deserialize(d)
-        }
-    }
-    impl ::buffa::Enumeration for SyncReason {
-        fn from_i32(value: i32) -> ::core::option::Option<Self> {
-            match value {
-                0i32 => ::core::option::Option::Some(Self::SYNC_REASON_UNSPECIFIED),
-                1i32 => ::core::option::Option::Some(Self::SYNC_REASON_UNKNOWN),
-                2i32 => ::core::option::Option::Some(Self::USER),
-                3i32 => ::core::option::Option::Some(Self::PACK),
-                4i32 => ::core::option::Option::Some(Self::INDEXER),
-                _ => ::core::option::Option::None,
-            }
-        }
-        fn to_i32(&self) -> i32 {
-            *self as i32
-        }
-        fn proto_name(&self) -> &'static str {
-            match self {
-                Self::SYNC_REASON_UNSPECIFIED => "SYNC_REASON_UNSPECIFIED",
-                Self::SYNC_REASON_UNKNOWN => "SYNC_REASON_UNKNOWN",
-                Self::USER => "USER",
-                Self::PACK => "PACK",
-                Self::INDEXER => "INDEXER",
-            }
-        }
-        fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
-            match name {
-                "SYNC_REASON_UNSPECIFIED" => {
-                    ::core::option::Option::Some(Self::SYNC_REASON_UNSPECIFIED)
-                }
-                "SYNC_REASON_UNKNOWN" => {
-                    ::core::option::Option::Some(Self::SYNC_REASON_UNKNOWN)
-                }
-                "USER" => ::core::option::Option::Some(Self::USER),
-                "PACK" => ::core::option::Option::Some(Self::PACK),
-                "INDEXER" => ::core::option::Option::Some(Self::INDEXER),
-                _ => ::core::option::Option::None,
-            }
-        }
-        fn values() -> &'static [Self] {
-            &[
-                Self::SYNC_REASON_UNSPECIFIED,
-                Self::SYNC_REASON_UNKNOWN,
-                Self::USER,
-                Self::PACK,
-                Self::INDEXER,
-            ]
-        }
-    }
-}

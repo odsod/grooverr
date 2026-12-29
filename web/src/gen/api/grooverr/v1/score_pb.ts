@@ -25,7 +25,7 @@ export const file_grooverr_v1_score: GenFile = /*@__PURE__*/
  * Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
  * short, read their PlayerStats.
  *
- * It counts for the chart, so it is the same in all songs that have these steps. If the chart leaves the catalog,
+ * It counts for the chart, so it is the same in all songs that have these steps. If the chart leaves the library,
  * the score stays, with `unresolved_chart`.
  *
  * @generated from message grooverr.v1.Score
@@ -76,7 +76,7 @@ export type Score = Message<"grooverr.v1.Score"> & {
     case: "course";
   } | {
     /**
-     * Set in place of `chart` if the catalog has no such chart. The chart hash from the file, such as
+     * Set in place of `chart` if the library has no such chart. The chart hash from the file, such as
      * `4084bc61acb512d3`.
      *
      * @generated from field: string unresolved_chart = 6;
@@ -85,7 +85,7 @@ export type Score = Message<"grooverr.v1.Score"> & {
     case: "unresolvedChart";
   } | {
     /**
-     * Set in place of `course` if the catalog has no such course. The text from the file: `course-` and a hash,
+     * Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash,
      * because the game does not save the name.
      *
      * @generated from field: string unresolved_course = 7;
@@ -305,14 +305,14 @@ export enum Score_Type {
   TYPE_UNSPECIFIED = 0,
 
   /**
-   * A chart: `chart`, or `unresolved_chart` if the catalog does not have it.
+   * A chart: `chart`, or `unresolved_chart` if the library does not have it.
    *
    * @generated from enum value: CHART = 1;
    */
   CHART = 1,
 
   /**
-   * A course: `course`, or `unresolved_course` if the catalog does not have it.
+   * A course: `course`, or `unresolved_course` if the library does not have it.
    *
    * @generated from enum value: COURSE = 2;
    */

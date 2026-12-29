@@ -36,9 +36,8 @@ interface ListSongsRequest {
    * - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
    * - Numbers: `lengthSeconds`, `minBpm`, `maxBpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
    * - Time: `createTime`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-   * - Names of values: `sync`, `syncReason`, `syncChoice`. With `==`, `!=` and `in`, such as
-   *   `sync == "ITG_SYNC"`. `syncChoice == null` finds songs without a choice.
-   * - True or false: `hasLua`.
+   * - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
+   * - True or false: `hasLua`, `corrected`.
    * - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
    * - Questions about what uses the song, each with a path. `-` in it means any:
    *   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
@@ -65,6 +64,7 @@ interface ListSongsRequest {
    * - The same song with other steps: `displayName == "Get Lucky" && artist == "Daft Punk"`
    * - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
    * - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
+   * - Songs that Grooverr corrected: `corrected`
    */
   filter?: string;
   /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. By `displayName` if not set. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, or only `random`. */
@@ -92,8 +92,9 @@ interface ListSongsResponse {
  *
  * The same song can be in several packs. Each is a Song of its own, and `copySongs` has the others.
  *
- * The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
- * `syncReason` says how it is known. If it is wrong, choose another with UpdateSong.
+ * The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+ * indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+ * the original of every file that it changes.
  * `maxBpm` must not be lower than `minBpm`.
  */
 interface Song {
@@ -101,7 +102,7 @@ interface Song {
   readonly path?: SongPath;
   /** When it came into the library. */
   readonly createTime?: string;
-  /** When its files last changed, or a user chose its sync. */
+  /** When its files last changed. */
   readonly updateTime?: string;
   /** The title, as written by the maker. */
   readonly displayName?: string;
@@ -155,7 +156,7 @@ interface Song {
   readonly displayBpm?: string;
   /**
    * `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-   * half a second into it. A change of the sync does not change it here.
+   * half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
    */
   readonly offsetSeconds?: number;
   /**
@@ -166,12 +167,13 @@ interface Song {
   readonly hasLua?: boolean;
   /** The same song in other packs: songs that share at least one chart. No duplicates. */
   readonly copySongs?: SongPath[];
-  /** The sync that Grooverr uses. */
+  /**
+   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+   * `SYNC_UNKNOWN`.
+   */
   readonly sync?: Sync;
-  /** How we know the sync. */
-  readonly syncReason?: SongSyncReason;
-  /** The sync that a user chose for this song. Not set if nobody has. Must be `NULL_SYNC` or `ITG_SYNC`. If there is none, leave it out. */
-  syncChoice?: Sync;
+  /** Grooverr changed a simfile of it, and has the original. RestoreSong can go back. */
+  readonly corrected?: boolean;
   /** The page on the web where it came from, if Grooverr downloaded it. Must start with `http://` or `https://`. */
   readonly pageUrl?: string;
   /** The address of the banner, as a path on this server. Not set if the song has none. Starts with "/". */
@@ -214,17 +216,6 @@ type Sync =
   | "NULL_SYNC"
   /** 9 ms late, as in In The Groove: `ITG` in `Pack.ini`. */
   | "ITG_SYNC";
-
-/** How we know the sync. */
-type SongSyncReason =
-  /** Nobody has said, so the sync is `SYNC_UNKNOWN`. */
-  | "SYNC_REASON_UNKNOWN"
-  /** A user chose it, for the song or the pack. */
-  | "USER"
-  /** `Pack.ini` says it. */
-  | "PACK"
-  /** The indexer that it came from says it. */
-  | "INDEXER";
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =

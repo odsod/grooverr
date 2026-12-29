@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/health_issue.proto.
  */
 export const file_grooverr_v1_health_issue: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9oZWFsdGhfaXNzdWUucHJvdG8SC2dyb292ZXJyLnYxIt8CCgtIZWFsdGhJc3N1ZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSqgEKCHJlc291cmNlGAIgASgJQpcBik+TARIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRIZZ3Jvb3ZlcnIuZGFuY2UvcHJvamVjdGlvbhIVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyEhNncm9vdmVyci5kYW5jZS91c2VyEhZncm9vdmVyci5kYW5jZS9pbmRleGVyEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAxItCgdwcm9ibGVtGAMgASgLMhQuZ3Jvb3ZlcnIudjEuUHJvYmxlbUIGik8DGgEDOl6ST1sKG2dyb292ZXJyLmRhbmNlL2hlYWx0aC1pc3N1ZRIfaGVhbHRoLWlzc3Vlcy97aGVhbHRoX2lzc3VlX2lkfRoMaGVhbHRoLWlzc3VlIg1oZWFsdGgtaXNzdWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_grooverr_v1_problem]);
+  fileDesc("Ch5ncm9vdmVyci92MS9oZWFsdGhfaXNzdWUucHJvdG8SC2dyb292ZXJyLnYxIsECCgtIZWFsdGhJc3N1ZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSjAEKCHJlc291cmNlGAIgASgJQnqKT3cSFWdyb292ZXJyLmRhbmNlL2ZvbGRlchIVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyEhNncm9vdmVyci5kYW5jZS91c2VyEhZncm9vdmVyci5kYW5jZS9pbmRleGVyEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAxItCgdwcm9ibGVtGAMgASgLMhQuZ3Jvb3ZlcnIudjEuUHJvYmxlbUIGik8DGgEDOl6ST1sKG2dyb292ZXJyLmRhbmNlL2hlYWx0aC1pc3N1ZRIfaGVhbHRoLWlzc3Vlcy97aGVhbHRoX2lzc3VlX2lkfRoMaGVhbHRoLWlzc3VlIg1oZWFsdGgtaXNzdWVzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_grooverr_v1_problem]);
 
 /**
  * Something that a person must correct, such as a full disk or a site that needs a new cookie. If there is none, all is
@@ -24,8 +24,8 @@ export const file_grooverr_v1_health_issue: GenFile = /*@__PURE__*/
  * job. It is the same as the health page of Sonarr. To see only if the server runs, use `/ping`.
  *
  * Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
- * a copy of what a resource with the state `FAILED` has in its `problems`: a library, a projection, a
- * download, or an indexer that is on. So are the `problems` of a player or a user. The others are about the server itself, and are only
+ * a copy of what a resource with the state `FAILED` has in its `problems`: a folder, a download, or an indexer
+ * that is on. So are the `problems` of a player or a user. The others are about the server itself, and are only
  * here, such as when the folder of the courses, playlists or players cannot be read.
  *
  * A song or course that cannot be read is not here, but in its own `problems`.

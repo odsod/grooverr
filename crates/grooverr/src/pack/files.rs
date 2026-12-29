@@ -8,11 +8,11 @@ use std::{
 use grooverr_deadsync::scan::scan;
 use rusqlite::Connection;
 
+use super::originals::{self, Folder, blocked_folder};
 use crate::server::{
     database::Db,
     error::{self, Error},
     files::FilesLock,
-    problems,
     work::blocking,
 };
 
@@ -24,7 +24,7 @@ use crate::server::{
 /// # Errors
 ///
 /// `BLOCKED_BY_PROBLEM` with `STORAGE_FAILED` if a directory cannot be used.
-pub async fn remove_original(
+pub async fn delete_files(
     db: &Db,
     files: &FilesLock,
     pack_folder: &str,
@@ -34,23 +34,15 @@ pub async fn remove_original(
     let song_folder = song_folder.map(ToOwned::to_owned);
     let folders = db.read(folder_statuses).await?;
     let files = files.clone();
-    blocking(move || remove_original_now(&folders, &pack_folder, song_folder.as_deref(), &files))
-        .await
+    blocking(move || delete_files_now(&folders, &pack_folder, song_folder.as_deref(), &files)).await
 }
 
-#[derive(Debug)]
-struct FolderStatus {
-    directory: String,
-    state: String,
-    writable: bool,
-}
-
-fn folder_statuses(conn: &Connection) -> Result<Vec<FolderStatus>, Error> {
+fn folder_statuses(conn: &Connection) -> Result<Vec<Folder>, Error> {
     let sql = "SELECT folder.directory, ifnull(folder_state.state, ''), ifnull(folder_state.writable, 0)
         FROM folder LEFT JOIN folder_state ON folder_state.folder = folder.path ORDER BY folder.path";
     let mut folders = conn.prepare(sql)?;
     let folders = folders.query_map([], |row| {
-        Ok(FolderStatus {
+        Ok(Folder {
             directory: row.get(0)?,
             state: row.get(1)?,
             writable: row.get(2)?,
@@ -59,14 +51,19 @@ fn folder_statuses(conn: &Connection) -> Result<Vec<FolderStatus>, Error> {
     Ok(folders.collect::<Result<Vec<_>, _>>()?)
 }
 
-fn remove_original_now(
-    folders: &[FolderStatus],
+struct Delete {
+    folder: PathBuf,
+    originals: Option<(PathBuf, PathBuf)>,
+}
+
+fn delete_files_now(
+    folders: &[Folder],
     pack_folder: &str,
     song_folder: Option<&str>,
     files: &FilesLock,
 ) -> Result<(), Error> {
     // Check every folder before the first one goes.
-    let mut originals = Vec::new();
+    let mut deletes = Vec::new();
     for folder in folders {
         if folder.state == "FAILED" {
             return Err(blocked_folder(
@@ -95,7 +92,7 @@ fn remove_original_now(
         }) else {
             continue;
         };
-        let place = match song_folder {
+        let (place, originals) = match song_folder {
             Some(song_folder) => {
                 let Some(song) = pack
                     .songs
@@ -104,17 +101,29 @@ fn remove_original_now(
                 else {
                     continue;
                 };
-                song.folder.clone()
+                let relative = song
+                    .folder
+                    .strip_prefix(&pack.folder)
+                    .map_err(|error| error::internal(&error))?
+                    .to_path_buf();
+                (song.folder.clone(), Some((pack.folder.clone(), relative)))
             }
-            None => pack.folder.clone(),
+            None => (pack.folder.clone(), None),
         };
         if !folder.writable {
             return Err(blocked_folder(&root, "is not writable"));
         }
-        originals.push(place);
+        deletes.push(Delete {
+            folder: place,
+            originals,
+        });
     }
-    for folder in originals {
-        remove_if_there(files, &folder)?;
+    for delete in deletes {
+        remove_if_there(files, &delete.folder)?;
+        if let Some((pack_dir, relative_dir)) = delete.originals {
+            originals::remove_song_originals(files, &pack_dir, &relative_dir)
+                .map_err(|error| error::storage_failed(&delete.folder, &error))?;
+        }
     }
     Ok(())
 }
@@ -125,9 +134,4 @@ fn remove_if_there(files: &FilesLock, folder: &Path) -> Result<(), Error> {
         Err(cause) if cause.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(cause) => Err(error::storage_failed(folder, &cause)),
     }
-}
-
-fn blocked_folder(folder: &Path, what: &str) -> Error {
-    let folder = folder.display().to_string();
-    error::blocked_by_problem(problems::storage_failed(&folder, what))
 }

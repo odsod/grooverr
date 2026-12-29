@@ -249,8 +249,7 @@ pub trait FolderService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Looks for new and changed songs in a folder, which is only needed if a change does not show by itself. The
-    /// answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr also does this by
+    /// Looks for new and changed songs in a folder. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr also does this by
     /// itself, so it is only needed if a change does not show, such as on a network disk, or after a correction of what
     /// made it `FAILED`. If it is at work already, nothing changes.
     ///

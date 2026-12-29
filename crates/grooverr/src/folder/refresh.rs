@@ -12,10 +12,10 @@ use std::{
 
 use grooverr_core::id;
 use grooverr_deadsync::{
-    scan::{Count, PackFolder, Scan, SongFolder, scan},
+    scan::{Count, PackFolder, Scan, SongFolder, scan, scan_packs},
     song::{ReadError, ReadSong, SongMedia, read_all},
 };
-use grooverr_proto::v1::{Problem, Song, folder::State, problem::Reason};
+use grooverr_proto::v1::{Pack, Problem, Song, folder::State, problem::Reason};
 use rusqlite::{Connection, params};
 use rustix::fs::{Access, access};
 use tokio::sync::mpsc;
@@ -25,8 +25,9 @@ use crate::{
     chart, pack,
     server::{
         caller::Caller,
+        database::Changes,
         error::{self, Error},
-        files::relative_in,
+        files::{child, relative_in},
         problems, row, time,
         work::blocking,
     },
@@ -68,6 +69,8 @@ struct Found {
 /// A song to read, with the name of its folder.
 type Todo = (song::OnDisk, String);
 
+type SongRow = (String, String, String, String, Option<String>, bool);
+
 /// Brings the index up to date with all folders. Only one runs at a time, and another waits for it.
 ///
 /// It ends early, and without an error, when the server stops.
@@ -97,7 +100,7 @@ async fn refresh(app: &App) -> Result<(), Error> {
     let server = Caller::server();
     let known = app.db.write(&server, |tx, _| begin(tx)).await?;
     let found = blocking(move || Ok(look(known))).await?;
-    let compared = app.db.write(&server, move |tx, _| compare(tx, found));
+    let compared = app.db.write(&server, move |tx, _| compare(tx, found, None));
     let todo = compared.await?;
     if !read_and_save(app, todo).await? {
         return Ok(());
@@ -240,6 +243,12 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) ->
         });
         let found = found.collect();
         pack.path = Some(path);
+        pack.corrected = Some(pack::originals::pack_corrected(&folder));
+        let ini_time = child(&folder, "Pack.ini")
+            .ok()
+            .flatten()
+            .and_then(|file| fs::metadata(file).ok())
+            .map(|about| time::of_file(&about));
         let relative = |image: Option<PathBuf>| relative_in(at.directory, &image?);
         let banner = relative(banner);
         let background = relative(background);
@@ -250,6 +259,7 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) ->
                 place: at.place,
                 folder_time: fs::metadata(&folder)
                     .map_or_else(|_| time::now(), |about| time::of_file(&about)),
+                ini_time,
                 banner,
                 background,
             },
@@ -277,6 +287,10 @@ fn song_on_disk(
     let simfile = fs::metadata(&song.simfile).ok()?;
     let folder = fs::metadata(&song.folder).ok()?;
     let relative = relative_in(at.directory, &song.simfile)?;
+    let pack_dir = song.folder.parent()?;
+    let relative_in_pack = song.simfile.strip_prefix(pack_dir).ok()?;
+    let (original, corrected) =
+        pack::originals::song_state(pack_dir, relative_in_pack, &song.simfile);
     let found = song::OnDisk {
         path: format!("{pack}/songs/{}", id::from_name(&name)),
         pack_folder: pack_folder.to_owned(),
@@ -284,10 +298,12 @@ fn song_on_disk(
         directory: at.directory.to_str()?.to_owned(),
         place: at.place,
         simfile: relative,
+        corrected,
         version: Version {
             simfile_size: i64::try_from(simfile.len()).ok()?,
             simfile_time: time::of_file(&simfile),
             folder_time: time::of_file(&folder),
+            original,
         },
     };
     Some((found, name))
@@ -320,18 +336,26 @@ fn same_path(folder: &Path, other: &Path) -> Problem {
 }
 
 /// Saves all but the content of the simfiles, and gives the songs that are new or have changed.
-fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
-    problems::set(conn, PROBLEMS, &found.problems)?;
+fn compare(conn: &Connection, found: Found, scope: Option<&str>) -> Result<Vec<Todo>, Error> {
+    if scope.is_none() {
+        problems::set(conn, PROBLEMS, &found.problems)?;
+    }
     let mut old = HashMap::new();
-    let mut songs = conn.prepare(
-        "SELECT path, folder, simfile, simfile_size, simfile_time, folder_time FROM song",
-    )?;
-    let mut songs = songs.query([])?;
+    let mut sql = String::from(
+        "SELECT path, folder, simfile, simfile_size, simfile_time, folder_time, original FROM song",
+    );
+    if scope.is_some() {
+        sql.push_str(" WHERE pack = (SELECT id FROM pack WHERE path = ?)");
+    }
+    let mut songs = conn.prepare(&sql)?;
+    let values = scope.into_iter().collect::<Vec<_>>();
+    let mut songs = songs.query(rusqlite::params_from_iter(values))?;
     while let Some(row) = songs.next()? {
         let version = Version {
             simfile_size: row.get(3)?,
             simfile_time: row.get(4)?,
             folder_time: row.get(5)?,
+            original: row.get(6)?,
         };
         let source = (row.get::<_, String>(1)?, row.get::<_, String>(2)?);
         old.insert(row.get::<_, String>(0)?, (source, version));
@@ -339,7 +363,7 @@ fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
     let mut todo = Vec::new();
     for (pack, songs) in found.packs {
         pack::insert(conn, &pack)?;
-        pack::apply_edits(conn, pack.pack.folder_name.as_deref().unwrap_or_default())?;
+        pack::apply_origin_and_sync(conn, pack.pack.folder_name.as_deref().unwrap_or_default())?;
         for (song, name) in songs {
             let before = old.remove(&song.path);
             let same = before.is_some_and(|((folder, simfile), version)| {
@@ -365,7 +389,9 @@ fn compare(conn: &Connection, found: Found) -> Result<Vec<Todo>, Error> {
             song::delete(conn, path)?;
         }
     }
-    save_folders(conn, &found.folders, &todo)?;
+    if scope.is_none() {
+        save_folders(conn, &found.folders, &todo)?;
+    }
     Ok(todo)
 }
 
@@ -399,11 +425,10 @@ fn save_folders(conn: &Connection, folders: &[Looked], todo: &[Todo]) -> Result<
     Ok(())
 }
 
-/// Says if it came to the end. If the server stops, the next start goes on with the songs that are left.
-async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
-    // It keeps only as much in memory as two rounds of saving.
-    let (send, mut receive) = mpsc::channel(BATCH);
-    let reading = tokio::task::spawn_blocking(move || {
+type Read = (Todo, Result<ReadSong, ReadError>);
+
+fn spawn_reader(todo: Vec<Todo>, send: mpsc::Sender<Read>) -> tokio::task::JoinHandle<()> {
+    tokio::task::spawn_blocking(move || {
         let simfiles = todo
             .iter()
             .map(|(song, _)| Path::new(&song.directory).join(&song.simfile))
@@ -422,14 +447,21 @@ async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
             // It fails when the server stops and nobody listens any more.
             send.blocking_send((song, read)).is_ok()
         });
-    });
+    })
+}
+
+/// Says if it came to the end. If the server stops, the next start goes on with the songs that are left.
+async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
+    // It keeps only as much in memory as two rounds of saving.
+    let (send, mut receive) = mpsc::channel(BATCH);
+    let reading = spawn_reader(todo, send);
     loop {
         let mut batch = Vec::new();
         if receive.recv_many(&mut batch, BATCH).await == 0 {
             break;
         }
         app.db
-            .write(&Caller::server(), move |tx, _| save(tx, batch))
+            .write(&Caller::server(), move |tx, _| save(tx, batch, true))
             .await?;
         if app.signals.stop.is_cancelled() {
             return Ok(false);
@@ -439,7 +471,11 @@ async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
     Ok(true)
 }
 
-fn save(conn: &Connection, batch: Vec<(Todo, Result<ReadSong, ReadError>)>) -> Result<(), Error> {
+fn save(
+    conn: &Connection,
+    batch: Vec<(Todo, Result<ReadSong, ReadError>)>,
+    update_pending: bool,
+) -> Result<(), Error> {
     let mut packs = HashSet::new();
     let mut done = HashMap::new();
     for ((found, folder_name), read) in batch {
@@ -466,13 +502,187 @@ fn save(conn: &Connection, batch: Vec<(Todo, Result<ReadSong, ReadError>)>) -> R
         *done.entry(found.folder).or_insert(0) += 1;
     }
     for pack in &packs {
-        pack::apply_edits(conn, pack)?;
+        pack::apply_origin_and_sync(conn, pack)?;
     }
-    for (folder, count) in &done {
-        conn.execute(
-            "UPDATE folder_state SET pending_song_count = pending_song_count - ? WHERE folder = ?",
-            params![count, folder],
-        )?;
+    if update_pending {
+        for (folder, count) in &done {
+            conn.execute(
+                "UPDATE folder_state SET pending_song_count = pending_song_count - ? WHERE folder = ?",
+                params![count, folder],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Reads only one pack again, after a correction, and writes the activity of the change.
+pub(crate) async fn reload_pack(
+    app: &App,
+    pack_path: &str,
+    caller: &Caller,
+) -> Result<Pack, Error> {
+    let wanted = pack_path.to_owned();
+    let (folders, pack_dirs, old_pack, old_songs) = app
+        .db
+        .read(move |conn| {
+            let old_pack = pack::get(conn, &wanted)?;
+            let (folder_path, directory, place): (String, String, String) = conn.query_row(
+                "SELECT folder.path, folder.directory, pack.place
+                    FROM pack JOIN folder ON folder.path = pack.folder WHERE pack.path = ?",
+                [&wanted],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )?;
+            let mut folders = vec![(folder_path, PathBuf::from(&directory))];
+            let mut pack_dirs = vec![PathBuf::from(&directory).join(&place)];
+            let mut songs = conn.prepare(
+                "SELECT song.path, folder.path, folder.directory, song.place, song.sync, song.corrected
+                    FROM song JOIN folder ON folder.path = song.folder
+                    WHERE song.pack = (SELECT id FROM pack WHERE path = ?) ORDER BY song.path",
+            )?;
+            let songs = songs.query_map([&wanted], |row| -> rusqlite::Result<SongRow> {
+                Ok((
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                ))
+            })?;
+            let mut old_songs = HashMap::new();
+            for song in songs {
+                let (path, folder_path, directory, place, sync, corrected) = song?;
+                let directory = PathBuf::from(directory);
+                if !folders.iter().any(|(known, _)| known == &folder_path) {
+                    folders.push((folder_path, directory.clone()));
+                }
+                let place = Path::new(&place);
+                if let Some(parent) = place.parent() {
+                    let pack_dir = directory.join(parent);
+                    if !pack_dirs.contains(&pack_dir) {
+                        pack_dirs.push(pack_dir);
+                    }
+                }
+                old_songs.insert(path, (sync, corrected));
+            }
+            Ok((folders, pack_dirs, old_pack, old_songs))
+        })
+        .await?;
+    let folder_dirs = folders
+        .iter()
+        .map(|(_, directory)| directory.clone())
+        .collect::<Vec<_>>();
+    let scanned = blocking(move || Ok(scan_packs(&folder_dirs, &pack_dirs))).await?;
+    let found = on_disk(Vec::new(), scanned, &folders);
+    let wanted = pack_path.to_owned();
+    let todo = app
+        .db
+        .write(&Caller::server(), move |tx, _| {
+            compare(tx, found, Some(&wanted))
+        })
+        .await?;
+    let batch = read_batch(todo).await?;
+    let wanted = pack_path.to_owned();
+    let caller = caller.clone();
+    let pack = app
+        .db
+        .write(&caller, move |tx, changes| {
+            if !batch.is_empty() {
+                save(tx, batch, false)?;
+            }
+            app::settle(tx)?;
+            let new_pack = pack::get(tx, &wanted)?;
+            record_pack_changes(changes, tx, &wanted, &old_pack, &new_pack, &old_songs)?;
+            Ok(new_pack)
+        })
+        .await?;
+    Ok(pack)
+}
+
+async fn read_batch(todo: Vec<Todo>) -> Result<Vec<Read>, Error> {
+    blocking(move || {
+        let files = todo
+            .iter()
+            .map(|(song, _)| Path::new(&song.directory).join(&song.simfile))
+            .collect::<Vec<_>>();
+        let files = files.iter().map(PathBuf::as_path).collect::<Vec<_>>();
+        let found = std::sync::Mutex::new((
+            todo.into_iter().map(Some).collect::<Vec<_>>(),
+            Vec::with_capacity(files.len()),
+        ));
+        read_all(&files, |place, read| {
+            let mut found = found.lock().expect("reading songs");
+            let song = found.0[place].take().expect("each is read once");
+            found.1.push((song, read));
+            true
+        });
+        Ok(found.into_inner().expect("reading songs").1)
+    })
+    .await
+}
+
+fn record_pack_changes(
+    changes: &mut Changes,
+    tx: &Connection,
+    pack_path: &str,
+    old: &Pack,
+    new: &Pack,
+    old_songs: &HashMap<String, (Option<String>, bool)>,
+) -> Result<(), Error> {
+    let mut fields = Vec::new();
+    if old.display_name != new.display_name {
+        fields.push("display_name");
+    }
+    if old.series_display_name != new.series_display_name {
+        fields.push("series_display_name");
+    }
+    if old.year != new.year {
+        fields.push("year");
+    }
+    if old.sync != new.sync {
+        fields.push("sync");
+    }
+    if old.corrected != new.corrected {
+        fields.push("corrected");
+    }
+    if !fields.is_empty() {
+        changes.update(
+            pack_path,
+            new.display_name.as_deref().unwrap_or_default(),
+            fields.into_iter().map(ToOwned::to_owned).collect(),
+        );
+    }
+    let mut songs = tx.prepare(
+        "SELECT path, display_name, sync, corrected FROM song
+            WHERE pack = (SELECT id FROM pack WHERE path = ?) ORDER BY path",
+    )?;
+    let songs = songs.query_map([pack_path], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, Option<String>>(1)?,
+            row.get::<_, Option<String>>(2)?,
+            row.get::<_, bool>(3)?,
+        ))
+    })?;
+    for song in songs {
+        let (path, display_name, sync, corrected) = song?;
+        let Some((old_sync, old_corrected)) = old_songs.get(&path) else {
+            continue;
+        };
+        let mut fields = Vec::new();
+        if old_sync != &sync {
+            fields.push("sync");
+        }
+        if old_corrected != &corrected {
+            fields.push("corrected");
+        }
+        if !fields.is_empty() {
+            changes.update(
+                &path,
+                display_name.as_deref().unwrap_or_default(),
+                fields.into_iter().map(ToOwned::to_owned).collect(),
+            );
+        }
     }
     Ok(())
 }

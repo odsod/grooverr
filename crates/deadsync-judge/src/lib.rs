@@ -6,10 +6,7 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::Arc,
 };
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
@@ -38,6 +35,12 @@ pub struct JudgedPack {
     pub folder_name: String,
     /// The name that the game shows.
     pub display_name: String,
+    /// The series in `Pack.ini`.
+    pub series: String,
+    /// The series implied by the folder nesting.
+    pub folder_series: String,
+    /// The year in `Pack.ini`, or 0 if it has none.
+    pub year: i32,
     /// The sync of `Pack.ini`: `NULL`, `ITG`, or nothing.
     pub sync: Option<&'static str>,
     /// The songs, in the order of the game.
@@ -57,6 +60,8 @@ pub struct JudgedSong {
     pub artist: String,
     /// The length of the music. 0 if the game does not know it.
     pub music_length_seconds: f32,
+    /// The song offset in seconds.
+    pub offset: f32,
     /// The charts that can be played, in the order of the simfile.
     pub charts: Vec<JudgedChart>,
 }
@@ -102,21 +107,13 @@ pub struct JudgedSection {
 
 /// Loads all packs in `songs`. `cache` is an empty folder for the game to write in.
 ///
+/// The game keeps its scan paths in one place for the whole process. A second call uses those of the first, so give it the
+/// same `cache`.
+///
 /// # Errors
 ///
 /// If the folder for the cache cannot be used.
-///
-/// # Panics
-///
-/// If it is called two times: the game keeps its songs in one place for the whole process. `nextest` runs each test in its
-/// own.
 pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
-    static USED: AtomicBool = AtomicBool::new(false);
-    assert!(
-        !USED.swap(true, Ordering::SeqCst),
-        "the judge can load only once in a process"
-    );
-
     let courses = cache.join("courses");
     fs::create_dir_all(&courses)?;
     let paths = ScanPaths {
@@ -128,7 +125,10 @@ pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
         random_movies: Vec::new(),
         bg_animations: Vec::new(),
     };
-    init_paths(paths, music_length).map_err(io::Error::other)?;
+    match init_paths(paths, music_length) {
+        Ok(()) | Err("scan paths already initialized") => {}
+        Err(error) => return Err(io::Error::other(error)),
+    }
     let options = SongLoadOptions {
         fastload: false,
         cachesongs: false,
@@ -147,6 +147,9 @@ pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
     let packs = packs.iter().map(|pack| JudgedPack {
         folder_name: pack.group_name.clone(),
         display_name: pack.name.clone(),
+        series: pack.series.clone(),
+        folder_series: pack.folder_series.clone(),
+        year: pack.year,
         sync: match pack.sync_pref {
             SyncPref::Default => None,
             SyncPref::Null => Some("NULL"),
@@ -259,6 +262,7 @@ fn judged_song(song: &SongData) -> JudgedSong {
         subtitle: song.subtitle.clone(),
         artist: song.artist.clone(),
         music_length_seconds: song.music_length_seconds,
+        offset: song.offset,
         charts: song.charts.iter().map(judged_chart).collect(),
     }
 }

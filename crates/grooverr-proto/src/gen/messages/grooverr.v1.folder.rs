@@ -71,7 +71,8 @@ pub struct Folder {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub directory: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be deleted.
+    /// Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be corrected, restored or
+    /// deleted.
     ///
     /// Field 6: `writable`
     #[serde(

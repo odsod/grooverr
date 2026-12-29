@@ -21,7 +21,7 @@ flowchart TB
   end
   subgraph library["LIBRARY: what we have"]
     direction LR
-    folder["Folder"] ~~~ series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"] ~~~ original["Original"]
+    folder["Folder"] ~~~ series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"]
   end
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
@@ -30,7 +30,7 @@ flowchart TB
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
-  class series,pack,song,steps,chart,course,original,player,favorite,playlist,score files
+  class series,pack,song,steps,chart,course,player,favorite,playlist,score files
   class folder,indexer,download,origin,user,apikey,session,activity db
   class release,ranking memory
 ```
@@ -56,27 +56,23 @@ erDiagram
   STEPS["Steps"]
   CHART["Chart"]
   COURSE["Course"]
-  ORIGINAL["Original"]
   FOLDER }|--o{ PACK : "has the files of"
   SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   SONG ||--o{ STEPS : has
   STEPS }o--|| CHART : "are the same as"
   COURSE }o--o{ SONG : "plays in a row"
-  SONG ||--o| ORIGINAL : "can have"
-  PACK ||--o| ORIGINAL : "can have"
 ```
 
-| Entity       | Is                                                                                                                        | Identity                | Home     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- |
-| **Folder**   | A place on the server with packs. All together are the library                                                            | Its full path           | Database |
-| **Series**   | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder | Its name                | Files    |
-| **Pack**     | A folder of songs, as its maker published it. A user can correct it                                                       | Folder name             | Files    |
-| **Song**     | A folder in one pack                                                                                                      | Pack and song folder    | Files    |
-| **Chart**    | Steps known by their hash. What a player chooses, likes and plays. The same steps in several songs are one chart          | Hash of the steps       | Files    |
-| **Steps**    | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to the music of that song | Song and position in it | Files    |
-| **Course**   | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random           | Path of its `.crs` file | Files    |
-| **Original** | A `Pack.ini` or the simfiles of a song as they were before Grooverr changed them ([ADR-0004](adr/0004-original-files.md)) | Pack or song            | Files    |
+| Entity     | Is                                                                                                                        | Identity                | Home     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- |
+| **Folder** | A place on the server with packs. All together are the library                                                            | Its full path           | Database |
+| **Series** | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder | Its name                | Files    |
+| **Pack**   | A folder of songs, as its maker published it. A user can correct it                                                       | Folder name             | Files    |
+| **Song**   | A folder in one pack                                                                                                      | Pack and song folder    | Files    |
+| **Chart**  | Steps known by their hash. What a player chooses, likes and plays. The same steps in several songs are one chart          | Hash of the steps       | Files    |
+| **Steps**  | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to the music of that song | Song and position in it | Files    |
+| **Course** | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random           | Path of its `.crs` file | Files    |
 
 ## Players
 

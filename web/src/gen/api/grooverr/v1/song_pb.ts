@@ -2,8 +2,8 @@
 // @generated from file grooverr/v1/song.proto (package grooverr.v1, edition 2024)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
@@ -20,19 +20,20 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/song.proto.
  */
 export const file_grooverr_v1_song: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9zb25nLnByb3RvEgtncm9vdmVyci52MSLRCwoEU29uZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAQgASgJQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGwoLZm9sZGVyX25hbWUYBiABKAlCBopPAxoBAxIYCghzdWJ0aXRsZRgHIAEoCUIGik8DGgEDEhYKBmFydGlzdBgIIAEoCUIGik8DGgEDEh4KDnRyYW5zbGl0X3RpdGxlGAkgASgJQgaKTwMaAQMSIQoRdHJhbnNsaXRfc3VidGl0bGUYCiABKAlCBopPAxoBAxIfCg90cmFuc2xpdF9hcnRpc3QYCyABKAlCBopPAxoBAxIVCgVnZW5yZRgMIAEoCUIGik8DGgEDEhYKBmNyZWRpdBgNIAEoCUIGik8DGgEDEhYKBm9yaWdpbhgOIAEoCUIGik8DGgEDEikKBHBhY2sYDyABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAxIhChFwYWNrX2Rpc3BsYXlfbmFtZRgQIAEoCUIGik8DGgEDEiUKDmxlbmd0aF9zZWNvbmRzGBEgASgFQg26SAQaAigAik8DGgEDEicKB21pbl9icG0YEiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSJwoHbWF4X2JwbRgTIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxIbCgtkaXNwbGF5X2JwbRgUIAEoCUIGik8DGgEDEiUKDm9mZnNldF9zZWNvbmRzGBUgASgBQg26SAQSAkABik8DGgEDEhcKB2hhc19sdWEYFiABKAhCBopPAxoBAxI3Cgpjb3B5X3NvbmdzGBcgAygJQiO6SAWSAQIYAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxInCgRzeW5jGBggASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IGik8DGgEDEjkKC3N5bmNfcmVhc29uGBkgASgOMhwuZ3Jvb3ZlcnIudjEuU29uZy5TeW5jUmVhc29uQgaKTwMaAQMSOAoLc3luY19jaG9pY2UYGiABKA4yES5ncm9vdmVyci52MS5TeW5jQhC6SAeCAQSItRgBik8DGgEBEiEKCHBhZ2VfdXJsGBsgASgJQg+6SAZyBJC1GAGKTwMaAQMSIgoKYmFubmVyX3VybBgcIAEoCUIOukgFcgM6AS+KTwMaAQMSJgoOYmFja2dyb3VuZF91cmwYHSABKAlCDrpIBXIDOgEvik8DGgEDEiMKC2NkdGl0bGVfdXJsGB4gASgJQg66SAVyAzoBL4pPAxoBAxIiCgpqYWNrZXRfdXJsGB8gASgJQg66SAVyAzoBL4pPAxoBAyJjCgpTeW5jUmVhc29uEhsKF1NZTkNfUkVBU09OX1VOU1BFQ0lGSUVEEAASFwoTU1lOQ19SRUFTT05fVU5LTk9XThABEggKBFVTRVIQAhIICgRQQUNLEAMSCwoHSU5ERVhFUhAEOuABukiBARp/CglicG0ucmFuZ2USKmBtYXhfYnBtYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fYnBtYBpGaGFzKHRoaXMubWluX2JwbSkgPT0gaGFzKHRoaXMubWF4X2JwbSkgJiYgdGhpcy5taW5fYnBtIDw9IHRoaXMubWF4X2JwbZJPWAoTZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIfcGFja3Mve3BhY2tfaWR9L3NvbmdzL3tzb25nX2lkfRoEc29uZyIFc29uZ3MqE2dyb292ZXJyLmRhbmNlL3BhY2tiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_sync]);
+  fileDesc("ChZncm9vdmVyci92MS9zb25nLnByb3RvEgtncm9vdmVyci52MSKSCgoEU29uZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAQgASgJQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSGwoLZm9sZGVyX25hbWUYBiABKAlCBopPAxoBAxIYCghzdWJ0aXRsZRgHIAEoCUIGik8DGgEDEhYKBmFydGlzdBgIIAEoCUIGik8DGgEDEh4KDnRyYW5zbGl0X3RpdGxlGAkgASgJQgaKTwMaAQMSIQoRdHJhbnNsaXRfc3VidGl0bGUYCiABKAlCBopPAxoBAxIfCg90cmFuc2xpdF9hcnRpc3QYCyABKAlCBopPAxoBAxIVCgVnZW5yZRgMIAEoCUIGik8DGgEDEhYKBmNyZWRpdBgNIAEoCUIGik8DGgEDEhYKBm9yaWdpbhgOIAEoCUIGik8DGgEDEikKBHBhY2sYDyABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAxIhChFwYWNrX2Rpc3BsYXlfbmFtZRgQIAEoCUIGik8DGgEDEiUKDmxlbmd0aF9zZWNvbmRzGBEgASgFQg26SAQaAigAik8DGgEDEicKB21pbl9icG0YEiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSJwoHbWF4X2JwbRgTIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxIbCgtkaXNwbGF5X2JwbRgUIAEoCUIGik8DGgEDEiUKDm9mZnNldF9zZWNvbmRzGBUgASgBQg26SAQSAkABik8DGgEDEhcKB2hhc19sdWEYFiABKAhCBopPAxoBAxI3Cgpjb3B5X3NvbmdzGBcgAygJQiO6SAWSAQIYAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxInCgRzeW5jGBggASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IGik8DGgEDEhkKCWNvcnJlY3RlZBgZIAEoCEIGik8DGgEDEiEKCHBhZ2VfdXJsGBogASgJQg+6SAZyBJC1GAGKTwMaAQMSIgoKYmFubmVyX3VybBgbIAEoCUIOukgFcgM6AS+KTwMaAQMSJgoOYmFja2dyb3VuZF91cmwYHCABKAlCDrpIBXIDOgEvik8DGgEDEiMKC2NkdGl0bGVfdXJsGB0gASgJQg66SAVyAzoBL4pPAxoBAxIiCgpqYWNrZXRfdXJsGB4gASgJQg66SAVyAzoBL4pPAxoBAzrgAbpIgQEafwoJYnBtLnJhbmdlEipgbWF4X2JwbWAgbXVzdCBub3QgYmUgbG93ZXIgdGhhbiBgbWluX2JwbWAaRmhhcyh0aGlzLm1pbl9icG0pID09IGhhcyh0aGlzLm1heF9icG0pICYmIHRoaXMubWluX2JwbSA8PSB0aGlzLm1heF9icG2ST1gKE2dyb292ZXJyLmRhbmNlL3NvbmcSH3BhY2tzL3twYWNrX2lkfS9zb25ncy97c29uZ19pZH0aBHNvbmciBXNvbmdzKhNncm9vdmVyci5kYW5jZS9wYWNrYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_sync]);
 
 /**
  * One piece of music with its steps: a folder in a pack, with a simfile, music and images. It comes and goes with
  * its pack, or alone if an indexer offers it so.
  *
  * Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
- * something at a level, use ListCharts. Playlists, courses and projections are made of songs.
+ * something at a level, use ListCharts. Playlists and courses are made of songs.
  *
  * The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
  *
- * The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
- * `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
+ * The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+ * indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+ * the original of every file that it changes.
  *
  * @generated from message grooverr.v1.Song
  */
@@ -45,14 +46,14 @@ export type Song = Message<"grooverr.v1.Song"> & {
   path: string;
 
   /**
-   * When it came into the catalog.
+   * When it came into the library.
    *
    * @generated from field: google.protobuf.Timestamp create_time = 2;
    */
   createTime?: Timestamp | undefined;
 
   /**
-   * When its files last changed, or a user chose its sync.
+   * When its files last changed.
    *
    * @generated from field: google.protobuf.Timestamp update_time = 3;
    */
@@ -185,7 +186,7 @@ export type Song = Message<"grooverr.v1.Song"> & {
 
   /**
    * `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-   * half a second into it. A change of the sync does not change it here.
+   * half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
    *
    * @generated from field: double offset_seconds = 21;
    */
@@ -208,44 +209,38 @@ export type Song = Message<"grooverr.v1.Song"> & {
   copySongs: string[];
 
   /**
-   * The sync that Grooverr uses.
+   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+   * `SYNC_UNKNOWN`.
    *
    * @generated from field: grooverr.v1.Sync sync = 24;
    */
   sync: Sync;
 
   /**
-   * How we know the sync.
+   * Grooverr changed a simfile of it, and has the original. RestoreSong can go back.
    *
-   * @generated from field: grooverr.v1.Song.SyncReason sync_reason = 25;
+   * @generated from field: bool corrected = 25;
    */
-  syncReason: Song_SyncReason;
-
-  /**
-   * The sync that a user chose for this song. Not set if nobody has.
-   *
-   * @generated from field: grooverr.v1.Sync sync_choice = 26;
-   */
-  syncChoice: Sync;
+  corrected: boolean;
 
   /**
    * The page on the web where it came from, if Grooverr downloaded it.
    *
-   * @generated from field: string page_url = 27;
+   * @generated from field: string page_url = 26;
    */
   pageUrl: string;
 
   /**
    * The address of the banner, as a path on this server. Not set if the song has none.
    *
-   * @generated from field: string banner_url = 28;
+   * @generated from field: string banner_url = 27;
    */
   bannerUrl: string;
 
   /**
    * The address of the background, as a path on this server. Not set if the song has none.
    *
-   * @generated from field: string background_url = 29;
+   * @generated from field: string background_url = 28;
    */
   backgroundUrl: string;
 
@@ -253,14 +248,14 @@ export type Song = Message<"grooverr.v1.Song"> & {
    * The address of the CD title, a small logo of who made the simfile, as a path on this server. Not set if the
    * song has none.
    *
-   * @generated from field: string cdtitle_url = 30;
+   * @generated from field: string cdtitle_url = 29;
    */
   cdtitleUrl: string;
 
   /**
    * The address of the jacket, a square cover, as a path on this server. Not set if the song has none.
    *
-   * @generated from field: string jacket_url = 31;
+   * @generated from field: string jacket_url = 30;
    */
   jacketUrl: string;
 };
@@ -271,52 +266,4 @@ export type Song = Message<"grooverr.v1.Song"> & {
  */
 export const SongSchema: GenMessage<Song> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_song, 0);
-
-/**
- * How we know the sync.
- *
- * @generated from enum grooverr.v1.Song.SyncReason
- */
-export enum Song_SyncReason {
-  /**
-   * Never used.
-   *
-   * @generated from enum value: SYNC_REASON_UNSPECIFIED = 0;
-   */
-  SYNC_REASON_UNSPECIFIED = 0,
-
-  /**
-   * Nobody has said, so the sync is `SYNC_UNKNOWN`.
-   *
-   * @generated from enum value: SYNC_REASON_UNKNOWN = 1;
-   */
-  SYNC_REASON_UNKNOWN = 1,
-
-  /**
-   * A user chose it, for the song or the pack.
-   *
-   * @generated from enum value: USER = 2;
-   */
-  USER = 2,
-
-  /**
-   * `Pack.ini` says it.
-   *
-   * @generated from enum value: PACK = 3;
-   */
-  PACK = 3,
-
-  /**
-   * The indexer that it came from says it.
-   *
-   * @generated from enum value: INDEXER = 4;
-   */
-  INDEXER = 4,
-}
-
-/**
- * Describes the enum grooverr.v1.Song.SyncReason.
- */
-export const Song_SyncReasonSchema: GenEnum<Song_SyncReason> = /*@__PURE__*/
-  enumDesc(file_grooverr_v1_song, 0, 0);
 

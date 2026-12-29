@@ -18,8 +18,9 @@ import "grooverr/v1/sync.proto";
 //
 // The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 //
-// The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
-// `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
+// The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+// indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+// the original of every file that it changes.
 message Song {
   option (aep.api.resource) = {
     type: "grooverr.dance/song"
@@ -32,7 +33,7 @@ message Song {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When it came into the library.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When its files last changed, or a user chose its sync.
+  // When its files last changed.
   google.protobuf.Timestamp update_time = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title, as written by the maker.
   string display_name = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -98,7 +99,7 @@ message Song {
   // `max_bpm`.
   string display_bpm = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-  // half a second into it. A change of the sync does not change it here.
+  // half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
   double offset_seconds = 21 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double.finite = true
@@ -113,53 +114,34 @@ message Song {
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).repeated.unique = true
   ];
-  // The sync that Grooverr uses.
+  // The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+  // `SYNC_UNKNOWN`.
   Sync sync = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How we know the sync.
-  SyncReason sync_reason = 25 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // How we know the sync.
-  enum SyncReason {
-    // Never used.
-    SYNC_REASON_UNSPECIFIED = 0;
-    // Nobody has said, so the sync is `SYNC_UNKNOWN`.
-    SYNC_REASON_UNKNOWN = 1;
-    // A user chose it, for the song or the pack.
-    USER = 2;
-    // `Pack.ini` says it.
-    PACK = 3;
-    // The indexer that it came from says it.
-    INDEXER = 4;
-  }
-
-  // The sync that a user chose for this song. Not set if nobody has.
-  Sync sync_choice = 26 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).enum.(known_sync) = true
-  ];
+  // Grooverr changed a simfile of it, and has the original. RestoreSong can go back.
+  bool corrected = 25 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if Grooverr downloaded it.
-  string page_url = 27 [
+  string page_url = 26 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
   // The address of the banner, as a path on this server. Not set if the song has none.
-  string banner_url = 28 [
+  string banner_url = 27 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the background, as a path on this server. Not set if the song has none.
-  string background_url = 29 [
+  string background_url = 28 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the CD title, a small logo of who made the simfile, as a path on this server. Not set if the
   // song has none.
-  string cdtitle_url = 30 [
+  string cdtitle_url = 29 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
   // The address of the jacket, a square cover, as a path on this server. Not set if the song has none.
-  string jacket_url = 31 [
+  string jacket_url = 30 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];

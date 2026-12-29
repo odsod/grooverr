@@ -50,4 +50,7 @@ enum ErrorReason {
   // A fault in Grooverr. Try once more, and then tell the person the `request_id`, which is also in
   // the log.
   INTERNAL = 16;
+  // A file that Grooverr corrected was changed again by a person or the game. Send `force` to put the original back:
+  // the change of the person is lost.
+  FILE_CHANGED = 17;
 }

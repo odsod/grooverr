@@ -77,7 +77,7 @@ export type ListActivitiesRequest = Message<"grooverr.v1.ListActivitiesRequest">
    * Examples:
    * - Recent activity, without refreshes: `change_count > 0`
    * - What I did: `user == "users/me" && change_count > 0`
-   * - Who changed a projection: `changes.exists(c, c.resource == "projections/arcade")`
+   * - Who changed a playlist: `changes.exists(c, c.resource == "playlists/party-5e1c0b")`
    * - All on a pack and its songs: `changes.exists(c, c.resource.startsWith("packs/itl-online-2024-e29c1c"))`
    * - What an agent did since a day:
    *   `api_key == "users/me/api-keys/laptop-agent-3f2a91" && create_time >= timestamp("2026-12-28T00:00:00Z")`

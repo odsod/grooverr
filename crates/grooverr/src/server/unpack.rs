@@ -138,6 +138,9 @@ fn read_entries(
             .name()
             .map_err(|error| zip_failure(error, path))?
             .into_owned();
+        if hidden(&name) {
+            continue;
+        }
         if name.len() > MAX_PATH_BYTES {
             return Err(refused(format!(
                 "An entry path is longer than {MAX_PATH_BYTES} bytes: `{name}`."
@@ -287,6 +290,9 @@ pub(crate) fn extract(
             .name()
             .map_err(|error| zip_failure(error, path))?
             .into_owned();
+        if hidden(&name) {
+            continue;
+        }
         let parts = portable_parts(&name)?;
         if let Some(top) = plan.top.as_deref()
             && parts.iter().next() != Some(top)
@@ -347,6 +353,10 @@ pub(crate) fn extract(
         }
     }
     Ok(true)
+}
+
+fn hidden(name: &str) -> bool {
+    name.split(['/', '\\']).any(|part| part.starts_with("._"))
 }
 
 fn zip_failure(error: ZipError, path: &Path) -> Failure {

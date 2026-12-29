@@ -1,7 +1,7 @@
 # PRD: Existing library
 
 - Status: Draft
-- Updated: 2026-12-28
+- Updated: 2026-12-29
 - Design: [ADR-0024](../adr/0024-inside-or-outside-the-game.md),
   [ADR-0004](../adr/0004-original-files.md),
   [ADR-0018](../adr/0018-deployment.md)
@@ -75,11 +75,11 @@ Grooverr only reads. The game does not notice it.
 4. **AC-4** The first songs show within 10 s of the first start, in a library of 10,000 songs
    (target; bench confirms). _Check: bench._
 5. **AC-5** After step 3 and a restore of all, the packs have the same files with the same content as before. _Check: system test._
-6. **AC-6** After Grooverr and all its own folders are deleted, DeadSync's own code finds the same
+6. **AC-7** After Grooverr and all its own folders are deleted, DeadSync's own code finds the same
    songs, playlists and hearts in the folders of the user. _Check: system test._
-7. **AC-7** A folder that is empty at a refresh removes no song from Grooverr and no
+7. **AC-8** A folder that is empty at a refresh removes no song from Grooverr and no
    line from a playlist. _Check: system test._
-8. **AC-8** Playlists and hearts that were there before Grooverr are byte-identical until a user
+8. **AC-9** Playlists and hearts that were there before Grooverr are byte-identical until a user
    edits them. _Check: system test._
 
 ## Boundaries

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use grooverr_core::sync;
+use grooverr_deadsync::correct::ITG_OFFSET_SECONDS;
 use grooverr_deadsync::preview::read_preview;
 use grooverr_proto::v1::{Problem, SongPreview, Steps, Sync, problem::Reason};
 use rusqlite::{Connection, OptionalExtension};
@@ -62,8 +62,11 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
 }
 
 pub(crate) fn delta(sync: Option<Sync>) -> f32 {
-    sync.and_then(|sync| sync::correction_delta(sync, Sync::NULL_SYNC))
-        .unwrap_or(0.0)
+    if sync == Some(Sync::ITG_SYNC) {
+        -ITG_OFFSET_SECONDS
+    } else {
+        0.0
+    }
 }
 
 pub(crate) async fn read_steps(simfile: PathBuf, delta: f32) -> Result<Vec<Steps>, Error> {

@@ -39,7 +39,7 @@ export type Chart = Message<"grooverr.v1.Chart"> & {
   path: string;
 
   /**
-   * When its first song came into the catalog.
+   * When its first song came into the library.
    *
    * @generated from field: google.protobuf.Timestamp create_time = 2;
    */
@@ -125,7 +125,7 @@ export const ChartSchema: GenMessage<Chart> = /*@__PURE__*/
  */
 export type Chart_Steps = Message<"grooverr.v1.Chart.Steps"> & {
   /**
-   * The song. Playlists and projections work with songs.
+   * The song.
    *
    * @generated from field: string song = 1;
    */

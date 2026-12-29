@@ -18,6 +18,14 @@ pub type OwnedListPacksResponseView = ::buffa::view::OwnedView<
 pub type OwnedUpdatePackRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::UpdatePackRequestView<'static>,
 >;
+///Shorthand for `OwnedView<CorrectPackSyncRequestView<'static>>`.
+pub type OwnedCorrectPackSyncRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::CorrectPackSyncRequestView<'static>,
+>;
+///Shorthand for `OwnedView<RestorePackRequestView<'static>>`.
+pub type OwnedRestorePackRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::RestorePackRequestView<'static>,
+>;
 ///Shorthand for `OwnedView<DeletePackRequestView<'static>>`.
 pub type OwnedDeletePackRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::DeletePackRequestView<'static>,
@@ -110,13 +118,25 @@ pub const PACK_SERVICE_UPDATE_PACK_SPEC: ::connectrpc::Spec = ::connectrpc::Spec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `CorrectPackSync` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PACK_SERVICE_CORRECT_PACK_SYNC_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.PackService/CorrectPackSync",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `RestorePack` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PACK_SERVICE_RESTORE_PACK_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.PackService/RestorePack",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
 /// Static [`Spec`](::connectrpc::Spec) for the `DeletePack` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const PACK_SERVICE_DELETE_PACK_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.PackService/DeletePack",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Find the packs of the library, correct their name, series, year or sync, and delete them.
+/// Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
 ///
 /// # Implementing handlers
 ///
@@ -213,8 +233,9 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Corrects the name, series or year of a pack, or chooses its sync. The files stay as they are. The path of the
-    /// pack stays. A heart on a series is unresolved when no pack has its name any more.
+    /// Corrects the name, series or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
+    /// The game shows the new values at its next start, when it has the files. The path of the pack stays. A heart on a series
+    /// is unresolved when no pack has its name any more.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -229,6 +250,57 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
         request: ::connectrpc::ServiceRequest<
             '_,
             crate::messages::grooverr::v1::UpdatePackRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::Pack,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Corrects every song of a pack for ITG sync, then writes `SyncOffset=NULL` in its `Pack.ini`. All offsets in each
+    /// simfile move 9 ms lower. The original of each file is kept. DeadSync shows a changed offset only after "Reload
+    /// Songs/Courses". To call it again changes nothing.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn correct_pack_sync<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::CorrectPackSyncRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::Pack,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals.
+    /// DeadSync shows a changed offset only after "Reload Songs/Courses". If a simfile was changed by a person or the game
+    /// since Grooverr corrected it, this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the
+    /// person.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn restore_pack<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::RestorePackRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
@@ -377,6 +449,60 @@ impl<S: PackService> PackServiceExt for S {
             .with_spec(PACK_SERVICE_UPDATE_PACK_SPEC)
             .route_view(
                 PACK_SERVICE_SERVICE_NAME,
+                "CorrectPackSync",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::CorrectPackSyncRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::CorrectPackSyncRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.correct_pack_sync(ctx, sreq)
+                                .await?
+                                .encode::<crate::messages::grooverr::v1::Pack>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(PACK_SERVICE_CORRECT_PACK_SYNC_SPEC)
+            .route_view(
+                PACK_SERVICE_SERVICE_NAME,
+                "RestorePack",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::RestorePackRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::RestorePackRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.restore_pack(ctx, sreq)
+                                .await?
+                                .encode::<crate::messages::grooverr::v1::Pack>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(PACK_SERVICE_RESTORE_PACK_SPEC)
+            .route_view(
+                PACK_SERVICE_SERVICE_NAME,
                 "DeletePack",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -474,6 +600,18 @@ impl<T: PackService> ::connectrpc::Dispatcher for PackServiceServer<T> {
                         .with_spec(PACK_SERVICE_UPDATE_PACK_SPEC),
                 )
             }
+            "CorrectPackSync" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(PACK_SERVICE_CORRECT_PACK_SYNC_SPEC),
+                )
+            }
+            "RestorePack" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(PACK_SERVICE_RESTORE_PACK_SPEC),
+                )
+            }
             "DeletePack" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -554,6 +692,46 @@ impl<T: PackService> ::connectrpc::Dispatcher for PackServiceServer<T> {
                         crate::messages::grooverr::v1::UpdatePackRequest,
                     >::from_parts(&req, &body);
                     svc.update_pack(ctx, req)
+                        .await?
+                        .encode::<crate::messages::grooverr::v1::Pack>(format)
+                })
+            }
+            "CorrectPackSync" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::CorrectPackSyncRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::CorrectPackSyncRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::CorrectPackSyncRequest,
+                    >::from_parts(&req, &body);
+                    svc.correct_pack_sync(ctx, req)
+                        .await?
+                        .encode::<crate::messages::grooverr::v1::Pack>(format)
+                })
+            }
+            "RestorePack" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::RestorePackRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::RestorePackRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::RestorePackRequest,
+                    >::from_parts(&req, &body);
+                    svc.restore_pack(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Pack>(format)
                 })
@@ -834,6 +1012,88 @@ where
                 &self.transport,
                 &self.config,
                 PACK_SERVICE_UPDATE_PACK_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the CorrectPackSync RPC. Sends a request to /grooverr.v1.PackService/CorrectPackSync.
+    pub async fn correct_pack_sync(
+        &self,
+        request: crate::messages::grooverr::v1::CorrectPackSyncRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.correct_pack_sync_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the CorrectPackSync RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn correct_pack_sync_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::CorrectPackSyncRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                PACK_SERVICE_CORRECT_PACK_SYNC_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the RestorePack RPC. Sends a request to /grooverr.v1.PackService/RestorePack.
+    pub async fn restore_pack(
+        &self,
+        request: crate::messages::grooverr::v1::RestorePackRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.restore_pack_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the RestorePack RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn restore_pack_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::RestorePackRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                PACK_SERVICE_RESTORE_PACK_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

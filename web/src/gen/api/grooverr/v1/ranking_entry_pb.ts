@@ -22,7 +22,7 @@ export const file_grooverr_v1_ranking_entry: GenFile = /*@__PURE__*/
 /**
  * One line of a ranking: a pack, a song, a chart or a step artist, with its place and its numbers.
  *
- * `pack`, `song` or `chart` says if the catalog has it, and `releases` where to get it: give one to CreateDownload. If
+ * `pack`, `song` or `chart` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
  * both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
  * ListCharts.
  *
@@ -80,7 +80,7 @@ export type RankingEntry = Message<"grooverr.v1.RankingEntry"> & {
   playerCount: number;
 
   /**
-   * For `PACK`: the pack of the catalog that it is. Not set if the catalog does not have it.
+   * For `PACK`: the pack of the library that it is. Not set if the library does not have it.
    *
    * @generated from field: string pack = 8;
    */
@@ -94,21 +94,21 @@ export type RankingEntry = Message<"grooverr.v1.RankingEntry"> & {
   songCount: number;
 
   /**
-   * For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
+   * For `SONG`: the song of the library that it is. Not set if the library does not have it.
    *
    * @generated from field: string song = 10;
    */
   song: string;
 
   /**
-   * For `CHART`: the chart of the catalog that it is.
+   * For `CHART`: the chart of the library that it is.
    *
    * @generated from field: string chart = 11;
    */
   chart: string;
 
   /**
-   * For `CHART`: set in place of `chart` if the catalog has no such chart. The chart hash from the site, such as
+   * For `CHART`: set in place of `chart` if the library has no such chart. The chart hash from the site, such as
    * `4084bc61acb512d3`.
    *
    * @generated from field: string unresolved_chart = 12;

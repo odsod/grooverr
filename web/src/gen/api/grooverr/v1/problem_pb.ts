@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSKfBgoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESFwoGZm9sZGVyGAQgASgJQge6SARyAhABEiEKEG1pc3NpbmdfcmVzb3VyY2UYBSABKAlCB7pIBHICEAEioQIKBlJlYXNvbhIWChJSRUFTT05fVU5TUEVDSUZJRUQQABIQCgxJTlZBTElEX0ZJTEUQARIVChFVTlJFU09MVkVEX0ZJTFRFUhACEhQKEE9SSUdJTkFMX01JU1NJTkcQAxISCg5TVE9SQUdFX0ZBSUxFRBAEEg0KCVNJVEVfRE9XThAFEhgKFElOREVYRVJfTkVFRFNfQ09PS0lFEAYSEwoPSU5ERVhFUl9DSEFOR0VEEAcSEwoPQVJDSElWRV9SRUZVU0VEEAgSEgoOUExBWUVSX01JU1NJTkcQCRIOCgpVTkVYUEVDVEVEEAoSDgoKTk9fQVJDSElWRRALEhIKDk5PVF9JTl9BUkNISVZFEAwSEQoNU09OR1NfSUdOT1JFRBANOt4CukjaAhrXAgoOcHJvYmxlbS5yZWFzb24SoAFgSU5WQUxJRF9GSUxFYCBoYXMgYSBgZmlsZWAsIGBPUklHSU5BTF9NSVNTSU5HYCwgYFNUT1JBR0VfRkFJTEVEYCBhbmQgYFNPTkdTX0lHTk9SRURgIGEgYGZvbGRlcmAsIGBVTlJFU09MVkVEX0ZJTFRFUmAgYSBgbWlzc2luZ19yZXNvdXJjZWAsIGFuZCBvdGhlcnMgaGF2ZSBub25lGqEBdGhpcy5yZWFzb24gPT0gMCB8fCAoaGFzKHRoaXMuZmlsZSkgPT0gKHRoaXMucmVhc29uID09IDEpICYmIGhhcyh0aGlzLmZvbGRlcikgPT0gKHRoaXMucmVhc29uIGluIFszLCA0LCAxM10pICYmIGhhcyh0aGlzLm1pc3NpbmdfcmVzb3VyY2UpID09ICh0aGlzLnJlYXNvbiA9PSAyKSliCGVkaXRpb25zcOkH", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSLmBAoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIvQBCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIYChRJTkRFWEVSX05FRURTX0NPT0tJRRAEEhMKD0lOREVYRVJfQ0hBTkdFRBAFEhMKD0FSQ0hJVkVfUkVGVVNFRBAGEhIKDlBMQVlFUl9NSVNTSU5HEAcSDgoKVU5FWFBFQ1RFRBAIEg4KCk5PX0FSQ0hJVkUQCRISCg5OT1RfSU5fQVJDSElWRRAKEhEKDVNPTkdTX0lHTk9SRUQQCzryAbpI7gEa6wEKDnByb2JsZW0ucmVhc29uEmpgSU5WQUxJRF9GSUxFYCBoYXMgYSBgZmlsZWAsIGBTVE9SQUdFX0ZBSUxFRGAgYW5kIGBTT05HU19JR05PUkVEYCBoYXZlIGEgYGRpcmVjdG9yeWAsIGFuZCBvdGhlcnMgaGF2ZSBub25lGm10aGlzLnJlYXNvbiA9PSAwIHx8IChoYXModGhpcy5maWxlKSA9PSAodGhpcy5yZWFzb24gPT0gMSkgJiYgaGFzKHRoaXMuZGlyZWN0b3J5KSA9PSAodGhpcy5yZWFzb24gaW4gWzIsIDExXSkpYghlZGl0aW9uc3DpBw", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -44,18 +44,11 @@ export type Problem = Message<"grooverr.v1.Problem"> & {
   file: string;
 
   /**
-   * For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
+   * For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
    *
-   * @generated from field: string folder = 4;
+   * @generated from field: string directory = 4;
    */
-  folder: string;
-
-  /**
-   * For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`.
-   *
-   * @generated from field: string missing_resource = 5;
-   */
-  missingResource: string;
+  directory: string;
 };
 
 /**
@@ -87,100 +80,83 @@ export enum Problem_Reason {
   INVALID_FILE = 1,
 
   /**
-   * The filter names something that is gone, such as a playlist or a player: `missing_resource` says what. Change the
-   * filter, or bring it back.
-   *
-   * @generated from enum value: UNRESOLVED_FILTER = 2;
-   */
-  UNRESOLVED_FILTER = 2,
-
-  /**
-   * The original of a song or a pack is gone, and the projection has the last copy of its files. Do not try again.
-   * Tell the person to copy the folder in `folder` back to a library, or to delete it by hand. Each such folder is
-   * a problem of its own.
-   *
-   * @generated from enum value: ORIGINAL_MISSING = 3;
-   */
-  ORIGINAL_MISSING = 3,
-
-  /**
    * A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
-   * it: `folder` says which.
+   * it: `directory` says which.
    *
-   * @generated from enum value: STORAGE_FAILED = 4;
+   * @generated from enum value: STORAGE_FAILED = 2;
    */
-  STORAGE_FAILED = 4,
+  STORAGE_FAILED = 2,
 
   /**
    * A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
    * use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
    *
-   * @generated from enum value: SITE_DOWN = 5;
+   * @generated from enum value: SITE_DOWN = 3;
    */
-  SITE_DOWN = 5,
+  SITE_DOWN = 3,
 
   /**
    * A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
    * for UpdateIndexer.
    *
-   * @generated from enum value: INDEXER_NEEDS_COOKIE = 6;
+   * @generated from enum value: INDEXER_NEEDS_COOKIE = 4;
    */
-  INDEXER_NEEDS_COOKIE = 6,
+  INDEXER_NEEDS_COOKIE = 4,
 
   /**
    * A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a
    * link, until there is a new version of Grooverr.
    *
-   * @generated from enum value: INDEXER_CHANGED = 7;
+   * @generated from enum value: INDEXER_CHANGED = 5;
    */
-  INDEXER_CHANGED = 7,
+  INDEXER_CHANGED = 5,
 
   /**
    * An archive has no songs, is damaged, or is not safe to open. Do not try again. Delete the download, and
    * get the songs from another place.
    *
-   * @generated from enum value: ARCHIVE_REFUSED = 8;
+   * @generated from enum value: ARCHIVE_REFUSED = 6;
    */
-  ARCHIVE_REFUSED = 8,
+  ARCHIVE_REFUSED = 6,
 
   /**
    * The profile of the player of a user is gone from the folder of the players. Bring the profile back, or set another
    * `player` with UpdateUserAccess.
    *
-   * @generated from enum value: PLAYER_MISSING = 9;
+   * @generated from enum value: PLAYER_MISSING = 7;
    */
-  PLAYER_MISSING = 9,
+  PLAYER_MISSING = 7,
 
   /**
    * A fault in Grooverr. Tell the person: the log has more.
    *
-   * @generated from enum value: UNEXPECTED = 10;
+   * @generated from enum value: UNEXPECTED = 8;
    */
-  UNEXPECTED = 10,
+  UNEXPECTED = 8,
 
   /**
    * The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
    * on `pack_release` for this pack. Do not try again.
    *
-   * @generated from enum value: NO_ARCHIVE = 11;
+   * @generated from enum value: NO_ARCHIVE = 9;
    */
-  NO_ARCHIVE = 11,
+  NO_ARCHIVE = 9,
 
   /**
    * The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
    *
-   * @generated from enum value: NOT_IN_ARCHIVE = 12;
+   * @generated from enum value: NOT_IN_ARCHIVE = 10;
    */
-  NOT_IN_ARCHIVE = 12,
+  NOT_IN_ARCHIVE = 10,
 
   /**
    * The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
    * a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
-   * those songs into a pack of their own, in a library.
+   * those songs into a pack of their own, in a folder.
    *
-   * @generated from enum value: SONGS_IGNORED = 13;
+   * @generated from enum value: SONGS_IGNORED = 11;
    */
-  SONGS_IGNORED = 13,
+  SONGS_IGNORED = 11,
 }
 
 /**

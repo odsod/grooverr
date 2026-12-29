@@ -445,9 +445,9 @@ fn backticked(text: &str) -> Vec<&str> {
 }
 
 fn is_method_name(token: &str) -> bool {
-    const VERBS: [&str; 11] = [
+    const VERBS: [&str; 13] = [
         "Get", "List", "Create", "Update", "Delete", "Add", "Remove", "Batch", "Retry", "Rename",
-        "Refresh",
+        "Refresh", "Correct", "Restore",
     ];
     VERBS.iter().any(|verb| {
         token.strip_prefix(verb).is_some_and(|rest| {
@@ -462,7 +462,7 @@ fn is_method_name(token: &str) -> bool {
 async fn the_guides_and_skill_need_no_key() {
     let server = TestServer::start().await;
     let nobody = server.nobody();
-    for task in ["suggest-songs", "find-and-download"] {
+    for task in ["correct-packs", "suggest-songs", "find-and-download"] {
         let response = nobody.get(&format!("/docs/guides/{task}")).await;
         assert_eq!(response.status(), 200, "{task}");
         assert_eq!(

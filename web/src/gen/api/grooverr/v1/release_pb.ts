@@ -25,7 +25,7 @@ export const file_grooverr_v1_release: GenFile = /*@__PURE__*/
   fileDesc("Chlncm9vdmVyci92MS9yZWxlYXNlLnByb3RvEgtncm9vdmVyci52MSKkEAoHUmVsZWFzZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAIgASgJQgaKTwMaAQMSLwoEdHlwZRgDIAEoDjIZLmdyb292ZXJyLnYxLlJlbGVhc2UuVHlwZUIGik8DGgEDEiEKCnNpemVfYnl0ZXMYBCABKANCDbpIBCICKACKTwMaAQMSOwoLc3RlcHNfdHlwZXMYBSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEjsKDnB1Ymxpc2hlZF9zeW5jGAYgASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IQukgHggEEiLUYAYpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSIQoIcGFnZV91cmwYCCABKAlCD7pIBnIEkLUYAYpPAxoBAxIpCgRwYWNrGAkgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSPQoNY29weV9yZWxlYXNlcxgKIAMoCUImukgFkgECGAGKTxsSFmdyb292ZXJyLmRhbmNlL3JlbGVhc2UaAQMSIQoKc29uZ19jb3VudBgLIAEoBUINukgEGgIoAIpPAxoBAxI0CgxwYWNrX3JlbGVhc2UYDCABKAlCHopPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIhChFwYWNrX2Rpc3BsYXlfbmFtZRgXIAEoCUIGik8DGgEDEhYKBmFydGlzdBgNIAEoCUIGik8DGgEDEjEKBXN0ZXBzGA4gAygLMhouZ3Jvb3ZlcnIudjEuUmVsZWFzZS5TdGVwc0IGik8DGgEDEhsKC2hhc19wcmV2aWV3GA8gASgIQgaKTwMaAQMSKQoEc29uZxgQIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgEDEiUKDmxlbmd0aF9zZWNvbmRzGBEgASgFQg26SAQaAigAik8DGgEDEicKB21pbl9icG0YEiABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSJwoHbWF4X2JwbRgTIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxIgCgltaW5fbGV2ZWwYFCABKAVCDbpIBBoCKACKTwMaAQMSIAoJbWF4X2xldmVsGBUgASgFQg26SAQaAigAik8DGgEDEhYKBmNyZWRpdBgWIAEoCUIGik8DGgEDGngKBVN0ZXBzEioKCnN0ZXBzX3R5cGUYASABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGUSKwoKZGlmZmljdWx0eRgCIAEoDjIXLmdyb292ZXJyLnYxLkRpZmZpY3VsdHkSFgoFbGV2ZWwYAyABKAVCB7pIBBoCKAAiMAoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASCAoEUEFDSxABEggKBFNPTkcQAjq/B7pIyAYacwoRcmVsZWFzZS5wYWNrX29ubHkSNWBzb25nX2NvdW50YCBpcyBvbmx5IGZvciBhIHJlbGVhc2Ugb2YgdGhlIHR5cGUgYFBBQ0tgGid0aGlzLnR5cGUgPT0gMSB8fCAhaGFzKHRoaXMuc29uZ19jb3VudCkafwoJYnBtLnJhbmdlEipgbWF4X2JwbWAgbXVzdCBub3QgYmUgbG93ZXIgdGhhbiBgbWluX2JwbWAaRmhhcyh0aGlzLm1pbl9icG0pID09IGhhcyh0aGlzLm1heF9icG0pICYmIHRoaXMubWluX2JwbSA8PSB0aGlzLm1heF9icG0ajQEKC2xldmVsLnJhbmdlEi5gbWF4X2xldmVsYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fbGV2ZWxgGk5oYXModGhpcy5taW5fbGV2ZWwpID09IGhhcyh0aGlzLm1heF9sZXZlbCkgJiYgdGhpcy5taW5fbGV2ZWwgPD0gdGhpcy5tYXhfbGV2ZWwavwMKEXJlbGVhc2Uuc29uZ19vbmx5Eq0BYHBhY2tfcmVsZWFzZWAsIGBwYWNrX2Rpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgc3RlcHNgLCBgaGFzX3ByZXZpZXdgLCBgc29uZ2AsIGBsZW5ndGhfc2Vjb25kc2AsIHRoZSB0ZW1wbywgdGhlIGxldmVscyBhbmQgYGNyZWRpdGAgYXJlIG9ubHkgZm9yIGEgcmVsZWFzZSBvZiB0aGUgdHlwZSBgU09OR2Aa+QF0aGlzLnR5cGUgPT0gMiB8fCAhKGhhcyh0aGlzLnBhY2tfcmVsZWFzZSkgfHwgaGFzKHRoaXMucGFja19kaXNwbGF5X25hbWUpIHx8IGhhcyh0aGlzLmFydGlzdCkgfHwgdGhpcy5zdGVwcy5zaXplKCkgPiAwIHx8IHRoaXMuaGFzX3ByZXZpZXcgfHwgaGFzKHRoaXMuc29uZykgfHwgaGFzKHRoaXMubGVuZ3RoX3NlY29uZHMpIHx8IGhhcyh0aGlzLm1pbl9icG0pIHx8IGhhcyh0aGlzLm1pbl9sZXZlbCkgfHwgaGFzKHRoaXMuY3JlZGl0KSmST3AKFmdyb292ZXJyLmRhbmNlL3JlbGVhc2USK2luZGV4ZXJzL3tpbmRleGVyX2lkfS9yZWxlYXNlcy97cmVsZWFzZV9pZH0aB3JlbGVhc2UiCHJlbGVhc2VzKhZncm9vdmVyci5kYW5jZS9pbmRleGVyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_difficulty, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
 
 /**
- * A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the catalog has. The
+ * A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the library has. The
  * same pack in two indexers is two releases. It is kept only for a short time: a search makes it.
  *
  * @generated from message grooverr.v1.Release
@@ -88,7 +88,7 @@ export type Release = Message<"grooverr.v1.Release"> & {
   pageUrl: string;
 
   /**
-   * The pack of the catalog that it is, or that the song is in. Not set if the catalog has no such pack.
+   * The pack of the library that it is, or that the song is in. Not set if the library has no such pack.
    * The pack can be incomplete.
    *
    * @generated from field: string pack = 9;
@@ -147,7 +147,7 @@ export type Release = Message<"grooverr.v1.Release"> & {
   hasPreview: boolean;
 
   /**
-   * For `SONG`: the song of the catalog that it is. Not set if the catalog does not have it.
+   * For `SONG`: the song of the library that it is. Not set if the library does not have it.
    *
    * @generated from field: string song = 16;
    */

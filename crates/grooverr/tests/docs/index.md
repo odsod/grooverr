@@ -27,6 +27,7 @@ If a guide fits the task, start there: it names the methods.
 
 ## Guides
 
+- [Correct packs and songs](/docs/guides/correct-packs): From a pack with a wrong name, no series or the wrong sync to one that is right in the game.
 - [Suggest songs](/docs/guides/suggest-songs): From the wish of a person to songs on a playlist, with a reason.
 - [Find and download songs](/docs/guides/find-and-download): From a name or a link to songs in the library, and into the game.
 
@@ -41,7 +42,7 @@ If a guide fits the task, start there: it names the methods.
 - [FolderService](/docs/FolderService): Choose the folders with songs that Grooverr reads.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [IndexerService](/docs/IndexerService): Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
-- [PackService](/docs/PackService): Find the packs of the library, correct their name, series, year or sync, and delete them.
+- [PackService](/docs/PackService): Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.
 - [RankingEntryService](/docs/RankingEntryService): See which packs, songs, charts or step artists are in one ranking.
@@ -50,5 +51,5 @@ If a guide fits the task, start there: it names the methods.
 - [ScoreService](/docs/ScoreService): See what players have played, when, and how well.
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
-- [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, choose their sync, and delete them.
+- [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
 - [UserService](/docs/UserService): Manage the people and agents that use Grooverr, and what each one can do.

@@ -4,8 +4,8 @@
 /// A folder of songs, as its maker published it. It is the unit in which songs are shared: a download brings one or
 /// more, or a person copies it into a folder by hand.
 ///
-/// Use it to see what the library has, and to correct what the maker wrote. UpdatePack changes the name, series, year
-/// or sync in Grooverr, and never the files.
+/// Use it to see what the library has, and to correct what the maker wrote. Grooverr changes the files that the game
+/// reads, and keeps each original in `._grooverr` in the pack, so that all can be taken back.
 ///
 /// Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
 /// library may not have.
@@ -15,98 +15,97 @@ pub struct PackView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// When it came into the library.
+    /// When it came into the library: by a download, or else the time of its directory. A copy can keep an older time.
     ///
     /// Field 2: `create_time`
     pub create_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
-    /// When its folder last changed, or a user corrected it.
+    /// When its folder or `Pack.ini` last changed.
     ///
     /// Field 3: `update_time`
     pub update_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
-    /// The name: the one that a user chose, or else that in `Pack.ini` (`DisplayTitle`), or else the name of the folder.
-    /// An answer always has it. It is optional to write: clear it with UpdatePack to go back to the name of the maker.
+    /// The name in `Pack.ini` (`DisplayTitle`), or else the name of the folder. An answer always has it. UpdatePack
+    /// writes it to `Pack.ini`. Clear it with UpdatePack to go back to the name of the folder.
     ///
     /// Field 4: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
     /// What is wrong with the pack, such as `SONGS_IGNORED`. Empty if nothing is. A problem of one song is in the Song.
     ///
-    /// Field 20: `problems`
+    /// Field 5: `problems`
     pub problems: ::buffa::RepeatedView<
         'a,
         super::super::__buffa::view::ProblemView<'a>,
     >,
     /// The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
     ///
-    /// Field 5: `translit_title`
+    /// Field 6: `translit_title`
     pub translit_title: ::core::option::Option<&'a str>,
     /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
     ///
-    /// Field 6: `sort_title`
+    /// Field 7: `sort_title`
     pub sort_title: ::core::option::Option<&'a str>,
-    /// The name of its folder in a folder, exactly as on disk. Playlists of the game use it.
+    /// The name of its directory, exactly as on disk. Playlists of the game use it.
     ///
-    /// Field 7: `folder_name`
+    /// Field 8: `folder_name`
     pub folder_name: ::core::option::Option<&'a str>,
     /// The series it belongs to, if any. To change it, write `series_display_name`.
     ///
-    /// Field 8: `series`
+    /// Field 9: `series`
     pub series: ::core::option::Option<&'a str>,
-    /// The name of the series: the one that a user chose, or else that in `Pack.ini`, or else
-    /// `series_folder_name`. Packs with exactly the same name are one series, and a new name makes a new one. ListSeries
-    /// gives those that are there.
+    /// The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`. Packs with exactly the same name
+    /// are one series, and a new name makes a new one. ListSeries gives those that are there. UpdatePack writes it to
+    /// `Pack.ini`.
     ///
-    /// Field 9: `series_display_name`
+    /// Field 10: `series_display_name`
     pub series_display_name: ::core::option::Option<&'a str>,
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the folder
-    /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
-    /// (`SelectMusicSeriesSource`).
+    /// The name of the directory between the Folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+    /// there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
+    /// from it (`SelectMusicSeriesSource`).
     ///
-    /// Field 10: `series_folder_name`
+    /// Field 11: `series_folder_name`
     pub series_folder_name: ::core::option::Option<&'a str>,
-    /// The year: the one that a user chose, or else that in `Pack.ini`. Not set if there is none.
+    /// The year in `Pack.ini` (`Year`). Not set if there is none. UpdatePack writes it to `Pack.ini`.
     ///
-    /// Field 11: `year`
+    /// Field 12: `year`
     pub year: ::core::option::Option<i32>,
-    /// The sync that `Pack.ini` states. Not set if it does not.
+    /// The sync that `Pack.ini` states. `SYNC_UNKNOWN` if it states nothing.
     ///
-    /// Field 12: `published_sync`
-    pub published_sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
-    /// The sync that a user chose for all songs of the pack. Not set if nobody has. A choice for a single song
-    /// goes before it.
+    /// Field 13: `sync`
+    pub sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
+    /// Grooverr changed its `Pack.ini` or one of its songs, and has the originals. RestorePack can go back.
     ///
-    /// Field 13: `sync_choice`
-    pub sync_choice: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
+    /// Field 14: `corrected`
+    pub corrected: ::core::option::Option<bool>,
     /// How many songs it has.
     ///
-    /// Field 14: `song_count`
+    /// Field 15: `song_count`
     pub song_count: ::core::option::Option<i32>,
     /// The steps types of its charts.
     ///
-    /// Field 15: `steps_types`
+    /// Field 16: `steps_types`
     pub steps_types: ::buffa::RepeatedView<
         'a,
         ::buffa::EnumValue<super::super::StepsType>,
     >,
     /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
     ///
-    /// Field 16: `incomplete`
+    /// Field 17: `incomplete`
     pub incomplete: ::core::option::Option<bool>,
     /// The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who
     /// asked for it and when, use ListDownloads with the filter `"packs/itl-online-2024-e29c1c" in packs`.
     ///
-    /// Field 17: `page_url`
+    /// Field 18: `page_url`
     pub page_url: ::core::option::Option<&'a str>,
     /// The address of the banner, as a path on this server. Not set if the pack has none.
     ///
-    /// Field 18: `banner_url`
+    /// Field 19: `banner_url`
     pub banner_url: ::core::option::Option<&'a str>,
     /// The address of the background, as a path on this server. Not set if the pack has none.
     ///
-    /// Field 19: `background_url`
+    /// Field 20: `background_url`
     pub background_url: ::core::option::Option<&'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
@@ -196,70 +195,61 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 )?;
                 view.display_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            5u32 => {
+            6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.translit_title = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            6u32 => {
+            7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.sort_title = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            7u32 => {
+            8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.folder_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            8u32 => {
+            9u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.series = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            9u32 => {
+            10u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.series_display_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            10u32 => {
+            11u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.series_folder_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            11u32 => {
+            12u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 view.year = Some(::buffa::types::decode_int32(&mut cur)?);
             }
-            12u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.published_sync = Some(
-                    ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
-                );
-            }
             13u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.sync_choice = Some(
+                view.sync = Some(
                     ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
                 );
             }
@@ -268,37 +258,44 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
+                view.corrected = Some(::buffa::types::decode_bool(&mut cur)?);
+            }
+            15u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
                 view.song_count = Some(::buffa::types::decode_int32(&mut cur)?);
             }
-            16u32 => {
+            17u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 view.incomplete = Some(::buffa::types::decode_bool(&mut cur)?);
             }
-            17u32 => {
+            18u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.page_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            18u32 => {
+            19u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.banner_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            19u32 => {
+            20u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.background_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            20u32 => {
+            5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -316,7 +313,7 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                         )?,
                     );
             }
-            15u32 => {
+            16u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
                     let payload = ::buffa::types::borrow_bytes(&mut cur)?;
                     view.steps_types.reserve(::buffa::encoding::count_varints(payload));
@@ -399,8 +396,8 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
             series_display_name: self.series_display_name.map(|s| s.to_string()),
             series_folder_name: self.series_folder_name.map(|s| s.to_string()),
             year: self.year,
-            published_sync: self.published_sync,
-            sync_choice: self.sync_choice,
+            sync: self.sync,
+            corrected: self.corrected,
             song_count: self.song_count,
             steps_types: self.steps_types.to_vec(),
             incomplete: self.incomplete,
@@ -440,6 +437,14 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(ref v) = self.display_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        for v in &self.problems {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         if let Some(ref v) = self.translit_title {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
@@ -461,11 +466,11 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(v) = self.year {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.published_sync {
+        if let Some(ref v) = self.sync {
             size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.sync_choice {
-            size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        if self.corrected.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         if let Some(v) = self.song_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
@@ -476,7 +481,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
                 .iter()
                 .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
                 .sum::<u64>();
-            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+            size += 2u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
         }
         if self.incomplete.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
@@ -489,14 +494,6 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         }
         if let Some(ref v) = self.background_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        for v in &self.problems {
-            let __slot = __cache.reserve();
-            let inner_size = v.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -531,35 +528,43 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(ref v) = self.display_name {
             ::buffa::types::put_string_field(4u32, v, buf);
         }
-        if let Some(ref v) = self.translit_title {
-            ::buffa::types::put_string_field(5u32, v, buf);
+        for v in &self.problems {
+            ::buffa::types::put_len_delimited_header(
+                5u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
         }
-        if let Some(ref v) = self.sort_title {
+        if let Some(ref v) = self.translit_title {
             ::buffa::types::put_string_field(6u32, v, buf);
         }
-        if let Some(ref v) = self.folder_name {
+        if let Some(ref v) = self.sort_title {
             ::buffa::types::put_string_field(7u32, v, buf);
         }
-        if let Some(ref v) = self.series {
+        if let Some(ref v) = self.folder_name {
             ::buffa::types::put_string_field(8u32, v, buf);
         }
-        if let Some(ref v) = self.series_display_name {
+        if let Some(ref v) = self.series {
             ::buffa::types::put_string_field(9u32, v, buf);
         }
-        if let Some(ref v) = self.series_folder_name {
+        if let Some(ref v) = self.series_display_name {
             ::buffa::types::put_string_field(10u32, v, buf);
         }
+        if let Some(ref v) = self.series_folder_name {
+            ::buffa::types::put_string_field(11u32, v, buf);
+        }
         if let Some(v) = self.year {
-            ::buffa::types::put_int32_field(11u32, v, buf);
+            ::buffa::types::put_int32_field(12u32, v, buf);
         }
-        if let Some(ref v) = self.published_sync {
-            ::buffa::types::put_int32_field(12u32, v.to_i32(), buf);
-        }
-        if let Some(ref v) = self.sync_choice {
+        if let Some(ref v) = self.sync {
             ::buffa::types::put_int32_field(13u32, v.to_i32(), buf);
         }
+        if let Some(v) = self.corrected {
+            ::buffa::types::put_bool_field(14u32, v, buf);
+        }
         if let Some(v) = self.song_count {
-            ::buffa::types::put_int32_field(14u32, v, buf);
+            ::buffa::types::put_int32_field(15u32, v, buf);
         }
         if !self.steps_types.is_empty() {
             let payload: u64 = self
@@ -567,30 +572,22 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
                 .iter()
                 .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
                 .sum::<u64>();
-            ::buffa::types::put_len_delimited_header(15u32, payload, buf);
+            ::buffa::types::put_len_delimited_header(16u32, payload, buf);
             for v in &self.steps_types {
                 ::buffa::types::encode_int32(v.to_i32(), buf);
             }
         }
         if let Some(v) = self.incomplete {
-            ::buffa::types::put_bool_field(16u32, v, buf);
+            ::buffa::types::put_bool_field(17u32, v, buf);
         }
         if let Some(ref v) = self.page_url {
-            ::buffa::types::put_string_field(17u32, v, buf);
-        }
-        if let Some(ref v) = self.banner_url {
             ::buffa::types::put_string_field(18u32, v, buf);
         }
-        if let Some(ref v) = self.background_url {
+        if let Some(ref v) = self.banner_url {
             ::buffa::types::put_string_field(19u32, v, buf);
         }
-        for v in &self.problems {
-            ::buffa::types::put_len_delimited_header(
-                20u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            v.write_to(__cache, buf);
+        if let Some(ref v) = self.background_url {
+            ::buffa::types::put_string_field(20u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -653,11 +650,11 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         if let ::core::option::Option::Some(__v) = self.year {
             __map.serialize_entry("year", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
-        if let ::core::option::Option::Some(ref __v) = self.published_sync {
-            __map.serialize_entry("publishedSync", __v)?;
+        if let ::core::option::Option::Some(ref __v) = self.sync {
+            __map.serialize_entry("sync", __v)?;
         }
-        if let ::core::option::Option::Some(ref __v) = self.sync_choice {
-            __map.serialize_entry("syncChoice", __v)?;
+        if let ::core::option::Option::Some(__v) = self.corrected {
+            __map.serialize_entry("corrected", &__v)?;
         }
         if let ::core::option::Option::Some(__v) = self.song_count {
             __map.serialize_entry("songCount", &::buffa::json_helpers::ProtoJson(&__v))?;
@@ -775,7 +772,7 @@ impl PackOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// When it came into the library.
+    /// When it came into the library: by a download, or else the time of its directory. A copy can keep an older time.
     ///
     /// Field 2: `create_time`
     #[must_use]
@@ -786,7 +783,7 @@ impl PackOwnedView {
     > {
         &self.0.reborrow().create_time
     }
-    /// When its folder last changed, or a user corrected it.
+    /// When its folder or `Pack.ini` last changed.
     ///
     /// Field 3: `update_time`
     #[must_use]
@@ -797,8 +794,8 @@ impl PackOwnedView {
     > {
         &self.0.reborrow().update_time
     }
-    /// The name: the one that a user chose, or else that in `Pack.ini` (`DisplayTitle`), or else the name of the folder.
-    /// An answer always has it. It is optional to write: clear it with UpdatePack to go back to the name of the maker.
+    /// The name in `Pack.ini` (`DisplayTitle`), or else the name of the folder. An answer always has it. UpdatePack
+    /// writes it to `Pack.ini`. Clear it with UpdatePack to go back to the name of the folder.
     ///
     /// Field 4: `display_name`
     #[must_use]
@@ -807,7 +804,7 @@ impl PackOwnedView {
     }
     /// What is wrong with the pack, such as `SONGS_IGNORED`. Empty if nothing is. A problem of one song is in the Song.
     ///
-    /// Field 20: `problems`
+    /// Field 5: `problems`
     #[must_use]
     pub fn problems(
         &self,
@@ -816,86 +813,83 @@ impl PackOwnedView {
     }
     /// The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
     ///
-    /// Field 5: `translit_title`
+    /// Field 6: `translit_title`
     #[must_use]
     pub fn translit_title(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().translit_title
     }
     /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
     ///
-    /// Field 6: `sort_title`
+    /// Field 7: `sort_title`
     #[must_use]
     pub fn sort_title(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().sort_title
     }
-    /// The name of its folder in a folder, exactly as on disk. Playlists of the game use it.
+    /// The name of its directory, exactly as on disk. Playlists of the game use it.
     ///
-    /// Field 7: `folder_name`
+    /// Field 8: `folder_name`
     #[must_use]
     pub fn folder_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().folder_name
     }
     /// The series it belongs to, if any. To change it, write `series_display_name`.
     ///
-    /// Field 8: `series`
+    /// Field 9: `series`
     #[must_use]
     pub fn series(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series
     }
-    /// The name of the series: the one that a user chose, or else that in `Pack.ini`, or else
-    /// `series_folder_name`. Packs with exactly the same name are one series, and a new name makes a new one. ListSeries
-    /// gives those that are there.
+    /// The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`. Packs with exactly the same name
+    /// are one series, and a new name makes a new one. ListSeries gives those that are there. UpdatePack writes it to
+    /// `Pack.ini`.
     ///
-    /// Field 9: `series_display_name`
+    /// Field 10: `series_display_name`
     #[must_use]
     pub fn series_display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series_display_name
     }
-    /// The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the folder
-    /// itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
-    /// (`SelectMusicSeriesSource`).
+    /// The name of the directory between the Folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+    /// there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
+    /// from it (`SelectMusicSeriesSource`).
     ///
-    /// Field 10: `series_folder_name`
+    /// Field 11: `series_folder_name`
     #[must_use]
     pub fn series_folder_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series_folder_name
     }
-    /// The year: the one that a user chose, or else that in `Pack.ini`. Not set if there is none.
+    /// The year in `Pack.ini` (`Year`). Not set if there is none. UpdatePack writes it to `Pack.ini`.
     ///
-    /// Field 11: `year`
+    /// Field 12: `year`
     #[must_use]
     pub fn year(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().year
     }
-    /// The sync that `Pack.ini` states. Not set if it does not.
+    /// The sync that `Pack.ini` states. `SYNC_UNKNOWN` if it states nothing.
     ///
-    /// Field 12: `published_sync`
+    /// Field 13: `sync`
     #[must_use]
-    pub fn published_sync(
+    pub fn sync(
         &self,
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
-        self.0.reborrow().published_sync
+        self.0.reborrow().sync
     }
-    /// The sync that a user chose for all songs of the pack. Not set if nobody has. A choice for a single song
-    /// goes before it.
+    /// Grooverr changed its `Pack.ini` or one of its songs, and has the originals. RestorePack can go back.
     ///
-    /// Field 13: `sync_choice`
+    /// Field 14: `corrected`
     #[must_use]
-    pub fn sync_choice(
-        &self,
-    ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
-        self.0.reborrow().sync_choice
+    pub fn corrected(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().corrected
     }
     /// How many songs it has.
     ///
-    /// Field 14: `song_count`
+    /// Field 15: `song_count`
     #[must_use]
     pub fn song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().song_count
     }
     /// The steps types of its charts.
     ///
-    /// Field 15: `steps_types`
+    /// Field 16: `steps_types`
     #[must_use]
     pub fn steps_types(
         &self,
@@ -904,7 +898,7 @@ impl PackOwnedView {
     }
     /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
     ///
-    /// Field 16: `incomplete`
+    /// Field 17: `incomplete`
     #[must_use]
     pub fn incomplete(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().incomplete
@@ -912,21 +906,21 @@ impl PackOwnedView {
     /// The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who
     /// asked for it and when, use ListDownloads with the filter `"packs/itl-online-2024-e29c1c" in packs`.
     ///
-    /// Field 17: `page_url`
+    /// Field 18: `page_url`
     #[must_use]
     pub fn page_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().page_url
     }
     /// The address of the banner, as a path on this server. Not set if the pack has none.
     ///
-    /// Field 18: `banner_url`
+    /// Field 19: `banner_url`
     #[must_use]
     pub fn banner_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().banner_url
     }
     /// The address of the background, as a path on this server. Not set if the pack has none.
     ///
-    /// Field 19: `background_url`
+    /// Field 20: `background_url`
     #[must_use]
     pub fn background_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().background_url

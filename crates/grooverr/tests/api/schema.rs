@@ -315,11 +315,17 @@ fn writes(
         .collect();
     let doomed_pack = format!("packs/{}", id::from_name("Doomed Pack"));
     let doomed_song = format!("{doomed_pack}/songs/{}", id::from_name("Doomed"));
+    let song_pack = format!("packs/{}", id::from_name("Pack"));
     writes.extend([
         (
-            "UpdateSong",
-            json!({"path": song, "song": {"sync_choice": "NULL_SYNC"}}),
-            vec![format!("UPDATE {song}")],
+            "CorrectSongSync",
+            json!({"path": song}),
+            vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
+        ),
+        (
+            "RestoreSong",
+            json!({"path": song}),
+            vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
         ),
         (
             "DeleteSong",
@@ -330,6 +336,22 @@ fn writes(
             "UpdatePack",
             json!({"path": doomed_pack, "pack": {"display_name": "Corrected"}}),
             vec![format!("UPDATE {doomed_pack}")],
+        ),
+        (
+            "CorrectPackSync",
+            json!({"path": doomed_pack}),
+            vec![
+                format!("UPDATE {doomed_pack}"),
+                format!("UPDATE {doomed_song}"),
+            ],
+        ),
+        (
+            "RestorePack",
+            json!({"path": doomed_pack}),
+            vec![
+                format!("UPDATE {doomed_pack}"),
+                format!("UPDATE {doomed_song}"),
+            ],
         ),
         (
             "DeletePack",

@@ -35,20 +35,18 @@ CREATE TABLE pack (
   place TEXT NOT NULL,
   folder_time TEXT NOT NULL,
   -- What `Pack.ini` and the folders say.
-  ini_display_name TEXT NOT NULL,
-  ini_series_display_name TEXT,
-  ini_year INTEGER,
+  display_name TEXT NOT NULL,
   translit_title TEXT,
   sort_title TEXT,
   series_folder_name TEXT,
-  published_sync TEXT,
-  -- What counts, with the corrections of users and what is known about the download. `pack::apply_edits` writes it.
-  display_name TEXT NOT NULL,
   -- The path of the series.
   series TEXT,
   series_display_name TEXT,
   year INTEGER,
-  sync_choice TEXT,
+  -- The sync that `Pack.ini` states.
+  sync TEXT NOT NULL,
+  -- If Grooverr changed `Pack.ini`, and has the original.
+  corrected INTEGER NOT NULL DEFAULT 0,
   incomplete INTEGER,
   page_url TEXT,
   banner TEXT,
@@ -88,10 +86,12 @@ CREATE TABLE song (
   display_bpm TEXT,
   offset_seconds REAL,
   has_lua INTEGER,
-  -- The sync that counts, and why. `pack::apply_edits` writes it.
+  -- The sync that counts. `pack::apply_origin_and_sync` writes it.
   sync TEXT NOT NULL,
-  sync_reason TEXT NOT NULL,
-  sync_choice TEXT,
+  -- If Grooverr changed a simfile of this song, and has the original.
+  corrected INTEGER NOT NULL DEFAULT 0,
+  -- If an original of the simfile is kept.
+  original INTEGER NOT NULL DEFAULT 0,
   page_url TEXT,
   problems TEXT NOT NULL DEFAULT '[]',
   music TEXT,

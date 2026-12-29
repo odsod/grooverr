@@ -59,6 +59,12 @@ pub(super) fn commit(
     };
     for (from, name) in new {
         if at(child(&pack, &name), &pack)?.is_none() {
+            if from.is_dir() {
+                at(
+                    crate::pack::originals::remove_song_originals(files, &pack, Path::new(&name)),
+                    &pack,
+                )?;
+            }
             put(&from, &pack.join(name))?;
         }
     }

@@ -56,6 +56,24 @@ async fn discovery_ac2_only_request_makes_download() {
 }
 
 #[tokio::test]
+async fn a_hidden_folder_in_an_archive_is_not_unpacked() {
+    let source = tempfile::tempdir().unwrap();
+    TestSong::new("Song").write(&source.path().join("Pack"));
+    let hidden = source.path().join("Pack/._grooverr");
+    fs::create_dir_all(hidden.join("Song")).unwrap();
+    fs::write(hidden.join("Pack.ini"), "[Group]\nVersion=1\n").unwrap();
+    fs::write(hidden.join("Song/song.sm"), "#TITLE:Old;\n").unwrap();
+    fs::write(source.path().join("Pack/._hidden.txt"), "hidden").unwrap();
+
+    let server = TestServer::start().await;
+    server.refresh().await;
+    upload_good(&server, "hidden.zip", zip_tree(source.path())).await;
+    assert!(server.packs().join("Pack/Song/song.sm").is_file());
+    assert!(!server.packs().join("Pack/._grooverr").exists());
+    assert!(!server.packs().join("Pack/._hidden.txt").exists());
+}
+
+#[tokio::test]
 async fn discovery_ac3_stop_leaves_no_partial_song() {
     let server = TestServer::start().await;
     server.refresh().await;

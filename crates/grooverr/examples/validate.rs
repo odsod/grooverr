@@ -26,13 +26,14 @@ use std::{
 
 use anyhow::{Context, bail};
 use deadsync_judge::{JudgedPack, JudgedSong};
+use grooverr_deadsync::correct::is_any_simfile;
 use grooverr_proto::v1::{Chart, Difficulty, Folder, Pack, Song, StepsType, folder::State};
 use previews::Place;
 use protovalidate_buffa::Validate;
 use serde::de::DeserializeOwned;
 use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
-use support::TestServer;
+use support::{Failure, TestServer};
 
 /// The report shows no more of these. The number is always complete.
 const SHOWN_DIFFERENCES: usize = 40;
@@ -87,6 +88,8 @@ async fn main() -> anyhow::Result<()> {
             .await?;
     previews::preview_ac3_starts_in_a_second(server.member(), &slowest, &mut differences).await?;
 
+    validate_corrections(&folder, &mut differences).await?;
+
     let start = Instant::now();
     if files_of(&folder)? != before {
         differences.push("A file of the folder has changed".to_owned());
@@ -101,6 +104,409 @@ async fn main() -> anyhow::Result<()> {
     }
     println!("No differences");
     Ok(())
+}
+
+#[derive(Debug, Clone)]
+struct Chosen {
+    name: String,
+    series: String,
+    year: i32,
+}
+
+/// Steps 4 and 5 of ADR-0029: correct copies of packs, stop the server in the middle, and restore them.
+async fn validate_corrections(folder: &Path, differences: &mut Vec<String>) -> anyhow::Result<()> {
+    let copy = tempfile::tempdir()?;
+    let copy_packs = copy.path().join("packs");
+    let start = Instant::now();
+    copy_for_correction(folder, &copy_packs)?;
+    println!("Correction copy: {:.1?}", start.elapsed());
+    let before_tree = tree_hashes(&copy_packs)?;
+    let judge_cache = tempfile::tempdir()?;
+    let before_judge = {
+        let packs = copy_packs.clone();
+        let cache = judge_cache.path().to_owned();
+        tokio::task::spawn_blocking(move || deadsync_judge::load(&packs, &cache))
+    };
+    let server = TestServer::start_in(copy).await;
+    let judged_before = before_judge.await??;
+    wait_folders(&server, differences).await;
+    let mut packs = all::<Pack>(&server, "ListPacks", json!({}), differences).await?;
+    packs.sort_by_key(|pack| pack.folder_name.clone().unwrap_or_default());
+    let choices = update_packs(&server, &packs, differences).await?;
+    let (server, corrected) = correct_packs(server, &packs).await?;
+    let judged_after = {
+        let packs = server.packs();
+        let cache = judge_cache.path().to_owned();
+        tokio::task::spawn_blocking(move || deadsync_judge::load(&packs, &cache)).await??
+    };
+    compare_judged_corrections(
+        &judged_before,
+        &judged_after,
+        &choices,
+        &corrected,
+        differences,
+    );
+
+    let before_api = api_snapshot(&server, differences).await?;
+    let folder = server.stop().await;
+    fs::remove_dir_all(folder.path().join("config"))?;
+    let server = TestServer::start_in(folder).await;
+    wait_folders(&server, differences).await;
+    let after_api = api_snapshot(&server, differences).await?;
+    if before_api != after_api {
+        differences.push("The API after the database was deleted says something else".to_owned());
+    }
+    restore_all(&server, &packs, differences).await;
+    if tree_hashes(&server.packs())? != before_tree {
+        differences.push("After RestorePack the files are not as before".to_owned());
+    }
+    println!(
+        "Corrections: {} packs, {} corrected, {} not corrected",
+        packs.len(),
+        corrected.len(),
+        packs.len() - corrected.len()
+    );
+    Ok(())
+}
+
+async fn wait_folders(server: &TestServer, differences: &mut Vec<String>) {
+    for folder in server.folders().await {
+        if folder["state"] == "FAILED" {
+            let directory = folder["directory"].as_str().unwrap_or_default();
+            differences.push(format!("The folder is FAILED: {directory}"));
+        }
+    }
+}
+
+/// Copies only `Pack.ini` and the simfiles of the library, with no music or images.
+fn copy_for_correction(source: &Path, target: &Path) -> anyhow::Result<()> {
+    fs::create_dir_all(target)?;
+    let mut folders = vec![source.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            if name.as_encoded_bytes().starts_with(b"._") {
+                continue;
+            }
+            let path = entry.path();
+            let about = entry.metadata()?;
+            if about.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            if !about.is_file() {
+                continue;
+            }
+            let name = name.to_string_lossy();
+            let is_ini = name.eq_ignore_ascii_case("Pack.ini");
+            if !is_ini && !is_any_simfile(&path) {
+                continue;
+            }
+            let relative = path.strip_prefix(source)?;
+            let out = target.join(relative);
+            if let Some(parent) = out.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::copy(&path, &out)?;
+        }
+    }
+    Ok(())
+}
+
+fn tree_hashes(folder: &Path) -> anyhow::Result<BTreeMap<PathBuf, Option<[u8; 32]>>> {
+    let mut found = BTreeMap::new();
+    let mut folders = vec![folder.to_owned()];
+    while let Some(dir) = folders.pop() {
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let relative = path.strip_prefix(folder)?.to_owned();
+            let about = entry.metadata()?;
+            if about.is_dir() {
+                found.insert(relative, None);
+                folders.push(path);
+            } else if about.is_file() {
+                let mut hash = Sha256::new();
+                io::copy(&mut File::open(&path)?, &mut hash)?;
+                found.insert(relative, Some(hash.finalize().into()));
+            }
+        }
+    }
+    Ok(found)
+}
+
+async fn update_packs(
+    server: &TestServer,
+    packs: &[Pack],
+    differences: &mut Vec<String>,
+) -> anyhow::Result<BTreeMap<String, Chosen>> {
+    let mut choices = BTreeMap::new();
+    for (index, pack) in packs.iter().enumerate() {
+        let folder_name = pack.folder_name.clone().unwrap_or_default();
+        let path = pack.path.clone().unwrap_or_default();
+        let chosen = Chosen {
+            name: format!("Grooverr validation {}", index + 1),
+            series: "Grooverr validation".to_owned(),
+            year: 2000 + i32::try_from(index % 100)?,
+        };
+        let request = json!({
+            "path": path,
+            "pack": {
+                "display_name": chosen.name,
+                "series_display_name": chosen.series,
+                "year": chosen.year,
+            }
+        });
+        choices.insert(folder_name.clone(), chosen);
+        if let Err(failure) = server.editor().call("UpdatePack", request).await {
+            differences.push(format!("Cannot set the values of {folder_name}: {failure}"));
+        }
+    }
+    Ok(choices)
+}
+
+fn is_stopped(failure: &Failure) -> bool {
+    failure
+        .json
+        .to_string()
+        .contains("a test stopped the server here")
+}
+
+async fn correct_packs(
+    mut server: TestServer,
+    packs: &[Pack],
+) -> anyhow::Result<(TestServer, BTreeSet<String>)> {
+    let stop_at = packs.len() / 2;
+    let mut armed = false;
+    let mut stopped = false;
+    let mut corrected = BTreeSet::new();
+    for (index, pack) in packs.iter().enumerate() {
+        let folder_name = pack.folder_name.clone().unwrap_or_default();
+        let path = pack.path.clone().unwrap_or_default();
+        if !stopped && index == stop_at && !packs.is_empty() {
+            server.running.app.files.stop_after(1);
+            armed = true;
+        }
+        let mut result = server
+            .editor()
+            .call("CorrectPackSync", json!({"path": path}))
+            .await;
+        if armed && !stopped && result.as_ref().is_err_and(is_stopped) {
+            println!("Stopped the server on purpose while correcting {folder_name}");
+            server = server.started_again().await;
+            stopped = true;
+            armed = false;
+            result = server
+                .editor()
+                .call("CorrectPackSync", json!({"path": path}))
+                .await;
+        }
+        match result {
+            Ok(_) => {
+                corrected.insert(folder_name);
+            }
+            Err(failure) => {
+                let message = failure.json["message"].as_str().unwrap_or_default();
+                println!(
+                    "Not corrected: {folder_name}: {}: {message}",
+                    failure.reason
+                );
+            }
+        }
+    }
+    Ok((server, corrected))
+}
+
+fn compare_judged_corrections(
+    before: &[JudgedPack],
+    after: &[JudgedPack],
+    choices: &BTreeMap<String, Chosen>,
+    corrected: &BTreeSet<String>,
+    differences: &mut Vec<String>,
+) {
+    let after_by = after
+        .iter()
+        .map(|pack| (pack.folder_name.as_str(), pack))
+        .collect::<BTreeMap<_, _>>();
+    for old in before {
+        let name = &old.folder_name;
+        let Some(new) = after_by.get(name.as_str()) else {
+            differences.push(format!("The judge lost the pack {name} after correction"));
+            continue;
+        };
+        if let Some(chosen) = choices.get(name) {
+            if new.display_name != chosen.name {
+                let why = format!(
+                    "The judge reads another name for {name}: {}",
+                    new.display_name
+                );
+                differences.push(why);
+            }
+            if new.series != chosen.series {
+                let why = format!("The judge reads another series for {name}: {}", new.series);
+                differences.push(why);
+            }
+            if new.year != chosen.year {
+                let why = format!("The judge reads another year for {name}: {}", new.year);
+                differences.push(why);
+            }
+        }
+        if !corrected.contains(name) {
+            continue;
+        }
+        if new.sync != Some("NULL") {
+            differences.push(format!(
+                "The judge reads another sync for {name}: {:?}",
+                new.sync
+            ));
+        }
+        compare_judged_songs(old, new, differences);
+    }
+    let before_names = before
+        .iter()
+        .map(|pack| pack.folder_name.as_str())
+        .collect::<BTreeSet<_>>();
+    for new in after {
+        if !before_names.contains(new.folder_name.as_str()) {
+            differences.push(format!(
+                "The judge has a new pack after correction: {}",
+                new.folder_name
+            ));
+        }
+    }
+}
+
+fn compare_judged_songs(old: &JudgedPack, new: &JudgedPack, differences: &mut Vec<String>) {
+    if old.songs.len() != new.songs.len() {
+        differences.push(format!(
+            "The judge reads {} songs in {} instead of {}",
+            new.songs.len(),
+            new.folder_name,
+            old.songs.len()
+        ));
+    }
+    let mut after_songs = new
+        .songs
+        .iter()
+        .map(|song| (song.simfile.as_path(), song))
+        .collect::<BTreeMap<_, _>>();
+    for song in &old.songs {
+        let file = song.simfile.display();
+        let Some(now) = after_songs.remove(song.simfile.as_path()) else {
+            differences.push(format!("The judge lost the song {file} after correction"));
+            continue;
+        };
+        let mut old_hashes = song
+            .charts
+            .iter()
+            .map(|chart| chart.hash.clone())
+            .collect::<Vec<_>>();
+        let mut new_hashes = now
+            .charts
+            .iter()
+            .map(|chart| chart.hash.clone())
+            .collect::<Vec<_>>();
+        old_hashes.sort();
+        new_hashes.sort();
+        if old_hashes != new_hashes {
+            differences.push(format!("Correction changed the chart hashes of {file}"));
+        }
+        if !lowered_by_9ms(song.offset, now.offset) {
+            differences.push(format!(
+                "The offset of {file} is {}, not 9 ms lower than {}",
+                now.offset, song.offset
+            ));
+        }
+    }
+    for extra in after_songs.keys() {
+        differences.push(format!(
+            "The judge has a new song after correction: {}",
+            extra.display()
+        ));
+    }
+}
+
+fn lowered_by_9ms(before: f32, after: f32) -> bool {
+    (f64::from(after) - (f64::from(before) - 0.009)).abs() <= 0.001 + 1e-6
+}
+
+async fn api_snapshot(
+    server: &TestServer,
+    differences: &mut Vec<String>,
+) -> anyhow::Result<(BTreeMap<String, Json>, BTreeMap<String, Json>)> {
+    let packs = all::<Pack>(server, "ListPacks", json!({}), differences).await?;
+    let songs = all::<Song>(
+        server,
+        "ListSongs",
+        json!({"parent": "packs/-", "include_copies": true}),
+        differences,
+    )
+    .await?;
+    let pack_keys = [
+        "path",
+        "folderName",
+        "displayName",
+        "series",
+        "seriesDisplayName",
+        "seriesFolderName",
+        "year",
+        "sync",
+        "corrected",
+        "songCount",
+    ];
+    let song_keys = [
+        "path",
+        "pack",
+        "folderName",
+        "displayName",
+        "artist",
+        "sync",
+        "corrected",
+    ];
+    let packs = packs
+        .iter()
+        .map(|pack| {
+            let value = serde_json::to_value(pack)?;
+            let path = value["path"].as_str().unwrap_or_default().to_owned();
+            Ok((path, pick(&value, &pack_keys)))
+        })
+        .collect::<anyhow::Result<BTreeMap<_, _>>>()?;
+    let songs = songs
+        .iter()
+        .map(|song| {
+            let value = serde_json::to_value(song)?;
+            let path = value["path"].as_str().unwrap_or_default().to_owned();
+            Ok((path, pick(&value, &song_keys)))
+        })
+        .collect::<anyhow::Result<BTreeMap<_, _>>>()?;
+    Ok((packs, songs))
+}
+
+fn pick(value: &Json, keys: &[&str]) -> Json {
+    let map = keys
+        .iter()
+        .filter_map(|key| {
+            value
+                .get(*key)
+                .map(|value| ((*key).to_owned(), value.clone()))
+        })
+        .collect::<serde_json::Map<_, _>>();
+    Json::Object(map)
+}
+
+async fn restore_all(server: &TestServer, packs: &[Pack], differences: &mut Vec<String>) {
+    for pack in packs {
+        let path = pack.path.clone().unwrap_or_default();
+        if let Err(failure) = server
+            .editor()
+            .call("RestorePack", json!({"path": path}))
+            .await
+        {
+            let name = pack.folder_name.clone().unwrap_or_default();
+            differences.push(format!("Cannot restore {name}: {failure}"));
+        }
+    }
 }
 
 /// Size, time and content of all files.

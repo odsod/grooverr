@@ -13,6 +13,48 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{Client, PASSWORD, TestServer, config, files::tree, hash_of, songs::TestSong};
 
+/// A part of AC-5: correct and restore all, and the packs are as before.
+#[tokio::test]
+async fn existing_library_ac5_correct_and_restore_all() {
+    let server = TestServer::start().await;
+    let first = server.packs().join("Pack");
+    TestSong::new("One").write(&first);
+    fs::write(
+        first.join("Pack.ini"),
+        "[Group]\nVersion=1\nSyncOffset=ITG\n",
+    )
+    .unwrap();
+    TestSong::new("Two").write(&server.packs().join("Other"));
+    server.refresh().await;
+    let before = tree(&server.packs());
+    let packs = server.list("ListPacks", json!({})).await;
+    for pack in &packs {
+        let path = pack["path"].as_str().unwrap();
+        server
+            .editor()
+            .call(
+                "UpdatePack",
+                json!({
+                    "path": path,
+                    "pack": {"display_name": "Changed", "series_display_name": "Series", "year": 2001},
+                }),
+            )
+            .await
+            .unwrap();
+        server
+            .editor()
+            .call("CorrectPackSync", json!({"path": path}))
+            .await
+            .unwrap();
+        server
+            .editor()
+            .call("RestorePack", json!({"path": path}))
+            .await
+            .unwrap();
+    }
+    assert_eq!(tree(&server.packs()), before);
+}
+
 #[tokio::test]
 async fn existing_library_ac3_one_form() {
     let folder = tempfile::tempdir().unwrap();

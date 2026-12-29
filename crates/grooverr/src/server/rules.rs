@@ -23,6 +23,8 @@ pub fn all() -> HashMap<&'static str, Rules> {
         BatchCreateFavoritesRequest
         BatchDeleteFavoritesRequest
         BatchRemovePlaylistSongsRequest
+        CorrectPackSyncRequest
+        CorrectSongSyncRequest
         CreateApiKeyRequest
         CreateCourseRequest
         CreateDownloadRequest
@@ -88,6 +90,8 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListUsersRequest
         RefreshFolderRequest
         RemovePlaylistSongRequest
+        RestorePackRequest
+        RestoreSongRequest
         RenamePlaylistRequest
         RetryDownloadRequest
         TestIndexerRequest
@@ -96,7 +100,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         UpdatePackRequest
         UpdatePlayerRequest
         UpdatePlaylistRequest
-        UpdateSongRequest
         UpdateUserAccessRequest
         UpdateUserRequest
     }

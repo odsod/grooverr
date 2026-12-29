@@ -6,8 +6,8 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
-import type { EmptySchema, FieldMask } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_empty, file_google_protobuf_field_mask } from "@bufbuild/protobuf/wkt";
+import type { EmptySchema } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_empty } from "@bufbuild/protobuf/wkt";
 import { file_grooverr_v1_access } from "./access_pb";
 import type { Song, SongSchema } from "./song_pb";
 import { file_grooverr_v1_song } from "./song_pb";
@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/song_service.proto.
  */
 export const file_grooverr_v1_song_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAiKBBQoQTGlzdFNvbmdzUmVxdWVzdBIxCgZwYXJlbnQYASABKAlCIbpIA8gBAYpPGBoBAiITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARK/AwoIb3JkZXJfYnkYBSABKAlCrAO6SKIDugGeAwoIb3JkZXJfYnkSxQFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgcGFja19kaXNwbGF5X25hbWVgLCBgbGVuZ3RoX3NlY29uZHNgLCBgbWluX2JwbWAsIGBtYXhfYnBtYCwgYGNyZWF0ZV90aW1lYCwgb3Igb25seSBgcmFuZG9tYBrJAXRoaXMubWF0Y2hlcygnXihyYW5kb218LT8oZGlzcGxheV9uYW1lfGFydGlzdHxwYWNrX2Rpc3BsYXlfbmFtZXxsZW5ndGhfc2Vjb25kc3xtaW5fYnBtfG1heF9icG18Y3JlYXRlX3RpbWUpKCwgKi0/KGRpc3BsYXlfbmFtZXxhcnRpc3R8cGFja19kaXNwbGF5X25hbWV8bGVuZ3RoX3NlY29uZHN8bWluX2JwbXxtYXhfYnBtfGNyZWF0ZV90aW1lKSkqKSQnKYpPAxoBARIeCg5pbmNsdWRlX2NvcGllcxgGIAEoCEIGik8DGgEBIngKEUxpc3RTb25nc1Jlc3BvbnNlEi0KB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5Tb25nQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAivwEKEVVwZGF0ZVNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAhItCgRzb25nGAIgASgLMhEuZ3Jvb3ZlcnIudjEuU29uZ0IMukgDyAEBik8DGgECEkoKC3VwZGF0ZV9tYXNrGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IZukgQ4gENEgtzeW5jX2Nob2ljZYpPAxoBASJEChFEZWxldGVTb25nUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQIiUAoVR2V0U29uZ1ByZXZpZXdSZXF1ZXN0EjcKBHBhdGgYASABKAlCKbpIA8gBAYpPIBIbZ3Jvb3ZlcnIuZGFuY2Uvc29uZy1wcmV2aWV3GgECMp8DCgtTb25nU2VydmljZRJECgdHZXRTb25nEhsuZ3Jvb3ZlcnIudjEuR2V0U29uZ1JlcXVlc3QaES5ncm9vdmVyci52MS5Tb25nIgmQAgGKtRgCCAESVQoJTGlzdFNvbmdzEh0uZ3Jvb3ZlcnIudjEuTGlzdFNvbmdzUmVxdWVzdBoeLmdyb292ZXJyLnYxLkxpc3RTb25nc1Jlc3BvbnNlIgmQAgGKtRgCCAESSgoKVXBkYXRlU29uZxIeLmdyb292ZXJyLnYxLlVwZGF0ZVNvbmdSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuU29uZyIJkAICirUYAggCEkwKCkRlbGV0ZVNvbmcSHi5ncm9vdmVyci52MS5EZWxldGVTb25nUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIGirUYAggDElkKDkdldFNvbmdQcmV2aWV3EiIuZ3Jvb3ZlcnIudjEuR2V0U29uZ1ByZXZpZXdSZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuU29uZ1ByZXZpZXciCZACAYq1GAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_song, file_grooverr_v1_song_preview]);
+  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAiKBBQoQTGlzdFNvbmdzUmVxdWVzdBIxCgZwYXJlbnQYASABKAlCIbpIA8gBAYpPGBoBAiITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARK/AwoIb3JkZXJfYnkYBSABKAlCrAO6SKIDugGeAwoIb3JkZXJfYnkSxQFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgcGFja19kaXNwbGF5X25hbWVgLCBgbGVuZ3RoX3NlY29uZHNgLCBgbWluX2JwbWAsIGBtYXhfYnBtYCwgYGNyZWF0ZV90aW1lYCwgb3Igb25seSBgcmFuZG9tYBrJAXRoaXMubWF0Y2hlcygnXihyYW5kb218LT8oZGlzcGxheV9uYW1lfGFydGlzdHxwYWNrX2Rpc3BsYXlfbmFtZXxsZW5ndGhfc2Vjb25kc3xtaW5fYnBtfG1heF9icG18Y3JlYXRlX3RpbWUpKCwgKi0/KGRpc3BsYXlfbmFtZXxhcnRpc3R8cGFja19kaXNwbGF5X25hbWV8bGVuZ3RoX3NlY29uZHN8bWluX2JwbXxtYXhfYnBtfGNyZWF0ZV90aW1lKSkqKSQnKYpPAxoBARIeCg5pbmNsdWRlX2NvcGllcxgGIAEoCEIGik8DGgEBIngKEUxpc3RTb25nc1Jlc3BvbnNlEi0KB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5Tb25nQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAiSQoWQ29ycmVjdFNvbmdTeW5jUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQIiXAoSUmVzdG9yZVNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAhIVCgVmb3JjZRgCIAEoCEIGik8DGgEBIkQKEURlbGV0ZVNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAiJQChVHZXRTb25nUHJldmlld1JlcXVlc3QSNwoEcGF0aBgBIAEoCUIpukgDyAEBik8gEhtncm9vdmVyci5kYW5jZS9zb25nLXByZXZpZXcaAQIy9wMKC1NvbmdTZXJ2aWNlEkQKB0dldFNvbmcSGy5ncm9vdmVyci52MS5HZXRTb25nUmVxdWVzdBoRLmdyb292ZXJyLnYxLlNvbmciCZACAYq1GAIIARJVCglMaXN0U29uZ3MSHS5ncm9vdmVyci52MS5MaXN0U29uZ3NSZXF1ZXN0Gh4uZ3Jvb3ZlcnIudjEuTGlzdFNvbmdzUmVzcG9uc2UiCZACAYq1GAIIARJUCg9Db3JyZWN0U29uZ1N5bmMSIy5ncm9vdmVyci52MS5Db3JyZWN0U29uZ1N5bmNSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuU29uZyIJkAICirUYAggCEkwKC1Jlc3RvcmVTb25nEh8uZ3Jvb3ZlcnIudjEuUmVzdG9yZVNvbmdSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuU29uZyIJkAICirUYAggCEkwKCkRlbGV0ZVNvbmcSHi5ncm9vdmVyci52MS5EZWxldGVTb25nUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIGirUYAggDElkKDkdldFNvbmdQcmV2aWV3EiIuZ3Jvb3ZlcnIudjEuR2V0U29uZ1ByZXZpZXdSZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuU29uZ1ByZXZpZXciCZACAYq1GAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_song, file_grooverr_v1_song_preview]);
 
 /**
  * The request of GetSong.
@@ -84,13 +84,11 @@ export type ListSongsRequest = Message<"grooverr.v1.ListSongsRequest"> & {
    * - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
    * - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
    * - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-   * - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==`, `!=` and `in`, such as
-   *   `sync == "ITG_SYNC"`. `sync_choice == null` finds songs without a choice.
-   * - True or false: `has_lua`.
+   * - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
+   * - True or false: `has_lua`, `corrected`.
    * - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
    * - Questions about what uses the song, each with a path. `-` in it means any:
-   *   - `in_projection("projections/arcade")`: its folder is in the projection.
-   *   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
+   *   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
    *   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
    *   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
    *   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -108,12 +106,13 @@ export type ListSongsRequest = Message<"grooverr.v1.ListSongsRequest"> & {
    * - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
    * - With a chart for feet, up to level 9:
    *   `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level <= 9 && s.stats.hand_share <= 0.1)`
-   * - In a projection, but on no playlist of a player and without a heart:
-   *   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
+   * - On no playlist of a player and without a heart:
+   *   `!in_playlist_of("players/-") && !favorited_by("players/-")`
    * - Songs that cannot be read: `problems.size() > 0`
    * - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
    * - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
    * - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
+   * - Songs that Grooverr corrected: `corrected`
    *
    * @generated from field: string filter = 4;
    */
@@ -177,11 +176,32 @@ export const ListSongsResponseSchema: GenMessage<ListSongsResponse> = /*@__PURE_
   messageDesc(file_grooverr_v1_song_service, 2);
 
 /**
- * The request of UpdateSong.
+ * The request of CorrectSongSync.
  *
- * @generated from message grooverr.v1.UpdateSongRequest
+ * @generated from message grooverr.v1.CorrectSongSyncRequest
  */
-export type UpdateSongRequest = Message<"grooverr.v1.UpdateSongRequest"> & {
+export type CorrectSongSyncRequest = Message<"grooverr.v1.CorrectSongSyncRequest"> & {
+  /**
+   * The song.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+};
+
+/**
+ * Describes the message grooverr.v1.CorrectSongSyncRequest.
+ * Use `create(CorrectSongSyncRequestSchema)` to create a new message.
+ */
+export const CorrectSongSyncRequestSchema: GenMessage<CorrectSongSyncRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_song_service, 3);
+
+/**
+ * The request of RestoreSong.
+ *
+ * @generated from message grooverr.v1.RestoreSongRequest
+ */
+export type RestoreSongRequest = Message<"grooverr.v1.RestoreSongRequest"> & {
   /**
    * The song.
    *
@@ -190,26 +210,19 @@ export type UpdateSongRequest = Message<"grooverr.v1.UpdateSongRequest"> & {
   path: string;
 
   /**
-   * The new values.
+   * Restore even if a simfile changed since Grooverr corrected it. The change of the person is lost.
    *
-   * @generated from field: grooverr.v1.Song song = 2;
+   * @generated from field: bool force = 2;
    */
-  song?: Song | undefined;
-
-  /**
-   * The fields to write. `sync_choice` if not set.
-   *
-   * @generated from field: google.protobuf.FieldMask update_mask = 3;
-   */
-  updateMask?: FieldMask | undefined;
+  force: boolean;
 };
 
 /**
- * Describes the message grooverr.v1.UpdateSongRequest.
- * Use `create(UpdateSongRequestSchema)` to create a new message.
+ * Describes the message grooverr.v1.RestoreSongRequest.
+ * Use `create(RestoreSongRequestSchema)` to create a new message.
  */
-export const UpdateSongRequestSchema: GenMessage<UpdateSongRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_song_service, 3);
+export const RestoreSongRequestSchema: GenMessage<RestoreSongRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_song_service, 4);
 
 /**
  * The request of DeleteSong. It has no `force`, because a song has nothing below it but its preview.
@@ -230,7 +243,7 @@ export type DeleteSongRequest = Message<"grooverr.v1.DeleteSongRequest"> & {
  * Use `create(DeleteSongRequestSchema)` to create a new message.
  */
 export const DeleteSongRequestSchema: GenMessage<DeleteSongRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_song_service, 4);
+  messageDesc(file_grooverr_v1_song_service, 5);
 
 /**
  * The request of GetSongPreview.
@@ -251,11 +264,11 @@ export type GetSongPreviewRequest = Message<"grooverr.v1.GetSongPreviewRequest">
  * Use `create(GetSongPreviewRequestSchema)` to create a new message.
  */
 export const GetSongPreviewRequestSchema: GenMessage<GetSongPreviewRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_song_service, 5);
+  messageDesc(file_grooverr_v1_song_service, 6);
 
 /**
- * Find the songs of the catalog by title, artist or what uses them, choose their sync, and delete them. Their charts
- * are in ChartService: search there for something to play at a level, or that a player has not played.
+ * Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
+ * Their charts are in ChartService: search there for something to play at a level, or that a player has not played.
  *
  * @generated from service grooverr.v1.SongService
  */
@@ -271,8 +284,8 @@ export const SongService: GenService<{
     output: typeof SongSchema;
   },
   /**
-   * Finds songs, such as by title, artist, tempo, or the playlist or projection that has them. Copies of a song in
-   * several packs are listed as one.
+   * Finds songs, such as by title, artist, tempo, or the playlist that has them. Copies of a song in several packs
+   * are listed as one.
    *
    * Use `packs/-` as the parent to list the songs of all packs.
    *
@@ -284,19 +297,32 @@ export const SongService: GenService<{
     output: typeof ListSongsResponseSchema;
   },
   /**
-   * Chooses the sync of a song.
+   * Corrects a song for ITG sync: all offsets in all `.ssc` and `.sm` files of its folder move 9 ms lower. The original
+   * of each file is kept. DeadSync shows a changed offset only after "Reload Songs/Courses". To call it again changes
+   * nothing.
    *
-   * @generated from rpc grooverr.v1.SongService.UpdateSong
+   * @generated from rpc grooverr.v1.SongService.CorrectSongSync
    */
-  updateSong: {
+  correctSongSync: {
     methodKind: "unary";
-    input: typeof UpdateSongRequestSchema;
+    input: typeof CorrectSongSyncRequestSchema;
     output: typeof SongSchema;
   },
   /**
-   * Deletes the original files of a song, such as one that cannot be read, and removes it from all projections. This
-   * cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of the
-   * projection asks for.
+   * Puts all simfiles of a song back from their originals, then deletes the originals. DeadSync shows a changed offset
+   * only after "Reload Songs/Courses". If a simfile was changed by a person or the game since Grooverr corrected it,
+   * this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the person.
+   *
+   * @generated from rpc grooverr.v1.SongService.RestoreSong
+   */
+  restoreSong: {
+    methodKind: "unary";
+    input: typeof RestoreSongRequestSchema;
+    output: typeof SongSchema;
+  },
+  /**
+   * Deletes the files of a song, such as one that cannot be read. This cannot be taken back. Copies in other packs
+   * stay.
    *
    * @generated from rpc grooverr.v1.SongService.DeleteSong
    */

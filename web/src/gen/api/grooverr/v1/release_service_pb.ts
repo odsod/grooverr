@@ -86,9 +86,9 @@ export type ListReleasesRequest = Message<"grooverr.v1.ListReleasesRequest"> & {
    * supported.
    *
    * Examples:
-   * - Packs that the catalog does not have: `search("in the groove") && type == "PACK" && pack == null`
+   * - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
    * - The songs of a pack: `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234"`
-   * - Those that can have steps between 9 and 11, and that the catalog does not have:
+   * - Those that can have steps between 9 and 11, and that the library does not have:
    *   `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
    *
    * @generated from field: string filter = 4;
@@ -175,7 +175,7 @@ export const GetReleasePreviewRequestSchema: GenMessage<GetReleasePreviewRequest
   messageDesc(file_grooverr_v1_release_service, 3);
 
 /**
- * Search the sites for packs and songs that the catalog does not have yet. To get one, use CreateDownload.
+ * Search the sites for packs and songs that the library does not have yet. To get one, use CreateDownload.
  *
  * @generated from service grooverr.v1.ReleaseService
  */
@@ -191,7 +191,7 @@ export const ReleaseService: GenService<{
     output: typeof ReleaseSchema;
   },
   /**
-   * Searches the indexers for packs and songs, by words, type, level, or what the catalog does not have. The same
+   * Searches the indexers for packs and songs, by words, type, level, or what the library does not have. The same
    * pack in several indexers is one result, with the others in `copy_releases`.
    *
    * Use `indexers/-` as the parent to search all indexers that are on. If one of them fails, the results of
@@ -206,9 +206,9 @@ export const ReleaseService: GenService<{
   },
   /**
    * Gets the music and the notes of a song that an indexer offers, to hear and see it before a download. For a song in the
-   * catalog, use GetSongPreview.
+   * library, use GetSongPreview.
    *
-   * Nothing comes into the catalog. Call it only for a song that somebody chose, and never for a whole list: the site can count
+   * Nothing comes into the library. Call it only for a song that somebody chose, and never for a whole list: the site can count
    * it as a download. A later download of the song uses what the preview got.
    *
    * @generated from rpc grooverr.v1.ReleaseService.GetReleasePreview

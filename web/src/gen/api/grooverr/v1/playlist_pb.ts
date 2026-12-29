@@ -32,9 +32,8 @@ export const file_grooverr_v1_playlist: GenFile = /*@__PURE__*/
  * - Songs for an evening or a goal, that a person or an agent has put together.
  * - Suggestions: an agent adds songs to the list `Suggestions` of a player, with the reason as the heading. The list
  *   `Not for me` says what to leave out. See PlaylistService.
- * - To choose what the game has: the filter of a projection can ask for a list, with `in_playlist()`.
  *
- * It is a file of the game, so a person can also make or change it without Grooverr. A song that the catalog does
+ * It is a file of the game, so a person can also make or change it without Grooverr. A song that the library does
  * not have stays on it, as `unresolved_song`.
  *
  * To show the songs with more than their title, such as the artist or the banner, use ListSongs with `include_copies`
@@ -174,7 +173,7 @@ export type Playlist_Section_Entry = Message<"grooverr.v1.Playlist.Section.Entry
     case: "song";
   } | {
     /**
-     * Set in place of `song` if the catalog has no such song. The text from the file, such as
+     * Set in place of `song` if the library has no such song. The text from the file, such as
      * `In The Groove/Anubis`. Send it back as it is to keep it.
      *
      * @generated from field: string unresolved_song = 3;
