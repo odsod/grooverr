@@ -19,4 +19,15 @@ test("see where the library is, and look for new songs", async ({ page, grooverr
   // The library has the new songs without a reload.
   await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("2 packs");
+
+  // Also if the user leaves the settings before Grooverr is done.
+  await page.goBack();
+  await page.route(/LibraryService\/GetLibrary/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300));
+    await route.continue();
+  });
+  await grooverr.addFiles({ "packs/Next Pack/Slow Tide/song.sm": Buffer.from(SLOW_TIDE) });
+  await library.getByRole("button", { name: "Look for changes" }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("3 packs");
 });

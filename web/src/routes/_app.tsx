@@ -12,6 +12,7 @@ import { useDownloadWatch } from "@/discover/use-downloads";
 import { SessionService } from "@/gen/api/grooverr/v1/session_service_pb";
 import { PreviewFrame } from "@/preview/preview-frame";
 import { PreviewProvider } from "@/preview/use-preview";
+import { useLibraryWatch } from "@/settings/use-library-state";
 import { shortcuts } from "@/shortcuts";
 import { type PlayStyle, readPlayStyle } from "@/songs/play-style";
 
@@ -43,6 +44,7 @@ function App() {
   const { data: me } = useSuspenseQuery({ ...meQuery, refetchOnWindowFocus: "always" });
   const [helpIsOpen, setHelpIsOpen] = useState(false);
   useDownloadWatch();
+  useLibraryWatch();
   useHotkey(shortcuts.help, () => setHelpIsOpen(true));
 
   // The data on the page is that of one user, so another one starts with none.
