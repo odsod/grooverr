@@ -87,7 +87,7 @@ web/src/gen/                 generated: messages and services
 - **The plugin is in Go,** because buf has a library for plugins only in Go
   ([research](../research/buf-plugins.md)). `buf lint` starts it with `go run`, so nobody installs it. Go is only
   for this tool: the server is in Rust ([ADR-0011](0011-rust.md)).
-- `buf breaking` compares with the last release.
+- When the project is stable, `buf breaking` compares with the last release.
 
 ## Alternatives considered
 

@@ -32,10 +32,15 @@ Proposed
 - GitHub Actions builds everything, from the same commit, after `mise run build` passes.
 - **Images** go to `ghcr.io`, for `amd64` and `arm64`. **Program files** for Linux go to
   the release page of the repo, with checksums.
-- A tag `v1.2.3` makes a release, with the image tags `1.2.3`, `1.2`, `1` and `latest`.
-  Each change on `main` makes the image `edge`.
-- Versions follow semantic versioning. A change that needs work by the user is a new major
-  version.
+- **Each merge into `main` is a release,** with no step by hand. A merge that comes while an older one waits for its turn can share its
+  release.
+- **The version is the date:** year, month and a number that starts at 1 in each month, such as `2026.12.3`. The tag in the repo is
+  `v2026.12.3`. It is a valid semantic version, so all tools can sort it.
+- The image has the version as its tag, and `latest`. There is no `edge`, because it would be the same as `latest`.
+- The version says nothing about what a change breaks. The notes of the release do. While the project is unstable, a release can
+  need a new database ([ADR-0026](0026-database-migrations.md)).
+- The version is only in the tag and in the programs of a release. In the repo it stays `0.0.0`, so no release needs a commit.
+- The program files need Linux with glibc 2.38 or newer. On an older one, use the image.
 
 ### Two ways to run it
 

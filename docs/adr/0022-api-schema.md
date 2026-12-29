@@ -393,7 +393,7 @@ libraries and go to projections: grooverr reads the one and writes the other.
 
 - `favorites` in place of `requests` gives the parent only once, so it cannot differ, and a call is
   about a third shorter. But [AIP](../research/aip.md) has `requests`, and there an item is the same as a
-  single call, also when that gets a new option. To change this is easy only before the first release.
+  single call, also when that gets a new option. To change this is easy only while the project is unstable.
 
 ### Favorites as a built-in playlist
 

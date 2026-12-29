@@ -97,7 +97,7 @@ come first.
   game.
 - **There are two indexers, StepManiaOnline and Zenius-I-vanisher.** Zenius reads HTML with `scraper`; the release says if a download is a pack or a song.
 - **Migrations need fewer tools.** `schema.sql`, `db:migration`, `db:release` and the check for frozen files are gone from ADR-0026. Saved
-  databases start with the first release, because until then migration 1 is edited freely.
+  databases start when the project is stable, because until then migration 1 is edited freely.
 - **A note of a preview can be before the music, and `fake` is a field and not a type.** The game plays 22 songs of the test library that
   way, and any type of note can be only to look at.
 - **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).

@@ -1,12 +1,15 @@
 # grooverr
 
+> [!WARNING]
+> This project is unstable and for my personal use only. If you try Grooverr, there are no guarantees that it will work, and that it won't eat your hamster.
+
 A self-hosted server that finds, curates and serves dance game simfiles. It
 does for DeadSync and ITGmania what the arr apps and Jellyfin do for video, in
 one app: people use its web page, and agents use its API.
 
 ## Run it
 
-There is no release and no web page yet. This builds the server from the source.
+There is no web page yet. This builds the server from the source.
 
 1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`.
 2. In [`deploy/compose.yaml`](deploy/compose.yaml), set the folder above it, such as `/srv/dance`, and the user that owns it.

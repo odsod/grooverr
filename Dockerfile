@@ -15,13 +15,16 @@ COPY Cargo.lock ./
 COPY tools/fetch-deadsync.sh tools/
 RUN tools/fetch-deadsync.sh
 COPY . .
-RUN cargo build --locked --release --package grooverr
+# The version of a release. `/ping` shows it.
+ARG GROOVERR_VERSION=0.0.0
+RUN GROOVERR_VERSION=$GROOVERR_VERSION cargo build --locked --release --package grooverr
 
 FROM debian:trixie-slim
 # `curl` is for the health check, and the certificates are for downloads.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
+LABEL org.opencontainers.image.source=https://github.com/odsod/grooverr
 COPY --from=build /build/target/release/grooverr /usr/local/bin/grooverr
 RUN install --directory --owner=1000 --group=1000 /config /data
 USER 1000:1000

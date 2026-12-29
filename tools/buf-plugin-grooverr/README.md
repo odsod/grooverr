@@ -86,5 +86,5 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | Errors say all that is wrong, and how to go on                                                   | No: what the server does                                |
 | Unknown fields are errors, and both forms of a name work                                         | No: what the server does                                |
 | IDs are readable, and made as in ADR-0022                                                        | No: what the server does                                |
-| Inside `v1` nothing is removed or changed                                                        | `buf breaking`, after the first release                 |
+| Inside `v1` nothing is removed or changed                                                        | `buf breaking`, when the project is stable              |
 | Use what exists, and simple before complete                                                      | No: judgments                                           |

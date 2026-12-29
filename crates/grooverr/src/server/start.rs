@@ -119,7 +119,8 @@ async fn ping(State(db): State<Db>) -> (StatusCode, Json<Value>) {
             (StatusCode::SERVICE_UNAVAILABLE, "ERROR")
         }
     };
-    let version = env!("CARGO_PKG_VERSION");
+    // Only a release has a version of its own (ADR-0018).
+    let version = option_env!("GROOVERR_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
     (code, Json(json!({"status": status, "version": version})))
 }
 
