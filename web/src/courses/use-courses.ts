@@ -1,7 +1,7 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
 import { useTransport } from "@connectrpc/connect-query";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
@@ -15,6 +15,29 @@ import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 /** All that is about courses starts with this, so that a change asks for all of it again. */
 const COURSES = ["courses"];
+
+/** One change after the other, because each needs the `etag` of the one before. */
+const IN_ORDER = { mutationKey: COURSES, scope: { id: "courses" } };
+
+const keyOf = (path: string) => [...COURSES, "one", path];
+
+/** When the change is sent, and not before: the one before it gives a new one. */
+function etagOf(queryClient: QueryClient, path: string): string {
+  return queryClient.getQueryData<Course>(keyOf(path))?.etag ?? "";
+}
+
+/** Keeps the entries that show, because a newer change of them can be on its way. */
+function keepAnswer(queryClient: QueryClient, answer: Course) {
+  queryClient.setQueryData<Course>(
+    keyOf(answer.path),
+    (old) => old && change(CourseSchema, answer, { entries: old.entries }),
+  );
+}
+
+/** Reads all again after the last change. Nothing waits for it, or a slow read would hold back the next change. */
+function readAgain(queryClient: QueryClient) {
+  if (queryClient.isMutating({ mutationKey: COURSES }) === 1) void queryClient.invalidateQueries({ queryKey: COURSES });
+}
 
 function useClient() {
   const transport = useTransport();
@@ -34,7 +57,7 @@ export function useCourses() {
 export function useCourse(path: string) {
   const client = useClient();
   return useQuery({
-    queryKey: [...COURSES, "one", path],
+    queryKey: keyOf(path),
     queryFn: ({ signal }) => client.getCourse({ path }, { signal }),
   });
 }
@@ -82,18 +105,20 @@ export type CourseRules = {
   endless: boolean;
 };
 
-export function useChangeRules({ path, etag }: Course) {
+export function useChangeRules(path: string) {
   const client = useClient();
   const queryClient = useQueryClient();
   return useMutation({
+    ...IN_ORDER,
     mutationFn: ({ displayName, lives, endless }: CourseRules) =>
       client.updateCourse({
         path,
-        course: { etag, displayName, endless, ...(lives > 0 && { lifeCount: lives }) },
+        course: { etag: etagOf(queryClient, path), displayName, endless, ...(lives > 0 && { lifeCount: lives }) },
         // With `life_count` here and not in the course, it goes back to the life bar.
         updateMask: { paths: ["display_name", "life_count", "endless"] },
       }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: COURSES }),
+    onSuccess: (answer) => keepAnswer(queryClient, answer),
+    onSettled: () => readAgain(queryClient),
   });
 }
 
@@ -101,25 +126,17 @@ export function useChangeRules({ path, etag }: Course) {
 export function useWriteEntries(path: string) {
   const client = useClient();
   const queryClient = useQueryClient();
-  const key = [...COURSES, "one", path];
+  const key = keyOf(path);
   return useMutation({
-    mutationKey: key,
-    // One after the other, because each needs the `etag` of the one before.
-    scope: { id: "courses" },
-    mutationFn: (entries: Course_Entry[]) => {
-      const etag = queryClient.getQueryData<Course>(key)?.etag ?? "";
-      return client.updateCourse({ path, course: { etag, entries } });
-    },
+    ...IN_ORDER,
+    mutationFn: (entries: Course_Entry[]) =>
+      client.updateCourse({ path, course: { etag: etagOf(queryClient, path), entries } }),
     onMutate: async (entries) => {
       await queryClient.cancelQueries({ queryKey: key });
       queryClient.setQueryData<Course>(key, (old) => old && change(CourseSchema, old, { entries }));
     },
-    // Only the `etag`, because a newer change can show already.
-    onSuccess: ({ etag }) => queryClient.setQueryData<Course>(key, (old) => old && change(CourseSchema, old, { etag })),
-    onSettled: async () => {
-      if (queryClient.isMutating({ mutationKey: key }) > 1) return;
-      await queryClient.invalidateQueries({ queryKey: COURSES });
-    },
+    onSuccess: (answer) => keepAnswer(queryClient, answer),
+    onSettled: () => readAgain(queryClient),
   });
 }
 
@@ -136,8 +153,7 @@ export function useChangeStage() {
   const client = useClient();
   const queryClient = useQueryClient();
   return useMutation({
-    // One after the other, because each needs the `etag` of the one before.
-    scope: { id: "courses" },
+    ...IN_ORDER,
     mutationFn: async ({ path, stage, on }: { path: string; stage: Stage; on: boolean }) => {
       const { etag, entries } = await client.getCourse({ path });
       const others = entries.filter(
@@ -149,6 +165,7 @@ export function useChangeStage() {
       };
       return client.updateCourse({ path, course: { etag, entries: on ? [...others, added] : others } });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: COURSES }),
+    onSuccess: (answer) => keepAnswer(queryClient, answer),
+    onSettled: () => readAgain(queryClient),
   });
 }
