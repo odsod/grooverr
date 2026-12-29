@@ -181,14 +181,14 @@ async fn stream(
     }
 }
 
-fn too_large() -> grooverr_proto::v1::Problem {
+pub(super) fn too_large() -> grooverr_proto::v1::Problem {
     archive_refused(format!(
         "The archive of the link is larger than {} GiB.",
         unpack::MAX_ARCHIVE_BYTES / (1024 * 1024 * 1024)
     ))
 }
 
-async fn set_progress(
+pub(super) async fn set_progress(
     app: &App,
     id: i64,
     downloaded: u64,

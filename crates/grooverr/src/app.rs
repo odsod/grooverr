@@ -14,7 +14,8 @@ use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, library, pack, player, playlist, projection, score, series,
+    chart, course, download, favorite, indexer, library, pack, player, playlist, projection,
+    release, score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -45,6 +46,12 @@ pub struct App {
     pub signals: Signals,
     /// What the schema says.
     pub schema: Arc<Schema>,
+    /// The sites that grooverr asks for songs.
+    pub indexers: grooverr_indexers::Client,
+    /// Releases that a search or a get gave, for a short time.
+    pub releases: release::Cache,
+    /// How many failures in a row each indexer had, in memory.
+    pub retries: indexer::Retries,
 }
 
 /// Brings what is worked out from all songs up to date. Call it after songs came or went.
@@ -59,6 +66,24 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
 }
 
 impl App {
+    /// Makes an app with the work that is not done yet.
+    #[must_use]
+    pub fn new(config: Config, db: Db, schema: Arc<Schema>) -> Self {
+        let indexers =
+            grooverr_indexers::Client::new(config.indexer_sites.clone(), config.indexer_delay);
+        Self {
+            config: Arc::new(config),
+            db,
+            files: Files::default(),
+            refreshing: Arc::default(),
+            signals: Signals::default(),
+            schema,
+            indexers,
+            releases: release::Cache::default(),
+            retries: indexer::Retries::default(),
+        }
+    }
+
     /// All services of the schema.
     #[must_use]
     pub fn services(&self) -> Router {
@@ -106,6 +131,13 @@ impl App {
         Ok(())
     }
 
+    /// Makes the rows of the indexers that this version knows, and keeps the rows that are there.
+    async fn add_indexers(&self) -> Result<()> {
+        let add = move |tx: &Transaction<'_>, _: &mut _| indexer::ensure(tx);
+        self.db.write(&Caller::server(), add).await?;
+        Ok(())
+    }
+
     /// What must be done before the workers start. After an upgrade the index is empty: before the playlists and hearts are read, a
     /// filter would find none, and a projection would lose its songs.
     ///
@@ -114,6 +146,7 @@ impl App {
     /// If the database cannot be used.
     pub async fn prepare(&self) -> Result<()> {
         self.add_first_library().await?;
+        self.add_indexers().await?;
         self.read_small_folders().await?;
         projection::build::clean(self).await?;
         Ok(())

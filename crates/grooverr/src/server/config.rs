@@ -8,6 +8,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
+use grooverr_indexers::Sites;
 
 /// The number comes from the name, see ADR-0018.
 const DEFAULT_PORT: u16 = 9481;
@@ -41,6 +42,14 @@ pub struct Config {
     pub restart_after: Duration,
     /// How long a projection tries again by itself after an error that can pass. The first time is after a small part of it.
     pub retry_for: Duration,
+    /// The addresses of the indexer sites.
+    pub indexer_sites: Sites,
+    /// How long between two requests to one indexer site.
+    pub indexer_delay: Duration,
+    /// How long an indexer waits after its first failure.
+    pub indexer_backoff: Duration,
+    /// The longest that an indexer waits after failures.
+    pub indexer_retry_cap: Duration,
 }
 
 impl Config {
@@ -78,6 +87,10 @@ impl Config {
             small_folders_every: Duration::from_secs(30),
             restart_after: Duration::from_mins(1),
             retry_for: Duration::from_mins(5),
+            indexer_sites: Sites::default(),
+            indexer_delay: Duration::from_secs(2),
+            indexer_backoff: Duration::from_mins(1),
+            indexer_retry_cap: Duration::from_hours(24),
         })
     }
 }

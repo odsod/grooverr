@@ -14,6 +14,7 @@ use buffa::Enumeration;
 use grooverr_proto::v1::{
     Problem,
     download::{State, Type},
+    release::Type as ReleaseType,
 };
 use rusqlite::{OptionalExtension, params};
 use tokio_util::sync::CancellationToken;
@@ -43,6 +44,24 @@ struct Claimed {
     kind: Type,
     url: Option<String>,
     source_file: Option<String>,
+    release: Option<String>,
+}
+
+struct Origin {
+    pack_page: Option<String>,
+    song_page: Option<String>,
+    sync: Option<String>,
+    complete: Option<bool>,
+}
+
+struct Placement {
+    pack_folder: Option<String>,
+}
+
+struct Fetched {
+    archive: PathBuf,
+    origin: Origin,
+    placement: Placement,
 }
 
 /// The outcome of a step: a stop with no error, problems for the person in a state, or a fault of ours.
@@ -145,7 +164,7 @@ async fn claim(app: &App) -> Result<Option<Claimed>, Error> {
             loop {
                 let found = tx
                     .query_row(
-                        "SELECT id, type, url, source_file FROM download
+                        "SELECT id, type, url, source_file, release FROM download
                             WHERE state = ? ORDER BY id LIMIT 1",
                         [row::name(State::Pending)],
                         |row| {
@@ -154,33 +173,35 @@ async fn claim(app: &App) -> Result<Option<Claimed>, Error> {
                                 row.get::<_, String>(1)?,
                                 row.get::<_, Option<String>>(2)?,
                                 row.get::<_, Option<String>>(3)?,
+                                row.get::<_, Option<String>>(4)?,
                             ))
                         },
                     )
                     .optional()?;
-                let Some((id, kind_name, url, source_file)) = found else {
+                let Some((id, kind_name, url, source_file, release)) = found else {
                     return Ok(None);
                 };
                 let kind = Type::from_proto_name(&kind_name).unwrap_or(Type::TYPE_UNSPECIFIED);
-                if !matches!(kind, Type::Link | Type::Upload) {
+                if !matches!(kind, Type::Link | Type::Upload | Type::Release) {
                     let problem = [unexpected("This kind of download is not built yet.")];
                     download::update_state(tx, id, State::Pending, State::Failed, &problem)?;
                     continue;
                 }
-                let to = if kind == Type::Link {
+                let to = if matches!(kind, Type::Link | Type::Release) {
                     State::Downloading
                 } else {
                     State::Importing
                 };
                 let changed = tx.execute(
                     "UPDATE download SET state = ?, update_time = ?,
-                        downloaded_bytes = CASE WHEN type = ? THEN 0 ELSE NULL END,
+                        downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END,
                         size_bytes = CASE WHEN type = ? THEN NULL ELSE size_bytes END
                     WHERE id = ? AND state = ?",
                     params![
                         row::name(to),
                         time::now(),
                         row::name(Type::Link),
+                        row::name(Type::Release),
                         row::name(Type::Link),
                         id,
                         row::name(State::Pending)
@@ -192,6 +213,7 @@ async fn claim(app: &App) -> Result<Option<Claimed>, Error> {
                         kind,
                         url,
                         source_file,
+                        release,
                     }));
                 }
             }
@@ -261,11 +283,15 @@ async fn work(
 ) -> Result<(), Step> {
     check(stop)?;
     ensure_libraries_read(app).await?;
-    let (archive, page_url) = get_file(app, claim, wake, stop).await?;
+    let Fetched {
+        archive,
+        origin,
+        placement,
+    } = get_file(app, claim, wake, stop).await?;
     check(stop)?;
     let plan = inspect_plan(&archive, stop).await?;
     check(stop)?;
-    let destination = choose_destination(app, &plan).await?;
+    let destination = choose_destination(app, &plan, &placement).await?;
     check(stop)?;
     let tree = extract(
         app,
@@ -279,6 +305,10 @@ async fn work(
     .await?;
     check(stop)?;
     let files = app.files.lock().await;
+    let wanted = placement
+        .pack_folder
+        .clone()
+        .unwrap_or_else(|| plan.pack_folder().to_owned());
     let committed = commit(
         app,
         &files,
@@ -287,6 +317,7 @@ async fn work(
             plan,
             destination,
             tree,
+            wanted,
         },
         wake,
         stop,
@@ -295,7 +326,7 @@ async fn work(
     // The row stays IMPORTING until `succeed`. If the server stops after the rename and before
     // this record, the next start imports the same file again, finds the folder already there,
     // and records the origin then. So neither the song nor its origin is lost.
-    record(app, claim.id, &committed, page_url.as_deref()).await?;
+    record(app, claim.id, &committed, &origin).await?;
     drop(files);
     refresh(app).await?;
     check(stop)?;
@@ -323,30 +354,155 @@ async fn get_file(
     claim: &Claimed,
     wake: &Signal,
     stop: &CancellationToken,
-) -> Result<(PathBuf, Option<String>), Step> {
+) -> Result<Fetched, Step> {
     match claim.kind {
         Type::Link => {
             let url = claim.url.clone().unwrap_or_default();
             let archive = link::download(app, claim.id, &url, wake, stop).await?;
-            let id = claim.id;
-            let changed = app
-                .db
-                .write(&Caller::server(), move |tx, _| {
-                    download::update_state(tx, id, State::Downloading, State::Importing, &[])
-                })
-                .await?;
-            if changed {
-                Ok((archive, Some(url)))
-            } else {
-                Err(Step::Stopped)
-            }
+            finish_download(app, claim.id).await?;
+            Ok(Fetched {
+                archive,
+                origin: Origin {
+                    pack_page: Some(url.clone()),
+                    song_page: Some(url),
+                    sync: None,
+                    complete: None,
+                },
+                placement: Placement { pack_folder: None },
+            })
         }
-        Type::Upload => Ok((upload_source(app, claim).await?, None)),
-        Type::Release | Type::TYPE_UNSPECIFIED => Err(failed(
+        Type::Upload => Ok(Fetched {
+            archive: upload_source(app, claim).await?,
+            origin: Origin {
+                pack_page: None,
+                song_page: None,
+                sync: None,
+                complete: None,
+            },
+            placement: Placement { pack_folder: None },
+        }),
+        Type::Release => release_file(app, claim, wake, stop).await,
+        Type::TYPE_UNSPECIFIED => Err(failed(
             State::Pending,
             unexpected("This kind of download is not built yet."),
         )),
     }
+}
+
+async fn finish_download(app: &App, id: i64) -> Result<(), Step> {
+    let changed = app
+        .db
+        .write(&Caller::server(), move |tx, _| {
+            download::update_state(tx, id, State::Downloading, State::Importing, &[])
+        })
+        .await?;
+    if changed { Ok(()) } else { Err(Step::Stopped) }
+}
+
+async fn release_file(
+    app: &App,
+    claim: &Claimed,
+    wake: &Signal,
+    stop: &CancellationToken,
+) -> Result<Fetched, Step> {
+    let path = claim.release.clone().unwrap_or_default();
+    let release = fetch_release(app, &path).await?;
+    let is_song = release.r#type.and_then(|value| value.as_known()) == Some(ReleaseType::SONG);
+    if !set_release_fields(app, claim.id, State::Downloading, &release).await? {
+        return Err(Step::Stopped);
+    }
+    let (parent, placement) = if is_song {
+        if let Some(parent_path) = release.pack_release.clone() {
+            let parent = fetch_release(app, &parent_path).await?;
+            let folder = parent.display_name.as_deref().map(unpack::folder_name);
+            (
+                Some(parent),
+                Placement {
+                    pack_folder: folder,
+                },
+            )
+        } else {
+            (None, Placement { pack_folder: None })
+        }
+    } else {
+        (None, Placement { pack_folder: None })
+    };
+    let archive =
+        super::release_download::download(app, claim.id, &path, release.size_bytes, wake, stop)
+            .await?;
+    finish_download(app, claim.id).await?;
+    let sync = release
+        .published_sync
+        .or_else(|| parent.as_ref().and_then(|parent| parent.published_sync))
+        .and_then(|value| value.as_known())
+        .map(row::name)
+        .map(ToOwned::to_owned);
+    let origin = if is_song {
+        Origin {
+            pack_page: parent
+                .as_ref()
+                .and_then(|parent| parent.page_url.clone())
+                .or_else(|| release.page_url.clone()),
+            song_page: release.page_url.clone(),
+            sync,
+            complete: Some(false),
+        }
+    } else {
+        Origin {
+            pack_page: release.page_url.clone(),
+            song_page: release.page_url.clone(),
+            sync,
+            complete: Some(true),
+        }
+    };
+    Ok(Fetched {
+        archive,
+        origin,
+        placement,
+    })
+}
+
+async fn fetch_release(app: &App, path: &str) -> Result<grooverr_proto::v1::Release, Step> {
+    match crate::release::get_for_download(app, path).await {
+        Ok(release) => Ok(release),
+        Err(crate::release::FetchError::NotFound) => {
+            Err(failed(State::Downloading, site_down_release(path)))
+        }
+        Err(crate::release::FetchError::Site(problem)) => Err(failed(State::Downloading, *problem)),
+        Err(crate::release::FetchError::Fault(error)) => Err(Step::Fault(error)),
+    }
+}
+
+fn site_down_release(path: &str) -> Problem {
+    Problem {
+        reason: Some(grooverr_proto::v1::problem::Reason::SITE_DOWN.into()),
+        message: Some(format!(
+            "The site no longer has `{path}`. Delete this download."
+        )),
+        ..Problem::default()
+    }
+}
+
+async fn set_release_fields(
+    app: &App,
+    id: i64,
+    state: State,
+    release: &grooverr_proto::v1::Release,
+) -> Result<bool, Step> {
+    let display_name = release.display_name.clone();
+    let size_bytes = release.size_bytes;
+    let changed = app
+        .db
+        .write(&Caller::server(), move |tx, _| {
+            Ok(tx.execute(
+                "UPDATE download SET display_name = COALESCE(?, display_name),
+                    size_bytes = COALESCE(?, size_bytes)
+                WHERE id = ? AND state = ?",
+                params![display_name, size_bytes, id, row::name(state)],
+            )? > 0)
+        })
+        .await?;
+    Ok(changed)
 }
 
 async fn upload_source(app: &App, claim: &Claimed) -> Result<PathBuf, Step> {
@@ -406,8 +562,15 @@ async fn inspect_plan(archive: &Path, stop: &CancellationToken) -> Result<Plan, 
 }
 
 /// Uses the library where a pack with this name already is, and else the first writable library.
-async fn choose_destination(app: &App, plan: &Plan) -> Result<Destination, Step> {
-    let wanted = plan.pack_folder().to_owned();
+async fn choose_destination(
+    app: &App,
+    plan: &Plan,
+    placement: &Placement,
+) -> Result<Destination, Step> {
+    let wanted = placement
+        .pack_folder
+        .clone()
+        .unwrap_or_else(|| plan.pack_folder().to_owned());
     let query = wanted.clone();
     let existing = app
         .db
@@ -541,6 +704,7 @@ struct Target {
     plan: Plan,
     destination: Destination,
     tree: PathBuf,
+    wanted: String,
 }
 
 async fn commit(
@@ -557,25 +721,25 @@ async fn commit(
         plan,
         destination,
         tree,
+        wanted,
     } = target;
     watching(app, id, State::Importing, wake, move |flag| {
         let mut check = move || flag.load(Ordering::Relaxed) || stop.is_cancelled();
-        let wanted = plan.pack_folder();
-        commit::tree(&files, &plan, &destination, wanted, &tree, &mut check)
+        commit::tree(&files, &plan, &destination, &wanted, &tree, &mut check)
     })
     .await
 }
 
-async fn record(
-    app: &App,
-    id: i64,
-    committed: &Committed,
-    page_url: Option<&str>,
-) -> Result<(), Step> {
+async fn record(app: &App, id: i64, committed: &Committed, origin: &Origin) -> Result<(), Step> {
     let pack_folder = committed.pack_folder.clone();
     let song_folder = committed.song_folder.clone();
-    let whole_pack = song_folder.is_none();
-    let page_url = page_url.map(ToOwned::to_owned);
+    let complete = origin.complete.unwrap_or(song_folder.is_none());
+    let pack_page = origin.pack_page.clone();
+    let song_page = origin
+        .song_page
+        .clone()
+        .or_else(|| origin.pack_page.clone());
+    let sync = origin.sync.clone();
     let recorded = app
         .db
         .write(&Caller::server(), move |tx, _| {
@@ -590,18 +754,27 @@ async fn record(
             let now = time::now();
             tx.execute(
                 "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time)
-                    VALUES (?, NULL, ?, NULL, ?, ?)
+                    VALUES (?, NULL, ?, ?, ?, ?)
                     ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
+                        sync = coalesce(sync, excluded.sync),
                         complete = max(coalesce(complete, 0), coalesce(excluded.complete, 0))",
-                params![&pack_folder, page_url.as_deref(), whole_pack, &now],
+                params![&pack_folder, pack_page.as_deref(), sync.as_deref(), complete, &now],
             )?;
             if let Some(song) = song_folder.as_deref() {
                 tx.execute(
                     "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time)
-                        VALUES (?, ?, ?, NULL, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?)
                         ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
+                            sync = coalesce(sync, excluded.sync),
                             complete = max(coalesce(complete, 0), coalesce(excluded.complete, 0))",
-                    params![&pack_folder, song, page_url.as_deref(), false, &now],
+                    params![
+                        &pack_folder,
+                        song,
+                        song_page.as_deref(),
+                        sync.as_deref(),
+                        false,
+                        &now
+                    ],
                 )?;
             }
             Ok(true)

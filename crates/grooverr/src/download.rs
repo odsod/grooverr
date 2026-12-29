@@ -3,6 +3,7 @@
 pub(crate) mod clean;
 pub(crate) mod commit;
 pub(crate) mod link;
+pub(crate) mod release_download;
 pub(crate) mod unpack;
 pub(crate) mod upload;
 pub(crate) mod worker;
@@ -22,6 +23,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 
 use crate::{
     app::App,
+    indexer, release,
     server::{
         caller::Caller,
         error::{self, Error},
@@ -171,42 +173,79 @@ impl DownloadService for App {
         let request = request.to_owned_message();
         let download = request.download.into_option().expect("required");
         let content = download.content.expect("required");
-        let (url, display_name) = match content {
+        let (content, display_name, size_bytes, indexer_path, fallback) = match content {
             Content::Url(url) => {
                 let name = display_name_of_url(&url);
-                (url, name)
+                let fallback = name.clone();
+                (Content::Url(url), Some(name), None, None, fallback)
             }
-            Content::Release(_) | Content::FileName(_) => return Err(error::not_built()),
+            Content::Release(path) => {
+                let indexer_path = release::indexer_path(&path);
+                let cached = self.releases.get(&path);
+                let display_name = cached
+                    .as_ref()
+                    .and_then(|release| release.display_name.clone());
+                let size_bytes = cached.as_ref().and_then(|release| release.size_bytes);
+                let fallback = path.rsplit('/').next().unwrap_or(&path).to_owned();
+                (
+                    Content::Release(path),
+                    display_name,
+                    size_bytes,
+                    indexer_path,
+                    fallback,
+                )
+            }
+            Content::FileName(_) => return Err(error::not_built()),
         };
         let writable = first_writable(self).await?.is_some();
         let caller = Caller::of(&ctx).clone();
         let user = caller.signed_in().map(|user| user.user.clone());
         let created = self.db.write(&caller, move |tx, changes| {
-            let existing = "SELECT path FROM download WHERE type = ? AND url = ? AND
-                state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1";
-            let existing = tx
-                .query_row(existing, params![row::name(Type::Link), &url], |row| {
-                    row.get::<_, String>(0)
-                })
-                .optional()?;
+            if let Content::Release(path) = &content {
+                let indexer_path = indexer_path
+                    .as_deref()
+                    .ok_or_else(|| error::not_found(path))?;
+                indexer::get(tx, indexer_path)?;
+            }
+            let existing = match &content {
+                Content::Url(url) => tx.query_row(
+                    "SELECT path FROM download WHERE type = ? AND url = ? AND
+                        state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1",
+                    params![row::name(Type::Link), url],
+                    |row| row.get::<_, String>(0),
+                ),
+                Content::Release(path) => tx.query_row(
+                    "SELECT path FROM download WHERE type = ? AND release = ? AND
+                        state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1",
+                    params![row::name(Type::Release), path],
+                    |row| row.get::<_, String>(0),
+                ),
+                Content::FileName(_) => return Ok((Download::default(), false)),
+            }
+            .optional()?;
             if let Some(path) = existing {
                 return Ok((get(tx, &path)?, false));
             }
             if !writable {
                 return Err(error::blocked_by_problem(no_writable_problem(tx)?));
             }
+            let kind = match &content {
+                Content::Release(_) => Type::Release,
+                _ => Type::Link,
+            };
             let download = Download {
-                display_name: Some(display_name.clone()),
-                r#type: Some(Type::Link.into()),
+                display_name: display_name.clone(),
+                r#type: Some(kind.into()),
                 state: Some(State::PENDING.into()),
-                content: Some(Content::Url(url)),
+                content: Some(content.clone()),
                 user,
                 downloaded_bytes: Some(0),
+                size_bytes,
                 ..Download::default()
             };
             let id = insert(tx, &download, None)?;
             let path = format!("downloads/{id}");
-            changes.create(&path, &display_name);
+            changes.create(&path, display_name.as_deref().unwrap_or(&fallback));
             get(tx, &path).map(|download| (download, true))
         });
         let (download, created) = created.await?;
@@ -240,12 +279,13 @@ impl DownloadService for App {
                     };
                     let changed = tx.execute(
                         "UPDATE download SET state = ?, problems = '[]', update_time = ?,
-                        downloaded_bytes = CASE WHEN type = ? THEN 0 ELSE NULL END
+                        downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END
                     WHERE id = ? AND state = ?",
                         params![
                             row::name(State::PENDING),
                             time::now(),
                             row::name(Type::Link),
+                            row::name(Type::Release),
                             id,
                             row::name(State::FAILED)
                         ],

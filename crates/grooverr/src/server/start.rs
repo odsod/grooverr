@@ -22,10 +22,8 @@ use crate::{
         call::{Before, catch_panic, check_origin},
         config::Config,
         database::Db,
-        files::{self, Files},
-        media,
+        files, media,
         schema::Schema,
-        work::Signals,
     },
 };
 
@@ -49,14 +47,7 @@ pub async fn start(config: Config) -> Result<Running> {
     umask(Mode::from_raw_mode(config.umask));
     let schema = Arc::new(Schema::load().context("the schema is wrong")?);
     let db = Db::open(&config.config_dir, Arc::clone(&schema))?;
-    let app = App {
-        config: Arc::new(config),
-        db,
-        files: Files::default(),
-        refreshing: Arc::default(),
-        signals: Signals::default(),
-        schema,
-    };
+    let app = App::new(config, db, schema);
     delete_half_files(&app.config);
     app.prepare().await?;
     app.start_downloads()
