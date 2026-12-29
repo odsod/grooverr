@@ -1,5 +1,6 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { ExternalLinkIcon, XIcon } from "lucide-react";
+import { useHotkeys } from "@tanstack/react-hotkeys";
+import { ExternalLinkIcon, PauseIcon, PlayIcon, XIcon } from "lucide-react";
 
 import { bpmText, lengthText } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
@@ -11,6 +12,8 @@ import { ofRelease, siteOf } from "@/discover/offer";
 import type { Wanted } from "@/discover/use-downloads";
 import { useRelease, useSiteNames } from "@/discover/use-releases";
 import type { Release } from "@/gen/api/grooverr/v1/release_pb";
+import { usePlay } from "@/preview/use-play";
+import { shortcuts } from "@/shortcuts";
 import { usePlayStyle } from "@/songs/play-style";
 
 type ReleaseDetailsProps = { path: string; onGet: (wanted: Wanted) => void; onClose: () => void };
@@ -19,6 +22,13 @@ type ReleaseDetailsProps = { path: string; onGet: (wanted: Wanted) => void; onCl
 export function ReleaseDetails({ path, onGet, onClose }: ReleaseDetailsProps) {
   const { data: release, error } = useRelease(path);
   const nameOf = useSiteNames();
+  // What the library has asks no site.
+  const source = release?.song || (release?.hasPreview ? path : undefined);
+  const { play, isPlaying } = usePlay(source === undefined ? undefined : { song: source });
+  useHotkeys([
+    { hotkey: shortcuts.preview, callback: play },
+    { hotkey: shortcuts.close, callback: onClose },
+  ]);
   return (
     <section
       aria-label={release?.displayName ?? "Song"}
@@ -29,6 +39,11 @@ export function ReleaseDetails({ path, onGet, onClose }: ReleaseDetailsProps) {
           <h2 className="font-display text-xl wrap-anywhere">{release?.displayName}</h2>
           <p className="text-muted-foreground">{release?.artist}</p>
         </div>
+        {source !== undefined && (
+          <Button size="icon" aria-label={isPlaying ? "Pause this song" : "Play this song"} onClick={play}>
+            {isPlaying ? <PauseIcon /> : <PlayIcon />}
+          </Button>
+        )}
         <Button variant="ghost" size="icon" aria-label="Close the song" onClick={onClose}>
           <XIcon />
         </Button>

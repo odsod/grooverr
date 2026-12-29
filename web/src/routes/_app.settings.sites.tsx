@@ -8,10 +8,9 @@ import { Loading, Page } from "@/components/page";
 import { SortableList } from "@/components/sortable-list";
 import { type Indexer, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
+import { BOX, Section } from "@/settings/section";
 import { SiteLine } from "@/settings/site-line";
 import { useSiteChanges, useSites } from "@/settings/use-sites";
-
-const BOX = "rounded-lg border bg-card text-card-foreground";
 
 export const Route = createFileRoute("/_app/settings/sites")({ component: Sites });
 
@@ -44,11 +43,10 @@ function Sites() {
       {sites.isPending && <Loading />}
       {sites.data && (
         <div className="grid max-w-3xl content-start gap-6 overflow-y-auto">
-          <section className="grid gap-2">
-            <h2 className="font-display text-base">Download from</h2>
-            <p className="text-muted-foreground">
-              If several have the same pack, it comes from the one that is higher here.
-            </p>
+          <Section
+            title="Download from"
+            note="If several have the same pack, it comes from the one that is higher here."
+          >
             <div className={BOX}>
               <SortableList
                 items={withFiles.map((site) => ({ id: site.path, name: site.displayName, site }))}
@@ -57,16 +55,14 @@ function Sites() {
                 {({ site }) => lineOf(site)}
               </SortableList>
             </div>
-          </section>
-          <section className="grid gap-2">
-            <h2 className="font-display text-base">Rankings from</h2>
-            <p className="text-muted-foreground">These say what is good, and have no files.</p>
+          </Section>
+          <Section title="Rankings from" note="These say what is good, and have no files.">
             <ul className={cn(BOX, "pl-3")}>
               {withRankings.map((site) => (
                 <li key={site.path}>{lineOf(site)}</li>
               ))}
             </ul>
-          </section>
+          </Section>
         </div>
       )}
     </Page>

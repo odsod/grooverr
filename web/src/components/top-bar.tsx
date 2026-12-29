@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Logo } from "@/components/logo";
 import { PlaceTabs } from "@/components/places";
+import { ROLE_NAMES } from "@/components/role-names";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,16 +16,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import type { User } from "@/gen/api/grooverr/v1/user_pb";
 import { type Mode, MODES, savedMode, setMode } from "@/mode";
-
-const ROLE_NAMES: Record<Role, string> = {
-  [Role.ROLE_UNSPECIFIED]: "No role",
-  [Role.MEMBER]: "Member",
-  [Role.EDITOR]: "Editor",
-  [Role.ADMIN]: "Admin",
-};
 
 const MODE_NAMES: Record<Mode, string> = { system: "As the system", light: "Light", dark: "Dark" };
 
@@ -72,6 +65,12 @@ export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/settings/account">
+              <UserIcon />
+              Account
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/settings/library">
               <FolderIcon />

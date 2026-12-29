@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { type ComponentProps, useRef, useState } from "react";
 
 import { LevelChoice } from "@/components/level-choice";
 import { Select } from "@/components/select";
@@ -14,18 +14,19 @@ const KEY = "preview-speed";
 type LanesProps = {
   /** Not there if the chart cannot be read. */
   steps: Steps | undefined;
-  /** All levels to choose from. */
-  levels: Steps[];
+  /** All levels to choose from, and the chosen one. */
+  levels: ComponentProps<typeof LevelChoice>["levels"];
+  chosen: string | undefined;
   onLevel: (chart: string) => void;
   playback: Pick<Playback, "now">;
 };
 
 /** The arrows, which go up to their targets with the music. */
-export function Lanes({ steps, levels, onLevel, playback }: LanesProps) {
+export function Lanes({ steps, levels, chosen, onLevel, playback }: LanesProps) {
   const [speed, setSpeed] = useState(() => readSpeed(localStorage.getItem(KEY)));
   return (
     <section aria-label="Arrows" className="flex h-full flex-col gap-2 border-l bg-card p-3 text-card-foreground">
-      <LevelChoice levels={levels} chosen={steps?.chart} onChoose={onLevel} />
+      <LevelChoice levels={levels} chosen={chosen} onChoose={onLevel} />
       {steps ? (
         <Arrows steps={steps} speed={speed} playback={playback} />
       ) : (

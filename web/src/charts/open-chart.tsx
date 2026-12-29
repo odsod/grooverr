@@ -1,6 +1,6 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 
 import { ChartDetails } from "@/charts/chart-details";
 import { useHearts } from "@/charts/use-hearts";
@@ -8,7 +8,7 @@ import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { AddDialog } from "@/playlists/add-dialog";
-import { usePreview } from "@/preview/use-preview";
+import { usePlay } from "@/preview/use-play";
 import { shortcuts } from "@/shortcuts";
 
 type OpenChartProps = { path: string; onOpen: (path: string | undefined) => void };
@@ -20,21 +20,8 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
   const setHeart = (on: boolean) => change({ chart: path, on });
   const [adding, setAdding] = useState<{ song: Song; chart: Chart }>();
   const { data } = useQuery(ChartService.method.getChart, { path });
-  const song = data?.steps[0]?.song;
-  const { previewed, show, playback, isPlaying } = usePreview();
-  const isPreviewed = previewed?.chart === path;
-  const play = () => {
-    if (isPreviewed) playback.toggle();
-    else if (song !== undefined) show({ song, chart: path });
-  };
-  // While something plays, one press on another song is enough to hear it. The list only changes the address, so this is no
-  // answer to a click here.
-  const follow = useEffectEvent((next: { song: string; chart: string }) => {
-    if (isPlaying || previewed?.song === next.song) show(next);
-  });
-  useEffect(() => {
-    if (song !== undefined) follow({ song, chart: path });
-  }, [path, song]);
+  const [steps] = data?.steps ?? [];
+  const { play, isPlaying } = usePlay(steps && { song: steps.song, chart: path, difficulty: steps.difficulty });
   const options = { enabled: !adding };
   useHotkeys([
     { hotkey: shortcuts.preview, callback: play, options },
@@ -46,7 +33,7 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
     <>
       <ChartDetails
         path={path}
-        isPlaying={isPreviewed && isPlaying}
+        isPlaying={isPlaying}
         onPlay={play}
         heart={heart}
         onHeart={hearts ? (_, on) => setHeart(on) : undefined}

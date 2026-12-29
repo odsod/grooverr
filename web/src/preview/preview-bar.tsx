@@ -13,13 +13,15 @@ type PreviewBarProps = {
   onClose: () => void;
   /** Why something is missing. */
   note?: string | undefined;
+  /** What takes so long. */
+  wait?: string | undefined;
   /** The graph of the steps. */
   children: ReactNode;
 };
 
 /** What plays now, below all pages. */
 export function PreviewBar(props: PreviewBarProps) {
-  const { title, artist, isPlaying, onToggle, arrows, onArrows, onClose, note, children } = props;
+  const { title, artist, isPlaying, onToggle, arrows, onArrows, onClose, note, wait, children } = props;
   return (
     <section
       aria-label="Preview"
@@ -34,6 +36,7 @@ export function PreviewBar(props: PreviewBarProps) {
       </div>
       <div className="order-last flex w-full min-w-0 flex-col md:order-none md:w-auto md:flex-1">
         {children}
+        {wait !== undefined && <output className="animate-pulse text-muted-foreground">{wait}</output>}
         {note !== undefined && <output className="text-xs text-destructive">{note}</output>}
       </div>
       <Button variant="ghost" aria-pressed={arrows} onClick={onArrows} className="aria-pressed:text-primary">

@@ -2,7 +2,7 @@ import { crc32 } from "node:zlib";
 
 import type { Page, Route } from "@playwright/test";
 
-import type { Grooverr } from "./server.ts";
+import { type Grooverr, tone } from "./server.ts";
 
 const SMO = "indexers/stepmania-online/releases";
 const ZIV = "indexers/zenius-i-vanisher/releases";
@@ -29,6 +29,7 @@ const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index
   lengthSeconds: 95,
   minBpm: 140,
   maxBpm: 140,
+  hasPreview: true,
   steps: [{ stepsType: "DANCE_SINGLE", difficulty: "HARD", level: 9 }],
 }));
 
@@ -59,7 +60,13 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
     answer({
       results: [
         { path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 },
-        { path: `${POPULAR}-week`, displayName: "Popular packs this week", entryType: "PACK", entryCount: 1 },
+        {
+          path: `${POPULAR}-week`,
+          displayName: "Popular packs this week",
+          entryType: "PACK",
+          entryCount: 1,
+          periodDays: 7,
+        },
       ],
     })(route),
   );
@@ -85,6 +92,21 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
   await on("ReleaseService/GetRelease", (route, { path }) =>
     answer(SONGS.find((song) => song.path === path) ?? {})(route),
   );
+
+  const previewed: unknown[] = [];
+  await on("ReleaseService/GetReleasePreview", (route, { path }) => {
+    previewed.push(path);
+    // As from a site, the charts have no paths.
+    const steps = ["EASY", "HARD"].map((difficulty, index) => ({
+      stepsType: "DANCE_SINGLE",
+      difficulty,
+      level: index * 6 + 3,
+      columnCount: 4,
+      notes: [{ type: "TAP", startOffsetSeconds: 4, column: index, quantization: 4 }],
+    }));
+    return answer({ path, audioUrl: "/media/made-up/audio", steps })(route);
+  });
+  await page.route("**/media/made-up/audio", (route) => route.fulfill({ contentType: "audio/wav", body: tone() }));
 
   const unreachable: string[] = [];
   const refreshed: unknown[] = [];
@@ -123,6 +145,8 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
     /** The release that a person chose to get. */
     wanted: () => download?.release,
     refreshed: () => refreshed,
+    /** The songs that a site had to give for a preview. */
+    previewed: () => previewed,
     addPack: (name: string) => packs.push(pack(`pack-${packs.length + 1}`, name, 5)),
     failOn: (site: string) => unreachable.push(site),
   };

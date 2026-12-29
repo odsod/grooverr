@@ -1,34 +1,35 @@
-import { useQuery } from "@connectrpc/connect-query";
 import { cn } from "cn";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { describeError } from "@/api/errors";
-import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { Lanes } from "@/preview/lanes";
-import { endOf } from "@/preview/notes";
+import { endOf, keyOf } from "@/preview/notes";
 import { PreviewBar } from "@/preview/preview-bar";
 import { StepGraph } from "@/preview/step-graph";
 import { usePreview } from "@/preview/use-preview";
+import { useSource } from "@/preview/use-source";
+import { usePlayStyle } from "@/songs/play-style";
 
 /** The page, with the arrows beside it and the bar below it while something plays. */
 export function PreviewFrame({ children }: { children: ReactNode }) {
   const { previewed, show, playback, isPlaying, noSound, seconds } = usePreview();
   const [arrows, setArrows] = useState(true);
-  const path = previewed?.song ?? "";
-  const options = { enabled: previewed !== undefined };
-  const { data: song } = useQuery(SongService.method.getSong, { path }, options);
-  const { data: preview, error } = useQuery(
-    SongService.method.getSongPreview,
-    { path: `${path}/preview` },
-    // The same answer for as long as it plays, or the music would start again.
-    { ...options, staleTime: Infinity },
-  );
+  const { title, artist, preview, error, isFetching } = useSource(previewed?.song);
+  const { stepsType: style } = usePlayStyle();
   useEffect(() => {
     if (preview) playback.load(preview.audioUrl, preview.sampleOffsetSeconds);
   }, [preview, playback]);
 
-  const steps = preview?.steps.find(({ chart }) => chart === previewed?.chart);
-  const levels = preview?.steps.filter(({ stepsType, chart }) => chart !== "" && stepsType === steps?.stepsType) ?? [];
+  const all = preview?.steps.map((each, index) => ({ key: keyOf(each, index), steps: each })) ?? [];
+  // A release names no chart, so it starts with the difficulty of the song before.
+  const ofStyle = all.filter(({ steps: { stepsType } }) => stepsType === style);
+  const usual =
+    ofStyle.find(({ steps: { difficulty } }) => difficulty === previewed?.difficulty) ?? ofStyle[0] ?? all[0];
+  const chosen = previewed?.chart === undefined ? usual : all.find(({ key }) => key === previewed.chart);
+  const steps = chosen?.steps;
+  const levels = all.flatMap(({ key, steps: { stepsType, difficulty, level } }) =>
+    stepsType === steps?.stepsType ? [{ chart: key, difficulty, level }] : [],
+  );
   const length = seconds ?? endOf(steps?.notes ?? []);
   return (
     <>
@@ -45,7 +46,10 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
             <Lanes
               steps={steps}
               levels={levels}
-              onLevel={(chart) => show({ song: previewed.song, chart })}
+              chosen={chosen?.key}
+              onLevel={(chart) =>
+                show({ ...previewed, chart, difficulty: levels.find((level) => level.chart === chart)?.difficulty })
+              }
               playback={playback}
             />
           </aside>
@@ -53,14 +57,15 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
       </div>
       {previewed && (
         <PreviewBar
-          title={song?.displayName ?? ""}
-          artist={song?.artist ?? ""}
+          title={title}
+          artist={artist}
           isPlaying={isPlaying}
           onToggle={() => playback.toggle()}
           arrows={arrows}
           onArrows={() => setArrows(!arrows)}
           onClose={() => show(undefined)}
-          note={error ? describeError(error).title : noSound}
+          wait={isFetching ? "Getting the song from its site…" : undefined}
+          note={error ? describeError(error).detail : noSound}
         >
           {length > 0 && <StepGraph steps={steps} seconds={length} playback={playback} />}
         </PreviewBar>
