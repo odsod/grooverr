@@ -78,11 +78,17 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // The steps types of its charts.
-  repeated StepsType steps_types = 16 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).repeated.unique = true
-  ];
+  // How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
+  repeated StepsTypeCount steps_type_counts = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // How many songs have charts of one steps type.
+  message StepsTypeCount {
+    // The steps type.
+    StepsType steps_type = 1;
+    // How many songs.
+    int32 song_count = 2 [(buf.validate.field).int32.gte = 1];
+  }
+
   // Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
   bool incomplete = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who

@@ -18,14 +18,14 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/indexer.proto.
  */
 export const file_grooverr_v1_indexer: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSKtBwoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESHgoOYWNjZXB0c19jb29raWUYCCABKAhCBopPAxoBAxIlCgZjb29raWUYCSABKAlCFYABAbpICHIGiLUYARABik8EGgIEARIaCgpoYXNfY29va2llGAogASgIQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAyJFCgVTdGF0ZRIVChFTVEFURV9VTlNQRUNJRklFRBAAEgoKBkFDVElWRRABEg0KCVNVU1BFTkRFRBACEgoKBkZBSUxFRBADOrMDukjqAhqCAQoQaW5kZXhlci5wcm9ibGVtcxI5YHByb2JsZW1zYCBzYXlzIHdoeSBpZiBgc3RhdGVgIGlzIGBTVVNQRU5ERURgIG9yIGBGQUlMRURgGjMhKHRoaXMuc3RhdGUgaW4gWzIsIDNdKSB8fCB0aGlzLnByb2JsZW1zLnNpemUoKSA+IDAabwoSaW5kZXhlci5oYXNfY29va2llEjBgaGFzX2Nvb2tpZWAgaXMgdHJ1ZSBvbmx5IGlmIGBhY2NlcHRzX2Nvb2tpZWAgaXMaJyF0aGlzLmhhc19jb29raWUgfHwgdGhpcy5hY2NlcHRzX2Nvb2tpZRpyChJpbmRleGVyLnJldHJ5X3RpbWUSMWByZXRyeV90aW1lYCBpcyBzZXQgb25seSBpbiB0aGUgc3RhdGUgYFNVU1BFTkRFRGAaKWhhcyh0aGlzLnJldHJ5X3RpbWUpID09ICh0aGlzLnN0YXRlID09IDIpkk9CChZncm9vdmVyci5kYW5jZS9pbmRleGVyEhVpbmRleGVycy97aW5kZXhlcl9pZH0aB2luZGV4ZXIiCGluZGV4ZXJzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSLQBwoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESHgoOYWNjZXB0c19jb29raWUYCCABKAhCBopPAxoBAxIlCgZjb29raWUYCSABKAlCFYABAbpICHIGiLUYARABik8EGgIEARIaCgpoYXNfY29va2llGAogASgIQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgMIAEoBUIPukgGGgQYMigBik8DGgEBIkUKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAM6swO6SOoCGoIBChBpbmRleGVyLnByb2JsZW1zEjlgcHJvYmxlbXNgIHNheXMgd2h5IGlmIGBzdGF0ZWAgaXMgYFNVU1BFTkRFRGAgb3IgYEZBSUxFRGAaMyEodGhpcy5zdGF0ZSBpbiBbMiwgM10pIHx8IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMBpvChJpbmRleGVyLmhhc19jb29raWUSMGBoYXNfY29va2llYCBpcyB0cnVlIG9ubHkgaWYgYGFjY2VwdHNfY29va2llYCBpcxonIXRoaXMuaGFzX2Nvb2tpZSB8fCB0aGlzLmFjY2VwdHNfY29va2llGnIKEmluZGV4ZXIucmV0cnlfdGltZRIxYHJldHJ5X3RpbWVgIGlzIHNldCBvbmx5IGluIHRoZSBzdGF0ZSBgU1VTUEVOREVEYBopaGFzKHRoaXMucmV0cnlfdGltZSkgPT0gKHRoaXMuc3RhdGUgPT0gMimST0IKFmdyb292ZXJyLmRhbmNlL2luZGV4ZXISFWluZGV4ZXJzL3tpbmRleGVyX2lkfRoHaW5kZXhlciIIaW5kZXhlcnNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
  * CreateDownload gets what it found. ListRankings has their lists.
  *
  * Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
- * comes with a new version of Grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
+ * comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
  * login. To get songs from another site, use a link or an upload: see DownloadService.
  *
  * `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
@@ -113,6 +113,14 @@ export type Indexer = Message<"grooverr.v1.Indexer"> & {
    * @generated from field: google.protobuf.Timestamp retry_time = 11;
    */
   retryTime?: Timestamp | undefined;
+
+  /**
+   * Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
+   * the first one that answers is the release, and the others are its `copy_releases`.
+   *
+   * @generated from field: int32 priority = 12;
+   */
+  priority: number;
 };
 
 /**

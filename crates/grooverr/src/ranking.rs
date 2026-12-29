@@ -224,12 +224,11 @@ async fn release_packs(app: &App) -> Result<(HashMap<String, Vec<String>>, Vec<S
             continue;
         };
         if pack {
-            by_name.entry(fold(name)).or_default().push(path);
+            let paths = by_name.entry(fold(name)).or_default();
+            if !paths.contains(&path) {
+                paths.push(path);
+            }
         }
-    }
-    for paths in by_name.values_mut() {
-        paths.sort();
-        paths.dedup();
     }
     Ok((by_name, unreachable))
 }

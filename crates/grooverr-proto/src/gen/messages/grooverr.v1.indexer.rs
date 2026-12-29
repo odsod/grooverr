@@ -5,7 +5,7 @@
 /// CreateDownload gets what it found. ListRankings has their lists.
 ///
 /// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-/// comes with a new version of Grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
+/// comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
 /// login. To get songs from another site, use a link or an upload: see DownloadService.
 ///
 /// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
@@ -110,6 +110,16 @@ pub struct Indexer {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
+    /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
+    /// the first one that answers is the release, and the others are its `copy_releases`.
+    ///
+    /// Field 12: `priority`
+    #[serde(
+        rename = "priority",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub priority: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -128,6 +138,7 @@ impl ::core::fmt::Debug for Indexer {
             .field("cookie", &::core::format_args!("[REDACTED]"))
             .field("has_cookie", &self.has_cookie)
             .field("retry_time", &self.retry_time)
+            .field("priority", &self.priority)
             .finish()
     }
 }
@@ -208,6 +219,13 @@ impl Indexer {
     ///Sets [`Self::has_cookie`] to `Some(value)`, consuming and returning `self`.
     pub fn with_has_cookie(mut self, value: bool) -> Self {
         self.has_cookie = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::priority`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_priority(mut self, value: i32) -> Self {
+        self.priority = Some(value);
         self
     }
 }
@@ -333,6 +351,9 @@ impl ::buffa::Message for Indexer {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.priority {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -390,6 +411,9 @@ impl ::buffa::Message for Indexer {
                 buf,
             );
             self.retry_time.write_to(__cache, buf);
+        }
+        if let Some(v) = self.priority {
+            ::buffa::types::put_int32_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -518,6 +542,15 @@ impl ::buffa::Message for Indexer {
                     ctx,
                 )?;
             }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.priority = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -537,6 +570,7 @@ impl ::buffa::Message for Indexer {
         self.cookie = ::core::option::Option::None;
         self.has_cookie = ::core::option::Option::None;
         self.retry_time = ::buffa::MessageField::none();
+        self.priority = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

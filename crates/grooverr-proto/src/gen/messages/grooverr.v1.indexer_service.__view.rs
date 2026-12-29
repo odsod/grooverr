@@ -902,7 +902,7 @@ pub struct UpdateIndexerRequestView<'a> {
     /// Field 2: `indexer`
     pub indexer: ::buffa::MessageFieldView<super::super::__buffa::view::IndexerView<'a>>,
     /// The fields to write. If not set, those that `indexer` has. To delete the cookie, name it here and leave it out of
-    /// `indexer`.
+    /// `indexer`. In the same way, `priority` becomes 25 again.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1242,7 +1242,7 @@ impl UpdateIndexerRequestOwnedView {
         &self.0.reborrow().indexer
     }
     /// The fields to write. If not set, those that `indexer` has. To delete the cookie, name it here and leave it out of
-    /// `indexer`.
+    /// `indexer`. In the same way, `priority` becomes 25 again.
     ///
     /// Field 3: `update_mask`
     #[must_use]

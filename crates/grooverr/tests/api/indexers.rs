@@ -1522,6 +1522,19 @@ async fn list_releases_merges_packs_from_two_indexers() {
     );
     assert_eq!(results(&answer)[0]["copyReleases"], json!([ZENIUS_PACK]));
     assert_eq!(answer["totalSize"], 1);
+
+    let admin = server.admin();
+    let first = json!({"path": ZENIUS, "indexer": {"priority": 1}});
+    let updated = admin.call("UpdateIndexer", first).await.unwrap();
+    assert_eq!(updated["priority"], 1);
+    let list = server.list("ListIndexers", json!({})).await;
+    assert_eq!(list[0]["path"], ZENIUS);
+    let ask = json!({"parent": "indexers/-", "filter": "search(\"alpha\")"});
+    let answer = server.member().call("ListReleases", ask).await.unwrap();
+    assert_eq!(paths(&answer), [ZENIUS_PACK]);
+    let clear = json!({"path": ZENIUS, "indexer": {}, "updateMask": "priority"});
+    let cleared = admin.call("UpdateIndexer", clear).await.unwrap();
+    assert_eq!(cleared["priority"], 25);
 }
 
 async fn list_alpha_songs(server: &TestServer) {

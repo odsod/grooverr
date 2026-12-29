@@ -14,13 +14,15 @@ import { file_grooverr_v1_difficulty } from "./difficulty_pb";
 import type { Problem } from "./problem_pb";
 import { file_grooverr_v1_problem } from "./problem_pb";
 import { file_grooverr_v1_rules } from "./rules_pb";
+import type { StepsType } from "./steps_type_pb";
+import { file_grooverr_v1_steps_type } from "./steps_type_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file grooverr/v1/course.proto.
  */
 export const file_grooverr_v1_course: GenFile = /*@__PURE__*/
-  fileDesc("Chhncm9vdmVyci92MS9jb3Vyc2UucHJvdG8SC2dyb292ZXJyLnYxIsoMCgZDb3Vyc2USFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEicKDGRpc3BsYXlfbmFtZRgEIAEoCUIRukgIcgaItRgBEAGKTwMaAQESGwoEZXRhZxgFIAEoCUINukgEcgIQAYpPAxoBARIuCghwcm9ibGVtcxgGIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIpCg50cmFuc2xpdF90aXRsZRgHIAEoCUIRukgIcgaItRgBEAGKTwMaAQESIwoIc2NyaXB0ZXIYCCABKAlCEbpICHIGiLUYARABik8DGgEBEiYKC2Rlc2NyaXB0aW9uGAkgASgJQhG6SAhyBoi1GAEQAYpPAxoBARI5CgZsZXZlbHMYCiADKAsyGS5ncm9vdmVyci52MS5Db3Vyc2UuTGV2ZWxCDrpIBZIBAhAGik8DGgEBEiEKCmxpZmVfY291bnQYCyABKAVCDbpIBBoCKAGKTwMaAQESFwoHZW5kbGVzcxgMIAEoCEIGik8DGgEBEiIKCmJhbm5lcl91cmwYDSABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGA4gASgJQg66SAVyAzoBL4pPAxoBAxI7CgdlbnRyaWVzGA8gAygLMhkuZ3Jvb3ZlcnIudjEuQ291cnNlLkVudHJ5Qg+6SAaSAQMQ0A+KTwMaAQEaagoFTGV2ZWwSQAoKZGlmZmljdWx0eRgBIAEoDjIXLmdyb292ZXJyLnYxLkRpZmZpY3VsdHlCE7pICsgBAYIBBBABIACKTwMaAQISHwoFbGV2ZWwYAiABKAVCELpIB8gBARoCKACKTwMaAQIamwYKBUVudHJ5EhwKDGRpc3BsYXlfbmFtZRgBIAEoCUIGik8DGgEDEisKBHNvbmcYAiABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAUgAEiEKBHJ1bGUYAyABKAlCEbpICHIGiLUYARABik8DGgEBSAASLAoPdW5yZXNvbHZlZF9zb25nGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBAUgAEj0KCmRpZmZpY3VsdHkYBSABKA4yFy5ncm9vdmVyci52MS5EaWZmaWN1bHR5QhC6SAeCAQQQASAAik8DGgEBEiAKCW1pbl9sZXZlbBgGIAEoBUINukgEGgIoAIpPAxoBARIgCgltYXhfbGV2ZWwYByABKAVCDbpIBBoCKACKTwMaAQESJAoJbW9kaWZpZXJzGAggASgJQhG6SAhyBoi1GAEQAYpPAxoBARImCg9nYWluX2xpZmVfY291bnQYCSABKAVCDbpIBBoCKACKTwMaAQESIwoMZ2Fpbl9zZWNvbmRzGAogASgFQg26SAQaAigAik8DGgEBOvACukjsAhqVAQoPZW50cnkub25lX2NoYXJ0EjpnaXZlIGBkaWZmaWN1bHR5YCBvciBgbWluX2xldmVsYCBhbmQgYG1heF9sZXZlbGAsIG5vdCBib3RoGkYhaGFzKHRoaXMuZGlmZmljdWx0eSkgfHwgIShoYXModGhpcy5taW5fbGV2ZWwpIHx8IGhhcyh0aGlzLm1heF9sZXZlbCkpGtEBCgxlbnRyeS5sZXZlbHMScWBtaW5fbGV2ZWxgIGFuZCBgbWF4X2xldmVsYCBtdXN0IGJvdGggYmUgc2V0LCBhbmQgYG1heF9sZXZlbGAgbm90IGJlIHRoZSBsb3dlci4gRm9yIG9uZSBsZXZlbCwgZ2l2ZSBib3RoIHRoZSBzYW1lGk5oYXModGhpcy5taW5fbGV2ZWwpID09IGhhcyh0aGlzLm1heF9sZXZlbCkgJiYgdGhpcy5taW5fbGV2ZWwgPD0gdGhpcy5tYXhfbGV2ZWxCDQoEcGljaxIFukgCCAE6QJJPPQoVZ3Jvb3ZlcnIuZGFuY2UvY291cnNlEhNjb3Vyc2VzL3tjb3Vyc2VfaWR9GgZjb3Vyc2UiB2NvdXJzZXNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_difficulty, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("Chhncm9vdmVyci92MS9jb3Vyc2UucHJvdG8SC2dyb292ZXJyLnYxIvYOCgZDb3Vyc2USFAoEcGF0aBgBIAEoCUIGik8DGgEDEjcKC2NyZWF0ZV90aW1lGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjcKC3VwZGF0ZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEicKDGRpc3BsYXlfbmFtZRgEIAEoCUIRukgIcgaItRgBEAGKTwMaAQESGwoEZXRhZxgFIAEoCUINukgEcgIQAYpPAxoBARIuCghwcm9ibGVtcxgGIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIpCg50cmFuc2xpdF90aXRsZRgHIAEoCUIRukgIcgaItRgBEAGKTwMaAQESIwoIc2NyaXB0ZXIYCCABKAlCEbpICHIGiLUYARABik8DGgEBEiYKC2Rlc2NyaXB0aW9uGAkgASgJQhG6SAhyBoi1GAEQAYpPAxoBARI5CgZsZXZlbHMYCiADKAsyGS5ncm9vdmVyci52MS5Db3Vyc2UuTGV2ZWxCDrpIBZIBAhAGik8DGgEBEiEKCmxpZmVfY291bnQYCyABKAVCDbpIBBoCKAGKTwMaAQESFwoHZW5kbGVzcxgMIAEoCEIGik8DGgEBEiIKCmJhbm5lcl91cmwYDSABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGA4gASgJQg66SAVyAzoBL4pPAxoBAxIlCg5sZW5ndGhfc2Vjb25kcxgQIAEoBUINukgEGgIoAIpPAxoBAxI7CgdlbnRyaWVzGA8gAygLMhkuZ3Jvb3ZlcnIudjEuQ291cnNlLkVudHJ5Qg+6SAaSAQMQ0A+KTwMaAQEaagoFTGV2ZWwSQAoKZGlmZmljdWx0eRgBIAEoDjIXLmdyb292ZXJyLnYxLkRpZmZpY3VsdHlCE7pICsgBAYIBBBABIACKTwMaAQISHwoFbGV2ZWwYAiABKAVCELpIB8gBARoCKACKTwMaAQIaoAgKBUVudHJ5EhwKDGRpc3BsYXlfbmFtZRgBIAEoCUIGik8DGgEDEisKBHNvbmcYAiABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAUgAEiEKBHJ1bGUYAyABKAlCEbpICHIGiLUYARABik8DGgEBSAASLAoPdW5yZXNvbHZlZF9zb25nGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBAUgAEj0KCmRpZmZpY3VsdHkYBSABKA4yFy5ncm9vdmVyci52MS5EaWZmaWN1bHR5QhC6SAeCAQQQASAAik8DGgEBEiAKCW1pbl9sZXZlbBgGIAEoBUINukgEGgIoAIpPAxoBARIgCgltYXhfbGV2ZWwYByABKAVCDbpIBBoCKACKTwMaAQESJAoJbW9kaWZpZXJzGAggASgJQhG6SAhyBoi1GAEQAYpPAxoBARImCg9nYWluX2xpZmVfY291bnQYCSABKAVCDbpIBBoCKACKTwMaAQESIwoMZ2Fpbl9zZWNvbmRzGAogASgFQg26SAQaAigAik8DGgEBEiUKDmxlbmd0aF9zZWNvbmRzGAsgASgFQg26SAQaAigAik8DGgEDEjcKBmNoYXJ0cxgMIAMoCzIfLmdyb292ZXJyLnYxLkNvdXJzZS5FbnRyeS5DaGFydEIGik8DGgEDGqIBCgVDaGFydBIoCgVjaGFydBgBIAEoCUIZik8WEhRncm9vdmVyci5kYW5jZS9jaGFydBIqCgpzdGVwc190eXBlGAIgASgOMhYuZ3Jvb3ZlcnIudjEuU3RlcHNUeXBlEisKCmRpZmZpY3VsdHkYAyABKA4yFy5ncm9vdmVyci52MS5EaWZmaWN1bHR5EhYKBWxldmVsGAQgASgFQge6SAQaAigAOvACukjsAhqVAQoPZW50cnkub25lX2NoYXJ0EjpnaXZlIGBkaWZmaWN1bHR5YCBvciBgbWluX2xldmVsYCBhbmQgYG1heF9sZXZlbGAsIG5vdCBib3RoGkYhaGFzKHRoaXMuZGlmZmljdWx0eSkgfHwgIShoYXModGhpcy5taW5fbGV2ZWwpIHx8IGhhcyh0aGlzLm1heF9sZXZlbCkpGtEBCgxlbnRyeS5sZXZlbHMScWBtaW5fbGV2ZWxgIGFuZCBgbWF4X2xldmVsYCBtdXN0IGJvdGggYmUgc2V0LCBhbmQgYG1heF9sZXZlbGAgbm90IGJlIHRoZSBsb3dlci4gRm9yIG9uZSBsZXZlbCwgZ2l2ZSBib3RoIHRoZSBzYW1lGk5oYXModGhpcy5taW5fbGV2ZWwpID09IGhhcyh0aGlzLm1heF9sZXZlbCkgJiYgdGhpcy5taW5fbGV2ZWwgPD0gdGhpcy5tYXhfbGV2ZWxCDQoEcGljaxIFukgCCAE6QJJPPQoVZ3Jvb3ZlcnIuZGFuY2UvY291cnNlEhNjb3Vyc2VzL3tjb3Vyc2VfaWR9GgZjb3Vyc2UiB2NvdXJzZXNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_difficulty, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type]);
 
 /**
  * Songs played in a row as one play, with one score, from a `.crs` file. Use it for a workout, a contest or a
@@ -133,6 +135,14 @@ export type Course = Message<"grooverr.v1.Course"> & {
    * @generated from field: string background_url = 14;
    */
   backgroundUrl: string;
+
+  /**
+   * The length of the music of all songs together, without those that the game skips. Not set if a rule picks a song, or
+   * the length of one is unknown.
+   *
+   * @generated from field: int32 length_seconds = 16;
+   */
+  lengthSeconds: number;
 
   /**
    * What is played, in order.
@@ -302,6 +312,21 @@ export type Course_Entry = Message<"grooverr.v1.Course.Entry"> & {
    * @generated from field: int32 gain_seconds = 10;
    */
   gainSeconds: number;
+
+  /**
+   * The length of the music of `song`. Not set for a rule, or if it is unknown.
+   *
+   * @generated from field: int32 length_seconds = 11;
+   */
+  lengthSeconds: number;
+
+  /**
+   * The charts of `song` that fit `difficulty` or the levels. There can be one for each steps type, and the game takes
+   * the one for how the player stands. Empty for a rule, or if the song has none that fits.
+   *
+   * @generated from field: repeated grooverr.v1.Course.Entry.Chart charts = 12;
+   */
+  charts: Course_Entry_Chart[];
 };
 
 /**
@@ -310,4 +335,46 @@ export type Course_Entry = Message<"grooverr.v1.Course.Entry"> & {
  */
 export const Course_EntrySchema: GenMessage<Course_Entry> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_course, 0, 1);
+
+/**
+ * A chart that the entry can play.
+ *
+ * @generated from message grooverr.v1.Course.Entry.Chart
+ */
+export type Course_Entry_Chart = Message<"grooverr.v1.Course.Entry.Chart"> & {
+  /**
+   * The chart.
+   *
+   * @generated from field: string chart = 1;
+   */
+  chart: string;
+
+  /**
+   * The game and the pads that it is for.
+   *
+   * @generated from field: grooverr.v1.StepsType steps_type = 2;
+   */
+  stepsType: StepsType;
+
+  /**
+   * The slot in the game.
+   *
+   * @generated from field: grooverr.v1.Difficulty difficulty = 3;
+   */
+  difficulty: Difficulty;
+
+  /**
+   * The level in this song.
+   *
+   * @generated from field: int32 level = 4;
+   */
+  level: number;
+};
+
+/**
+ * Describes the message grooverr.v1.Course.Entry.Chart.
+ * Use `create(Course_Entry_ChartSchema)` to create a new message.
+ */
+export const Course_Entry_ChartSchema: GenMessage<Course_Entry_Chart> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_course, 0, 1, 0);
 
