@@ -9,18 +9,18 @@ use bytes::Bytes;
 use grooverr_indexers::Download;
 use grooverr_proto::v1::{Release, problem::Reason};
 use rusqlite::{Transaction, params};
-use tokio::sync::mpsc::{self, Sender};
+use tokio::sync::mpsc::Sender;
 
 use super::{
-    CHUNKS, staging,
+    staging,
     unpack::MAX_ARCHIVE_BYTES,
-    worker::{Halt, at, failed, if_changed, is_active},
-    write_chunks,
+    worker::{Halt, at, failed, if_changed, while_active},
+    write_file,
 };
 use crate::{
     app::App,
     indexer, library, release,
-    server::{caller::Caller, problems, work::blocking},
+    server::{caller::Caller, problems},
 };
 
 /// How often the progress is saved.
@@ -73,39 +73,14 @@ fn check_size(bytes: Option<u64>) -> Result<(), Halt> {
     Err(failed(problems::new(Reason::ARCHIVE_REFUSED, what)))
 }
 
-/// Waits for the site, until the server stops or somebody deletes the download.
-async fn while_active<T>(app: &App, id: i64, answer: impl Future<Output = T>) -> Result<T, Halt> {
-    tokio::pin!(answer);
-    loop {
-        tokio::select! {
-            () = app.signals.stop.cancelled() => return Err(Halt::Stopped),
-            answer = &mut answer => return Ok(answer),
-            () = app.signals.downloads.woken() => {
-                if !is_active(app, id).await? {
-                    return Err(Halt::Stopped);
-                }
-            }
-        }
-    }
-}
-
 /// Saves the file in the library where it will most likely go.
 async fn receive(app: &App, id: i64, download: Download) -> Result<PathBuf, Halt> {
     let expected = download.size();
     check_size(expected)?;
     set_progress(app, id, 0, expected).await?;
     let library = library::first_writable(app).await?.map_err(failed)?;
-    let folder = staging(&library).join(id.to_string());
-    let archive = folder.join("archive.zip");
-    let (send, chunks) = mpsc::channel(CHUNKS);
-    let write = {
-        let (files, archive) = (app.files.unshared(), archive.clone());
-        blocking(move || {
-            Ok(files
-                .create_dir(&folder)
-                .and_then(|()| write_chunks(&archive, chunks)))
-        })
-    };
+    let archive = staging(&library).join(id.to_string()).join("archive.zip");
+    let (send, write) = write_file(app, archive.clone());
     let (read, written) = tokio::join!(read_chunks(app, id, download, send), write);
     read?;
     let bytes = at(written?, &archive)?;

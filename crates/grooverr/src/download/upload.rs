@@ -14,9 +14,9 @@ use bytes::Bytes;
 use connectrpc::ConnectError;
 use futures_util::StreamExt;
 use grooverr_proto::v1::{Download, Role, download::Content};
-use tokio::sync::mpsc::{self, Sender};
+use tokio::sync::mpsc::Sender;
 
-use super::{CHUNKS, HALF_UPLOAD, get, insert, unpack::MAX_ARCHIVE_BYTES, uploads, write_chunks};
+use super::{HALF_UPLOAD, get, insert, unpack::MAX_ARCHIVE_BYTES, uploads, write_file};
 use crate::{
     app::App,
     library,
@@ -54,7 +54,10 @@ impl App {
         let half = uploads(&library).join(format!("{HALF_UPLOAD}{id}"));
         let file = uploads(&library).join(&id);
         let queued = async {
-            let bytes = self.save(&library, half.clone(), body).await?;
+            let (send, write) = write_file(self, half.clone());
+            let (read, written) = tokio::join!(read_chunks(body, send), write);
+            read?;
+            let bytes = written?.map_err(|error| error::storage_failed(&library, &error))?;
             self.queue(&caller, name, bytes, id, half.clone(), file.clone())
                 .await
         };
@@ -63,20 +66,6 @@ impl App {
             blocking(move || Ok([half, file].map(|file| forget(&file)))).await?;
         }
         Ok(Json(queued?))
-    }
-
-    /// Gives how many bytes the file has.
-    async fn save(&self, library: &Path, file: PathBuf, body: Body) -> Result<u64, Error> {
-        let (send, chunks) = mpsc::channel(CHUNKS);
-        let (files, folder) = (self.files.unshared(), uploads(library));
-        let write = blocking(move || {
-            Ok(files
-                .create_dir(&folder)
-                .and_then(|()| write_chunks(&file, chunks)))
-        });
-        let (read, written) = tokio::join!(read_chunks(body, send), write);
-        read?;
-        written?.map_err(|error| error::storage_failed(library, &error))
     }
 
     async fn queue(

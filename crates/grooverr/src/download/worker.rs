@@ -230,7 +230,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
         .join("tree");
     // Nobody else changes what is in this folder, and it takes minutes. So it does not take the lock.
     let files = app.files.unshared();
-    let (plan, tree) = while_active(app, id, move |stop| {
+    let (plan, tree) = work_while_active(app, id, move |stop| {
         if tree.exists() {
             at(files.remove_tree(&tree), &tree)?;
         }
@@ -243,7 +243,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     let files = app.files.lock().await;
     let committed = {
         let files = files.clone();
-        while_active(app, id, move |stop| {
+        work_while_active(app, id, move |stop| {
             commit(&files, &plan, &destination, &tree, stop)
         })
         .await?
@@ -256,40 +256,48 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     succeed(app, id, committed).await
 }
 
-/// Does slow work with files. It is told to stop with the server, and when somebody deletes the download.
-async fn while_active<T: Send + 'static>(
+/// Waits for something, until the server stops or somebody deletes the download.
+pub(super) async fn while_active<T>(
+    app: &App,
+    id: i64,
+    answer: impl Future<Output = T>,
+) -> Result<T, Halt> {
+    tokio::pin!(answer);
+    loop {
+        tokio::select! {
+            () = app.signals.stop.cancelled() => return Err(Halt::Stopped),
+            answer = &mut answer => return Ok(answer),
+            () = app.signals.downloads.woken() => if_active(app, id).await?,
+        }
+    }
+}
+
+/// The same for slow work with files. It is told to stop, and must end before anything else uses its files.
+async fn work_while_active<T: Send + 'static>(
     app: &App,
     id: i64,
     work: impl FnOnce(&CancellationToken) -> Result<T, Halt> + Send + 'static,
 ) -> Result<T, Halt> {
-    let stop = app.signals.stop.child_token();
+    let stop = CancellationToken::new();
     let told = stop.clone();
     let done = blocking(move || Ok(work(&told)));
     tokio::pin!(done);
-    loop {
-        tokio::select! {
-            done = &mut done => return done?,
-            () = app.signals.downloads.woken() => {
-                match is_active(app, id).await {
-                    Ok(true) => {}
-                    Ok(false) => stop.cancel(),
-                    Err(error) => {
-                        // It still writes files, so it must end first.
-                        stop.cancel();
-                        let _ = done.await;
-                        return Err(error.into());
-                    }
-                }
-            }
+    match while_active(app, id, &mut done).await {
+        Ok(done) => done?,
+        Err(halt) => {
+            stop.cancel();
+            // It can be done already, and then its songs are in their place.
+            done.await?.or(Err(halt))
         }
     }
 }
 
 /// If nobody has deleted the download.
-pub(super) async fn is_active(app: &App, id: i64) -> Result<bool, Error> {
+async fn if_active(app: &App, id: i64) -> Result<(), Halt> {
     let sql = "SELECT EXISTS (SELECT 1 FROM download WHERE id = ?)";
     let read = move |conn: &Connection| Ok(conn.query_row(sql, [id], |row| row.get(0))?);
-    app.db.read(read).await
+    let is_there: bool = app.db.read(read).await?;
+    if is_there { Ok(()) } else { Err(Halt::Stopped) }
 }
 
 async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), Halt> {

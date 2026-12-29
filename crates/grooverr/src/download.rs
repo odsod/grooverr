@@ -22,7 +22,7 @@ use grooverr_proto::v1::{
     download::{Content, State, Type},
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
-use tokio::sync::mpsc::Receiver;
+use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
@@ -33,6 +33,7 @@ use crate::{
         filter::{self, Field, Kind, Table},
         page::Page,
         row, time,
+        work::blocking,
     },
 };
 
@@ -410,14 +411,26 @@ fn uploads(library: &Path) -> PathBuf {
     staging(library).join(UPLOADS)
 }
 
-/// Writes a new file from the chunks, until nobody sends more. Gives how many bytes it has.
-fn write_chunks(file: &Path, mut chunks: Receiver<Bytes>) -> io::Result<u64> {
-    let mut file = File::create(file)?;
-    let mut bytes = 0;
-    while let Some(chunk) = chunks.blocking_recv() {
-        file.write_all(&chunk)?;
-        bytes += chunk.len() as u64;
-    }
-    file.sync_all()?;
-    Ok(bytes)
+/// Writes a new file, and its folder, from the chunks that are sent, until nobody sends more. Gives how many bytes it has.
+fn write_file(
+    app: &App,
+    path: PathBuf,
+) -> (
+    Sender<Bytes>,
+    impl Future<Output = Result<io::Result<u64>, Error>>,
+) {
+    let (send, mut chunks) = mpsc::channel::<Bytes>(CHUNKS);
+    let files = app.files.unshared();
+    let mut write = move || {
+        files.create_dir(path.parent().unwrap_or(&path))?;
+        let mut file = File::create(&path)?;
+        let mut bytes = 0;
+        while let Some(chunk) = chunks.blocking_recv() {
+            file.write_all(&chunk)?;
+            bytes += chunk.len() as u64;
+        }
+        file.sync_all()?;
+        Ok(bytes)
+    };
+    (send, blocking(move || Ok(write())))
 }
