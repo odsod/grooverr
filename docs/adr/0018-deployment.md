@@ -36,7 +36,8 @@ Proposed
   release.
 - **The version is the date:** year, month and a number that starts at 1 in each month, such as `2026.12.3`. The tag in the repo is
   `v2026.12.3`. It is a valid semantic version, so all tools can sort it.
-- The image has the version as its tag, and `latest`. There is no `edge`, because it would be the same as `latest`.
+- The image has the version as its tag, and `latest`. Both have both architectures, and Docker takes the right one. There is no
+  `edge`, because it would be the same as `latest`.
 - The version says nothing about what a change breaks. The notes of the release do. While the project is unstable, a release can
   need a new database ([ADR-0026](0026-database-migrations.md)).
 - The version is only in the tag and in the programs of a release. In the repo it stays `0.0.0`, so no release needs a commit.
