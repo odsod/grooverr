@@ -56,13 +56,25 @@ crates/grooverr/
 
 - It is one SQL file. If SQL is not enough, a function in Rust runs with it, in the same transaction.
 - **A breaking change is one migration.** To rename, split or drop needs no step between, because no old code runs.
-- **While the project is unstable, there is only one, and it is edited freely.** A release does not change that. A database of an
-  older version can then stop working, and must be made new. The project is unstable until its owner says otherwise and takes the
-  notice out of the README.
+- **While the project is unstable, there is only one, and it is edited freely.** [What fits is carried over](#while-the-project-is-unstable).
+  The project is unstable until its owner says otherwise and takes the notice out of the README.
 - **After that, a released migration never changes.** A mistake is corrected with the next one.
 - All are kept, so that every version can be updated to the newest at once. Their order is the list in `database.rs`.
 - If a table moves from the index to the lasting ones, its migration drops the old one first, because it has the same name.
 - There is no way down. To go back is to put back the copy.
+
+### While the project is unstable
+
+**A changed table must not cost the users, keys and projections, and must leave no old code behind.**
+
+- The database has a hash of `up.sql`. If it differs, Grooverr makes the copy from [the start](#at-start), makes a new database, and fills it from the copy.
+- **What has the same name is carried over:** each table and column that both have. A new column gets its default.
+- **What does not fit is left out and named** in the log, with the table and the reason. A table is carried over as a whole or not at all, so no half
+  of it is there.
+- **A change that would lose something of worth,** such as a new name for a column, has a step in the same change. The step is deleted when it has
+  run, because there is only one server to care for.
+- Songs, playlists, hearts and scores are read from the files, as always.
+- It is in the same transaction as a migration. If it fails, the old database stays, and the program says why.
 
 ### At start
 
