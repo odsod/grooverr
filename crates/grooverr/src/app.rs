@@ -82,7 +82,12 @@ impl App {
         let web = reqwest::Client::builder().connect_timeout(Duration::from_secs(30));
         let web = web.build().context("Cannot make the web client")?;
         let sites = config.indexer_sites.clone();
-        let indexers = grooverr_indexers::Client::new(web.clone(), sites, config.indexer_delay);
+        let indexers = grooverr_indexers::Client::new(
+            web.clone(),
+            sites,
+            config.indexer_delay,
+            grooverr_deadsync::song::title,
+        );
         Ok(Self {
             config: Arc::new(config),
             db,

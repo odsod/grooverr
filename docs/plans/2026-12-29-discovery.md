@@ -38,6 +38,7 @@ One commit each, in this order.
 
 ## Progress log
 
+- 2026-12-29: The title in the simfile now decides which folder is the song. The two songs below have a preview.
 - 2026-12-29: Done. The two reviews had 8 findings: 7 are taken, and 1 was not true for the site.
 - 2026-12-29: By hand on the real sites: a chart of ITL led to a preview, a download and the same chart in the catalog.
 - 2026-12-29: A token bucket replaces the wait between requests ([ADR-0009](../adr/0009-indexers.md)).

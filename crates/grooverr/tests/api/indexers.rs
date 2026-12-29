@@ -12,6 +12,7 @@ use std::{
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
+use crate::projections::songs_in;
 use crate::support::{
     TestServer, config as test_config,
     files::{create_release, download_release, files_under, release_preview, wait_state},
@@ -235,8 +236,12 @@ async fn five_requests_go_at_once_and_the_sixth_waits() {
         ("itgcontent", second.url.clone()),
     ]
     .into();
-    let client =
-        grooverr_indexers::Client::new(reqwest::Client::new(), sites, Duration::from_millis(400));
+    let client = grooverr_indexers::Client::new(
+        reqwest::Client::new(),
+        sites,
+        Duration::from_millis(400),
+        |_, _| None,
+    );
     let start = std::time::Instant::now();
     let mut tasks = tokio::task::JoinSet::new();
     for _ in 0..6 {
@@ -1594,6 +1599,44 @@ async fn stepmania_not_in_archive_keeps_indexer_active() {
     assert!(pack_ranges(&site).len() <= 2);
 }
 
+/// A pack whose folders have the names in `folders`, with the title of the song in each.
+fn renamed_pack(folders: &[(&str, &'static str)]) -> Vec<u8> {
+    let folder = tempfile::tempdir().unwrap();
+    for (name, title) in folders {
+        TestSong::new(title).write_in(&folder.path().join("Alpha"), name);
+    }
+    zip_tree(folder.path())
+}
+
+#[tokio::test]
+async fn stepmania_finds_a_song_by_its_title_if_no_folder_has_its_name() {
+    let archive = renamed_pack(&[
+        ("Another Name", "Not On The Page"),
+        ("Premier Chant", "First Song"),
+        ("Second Song", "Second Song"),
+    ]);
+    let (site, server) = smo_alpha_with(archive).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let done = download_release(&server, "indexers/stepmania-online/releases/song-91").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert!(server.packs().join("Alpha/Premier Chant/song.sm").is_file());
+    assert_eq!(songs_in(&server.packs()), ["Alpha/Premier Chant"]);
+    // The end, and the two folders that have the name of no song.
+    assert_eq!(pack_ranges(&site).len(), 3);
+}
+
+#[tokio::test]
+async fn stepmania_trusts_the_title_and_not_the_folder() {
+    let archive = renamed_pack(&[("First Song", "Second Song"), ("Other", "First Song")]);
+    let (_site, server) = smo_alpha_with(archive).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let done = download_release(&server, "indexers/stepmania-online/releases/song-91").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert_eq!(songs_in(&server.packs()), ["Alpha/Other"]);
+}
+
 #[tokio::test]
 async fn stepmania_two_folders_that_fit_are_not_in_archive() {
     let archive = zip_with(&[
@@ -1648,6 +1691,7 @@ async fn stepmania_two_songs_at_once_ask_the_end_once() {
         reqwest::Client::new(),
         [("stepmania-online", site.url.clone())].into(),
         Duration::from_nanos(1),
+        grooverr_deadsync::song::title,
     );
     let release = |id: &str, title: &str| Release {
         path: Some(format!("indexers/stepmania-online/releases/song-{id}")),

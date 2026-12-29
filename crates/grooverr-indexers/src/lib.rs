@@ -232,11 +232,15 @@ pub(crate) fn temporary_file(error: &std::io::Error) -> Failure {
 /// How many requests one site gets at once.
 const BURST: u32 = 5;
 
+/// Reads the title in a simfile. It gets the bytes, and `sm` or `ssc`. Only `grooverr-deadsync` reads simfiles (ADR-0007).
+pub type ReadTitle = fn(&[u8], &str) -> Option<String>;
+
 /// The HTTP client for the sites. A clone shares the limiter.
 #[derive(Debug, Clone)]
 pub struct Client {
     http: reqwest::Client,
     sites: Sites,
+    read_title: ReadTitle,
     /// The requests that each site can make now.
     limiter: Arc<DefaultKeyedRateLimiter<String>>,
     /// The ends of the last pack archives that a song was read from.
@@ -250,13 +254,19 @@ impl Client {
     ///
     /// If `delay` is zero.
     #[must_use]
-    pub fn new(http: reqwest::Client, sites: Sites, delay: Duration) -> Self {
+    pub fn new(
+        http: reqwest::Client,
+        sites: Sites,
+        delay: Duration,
+        read_title: ReadTitle,
+    ) -> Self {
         let quota = Quota::with_period(delay)
             .expect("the delay between requests to a site must not be zero")
             .allow_burst(NonZeroU32::new(BURST).expect("the burst must not be zero"));
         Self {
             http,
             sites,
+            read_title,
             limiter: Arc::new(DefaultKeyedRateLimiter::keyed(quota)),
             pack_ends: Arc::new(AsyncMutex::new(Vec::new())),
         }

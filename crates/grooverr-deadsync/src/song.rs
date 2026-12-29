@@ -428,6 +428,12 @@ fn bpm_range(min: f64, max: f64) -> Option<(f64, f64)> {
 }
 
 /// The value of a tag as the simfile has it, or `None` if it is empty.
+/// The title in a simfile, without reading its charts. `extension` is `sm` or `ssc`.
+#[must_use]
+pub fn title(simfile: &[u8], extension: &str) -> Option<String> {
+    tag(extract_sections(simfile, extension).ok()?.title)
+}
+
 fn tag(value: Option<&[u8]>) -> Option<String> {
     text(&decode_unescape(value?))
 }

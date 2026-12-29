@@ -71,8 +71,9 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
 - **StepManiaOnline has no archive of one song.** But it sends parts of an archive. Grooverr reads the list of files at its end, and then only the
   folder of the song.
   - Out of these parts it makes an archive of that song. So a preview and a download are the same for each site.
-  - The folder is found by its name, without marks, and without what is in brackets. The titles in the simfiles are not read: that needs parts from all
-    over the archive.
+  - The title in the simfile decides, because the site has its titles from there. The name of the folder only says where to look first, without marks
+    and without what is in brackets.
+  - If that is not the song, Grooverr reads the folders that have the name of no song of the pack, but only if there are at most 5.
   - If none or several fit, the download fails with `NOT_IN_ARCHIVE`, and says to get the whole pack.
   - `HEAD` is never sent, and two reads of one pack wait for each other.
 - **A preview fetches ahead for the download.** What it got goes into the cache of previews ([ADR-0014](0014-chart-preview.md)), and the download of the song takes it from there.
