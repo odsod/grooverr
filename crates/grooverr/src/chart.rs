@@ -407,7 +407,9 @@ fn list(
     let default = "display_name,level";
     let order = filter::order(Some(order_by), default, ORDERS, &shuffled, "chart.path");
     let sql = format!(
-        "{SELECT} {FROM} WHERE {} ORDER BY {order} LIMIT {} OFFSET {}",
+        // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
+        "{SELECT} {FROM} WHERE chart.id IN (SELECT chart.id {FROM} WHERE {} ORDER BY {order} LIMIT {} OFFSET {})
+            ORDER BY {order}",
         condition.sql, page.size, page.offset
     );
     let mut charts = conn.prepare(&sql)?;
