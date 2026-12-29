@@ -341,3 +341,60 @@ async fn a_course_can_name_a_song_without_its_pack() {
         assert_eq!(server.list("ListCharts", charts).await.len(), 1);
     }
 }
+
+/// Hands tell a chart for a keyboard from one for feet, in charts, in songs and so in projections.
+#[tokio::test]
+async fn songs_are_found_by_the_numbers_of_a_chart() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    // A jump, four at once, two while one is held, and a single arrow.
+    let hands = "1001\n0000\n1111\n0000\n2000\n0110\n3000\n0001";
+    TestSong::new("Hands")
+        .with_charts(vec![("dance-single", "Hard", 9, hands)])
+        .write(&pack);
+    TestSong::new("Feet")
+        .with_charts(vec![("dance-single", "Hard", 9, "1000\n0100\n0010\n1001")])
+        .write(&pack);
+    server.refresh().await;
+
+    let charts = server
+        .list("ListCharts", json!({"filter": "stats.hand_share > 0.1"}))
+        .await;
+    assert_eq!(charts.len(), 1);
+    let stats = &charts[0]["stats"];
+    let counts = ["stepCount", "jumpCount", "handCount"].map(|name| stats[name].clone());
+    assert_eq!(counts, [5, 3, 2]);
+    assert_eq!(
+        (&stats["handShare"], &stats["jumpShare"]),
+        (&json!(0.4), &json!(0.6))
+    );
+
+    let filter = "steps.exists(s, s.level == 9 && s.stats.hand_share <= 0.1)";
+    let songs = server
+        .list("ListSongs", json!({"parent": "packs/-", "filter": filter}))
+        .await;
+    assert_eq!(songs.len(), 1);
+    assert_eq!(songs[0]["displayName"], "Feet");
+}
+
+/// The game takes the pack without them, so this is no problem of the disk or of the whole server.
+#[tokio::test]
+async fn songs_too_deep_in_a_pack_are_a_problem_of_the_pack() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Song").write(&pack);
+    TestSong::new("Deep").write(&pack.join("More Songs"));
+    server.refresh().await;
+
+    let found = server.list("ListPacks", json!({})).await.remove(0);
+    assert_eq!(found["songCount"], 1);
+    assert_eq!(found["problems"][0]["reason"], "SONGS_IGNORED", "{found}");
+    assert_eq!(found["problems"][0]["folder"], pack.to_str().unwrap());
+    let issues = server.list("ListHealthIssues", json!({})).await;
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0]["resource"], found["path"]);
+
+    let delete = json!({"path": found["path"], "force": true});
+    server.admin().call("DeletePack", delete).await.unwrap();
+    assert!(!pack.exists());
+}

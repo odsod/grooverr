@@ -328,10 +328,15 @@ fn name_steps(
 
 fn stats(parsed: &SerializableChartData, steps_type: StepsType) -> chart::Stats {
     let arrows = &parsed.stats;
+    let share = |part: u32| {
+        (arrows.total_steps > 0).then(|| f64::from(part) / f64::from(arrows.total_steps))
+    };
     let mut stats = chart::Stats {
         step_count: Some(count(arrows.total_steps)),
         jump_count: Some(count(arrows.jumps)),
         hand_count: Some(count(arrows.hands)),
+        hand_share: share(arrows.hands),
+        jump_share: share(arrows.jumps),
         hold_count: Some(count(arrows.holds)),
         roll_count: Some(count(arrows.rolls)),
         mine_count: Some(count(arrows.mines)),

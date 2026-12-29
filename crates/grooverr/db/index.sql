@@ -54,6 +54,7 @@ CREATE TABLE pack (
   page_url TEXT,
   banner TEXT,
   background TEXT,
+  problems TEXT NOT NULL DEFAULT '[]',
   create_time TEXT NOT NULL,
   update_time TEXT NOT NULL
 ) STRICT;

@@ -33,6 +33,13 @@ pub struct PackView<'a> {
     ///
     /// Field 4: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
+    /// What is wrong with the pack, such as `SONGS_IGNORED`. Empty if nothing is. A problem of one song is in the Song.
+    ///
+    /// Field 20: `problems`
+    pub problems: ::buffa::RepeatedView<
+        'a,
+        super::super::__buffa::view::ProblemView<'a>,
+    >,
     /// The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
     ///
     /// Field 5: `translit_title`
@@ -292,6 +299,24 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 )?;
                 view.background_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            20u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                ctx.register_element_memory(
+                    ::core::mem::size_of::<super::super::__buffa::view::ProblemView>(),
+                )?;
+                view.problems
+                    .push(
+                        <super::super::__buffa::view::ProblemView as ::buffa::MessageView>::decode_view_ctx(
+                            sub,
+                            __sub_ctx,
+                        )?,
+                    );
+            }
             15u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
                     let payload = ::buffa::types::borrow_bytes(&mut cur)?;
@@ -363,6 +388,11 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 None => ::buffa::MessageField::none(),
             },
             display_name: self.display_name.map(|s| s.to_string()),
+            problems: self
+                .problems
+                .iter()
+                .map(|v| v.to_owned_from_source(__buffa_src))
+                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             translit_title: self.translit_title.map(|s| s.to_string()),
             sort_title: self.sort_title.map(|s| s.to_string()),
             folder_name: self.folder_name.map(|s| s.to_string()),
@@ -461,6 +491,14 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(ref v) = self.background_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        for v in &self.problems {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -547,6 +585,14 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(ref v) = self.background_url {
             ::buffa::types::put_string_field(19u32, v, buf);
         }
+        for v in &self.problems {
+            ::buffa::types::put_len_delimited_header(
+                20u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -583,6 +629,9 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.display_name {
             __map.serialize_entry("displayName", __v)?;
+        }
+        if !self.problems.is_empty() {
+            __map.serialize_entry("problems", &*self.problems)?;
         }
         if let ::core::option::Option::Some(__v) = self.translit_title {
             __map.serialize_entry("translitTitle", __v)?;
@@ -756,6 +805,15 @@ impl PackOwnedView {
     #[must_use]
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
+    }
+    /// What is wrong with the pack, such as `SONGS_IGNORED`. Empty if nothing is. A problem of one song is in the Song.
+    ///
+    /// Field 20: `problems`
+    #[must_use]
+    pub fn problems(
+        &self,
+    ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::ProblemView<'_>> {
+        &self.0.reborrow().problems
     }
     /// The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
     ///

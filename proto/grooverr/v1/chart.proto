@@ -109,9 +109,9 @@ message Chart {
   message Stats {
     // Moments with at least one arrow.
     int32 step_count = 1 [(buf.validate.field).int32.gte = 0];
-    // Two arrows at once.
+    // Moments with two or more arrows at once, so a hand can be one too.
     int32 jump_count = 2 [(buf.validate.field).int32.gte = 0];
-    // Three or more arrows at once.
+    // Moments with three or more arrows down at once. One that is held from before counts.
     int32 hand_count = 3 [(buf.validate.field).int32.gte = 0];
     // Arrows to hold.
     int32 hold_count = 4 [(buf.validate.field).int32.gte = 0];
@@ -195,6 +195,19 @@ message Chart {
     int32 bracket_count = 24 [(buf.validate.field).int32.gte = 0];
     // Fast steps in a row on different arrows with the same foot.
     int32 doublestep_count = 25 [(buf.validate.field).int32.gte = 0];
+    // The part of all steps that are hands: `hand_count` / `step_count`. A chart for feet has few. Above 0.1, a chart is
+    // most often for a keyboard. Not set without steps.
+    double hand_share = 26 [(buf.validate.field).double = {
+      gte: 0
+      lte: 1
+      finite: true
+    }];
+    // The part of all steps that are jumps: `jump_count` / `step_count`. Not set without steps.
+    double jump_share = 27 [(buf.validate.field).double = {
+      gte: 0
+      lte: 1
+      finite: true
+    }];
   }
   option (buf.validate.message).cel = {
     id: "chart.feet"

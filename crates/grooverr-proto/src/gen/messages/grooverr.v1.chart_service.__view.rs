@@ -310,6 +310,7 @@ pub struct ListChartsRequestView<'a> {
     /// - At level 7 in a pack: `steps.exists(s, s.level == 7 && s.song.startsWith("packs/itl-online-2024-e29c1c/"))`
     /// - By a step artist, also with others: `has_step_artist("lama")`
     /// - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
+    /// - For feet and not for a keyboard: `stats.hand_share <= 0.1`
     /// - Level 9 without crossovers:
     ///   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && steps.exists(s, s.level == 9)`
     ///
@@ -644,6 +645,7 @@ impl ListChartsRequestOwnedView {
     /// - At level 7 in a pack: `steps.exists(s, s.level == 7 && s.song.startsWith("packs/itl-online-2024-e29c1c/"))`
     /// - By a step artist, also with others: `has_step_artist("lama")`
     /// - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
+    /// - For feet and not for a keyboard: `stats.hand_share <= 0.1`
     /// - Level 9 without crossovers:
     ///   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && steps.exists(s, s.level == 9)`
     ///

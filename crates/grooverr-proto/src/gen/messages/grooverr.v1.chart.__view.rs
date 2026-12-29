@@ -1139,11 +1139,11 @@ pub mod chart {
         ///
         /// Field 1: `step_count`
         pub step_count: ::core::option::Option<i32>,
-        /// Two arrows at once.
+        /// Moments with two or more arrows at once, so a hand can be one too.
         ///
         /// Field 2: `jump_count`
         pub jump_count: ::core::option::Option<i32>,
-        /// Three or more arrows at once.
+        /// Moments with three or more arrows down at once. One that is held from before counts.
         ///
         /// Field 3: `hand_count`
         pub hand_count: ::core::option::Option<i32>,
@@ -1239,6 +1239,15 @@ pub mod chart {
         ///
         /// Field 25: `doublestep_count`
         pub doublestep_count: ::core::option::Option<i32>,
+        /// The part of all steps that are hands: `hand_count` / `step_count`. A chart for feet has few. Above 0.1, a chart is
+        /// most often for a keyboard. Not set without steps.
+        ///
+        /// Field 26: `hand_share`
+        pub hand_share: ::core::option::Option<f64>,
+        /// The part of all steps that are jumps: `jump_count` / `step_count`. Not set without steps.
+        ///
+        /// Field 27: `jump_share`
+        pub jump_share: ::core::option::Option<f64>,
         pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
     }
     impl<'a> ::buffa::MessageView<'a> for StatsView<'a> {
@@ -1484,6 +1493,20 @@ pub mod chart {
                         ::buffa::types::decode_int32(&mut cur)?,
                     );
                 }
+                26u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    view.hand_share = Some(::buffa::types::decode_double(&mut cur)?);
+                }
+                27u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    view.jump_share = Some(::buffa::types::decode_double(&mut cur)?);
+                }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                     let span_len = before_tag.len() - cur.len();
@@ -1545,6 +1568,8 @@ pub mod chart {
                 jack_count: self.jack_count,
                 bracket_count: self.bracket_count,
                 doublestep_count: self.doublestep_count,
+                hand_share: self.hand_share,
+                jump_share: self.jump_share,
                 __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
                 ..::core::default::Default::default()
             })
@@ -1636,6 +1661,12 @@ pub mod chart {
             if let Some(v) = self.doublestep_count {
                 size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
+            if self.hand_share.is_some() {
+                size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            if self.jump_share.is_some() {
+                size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -1726,6 +1757,12 @@ pub mod chart {
             }
             if let Some(v) = self.doublestep_count {
                 ::buffa::types::put_int32_field(25u32, v, buf);
+            }
+            if let Some(v) = self.hand_share {
+                ::buffa::types::put_double_field(26u32, v, buf);
+            }
+            if let Some(v) = self.jump_share {
+                ::buffa::types::put_double_field(27u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -1917,6 +1954,20 @@ pub mod chart {
                         &::buffa::json_helpers::ProtoJson(&__v),
                     )?;
             }
+            if let ::core::option::Option::Some(__v) = self.hand_share {
+                __map
+                    .serialize_entry(
+                        "handShare",
+                        &::buffa::json_helpers::ProtoJson(&__v),
+                    )?;
+            }
+            if let ::core::option::Option::Some(__v) = self.jump_share {
+                __map
+                    .serialize_entry(
+                        "jumpShare",
+                        &::buffa::json_helpers::ProtoJson(&__v),
+                    )?;
+            }
             __map.end()
         }
     }
@@ -2015,14 +2066,14 @@ pub mod chart {
         pub fn step_count(&self) -> ::core::option::Option<i32> {
             self.0.reborrow().step_count
         }
-        /// Two arrows at once.
+        /// Moments with two or more arrows at once, so a hand can be one too.
         ///
         /// Field 2: `jump_count`
         #[must_use]
         pub fn jump_count(&self) -> ::core::option::Option<i32> {
             self.0.reborrow().jump_count
         }
-        /// Three or more arrows at once.
+        /// Moments with three or more arrows down at once. One that is held from before counts.
         ///
         /// Field 3: `hand_count`
         #[must_use]
@@ -2188,6 +2239,21 @@ pub mod chart {
         #[must_use]
         pub fn doublestep_count(&self) -> ::core::option::Option<i32> {
             self.0.reborrow().doublestep_count
+        }
+        /// The part of all steps that are hands: `hand_count` / `step_count`. A chart for feet has few. Above 0.1, a chart is
+        /// most often for a keyboard. Not set without steps.
+        ///
+        /// Field 26: `hand_share`
+        #[must_use]
+        pub fn hand_share(&self) -> ::core::option::Option<f64> {
+            self.0.reborrow().hand_share
+        }
+        /// The part of all steps that are jumps: `jump_count` / `step_count`. Not set without steps.
+        ///
+        /// Field 27: `jump_share`
+        #[must_use]
+        pub fn jump_share(&self) -> ::core::option::Option<f64> {
+            self.0.reborrow().jump_share
         }
     }
     impl ::core::convert::From<::buffa::OwnedView<StatsView<'static>>>

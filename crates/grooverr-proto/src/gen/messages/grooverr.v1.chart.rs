@@ -1051,7 +1051,7 @@ pub mod chart {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub step_count: ::core::option::Option<i32>,
-        /// Two arrows at once.
+        /// Moments with two or more arrows at once, so a hand can be one too.
         ///
         /// Field 2: `jump_count`
         #[serde(
@@ -1061,7 +1061,7 @@ pub mod chart {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub jump_count: ::core::option::Option<i32>,
-        /// Three or more arrows at once.
+        /// Moments with three or more arrows down at once. One that is held from before counts.
         ///
         /// Field 3: `hand_count`
         #[serde(
@@ -1293,6 +1293,27 @@ pub mod chart {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub doublestep_count: ::core::option::Option<i32>,
+        /// The part of all steps that are hands: `hand_count` / `step_count`. A chart for feet has few. Above 0.1, a chart is
+        /// most often for a keyboard. Not set without steps.
+        ///
+        /// Field 26: `hand_share`
+        #[serde(
+            rename = "handShare",
+            alias = "hand_share",
+            with = "::buffa::json_helpers::opt_double",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub hand_share: ::core::option::Option<f64>,
+        /// The part of all steps that are jumps: `jump_count` / `step_count`. Not set without steps.
+        ///
+        /// Field 27: `jump_share`
+        #[serde(
+            rename = "jumpShare",
+            alias = "jump_share",
+            with = "::buffa::json_helpers::opt_double",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub jump_share: ::core::option::Option<f64>,
         #[serde(skip)]
         #[doc(hidden)]
         pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -1325,6 +1346,8 @@ pub mod chart {
                 .field("jack_count", &self.jack_count)
                 .field("bracket_count", &self.bracket_count)
                 .field("doublestep_count", &self.doublestep_count)
+                .field("hand_share", &self.hand_share)
+                .field("jump_share", &self.jump_share)
                 .finish()
         }
     }
@@ -1507,6 +1530,20 @@ pub mod chart {
             self.doublestep_count = Some(value);
             self
         }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::hand_share`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_hand_share(mut self, value: f64) -> Self {
+            self.hand_share = Some(value);
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::jump_share`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_jump_share(mut self, value: f64) -> Self {
+            self.jump_share = Some(value);
+            self
+        }
     }
     ::buffa::impl_default_instance!(Stats);
     impl ::buffa_descriptor::reflect::Reflectable for Stats {
@@ -1662,6 +1699,12 @@ pub mod chart {
             if let Some(v) = self.doublestep_count {
                 size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
+            if self.hand_share.is_some() {
+                size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            if self.jump_share.is_some() {
+                size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -1751,6 +1794,12 @@ pub mod chart {
             }
             if let Some(v) = self.doublestep_count {
                 ::buffa::types::put_int32_field(25u32, v, buf);
+            }
+            if let Some(v) = self.hand_share {
+                ::buffa::types::put_double_field(26u32, v, buf);
+            }
+            if let Some(v) = self.jump_share {
+                ::buffa::types::put_double_field(27u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -1995,6 +2044,24 @@ pub mod chart {
                         ::buffa::types::decode_int32(buf)?,
                     );
                 }
+                26u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    self.hand_share = ::core::option::Option::Some(
+                        ::buffa::types::decode_double(buf)?,
+                    );
+                }
+                27u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    self.jump_share = ::core::option::Option::Some(
+                        ::buffa::types::decode_double(buf)?,
+                    );
+                }
                 _ => {
                     self.__buffa_unknown_fields
                         .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2028,6 +2095,8 @@ pub mod chart {
             self.jack_count = ::core::option::Option::None;
             self.bracket_count = ::core::option::Option::None;
             self.doublestep_count = ::core::option::Option::None;
+            self.hand_share = ::core::option::Option::None;
+            self.jump_share = ::core::option::Option::None;
             self.__buffa_unknown_fields.clear();
         }
     }

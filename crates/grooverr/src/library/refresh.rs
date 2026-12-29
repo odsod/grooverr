@@ -239,7 +239,15 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) 
             banner,
             background,
             songs,
+            ignored,
         } = folder;
+        pack.problems = ignored
+            .iter()
+            .map(|ignored| {
+                let folder = ignored.folder.display().to_string();
+                problems::songs_ignored(&folder, &ignored.reason)
+            })
+            .collect();
         let name = pack.folder_name.clone().unwrap_or_default();
         let path = format!("packs/{}", id::from_name(&name));
         let Some(place) = place(&folder, libraries) else {

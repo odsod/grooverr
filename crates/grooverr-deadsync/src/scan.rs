@@ -46,6 +46,8 @@ pub struct PackFolder {
     pub background: Option<PathBuf>,
     /// The songs.
     pub songs: Vec<SongFolder>,
+    /// The folders of this pack with songs that are too deep, which DeadSync leaves out. One for each library.
+    pub ignored: Vec<Refused>,
 }
 
 /// A song on disk.
@@ -72,6 +74,7 @@ pub struct Refused {
 #[must_use]
 pub fn scan(libraries: &[PathBuf]) -> Scan {
     let mut all_packs = Vec::new();
+    let mut ignored = Vec::new();
     let mut scan = Scan::default();
     for library in libraries {
         let (mut packs, failures) = scan_song_roots(std::slice::from_ref(library));
@@ -82,16 +85,20 @@ pub fn scan(libraries: &[PathBuf]) -> Scan {
             packs: packs.len(),
             songs: packs.iter().map(|pack| pack.songs.len()).sum(),
         });
+        let failures = failures.into_iter().map(|failure| Refused {
+            folder: failure.path,
+            reason: failure.error,
+        });
+        // DeadSync says it in the same way if it takes a pack without some of its songs, and if it does not take it.
+        let (some, all): (Vec<_>, Vec<_>) =
+            failures.partition(|refused| packs.iter().any(|pack| pack.dir == refused.folder));
+        ignored.extend(some);
+        scan.refused.extend(all);
         all_packs.extend(packs);
-        scan.refused
-            .extend(failures.into_iter().map(|failure| Refused {
-                folder: failure.path,
-                reason: failure.error,
-            }));
     }
     scan.packs = merge_pack_scans(all_packs)
         .into_iter()
-        .map(pack_folder)
+        .map(|pack| pack_folder(pack, &mut ignored))
         .collect();
     scan
 }
@@ -122,8 +129,13 @@ fn files_in(folder: &Path) -> impl Iterator<Item = PathBuf> {
     entries.filter_map(|entry| Some(entry.ok()?.path()))
 }
 
-fn pack_folder(scan: PackScan) -> PackFolder {
+fn pack_folder(scan: PackScan, ignored: &mut Vec<Refused>) -> PackFolder {
     let folder_name = scan.group_name;
+    // The same pack in another library has the same name.
+    let ignored = ignored.extract_if(.., |ignored| {
+        file_name(&ignored.folder).eq_ignore_ascii_case(&folder_name)
+    });
+    let ignored = ignored.collect();
     let series_folder = not_empty(scan.folder_series);
     // DeadSync fills a title that `Pack.ini` does not have with another one.
     let own_title = |title: String| {
@@ -152,6 +164,7 @@ fn pack_folder(scan: PackScan) -> PackFolder {
         banner: scan.banner_path,
         background,
         songs: songs.collect(),
+        ignored,
     }
 }
 
