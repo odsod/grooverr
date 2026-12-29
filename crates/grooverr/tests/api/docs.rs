@@ -158,8 +158,7 @@ async fn the_docs_need_no_key_and_an_unknown_page_is_markdown() {
     );
     let body = response.text().await.unwrap();
     assert!(body.contains("# Grooverr API"));
-    assert!(body.contains("[ListSongs](/docs/ListSongs)"));
-    assert!(body.contains("### [SongService](/docs/SongService)"));
+    assert!(body.contains("[SongService](/docs/SongService)"));
 
     let response = nobody.get("/docs/Song").await;
     assert_eq!(response.status(), 200);
@@ -221,7 +220,11 @@ fn a_service_has_a_page_with_its_method_lines() {
     );
     assert!(!page.contains("```ts"));
     let index = docs::index(&schema).unwrap();
-    assert!(index.contains("### [SongService](/docs/SongService)"));
+    assert!(
+        index
+            .contains("- [SongService](/docs/SongService): Find the songs of the catalog by title")
+    );
+    assert!(!index.contains("(/docs/ListSongs)"));
     let full = docs::page(&schema, "grooverr.v1.SongService").unwrap();
     assert_eq!(full, page);
 }

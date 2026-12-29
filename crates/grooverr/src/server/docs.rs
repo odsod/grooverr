@@ -122,7 +122,7 @@ impl<'a> Doc<'a> {
     }
 }
 
-/// The index: how to call, and every method by service.
+/// The index: how to call, the guides, and each service in one line.
 ///
 /// # Errors
 ///
@@ -141,21 +141,16 @@ pub fn index(schema: &Schema) -> Result<String, DocsError> {
         )
         .expect("a String takes all");
     }
-    out.push_str("\n## Methods\n");
+    out.push_str("\n## Services\n\n");
     for service in services(schema) {
         let short = short_name(service.full_name());
-        writeln!(out, "\n### [{short}](/docs/{short})").expect("a String takes all");
-        for method in service.methods() {
-            let Some(method) = schema.method_named(method.name()) else {
-                continue;
-            };
-            out.push_str(&method_line(&doc, method)?);
-        }
+        let first = first_sentence(&doc.text(service.full_name())?);
+        writeln!(out, "- [{short}](/docs/{short}): {first}").expect("a String takes all");
     }
     Ok(out)
 }
 
-/// One line of a method in the index and on the page of its service.
+/// One line of a method on the page of its service.
 fn method_line(doc: &Doc<'_>, method: &Method) -> Result<String, DocsError> {
     let comment = doc.text(&format!("{}.{}", method.service, method.name))?;
     let first = first_sentence(&comment);

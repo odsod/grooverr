@@ -8,7 +8,13 @@ curl -sS "$GROOVERR_URL/grooverr.v1.SongService/ListSongs" \
   -d '{"parent": "packs/-", "filter": "search(\"get lucky\")", "maxPageSize": 5}'
 ```
 
-**Before you call a method, read its page,** `/docs/<Method>`: what it does, and each field of the request and the answer. Several names give one page: `/docs/ListSongs,AddPlaylistSong`. A type or a service has a page too, such as `/docs/Song`.
+Find the right call in three steps, and read only what you need:
+
+1. Choose the services in the list below.
+2. Choose the methods on the pages of the services: `/docs/SongService,PlaylistService`.
+3. **Before you call a method, read its page:** what it does, and each field of the request and the answer. Several names give one page: `/docs/ListSongs,AddPlaylistSong`. A type has a page too, such as `/docs/Song`.
+
+If a guide fits the task, start there: it names the methods.
 
 - **Fields:** one with `?` can be left out. One with `readonly` is set by the server, which ignores it in a request.
 - **Not set** is not the same as empty or zero. A field that is not set is not in the answer.
