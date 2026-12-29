@@ -36,6 +36,8 @@ HTML pages under `/v5.2/`. We found no API. No login was needed.
   download path instead of a zip.
 - A page without the expected markers means the site changed. The text has HTML
   entities, such as `Fred&#039;s`.
+- **A chart can have no level** (2026-12-29). The page of a pack then has `M` or `P` in its place (8 of the 422 charts in category 1452), and for the same
+  `M` the page of the song has `Missing`, and the search `-`. We think that `P` is a chart that is not done.
 - **No page lists new packs, and a category has no date** (2026-12-29). The latest page has 100 songs in 24 categories, the newest first, with ages
   such as `10.6 hours ago`, `1.9 days ago` and `1.5 weeks ago`. So it shows which packs got a song in the last days, and not which are new.
 - `robots.txt` disallows all agents except Googlebot.
