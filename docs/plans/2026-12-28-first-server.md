@@ -90,6 +90,8 @@ come first.
 - **An offset that lacks its `;` is corrected in the projection.** DeadSync plays such a song, but its own correction refuses it.
 - **What cannot be read is not gone.** Songs, hearts, scores and playlists stay in the index while a disk or a file cannot be read, and
   the problem shows. Without it, a disk with faults took songs out of a projection (ADR-0004).
+- **One file that cannot be read holds all removals from projections,** also a score of one player or a course with a mistake, because
+  a filter can ask for what is in it. Songs still come, and a health issue names the file (ADR-0025).
 - **A delete finds its folders with the scan of the refresh.** A pack that DeadSync does not take cannot be deleted through the API.
 - **Courses have no comments.** DeadSync plays a line behind `//`, so grooverr shows it. `gain_seconds` is a whole number, as in the
   game.
@@ -125,6 +127,7 @@ Not built, and a PRD promises it:
 
 Newest first.
 
+- 2026-12-29: Phase 6: two reviews of the whole and the complete comparison with DeadSync, without differences. Indexers are built too.
 - 2026-12-29: Phase 4 has passed: projections, downloads, courses. Of phase 5: writing of courses, the container image with CI, and `restore`.
 - 2026-12-29: Phase 3 has passed: previews, corrections, deletes, health, favorites, scores, access and activity.
 - 2026-12-29: Phase 2 has passed: the catalog, players and playlists. No difference with DeadSync for 20,000 songs.

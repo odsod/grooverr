@@ -70,6 +70,7 @@ As in Prowlarr:
 
 - Wait at least 2 s between requests to a site. Pause an indexer that fails, for
   longer each time. Obey `Retry-After`.
+- The same search asks a site again only after 10 minutes. The next page of a search asks no site.
 - An indexer whose site changed stays off until the server starts again, because a new version may read the site.
 - A user can store a browser cookie for a site that needs a login. The API never
   returns it.
