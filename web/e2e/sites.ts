@@ -8,6 +8,8 @@ const SMO = "indexers/stepmania-online/releases";
 const ZIV = "indexers/zenius-i-vanisher/releases";
 const POPULAR = "indexers/arrowcloud/rankings/popular-packs";
 
+const EVENT = "indexers/itl-online-2025/rankings/charts";
+
 type Release = Record<string, unknown> & { path: string; displayName: string };
 
 const pack = (id: string, displayName: string, songCount: number): Release => ({
@@ -17,6 +19,16 @@ const pack = (id: string, displayName: string, songCount: number): Release => ({
   songCount,
   sizeBytes: "45000000",
   readTime: "2026-03-01T12:00:00Z",
+});
+
+/** A line of the event, whose site names the pack. */
+const chartOf = (of: Release, id: number) => ({
+  path: `${EVENT}/entries/${id}`,
+  displayName: `Song ${id}`,
+  type: "CHART",
+  position: id,
+  packDisplayName: of.displayName,
+  releases: [of.path],
 });
 
 const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index) => ({
@@ -51,7 +63,8 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
   });
 
   const lantern = { ...pack("pack-1", "Lantern Nights", 2), copyReleases: [`${ZIV}/pack-7`] };
-  const packs = [lantern, pack("pack-2", "Copper Garden", 12)];
+  const garden = pack("pack-2", "Copper Garden", 12);
+  const packs = [lantern, garden];
   const on = (method: string, handler: (route: Route, request: Record<string, unknown>) => unknown) =>
     page.route(`**/grooverr.v1.${method}`, async (route) => {
       await handler(route, route.request().postDataJSON());
@@ -67,20 +80,23 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
           entryCount: 1,
           periodDays: 7,
         },
+        { path: EVENT, displayName: "Made-up event charts", entryType: "CHART", entryCount: 3 },
       ],
     })(route),
   );
   const entry = { displayName: "Lantern Nights", type: "PACK", position: 1, songCount: 2 };
-  await on("RankingEntryService/ListRankingEntries", (route, { parent }) =>
-    answer({
+  const charts = [chartOf(lantern, 1), chartOf(garden, 2), chartOf(garden, 3)];
+  await on("RankingEntryService/ListRankingEntries", (route, { parent }) => {
+    if (parent === EVENT) return answer({ results: charts, totalSize: 3 })(route);
+    return answer({
       results: [
         parent === POPULAR
           ? { ...entry, displayName: "Copper Garden", path: `${POPULAR}/entries/2`, releases: [packs[1]?.path] }
           : { ...entry, path: `${POPULAR}-week/entries/1`, releases: [lantern.path, ...lantern.copyReleases] },
       ],
       totalSize: 1,
-    })(route),
-  );
+    })(route);
+  });
   await on("ReleaseService/ListReleases", (route, { filter }) => {
     if (String(filter).startsWith("pack_release")) return answer({ results: SONGS, totalSize: 2 })(route);
     if (!String(filter).startsWith("search"))

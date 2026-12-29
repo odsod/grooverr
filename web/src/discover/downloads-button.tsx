@@ -5,6 +5,7 @@ import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { DownloadProgress } from "@/discover/download-progress";
+import { InLibrary } from "@/discover/get-button";
 import { isAtWork, useClear, useDownloads, type Wanted } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { useCanChange } from "@/playlists/use-can-change";
@@ -75,7 +76,8 @@ export function DownloadsButton({ onGet, isSending }: DownloadsButtonProps) {
 }
 
 function DownloadLine({ download, onClear }: { download: Download; onClear: (() => void) | undefined }) {
-  const { displayName, problems, state } = download;
+  const { displayName, problems, state, packs, song } = download;
+  const [pack] = packs;
   return (
     <li className="flex items-center gap-2 border-b py-2">
       <span className="min-w-0 flex-1">
@@ -87,7 +89,7 @@ function DownloadLine({ download, onClear }: { download: Download; onClear: (() 
         ))}
       </span>
       {state === Download_State.SUCCEEDED ? (
-        <span className="text-muted-foreground">Done</span>
+        pack !== undefined && <InLibrary name={displayName} pack={pack} song={song} isSong={song !== ""} />
       ) : (
         <DownloadProgress download={download} />
       )}

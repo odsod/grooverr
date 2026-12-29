@@ -68,7 +68,7 @@ export function AddDialog({ song, chart, onClose }: AddDialogProps) {
           </section>
         )}
         <CourseChoices song={song} chart={chart} />
-        {isNew && <NewPlaylist player={player} song={song.path} onMade={() => setIsNew(false)} />}
+        {isNew && <NewPlaylist player={player} songs={[song.path]} onMade={() => setIsNew(false)} />}
         {!isNew && canChange(player) && (
           <Button variant="outline" className="justify-self-start" onClick={() => setIsNew(true)}>
             <PlusIcon />

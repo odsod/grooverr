@@ -9,10 +9,13 @@ import { Button } from "@/components/ui/button";
 import { type Offer, siteOf } from "@/discover/offer";
 import { type Opened, PackOffers } from "@/discover/release-rows";
 import { Unreachable } from "@/discover/unreachable";
-import { NEW, useNewPacks, usePackRankings, useSiteNames } from "@/discover/use-releases";
+import { NEW, type PackList, useNewPacks, useRankings, useSiteNames } from "@/discover/use-releases";
+import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 
 type NewPacksProps = Omit<Opened, "onPack"> & {
+  /** The only site to look at. */
+  site: string | undefined;
   /** The list in which `pack` is open. */
   from: string | undefined;
   onPack: (pack: string | undefined, from: string) => void;
@@ -24,39 +27,50 @@ type NewPacksProps = Omit<Opened, "onPack"> & {
   onRanking: (ranking: string) => void;
 };
 
-/** What the library does not have: first what is popular, then what is new. */
-export function NewPacks({ list, onList, ranking, onRanking, from, pack, onPack, ...others }: NewPacksProps) {
-  const rankings = usePackRankings();
+/** What the library does not have: first what is popular, then what is new, then what events are about. */
+export function NewPacks({ site, list, onList, ranking, onRanking, from, pack, onPack, ...others }: NewPacksProps) {
+  const rankings = useRankings();
   const nameOf = useSiteNames();
-  const popular = [...Map.groupBy(rankings.data?.results ?? [], ({ path }) => siteOf(path))].map(([site, all]) => {
+  const all = rankings.data?.results ?? [];
+  const ofPacks = all.filter(({ entryType }) => entryType === RankingEntry_Type.PACK);
+  const popular = [...Map.groupBy(ofPacks, ({ path }) => siteOf(path))].map(([ranked, of]) => {
     // What is popular now moves more than what always was.
-    const ofSite = all.toSorted((a, b) => (a.periodDays || Infinity) - (b.periodDays || Infinity));
+    const ofSite = of.toSorted((a, b) => (a.periodDays || Infinity) - (b.periodDays || Infinity));
     const chosen = (ofSite.find(({ path }) => path === ranking) ?? ofSite[0])?.path ?? "";
     const options = ofSite.map((each) => ({ value: each.path, name: periodName(each) }));
     return {
-      id: site,
+      id: ranked,
       source: chosen,
       name: "Popular",
-      note: `on ${nameOf(site)}`,
+      note: `on ${nameOf(ranked)}`,
       tools: options.length > 1 && (
         <Segments label="Popular when" options={options} value={chosen} onChange={onRanking} />
       ),
     };
   });
-  const lists = [...popular, { id: NEW, source: NEW, name: "New" }];
+  const events = all
+    .filter(({ entryType }) => entryType === RankingEntry_Type.CHART)
+    .map(({ path }) => ({ id: path, source: path, isEvent: true, name: "Event", note: nameOf(siteOf(path)) }));
+  // A ranking is of a site that has no files, so it is not what one site has.
+  const lists: (PackList & { id: string; name: string; note?: string; tools?: ReactNode })[] = [
+    ...(site === undefined ? popular : []),
+    { id: NEW, source: NEW, name: "New", site },
+    ...(site === undefined ? events : []),
+  ];
   const openedIn = (id: string): Opened => ({
     ...others,
     pack: from === id ? pack : undefined,
     onPack: (next) => onPack(next, id),
   });
   const open = lists.find(({ id }) => id === list);
+  const read = site === undefined ? rankings : { data: undefined, error: null };
   if (open) return <WholeList key={open.source} {...open} {...openedIn(open.id)} />;
   return (
     <>
-      <Unreachable sites={rankings.data?.unreachable ?? []} read={rankings.data?.results ?? []} />
-      {rankings.error && <ErrorNotice error={rankings.error} />}
+      <Unreachable sites={read.data?.unreachable ?? []} read={read.data?.results ?? []} />
+      {read.error && <ErrorNotice error={read.error} />}
       <ListBox>
-        {rankings.isPending && <Loading />}
+        {rankings.isPending && site === undefined && <Loading />}
         {lists.map(({ id, ...each }) => (
           <FirstOf key={id} {...each} onAll={() => onList(id)} {...openedIn(id)} />
         ))}
@@ -65,13 +79,12 @@ export function NewPacks({ list, onList, ranking, onRanking, from, pack, onPack,
   );
 }
 
-type ListProps = Opened & {
-  /** The path of a ranking, or `new`. */
-  source: string;
-  name: string;
-  note?: string;
-  tools?: ReactNode;
-};
+type ListProps = Opened &
+  PackList & {
+    name: string;
+    note?: string;
+    tools?: ReactNode;
+  };
 
 function periodName({ periodDays }: Ranking): string {
   if (periodDays === 0) return "All time";
@@ -85,8 +98,17 @@ function useAddedTo(offers: Offer[]): string {
   return sites.size === 0 ? "" : `added to ${[...sites].map(nameOf).join(" and ")}`;
 }
 
-function FirstOf({ source, name, note, tools, onAll, ...opened }: ListProps & { onAll: () => void }) {
-  const { data, error } = useNewPacks(source);
+function FirstOf({
+  source,
+  isEvent = false,
+  site,
+  name,
+  note,
+  tools,
+  onAll,
+  ...opened
+}: ListProps & { onAll: () => void }) {
+  const { data, error } = useNewPacks({ source, isEvent, site });
   const [first] = data?.pages ?? [];
   const addedTo = useAddedTo(first?.offers ?? []);
   if (error) return <ErrorNotice error={error} />;
@@ -106,18 +128,19 @@ function FirstOf({ source, name, note, tools, onAll, ...opened }: ListProps & { 
   );
   if (missing && first.totalSize === 0) return missing;
   return (
-    <Few {...heading} total={first.totalSize}>
+    // An empty list says why it is empty.
+    <Few {...heading} total={Math.max(1, first.totalSize)}>
       {missing}
       {first.totalSize === 0 && (
-        <p className="border-b p-3 text-muted-foreground">The library has all of these packs.</p>
+        <p className="border-b p-3 text-muted-foreground">The library has all that a site offers.</p>
       )}
       <PackOffers offers={first.offers.slice(0, FEW)} {...opened} />
     </Few>
   );
 }
 
-function WholeList({ source, name, note, tools, ...opened }: ListProps) {
-  const packs = useNewPacks(source);
+function WholeList({ source, isEvent = false, site, name, note, tools, ...opened }: ListProps) {
+  const packs = useNewPacks({ source, isEvent, site });
   const offers = packs.data?.pages.flatMap((page) => page.offers) ?? [];
   const addedTo = useAddedTo(offers);
   return (
@@ -134,7 +157,9 @@ function WholeList({ source, name, note, tools, ...opened }: ListProps) {
       />
       {packs.error && <ErrorNotice error={packs.error} />}
       {packs.isPending && <Loading />}
-      {packs.data && offers.length === 0 && <Notice title="Nothing new">The library has all of these packs.</Notice>}
+      {packs.data && offers.length === 0 && (
+        <Notice title="Nothing new">The library has all that a site offers.</Notice>
+      )}
       {offers.length > 0 && (
         <ListBox>
           <PackOffers offers={offers} {...opened} />

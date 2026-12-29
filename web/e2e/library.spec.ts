@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { logIn, test } from "./server.ts";
+import { useMadeUpSites } from "./sites.ts";
 
 test.use({
   songs: {
@@ -102,6 +103,17 @@ test("a search finds packs and songs, and its end shows the library again", asyn
   await page.getByRole("link", { name: "Grooverr, start page" }).click();
   await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
   await expect(field).toHaveValue("");
+});
+
+test("a search in the library goes on in Discover", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await useMadeUpSites(page, grooverr);
+  await page.goto("/library?q=lantern&show=songs");
+  await logIn(page);
+  await page.getByRole("link", { name: "Look for “lantern” in Discover" }).click();
+  await expect(page.getByLabel("Search all sites")).toHaveValue("lantern");
+  await expect(page.getByRole("tab", { name: /^Songs/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: /^Slow Lantern/ })).toBeVisible();
 });
 
 test("filters work without words, and a search that finds nothing says so", async ({ page, grooverr }) => {
