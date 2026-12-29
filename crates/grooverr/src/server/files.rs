@@ -5,10 +5,16 @@ use std::{
     fs::{self, File},
     io::{self, Write},
     path::{Component, Path, PathBuf},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
-use rustix::fs::{CWD, RenameFlags, renameat_with};
+use rustix::{
+    fs::{CWD, RenameFlags, renameat_with},
+    io::Errno,
+};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
 /// Our half files end with this. The next start deletes those that a crash left.
@@ -18,12 +24,15 @@ const HALF_FILE: &str = ".grooverr-part";
 #[derive(Debug, Clone, Default)]
 pub struct Files {
     lock: Arc<Mutex<()>>,
+    /// How many changes can still be made, plus one. 0 is no limit.
+    changes_left: Arc<AtomicUsize>,
 }
 
 /// The right to change files, until it and its clones are dropped.
 #[derive(Debug, Clone)]
 pub struct FilesLock {
     _guard: Arc<OwnedMutexGuard<()>>,
+    changes_left: Arc<AtomicUsize>,
 }
 
 impl Files {
@@ -31,17 +40,33 @@ impl Files {
     pub async fn lock(&self) -> FilesLock {
         FilesLock {
             _guard: Arc::new(Arc::clone(&self.lock).lock_owned().await),
+            changes_left: Arc::clone(&self.changes_left),
         }
+    }
+
+    /// For tests: after this number of changes, each one fails. So the files are as if the server was killed there.
+    pub fn stop_after(&self, changes: usize) {
+        self.changes_left.store(changes + 1, Ordering::Relaxed);
     }
 }
 
 impl FilesLock {
+    fn count(&self) -> io::Result<()> {
+        match self.changes_left.load(Ordering::Relaxed) {
+            0 => {}
+            1 => return Err(io::Error::other("a test stopped the server here")),
+            left => self.changes_left.store(left - 1, Ordering::Relaxed),
+        }
+        Ok(())
+    }
+
     /// Writes a file, new or in place of the old one. It gets its rights from the umask, also in place of a private file.
     ///
     /// # Errors
     ///
     /// If the folder cannot be written. Then the old file is as before.
     pub fn replace(&self, file: &Path, content: &[u8]) -> io::Result<()> {
+        self.count()?;
         let mut half = file.as_os_str().to_owned();
         half.push(HALF_FILE);
         let half = Path::new(&half);
@@ -53,12 +78,23 @@ impl FilesLock {
         written
     }
 
+    /// Writes a new file into a folder that nobody reads yet. It does not wait for the disk.
+    ///
+    /// # Errors
+    ///
+    /// If the folder cannot be written.
+    pub fn create(&self, file: &Path, content: &[u8]) -> io::Result<()> {
+        self.count()?;
+        fs::write(file, content)
+    }
+
     /// Makes a folder, and those above it.
     ///
     /// # Errors
     ///
     /// If a folder above it cannot be written.
     pub fn create_dir(&self, folder: &Path) -> io::Result<()> {
+        self.count()?;
         fs::create_dir_all(folder)
     }
 
@@ -68,27 +104,54 @@ impl FilesLock {
     ///
     /// If there is something with the new name already.
     pub fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        self.count()?;
         // The system would replace a file without a word.
-        renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)?;
-        Ok(())
+        match renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE) {
+            // Some disks cannot do that in one step, such as NFS. We have the lock, so a look before is almost as good.
+            Err(Errno::INVAL) if fs::symlink_metadata(to).is_err() => fs::rename(from, to),
+            Err(Errno::INVAL) => Err(io::ErrorKind::AlreadyExists.into()),
+            renamed => Ok(renamed?),
+        }
     }
 
-    /// Makes a hard link, or a copy if the disk cannot link the two places.
+    /// Moves a file or folder that is complete to its place, on the same disk. What is there goes to `aside` first, because the
+    /// system cannot replace a folder. Then `aside` is to be deleted.
+    ///
+    /// # Errors
+    ///
+    /// If one of the folders cannot be written.
+    pub fn move_into_place(&self, from: &Path, to: &Path, aside: &Path) -> io::Result<()> {
+        if fs::symlink_metadata(to).is_ok() {
+            self.count()?;
+            fs::rename(to, aside)?;
+        }
+        self.count()?;
+        fs::rename(from, to)
+    }
+
+    /// Makes a hard link, or a copy with the same time if the disk cannot link the two places. If `from` is a link of the
+    /// person, the file that it points to counts.
     ///
     /// # Errors
     ///
     /// If neither works.
     pub fn link_or_copy(&self, from: &Path, to: &Path) -> io::Result<()> {
-        match fs::hard_link(from, to) {
+        self.count()?;
+        let from = fs::canonicalize(from)?;
+        match fs::hard_link(&from, to) {
             Err(error)
                 if [
                     io::ErrorKind::CrossesDevices,
                     io::ErrorKind::Unsupported,
                     io::ErrorKind::PermissionDenied,
+                    io::ErrorKind::TooManyLinks,
                 ]
                 .contains(&error.kind()) =>
             {
-                fs::copy(from, to).map(|_| ())
+                let mut original = File::open(from)?;
+                let mut copy = File::create_new(to)?;
+                io::copy(&mut original, &mut copy)?;
+                copy.set_modified(original.metadata()?.modified()?)
             }
             linked => linked,
         }
@@ -110,6 +173,7 @@ impl FilesLock {
     ///
     /// If something in it cannot be deleted. The rest can be gone then.
     pub fn remove_tree(&self, folder: &Path) -> io::Result<()> {
+        self.count()?;
         fs::remove_dir_all(folder)
     }
 
@@ -119,6 +183,7 @@ impl FilesLock {
     ///
     /// If it is not there, or the folder cannot be written.
     pub fn delete(&self, file: &Path) -> io::Result<()> {
+        self.count()?;
         fs::remove_file(file)
     }
 }
