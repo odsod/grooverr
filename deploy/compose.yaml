@@ -1,19 +1,23 @@
-# An example. Change the two folders on the left, and the user. On a host with SELinux, such as Fedora, add `:z` after
-# `/config` and `/data`.
+# An example. Change the four folders on the left, which must exist, and the user. Then `docker compose up --detach`.
 services:
   grooverr:
-    # There is no release yet, so this builds the image.
-    image: grooverr
-    build: ..
+    image: ghcr.io/odsod/grooverr
     # The owner of the folders below. `id` shows yours.
     user: "1000:1000"
     ports:
       - "9481:9481"
     volumes:
       # The database. It must be on a local disk, and not on a network disk.
-      - ./config:/config
-      # Has `packs` and all that Grooverr writes.
-      - /path/to/data:/data
+      - config:/config
+      - /path/to/deadsync/songs:/data/packs
+      - /path/to/deadsync/courses:/data/courses
+      - /path/to/deadsync/playlists:/data/playlists
+      - /path/to/deadsync/save/profiles:/data/profiles
+    # On a host with SELinux, such as Fedora, the container cannot read the folders without this.
+    #security_opt: ["label=disable"]
     # It finishes the file that it writes.
     stop_grace_period: 1m
     restart: unless-stopped
+
+volumes:
+  config:

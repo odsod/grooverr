@@ -1,78 +1,77 @@
 # Grooverr
 
 > [!WARNING]
-> This project is unstable and for my personal use only. If you try Grooverr, there are no guarantees that it will work, and that it won't eat your hamster.
+> Grooverr is unstable and in active development. There is no guarantee that it works, or that it won't eat your hamster.
 
-A self-hosted server that finds, curates and serves dance game simfiles. It
-does for DeadSync and ITGmania what the arr apps and Jellyfin do for video, in
-one app: people use its web page, and agents use its API.
+**Find, organize and preview your dance game songs.**
 
-## Run it
+Grooverr is a self-hosted server for your simfile library. Think Jellyfin and Sonarr, but for DeadSync and ITGmania. It is built from parts of
+[DeadSync](https://github.com/pnn64/deadsync).
 
-The web page has the library, the hearts, playlists, courses and scores, a preview of a song with its arrows, and a search for new packs. The rest is not built yet. This builds the server from the source.
+![The library, with a song that plays and its arrows](docs/screenshots/library.png)
 
-1. Put your packs in one folder with the name `packs`, such as `/srv/dance/packs`. The game can read the same folder. Grooverr changes a pack
-   only when you ask for it, and keeps the original ([ADR-0004](docs/adr/0004-original-files.md)).
-2. In [`deploy/compose.yaml`](deploy/compose.yaml), set the folder above it, such as `/srv/dance`, and the user that owns it.
-3. Make the folder for the database, and start the server:
+## Try it
 
-   ```sh
-   mkdir deploy/config
-   docker compose --file deploy/compose.yaml up --detach
-   ```
-
-4. Make the first user, who is an Admin. Do it at once: until then, anyone who reaches the server can.
-
-   ```sh
-   curl http://localhost:9481/grooverr.v1.UserService/CreateUser \
-     --header 'Content-Type: application/json' \
-     --data '{"id": "ann", "user": {"password": "a long password"}}'
-   ```
-
-- **Without a container:** `tools/fetch-deadsync.sh`, `cargo build --release`, and the example
-  [`deploy/grooverr.service`](deploy/grooverr.service) for systemd. The build needs `git`, a C compiler, and the libraries
-  `libdbus-1` and `libxcb` with its development files.
-- **Settings** are environment variables: [ADR-0018](docs/adr/0018-deployment.md#settings). So are the two folders. Without a
-  container, their [defaults](docs/adr/0018-deployment.md#folders) are those of the system.
-- **Is it well?** `http://localhost:9481/ping` says if the server and its database work.
-- **Internet:** Grooverr has no HTTPS. Put a proxy such as Caddy in front of it.
-- **Go back to an older version:** start it. It refuses the newer database, and shows the command that puts the copy from
-  before the upgrade back.
-- **Back up** `/data` and `/config`. Stop the server first, because a copy of a database in use can be broken.
-
-## Agents
-
-An agent uses the API with a key of a user. First log in, then make a key with `CreateApiKey`:
+You need Docker and a folder with songs. Put the path of that folder in the third line:
 
 ```sh
-curl --cookie-jar cookie http://localhost:9481/grooverr.v1.SessionService/CreateSession \
-  --header 'Content-Type: application/json' \
-  --data '{"parent": "users/ann", "session": {"password": "a long password"}}'
-curl --cookie cookie http://localhost:9481/grooverr.v1.ApiKeyService/CreateApiKey \
-  --header 'Origin: http://localhost:9481' \
-  --header 'Content-Type: application/json' \
-  --data '{"parent": "users/ann", "api_key": {"display_name": "Agent"}}'
+docker run --detach --name grooverr --publish 9481:9481 \
+  --volume grooverr:/config \
+  --volume /path/to/Songs:/data/packs:ro \
+  ghcr.io/odsod/grooverr
 ```
 
-The answer has `secretValue`. Set the two variables, install the skill, and read `/docs` for the guides and the API:
+Open <http://localhost:9481> and choose a name and a password. Your songs show while Grooverr reads them.
 
-```sh
-export GROOVERR_URL=http://localhost:9481
-export GROOVERR_API_KEY=<secretValue>
-npx skills add "$GROOVERR_URL"
-curl -sS "$GROOVERR_URL/docs"
-```
+`:ro` means that Grooverr can only read the folder, so it cannot change your songs. On Fedora and other systems with SELinux, add
+`--security-opt label=disable`.
 
-## Issues
+To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 
-Bugs, problems with the API and missing features go into the [issues](https://github.com/odsod/grooverr/issues), from people and agents
-alike. All are welcome, but there is no guarantee if or when one is read or fixed. Issues are public, so leave out keys, addresses and names.
+## What it does
 
-## Docs
+- Search your packs by song, artist, step artist, level or BPM.
+- Find the charts that you have never played.
+- Hear a song and see its arrows in the browser.
+- Make playlists and courses, and set hearts. They show in the game.
+- See your scores, and what got better.
+- Find packs on StepManiaOnline and Zenius-I-vanisher, and download them.
+- Do the same from a script or an agent. The API is documented on your own server, at `/docs`.
 
-- What a player sees and does: [`docs/prd/`](docs/prd/).
-- How it is built: [`docs/adr/`](docs/adr/). Start with
-  [ADR-0002](docs/adr/0002-high-level-architecture.md).
-- The things in it and how they relate: [`docs/domain-model.md`](docs/domain-model.md).
-- The evidence behind the design: [`docs/research/`](docs/research/).
-- What is open and what is next: the [board](https://github.com/odsod/grooverr/issues/views/MDQ6VmlldzQ2NzQz). Larger work has a plan in [`docs/plans/`](docs/plans/).
+![Discover, with the songs of a pack and the levels of one song](docs/screenshots/discover.png)
+
+<p align="center">
+  <img src="docs/screenshots/scores.png" width="67%" alt="Scores: the plays of each day, and how many were passed at each level">
+  <img src="docs/screenshots/phone.png" width="31.9%" alt="The library on a phone">
+</p>
+
+Hearts, playlists and scores need DeadSync. With ITGmania you can search, listen and download.
+
+## Keep it
+
+To make playlists and download packs, Grooverr must write to the folders of the game. Change the paths in
+[`deploy/compose.yaml`](deploy/compose.yaml), and start it with `docker compose up --detach`.
+
+If the game is on another computer, sync the folders with a tool such as Syncthing.
+
+Grooverr changes a pack only when you ask it to correct one, and it keeps the original. It has no HTTPS, so put a proxy in front of it if it is on
+the internet.
+
+Without Docker, use the Linux program from the [releases](https://github.com/odsod/grooverr/releases) and the
+[systemd service](deploy/grooverr.service). Settings, backups and upgrades are in [ADR-0018](docs/adr/0018-deployment.md).
+
+## Thanks to DeadSync
+
+Grooverr is built from parts of [DeadSync](https://www.deadsync.dance), a free dance game engine by [pnn64](https://github.com/pnn64).
+
+If you like Grooverr, [buy the author of DeadSync a coffee](https://www.buymeacoffee.com/PerfectTaste).
+
+## State
+
+An upgrade can lose users, keys and settings when the database changes. Songs, playlists, hearts and scores are files of the game,
+and stay.
+
+Report bugs and ideas as an [issue](https://github.com/odsod/grooverr/issues). There is no promise that it is read or fixed.
+The [board](https://github.com/odsod/grooverr/issues/views/MDQ6VmlldzQ2NzQz) shows what is next.
+
+To work on the code, start with [`AGENTS.md`](AGENTS.md). The license is [GPL-3.0](LICENSE).
