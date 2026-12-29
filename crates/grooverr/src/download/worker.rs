@@ -11,9 +11,10 @@ use std::{
 
 use grooverr_indexers::Failure;
 use grooverr_proto::v1::{
-    Problem,
+    Problem, Release,
     download::{Content, State},
     problem::Reason,
+    release::Type,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use tokio_util::sync::CancellationToken;
@@ -47,6 +48,18 @@ struct Origin {
     sync: Option<&'static str>,
     /// If the archive has all songs of its pack. If nobody says so, one with a single song does not.
     is_complete: Option<bool>,
+}
+
+impl From<&Release> for Origin {
+    fn from(release: &Release) -> Self {
+        let sync = release.published_sync.and_then(|sync| sync.as_known());
+        let kind = release.r#type.and_then(|kind| kind.as_known());
+        Self {
+            page_url: release.page_url.clone(),
+            sync: sync.map(row::name),
+            is_complete: (kind == Some(Type::PACK)).then_some(true),
+        }
+    }
 }
 
 /// Why a download does not go on.
@@ -296,12 +309,7 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
         }
         Content::Release(path) => {
             let release = release::fetch(app, &path).await?;
-            let sync = release.published_sync.and_then(|sync| sync.as_known());
-            let origin = Origin {
-                page_url: release.page_url.clone(),
-                sync: sync.map(row::name),
-                is_complete: Some(true),
-            };
+            let origin = Origin::from(&release);
             (link::from_release(app, id, &path, release).await?, origin)
         }
     };
@@ -391,4 +399,20 @@ async fn succeed(app: &App, id: i64, committed: Committed) -> Result<(), Halt> {
         Ok(changed)
     };
     if_changed(app.db.write(&Caller::server(), save).await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_release_of_a_pack_is_complete() {
+        for (kind, expected) in [(Type::PACK, Some(true)), (Type::SONG, None)] {
+            let release = Release {
+                r#type: Some(kind.into()),
+                ..Release::default()
+            };
+            assert_eq!(Origin::from(&release).is_complete, expected);
+        }
+    }
 }
