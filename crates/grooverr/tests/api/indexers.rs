@@ -674,9 +674,9 @@ fn zenius_latest() -> String {
     r#"<html><body><table>
         <tr><th colspan="3">Latest User Simfiles</th></tr>
         <tr><td><a href="viewsimfile.php?simfileid=101" title="First Song / Artist One">First Song</a></td>
-            <td><a href="viewsimfilecategory.php?categoryid=10">First Pack</a></td><td>now</td></tr>
+            <td><a href="viewsimfilecategory.php?categoryid=10">First Pack</a></td><td><span>5 hours ago</span></td></tr>
         <tr><td><a href="viewsimfile.php?simfileid=102" title="Second Song / Artist Two">Second Song</a></td>
-            <td><a href="viewsimfilecategory.php?categoryid=20">Second Pack</a></td><td>now</td></tr>
+            <td><a href="viewsimfilecategory.php?categoryid=20">Second Pack</a></td><td><span>1.5 weeks ago</span></td></tr>
     </table></body></html>"#
         .to_owned()
 }
@@ -2255,4 +2255,20 @@ async fn two_calls_at_once_ask_a_site_once() {
     let all = asked.len();
     asked.dedup();
     assert_eq!(asked.len(), all, "{asked:?}");
+}
+
+#[tokio::test]
+async fn new_packs_of_zenius_are_those_that_changed_last() {
+    let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
+    let server = zenius_server(&site).await;
+    let request = json!({
+        "parent": ZENIUS,
+        "filter": "type == \"PACK\" && pack == null",
+        "order_by": "-publish_time",
+    });
+    let answer = server.call("ListReleases", request).await;
+    let second = "indexers/zenius-i-vanisher/releases/pack-20";
+    assert_eq!(paths(&answer), [ZENIUS_PACK, second], "{answer}");
+    assert_eq!(answer["results"][0]["displayName"], "First Pack");
+    assert_eq!(site.paths(), ["/simfiles.php?category=latest-user"]);
 }

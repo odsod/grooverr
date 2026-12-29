@@ -7,11 +7,12 @@ use grooverr_proto::v1::{
     Difficulty, Release, StepsType,
     release::{Steps, Type},
 };
+use jiff::{SignedDuration, Timestamp};
 use scraper::{ElementRef, Html};
 
 use crate::{
     Client, Failure, Want, element_text, fill_levels, href, id_after, pack_id_of, page_url,
-    parse_bpm, selector, song_id_of,
+    parse_bpm, selector, song_id_of, timestamp,
 };
 
 pub(crate) const ID: &str = "zenius-i-vanisher";
@@ -35,7 +36,7 @@ pub(crate) async fn list(
     match want {
         Want::Newest => {
             let html = page(client, base, "/simfiles.php?category=latest-user", cookie).await?;
-            parse_latest(&html, base).map_err(Failure::Changed)
+            parse_latest(&html, base, Timestamp::now()).map_err(Failure::Changed)
         }
         Want::Search(words) => search(client, base, words, cookie).await,
         Want::Pack(release_id) => {
@@ -84,7 +85,7 @@ pub(crate) async fn get(
 
 pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
     let html = page(client, base, "/simfiles.php?category=latest-user", cookie).await?;
-    parse_latest(&html, base)
+    parse_latest(&html, base, Timestamp::now())
         .map(|_| ())
         .map_err(Failure::Changed)
 }
@@ -215,12 +216,16 @@ fn row_simfile(anchors: &[ElementRef<'_>], what: &str) -> Result<Option<SongInfo
     Ok(Some(SongInfo { id, name, artist }))
 }
 
-fn parse_latest(html: &str, base: &str) -> Result<Vec<Release>, String> {
+/// The packs that changed last, and then the songs that changed them. The site has no list of new packs.
+fn parse_latest(html: &str, base: &str, now: Timestamp) -> Result<Vec<Release>, String> {
     let document = Html::parse_document(html);
     let rows = selector("tr");
+    let cells = selector("td");
     let links = selector("a[href]");
-    let mut releases = Vec::new();
+    let mut packs = Vec::new();
+    let mut songs = Vec::new();
     let mut seen = HashSet::new();
+    let mut seen_packs = HashSet::new();
     for row in document.select(&rows) {
         let anchors = row.select(&links).collect::<Vec<_>>();
         let Some(song) = row_simfile(&anchors, "latest")? else {
@@ -231,18 +236,42 @@ fn parse_latest(html: &str, base: &str) -> Result<Vec<Release>, String> {
         }
         let (category, pack_name) =
             category_link(&anchors).ok_or_else(|| format!("song {} has no category", song.id))?;
-        releases.push(song_release(
-            base,
-            song,
-            category,
-            pack_name.as_deref(),
-            Vec::new(),
-        ));
+        let age = row.select(&cells).last().map(|cell| element_text(&cell));
+        let publish_time = age.and_then(|age| time_of_age(&age, now));
+        // The newest song comes first, so its time is the time of the pack.
+        if let Some(name) = &pack_name
+            && seen_packs.insert(category)
+        {
+            packs.push(Release {
+                publish_time: publish_time.clone().into(),
+                ..pack_release(base, category, name, None, None)
+            });
+        }
+        songs.push(Release {
+            publish_time: publish_time.into(),
+            ..song_release(base, song, category, pack_name.as_deref(), Vec::new())
+        });
     }
-    if releases.is_empty() {
+    if songs.is_empty() {
         return Err("the latest page has no songs".to_owned());
     }
-    Ok(releases)
+    packs.extend(songs);
+    Ok(packs)
+}
+
+/// The time of an age such as `1.4 days ago`. Not set if it is written in another way.
+fn time_of_age(age: &str, now: Timestamp) -> Option<buffa_types::google::protobuf::Timestamp> {
+    let (count, unit) = age.strip_suffix(" ago")?.split_once(' ')?;
+    let seconds = match unit.trim_end_matches('s') {
+        "second" => 1.0,
+        "minute" => 60.0,
+        "hour" => 3600.0,
+        "day" => 86_400.0,
+        "week" => 7.0 * 86_400.0,
+        _ => return None,
+    };
+    let age = SignedDuration::try_from_secs_f64(count.parse::<f64>().ok()? * seconds).ok()?;
+    timestamp(now.checked_sub(age).ok()?)
 }
 
 fn parse_search(html: &str, base: &str) -> Result<Vec<Release>, String> {
@@ -630,7 +659,7 @@ mod tests {
         <tr>
             <td><a href="viewsimfile.php?simfileid=101" title="Fred&#039;s Song / A &amp; B">Fred&#039;s Song</a></td>
             <td><a href="viewsimfilecategory.php?categoryid=10">Pack One</a></td>
-            <td>now</td>
+            <td><span>1.5 days ago</span></td>
         </tr>
     </table></body></html>"#;
 
@@ -669,10 +698,25 @@ mod tests {
     </body></html>"#;
 
     #[test]
+    fn an_age_that_is_written_in_another_way_gives_no_time() {
+        for age in ["now", "", "5 moons ago", "some days ago", "NaN days ago"] {
+            assert_eq!(time_of_age(age, Timestamp::now()), None, "{age}");
+        }
+    }
+
+    #[test]
     fn latest_reads_artist_and_category() {
-        let releases = parse_latest(LATEST, "http://example.test/v5.2").unwrap();
-        assert_eq!(releases.len(), 1);
-        let release = &releases[0];
+        let now = "2026-12-29T12:00:00Z".parse().unwrap();
+        let releases = parse_latest(LATEST, "http://example.test/v5.2", now).unwrap();
+        let [pack, release] = releases.as_slice() else {
+            panic!("a pack and its song: {releases:?}");
+        };
+        assert_eq!(pack.display_name.as_deref(), Some("Pack One"));
+        assert_eq!(pack.path, release.pack_release);
+        let changed = crate::parse_timestamp("2026-12-28T00:00:00Z");
+        for one in [pack, release] {
+            assert_eq!(one.publish_time.as_option(), changed.as_ref());
+        }
         assert_eq!(release.display_name.as_deref(), Some("Fred's Song"));
         assert_eq!(release.artist.as_deref(), Some("A & B"));
         assert_eq!(
@@ -783,7 +827,12 @@ mod tests {
 
     #[test]
     fn missing_table_is_changed_not_empty() {
-        let _ = parse_latest("<html><body>gone</body></html>", "http://x").unwrap_err();
+        let _ = parse_latest(
+            "<html><body>gone</body></html>",
+            "http://x",
+            Timestamp::now(),
+        )
+        .unwrap_err();
         let _ = parse_search("<html><body>gone</body></html>", "http://x").unwrap_err();
         let _ = parse_category("<html><body>gone</body></html>", "http://x", 1).unwrap_err();
         let _ = parse_song("<html><body>gone</body></html>", "http://x", 1).unwrap_err();
