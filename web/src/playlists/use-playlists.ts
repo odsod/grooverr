@@ -6,8 +6,9 @@ import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
+import { change } from "@/api/message";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
-import type { PlaylistSchema } from "@/gen/api/grooverr/v1/playlist_pb";
+import { type Playlist, type Playlist_Section, PlaylistSchema } from "@/gen/api/grooverr/v1/playlist_pb";
 import { PlaylistService } from "@/gen/api/grooverr/v1/playlist_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { useSongs } from "@/songs/use-songs";
@@ -51,6 +52,57 @@ export function useCreatePlaylist() {
   });
 }
 
+/** Gives a playlist another name, and so another path. */
+export function useRenamePlaylist() {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: { path: string; displayName: string }) => client.renamePlaylist(request),
+    // Not that of the old path, which nobody can read any more.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PLAYLISTS, refetchType: "none" }),
+  });
+}
+
+export function useDeletePlaylist() {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: { path: string }) => client.deletePlaylist(request),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PLAYLISTS, refetchType: "none" }),
+  });
+}
+
+/** Writes all lines of a playlist, such as in a new order. It shows at once. If it fails, the list of the server comes back. */
+export function useWritePlaylist(path: string) {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
+  const queryClient = useQueryClient();
+  const key = [...PLAYLISTS, "one", path];
+  return useMutation({
+    mutationKey: key,
+    // One after the other, because each needs the `etag` of the one before.
+    scope: { id: path },
+    mutationFn: (sections: Playlist_Section[]) => {
+      const etag = queryClient.getQueryData<Playlist>(key)?.etag ?? "";
+      return client.updatePlaylist({ path, playlist: { etag, sections } });
+    },
+    onMutate: async (sections) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const songCount = sections.reduce((sum, { entries }) => sum + entries.length, 0);
+      queryClient.setQueryData<Playlist>(key, (old) => old && change(PlaylistSchema, old, { sections, songCount }));
+    },
+    // Only the `etag`, because a newer change can show already.
+    onSuccess: ({ etag }) =>
+      queryClient.setQueryData<Playlist>(key, (old) => old && change(PlaylistSchema, old, { etag })),
+    onSettled: async () => {
+      if (queryClient.isMutating({ mutationKey: key }) > 1) return;
+      await queryClient.invalidateQueries({ queryKey: PLAYLISTS });
+    },
+  });
+}
+
 /** The paths of the playlists that have a song or a copy of it, and how to put it on one or take it off. */
 export function usePlaylistsWith({ path: song, copySongs }: Song) {
   const transport = useTransport();
@@ -67,7 +119,7 @@ export function usePlaylistsWith({ path: song, copySongs }: Song) {
       return new Set(all.map(({ path }) => path));
     },
   });
-  const change = useMutation({
+  const mark = useMutation({
     mutationKey: PLAYLISTS,
     // One after the other, so that two quick presses end as the last one says.
     scope: { id: "playlists" },
@@ -95,7 +147,7 @@ export function usePlaylistsWith({ path: song, copySongs }: Song) {
       return undefined;
     },
   });
-  return { paths: query.data, error: change.error ?? query.error, change: change.mutate };
+  return { paths: query.data, error: mark.error ?? query.error, change: mark.mutate };
 }
 
 /** The songs of a playlist. A line can name a copy of a song, so the copies are here too. */

@@ -2,6 +2,11 @@ import { expect } from "@playwright/test";
 
 import { type Grooverr, logIn, test } from "./server.ts";
 
+/** The browser refuses what `Content-Security-Policy` does not allow, and says it only in its console. */
+test.beforeEach(({ page }) => {
+  page.on("console", (message) => expect(message.text()).not.toContain("Content Security Policy"));
+});
+
 /** A heart and a playlist of Alice, a playlist for everybody, and another player with a playlist. */
 async function addPicks({ call }: Grooverr) {
   const { results: songs } = await call("SongService/ListSongs", { parent: "packs/-" });
@@ -118,4 +123,62 @@ test("a new playlist for everybody starts empty, and a name that is taken says s
   await page.getByRole("button", { name: "Make the playlist" }).click();
   await expect(page.getByRole("heading", { name: "Slow night" })).toBeVisible();
   await expect(page.getByText("No songs yet")).toBeVisible();
+});
+
+test("change the order, the songs and the headings of a playlist, and take it back", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("link", { name: "Warm-up" }).click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  const saved = async () => {
+    const { results } = await grooverr.call("PlaylistService/ListPlaylists", {
+      view: "FULL",
+      filter: 'display_name == "Warm-up"',
+    });
+    return JSON.stringify(results);
+  };
+
+  // Up by one line: the song goes above the heading.
+  await page.getByRole("button", { name: "Move Glass Runner", exact: true }).hover();
+  await page.mouse.down();
+  const heading = await page.getByRole("button", { name: "Move Calm end", exact: true }).boundingBox();
+  if (!heading) throw new Error("the heading does not show");
+  await page.mouse.move(heading.x + 10, heading.y + 10, { steps: 5 });
+  await expect(page.getByText("Now at line 2 of 4")).toBeAttached();
+  await page.mouse.up();
+  await expect(page.getByText("Moved Glass Runner")).toBeVisible();
+  await expect.poll(saved).toMatch(/Glass Runner.*Calm end/);
+
+  await page.getByLabel("Heading Calm end").fill("Slow end");
+  await page.keyboard.press("Enter");
+  await expect.poll(saved).toContain("Slow end");
+  // The line whose song is gone can go too, and come back as it was.
+  await page.getByRole("button", { name: "Remove Gone Pack/Gone Song" }).click();
+  await expect.poll(saved).not.toContain("Gone Song");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(saved).toContain("Gone Pack/Gone Song");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("region", { name: "Slow end" }).getByRole("listitem")).toHaveCount(1);
+});
+
+test("rename a playlist, and delete it after a question", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("link", { name: "Warm-up" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("Cool-down");
+  await page.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
+  await expect(page.getByRole("heading", { name: "Cool-down" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete the playlist" }).click();
+  await expect(page.getByRole("heading", { name: "Picks" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Party" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Cool-down" })).toBeHidden();
 });

@@ -1,10 +1,9 @@
 import { useState } from "react";
 
-import { fieldErrors, reasonOf } from "@/api/errors";
 import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
-import { ErrorReason } from "@/gen/api/grooverr/v1/error_reason_pb";
+import { nameProblem } from "@/playlists/name-problem";
 import { useCanChange } from "@/playlists/use-can-change";
 import { useCreatePlaylist } from "@/playlists/use-playlists";
 
@@ -21,10 +20,7 @@ export function NewPlaylist({ player, song, onMade }: NewPlaylistProps) {
   const create = useCreatePlaylist();
   const canShare = useCanChange()("");
   const [isShared, setIsShared] = useState(player === "");
-  const isTaken = reasonOf(create.error) === ErrorReason.ALREADY_EXISTS;
-  const problem = isTaken
-    ? "There is a playlist with this name already. Choose another name."
-    : fieldErrors(create.error)["playlist.display_name"];
+  const problem = nameProblem(create.error);
   return (
     <form
       className="grid gap-3"
