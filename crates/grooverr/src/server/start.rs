@@ -50,9 +50,6 @@ pub async fn start(config: Config) -> Result<Running> {
     let app = App::new(config, db, schema);
     delete_half_files(&app.config);
     app.prepare().await?;
-    app.start_downloads()
-        .await
-        .map_err(|error| anyhow::anyhow!("{error}"))?;
     let listener = TcpListener::bind(app.config.address).await;
     let listener = listener.with_context(|| format!("cannot listen on {}", app.config.address))?;
     let address = listener.local_addr()?;

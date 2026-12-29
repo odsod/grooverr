@@ -1,319 +1,157 @@
+//! Gets an archive from the web: from a link, or from the site of an indexer.
+
 use std::{
-    path::{Path, PathBuf},
+    path::PathBuf,
     time::{Duration, Instant},
 };
 
 use bytes::Bytes;
-use grooverr_indexers::{Download, Failure};
-use grooverr_proto::v1::{Problem, download::State, problem::Reason};
-use rusqlite::params;
-use tokio_util::sync::CancellationToken;
+use grooverr_indexers::Download;
+use grooverr_proto::v1::{Release, problem::Reason};
+use rusqlite::{Transaction, params};
+use tokio::sync::mpsc::{self, Sender};
 
-use super::worker::{Step, at, blocking_step, check, failed, row_active, storage_problem};
-use super::{staging, unpack, upload::FileWriter};
+use super::{
+    CHUNKS, staging,
+    unpack::MAX_ARCHIVE_BYTES,
+    worker::{Halt, at, failed, if_changed, is_active},
+    write_chunks,
+};
 use crate::{
     app::App,
-    indexer, library,
-    release::{self, FetchError},
-    server::{
-        caller::Caller,
-        error::{self, Error},
-        problems, row,
-        work::Signal,
-    },
+    indexer, library, release,
+    server::{caller::Caller, error, problems, work::blocking},
 };
 
-trait Chunks {
-    type Error;
+/// How often the progress is saved.
+const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
-    fn expected(&self) -> Option<u64>;
-    async fn next_chunk(&mut self) -> Result<Option<Bytes>, Self::Error>;
-}
-
-impl Chunks for reqwest::Response {
-    type Error = reqwest::Error;
-
-    fn expected(&self) -> Option<u64> {
-        self.content_length()
-    }
-
-    async fn next_chunk(&mut self) -> Result<Option<Bytes>, Self::Error> {
-        reqwest::Response::chunk(self).await
-    }
-}
-
-impl Chunks for Download {
-    type Error = Failure;
-
-    fn expected(&self) -> Option<u64> {
-        self.size()
-    }
-
-    async fn next_chunk(&mut self) -> Result<Option<Bytes>, Self::Error> {
-        Download::chunk(self).await
-    }
-}
-
-async fn prepare(app: &App, id: i64) -> Result<PathBuf, Step> {
-    let writable = library::first_writable(app).await?;
-    let library_root = writable.map_err(|problem| failed(State::Downloading, problem))?;
-    let temp_dir = staging(&library_root).join(id.to_string());
-    let archive = temp_dir.join("archive.zip");
-    let dir = temp_dir.clone();
-    let root = library_root.clone();
-    let files = app.files.unshared();
-    blocking_step(move || at(files.create_dir(&dir), State::Downloading, &root)).await?;
-    Ok(archive)
-}
-
-pub(super) async fn download(
-    app: &App,
-    id: i64,
-    url: &str,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<PathBuf, Step> {
-    let archive = prepare(app, id).await?;
-    check(stop)?;
-    let client = match reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(30))
-        .build()
-    {
-        Ok(client) => client,
-        Err(error) => return Err(Step::from(error::internal(&error))),
-    };
-    let request = client.get(url).send();
-    tokio::pin!(request);
-    let mut response = loop {
-        tokio::select! {
-            () = stop.cancelled() => return Err(Step::Stopped),
-            result = &mut request => match result {
-                Ok(response) => break response,
-                Err(error) => {
-                    return Err(failed(State::Downloading, problems::new(Reason::SITE_DOWN, format!(
-                        "The site of the link did not answer: {error}."
-                    ))));
-                }
-            },
-            () = wake.woken() => {
-                if !row_active(app, id, State::Downloading).await? {
-                    return Err(Step::Stopped);
-                }
-            }
-        }
-    };
+/// Gets the file of a link.
+pub(super) async fn from_url(app: &App, id: i64, url: &str) -> Result<PathBuf, Halt> {
+    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(30));
+    let client = client.build().map_err(|error| error::internal(&error))?;
+    let response = while_active(app, id, client.get(url).send()).await?;
+    let response = response
+        .map_err(|error| site_down(&format!("The site of the link did not answer: {error}.")))?;
     let status = response.status();
     if !status.is_success() {
-        return Err(failed(
-            State::Downloading,
-            problems::new(
-                Reason::SITE_DOWN,
-                format!(
-                    "The site of the link answered with status {}.",
-                    status.as_u16()
-                ),
-            ),
-        ));
+        let status = status.as_u16();
+        return Err(site_down(&format!(
+            "The site of the link answered with status {status}."
+        )));
     }
-    receive(
-        app,
-        id,
-        &archive,
-        &mut response,
-        |error| {
-            problems::new(
-                Reason::SITE_DOWN,
-                format!("The site stopped sending the file: {error}."),
-            )
-        },
-        wake,
-        stop,
-    )
-    .await?;
-    Ok(archive)
+    receive(app, id, response.into()).await
 }
 
-pub(super) async fn download_release(
+/// Gets the file of a release, and saves what the site says about it.
+pub(super) async fn from_release(
     app: &App,
     id: i64,
     path: &str,
-    declared_size: Option<i64>,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<PathBuf, Step> {
-    let archive = prepare(app, id).await?;
-    check(stop)?;
-    if declared_size
-        .is_some_and(|size| u64::try_from(size).is_ok_and(|size| size > unpack::MAX_ARCHIVE_BYTES))
-    {
-        return Err(failed(State::Downloading, too_large()));
+    release: Release,
+) -> Result<PathBuf, Halt> {
+    let size = release.size_bytes;
+    let save = move |tx: &Transaction<'_>, _: &mut _| {
+        let sql = "UPDATE download SET display_name = coalesce(?, display_name), size_bytes = coalesce(?, size_bytes)
+            WHERE id = ?";
+        Ok(tx.execute(sql, params![release.display_name, size, id])?)
+    };
+    if_changed(app.db.write(&Caller::server(), save).await?)?;
+    check_size(size.and_then(|size| size.try_into().ok()))?;
+    let download = while_active(app, id, release::download(app, path)).await??;
+    receive(app, id, download).await
+}
+
+fn site_down(message: &str) -> Halt {
+    failed(problems::new(Reason::SITE_DOWN, message))
+}
+
+fn check_size(bytes: Option<u64>) -> Result<(), Halt> {
+    if bytes.is_none_or(|bytes| bytes <= MAX_ARCHIVE_BYTES) {
+        return Ok(());
     }
-    let request = release::download_for_worker(app, path);
-    tokio::pin!(request);
-    let mut download = loop {
+    let most = MAX_ARCHIVE_BYTES >> 30;
+    let what = format!("The archive is larger than {most} GiB.");
+    Err(failed(problems::new(Reason::ARCHIVE_REFUSED, what)))
+}
+
+/// Waits for the site, until the server stops or somebody deletes the download.
+async fn while_active<T>(app: &App, id: i64, answer: impl Future<Output = T>) -> Result<T, Halt> {
+    tokio::pin!(answer);
+    loop {
         tokio::select! {
-            () = stop.cancelled() => return Err(Step::Stopped),
-            result = &mut request => match result {
-                Ok(download) => break download,
-                Err(FetchError::NotFound) => {
-                    return Err(failed(
-                        State::Downloading,
-                        problems::new(Reason::SITE_DOWN, format!(
-                            "The site no longer has `{path}`. Delete this download."
-                        )),
-                    ));
-                }
-                Err(FetchError::Site(problem)) => {
-                    return Err(failed(State::Downloading, *problem));
-                }
-                Err(FetchError::Fault(error)) => return Err(Step::Fault(error)),
-            },
-            () = wake.woken() => {
-                if !row_active(app, id, State::Downloading).await? {
-                    return Err(Step::Stopped);
+            () = app.signals.stop.cancelled() => return Err(Halt::Stopped),
+            answer = &mut answer => return Ok(answer),
+            () = app.signals.downloads.woken() => {
+                if !is_active(app, id).await? {
+                    return Err(Halt::Stopped);
                 }
             }
         }
+    }
+}
+
+/// Saves the file in the library where it will most likely go.
+async fn receive(app: &App, id: i64, download: Download) -> Result<PathBuf, Halt> {
+    let expected = download.size();
+    check_size(expected)?;
+    set_progress(app, id, 0, expected).await?;
+    let library = library::first_writable(app).await?.map_err(failed)?;
+    let folder = staging(&library).join(id.to_string());
+    let archive = folder.join("archive.zip");
+    let (send, chunks) = mpsc::channel(CHUNKS);
+    let write = {
+        let (files, archive) = (app.files.unshared(), archive.clone());
+        blocking(move || {
+            Ok(files
+                .create_dir(&folder)
+                .and_then(|()| write_chunks(&archive, chunks)))
+        })
     };
-    receive(
-        app,
-        id,
-        &archive,
-        &mut download,
-        |failure| indexer::problem(&failure),
-        wake,
-        stop,
-    )
-    .await?;
+    let (read, written) = tokio::join!(read_chunks(app, id, download, send), write);
+    read?;
+    let bytes = at(written?, &archive)?;
+    if let Some(expected) = expected.filter(|expected| *expected != bytes) {
+        return Err(site_down(&format!(
+            "The site sent {bytes} bytes but said it would send {expected}."
+        )));
+    }
+    set_progress(app, id, bytes, None).await?;
     Ok(archive)
 }
 
-async fn receive<S: Chunks>(
+async fn read_chunks(
     app: &App,
     id: i64,
-    archive: &Path,
-    source: &mut S,
-    map_error: impl Fn(S::Error) -> Problem,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<(), Step> {
-    let expected = source.expected();
-    if expected.is_some_and(|size| size > unpack::MAX_ARCHIVE_BYTES) {
-        return Err(failed(State::Downloading, too_large()));
-    }
-    if let Some(size) = expected
-        && !set_progress(app, id, 0, Some(size), State::Downloading).await?
-    {
-        return Err(Step::Stopped);
-    }
-    let writer = FileWriter::start(archive.to_path_buf());
-    let mut downloaded = 0_u64;
-    let mut failed_problem = None;
-    let mut stopped = false;
-    let mut last_progress = Instant::now();
+    mut download: Download,
+    send: Sender<Bytes>,
+) -> Result<(), Halt> {
+    let mut bytes = 0;
+    let mut saved = Instant::now();
     loop {
-        if stop.is_cancelled() {
-            stopped = true;
-            break;
-        }
-        let chunk = tokio::select! {
-            () = stop.cancelled() => {
-                stopped = true;
-                break;
-            }
-            result = source.next_chunk() => result,
-            () = wake.woken() => {
-                if !row_active(app, id, State::Downloading).await? {
-                    stopped = true;
-                    break;
-                }
-                continue;
-            }
+        let chunk = while_active(app, id, download.chunk()).await?;
+        let Some(chunk) = chunk.map_err(|failure| failed(indexer::problem(&failure)))? else {
+            return Ok(());
         };
-        match chunk {
-            Ok(Some(chunk)) => {
-                downloaded += chunk.len() as u64;
-                if downloaded > unpack::MAX_ARCHIVE_BYTES {
-                    failed_problem = Some(too_large());
-                    break;
-                }
-                if !writer.send(chunk).await {
-                    break;
-                }
-                if last_progress.elapsed() >= Duration::from_secs(1) {
-                    if !set_progress(app, id, downloaded, None, State::Downloading).await? {
-                        stopped = true;
-                        break;
-                    }
-                    last_progress = Instant::now();
-                }
-            }
-            Ok(None) => break,
-            Err(error) => {
-                failed_problem = Some(map_error(error));
-                break;
-            }
+        bytes += chunk.len() as u64;
+        check_size(Some(bytes))?;
+        if send.send(chunk).await.is_err() {
+            // The file cannot be written, and the write says why.
+            return Ok(());
         }
-    }
-    let written = writer.finish().await;
-    if stopped {
-        return Err(Step::Stopped);
-    }
-    if let Some(problem) = failed_problem {
-        return Err(failed(State::Downloading, problem));
-    }
-    match written {
-        Ok(Ok(total)) => {
-            if let Some(expected) = expected
-                && total != expected
-            {
-                return Err(failed(
-                    State::Downloading,
-                    problems::new(
-                        Reason::SITE_DOWN,
-                        format!("The site sent {total} bytes but said it would send {expected}."),
-                    ),
-                ));
-            }
-            if !set_progress(app, id, total, None, State::Downloading).await? {
-                return Err(Step::Stopped);
-            }
-            Ok(())
+        if saved.elapsed() >= PROGRESS_EVERY {
+            set_progress(app, id, bytes, None).await?;
+            saved = Instant::now();
         }
-        Ok(Err(cause)) => Err(failed(State::Downloading, storage_problem(archive, &cause))),
-        Err(error) => Err(Step::from(error::internal(&error))),
     }
 }
 
-pub(super) fn too_large() -> Problem {
-    problems::new(
-        Reason::ARCHIVE_REFUSED,
-        format!(
-            "The archive of the link is larger than {} GiB.",
-            unpack::MAX_ARCHIVE_BYTES / (1024 * 1024 * 1024)
-        ),
-    )
-}
-
-pub(super) async fn set_progress(
-    app: &App,
-    id: i64,
-    downloaded: u64,
-    size: Option<u64>,
-    state: State,
-) -> Result<bool, Error> {
-    let downloaded = i64::try_from(downloaded).map_err(|error| error::internal(&error))?;
-    let size = size
-        .map(|size| i64::try_from(size).map_err(|error| error::internal(&error)))
-        .transpose()?;
-    app.db
-        .write(&Caller::server(), move |tx, _| {
-            let changed = tx.execute(
-                "UPDATE download SET downloaded_bytes = ?, size_bytes = COALESCE(?, size_bytes)
-                    WHERE id = ? AND state = ?",
-                params![downloaded, size, id, row::name(state)],
-            )? > 0;
-            Ok(changed)
-        })
-        .await
+async fn set_progress(app: &App, id: i64, bytes: u64, size: Option<u64>) -> Result<(), Halt> {
+    let save = move |tx: &Transaction<'_>, _: &mut _| {
+        let sql = "UPDATE download SET downloaded_bytes = ?, size_bytes = coalesce(?, size_bytes) WHERE id = ?";
+        // Both are at most `MAX_ARCHIVE_BYTES`.
+        let size = size.map(u64::cast_signed);
+        Ok(tx.execute(sql, params![bytes.cast_signed(), size, id])?)
+    };
+    if_changed(app.db.write(&Caller::server(), save).await?)
 }

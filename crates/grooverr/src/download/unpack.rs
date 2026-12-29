@@ -7,6 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use tokio_util::sync::CancellationToken;
 use zip::{ZipArchive, result::ZipError};
 
 use crate::server::files::FilesLock;
@@ -92,7 +93,10 @@ fn storage(path: &Path, error: io::Error) -> Failure {
 }
 
 /// Checks an archive, and says where its contents go.
-pub(crate) fn inspect(path: &Path, bytes: u64) -> Result<Plan, Failure> {
+pub(crate) fn inspect(path: &Path) -> Result<Plan, Failure> {
+    let file = File::open(path).map_err(|error| storage(path, error))?;
+    let about = file.metadata().map_err(|error| storage(path, error))?;
+    let bytes = about.len();
     if bytes > MAX_ARCHIVE_BYTES {
         return Err(Refused::new(format!(
             "The archive is larger than {} GiB.",
@@ -100,7 +104,6 @@ pub(crate) fn inspect(path: &Path, bytes: u64) -> Result<Plan, Failure> {
         ))
         .into());
     }
-    let file = File::open(path).map_err(|error| storage(path, error))?;
     let mut archive = ZipArchive::new(file).map_err(|error| zip_failure(error, path))?;
     if archive.is_empty() {
         return Err(Refused::new("The archive is empty.").into());
@@ -259,24 +262,18 @@ impl Inspect {
     }
 }
 
-/// Writes the contents of an archive below its top folder into `out`. `check_stop` is asked after
-/// each entry. `Ok(false)` means it asked to stop before the end.
+/// Writes the contents of an archive below its top folder into `out`. After each entry it looks at `stop`, and `false` means that
+/// it did not come to the end.
 pub(crate) fn extract(
     files: &FilesLock,
     path: &Path,
     plan: &Plan,
     out: &Path,
-    check_stop: &mut dyn FnMut() -> bool,
+    stop: &CancellationToken,
 ) -> Result<bool, Failure> {
-    let file = File::open(path).map_err(|error| Failure::Storage {
-        path: path.to_path_buf(),
-        error,
-    })?;
+    let file = File::open(path).map_err(|error| storage(path, error))?;
     let mut archive = ZipArchive::new(file).map_err(|error| zip_failure(error, path))?;
-    files.create_dir(out).map_err(|error| Failure::Storage {
-        path: out.to_path_buf(),
-        error,
-    })?;
+    files.create_dir(out).map_err(|error| storage(out, error))?;
     let top = plan.top();
     for index in 0..archive.len() {
         let mut entry = archive
@@ -301,26 +298,18 @@ pub(crate) fn extract(
                 .map_err(|error| storage(&output, error))?;
         } else {
             if let Some(parent) = output.parent() {
-                files.create_dir(parent).map_err(|error| Failure::Storage {
-                    path: parent.to_path_buf(),
-                    error,
-                })?;
+                files
+                    .create_dir(parent)
+                    .map_err(|error| storage(parent, error))?;
             }
             let expected = entry.size();
             files
                 .create(&output, &[])
-                .map_err(|error| Failure::Storage {
-                    path: output.clone(),
-                    error,
-                })?;
-            let mut output_file =
-                OpenOptions::new()
-                    .write(true)
-                    .open(&output)
-                    .map_err(|error| Failure::Storage {
-                        path: output.clone(),
-                        error,
-                    })?;
+                .map_err(|error| storage(&output, error))?;
+            let mut output_file = OpenOptions::new()
+                .write(true)
+                .open(&output)
+                .map_err(|error| storage(&output, error))?;
             let mut limited = (&mut entry).take(expected.saturating_add(1));
             let mut buffer = vec![0_u8; 64 * 1024];
             let mut copied = 0_u64;
@@ -343,7 +332,7 @@ pub(crate) fn extract(
                 .into());
             }
         }
-        if check_stop() {
+        if stop.is_cancelled() {
             return Ok(false);
         }
     }

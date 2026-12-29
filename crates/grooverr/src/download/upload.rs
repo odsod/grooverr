@@ -1,9 +1,8 @@
-//! Uploading an archive to a library, and the stream writer that a link uses too.
+//! An archive that somebody uploads.
 
 use std::{
-    fs,
-    io::{self, Write},
-    path::PathBuf,
+    fs, io,
+    path::{Path, PathBuf},
 };
 
 use axum::{
@@ -11,219 +10,142 @@ use axum::{
     body::Body,
     http::{HeaderMap, header},
 };
+use bytes::Bytes;
 use connectrpc::ConnectError;
 use futures_util::StreamExt;
-use grooverr_proto::v1::{
-    Download, Role,
-    download::{Content, State, Type},
-};
+use grooverr_proto::v1::{Download, Role, download::Content};
+use tokio::sync::mpsc::{self, Sender};
 
-use super::{insert, unpack};
+use super::{CHUNKS, HALF_UPLOAD, get, insert, unpack::MAX_ARCHIVE_BYTES, uploads, write_chunks};
 use crate::{
     app::App,
     library,
-    server::{access, caller::Caller, error, files::file_name, secret, work::blocking},
+    server::{
+        access,
+        caller::Caller,
+        error::{self, Error},
+        files::file_name,
+        secret,
+        work::blocking,
+    },
 };
 
-/// POST `/uploads/{file_name}`: who may upload, and how large.
-pub(crate) async fn upload_route(
-    app: &App,
-    headers: &HeaderMap,
-    file_name: String,
-    body: Body,
-) -> Result<Json<Download>, ConnectError> {
-    let caller =
-        access::sign_in(&app.db, "CreateDownload".to_owned(), headers, Role::EDITOR).await?;
-    let declared = headers
-        .get(header::CONTENT_LENGTH)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse::<u64>().ok());
-    if declared.is_some_and(|size| size > unpack::MAX_ARCHIVE_BYTES) {
-        return Err(upload_too_large().into());
+impl App {
+    /// `POST /uploads/{file_name}`: saves the archive in the first library that can be written, and puts it in the queue.
+    ///
+    /// # Errors
+    ///
+    /// If the caller is no Editor, the name or the size is wrong, or the file cannot be saved.
+    pub async fn upload_file(
+        &self,
+        headers: &HeaderMap,
+        name: String,
+        body: Body,
+    ) -> Result<Json<Download>, ConnectError> {
+        let method = "CreateDownload".to_owned();
+        let caller = access::sign_in(&self.db, method, headers, Role::EDITOR).await?;
+        let size = headers.get(header::CONTENT_LENGTH);
+        let size = size.and_then(|size| size.to_str().ok()?.parse::<u64>().ok());
+        check_size(size.unwrap_or_default())?;
+        let name = file_name("file_name", Some(&name))?;
+        let library = library::first_writable(self).await?;
+        let library = library.map_err(error::blocked_by_problem)?;
+        let id = secret::random()[..16].to_owned();
+        let half = uploads(&library).join(format!("{HALF_UPLOAD}{id}"));
+        let file = uploads(&library).join(&id);
+        let queued = async {
+            let bytes = self.save(&library, half.clone(), body).await?;
+            self.queue(&caller, name, bytes, id, half.clone(), file.clone())
+                .await
+        };
+        let queued = queued.await;
+        if queued.is_err() {
+            blocking(move || Ok([half, file].map(|file| forget(&file)))).await?;
+        }
+        Ok(Json(queued?))
     }
-    Ok(Json(upload(app, caller, file_name, body).await?))
-}
 
-/// Saves an uploaded archive and puts it in the queue.
-pub(crate) async fn upload(
-    app: &App,
-    caller: Caller,
-    name: String,
-    body: Body,
-) -> Result<Download, error::Error> {
-    let file_name = file_name("file_name", Some(&name))?;
-    let writable = library::first_writable(app).await?;
-    let library_root = writable.map_err(error::blocked_by_problem)?;
-    let uploads = super::staging(&library_root).join("uploads");
-    let token = secret::random();
-    let source_file = token[..16].to_owned();
-    let temp = uploads.join(format!("incoming-{source_file}"));
-    let source = uploads.join(&source_file);
-    let dir = uploads.clone();
-    let root = library_root.clone();
-    let files = app.files.unshared();
-    let made = blocking(move || {
-        files
-            .create_dir(&dir)
-            .map_err(|cause| error::storage_failed(&root, &cause))
-    })
-    .await;
-    made?;
-    let size = match save_body(body, temp.clone(), unpack::MAX_ARCHIVE_BYTES).await {
-        Ok(size) => size,
-        Err(error) => {
-            forget(temp).await;
-            return Err(match error {
-                SaveError::TooLarge => upload_too_large(),
-                SaveError::Input(why) => error::invalid_field("file_name", &why),
-                SaveError::Storage(cause) => error::storage_failed(&library_root, &cause),
-            });
-        }
-    };
-    let user = caller.signed_in().map(|user| user.user.clone());
-    let display_name = file_name.clone();
-    let source_size = i64::try_from(size).map_err(|error| error::internal(&error))?;
-    let files = app.files.lock().await;
-    let temp_for_move = temp.clone();
-    let source_for_move = source.clone();
-    let uploads_for_move = uploads.clone();
-    let moved = blocking({
-        let files = files.clone();
-        move || {
-            files
-                .rename(&temp_for_move, &source_for_move)
-                .map_err(|cause| error::storage_failed(&uploads_for_move, &cause))
-        }
-    })
-    .await;
-    if let Err(error) = moved {
-        drop(files);
-        forget(temp).await;
-        return Err(error);
-    }
-    let saved = app
-        .db
-        .write(&caller, {
-            let source_file = source_file.clone();
-            move |tx, changes| {
-                let download = Download {
-                    display_name: Some(display_name.clone()),
-                    r#type: Some(Type::Upload.into()),
-                    state: Some(State::PENDING.into()),
-                    content: Some(Content::FileName(display_name.clone())),
-                    user: user.clone(),
-                    size_bytes: Some(source_size),
-                    ..Download::default()
-                };
-                let id = insert(tx, &download, Some(&source_file))?;
-                let path = format!("downloads/{id}");
-                changes.create(&path, &display_name);
-                super::get(tx, &path)
-            }
-        })
-        .await;
-    drop(files);
-    match saved {
-        Ok(download) => {
-            app.signals.downloads.wake();
-            Ok(download)
-        }
-        Err(error) => {
-            forget(source).await;
-            Err(error)
-        }
-    }
-}
-
-fn upload_too_large() -> error::Error {
-    error::invalid_field("file_name", "The uploaded file must be at most 64 GiB.")
-}
-
-async fn forget(file: PathBuf) {
-    let _: Result<(), error::Error> = blocking(move || {
-        let _: io::Result<()> = fs::remove_file(&file);
-        if let Some(parent) = file.parent() {
-            let _: io::Result<()> = fs::remove_dir(parent);
-            if let Some(root) = parent.parent() {
-                let _: io::Result<()> = fs::remove_dir(root);
-            }
-        }
-        Ok(())
-    })
-    .await;
-}
-
-/// Writes the chunks of a stream to a new file on a thread for slow work.
-pub(crate) struct FileWriter {
-    send: tokio::sync::mpsc::Sender<bytes::Bytes>,
-    task: tokio::task::JoinHandle<io::Result<u64>>,
-}
-
-impl FileWriter {
-    pub(crate) fn start(path: PathBuf) -> Self {
-        let (send, mut receive) = tokio::sync::mpsc::channel::<bytes::Bytes>(8);
-        let task = tokio::task::spawn_blocking(move || -> io::Result<u64> {
-            let mut file = fs::File::create(&path)?;
-            let mut total = 0_u64;
-            while let Some(chunk) = receive.blocking_recv() {
-                file.write_all(&chunk)?;
-                total += chunk.len() as u64;
-            }
-            file.sync_all()?;
-            Ok(total)
+    /// Gives how many bytes the file has.
+    async fn save(&self, library: &Path, file: PathBuf, body: Body) -> Result<u64, Error> {
+        let (send, chunks) = mpsc::channel(CHUNKS);
+        let (files, folder) = (self.files.unshared(), uploads(library));
+        let write = blocking(move || {
+            Ok(files
+                .create_dir(&folder)
+                .and_then(|()| write_chunks(&file, chunks)))
         });
-        Self { send, task }
+        let (read, written) = tokio::join!(read_chunks(body, send), write);
+        read?;
+        written?.map_err(|error| error::storage_failed(library, &error))
     }
 
-    pub(crate) async fn send(&self, chunk: bytes::Bytes) -> bool {
-        self.send.send(chunk).await.is_ok()
-    }
-
-    pub(crate) async fn finish(self) -> Result<io::Result<u64>, tokio::task::JoinError> {
-        let Self { send, task } = self;
-        drop(send);
-        task.await
+    async fn queue(
+        &self,
+        caller: &Caller,
+        name: String,
+        bytes: u64,
+        id: String,
+        half: PathBuf,
+        file: PathBuf,
+    ) -> Result<Download, Error> {
+        // With the lock, so that nobody cleans the file away before the database has it.
+        let files = self.files.lock().await;
+        let rename = {
+            let files = files.clone();
+            move || {
+                let renamed = files.rename(&half, &file);
+                renamed.map_err(|error| error::storage_failed(&file, &error))
+            }
+        };
+        blocking(rename).await?;
+        let download = Download {
+            display_name: Some(name.clone()),
+            content: Some(Content::FileName(name.clone())),
+            user: caller.signed_in().map(|user| user.user.clone()),
+            size_bytes: Some(bytes.cast_signed()),
+            ..Download::default()
+        };
+        let queued = self.db.write(caller, move |tx, changes| {
+            let path = insert(tx, &download, Some(&id))?;
+            changes.create(&path, &name);
+            get(tx, &path)
+        });
+        let queued = queued.await?;
+        self.signals.downloads.wake();
+        Ok(queued)
     }
 }
 
-enum SaveError {
-    TooLarge,
-    Input(String),
-    Storage(io::Error),
+fn check_size(bytes: u64) -> Result<(), Error> {
+    if bytes <= MAX_ARCHIVE_BYTES {
+        return Ok(());
+    }
+    let most = MAX_ARCHIVE_BYTES >> 30;
+    let why = format!("The uploaded file must be at most {most} GiB.");
+    Err(error::invalid_field("file_name", &why))
 }
 
-async fn save_body(body: Body, path: PathBuf, cap: u64) -> Result<u64, SaveError> {
-    let writer = FileWriter::start(path);
-    let mut stream = body.into_data_stream();
-    let mut received = 0_u64;
-    let mut failed: Option<SaveError> = None;
-    while let Some(frame) = stream.next().await {
-        match frame {
-            Ok(chunk) => {
-                received += chunk.len() as u64;
-                if received > cap {
-                    failed = Some(SaveError::TooLarge);
-                    break;
-                }
-                if !writer.send(chunk).await {
-                    break;
-                }
-            }
-            Err(error) => {
-                failed = Some(SaveError::Input(format!("The upload stopped: {error}.")));
-                break;
-            }
+async fn read_chunks(body: Body, send: Sender<Bytes>) -> Result<(), Error> {
+    let mut body = body.into_data_stream();
+    let mut bytes = 0;
+    while let Some(chunk) = body.next().await {
+        let chunk = chunk.map_err(|error| {
+            error::invalid_field("file_name", &format!("The upload stopped: {error}."))
+        })?;
+        bytes += chunk.len() as u64;
+        check_size(bytes)?;
+        if send.send(chunk).await.is_err() {
+            // The file cannot be written, and the write says why.
+            break;
         }
     }
-    let written = writer.finish().await;
-    if let Some(failed) = failed {
-        return Err(failed);
-    }
-    match written {
-        Ok(Ok(total)) => Ok(total),
-        Ok(Err(error)) => Err(SaveError::Storage(error)),
-        Err(error) => Err(SaveError::Input(format!(
-            "The upload could not be saved: {error}."
-        ))),
+    Ok(())
+}
+
+/// Deletes the file, and the hidden folders if nothing else is in them.
+fn forget(file: &Path) {
+    let _: io::Result<()> = fs::remove_file(file);
+    for folder in file.ancestors().skip(1).take(2) {
+        let _: io::Result<()> = fs::remove_dir(folder);
     }
 }

@@ -95,6 +95,12 @@ pub struct Download {
     response: reqwest::Response,
 }
 
+impl From<reqwest::Response> for Download {
+    fn from(response: reqwest::Response) -> Self {
+        Self { response }
+    }
+}
+
 impl Download {
     /// The length that the site said it sends, if it said.
     #[must_use]

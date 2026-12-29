@@ -1,764 +1,394 @@
-//! The download worker: get the file, inspect, extract, commit, record, refresh, succeed.
+//! The worker that does the downloads, one after the other: it gets the archive, looks if it is safe, unpacks it where nobody
+//! looks, and moves its songs to their place.
+//!
+//! A stop in the middle is no harm. The next start does the same download again, and what is in its place already stays.
 
 use std::{
-    fs, io,
+    io,
     path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
     time::Duration,
 };
 
-use buffa::Enumeration;
+use grooverr_indexers::Failure;
 use grooverr_proto::v1::{
     Problem,
-    download::{State, Type},
+    download::{Content, State},
     problem::Reason,
 };
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    commit::{self, Committed, Destination},
-    link,
+    clean::clean,
+    commit::{Committed, Destination, commit},
+    link, staging, unpack, uploads,
 };
 use crate::{
     app::App,
-    download::{
-        self, staging,
-        unpack::{self, Failure as UnpackFailure, Plan},
-    },
-    library,
+    indexer, library,
+    release::{self, FetchError},
     server::{
-        caller::Caller,
-        error::{self, Error},
-        files::FilesLock,
-        problems, row, time,
-        work::{Signal, blocking},
+        caller::Caller, database::Changes, error::Error, problems, row, time, work::blocking,
     },
 };
 
+/// A download that is at work.
 struct Claimed {
     id: i64,
-    kind: Type,
-    url: Option<String>,
+    content: Content,
+    /// Of an upload: the name of its file in [`uploads`].
     source_file: Option<String>,
-    release: Option<String>,
 }
 
+/// What is known about the archive, and not in it.
+#[derive(Default)]
 struct Origin {
-    pack_page: Option<String>,
-    song_page: Option<String>,
-    sync: Option<String>,
-    complete: Option<bool>,
+    page_url: Option<String>,
+    sync: Option<&'static str>,
+    /// If the archive has all songs of its pack. If nobody says so, one with a single song does not.
+    is_complete: Option<bool>,
 }
 
-struct Fetched {
-    archive: PathBuf,
-    origin: Origin,
-}
-
-/// The outcome of a step: a stop with no error, problems for the person in a state, or a fault of ours.
-pub(super) enum Step {
+/// Why a download does not go on.
+pub(super) enum Halt {
+    /// The server stops, or somebody deleted the download.
     Stopped,
-    Failed { from: State, problems: Vec<Problem> },
+    /// Something that a person can do something about.
+    Failed(Box<Problem>),
+    /// A fault of ours.
     Fault(Error),
 }
 
-impl From<Error> for Step {
+impl From<Error> for Halt {
     fn from(error: Error) -> Self {
         Self::Fault(error)
     }
 }
 
-pub(super) fn failed(from: State, problem: Problem) -> Step {
-    Step::Failed {
-        from,
-        problems: vec![problem],
+impl From<unpack::Failure> for Halt {
+    fn from(failure: unpack::Failure) -> Self {
+        match failure {
+            unpack::Failure::Refused(refused) => {
+                failed(problems::new(Reason::ARCHIVE_REFUSED, refused.message))
+            }
+            unpack::Failure::Storage { path, error } => cannot_use(&path, &error),
+        }
     }
 }
 
-pub(super) fn storage_problem(path: &Path, cause: &io::Error) -> Problem {
-    problems::storage_failed(
-        &path.display().to_string(),
-        &format!("cannot be used: {cause}"),
-    )
-}
-
-pub(super) fn at<T>(result: io::Result<T>, from: State, path: &Path) -> Result<T, Step> {
-    result.map_err(|cause| failed(from, storage_problem(path, &cause)))
-}
-
-pub(super) fn check(stop: &CancellationToken) -> Result<(), Step> {
-    if stop.is_cancelled() {
-        Err(Step::Stopped)
-    } else {
-        Ok(())
+impl From<FetchError> for Halt {
+    fn from(error: FetchError) -> Self {
+        match error {
+            FetchError::NotFound => failed(indexer::problem(&Failure::NotFound)),
+            FetchError::Site(problem) => Self::Failed(problem),
+            FetchError::Fault(error) => Self::Fault(error),
+        }
     }
 }
 
-pub(super) async fn blocking_step<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, Step> + Send + 'static,
-) -> Result<T, Step> {
-    match blocking(move || Ok(work())).await {
-        Ok(result) => result,
-        Err(error) => Err(Step::Fault(error)),
-    }
+pub(super) fn failed(problem: Problem) -> Halt {
+    Halt::Failed(Box::new(problem))
 }
 
-pub(crate) async fn startup(app: &App) -> Result<(), Error> {
-    reset(app).await?;
-    super::clean::clean(app, true).await
+fn cannot_use(path: &Path, error: &io::Error) -> Halt {
+    let what = format!("cannot be used: {error}");
+    failed(problems::storage_failed(&path.display().to_string(), &what))
 }
 
-pub(crate) async fn run(
-    app: App,
-    wake: Signal,
-    stop: CancellationToken,
-) -> Result<Option<Duration>, Error> {
-    if stop.is_cancelled() {
-        return Ok(None);
+/// What came of a file or folder, or that it cannot be used.
+pub(super) fn at<T>(result: io::Result<T>, path: &Path) -> Result<T, Halt> {
+    result.map_err(|error| cannot_use(path, &error))
+}
+
+/// If no row changed, somebody deleted the download.
+pub(super) fn if_changed(rows: usize) -> Result<(), Halt> {
+    if rows > 0 { Ok(()) } else { Err(Halt::Stopped) }
+}
+
+fn check(app: &App) -> Result<(), Halt> {
+    if app.signals.stop.is_cancelled() {
+        return Err(Halt::Stopped);
     }
-    reset(&app).await?;
-    super::clean::clean(&app, false).await?;
-    while !stop.is_cancelled() {
-        let Some(row) = claim(&app).await? else {
+    Ok(())
+}
+
+/// Does all downloads that wait.
+///
+/// # Errors
+///
+/// If the database cannot be used.
+pub async fn run(app: &App) -> Result<Option<Duration>, Error> {
+    app.db.write(&Caller::server(), reset).await?;
+    clean(app, false).await?;
+    while !app.signals.stop.is_cancelled() {
+        let Some(claimed) = app.db.write(&Caller::server(), claim).await? else {
             break;
         };
-        process(&app, &row, &wake, &stop).await?;
+        let id = claimed.id;
+        let problem = match work(app, claimed).await {
+            Ok(()) | Err(Halt::Stopped) => None,
+            Err(Halt::Failed(problem)) => Some(*problem),
+            Err(Halt::Fault(error)) => {
+                tracing::error!(download = id, %error, "a download had a fault");
+                let what = "Grooverr had a fault while it did the download. The log has more.";
+                Some(problems::new(Reason::UNEXPECTED, what))
+            }
+        };
+        if let Some(problem) = problem {
+            fail(app, id, problem).await?;
+        }
+        clean(app, false).await?;
     }
-    super::clean::clean(&app, false).await?;
     Ok(None)
 }
 
-/// Puts rows that were active when the server stopped back in the queue; staging is still there.
-async fn reset(app: &App) -> Result<(), Error> {
-    app.db
-        .write(&Caller::server(), |tx, _| {
-            tx.execute(
-                "UPDATE download SET state = ?, update_time = ?, problems = '[]'
-                    WHERE state IN (?, ?)",
-                params![
-                    row::name(State::Pending),
-                    time::now(),
-                    row::name(State::Downloading),
-                    row::name(State::Importing)
-                ],
-            )?;
-            Ok(())
-        })
-        .await?;
+/// A stop left these. They start again from the beginning.
+fn reset(tx: &Transaction<'_>, _: &mut Changes) -> Result<(), Error> {
+    let sql = "UPDATE download SET state = 'PENDING', update_time = ? WHERE state IN ('DOWNLOADING', 'IMPORTING')";
+    tx.execute(sql, [time::now()])?;
     Ok(())
 }
 
-/// Moves the oldest pending row to its active state, and fails rows of kinds not built, in one transaction.
-async fn claim(app: &App) -> Result<Option<Claimed>, Error> {
-    app.db
-        .write(&Caller::server(), |tx, _| {
-            loop {
-                let found = tx
-                    .query_row(
-                        "SELECT id, type, url, source_file, release FROM download
-                            WHERE state = ? ORDER BY id LIMIT 1",
-                        [row::name(State::Pending)],
-                        |row| {
-                            Ok((
-                                row.get::<_, i64>(0)?,
-                                row.get::<_, String>(1)?,
-                                row.get::<_, Option<String>>(2)?,
-                                row.get::<_, Option<String>>(3)?,
-                                row.get::<_, Option<String>>(4)?,
-                            ))
-                        },
-                    )
-                    .optional()?;
-                let Some((id, kind_name, url, source_file, release)) = found else {
-                    return Ok(None);
-                };
-                let kind = Type::from_proto_name(&kind_name).unwrap_or(Type::TYPE_UNSPECIFIED);
-                if !matches!(kind, Type::Link | Type::Upload | Type::Release) {
-                    let problem = [problems::new(
-                        Reason::UNEXPECTED,
-                        "This kind of download is not built yet.",
-                    )];
-                    download::update_state(tx, id, State::Pending, State::Failed, &problem)?;
-                    continue;
-                }
-                let to = if matches!(kind, Type::Link | Type::Release) {
-                    State::Downloading
-                } else {
-                    State::Importing
-                };
-                let changed = tx.execute(
-                    "UPDATE download SET state = ?, update_time = ?,
-                        downloaded_bytes = CASE WHEN type IN (?, ?) THEN 0 ELSE NULL END,
-                        size_bytes = CASE WHEN type = ? THEN NULL ELSE size_bytes END
-                    WHERE id = ? AND state = ?",
-                    params![
-                        row::name(to),
-                        time::now(),
-                        row::name(Type::Link),
-                        row::name(Type::Release),
-                        row::name(Type::Link),
-                        id,
-                        row::name(State::Pending)
-                    ],
-                )? > 0;
-                if changed {
-                    return Ok(Some(Claimed {
-                        id,
-                        kind,
-                        url,
-                        source_file,
-                        release,
-                    }));
-                }
-            }
+/// Takes the oldest one that waits.
+fn claim(tx: &Transaction<'_>, _: &mut Changes) -> Result<Option<Claimed>, Error> {
+    let sql = format!(
+        "{} WHERE state = 'PENDING' ORDER BY id LIMIT 1",
+        super::select()
+    );
+    let claimed = tx.query_row(&sql, [], |row| {
+        Ok(Claimed {
+            id: row.get("id")?,
+            content: super::from_row(row)?
+                .content
+                .expect("a download has its content"),
+            source_file: row.get("source_file")?,
         })
-        .await
+    });
+    let Some(claimed) = claimed.optional()? else {
+        return Ok(None);
+    };
+    // The file of an upload is here already.
+    let is_upload = matches!(claimed.content, Content::FileName(_));
+    let (state, bytes) = if is_upload {
+        (State::IMPORTING, None)
+    } else {
+        (State::DOWNLOADING, Some(0))
+    };
+    // Another try of a link can give another file.
+    let sql = "UPDATE download SET state = ?, downloaded_bytes = ?, size_bytes = iif(type = 'LINK', NULL, size_bytes),
+            update_time = ?
+        WHERE id = ?";
+    tx.execute(
+        sql,
+        params![row::name(state), bytes, time::now(), claimed.id],
+    )?;
+    Ok(Some(claimed))
 }
 
-async fn process(
-    app: &App,
-    row: &Claimed,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<(), Error> {
-    match work(app, row, wake, stop).await {
-        Ok(()) | Err(Step::Stopped) => {}
-        Err(Step::Failed { from, problems }) => {
-            let problems = problems.clone();
-            let id = row.id;
-            app.db
-                .write(&Caller::server(), move |tx, _| {
-                    download::update_state(tx, id, from, State::Failed, &problems)?;
-                    Ok(())
-                })
-                .await?;
-        }
-        Err(Step::Fault(error)) => {
-            let problem = problems::new(
-                Reason::UNEXPECTED,
-                "Grooverr had a fault while it handled the download. The log has more.",
-            );
-            let id = row.id;
-            let _ = app
-                .db
-                .write(&Caller::server(), move |tx, _| {
-                    let problems = [problem];
-                    if download::update_state(tx, id, State::Downloading, State::Failed, &problems)?
-                    {
-                        return Ok(());
-                    }
-                    download::update_state(tx, id, State::Importing, State::Failed, &problems)?;
-                    Ok(())
-                })
-                .await;
-            super::clean::clean(app, false).await?;
-            return Err(error);
-        }
-    }
-    super::clean::clean(app, false).await?;
-    Ok(())
+async fn fail(app: &App, id: i64, problem: Problem) -> Result<(), Error> {
+    let save = move |tx: &Transaction<'_>, _: &mut _| {
+        let sql =
+            "UPDATE download SET state = 'FAILED', problems = ?, update_time = ? WHERE id = ?";
+        tx.execute(
+            sql,
+            params![problems::to_json(&[problem])?, time::now(), id],
+        )?;
+        Ok(())
+    };
+    app.db.write(&Caller::server(), save).await
 }
 
-pub(super) async fn row_active(app: &App, id: i64, state: State) -> Result<bool, Error> {
-    app.db
-        .read(move |conn| {
-            let sql = "SELECT EXISTS (SELECT 1 FROM download WHERE id = ? AND state = ?)";
-            Ok(conn.query_row(sql, params![id, row::name(state)], |row| {
-                row.get::<_, bool>(0)
-            })?)
-        })
-        .await
-}
-
-/// One straight line of steps.
-async fn work(
-    app: &App,
-    claim: &Claimed,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<(), Step> {
-    check(stop)?;
-    ensure_libraries_read(app).await?;
-    let Fetched { archive, origin } = get_file(app, claim, wake, stop).await?;
-    check(stop)?;
-    let plan = inspect_plan(&archive, stop).await?;
-    check(stop)?;
-    let destination = choose_destination(app, &plan).await?;
-    check(stop)?;
-    let tree = extract(
-        app,
-        claim.id,
-        &archive,
-        &plan,
-        &destination.library_root,
-        wake,
-        stop,
-    )
-    .await?;
-    check(stop)?;
-    let files = app.files.lock().await;
-    let wanted = plan.pack_folder().to_owned();
-    let committed = commit(
-        app,
-        &files,
-        Target {
-            id: claim.id,
-            plan,
-            destination,
-            tree,
-            wanted,
-        },
-        wake,
-        stop,
-    )
-    .await?;
-    // The row stays IMPORTING until `succeed`. If the server stops after the rename and before
-    // this record, the next start imports the same file again, finds the folder already there,
-    // and records the origin then. So neither the song nor its origin is lost.
-    record(app, claim.id, &committed, &origin).await?;
-    drop(files);
-    refresh(app).await?;
-    check(stop)?;
-    succeed(app, claim.id, &committed).await
-}
-
-async fn ensure_libraries_read(app: &App) -> Result<(), Step> {
-    let are_read = app.db.read(library::are_read).await?;
-    if !are_read && !app.signals.stop.is_cancelled() {
+async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
+    // Before that, nobody knows if the pack is there already.
+    if !app.db.read(library::are_read).await? {
         library::refresh::run(app).await?;
     }
-    Ok(())
-}
-
-async fn get_file(
-    app: &App,
-    claim: &Claimed,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<Fetched, Step> {
-    match claim.kind {
-        Type::Link => {
-            let url = claim.url.clone().unwrap_or_default();
-            let archive = link::download(app, claim.id, &url, wake, stop).await?;
-            finish_download(app, claim.id).await?;
-            Ok(Fetched {
-                archive,
-                origin: Origin {
-                    pack_page: Some(url.clone()),
-                    song_page: Some(url),
-                    sync: None,
-                    complete: None,
-                },
-            })
+    check(app)?;
+    let id = claimed.id;
+    let (archive, origin) = get_archive(app, claimed).await?;
+    check(app)?;
+    let plan = {
+        let archive = archive.clone();
+        blocking(move || Ok(unpack::inspect(&archive))).await??
+    };
+    let destination = destination(app, plan.pack_folder()).await?;
+    let tree = staging(&destination.library)
+        .join(id.to_string())
+        .join("tree");
+    // Nobody else changes what is in this folder, and it takes minutes. So it does not take the lock.
+    let files = app.files.unshared();
+    let (plan, tree) = while_active(app, id, move |stop| {
+        if tree.exists() {
+            at(files.remove_tree(&tree), &tree)?;
         }
-        Type::Upload => Ok(Fetched {
-            archive: upload_source(app, claim).await?,
-            origin: Origin {
-                pack_page: None,
-                song_page: None,
-                sync: None,
-                complete: None,
-            },
-        }),
-        Type::Release => release_file(app, claim, wake, stop).await,
-        Type::TYPE_UNSPECIFIED => Err(failed(
-            State::Pending,
-            problems::new(
-                Reason::UNEXPECTED,
-                "This kind of download is not built yet.",
-            ),
-        )),
-    }
-}
-
-async fn finish_download(app: &App, id: i64) -> Result<(), Step> {
-    let changed = app
-        .db
-        .write(&Caller::server(), move |tx, _| {
-            download::update_state(tx, id, State::Downloading, State::Importing, &[])
-        })
-        .await?;
-    if changed { Ok(()) } else { Err(Step::Stopped) }
-}
-
-async fn release_file(
-    app: &App,
-    claim: &Claimed,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<Fetched, Step> {
-    let path = claim.release.clone().unwrap_or_default();
-    let release = fetch_release(app, &path).await?;
-    if !set_release_fields(app, claim.id, State::Downloading, &release).await? {
-        return Err(Step::Stopped);
-    }
-    let archive =
-        link::download_release(app, claim.id, &path, release.size_bytes, wake, stop).await?;
-    finish_download(app, claim.id).await?;
-    let sync = release
-        .published_sync
-        .and_then(|value| value.as_known())
-        .map(row::name)
-        .map(ToOwned::to_owned);
-    Ok(Fetched {
-        archive,
-        origin: Origin {
-            pack_page: release.page_url.clone(),
-            song_page: release.page_url.clone(),
-            sync,
-            complete: Some(true),
-        },
-    })
-}
-
-async fn fetch_release(app: &App, path: &str) -> Result<grooverr_proto::v1::Release, Step> {
-    match crate::release::get_for_download(app, path).await {
-        Ok(release) => Ok(release),
-        Err(crate::release::FetchError::NotFound) => Err(failed(
-            State::Downloading,
-            problems::new(
-                Reason::SITE_DOWN,
-                format!("The site no longer has `{path}`. Delete this download."),
-            ),
-        )),
-        Err(crate::release::FetchError::Site(problem)) => Err(failed(State::Downloading, *problem)),
-        Err(crate::release::FetchError::Fault(error)) => Err(Step::Fault(error)),
-    }
-}
-
-async fn set_release_fields(
-    app: &App,
-    id: i64,
-    state: State,
-    release: &grooverr_proto::v1::Release,
-) -> Result<bool, Step> {
-    let display_name = release.display_name.clone();
-    let size_bytes = release.size_bytes;
-    let changed = app
-        .db
-        .write(&Caller::server(), move |tx, _| {
-            Ok(tx.execute(
-                "UPDATE download SET display_name = COALESCE(?, display_name),
-                    size_bytes = COALESCE(?, size_bytes)
-                WHERE id = ? AND state = ?",
-                params![display_name, size_bytes, id, row::name(state)],
-            )? > 0)
-        })
-        .await?;
-    Ok(changed)
-}
-
-async fn upload_source(app: &App, claim: &Claimed) -> Result<PathBuf, Step> {
-    let folders = app.db.read(library::folders).await?;
-    let first = folders.first().cloned();
-    let name = claim.source_file.clone().unwrap_or_default();
-    let source = blocking(move || {
-        Ok(folders
-            .into_iter()
-            .map(|folder| staging(Path::new(&folder)).join("uploads").join(&name))
-            .find(|path| path.is_file()))
+        if !unpack::extract(&files, &archive, &plan, &tree, stop)? {
+            return Err(Halt::Stopped);
+        }
+        Ok((plan, tree))
     })
     .await?;
-    if let Some(path) = source {
-        Ok(path)
-    } else {
-        let problem = match first {
-            Some(folder) => problems::storage_failed(
-                &folder,
-                "does not have the uploaded file any more. Upload it again",
-            ),
-            None => problems::storage_failed(
-                "libraries",
-                "are empty: add a library folder that can be written",
-            ),
-        };
-        Err(failed(State::Importing, problem))
-    }
-}
-
-async fn inspect_plan(archive: &Path, stop: &CancellationToken) -> Result<Plan, Step> {
-    check(stop)?;
-    let path = archive.to_path_buf();
-    blocking_step(move || {
-        let bytes = fs::metadata(&path)
-            .map_err(|cause| failed(State::Importing, storage_problem(&path, &cause)))?
-            .len();
-        match unpack::inspect(&path, bytes) {
-            Ok(plan) => Ok(plan),
-            Err(UnpackFailure::Refused(refused)) => Err(failed(
-                State::Importing,
-                problems::new(Reason::ARCHIVE_REFUSED, refused.message),
-            )),
-            Err(UnpackFailure::Storage { path, error }) => {
-                Err(failed(State::Importing, storage_problem(&path, &error)))
-            }
-        }
-    })
-    .await
-}
-
-/// Uses the library where a pack with this name already is, and else the first writable library.
-async fn choose_destination(app: &App, plan: &Plan) -> Result<Destination, Step> {
-    let query = plan.pack_folder().to_owned();
-    let existing = app
-        .db
-        .read(move |conn| {
-            Ok(conn
-                .query_row(
-                    "SELECT library.folder, pack.folder FROM pack
-                        JOIN library ON library.path = pack.library
-                        WHERE pack.folder_name = ? COLLATE NOCASE LIMIT 1",
-                    [&query],
-                    |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
-                )
-                .optional()?)
+    let files = app.files.lock().await;
+    let committed = {
+        let files = files.clone();
+        while_active(app, id, move |stop| {
+            commit(&files, &plan, &destination, &tree, stop)
         })
-        .await?;
-    if let Some((library, folder)) = existing {
-        return Ok(Destination {
-            library_root: PathBuf::from(library),
-            existing: Some(commit::Existing { folder }),
-        });
-    }
-    let writable = library::first_writable(app).await?;
-    let library_root = writable.map_err(|problem| failed(State::Importing, problem))?;
-    Ok(Destination {
-        library_root,
-        existing: None,
-    })
+        .await?
+    };
+    // A stop before this is no harm: the next start finds the songs in their place, and records where they are from.
+    record(app, &committed, origin).await?;
+    drop(files);
+    library::refresh::run(app).await?;
+    check(app)?;
+    succeed(app, id, committed).await
 }
 
-/// Runs blocking file work on a worker thread, and stops it between entries when the row is gone or fails.
-async fn watching<T: Send + 'static>(
+/// Does slow work with files. It is told to stop with the server, and when somebody deletes the download.
+async fn while_active<T: Send + 'static>(
     app: &App,
     id: i64,
-    state: State,
-    wake: &Signal,
-    work: impl FnOnce(Arc<AtomicBool>) -> Result<T, Step> + Send + 'static,
-) -> Result<T, Step> {
-    let flag = Arc::new(AtomicBool::new(false));
-    let inner = Arc::clone(&flag);
-    let mut worker = tokio::task::spawn_blocking(move || work(inner));
-    let mut error = None;
-    let result = loop {
+    work: impl FnOnce(&CancellationToken) -> Result<T, Halt> + Send + 'static,
+) -> Result<T, Halt> {
+    let stop = app.signals.stop.child_token();
+    let told = stop.clone();
+    let done = blocking(move || Ok(work(&told)));
+    tokio::pin!(done);
+    loop {
         tokio::select! {
-            result = &mut worker => break result,
-            () = wake.woken(), if error.is_none() => {
-                match row_active(app, id, state).await {
+            done = &mut done => return done?,
+            () = app.signals.downloads.woken() => {
+                match is_active(app, id).await {
                     Ok(true) => {}
-                    Ok(false) => flag.store(true, Ordering::Relaxed),
-                    Err(cause) => {
-                        flag.store(true, Ordering::Relaxed);
-                        error = Some(cause);
+                    Ok(false) => stop.cancel(),
+                    Err(error) => {
+                        // It still writes files, so it must end first.
+                        stop.cancel();
+                        let _ = done.await;
+                        return Err(error.into());
                     }
                 }
             }
         }
+    }
+}
+
+/// If nobody has deleted the download.
+pub(super) async fn is_active(app: &App, id: i64) -> Result<bool, Error> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM download WHERE id = ?)";
+    let read = move |conn: &Connection| Ok(conn.query_row(sql, [id], |row| row.get(0))?);
+    app.db.read(read).await
+}
+
+async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), Halt> {
+    let id = claimed.id;
+    let (archive, origin) = match claimed.content {
+        Content::FileName(_) => {
+            let name = claimed.source_file.unwrap_or_default();
+            return Ok((uploaded(app, name).await?, Origin::default()));
+        }
+        Content::Url(url) => {
+            let archive = link::from_url(app, id, &url).await?;
+            let origin = Origin {
+                page_url: Some(url),
+                ..Origin::default()
+            };
+            (archive, origin)
+        }
+        Content::Release(path) => {
+            let release = release::fetch(app, &path).await?;
+            let sync = release.published_sync.and_then(|sync| sync.as_known());
+            let origin = Origin {
+                page_url: release.page_url.clone(),
+                sync: sync.map(row::name),
+                is_complete: Some(true),
+            };
+            (link::from_release(app, id, &path, release).await?, origin)
+        }
     };
-    if let Some(error) = error {
-        return Err(Step::Fault(error));
-    }
-    match result {
-        Ok(result) => result,
-        Err(join) => Err(Step::Fault(error::internal(&join))),
-    }
+    let save = move |tx: &Transaction<'_>, _: &mut _| {
+        let sql = "UPDATE download SET state = 'IMPORTING', update_time = ? WHERE id = ?";
+        Ok(tx.execute(sql, params![time::now(), id])?)
+    };
+    if_changed(app.db.write(&Caller::server(), save).await?)?;
+    Ok((archive, origin))
 }
 
-async fn extract(
-    app: &App,
-    id: i64,
-    archive: &Path,
-    plan: &Plan,
-    library_root: &Path,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<PathBuf, Step> {
-    // Only this worker reads staging, so each file change takes the lock and extraction does not hold it long.
-    let files = app.files.unshared();
-    let temp_dir = staging(library_root).join(id.to_string());
-    let tree = temp_dir.join("tree");
-    let setup_dir = temp_dir.clone();
-    let setup_tree = tree.clone();
-    let setup_root = library_root.to_path_buf();
-    let setup_files = files.clone();
-    blocking_step(move || {
-        at(
-            setup_files.create_dir(&setup_dir),
-            State::Importing,
-            &setup_root,
-        )?;
-        if fs::symlink_metadata(&setup_tree).is_ok() {
-            at(
-                setup_files.remove_tree(&setup_tree),
-                State::Importing,
-                &setup_tree,
-            )?;
+async fn uploaded(app: &App, name: String) -> Result<PathBuf, Halt> {
+    let libraries = app.db.read(library::folders).await?;
+    let first = libraries.first().cloned();
+    let first = first.unwrap_or_else(|| "libraries".to_owned());
+    let find = move || {
+        let files = libraries
+            .iter()
+            .map(|library| uploads(Path::new(library)).join(&name));
+        Ok(files.into_iter().find(|file| file.is_file()))
+    };
+    let what = "does not have the uploaded file any more. Upload it again";
+    let file = blocking(find).await?;
+    file.ok_or_else(|| failed(problems::storage_failed(&first, what)))
+}
+
+/// The library that has the pack already, or else the first that can be written.
+async fn destination(app: &App, pack_folder: &str) -> Result<Destination, Halt> {
+    let name = pack_folder.to_owned();
+    let find = move |conn: &Connection| {
+        let sql = "SELECT library.folder, pack.folder FROM pack JOIN library ON library.path = pack.library
+            WHERE pack.folder_name = ? COLLATE NOCASE LIMIT 1";
+        let found = conn.query_row(sql, [name], |row| {
+            Ok(Destination {
+                library: row.get::<_, String>(0)?.into(),
+                pack: Some(row.get(1)?),
+            })
+        });
+        Ok(found.optional()?)
+    };
+    if let Some(found) = app.db.read(find).await? {
+        return Ok(found);
+    }
+    Ok(Destination {
+        library: library::first_writable(app).await?.map_err(failed)?,
+        pack: None,
+    })
+}
+
+/// Saves where the pack and its song are from, also if somebody deleted the download now: the songs are there.
+async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), Error> {
+    let Committed { pack, song } = committed.clone();
+    let save = move |tx: &Transaction<'_>, _: &mut _| {
+        let is_complete = origin.is_complete.unwrap_or(song.is_none());
+        let sql = "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
+                sync = coalesce(sync, excluded.sync), complete = max(coalesce(complete, 0), excluded.complete)";
+        let mut insert = tx.prepare_cached(sql)?;
+        let (page_url, now) = (origin.page_url, time::now());
+        insert.execute(params![
+            pack,
+            None::<&str>,
+            page_url,
+            origin.sync,
+            is_complete,
+            now
+        ])?;
+        if let Some(song) = song {
+            insert.execute(params![pack, song, page_url, origin.sync, false, now])?;
         }
         Ok(())
-    })
-    .await?;
-    let extract_archive = archive.to_path_buf();
-    let extract_tree = tree.clone();
-    let extract_plan = plan.clone();
-    let extract_stop = stop.clone();
-    let extract_files = files.clone();
-    watching(app, id, State::Importing, wake, move |flag| {
-        let mut check = move || flag.load(Ordering::Relaxed) || extract_stop.is_cancelled();
-        match unpack::extract(
-            &extract_files,
-            &extract_archive,
-            &extract_plan,
-            &extract_tree,
-            &mut check,
-        ) {
-            Ok(true) => Ok(()),
-            Ok(false) => Err(Step::Stopped),
-            Err(UnpackFailure::Refused(refused)) => Err(failed(
-                State::Importing,
-                problems::new(Reason::ARCHIVE_REFUSED, refused.message),
-            )),
-            Err(UnpackFailure::Storage { path, error }) => {
-                Err(failed(State::Importing, storage_problem(&path, &error)))
-            }
+    };
+    app.db.write(&Caller::server(), save).await
+}
+
+async fn succeed(app: &App, id: i64, committed: Committed) -> Result<(), Halt> {
+    let save = move |tx: &Transaction<'_>, _: &mut _| {
+        let Committed { pack, song } = committed;
+        let song_pack = song.as_ref().map(|_| &pack);
+        let sql = "UPDATE download SET state = 'SUCCEEDED', update_time = ?, pack_folder = ?, song_folder = ? WHERE id = ?";
+        let changed = tx.execute(sql, params![time::now(), song_pack, song, id])?;
+        if changed > 0 {
+            let sql = "INSERT OR IGNORE INTO download_pack (download, pack_folder) VALUES (?, ?)";
+            tx.execute(sql, params![id, pack])?;
         }
-    })
-    .await?;
-    Ok(tree)
-}
-
-struct Target {
-    id: i64,
-    plan: Plan,
-    destination: Destination,
-    tree: PathBuf,
-    wanted: String,
-}
-
-async fn commit(
-    app: &App,
-    files: &FilesLock,
-    target: Target,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<Committed, Step> {
-    let files = files.clone();
-    let stop = stop.clone();
-    let Target {
-        id,
-        plan,
-        destination,
-        tree,
-        wanted,
-    } = target;
-    watching(app, id, State::Importing, wake, move |flag| {
-        let mut check = move || flag.load(Ordering::Relaxed) || stop.is_cancelled();
-        commit::tree(&files, &plan, &destination, &wanted, &tree, &mut check)
-    })
-    .await
-}
-
-async fn record(app: &App, id: i64, committed: &Committed, origin: &Origin) -> Result<(), Step> {
-    let pack_folder = committed.pack_folder.clone();
-    let song_folder = committed.song_folder.clone();
-    let complete = origin.complete.unwrap_or(song_folder.is_none());
-    let pack_page = origin.pack_page.clone();
-    let song_page = origin
-        .song_page
-        .clone()
-        .or_else(|| origin.pack_page.clone());
-    let sync = origin.sync.clone();
-    let recorded = app
-        .db
-        .write(&Caller::server(), move |tx, _| {
-            let active = tx.query_row(
-                "SELECT EXISTS (SELECT 1 FROM download WHERE id = ? AND state = ?)",
-                params![id, row::name(State::Importing)],
-                |row| row.get::<_, bool>(0),
-            )?;
-            if !active {
-                return Ok(false);
-            }
-            let now = time::now();
-            tx.execute(
-                "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time)
-                    VALUES (?, NULL, ?, ?, ?, ?)
-                    ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
-                        sync = coalesce(sync, excluded.sync),
-                        complete = max(coalesce(complete, 0), coalesce(excluded.complete, 0))",
-                params![&pack_folder, pack_page.as_deref(), sync.as_deref(), complete, &now],
-            )?;
-            if let Some(song) = song_folder.as_deref() {
-                tx.execute(
-                    "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
-                            sync = coalesce(sync, excluded.sync),
-                            complete = max(coalesce(complete, 0), coalesce(excluded.complete, 0))",
-                    params![
-                        &pack_folder,
-                        song,
-                        song_page.as_deref(),
-                        sync.as_deref(),
-                        false,
-                        &now
-                    ],
-                )?;
-            }
-            Ok(true)
-        })
-        .await?;
-    if recorded { Ok(()) } else { Err(Step::Stopped) }
-}
-
-async fn refresh(app: &App) -> Result<(), Step> {
-    if let Err(error) = library::refresh::run(app).await {
-        return Err(failed(
-            State::Importing,
-            problems::new(
-                Reason::UNEXPECTED,
-                format!("Grooverr could not read the library after the download: {error}."),
-            ),
-        ));
-    }
-    Ok(())
-}
-
-async fn succeed(app: &App, id: i64, committed: &Committed) -> Result<(), Step> {
-    let pack_folder = committed.pack_folder.clone();
-    let song_folder = committed.song_folder.clone();
-    let song_pack = song_folder.as_ref().map(|_| pack_folder.clone());
-    let succeeded = app
-        .db
-        .write(&Caller::server(), move |tx, _| {
-            let changed = tx.execute(
-                "UPDATE download SET state = ?, update_time = ?, pack_folder = ?, song_folder = ?
-                    WHERE id = ? AND state = ?",
-                params![
-                    row::name(State::Succeeded),
-                    time::now(),
-                    song_pack,
-                    song_folder,
-                    id,
-                    row::name(State::Importing)
-                ],
-            )? > 0;
-            if !changed {
-                return Ok(false);
-            }
-            tx.execute(
-                "INSERT OR IGNORE INTO download_pack (download, pack_folder) VALUES (?, ?)",
-                params![id, &pack_folder],
-            )?;
-            Ok(true)
-        })
-        .await?;
-    if succeeded {
-        Ok(())
-    } else {
-        Err(Step::Stopped)
-    }
+        Ok(changed)
+    };
+    if_changed(app.db.write(&Caller::server(), save).await?)
 }

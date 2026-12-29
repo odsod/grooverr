@@ -57,7 +57,7 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
     let (reason, message) = match failure {
         Failure::NotFound => (
             Reason::SITE_DOWN,
-            "The site does not have this release any more.".to_owned(),
+            "The site does not have this release any more. Delete this download.".to_owned(),
         ),
         Failure::Down { message, .. } => (Reason::SITE_DOWN, message.clone()),
         Failure::NeedsCookie => (

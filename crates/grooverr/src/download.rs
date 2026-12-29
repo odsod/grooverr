@@ -1,23 +1,28 @@
 //! `DownloadService`: the queue of packs and songs on their way into a library.
 
-pub(crate) mod clean;
-pub(crate) mod commit;
-pub(crate) mod link;
-pub(crate) mod unpack;
-pub(crate) mod upload;
-pub(crate) mod worker;
+pub mod clean;
+mod commit;
+mod link;
+mod unpack;
+mod upload;
+pub mod worker;
 
-use std::path::{Path, PathBuf};
+use std::{
+    fs::File,
+    io::{self, Write},
+    path::{Path, PathBuf},
+};
 
-use axum::{Json, body::Body, http::HeaderMap};
 use buffa_types::google::protobuf::Empty;
-use connectrpc::{ConnectError, RequestContext, Response, ServiceRequest, ServiceResult};
+use bytes::Bytes;
+use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
     CreateDownloadRequest, DeleteDownloadRequest, Download, DownloadService, GetDownloadRequest,
-    ListDownloadsRequest, ListDownloadsResponse, Problem, RetryDownloadRequest,
+    ListDownloadsRequest, ListDownloadsResponse, RetryDownloadRequest,
     download::{Content, State, Type},
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
+use tokio::sync::mpsc::Receiver;
 
 use crate::{
     app::App,
@@ -27,9 +32,16 @@ use crate::{
         error::{self, Error},
         filter::{self, Field, Kind, Table},
         page::Page,
-        problems, row, time,
+        row, time,
     },
 };
+
+/// The folder in [`staging`] for the files that somebody uploaded.
+const UPLOADS: &str = "uploads";
+/// The names in [`UPLOADS`] of files that are not complete start with this.
+const HALF_UPLOAD: &str = "incoming-";
+/// How many chunks wait for the disk. If it is slower than the network, the network waits.
+const CHUNKS: usize = 8;
 
 const PACKS: &str = "COALESCE((SELECT json_group_array(pack.path ORDER BY pack.path)
     FROM download_pack JOIN pack ON pack.folder_name = download_pack.pack_folder COLLATE NOCASE
@@ -143,83 +155,48 @@ impl DownloadService for App {
         let request = request.to_owned_message();
         let download = request.download.into_option().expect("required");
         let content = download.content.expect("required");
-        let (content, display_name, size_bytes, indexer_path, fallback) = match content {
-            Content::Url(url) => {
-                let name = display_name_of_url(&url);
-                let fallback = name.clone();
-                (Content::Url(url), Some(name), None, None, fallback)
-            }
+        let (address, indexer, name, size) = match &content {
+            Content::Url(url) => (url.clone(), None, Some(display_name_of_url(url)), None),
             Content::Release(path) => {
-                let indexer_path = release::indexer_path(&path);
-                let cached = self.releases.get(&path);
-                let display_name = cached
-                    .as_ref()
-                    .and_then(|release| release.display_name.clone());
-                let size_bytes = cached.as_ref().and_then(|release| release.size_bytes);
-                let fallback = path.rsplit('/').next().unwrap_or(&path).to_owned();
-                (
-                    Content::Release(path),
-                    display_name,
-                    size_bytes,
-                    indexer_path,
-                    fallback,
-                )
+                let indexer = release::indexer_path(path);
+                let indexer = indexer.ok_or_else(|| error::not_found(path))?;
+                // The worker asks the site for the rest.
+                let known = self.releases.get(path).unwrap_or_default();
+                let (name, size) = (known.display_name, known.size_bytes);
+                (path.clone(), Some(indexer), name, size)
             }
+            // Only the server sets it.
             Content::FileName(_) => return Err(error::not_built()),
         };
         let writable = library::first_writable(self).await?;
-        let caller = Caller::of(&ctx).clone();
-        let user = caller.signed_in().map(|user| user.user.clone());
-        let created = self.db.write(&caller, move |tx, changes| {
-            if let Content::Release(path) = &content {
-                let indexer_path = indexer_path
-                    .as_deref()
-                    .ok_or_else(|| error::not_found(path))?;
-                indexer::get(tx, indexer_path)?;
+        let caller = Caller::of(&ctx);
+        let download = Download {
+            display_name: name,
+            content: Some(content),
+            user: caller.signed_in().map(|user| user.user.clone()),
+            downloaded_bytes: Some(0),
+            size_bytes: size,
+            ..Download::default()
+        };
+        let created = self.db.write(caller, move |tx, changes| {
+            if let Some(indexer) = indexer {
+                indexer::get(tx, &indexer)?;
             }
-            let existing = match &content {
-                Content::Url(url) => tx.query_row(
-                    "SELECT path FROM download WHERE type = ? AND url = ? AND
-                        state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1",
-                    params![row::name(Type::Link), url],
-                    |row| row.get::<_, String>(0),
-                ),
-                Content::Release(path) => tx.query_row(
-                    "SELECT path FROM download WHERE type = ? AND release = ? AND
-                        state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1",
-                    params![row::name(Type::Release), path],
-                    |row| row.get::<_, String>(0),
-                ),
-                Content::FileName(_) => return Ok((Download::default(), false)),
-            }
-            .optional()?;
-            if let Some(path) = existing {
-                return Ok((get(tx, &path)?, false));
+            let sql = "SELECT path FROM download WHERE ? IN (url, release)
+                AND state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1";
+            let existing = tx.query_row(sql, [&address], |row| row.get::<_, String>(0));
+            if let Some(path) = existing.optional()? {
+                return get(tx, &path);
             }
             writable.map_err(error::blocked_by_problem)?;
-            let kind = match &content {
-                Content::Release(_) => Type::Release,
-                _ => Type::Link,
-            };
-            let download = Download {
-                display_name: display_name.clone(),
-                r#type: Some(kind.into()),
-                state: Some(State::PENDING.into()),
-                content: Some(content.clone()),
-                user,
-                downloaded_bytes: Some(0),
-                size_bytes,
-                ..Download::default()
-            };
-            let id = insert(tx, &download, None)?;
-            let path = format!("downloads/{id}");
-            changes.create(&path, display_name.as_deref().unwrap_or(&fallback));
-            get(tx, &path).map(|download| (download, true))
+            let path = insert(tx, &download, None)?;
+            let name = download.display_name.as_deref();
+            let id = address.rsplit('/').next().unwrap_or_default();
+            changes.create(&path, name.unwrap_or(id));
+            get(tx, &path)
         });
-        let (download, created) = created.await?;
-        if created {
-            self.signals.downloads.wake();
-        }
+        let download = created.await?;
+        self.signals.downloads.wake();
         Response::ok(download)
     }
 
@@ -309,23 +286,6 @@ impl DownloadService for App {
     }
 }
 
-impl App {
-    /// Empties the hidden folders at start, except uploads that wait. See [`worker::startup`].
-    pub(crate) async fn start_downloads(&self) -> Result<(), Error> {
-        worker::startup(self).await
-    }
-
-    /// Handles `POST /uploads/{file_name}`. See [`upload_route`].
-    pub(crate) async fn upload_file(
-        &self,
-        headers: &HeaderMap,
-        file_name: String,
-        body: Body,
-    ) -> Result<Json<Download>, ConnectError> {
-        upload::upload_route(self, headers, file_name, body).await
-    }
-}
-
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Download> {
     let content = if let Some(release) = row.get::<_, Option<String>>("release")? {
         Some(Content::Release(release))
@@ -387,12 +347,12 @@ fn list(
     })
 }
 
-/// Saves a new download row and gives its ID.
+/// Puts a new one in the queue, and gives its path.
 pub(crate) fn insert(
     conn: &Connection,
     download: &Download,
     source_file: Option<&str>,
-) -> Result<i64, Error> {
+) -> Result<String, Error> {
     let (kind, release, url, file_name) = match download
         .content
         .as_ref()
@@ -422,23 +382,7 @@ pub(crate) fn insert(
             &now,
         ],
     )?;
-    Ok(conn.last_insert_rowid())
-}
-
-/// Changes its state if it still has the old one.
-pub(crate) fn update_state(
-    conn: &Connection,
-    id: i64,
-    from: State,
-    to: State,
-    problems: &[Problem],
-) -> Result<bool, Error> {
-    let problems = problems::to_json(problems)?;
-    let changed = conn.execute(
-        "UPDATE download SET state = ?, problems = ?, update_time = ? WHERE id = ? AND state = ?",
-        params![row::name(to), problems, time::now(), id, row::name(from)],
-    )? > 0;
-    Ok(changed)
+    Ok(format!("downloads/{}", conn.last_insert_rowid()))
 }
 
 fn display_name_of_url(url: &str) -> String {
@@ -461,4 +405,20 @@ fn display_name_of_url(url: &str) -> String {
 /// starts with `._`, and so do our scans.
 pub(crate) fn staging(library: &Path) -> PathBuf {
     library.join("._grooverr")
+}
+
+fn uploads(library: &Path) -> PathBuf {
+    staging(library).join(UPLOADS)
+}
+
+/// Writes a new file from the chunks, until nobody sends more. Gives how many bytes it has.
+fn write_chunks(file: &Path, mut chunks: Receiver<Bytes>) -> io::Result<u64> {
+    let mut file = File::create(file)?;
+    let mut bytes = 0;
+    while let Some(chunk) = chunks.blocking_recv() {
+        file.write_all(&chunk)?;
+        bytes += chunk.len() as u64;
+    }
+    file.sync_all()?;
+    Ok(bytes)
 }

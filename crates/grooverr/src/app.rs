@@ -149,6 +149,7 @@ impl App {
         self.add_indexers().await?;
         self.read_small_folders().await?;
         projection::build::clean(self).await?;
+        download::clean::clean(self, true).await?;
         Ok(())
     }
 
@@ -178,11 +179,7 @@ impl App {
             let tries = Arc::clone(&tries);
             async move { projection::build::run(&app, &mut *tries.lock().await).await }
         };
-        let downloads = |app: Self| {
-            let wake = app.signals.downloads.clone();
-            let stop = app.signals.stop.clone();
-            async move { download::worker::run(app, wake, stop).await }
-        };
+        let downloads = |app: Self| async move { download::worker::run(&app).await };
         let signals = &self.signals;
         vec![
             self.start_worker("refresh", &signals.refresh, refresh),

@@ -1,191 +1,86 @@
+//! Moves what a download unpacked to its place in a library.
+
 use std::{
-    fs, io,
+    fs,
     path::{Path, PathBuf},
 };
 
-use grooverr_proto::v1::download::State;
+use tokio_util::sync::CancellationToken;
 
-use super::unpack::{Plan, Shape};
-use super::worker::{Step, failed, storage_problem};
-use crate::server::{
-    files::{FilesLock, child},
-    problems,
+use super::{
+    unpack::{Plan, Shape},
+    worker::{Halt, at},
 };
+use crate::server::files::{FilesLock, child, list};
 
-#[derive(Clone)]
-pub(super) struct Existing {
-    pub folder: String,
-}
-
-#[derive(Clone)]
+/// Where a pack goes.
 pub(super) struct Destination {
-    pub library_root: PathBuf,
-    pub existing: Option<Existing>,
+    /// The folder of the library.
+    pub(super) library: PathBuf,
+    /// The folder of the pack in it, if the index has it already.
+    pub(super) pack: Option<String>,
 }
 
+/// The folders where the songs are now.
 #[derive(Clone)]
 pub(super) struct Committed {
-    pub pack_folder: String,
-    pub song_folder: Option<String>,
+    pub(super) pack: String,
+    /// Only if it is a single song.
+    pub(super) song: Option<String>,
 }
 
-pub(super) fn tree(
+/// A new pack comes as a whole. If it is there already, only what it does not have comes, one song after the other.
+pub(super) fn commit(
     files: &FilesLock,
     plan: &Plan,
     destination: &Destination,
-    wanted: &str,
     tree: &Path,
-    check_stop: &mut dyn FnMut() -> bool,
-) -> Result<Committed, Step> {
-    if check_stop() {
-        return Err(Step::Stopped);
-    }
-    let root = destination.library_root.as_path();
-    let pack_path = resolve_pack_path(root, destination.existing.as_ref(), wanted)?;
-    match plan.shape {
-        Shape::Song => commit_song(files, plan, &pack_path, tree, check_stop),
-        Shape::Pack => commit_pack(files, plan, &pack_path, tree, check_stop),
-    }
-}
-
-fn resolve_pack_path(
-    library_root: &Path,
-    existing: Option<&Existing>,
-    wanted: &str,
-) -> Result<PathBuf, Step> {
-    if let Some(existing) = existing {
-        return Ok(library_root.join(&existing.folder));
-    }
-    child(library_root, wanted)
-        .map(|found| found.unwrap_or_else(|| library_root.join(wanted)))
-        .map_err(|cause| failed(State::Importing, storage_problem(library_root, &cause)))
-}
-
-fn path_exists(path: &Path) -> Result<bool, Step> {
-    match fs::symlink_metadata(path) {
-        Ok(_) => Ok(true),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
-        Err(cause) => Err(failed(State::Importing, storage_problem(path, &cause))),
-    }
-}
-
-fn io_step<T>(result: io::Result<T>, path: &Path) -> Result<T, Step> {
-    result.map_err(|cause| failed(State::Importing, storage_problem(path, &cause)))
-}
-
-fn commit_song(
-    files: &FilesLock,
-    plan: &Plan,
-    pack_path: &Path,
-    tree: &Path,
-    check_stop: &mut dyn FnMut() -> bool,
-) -> Result<Committed, Step> {
-    io_step(ensure_dir(files, pack_path), pack_path)?;
-    let song_name = plan.folder.as_str();
-    let existing = io_step(child(pack_path, song_name), pack_path)?;
-    let song_folder = if let Some(path) = existing {
-        name_of(&path, song_name)
-    } else {
-        if check_stop() {
-            return Err(Step::Stopped);
-        }
-        let destination = pack_path.join(song_name);
-        let aside = tree.with_file_name("aside");
-        io_step(
-            files.move_into_place(tree, &destination, &aside),
-            &destination,
-        )?;
-        song_name.to_owned()
+    stop: &CancellationToken,
+) -> Result<Committed, Halt> {
+    let library = &destination.library;
+    let pack = match &destination.pack {
+        Some(folder) => library.join(folder),
+        // It can be there for less time than a refresh needs.
+        None => at(child(library, plan.pack_folder()), library)?
+            .unwrap_or_else(|| library.join(plan.pack_folder())),
     };
-    Ok(Committed {
-        pack_folder: name_of(pack_path, plan.pack_folder()),
-        song_folder: Some(song_folder),
-    })
-}
-
-fn commit_pack(
-    files: &FilesLock,
-    plan: &Plan,
-    pack_path: &Path,
-    tree: &Path,
-    check_stop: &mut dyn FnMut() -> bool,
-) -> Result<Committed, Step> {
-    let exists = path_exists(pack_path)?;
-    if exists {
-        match fs::metadata(pack_path) {
-            Ok(metadata) if metadata.is_dir() => {}
-            Ok(_) => {
-                return Err(failed(
-                    State::Importing,
-                    problems::storage_failed(&pack_path.display().to_string(), "is not a folder"),
-                ));
-            }
-            Err(cause) => return Err(failed(State::Importing, storage_problem(pack_path, &cause))),
+    let put = |from: &Path, to: &Path| {
+        if stop.is_cancelled() {
+            return Err(Halt::Stopped);
         }
-        let mut children = match fs::read_dir(tree) {
-            Ok(entries) => entries
-                .filter_map(Result::ok)
-                .map(|entry| entry.file_name())
-                .collect::<Vec<_>>(),
-            Err(cause) => return Err(failed(State::Importing, storage_problem(tree, &cause))),
-        };
-        children.sort();
-        for name in children {
-            let child_name = name.to_string_lossy().into_owned();
-            match child(pack_path, &child_name) {
-                Ok(Some(_)) => continue,
-                Ok(None) => {}
-                Err(cause) => {
-                    return Err(failed(State::Importing, storage_problem(pack_path, &cause)));
-                }
-            }
-            if check_stop() {
-                return Err(Step::Stopped);
-            }
-            let destination = pack_path.join(&name);
-            io_step(files.rename(&tree.join(&name), &destination), &destination)?;
+        at(files.rename(from, to), to)
+    };
+    let new = match plan.shape {
+        Shape::Song => {
+            at(files.create_dir(&pack), &pack)?;
+            vec![(tree.to_owned(), plan.folder.clone())]
         }
-    } else {
-        if let Some(parent) = pack_path.parent() {
-            io_step(ensure_dir(files, parent), parent)?;
+        Shape::Pack if fs::symlink_metadata(&pack).is_err() => {
+            put(tree, &pack)?;
+            Vec::new()
         }
-        if check_stop() {
-            return Err(Step::Stopped);
+        Shape::Pack => {
+            let new = at(list(tree), tree)?.unwrap_or_default().into_iter();
+            new.map(|path| (path.clone(), name_of(&path))).collect()
         }
-        let aside = tree.with_file_name("aside");
-        io_step(files.move_into_place(tree, pack_path, &aside), pack_path)?;
+    };
+    for (from, name) in new {
+        if at(child(&pack, &name), &pack)?.is_none() {
+            put(&from, &pack.join(name))?;
+        }
     }
-    let song_folder = match plan.single_song.as_deref() {
-        Some(song) => Some(match child(pack_path, song) {
-            Ok(Some(path)) => name_of(&path, song),
-            Ok(None) => song.to_owned(),
-            Err(cause) => {
-                return Err(failed(State::Importing, storage_problem(pack_path, &cause)));
-            }
-        }),
+    let song = match &plan.single_song {
+        // It can be there with other capitals.
+        Some(song) => at(child(&pack, song), &pack)?.map(|song| name_of(&song)),
         None => None,
     };
     Ok(Committed {
-        pack_folder: name_of(pack_path, plan.pack_folder()),
-        song_folder,
+        pack: name_of(&pack),
+        song,
     })
 }
 
-fn name_of(path: &Path, fallback: &str) -> String {
-    path.file_name().map_or_else(
-        || fallback.to_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )
-}
-
-fn ensure_dir(files: &FilesLock, path: &Path) -> io::Result<()> {
-    match fs::metadata(path) {
-        Ok(metadata) if metadata.is_dir() => Ok(()),
-        Ok(_) => Err(io::Error::new(
-            io::ErrorKind::AlreadyExists,
-            "there is a file with this name",
-        )),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => files.create_dir(path),
-        Err(error) => Err(error),
-    }
+fn name_of(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default();
+    name.to_string_lossy().into_owned()
 }

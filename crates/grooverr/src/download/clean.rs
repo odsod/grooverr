@@ -1,16 +1,24 @@
+//! Deletes the files that downloads do not need any more.
+
 use std::{collections::HashSet, fs, io, path::Path};
 
 use grooverr_proto::v1::download::{State, Type};
 use rusqlite::params;
 
-use super::staging;
+use super::{HALF_UPLOAD, UPLOADS, staging};
 use crate::{
     app::App,
     library,
     server::{error::Error, files::FilesLock, row, work::blocking},
 };
 
-pub(super) async fn clean(app: &App, startup: bool) -> Result<(), Error> {
+/// Deletes what downloads left in the hidden folders. The uploads that wait stay, and those that come now, but at the start nobody
+/// sends one.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub async fn clean(app: &App, startup: bool) -> Result<(), Error> {
     let files = app.files.lock().await;
     let (libraries, waiting) = app
         .db
@@ -29,7 +37,6 @@ pub(super) async fn clean(app: &App, startup: bool) -> Result<(), Error> {
             Ok((libraries, waiting))
         })
         .await?;
-    let for_clean = files.clone();
     blocking(move || {
         for library in libraries {
             let hidden = staging(Path::new(&library));
@@ -43,19 +50,19 @@ pub(super) async fn clean(app: &App, startup: bool) -> Result<(), Error> {
             };
             for entry in entries.flatten() {
                 let path = entry.path();
-                if entry.file_name() != "uploads" {
-                    remove_path(&for_clean, &path);
+                if entry.file_name() != UPLOADS {
+                    remove_path(&files, &path);
                     continue;
                 }
                 let mut kept = false;
                 for entry in fs::read_dir(&path).into_iter().flatten().flatten() {
                     let name = entry.file_name().to_string_lossy().into_owned();
                     let needed =
-                        (!startup && name.starts_with("incoming-")) || waiting.contains(&name);
+                        (!startup && name.starts_with(HALF_UPLOAD)) || waiting.contains(&name);
                     if needed {
                         kept = true;
                     } else {
-                        remove_path(&for_clean, &entry.path());
+                        remove_path(&files, &entry.path());
                     }
                 }
                 if !kept {
@@ -66,9 +73,7 @@ pub(super) async fn clean(app: &App, startup: bool) -> Result<(), Error> {
         }
         Ok(())
     })
-    .await?;
-    drop(files);
-    Ok(())
+    .await
 }
 
 fn remove_path(files: &FilesLock, path: &Path) {

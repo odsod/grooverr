@@ -206,7 +206,8 @@ async fn cookie(app: &App, path: &str) -> Result<Option<String>, Error> {
     app.db.read(move |conn| indexer::cookie(conn, &path)).await
 }
 
-async fn fetch_core(app: &App, path: &str) -> Result<Release, FetchError> {
+/// Gets one release, from the cache or from its indexer.
+pub(crate) async fn fetch(app: &App, path: &str) -> Result<Release, FetchError> {
     let (info, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
     if let Some(release) = app.releases.get(path) {
         return Ok(decorate_one(app, release).await?);
@@ -222,13 +223,13 @@ async fn fetch_core(app: &App, path: &str) -> Result<Release, FetchError> {
     Ok(decorate_one(app, release).await?)
 }
 
-/// Gets one release, from the cache or from its indexer.
+/// Gets one release for a call.
 ///
 /// # Errors
 ///
 /// `NOT_FOUND` if the indexer or release is not there, or `BLOCKED_BY_PROBLEM`.
 pub(crate) async fn get_release(app: &App, path: &str) -> Result<Release, Error> {
-    match fetch_core(app, path).await {
+    match fetch(app, path).await {
         Ok(release) => Ok(release),
         Err(FetchError::NotFound) => Err(error::not_found(path)),
         Err(FetchError::Site(problem)) => Err(error::blocked_by_problem(*problem)),
@@ -236,13 +237,8 @@ pub(crate) async fn get_release(app: &App, path: &str) -> Result<Release, Error>
     }
 }
 
-/// Gets one release for the download worker.
-pub(crate) async fn get_for_download(app: &App, path: &str) -> Result<Release, FetchError> {
-    fetch_core(app, path).await
-}
-
 /// Starts the download of one release for the worker.
-pub(crate) async fn download_for_worker(
+pub(crate) async fn download(
     app: &App,
     path: &str,
 ) -> Result<grooverr_indexers::Download, FetchError> {
