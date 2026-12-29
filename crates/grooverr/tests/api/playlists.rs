@@ -1,6 +1,6 @@
 //! Playlists, and their files.
 
-use std::fs;
+use std::{fs, os::unix::fs::PermissionsExt};
 
 use serde_json::{Value as Json, json};
 
@@ -166,4 +166,35 @@ async fn a_new_name_moves_the_file() {
     let mut files = files.collect::<Vec<_>>();
     files.sort();
     assert_eq!(files, ["Three.txt", "Two.txt"]);
+}
+
+#[tokio::test]
+async fn a_playlist_that_cannot_be_read_is_not_gone() {
+    let server = TestServer::start().await;
+    server.player("Ann", "users/member").await;
+    let playlist = json!({"playlist": {"display_name": "Mine", "player": "players/me"}});
+    let member = server.member();
+    member.call("CreatePlaylist", playlist).await.unwrap();
+    let paths = async || {
+        let playlists = server.list("ListPlaylists", json!({})).await;
+        let paths = playlists.iter().map(|playlist| playlist["path"].clone());
+        paths.collect::<Vec<_>>()
+    };
+    let before = paths().await;
+    assert_eq!(before.len(), 1);
+
+    let profiles = server.folder().join("profiles");
+    let away = server.folder().join("away");
+    fs::rename(&profiles, &away).unwrap();
+    // The disk goes away after the players were read, and before their playlists.
+    let app = &server.running.app;
+    grooverr::playlist::read_files(app, true).await.unwrap();
+    assert_eq!(paths().await, before);
+    fs::rename(&away, &profiles).unwrap();
+
+    let file = profiles.join("Ann/playlists/Mine.txt");
+    fs::write(&file, "Pack/Song").unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+    server.read_small_folders().await;
+    assert_eq!(paths().await, before);
 }

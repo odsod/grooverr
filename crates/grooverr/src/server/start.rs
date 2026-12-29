@@ -103,7 +103,10 @@ async fn ping(State(db): State<Db>) -> (StatusCode, Json<Value>) {
     let read = db.read(|conn| Ok(conn.query_row("SELECT count(*) FROM user", [], |_| Ok(()))?));
     let (code, status) = match read.await {
         Ok(()) => (StatusCode::OK, "OK"),
-        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "ERROR"),
+        Err(error) => {
+            tracing::warn!(%error, "ping failed, because the database does not work");
+            (StatusCode::SERVICE_UNAVAILABLE, "ERROR")
+        }
     };
     let version = env!("CARGO_PKG_VERSION");
     (code, Json(json!({"status": status, "version": version})))
