@@ -138,5 +138,6 @@ Proposed
 ## Consequences
 
 - Users of the arr images must use `user:` in place of `PUID`.
-- We test two ways to run it. In CI, the image must start and answer `/ping`.
+- We test two ways to run it. In CI, the image must start and answer `/ping`: on `main`, and in a pull request that
+  changes how it is built.
 - A user without any backup tool can lose users, keys and indexers.

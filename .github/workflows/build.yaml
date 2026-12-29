@@ -26,13 +26,17 @@ jobs:
         with:
           # For a pull request, the commit before the last one is its base.
           fetch-depth: 2
-      # A pull request needs arm64 only if it changes how the image is built or linked. `main` always has both.
+      # A pull request needs the images only if it changes how they are built or linked. `main` always builds both.
       - id: images
         run: |
           runners='["ubuntu-24.04", "ubuntu-24.04-arm"]'
-          files=(Dockerfile .dockerignore Cargo.lock rust-toolchain.toml tools/fetch-deadsync.sh tools/test-image.sh .github)
+          files=(
+            Dockerfile .dockerignore .github tools/fetch-deadsync.sh tools/test-image.sh
+            Cargo.toml Cargo.lock rust-toolchain.toml
+            web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml
+          )
           if [[ $GITHUB_EVENT_NAME == pull_request ]] && git diff --quiet HEAD^1 -- "${files[@]}"; then
-            runners='["ubuntu-24.04"]'
+            runners='[]'
           fi
           echo "runners=$runners" >> "$GITHUB_OUTPUT"
       - id: version
@@ -52,6 +56,7 @@ jobs:
 
   image:
     needs: build
+    if: needs.build.outputs.runners != '[]'
     permissions:
       contents: read
       packages: write
@@ -92,14 +97,15 @@ jobs:
             digest-*
           if-no-files-found: error
 
-  # The one check that a pull request needs to be merged, because not each one builds all images.
+  # The one check that a pull request needs to be merged, because not each one builds the images.
   ci:
     if: always()
     needs: [build, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - run: '[[ "$BUILD $IMAGE" == "success success" ]]'
+      # Without images to build, that job is skipped. After a failed build it is too, so both count.
+      - run: '[[ "$BUILD $IMAGE" == "success success" || "$BUILD $IMAGE" == "success skipped" ]]'
         env:
           BUILD: ${{ needs.build.result }}
           IMAGE: ${{ needs.image.result }}
