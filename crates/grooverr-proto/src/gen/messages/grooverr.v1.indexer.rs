@@ -83,6 +83,15 @@ pub struct Indexer {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub accepts_cookie: ::core::option::Option<bool>,
+    /// It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+    ///
+    /// Field 13: `has_releases`
+    #[serde(
+        rename = "hasReleases",
+        alias = "has_releases",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub has_releases: ::core::option::Option<bool>,
     /// The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
     /// never returned: `has_cookie` says if there is one.
     ///
@@ -135,6 +144,7 @@ impl ::core::fmt::Debug for Indexer {
             .field("site_url", &self.site_url)
             .field("enabled", &self.enabled)
             .field("accepts_cookie", &self.accepts_cookie)
+            .field("has_releases", &self.has_releases)
             .field("cookie", &::core::format_args!("[REDACTED]"))
             .field("has_cookie", &self.has_cookie)
             .field("retry_time", &self.retry_time)
@@ -202,6 +212,13 @@ impl Indexer {
     ///Sets [`Self::accepts_cookie`] to `Some(value)`, consuming and returning `self`.
     pub fn with_accepts_cookie(mut self, value: bool) -> Self {
         self.accepts_cookie = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::has_releases`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_has_releases(mut self, value: bool) -> Self {
+        self.has_releases = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -354,6 +371,9 @@ impl ::buffa::Message for Indexer {
         if let Some(v) = self.priority {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if self.has_releases.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -414,6 +434,9 @@ impl ::buffa::Message for Indexer {
         }
         if let Some(v) = self.priority {
             ::buffa::types::put_int32_field(12u32, v, buf);
+        }
+        if let Some(v) = self.has_releases {
+            ::buffa::types::put_bool_field(13u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -551,6 +574,15 @@ impl ::buffa::Message for Indexer {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.has_releases = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -571,6 +603,7 @@ impl ::buffa::Message for Indexer {
         self.has_cookie = ::core::option::Option::None;
         self.retry_time = ::buffa::MessageField::none();
         self.priority = ::core::option::Option::None;
+        self.has_releases = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

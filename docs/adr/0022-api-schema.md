@@ -51,7 +51,7 @@ custom method only where none fits.** No call stands without a resource.
 | UserAccess     | `users/{id}/access`                        | Get, Update                                     |                                                                              |
 | ApiKey         | `users/{id}/api-keys/{id}`                 | Get, List, Create, Delete                       |                                                                              |
 | Session        | `users/{id}/sessions/{id}`                 | Get, List, Create, Delete                       |                                                                              |
-| Indexer        | `indexers/{id}`                            | Get, List, Update                               | TestIndexer                                                                  |
+| Indexer        | `indexers/{id}`                            | Get, List, Update                               | TestIndexer, RefreshIndexer                                                  |
 | Release        | `indexers/{id}/releases/{id}`              | Get, List                                       |                                                                              |
 | ReleasePreview | `indexers/{id}/releases/{id}/preview`      | Get                                             |                                                                              |
 | Ranking        | `indexers/{id}/rankings/{id}`              | Get, List                                       |                                                                              |

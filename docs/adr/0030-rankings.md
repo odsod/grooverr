@@ -27,7 +27,7 @@ Proposed
 ### A site is an indexer, also without files
 
 - **There is one resource for a site, `Indexer`.** On and off, the cookie, the state and the wait after a failure are the same for both kinds.
-- **What a site can do is not listed,** as in [ADR-0009](0009-indexers.md). A site without files has no releases, and one without lists has no rankings.
+- **An indexer says if it has releases** ([ADR-0009](0009-indexers.md)). If it has rankings is not listed: one without lists has none.
   ListRankings for `indexers/-` shows what there is.
 
 ### Two resources
@@ -49,7 +49,7 @@ Proposed
 - **A pack, song or chart is linked if the library has it.** The link is made at each read, so a new download shows at once. A pack is matched as for a release:
   by its name and number of songs. A chart has its hash, and is `unresolved_chart` if the library lacks it ([ADR-0013](0013-api.md)).
 - **`releases` says where to get it,** from all indexers that are on. So the best packs that we lack, and can get, are one call.
-  - Grooverr asks each indexer once for its full list of packs, and keeps it for 6 hours. It does not search for each entry.
+  - Grooverr asks each indexer once for its full list of packs, and saves it. It does not search for each entry.
   - A pack is found by its name. For a song or a chart, it is the pack that it is in, if the site names it.
   - If an indexer fails, the entries are still there, and `unreachable` names it.
 - **A step artist has no resource** ([ADR-0022](0022-api-schema.md#songs-and-charts)). The name goes into the filter `has_step_artist()`.
@@ -66,7 +66,8 @@ Proposed
 - **Nothing is downloaded because of a ranking,** as in [ADR-0009](0009-indexers.md).
 - **No filter of songs or charts knows rankings.** They come from a site, which can be slow or down. A person or an
   agent puts the songs on a playlist.
-- **Rankings are kept in memory, as releases are:** for 6 hours, and for 10 minutes if the list changes all the time. The database has nothing of them.
+- **Rankings are saved as releases are,** and asked again after the same time ([ADR-0009](0009-indexers.md#saved-answers)). They are an answer of a site, and never part
+  of the library.
 
 ### No data about players
 
@@ -91,7 +92,7 @@ Proposed
 
 ### `in_ranking()` in the filter of songs
 
-- "All of this event" would follow the site by itself. It needs rankings in the database, and lets a site decide what the game shows. It can come later, from a saved copy that a
+- "All of this event" would follow the site by itself. It lets a site decide what the game shows. It can come later, from a saved copy that a
   person asks for.
 
 ### All lists in one call

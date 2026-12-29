@@ -29,12 +29,14 @@
 - Open a pack in the results → its songs with their levels show, where the indexer offers them. Each can be
   played as a preview, or downloaded by itself.
 - A download is done → a link goes to its pack, or to its song. It can go on a playlist at once.
+- Open Discover again on the same day, also after the server started again → the lists are there at once, and no site is asked.
+- "Look again" → the sites are asked now.
 - Indexers page → turn indexers on and off, test them, and see their status.
 
 ### When something fails
 
 - An indexer is down → the other results still show, and the indexer is named with
-  the reason.
+  the reason. What it answered before still shows, with its age.
 - A site needs a login → the indexer says so, and asks for a cookie.
 - A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
@@ -57,6 +59,8 @@
 6. **AC-6** A saved cookie is in no API answer and no log. _Check: system test._
 7. **AC-7** To list the songs of a pack reads no archive of the site. _Check: system test._
 8. **AC-8** To download a song after its preview fetches no file twice. _Check: system test._
+9. **AC-9** The same list asks no site again within 24 hours, also after a new start of the server. _Check: system test._
+10. **AC-10** With an indexer down, what it answered before shows with its age, and the indexer is named. _Check: system test._
 
 ## Boundaries
 

@@ -65,6 +65,8 @@ message Indexer {
   bool enabled = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // It can use the cookie of a login. If not, `cookie` cannot be set.
   bool accepts_cookie = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+  bool has_releases = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
   // never returned: `has_cookie` says if there is one.
   string cookie = 9 [

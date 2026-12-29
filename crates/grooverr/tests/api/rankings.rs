@@ -1,6 +1,13 @@
 //! Rankings from `ArrowCloud`, and their links to releases and the library.
 
-use std::{fmt::Write as _, time::Duration};
+use std::{
+    fmt::Write as _,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
@@ -1433,41 +1440,46 @@ async fn a_bad_ranking_answer_is_changed() {
 }
 
 #[tokio::test]
-async fn itgcontent_is_asked_again_after_ten_minutes() {
-    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
-    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &itl.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
+async fn rankings_are_saved_until_a_refresh_and_stay_if_the_site_is_down() {
+    let down = Arc::new(AtomicBool::new(false));
+    let is_down = Arc::clone(&down);
+    let arrowcloud = FakeSite::start(move |path| {
+        if is_down.load(Ordering::Relaxed) {
+            Reply::status(503).header("Retry-After", "60")
+        } else {
+            arrowcloud_reply(path)
+        }
+    })
     .await;
-    server
-        .member()
-        .call("ListRankings", json!({"parent": ITGCONTENT}))
-        .await
-        .unwrap();
-    assert_eq!(itgcontent.requests().len(), 2);
-    server
-        .member()
-        .call("ListRankings", json!({"parent": ITGCONTENT}))
-        .await
-        .unwrap();
-    assert_eq!(itgcontent.requests().len(), 2);
-    tokio::time::pause();
-    tokio::time::advance(Duration::from_mins(10) + Duration::from_secs(1)).await;
-    server
-        .member()
-        .call("ListRankings", json!({"parent": ITGCONTENT}))
-        .await
-        .unwrap();
-    assert_eq!(itgcontent.requests().len(), 4);
+    let server = server_for(&arrowcloud).await;
+    let list = json!({"parent": ARROWCLOUD});
+    let entries = json!({"parent": RANKING});
+    let before = server.call("ListRankings", list.clone()).await;
+    let entries_before = server.call("ListRankingEntries", entries.clone()).await;
+    assert!(before["results"][0]["readTime"].is_string(), "{before}");
+    let asked = arrowcloud.requests().len();
+
+    let url = arrowcloud.url.clone();
+    let server = server
+        .started_again_with(|config| {
+            config.indexer_sites.insert("arrowcloud", url);
+        })
+        .await;
+    assert_eq!(server.call("ListRankings", list.clone()).await, before);
+    assert_eq!(arrowcloud.requests().len(), asked);
+
+    down.store(true, Ordering::Relaxed);
+    let refresh = json!({"path": ARROWCLOUD});
+    server.call("RefreshIndexer", refresh).await;
+    let after = server.call("ListRankings", list).await;
+    assert_eq!(arrowcloud.requests().len(), asked + 1);
+    assert_eq!(after["results"], before["results"]);
+    assert_eq!(unreachable(&after), vec![ARROWCLOUD.to_owned()]);
+    let entries_after = server.call("ListRankingEntries", entries).await;
+    assert_eq!(paths(&entries_after), paths(&entries_before));
+    assert!(unreachable(&entries_after).contains(&ARROWCLOUD.to_owned()));
+    let ranking = server.call("GetRanking", json!({"path": RANKING})).await;
+    assert!(ranking["readTime"].is_string(), "{ranking}");
 }
 
 async fn ranking_library_server() -> (FakeSite, TestServer) {

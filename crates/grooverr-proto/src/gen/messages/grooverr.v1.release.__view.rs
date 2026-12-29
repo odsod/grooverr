@@ -2,7 +2,8 @@
 // source: grooverr/v1/release.proto
 
 /// A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the library has. The
-/// same pack in two indexers is two releases. It is kept only for a short time: a search makes it.
+/// same pack in two indexers is two releases. It is what the site said at `read_time`, and
+/// Grooverr asks again after a day, or after RefreshIndexer.
 #[derive(Clone, Debug, Default)]
 pub struct ReleaseView<'a> {
     /// The ID is that of the indexer, such as `pack-1234`.
@@ -36,6 +37,12 @@ pub struct ReleaseView<'a> {
     ///
     /// Field 7: `publish_time`
     pub publish_time: ::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+    >,
+    /// When Grooverr read it on the site. An old one is still here if the site is down.
+    ///
+    /// Field 24: `read_time`
+    pub read_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
     /// The page about it on the site, for a person.
@@ -192,6 +199,27 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
                     }
                     None => {
                         view.publish_time = ::buffa::MessageFieldView::set(
+                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            24u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.read_time.as_mut() {
+                    Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.read_time = ::buffa::MessageFieldView::set(
                             <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
@@ -395,6 +423,15 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
                 }
                 None => ::buffa::MessageField::none(),
             },
+            read_time: match self.read_time.as_option() {
+                Some(v) => {
+                    ::buffa::MessageField::<
+                        ::buffa_types::google::protobuf::Timestamp,
+                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                None => ::buffa::MessageField::none(),
+            },
             page_url: self.page_url.map(|s| s.to_string()),
             pack: self.pack.map(|s| s.to_string()),
             copy_releases: self.copy_releases.iter().map(|s| s.to_string()).collect(),
@@ -510,6 +547,14 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
         if let Some(ref v) = self.pack_display_name {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if self.read_time.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.read_time.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -608,6 +653,14 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
         if let Some(ref v) = self.pack_display_name {
             ::buffa::types::put_string_field(23u32, v, buf);
         }
+        if self.read_time.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                24u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.read_time.write_to(__cache, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -654,6 +707,11 @@ impl<'__a> ::serde::Serialize for ReleaseView<'__a> {
         {
             if let ::core::option::Option::Some(__v) = self.publish_time.as_option() {
                 __map.serialize_entry("publishTime", __v)?;
+            }
+        }
+        {
+            if let ::core::option::Option::Some(__v) = self.read_time.as_option() {
+                __map.serialize_entry("readTime", __v)?;
             }
         }
         if let ::core::option::Option::Some(__v) = self.page_url {
@@ -855,6 +913,17 @@ impl ReleaseOwnedView {
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
     > {
         &self.0.reborrow().publish_time
+    }
+    /// When Grooverr read it on the site. An old one is still here if the site is down.
+    ///
+    /// Field 24: `read_time`
+    #[must_use]
+    pub fn read_time(
+        &self,
+    ) -> &::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
+    > {
+        &self.0.reborrow().read_time
     }
     /// The page about it on the site, for a person.
     ///

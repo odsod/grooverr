@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/ranking.proto.
  */
 export const file_grooverr_v1_ranking: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9yYW5raW5nLnByb3RvEgtncm9vdmVyci52MSL5AwoHUmFua2luZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSGwoLZGVzY3JpcHRpb24YBCABKAlCBopPAxoBAxI6CgplbnRyeV90eXBlGAUgASgOMh4uZ3Jvb3ZlcnIudjEuUmFua2luZ0VudHJ5LlR5cGVCBopPAxoBAxIiCgtlbnRyeV9jb3VudBgGIAEoBUINukgEGgIoAIpPAxoBAxI2CgpzdGFydF90aW1lGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEjQKCGVuZF90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEiEKCHBhZ2VfdXJsGAkgASgJQg+6SAZyBJC1GAGKTwMaAQM6c5JPcAoWZ3Jvb3ZlcnIuZGFuY2UvcmFua2luZxIraW5kZXhlcnMve2luZGV4ZXJfaWR9L3JhbmtpbmdzL3tyYW5raW5nX2lkfRoHcmFua2luZyIIcmFua2luZ3MqFmdyb292ZXJyLmRhbmNlL2luZGV4ZXJiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9yYW5raW5nLnByb3RvEgtncm9vdmVyci52MSKwBAoHUmFua2luZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSNQoJcmVhZF90aW1lGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEhsKC2Rlc2NyaXB0aW9uGAQgASgJQgaKTwMaAQMSOgoKZW50cnlfdHlwZRgFIAEoDjIeLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeS5UeXBlQgaKTwMaAQMSIgoLZW50cnlfY291bnQYBiABKAVCDbpIBBoCKACKTwMaAQMSNgoKc3RhcnRfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxI0CghlbmRfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwYWdlX3VybBgJIAEoCUIPukgGcgSQtRgBik8DGgEDOnOST3AKFmdyb292ZXJyLmRhbmNlL3JhbmtpbmcSK2luZGV4ZXJzL3tpbmRleGVyX2lkfS9yYW5raW5ncy97cmFua2luZ19pZH0aB3JhbmtpbmciCHJhbmtpbmdzKhZncm9vdmVyci5kYW5jZS9pbmRleGVyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_rules]);
 
 /**
  * A list that a site publishes, such as its most played packs, the charts of an event, or the step artists that people like.
@@ -52,6 +52,13 @@ export type Ranking = Message<"grooverr.v1.Ranking"> & {
    * @generated from field: string display_name = 3;
    */
   displayName: string;
+
+  /**
+   * When Grooverr read it on the site, with its entries. An old one is still here if the site is down.
+   *
+   * @generated from field: google.protobuf.Timestamp read_time = 10;
+   */
+  readTime?: Timestamp | undefined;
 
   /**
    * What decides the order, and what `score` means in its entries. For a pack of random songs, how they were chosen.

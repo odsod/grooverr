@@ -24,6 +24,12 @@ pub struct RankingView<'a> {
     ///
     /// Field 3: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
+    /// When Grooverr read it on the site, with its entries. An old one is still here if the site is down.
+    ///
+    /// Field 10: `read_time`
+    pub read_time: ::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+    >,
     /// What decides the order, and what `score` means in its entries. For a pack of random songs, how they were chosen.
     ///
     /// Field 4: `description`
@@ -120,6 +126,27 @@ impl<'a> ::buffa::MessageView<'a> for RankingView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.display_name = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.read_time.as_mut() {
+                    Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.read_time = ::buffa::MessageFieldView::set(
+                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -226,6 +253,15 @@ impl<'a> ::buffa::MessageView<'a> for RankingView<'a> {
                 None => ::buffa::MessageField::none(),
             },
             display_name: self.display_name.map(|s| s.to_string()),
+            read_time: match self.read_time.as_option() {
+                Some(v) => {
+                    ::buffa::MessageField::<
+                        ::buffa_types::google::protobuf::Timestamp,
+                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                None => ::buffa::MessageField::none(),
+            },
             description: self.description.map(|s| s.to_string()),
             entry_type: self.entry_type,
             entry_count: self.entry_count,
@@ -301,6 +337,14 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingView<'a> {
         if let Some(ref v) = self.page_url {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if self.read_time.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.read_time.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -354,6 +398,14 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingView<'a> {
         if let Some(ref v) = self.page_url {
             ::buffa::types::put_string_field(9u32, v, buf);
         }
+        if self.read_time.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                10u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.read_time.write_to(__cache, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -385,6 +437,11 @@ impl<'__a> ::serde::Serialize for RankingView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.display_name {
             __map.serialize_entry("displayName", __v)?;
+        }
+        {
+            if let ::core::option::Option::Some(__v) = self.read_time.as_option() {
+                __map.serialize_entry("readTime", __v)?;
+            }
         }
         if let ::core::option::Option::Some(__v) = self.description {
             __map.serialize_entry("description", __v)?;
@@ -522,6 +579,17 @@ impl RankingOwnedView {
     #[must_use]
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
+    }
+    /// When Grooverr read it on the site, with its entries. An old one is still here if the site is down.
+    ///
+    /// Field 10: `read_time`
+    #[must_use]
+    pub fn read_time(
+        &self,
+    ) -> &::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
+    > {
+        &self.0.reborrow().read_time
     }
     /// What decides the order, and what `score` means in its entries. For a pack of random songs, how they were chosen.
     ///

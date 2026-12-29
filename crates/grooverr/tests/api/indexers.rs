@@ -90,6 +90,7 @@ async fn indexers_are_fixed_and_sorted() {
         assert_eq!(indexer["enabled"], true);
         assert_eq!(indexer["acceptsCookie"], false);
         assert_eq!(indexer["hasCookie"], false);
+        assert_eq!(indexer["hasReleases"], [INDEXER, ZENIUS].contains(&path));
         let got = server.call("GetIndexer", json!({"path": path})).await;
         assert_eq!(&got, indexer);
     }
@@ -476,7 +477,7 @@ async fn the_next_page_and_the_same_search_ask_no_site() {
 }
 
 #[tokio::test]
-async fn release_get_after_restart_asks_site() {
+async fn discovery_ac9_a_new_start_asks_no_site_again() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     server
@@ -506,8 +507,10 @@ async fn release_get_after_restart_asks_site() {
         .unwrap();
     assert_eq!(got["displayName"], "Alpha");
     assert_eq!(got["type"], "PACK");
-    assert_eq!(site.requests().len(), after_list + 1);
-    assert_eq!(site.paths().last().unwrap(), "/api/packs");
+    let list = json!({"parent": INDEXER});
+    let answer = server.call("ListReleases", list).await;
+    assert!(has_path(&answer, RELEASE), "{answer}");
+    assert_eq!(site.requests().len(), after_list);
     let missing = server
         .member()
         .call(
@@ -2117,4 +2120,139 @@ async fn stepmania_not_found_on_a_range_stays_active() {
         assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
         let _ = server.stop().await;
     }
+}
+
+/// A site that works until `down` is set to 1, and has another pack from 2 on.
+async fn site_that_stops() -> (FakeSite, Arc<AtomicU8>) {
+    let down = Arc::new(AtomicU8::new(0));
+    let mode = Arc::clone(&down);
+    let works = handler(SiteData::default());
+    let site = FakeSite::start(move |path| match mode.load(Ordering::Relaxed) {
+        0 => works(path),
+        1 => Reply::status(503).header("Retry-After", "60"),
+        _ => Reply::ok(pack_list(&[(2, "Other", 1, 1, "9ms")])),
+    })
+    .await;
+    (site, down)
+}
+
+#[tokio::test]
+async fn an_old_answer_asks_the_site_again() {
+    let site = FakeSite::start(handler(SiteData::default())).await;
+    let server = server_with(&site, |config| config.site_cache = Duration::ZERO).await;
+    let list = json!({"parent": INDEXER});
+    server.call("ListReleases", list.clone()).await;
+    let asked = site.requests().len();
+    server.call("ListReleases", list).await;
+    assert_eq!(site.requests().len(), asked * 2);
+}
+
+#[tokio::test]
+async fn refresh_indexer_asks_the_site_at_the_next_list_only() {
+    let site = FakeSite::start(handler(SiteData::default())).await;
+    let server = server_for(&site).await;
+    let list = json!({"parent": INDEXER});
+    let first = server.call("ListReleases", list.clone()).await;
+    let asked = site.requests().len();
+    let refresh = json!({"path": INDEXER});
+    let indexer = server.member().call("RefreshIndexer", refresh).await;
+    assert_eq!(indexer.unwrap()["path"], INDEXER);
+    assert_eq!(site.requests().len(), asked);
+    let second = server.call("ListReleases", list.clone()).await;
+    assert_eq!(site.requests().len(), asked * 2);
+    let time = |answer: &Json| {
+        answer["results"][0]["readTime"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert!(time(&second) > time(&first), "{second}");
+    server.call("ListReleases", list).await;
+    assert_eq!(site.requests().len(), asked * 2);
+    let unknown = json!({"path": "indexers/nothing"});
+    let failure = server.call_err("RefreshIndexer", unknown).await;
+    assert_eq!(failure.reason, "NOT_FOUND", "{failure}");
+}
+
+#[tokio::test]
+async fn discovery_ac10_a_site_that_is_down_gives_its_old_answer() {
+    let (site, mode) = site_that_stops().await;
+    let server = server_for(&site).await;
+    let list = json!({"parent": INDEXER});
+    let before = server.call("ListReleases", list.clone()).await;
+    assert!(before.get("unreachable").is_none(), "{before}");
+    let asked = site.requests().len();
+    mode.store(1, Ordering::Relaxed);
+    server
+        .call("RefreshIndexer", json!({"path": INDEXER}))
+        .await;
+    // The second time, the site must not be asked.
+    for _ in 0..2 {
+        let after = server.call("ListReleases", list.clone()).await;
+        assert_eq!(after["unreachable"], json!([INDEXER]), "{after}");
+        assert_eq!(after["results"], before["results"]);
+        assert!(after["results"][0]["readTime"].is_string(), "{after}");
+    }
+    assert_eq!(site.requests().len(), asked + 1);
+    let release = server.call("GetRelease", json!({"path": RELEASE})).await;
+    assert!(results(&before).contains(&release), "{release}");
+    let search = json!({"parent": INDEXER, "filter": "search(\"new words\")"});
+    let nothing = server.call("ListReleases", search).await;
+    assert_eq!(results(&nothing).len(), 0);
+    assert_eq!(nothing["unreachable"], json!([INDEXER]));
+}
+
+#[tokio::test]
+async fn a_release_that_the_site_has_no_more_is_not_found() {
+    let (site, mode) = site_that_stops().await;
+    let server = server_for(&site).await;
+    let get = json!({"path": RELEASE});
+    server.call("GetRelease", get.clone()).await;
+    mode.store(2, Ordering::Relaxed);
+    server
+        .call("RefreshIndexer", json!({"path": INDEXER}))
+        .await;
+    let failure = server.call_err("GetRelease", get).await;
+    assert_eq!(failure.reason, "NOT_FOUND", "{failure}");
+}
+
+#[tokio::test]
+async fn a_saved_answer_that_cannot_be_read_is_not_there() {
+    let site = FakeSite::start(handler(SiteData::default())).await;
+    let server = server_for(&site).await;
+    let list = json!({"parent": INDEXER});
+    let before = server.call("ListReleases", list.clone()).await;
+    let asked = site.requests().len();
+    let url = site.url.clone();
+    let database = server.folder().join("config/grooverr.db");
+    let server = server
+        .started_again_with(move |config| {
+            config.indexer_sites = [("stepmania-online", url)].into();
+            let conn = rusqlite::Connection::open(database).unwrap();
+            let sql = "UPDATE site_answer SET answer = '[{\"type\": {}}]'";
+            assert_eq!(conn.execute(sql, []).unwrap(), 1);
+        })
+        .await;
+    let after = server.call("ListReleases", list).await;
+    assert_eq!(paths(&after), paths(&before));
+    assert_eq!(site.requests().len(), asked * 2);
+}
+
+#[tokio::test]
+async fn two_calls_at_once_ask_a_site_once() {
+    let works = handler(SiteData::default());
+    let slow = move |path: &str| works(path).slow(4, Duration::from_millis(20));
+    let site = FakeSite::start(slow).await;
+    let server = server_for(&site).await;
+    let list = json!({"parent": INDEXER});
+    let (first, second) = tokio::join!(
+        server.call("ListReleases", list.clone()),
+        server.call("ListReleases", list.clone()),
+    );
+    assert_eq!(first, second);
+    let mut asked = site.paths();
+    asked.sort();
+    let all = asked.len();
+    asked.dedup();
+    assert_eq!(asked.len(), all, "{asked:?}");
 }

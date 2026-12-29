@@ -15,6 +15,7 @@ use grooverr_indexers::Sites;
 const DEFAULT_PORT: u16 = 9481;
 /// A shared group can write, as the arr apps advise.
 const DEFAULT_UMASK: u32 = 0o002;
+const DEFAULT_SITE_CACHE_HOURS: u64 = 24;
 
 /// Where Grooverr listens, and the folders that it uses.
 #[derive(Debug, Clone)]
@@ -47,6 +48,8 @@ pub struct Config {
     pub indexer_backoff: Duration,
     /// The longest that an indexer waits after failures.
     pub indexer_retry_cap: Duration,
+    /// How long the answer of a site is good.
+    pub site_cache: Duration,
 }
 
 impl Config {
@@ -86,8 +89,17 @@ impl Config {
             indexer_delay: Duration::from_secs(2),
             indexer_backoff: Duration::from_mins(1),
             indexer_retry_cap: Duration::from_hours(24),
+            site_cache: site_cache(env::var("GROOVERR_SITE_CACHE_HOURS").ok().as_deref())?,
         })
     }
+}
+
+/// A month at most, because an answer is not kept for longer.
+fn site_cache(hours: Option<&str>) -> Result<Duration> {
+    let hours = hours.map_or(Some(DEFAULT_SITE_CACHE_HOURS), |hours| hours.parse().ok());
+    let hours = hours.filter(|hours| (1..=720).contains(hours));
+    let hours = hours.context("GROOVERR_SITE_CACHE_HOURS must be a whole number from 1 to 720")?;
+    Ok(Duration::from_hours(hours))
 }
 
 /// The two folders that have all others, if no variable moves them.
@@ -132,6 +144,17 @@ mod tests {
         let folders = folders.ok()?;
         let text = |folder: PathBuf| folder.to_str().unwrap().to_owned();
         Some((text(folders.config), text(folders.data)))
+    }
+
+    #[test]
+    fn the_answer_of_a_site_is_good_for_a_day_or_as_long_as_the_setting_says() {
+        let hours = |hours| site_cache(hours).ok().map(|time| time.as_secs() / 3600);
+        assert_eq!(hours(None), Some(24));
+        assert_eq!(hours(Some("1")), Some(1));
+        assert_eq!(hours(Some("720")), Some(720));
+        for wrong in ["", "0", "721", "-1", "1.5", "day"] {
+            assert_eq!(hours(Some(wrong)), None, "{wrong}");
+        }
     }
 
     #[test]

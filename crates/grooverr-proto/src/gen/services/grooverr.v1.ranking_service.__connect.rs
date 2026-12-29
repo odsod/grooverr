@@ -175,7 +175,9 @@ pub trait RankingService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// gives none.
     ///
     /// Use `indexers/-` as the parent for all indexers that are on. If one of them fails, the rankings of the others are here,
-    /// and `unreachable` names it.
+    /// and `unreachable` names it. What it answered before is here too, with its `read_time`.
+    ///
+    /// The same list asks a site again only after a day. To ask now, call RefreshIndexer first.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

@@ -51,6 +51,10 @@ pub struct IndexerView<'a> {
     ///
     /// Field 8: `accepts_cookie`
     pub accepts_cookie: ::core::option::Option<bool>,
+    /// It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+    ///
+    /// Field 13: `has_releases`
+    pub has_releases: ::core::option::Option<bool>,
     /// The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
     /// never returned: `has_cookie` says if there is one.
     ///
@@ -84,6 +88,7 @@ impl<'a> ::core::fmt::Debug for IndexerView<'a> {
             .field("site_url", &self.site_url)
             .field("enabled", &self.enabled)
             .field("accepts_cookie", &self.accepts_cookie)
+            .field("has_releases", &self.has_releases)
             .field("cookie", &::core::format_args!("[REDACTED]"))
             .field("has_cookie", &self.has_cookie)
             .field("retry_time", &self.retry_time)
@@ -185,6 +190,13 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 view.accepts_cookie = Some(::buffa::types::decode_bool(&mut cur)?);
+            }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.has_releases = Some(::buffa::types::decode_bool(&mut cur)?);
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -288,6 +300,7 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
             site_url: self.site_url.map(|s| s.to_string()),
             enabled: self.enabled,
             accepts_cookie: self.accepts_cookie,
+            has_releases: self.has_releases,
             cookie: self.cookie.map(|s| s.to_string()),
             has_cookie: self.has_cookie,
             retry_time: match self.retry_time.as_option() {
@@ -362,6 +375,9 @@ impl<'a> ::buffa::ViewEncode<'a> for IndexerView<'a> {
         if let Some(v) = self.priority {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if self.has_releases.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -424,6 +440,9 @@ impl<'a> ::buffa::ViewEncode<'a> for IndexerView<'a> {
         if let Some(v) = self.priority {
             ::buffa::types::put_int32_field(12u32, v, buf);
         }
+        if let Some(v) = self.has_releases {
+            ::buffa::types::put_bool_field(13u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -470,6 +489,9 @@ impl<'__a> ::serde::Serialize for IndexerView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.accepts_cookie {
             __map.serialize_entry("acceptsCookie", &__v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.has_releases {
+            __map.serialize_entry("hasReleases", &__v)?;
         }
         if let ::core::option::Option::Some(__v) = self.cookie {
             __map.serialize_entry("cookie", __v)?;
@@ -638,6 +660,13 @@ impl IndexerOwnedView {
     #[must_use]
     pub fn accepts_cookie(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().accepts_cookie
+    }
+    /// It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+    ///
+    /// Field 13: `has_releases`
+    #[must_use]
+    pub fn has_releases(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().has_releases
     }
     /// The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
     /// never returned: `has_cookie` says if there is one.

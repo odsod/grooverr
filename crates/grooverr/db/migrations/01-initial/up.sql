@@ -52,8 +52,21 @@ CREATE TABLE indexer (
   problems TEXT NOT NULL DEFAULT '[]',
   retry_time TEXT,
   update_time TEXT,
-  priority INTEGER NOT NULL DEFAULT 25
+  priority INTEGER NOT NULL DEFAULT 25,
+  -- What was read before this is old.
+  refresh_time TEXT
 ) STRICT;
+
+-- What a site answered. All of it can be lost, because the site can be asked again.
+CREATE TABLE site_answer (
+  indexer TEXT NOT NULL REFERENCES indexer (path) ON DELETE CASCADE,
+  -- `newest`, `search:<words>`, `pack:<id>`, `release:<id>`, `all-packs` or `rankings`.
+  query TEXT NOT NULL,
+  -- A JSON list of `Release`, or of rankings with their entries.
+  answer TEXT NOT NULL,
+  read_time TEXT NOT NULL,
+  PRIMARY KEY (indexer, query)
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE download (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

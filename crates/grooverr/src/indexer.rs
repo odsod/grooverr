@@ -1,5 +1,7 @@
 //! `IndexerService`: the sites that Grooverr can ask for songs.
 
+pub(crate) mod answer;
+
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex, PoisonError},
@@ -10,9 +12,10 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_indexers::{Failure, INDEXERS, Info};
 use grooverr_proto::v1::{
     GetIndexerRequest, Indexer, IndexerService, ListIndexersRequest, ListIndexersResponse, Problem,
-    TestIndexerRequest, UpdateIndexerRequest, indexer::State, problem::Reason,
+    RefreshIndexerRequest, TestIndexerRequest, UpdateIndexerRequest, indexer::State,
+    problem::Reason,
 };
-use rusqlite::{Connection, OptionalExtension, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
 use crate::{
     app::App,
@@ -253,6 +256,7 @@ pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> 
         site_url: Some(info.site_url.to_owned()),
         enabled: row.get("enabled")?,
         accepts_cookie: Some(info.accepts_cookie),
+        has_releases: Some(info.has_releases),
         cookie: None,
         has_cookie: Some(row.get("has_cookie")?),
         retry_time: row::time(row, "retry_time")?.into(),
@@ -402,6 +406,20 @@ impl IndexerService for App {
             Ok(new)
         });
         Response::ok(updated.await?)
+    }
+
+    async fn refresh_indexer(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, RefreshIndexerRequest>,
+    ) -> ServiceResult<Indexer> {
+        let path = request.to_owned_message().path.expect("required");
+        let refresh = move |tx: &Transaction<'_>, _: &mut _| {
+            let sql = "UPDATE indexer SET refresh_time = ? WHERE path = ?";
+            tx.execute(sql, [&time::now(), &path])?;
+            get(tx, &path)
+        };
+        Response::ok(self.db.write(Caller::of(&ctx), refresh).await?)
     }
 
     async fn test_indexer(

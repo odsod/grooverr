@@ -30,6 +30,8 @@ message Ranking {
   google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name, such as `Popular packs`.
   string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When Grooverr read it on the site, with its entries. An old one is still here if the site is down.
+  google.protobuf.Timestamp read_time = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What decides the order, and what `score` means in its entries. For a pack of random songs, how they were chosen.
   string description = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What its entries are. All are of one type.

@@ -27,7 +27,7 @@ Proposed
   first one that answers is the result.
 - Each has a test, and a state: it works, it waits after a failure, or a person must correct something.
 - **A site that only says what is good is an indexer too,** without releases: see [ADR-0030](0030-rankings.md).
-- What an indexer can do is not listed, except if it accepts the cookie of a login, so that the page asks for one only there. Each result says if it is a pack or a song, and if it has a preview.
+- An indexer says only two things that it can do, because the page needs them before it asks: if it has releases, and if it accepts the cookie of a login. Each result says if it is a pack or a song, and if it has a preview.
 - All indexers return the same kind of result, with an ID that is used to download
   it.
 - An indexer is Rust code behind this interface.
@@ -104,14 +104,40 @@ As in Prowlarr:
   that asks for a hundred things is slowed down. The limit is for the whole server, because a site sees only one
   Grooverr.
 - Pause an indexer that fails, for longer each time. Obey `Retry-After`.
-- The same search asks a site again only after 10 minutes. The next page of a search asks no site.
+- The same question asks a site again only after a day: see [Saved answers](#saved-answers).
 - An indexer whose site changed stays off until the server starts again, because a new version may read the site.
 - A user can store a browser cookie for a site that needs a login. The API never
   returns it.
 - `robots.txt` is not checked. A user asks for each download, and the rules above
   limit the load.
 
+### Saved answers
+
+- **What a site answers is saved in the database:** the newest, a search, the songs of a pack, the details of a release, all packs, and the rankings
+  ([ADR-0030](0030-rankings.md)). So a new start of the server asks no site again, and the next page of a search asks none.
+- **An answer is good for 24 hours.** `GROOVERR_SITE_CACHE_HOURS` changes that ([ADR-0018](0018-deployment.md#settings)). It is one time for all sites and all
+  questions, because a person cannot know what is right for each.
+- **RefreshIndexer is the way to ask now.** From then on, all saved answers of that site are old, and the next list asks the site. It asks nothing by
+  itself, so it costs the site only what somebody looks at. The limit of requests and the pause after a failure stay.
+- **An old answer is better than none.** If the site cannot be asked, the old answer is the result, and `unreachable` still names the site.
+- **`read_time` says how old it is,** in each release and each ranking: when Grooverr read it on the site.
+- An answer is deleted 30 days after it was read.
+- If the site says that a release is gone, the old answer is not used.
+
 ## Alternatives considered
+
+### A time for each site, or for each kind of question
+
+- New packs and random lists change more often than an old pack. But then nobody can say how old a page is without knowing the rules. One time, and a
+  way to ask now, are enough.
+
+### A field in the requests of the lists, to ask now
+
+- Three methods would have it, and the next page must not send it. And a client that always sends it turns the saved answers off.
+
+### Delete the saved answers to ask now
+
+- If the site is down at that moment, there is nothing left to show.
 
 ### Indexers that a user adds, as in Prowlarr
 

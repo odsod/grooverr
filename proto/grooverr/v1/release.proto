@@ -12,7 +12,8 @@ import "grooverr/v1/steps_type.proto";
 import "grooverr/v1/sync.proto";
 
 // A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the library has. The
-// same pack in two indexers is two releases. It is kept only for a short time: a search makes it.
+// same pack in two indexers is two releases. It is what the site said at `read_time`, and
+// Grooverr asks again after a day, or after RefreshIndexer.
 message Release {
   option (aep.api.resource) = {
     type: "grooverr.dance/release"
@@ -55,6 +56,8 @@ message Release {
   ];
   // When it was published on the site. Not set if the indexer does not say.
   google.protobuf.Timestamp publish_time = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When Grooverr read it on the site. An old one is still here if the site is down.
+  google.protobuf.Timestamp read_time = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page about it on the site, for a person.
   string page_url = 8 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
