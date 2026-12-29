@@ -10,12 +10,13 @@ import "grooverr/v1/ranking.proto";
 // See which rankings the sites have, such as of popular packs, events or step artists. To see what is in a list, use
 // RankingEntryService.
 service RankingService {
-  // Not built yet, so do not call it: gets a ranking. If Grooverr has forgotten it, it asks the site again.
+  // Gets what one ranking means, such as what its score is. For what is in it, use ListRankingEntries.
   rpc GetRanking(GetRankingRequest) returns (Ranking) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Not built yet, so do not call it: lists the rankings of the sites. An indexer that has none gives none.
+  // Lists the rankings that sites publish, such as popular packs, to find something good to play. An indexer that has none
+  // gives none.
   //
   // Use `indexers/-` as the parent for all indexers that are on. If one of them fails, the rankings of the others are here,
   // and `unreachable` names it.

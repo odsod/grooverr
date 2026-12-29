@@ -710,10 +710,12 @@ impl ::protovalidate_buffa::Validate for Release {
                 .r#type
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (2i64 as i64))
-                || (!(((((self.pack_release.is_some()) || (self.artist.is_some()))
-                    || ((((&self.steps)).len() as i64) > (0i64 as i64)))
-                    || ((self.has_preview.unwrap_or(false)) || (self.song.is_some())))
-                    || (((self.length_seconds.is_some()) || (self.min_bpm.is_some()))
+                || (!(((((self.pack_release.is_some())
+                    || (self.pack_display_name.is_some())) || (self.artist.is_some()))
+                    || (((((&self.steps)).len() as i64) > (0i64 as i64))
+                        || (self.has_preview.unwrap_or(false))))
+                    || ((((self.song.is_some()) || (self.length_seconds.is_some()))
+                        || (self.min_bpm.is_some()))
                         || ((self.min_level.is_some()) || (self.credit.is_some())))))))
             {
                 violations
@@ -722,7 +724,7 @@ impl ::protovalidate_buffa::Validate for Release {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("release.song_only"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`pack_release`, `artist`, `steps`, `has_preview`, `song`, `length_seconds`, the tempo, the levels and `credit` are only for a release of the type `SONG`",
+                            "`pack_release`, `pack_display_name`, `artist`, `steps`, `has_preview`, `song`, `length_seconds`, the tempo, the levels and `credit` are only for a release of the type `SONG`",
                         ),
                         for_key: false,
                     });
@@ -1442,10 +1444,12 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ReleaseView<'_> {
                 .r#type
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (2i64 as i64))
-                || (!(((((self.pack_release.is_some()) || (self.artist.is_some()))
-                    || ((((&self.steps)).len() as i64) > (0i64 as i64)))
-                    || ((self.has_preview.unwrap_or(false)) || (self.song.is_some())))
-                    || (((self.length_seconds.is_some()) || (self.min_bpm.is_some()))
+                || (!(((((self.pack_release.is_some())
+                    || (self.pack_display_name.is_some())) || (self.artist.is_some()))
+                    || (((((&self.steps)).len() as i64) > (0i64 as i64))
+                        || (self.has_preview.unwrap_or(false))))
+                    || ((((self.song.is_some()) || (self.length_seconds.is_some()))
+                        || (self.min_bpm.is_some()))
                         || ((self.min_level.is_some()) || (self.credit.is_some())))))))
             {
                 violations
@@ -1454,7 +1458,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ReleaseView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("release.song_only"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`pack_release`, `artist`, `steps`, `has_preview`, `song`, `length_seconds`, the tempo, the levels and `credit` are only for a release of the type `SONG`",
+                            "`pack_release`, `pack_display_name`, `artist`, `steps`, `has_preview`, `song`, `length_seconds`, the tempo, the levels and `credit` are only for a release of the type `SONG`",
                         ),
                         for_key: false,
                     });

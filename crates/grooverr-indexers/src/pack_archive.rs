@@ -1,0 +1,419 @@
+//! The end of a pack archive, and one song made from a byte range of it.
+
+use std::{
+    collections::{BTreeSet, HashSet},
+    fs::File,
+    io::{Read, Seek, SeekFrom, Write},
+    sync::Arc,
+};
+
+use grooverr_core::text::fold;
+use reqwest::header::CONTENT_RANGE;
+use zip::{ZipArchive, ZipWriter};
+
+use crate::{Client, Failure, Want, stepmania_online, temporary_file};
+
+const TAIL_BYTES: u64 = 1024 * 1024;
+const LARGE_TAIL_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_SONG_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_SIMFILE_BYTES: u64 = 16 * 1024 * 1024;
+/// With more folders that have the name of no song, none of them is read.
+const MAX_OTHER_FOLDERS: usize = 5;
+
+/// The end of a pack archive that was kept for the next song of that pack.
+#[derive(Debug, Clone)]
+pub(crate) struct PackEnd {
+    pub(crate) pack_id: u64,
+    pub(crate) total: u64,
+    pub(crate) bytes: Arc<Vec<u8>>,
+}
+
+struct PartsReader {
+    total: u64,
+    pos: u64,
+    tail_start: u64,
+    tail: Arc<Vec<u8>>,
+    span_start: u64,
+    span_len: u64,
+    span: Option<File>,
+}
+
+impl PartsReader {
+    fn new(end: &PackEnd, span: Option<(u64, u64, File)>) -> Self {
+        let (span_start, span_len, span) = span.map_or((0, 0, None), |(s, l, f)| (s, l, Some(f)));
+        Self {
+            total: end.total,
+            pos: 0,
+            tail_start: end.total - end.bytes.len() as u64,
+            tail: Arc::clone(&end.bytes),
+            span_start,
+            span_len,
+            span,
+        }
+    }
+}
+
+impl Read for PartsReader {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.pos >= self.total || buf.is_empty() {
+            return Ok(0);
+        }
+        let tail_end = self.tail_start + self.tail.len() as u64;
+        if (self.tail_start..tail_end).contains(&self.pos) {
+            let offset = usize::try_from(self.pos - self.tail_start).unwrap_or(usize::MAX);
+            let count = buf.len().min(self.tail.len() - offset);
+            buf[..count].copy_from_slice(&self.tail[offset..offset + count]);
+            self.pos += count as u64;
+            return Ok(count);
+        }
+        if let Some(span) = self.span.as_mut()
+            && (self.span_start..self.span_start + self.span_len).contains(&self.pos)
+        {
+            span.seek(SeekFrom::Start(self.pos - self.span_start))?;
+            let remaining =
+                usize::try_from(self.span_start + self.span_len - self.pos).unwrap_or(usize::MAX);
+            let count = buf.len().min(remaining);
+            let read = span.read(&mut buf[..count])?;
+            if read == 0 {
+                return Err(std::io::Error::other("the fetched part ended early"));
+            }
+            self.pos += read as u64;
+            return Ok(read);
+        }
+        Err(std::io::Error::other(
+            "the byte is not in a fetched part of the pack",
+        ))
+    }
+}
+
+impl Seek for PartsReader {
+    fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+        let next = match pos {
+            SeekFrom::Start(offset) => i128::from(offset),
+            SeekFrom::End(offset) => i128::from(self.total) + i128::from(offset),
+            SeekFrom::Current(offset) => i128::from(self.pos) + i128::from(offset),
+        };
+        let next = u64::try_from(next).map_err(|_error| std::io::Error::other("negative seek"))?;
+        self.pos = next;
+        Ok(next)
+    }
+}
+
+pub(crate) async fn fetch_pack_end(
+    client: &Client,
+    base: &str,
+    pack_id: u64,
+    cookie: Option<&str>,
+) -> Result<PackEnd, Failure> {
+    let path = format!("/download/pack/{pack_id}/");
+    for wanted in [TAIL_BYTES, LARGE_TAIL_BYTES] {
+        let range = format!("bytes=-{wanted}");
+        let response = client
+            .get_response(base, &path, cookie, true, Some(&range))
+            .await?;
+        let mut bytes = Vec::new();
+        let total = read_range(response, &range, &mut bytes).await?;
+        let end = PackEnd {
+            pack_id,
+            total,
+            bytes: Arc::new(bytes),
+        };
+        if ZipArchive::new(PartsReader::new(&end, None)).is_ok() {
+            return Ok(end);
+        }
+        if wanted == LARGE_TAIL_BYTES || total <= wanted {
+            return Err(Failure::Changed("The pack end cannot be read.".into()));
+        }
+    }
+    unreachable!("the last tail attempt returns")
+}
+
+fn range_bounds(range: &str, total: u64) -> Option<(u64, u64)> {
+    if let Some(suffix) = range.strip_prefix("bytes=-") {
+        let wanted = suffix.parse::<u64>().ok()?;
+        Some((total.saturating_sub(wanted), total - 1))
+    } else {
+        let (start, end) = range.strip_prefix("bytes=")?.split_once('-')?;
+        Some((start.parse().ok()?, end.parse().ok()?))
+    }
+}
+
+async fn read_range(
+    mut response: reqwest::Response,
+    range: &str,
+    out: &mut impl Write,
+) -> Result<u64, Failure> {
+    let wrong =
+        || Failure::Changed("The site sent another part of the pack than asked for.".into());
+    let header = response
+        .headers()
+        .get(CONTENT_RANGE)
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(wrong)?;
+    let total = header
+        .trim()
+        .rsplit_once('/')
+        .and_then(|(_, total)| total.parse::<u64>().ok())
+        .filter(|total| *total > 0)
+        .ok_or_else(wrong)?;
+    let (start, end) = range_bounds(range, total).ok_or_else(wrong)?;
+    if header.trim() != format!("bytes {start}-{end}/{total}") {
+        return Err(wrong());
+    }
+    let expected = end - start + 1;
+    let mut bytes = 0_u64;
+    while let Some(chunk) = response.chunk().await.map_err(|error| Failure::Down {
+        retry_after: None,
+        message: format!("The site stopped sending its part of the pack: {error}."),
+    })? {
+        bytes += chunk.len() as u64;
+        if bytes > expected {
+            return Err(wrong());
+        }
+        out.write_all(&chunk)
+            .map_err(|error| temporary_file(&error))?;
+    }
+    if bytes != expected {
+        return Err(wrong());
+    }
+    out.flush().map_err(|error| temporary_file(&error))?;
+    Ok(total)
+}
+
+async fn fetch_span(
+    client: &Client,
+    base: &str,
+    path: &str,
+    cookie: Option<&str>,
+    range: &str,
+    total: u64,
+) -> Result<File, Failure> {
+    let response = client
+        .get_response(base, path, cookie, true, Some(range))
+        .await?;
+    let mut span = tempfile::tempfile().map_err(|error| temporary_file(&error))?;
+    if read_range(response, range, &mut span).await? != total {
+        return Err(Failure::Changed("The pack changed on the site.".into()));
+    }
+    Ok(span)
+}
+
+/// The archive of one song, made from the parts of the pack that have it.
+pub(crate) async fn song_archive(
+    client: &Client,
+    base: &str,
+    pack_id: u64,
+    title: &str,
+    cookie: Option<&str>,
+) -> Result<File, Failure> {
+    let end = client.pack_end(base, pack_id, cookie).await?;
+    match find_song(client, base, &end, title, cookie).await {
+        Err(Failure::Changed(_)) => {
+            client.forget_pack_end(pack_id).await;
+            let end = client.pack_end(base, pack_id, cookie).await?;
+            find_song(client, base, &end, title, cookie).await
+        }
+        found => found,
+    }
+}
+
+/// The title in the simfile decides. The name of the folder only says where to look first, and then come the folders that
+/// have the name of no song of the pack.
+async fn find_song(
+    client: &Client,
+    base: &str,
+    end: &PackEnd,
+    title: &str,
+    cookie: Option<&str>,
+) -> Result<File, Failure> {
+    let pack = Pack::read(end)?;
+    let folders = pack.song_folders();
+    let wanted = normalized_name(title);
+    let named = folders
+        .iter()
+        .filter(|folder| folder_name(folder) == wanted)
+        .collect::<Vec<_>>();
+    if named.len() > 1 {
+        return Err(not_in_archive(format!(
+            "The archive of the pack has more than one folder for `{title}`."
+        )));
+    }
+    for folder in named {
+        let song = pack.fetch_folder(client, base, folder, cookie).await?;
+        if has_title(client, &song, title)? {
+            return Ok(song);
+        }
+    }
+    let pack_release = format!("pack-{}", end.pack_id);
+    let songs = stepmania_online::list(client, base, Want::Pack(&pack_release), cookie).await?;
+    let titles = songs
+        .iter()
+        .filter_map(|song| song.display_name.as_deref().map(normalized_name))
+        .collect::<HashSet<_>>();
+    let others = folders
+        .iter()
+        .filter(|folder| !titles.contains(&folder_name(folder)))
+        .collect::<Vec<_>>();
+    if others.len() <= MAX_OTHER_FOLDERS {
+        for folder in others {
+            let song = pack.fetch_folder(client, base, folder, cookie).await?;
+            if has_title(client, &song, title)? {
+                return Ok(song);
+            }
+        }
+    }
+    Err(not_in_archive(format!(
+        "The song `{title}` was not found in the archive of the pack."
+    )))
+}
+
+/// If a simfile in the archive of a song has this title.
+fn has_title(client: &Client, song: &File, title: &str) -> Result<bool, Failure> {
+    let mut archive = ZipArchive::new(song).map_err(zip_failure)?;
+    for index in 0..archive.len() {
+        let file = archive.by_index(index).map_err(zip_failure)?;
+        let name = file.name().map_err(zip_failure)?.into_owned();
+        let Some((_, extension)) = name.rsplit_once('.').filter(|_| is_simfile(&name)) else {
+            continue;
+        };
+        let mut bytes = Vec::new();
+        file.take(MAX_SIMFILE_BYTES)
+            .read_to_end(&mut bytes)
+            .map_err(zip_failure)?;
+        let found = (client.read_title)(&bytes, extension);
+        if found.is_some_and(|found| fold(&found) == fold(title)) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn not_in_archive(message: impl Into<String>) -> Failure {
+    Failure::NotInArchive(message.into())
+}
+
+fn zip_failure(error: impl std::fmt::Display) -> Failure {
+    Failure::Changed(format!("The archive of the pack cannot be read: {error}."))
+}
+
+struct ArchiveEntry {
+    index: usize,
+    name: String,
+    header_start: u64,
+}
+
+/// The list of files of a pack.
+struct Pack<'a> {
+    end: &'a PackEnd,
+    entries: Vec<ArchiveEntry>,
+    directory_start: u64,
+}
+
+impl<'a> Pack<'a> {
+    fn read(end: &'a PackEnd) -> Result<Self, Failure> {
+        let archive = ZipArchive::new(PartsReader::new(end, None)).map_err(zip_failure)?;
+        Ok(Self {
+            end,
+            entries: archive_entries(&archive)?,
+            directory_start: archive.central_directory_start(),
+        })
+    }
+
+    /// The folders with simfiles.
+    fn song_folders(&self) -> BTreeSet<&str> {
+        self.entries
+            .iter()
+            .filter(|entry| is_simfile(&entry.name))
+            .filter_map(|entry| Some(entry.name.rsplit_once('/')?.0))
+            .collect()
+    }
+
+    /// Gets one folder from the site, as an archive of its own.
+    async fn fetch_folder(
+        &self,
+        client: &Client,
+        base: &str,
+        folder: &str,
+        cookie: Option<&str>,
+    ) -> Result<File, Failure> {
+        let prefix = format!("{folder}/");
+        let files = self
+            .entries
+            .iter()
+            .filter(|entry| entry.name.starts_with(&prefix));
+        let (start, last) = files.clone().fold((u64::MAX, 0), |(start, last), entry| {
+            (start.min(entry.header_start), last.max(entry.header_start))
+        });
+        let end_offset = self
+            .entries
+            .iter()
+            .map(|entry| entry.header_start)
+            .filter(|header_start| *header_start > last)
+            .min()
+            .unwrap_or(self.directory_start);
+        let length = end_offset.saturating_sub(start);
+        if length > MAX_SONG_ARCHIVE_BYTES {
+            return Err(not_in_archive(format!(
+                "The folder of the song is larger than {} MiB.",
+                MAX_SONG_ARCHIVE_BYTES / (1024 * 1024)
+            )));
+        }
+        let path = format!("/download/pack/{}/", self.end.pack_id);
+        let range = format!("bytes={start}-{}", end_offset - 1);
+        let span = fetch_span(client, base, &path, cookie, &range, self.end.total).await?;
+        let reader = PartsReader::new(self.end, Some((start, length, span)));
+        let mut archive = ZipArchive::new(reader).map_err(zip_failure)?;
+        let mut writer =
+            ZipWriter::new(tempfile::tempfile().map_err(|error| temporary_file(&error))?);
+        for entry in files.filter(|entry| !entry.name.ends_with('/')) {
+            let file = archive.by_index_raw(entry.index).map_err(zip_failure)?;
+            writer.raw_copy_file(file).map_err(zip_failure)?;
+        }
+        writer.finish().map_err(zip_failure)
+    }
+}
+
+fn archive_entries(archive: &ZipArchive<PartsReader>) -> Result<Vec<ArchiveEntry>, Failure> {
+    (0..archive.len())
+        .map(|index| {
+            let entry = archive.by_index_data(index).map_err(zip_failure)?;
+            let name = entry.name().map_err(zip_failure)?;
+            Ok(ArchiveEntry {
+                index,
+                name: name.replace('\\', "/").trim_start_matches('/').to_owned(),
+                header_start: entry.header_start(),
+            })
+        })
+        .collect()
+}
+
+fn is_simfile(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, extension)| {
+        extension.eq_ignore_ascii_case("sm") || extension.eq_ignore_ascii_case("ssc")
+    })
+}
+
+/// The last part of the path of a folder, as [`normalized_name`] has it.
+fn folder_name(folder: &str) -> String {
+    normalized_name(folder.rsplit('/').next().unwrap_or(folder))
+}
+
+fn normalized_name(text: &str) -> String {
+    let mut depth = 0_u32;
+    let kept = text
+        .chars()
+        .filter(|character| match character {
+            '(' | '[' => {
+                depth += 1;
+                false
+            }
+            ')' | ']' => {
+                depth = depth.saturating_sub(1);
+                false
+            }
+            _ => depth == 0,
+        })
+        .collect::<String>();
+    let words = kept.split_whitespace().collect::<Vec<_>>().join(" ");
+    fold(&words)
+}

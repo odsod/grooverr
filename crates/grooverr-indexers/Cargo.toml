@@ -14,8 +14,14 @@ workspace = true
 [dependencies]
 buffa-types.workspace = true
 bytes.workspace = true
+grooverr-core.workspace = true
 grooverr-proto.workspace = true
+governor.workspace = true
+jiff.workspace = true
 reqwest.workspace = true
 scraper.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+tempfile.workspace = true
 tokio.workspace = true
+zip.workspace = true

@@ -34,12 +34,12 @@ message Ranking {
   string description = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What its entries are. All are of one type.
   RankingEntry.Type entry_type = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How many entries it has. Not set if the site was not asked for them yet.
+  // How many entries it has.
   int32 entry_count = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // For an event: when it starts. Not set for other lists.
+  // For an event: when it starts. Not set for other lists, or if the site does not say.
   google.protobuf.Timestamp start_time = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // For an event: when it ends. Not set for other lists, or if the site does not say.
   google.protobuf.Timestamp end_time = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

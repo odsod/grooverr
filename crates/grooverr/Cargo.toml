@@ -46,3 +46,4 @@ zip.workspace = true
 deadsync-judge.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }

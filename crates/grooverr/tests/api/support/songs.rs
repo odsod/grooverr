@@ -12,6 +12,9 @@ use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 pub struct TestSong {
     pub title: &'static str,
     pub artist: &'static str,
+    pub translit_title: &'static str,
+    /// The description of the steps, where a simfile names who made them.
+    pub step_artist: &'static str,
     /// The steps type, the difficulty, the level and the arrows of one measure.
     pub charts: Vec<(&'static str, &'static str, u32, &'static str)>,
 }
@@ -21,6 +24,8 @@ impl TestSong {
         Self {
             title,
             artist: "Tester",
+            translit_title: "",
+            step_artist: "tester",
             charts: vec![("dance-single", "Hard", 7, "1000\n0100\n0010\n0001")],
         }
     }
@@ -28,6 +33,18 @@ impl TestSong {
     /// The song with another artist.
     pub fn with_artist(mut self, artist: &'static str) -> Self {
         self.artist = artist;
+        self
+    }
+
+    /// The song with another step artist.
+    pub fn with_step_artist(mut self, step_artist: &'static str) -> Self {
+        self.step_artist = step_artist;
+        self
+    }
+
+    /// The song with a transliterated title.
+    pub fn with_translit_title(mut self, title: &'static str) -> Self {
+        self.translit_title = title;
         self
     }
 
@@ -42,19 +59,31 @@ impl TestSong {
 
     /// Writes the simfile and a second of silence.
     pub fn write(&self, pack: &Path) {
-        let folder = pack.join(self.title);
+        self.write_in(pack, self.title);
+    }
+
+    /// Writes the song in a folder of another name.
+    pub fn write_in(&self, pack: &Path, folder_name: &str) {
+        let folder = pack.join(folder_name);
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join("song.sm"), self.simfile()).unwrap();
         fs::write(folder.join("song.wav"), silence()).unwrap();
     }
 
     fn simfile(&self) -> String {
-        let header = format!(
+        let mut header = format!(
             "#TITLE:{};\n#ARTIST:{};\n#MUSIC:song.wav;\n#OFFSET:0.009;\n#BPMS:0=120;\n#STOPS:;\n",
             self.title, self.artist
         );
+        if !self.translit_title.is_empty() {
+            header = header.replace(
+                "\n#ARTIST:",
+                &format!("\n#TITLETRANSLIT:{};\n#ARTIST:", self.translit_title),
+            );
+        }
+        let step_artist = self.step_artist;
         let charts = self.charts.iter().map(|(steps_type, difficulty, level, arrows)| {
-            format!("#NOTES:\n{steps_type}:\ntester:\n{difficulty}:\n{level}:\n0,0,0,0,0:\n{arrows}\n;\n")
+            format!("#NOTES:\n{steps_type}:\n{step_artist}:\n{difficulty}:\n{level}:\n0,0,0,0,0:\n{arrows}\n;\n")
         });
         header + &charts.collect::<String>()
     }

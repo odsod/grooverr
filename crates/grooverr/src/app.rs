@@ -16,7 +16,7 @@ use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
     chart, course, download, favorite, indexer, library, pack, player, playlist, projection,
-    release, score, series,
+    ranking, release, score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -51,6 +51,10 @@ pub struct App {
     pub indexers: grooverr_indexers::Client,
     /// Releases that a search or a get gave, for a short time.
     pub releases: release::Cache,
+    /// Rankings that a site gave, for the time of the site.
+    pub rankings: ranking::Cache,
+    /// The cache of previews of releases.
+    pub previews: release::preview::PreviewCache,
     /// How many failures in a row each indexer had, in memory.
     pub retries: indexer::Retries,
     /// Gets the files of links.
@@ -78,7 +82,12 @@ impl App {
         let web = reqwest::Client::builder().connect_timeout(Duration::from_secs(30));
         let web = web.build().context("Cannot make the web client")?;
         let sites = config.indexer_sites.clone();
-        let indexers = grooverr_indexers::Client::new(web.clone(), sites, config.indexer_delay);
+        let indexers = grooverr_indexers::Client::new(
+            web.clone(),
+            sites,
+            config.indexer_delay,
+            grooverr_deadsync::song::title,
+        );
         Ok(Self {
             config: Arc::new(config),
             db,
@@ -88,6 +97,8 @@ impl App {
             schema,
             indexers,
             releases: release::Cache::default(),
+            rankings: ranking::Cache::default(),
+            previews: release::preview::PreviewCache::default(),
             retries: indexer::Retries::default(),
             web,
         })
@@ -239,6 +250,9 @@ impl App {
     /// `NOT_FOUND`.
     pub async fn media_file(&self, path: &str, kind: &str) -> Result<MediaFile, Error> {
         let missing = error::not_found(path);
+        if let Some(found) = release::preview::media_file(self, path, kind).await? {
+            return Ok(found);
+        }
         let courses = self.config.courses_dir.clone();
         let (path, kind) = (path.to_owned(), kind.to_owned());
         let find = move |conn: &Connection| match path.split('/').collect::<Vec<_>>().as_slice() {

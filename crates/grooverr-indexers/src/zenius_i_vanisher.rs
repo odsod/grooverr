@@ -2,13 +2,17 @@
 
 use std::collections::HashSet;
 
+use grooverr_core::steps_type::from_simfile;
 use grooverr_proto::v1::{
     Difficulty, Release, StepsType,
     release::{Steps, Type},
 };
-use scraper::{ElementRef, Html, Selector};
+use scraper::{ElementRef, Html};
 
-use crate::{Client, Failure, Want};
+use crate::{
+    Client, Failure, Want, element_text, fill_levels, href, id_after, pack_id_of, page_url,
+    parse_bpm, selector, song_id_of,
+};
 
 pub(crate) const ID: &str = "zenius-i-vanisher";
 const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
@@ -40,6 +44,14 @@ pub(crate) async fn list(
             let html = page(client, base, &path, cookie).await?;
             let category = parse_category(&html, base, id).map_err(Failure::Changed)?;
             Ok(category.songs)
+        }
+        Want::AllPacks => {
+            let html = page(client, base, "/simfiles.php?category=simfiles", cookie).await?;
+            let categories = parse_listing(&html).map_err(Failure::Changed)?;
+            Ok(categories
+                .into_iter()
+                .map(|category| pack_release(base, category.id, &category.name, None, None))
+                .collect())
         }
     }
 }
@@ -80,9 +92,10 @@ pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> R
 pub(crate) async fn download(
     client: &Client,
     base: &str,
-    release_id: &str,
+    release: &Release,
     cookie: Option<&str>,
 ) -> Result<crate::Download, Failure> {
+    let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
     let (path, is_pack) = if let Some(id) = pack_id_of(release_id) {
         (format!("/download.php?type=ddrpack&categoryid={id}"), true)
     } else if let Some(id) = song_id_of(release_id) {
@@ -93,7 +106,7 @@ pub(crate) async fn download(
     } else {
         return Err(Failure::NotFound);
     };
-    let response = client.get_response(base, &path, cookie, true).await?;
+    let response = client.get_response(base, &path, cookie, true, None).await?;
     let content_type = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -108,7 +121,7 @@ pub(crate) async fn download(
             ))
         };
     }
-    Ok(crate::Download { response })
+    Ok(crate::Download::from(response))
 }
 
 async fn search(
@@ -163,32 +176,20 @@ struct ListedCategory {
     name: String,
 }
 
-fn pack_id_of(release_id: &str) -> Option<u64> {
-    release_id.strip_prefix("pack-")?.parse().ok()
-}
-
-fn song_id_of(release_id: &str) -> Option<u64> {
-    release_id.strip_prefix("song-")?.parse().ok()
-}
-
-fn selector(value: &str) -> Selector {
-    Selector::parse(value).expect("the selector is valid")
-}
-
 fn clean(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn element_text(element: &ElementRef<'_>) -> String {
-    clean(&element.text().collect::<Vec<_>>().join(" "))
-}
-
-fn page_url(base: &str, path: &str) -> String {
-    format!("{}{}", base.trim_end_matches('/'), path)
-}
-
 fn release_path(kind: &str, id: u64) -> String {
     format!("indexers/{ID}/releases/{kind}-{id}")
+}
+
+fn category_link(anchors: &[ElementRef<'_>]) -> Option<(u64, Option<String>)> {
+    anchors.iter().find_map(|anchor| {
+        let id = id_after(href(anchor), "viewsimfilecategory.php?categoryid=")?;
+        let name = element_text(anchor);
+        Some((id, (!name.is_empty()).then_some(name)))
+    })
 }
 
 struct SongInfo {
@@ -204,7 +205,7 @@ fn row_simfile(anchors: &[ElementRef<'_>], what: &str) -> Result<Option<SongInfo
     else {
         return Ok(None);
     };
-    let id = id_in(href(simfile), "viewsimfile.php?simfileid=")
+    let id = id_after(href(simfile), "viewsimfile.php?simfileid=")
         .ok_or_else(|| format!("a {what} row has no song ID"))?;
     let title_attr = simfile
         .value()
@@ -228,11 +229,15 @@ fn parse_latest(html: &str, base: &str) -> Result<Vec<Release>, String> {
         if !seen.insert(song.id) {
             continue;
         }
-        let category = anchors
-            .iter()
-            .find_map(|anchor| id_in(href(anchor), "viewsimfilecategory.php?categoryid="))
-            .ok_or_else(|| format!("song {} has no category", song.id))?;
-        releases.push(song_release(base, song, category, Vec::new()));
+        let (category, pack_name) =
+            category_link(&anchors).ok_or_else(|| format!("song {} has no category", song.id))?;
+        releases.push(song_release(
+            base,
+            song,
+            category,
+            pack_name.as_deref(),
+            Vec::new(),
+        ));
     }
     if releases.is_empty() {
         return Err("the latest page has no songs".to_owned());
@@ -266,12 +271,16 @@ fn parse_search(html: &str, base: &str) -> Result<Vec<Release>, String> {
         let dp = element_text(&row_cells[2]);
         let mut steps = parse_levels(&sp, StepsType::DANCE_SINGLE)?;
         steps.extend(parse_levels(&dp, StepsType::DANCE_DOUBLE)?);
-        let category = anchors
-            .iter()
-            .find_map(|anchor| id_in(href(anchor), "viewsimfilecategory.php?categoryid="))
-            .ok_or_else(|| format!("song {} has no category", song.id))?;
+        let (category, pack_name) =
+            category_link(&anchors).ok_or_else(|| format!("song {} has no category", song.id))?;
         if seen.insert(song.id) {
-            releases.push(song_release(base, song, category, steps));
+            releases.push(song_release(
+                base,
+                song,
+                category,
+                pack_name.as_deref(),
+                steps,
+            ));
         }
     }
     Ok(releases)
@@ -344,9 +353,10 @@ fn parse_category(html: &str, base: &str, id: u64) -> Result<Category, String> {
             let Some(difficulty) = query_value(value, "difficulty") else {
                 return Err(format!("song {song_id} has a chart without a difficulty"));
             };
-            let Some(steps_type) = steps_type_of(&style) else {
+            let steps_type = from_simfile(&style);
+            if steps_type == StepsType::STEPS_TYPE_UNKNOWN {
                 continue;
-            };
+            }
             let Some(difficulty) = difficulty_of(&difficulty) else {
                 return Err(format!("song {song_id} has an unknown difficulty"));
             };
@@ -359,7 +369,7 @@ fn parse_category(html: &str, base: &str, id: u64) -> Result<Category, String> {
                 level,
             });
         }
-        songs.push(song_release(base, song, id, steps));
+        songs.push(song_release(base, song, id, Some(&heading), steps));
     }
     if songs.is_empty() {
         return Err(format!("category {id} has no songs"));
@@ -381,18 +391,23 @@ fn parse_song(html: &str, base: &str, id: u64) -> Result<Release, String> {
         .ok_or_else(|| format!("song {id} has no title"))?;
     let (name, artist) = title_artist("", &heading)?;
     let links = selector("a[href]");
-    let category = document
-        .select(&links)
-        .find_map(|anchor| id_in(href(&anchor), "viewsimfilecategory.php?categoryid="))
-        .ok_or_else(|| format!("song {id} has no category"))?;
+    let anchors = document.select(&links).collect::<Vec<_>>();
+    let (category, pack_name) =
+        category_link(&anchors).ok_or_else(|| format!("song {id} has no category"))?;
     let rows = selector("tr");
     let cells = selector("td");
     let mut steps = Vec::new();
+    let mut bpm = None;
     let mut found_progress = false;
     for row in document.select(&rows) {
         let row_cells = row.select(&cells).collect::<Vec<_>>();
         for index in 0..row_cells.len() {
             let label = element_text(&row_cells[index]);
+            if label.eq_ignore_ascii_case("BPM")
+                && let Some(value) = row_cells.get(index + 1)
+            {
+                bpm = parse_bpm(&element_text(value));
+            }
             let Some((steps_type, difficulty)) = progress_label(&label) else {
                 continue;
             };
@@ -418,12 +433,18 @@ fn parse_song(html: &str, base: &str, id: u64) -> Result<Release, String> {
     if !found_progress {
         return Err(format!("song {id} has no progress table"));
     }
-    Ok(song_release(
+    let mut release = song_release(
         base,
         SongInfo { id, name, artist },
         category,
+        pack_name.as_deref(),
         steps,
-    ))
+    );
+    if let Some((min, max)) = bpm {
+        release.min_bpm = Some(min);
+        release.max_bpm = Some(max);
+    }
+    Ok(release)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -433,7 +454,13 @@ struct Step {
     level: i32,
 }
 
-fn song_release(base: &str, song: SongInfo, category: u64, steps: Vec<Step>) -> Release {
+fn song_release(
+    base: &str,
+    song: SongInfo,
+    category: u64,
+    pack_name: Option<&str>,
+    steps: Vec<Step>,
+) -> Release {
     let mut steps_types = Vec::new();
     let steps = steps
         .into_iter()
@@ -450,7 +477,7 @@ fn song_release(base: &str, song: SongInfo, category: u64, steps: Vec<Step>) -> 
             }
         })
         .collect();
-    Release {
+    let mut release = Release {
         path: Some(release_path("song", song.id)),
         display_name: Some(song.name),
         r#type: Some(Type::SONG.into()),
@@ -460,11 +487,14 @@ fn song_release(base: &str, song: SongInfo, category: u64, steps: Vec<Step>) -> 
             &format!("/viewsimfile.php?simfileid={}", song.id),
         )),
         pack_release: Some(release_path("pack", category)),
+        pack_display_name: pack_name.map(ToOwned::to_owned),
         artist: song.artist,
         steps,
-        has_preview: Some(false),
+        has_preview: Some(true),
         ..Release::default()
-    }
+    };
+    fill_levels(&mut release);
+    release
 }
 
 fn pack_release(
@@ -490,19 +520,6 @@ fn pack_release(
 
 fn has_href(element: &ElementRef<'_>, part: &str) -> bool {
     href(element).contains(part)
-}
-
-fn href<'a>(element: &ElementRef<'a>) -> &'a str {
-    element.value().attr("href").unwrap_or_default()
-}
-
-fn id_in(href: &str, marker: &str) -> Option<u64> {
-    let rest = &href[href.find(marker)? + marker.len()..];
-    let digits = rest
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect::<String>();
-    digits.parse().ok()
 }
 
 fn query_value(href: &str, key: &str) -> Option<String> {
@@ -570,19 +587,6 @@ fn parse_levels(text: &str, steps_type: StepsType) -> Result<Vec<Step>, String> 
         });
     }
     Ok(steps)
-}
-
-fn steps_type_of(value: &str) -> Option<StepsType> {
-    match value.to_ascii_lowercase().as_str() {
-        "dance-single" => Some(StepsType::DANCE_SINGLE),
-        "dance-double" => Some(StepsType::DANCE_DOUBLE),
-        "dance-couple" => Some(StepsType::DANCE_COUPLE),
-        "dance-routine" => Some(StepsType::DANCE_ROUTINE),
-        "dance-solo" => Some(StepsType::DANCE_SOLO),
-        "pump-single" => Some(StepsType::PUMP_SINGLE),
-        "pump-double" => Some(StepsType::PUMP_DOUBLE),
-        _ => None,
-    }
 }
 
 fn difficulty_of(value: &str) -> Option<Difficulty> {
@@ -655,6 +659,7 @@ mod tests {
     const SONG: &str = r#"<html><body><h1>First Song / Artist One</h1>
         <a href="viewsimfilecategory.php?categoryid=10">Pack One</a>
         <table>
+            <tr><td>BPM</td><td>131-190</td></tr>
             <tr><th colspan="4">Simfile Progress Information</th></tr>
             <tr><td>Single Basic</td><td><span>Done - Level 4</span></td>
                 <td>Double Expert</td><td><span>Done - Level 9</span></td></tr>
@@ -674,7 +679,8 @@ mod tests {
             release.pack_release.as_deref(),
             Some("indexers/zenius-i-vanisher/releases/pack-10")
         );
-        assert_eq!(release.has_preview, Some(false));
+        assert_eq!(release.pack_display_name.as_deref(), Some("Pack One"));
+        assert_eq!(release.has_preview, Some(true));
     }
 
     #[test]
@@ -684,6 +690,9 @@ mod tests {
         let release = &releases[0];
         assert_eq!(release.display_name.as_deref(), Some("First Song"));
         assert_eq!(release.artist.as_deref(), Some("Artist One"));
+        assert_eq!(release.pack_display_name.as_deref(), Some("Pack One"));
+        assert_eq!(release.min_level, Some(2));
+        assert_eq!(release.max_level, Some(8));
         assert_eq!(
             release.pack_release.as_deref(),
             Some("indexers/zenius-i-vanisher/releases/pack-10")
@@ -731,6 +740,12 @@ mod tests {
             Some("indexers/zenius-i-vanisher/releases/pack-10")
         );
         assert_eq!(category.songs[0].steps.len(), 2);
+        assert_eq!(
+            category.songs[0].pack_display_name.as_deref(),
+            Some("Pack One")
+        );
+        assert_eq!(category.songs[0].min_level, Some(4));
+        assert_eq!(category.songs[0].max_level, Some(9));
     }
 
     #[test]
@@ -752,7 +767,12 @@ mod tests {
             Some("indexers/zenius-i-vanisher/releases/pack-10")
         );
         assert_eq!(release.steps_types.len(), 2);
-        assert_eq!(release.has_preview, Some(false));
+        assert_eq!(release.pack_display_name.as_deref(), Some("Pack One"));
+        assert_eq!(release.min_level, Some(4));
+        assert_eq!(release.max_level, Some(9));
+        assert_eq!(release.min_bpm, Some(131.0));
+        assert_eq!(release.max_bpm, Some(190.0));
+        assert_eq!(release.has_preview, Some(true));
     }
 
     #[test]
@@ -783,7 +803,7 @@ mod tests {
     #[test]
     fn helpers_read_ids_and_titles() {
         assert_eq!(
-            id_in(
+            id_after(
                 "viewsimfile.php?simfileid=42&x=1",
                 "viewsimfile.php?simfileid="
             ),

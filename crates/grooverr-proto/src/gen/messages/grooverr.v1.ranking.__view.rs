@@ -34,11 +34,11 @@ pub struct RankingView<'a> {
     pub entry_type: ::core::option::Option<
         ::buffa::EnumValue<super::super::ranking_entry::Type>,
     >,
-    /// How many entries it has. Not set if the site was not asked for them yet.
+    /// How many entries it has.
     ///
     /// Field 6: `entry_count`
     pub entry_count: ::core::option::Option<i32>,
-    /// For an event: when it starts. Not set for other lists.
+    /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///
     /// Field 7: `start_time`
     pub start_time: ::buffa::MessageFieldView<
@@ -539,14 +539,14 @@ impl RankingOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::ranking_entry::Type>> {
         self.0.reborrow().entry_type
     }
-    /// How many entries it has. Not set if the site was not asked for them yet.
+    /// How many entries it has.
     ///
     /// Field 6: `entry_count`
     #[must_use]
     pub fn entry_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().entry_count
     }
-    /// For an event: when it starts. Not set for other lists.
+    /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///
     /// Field 7: `start_time`
     #[must_use]

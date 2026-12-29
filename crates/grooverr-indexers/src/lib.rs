@@ -1,16 +1,29 @@
 //! The websites that have songs, and how to ask them.
 
+mod arrowcloud;
+mod itgcontent;
+mod itl;
+mod pack_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
 
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex, PoisonError},
-    time::{Duration, Instant},
+    io::{Read, Seek, SeekFrom},
+    num::NonZeroU32,
+    sync::Arc,
+    time::{Duration, SystemTime},
 };
 
+use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
-use grooverr_proto::v1::Release;
+use governor::{DefaultKeyedRateLimiter, Quota};
+use grooverr_proto::v1::{Ranking, RankingEntry, Release};
+use scraper::{ElementRef, Selector};
+use serde::Deserialize;
+use tokio::sync::Mutex as AsyncMutex;
+
+use pack_archive::PackEnd;
 
 /// What Grooverr knows about one indexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,16 +38,31 @@ pub struct Info {
     pub base_url: &'static str,
     /// If it can use the cookie of a login.
     pub accepts_cookie: bool,
+    /// If it has releases to list and get.
+    pub has_releases: bool,
+    /// How long its rankings are kept, or `None` if it has none.
+    pub rankings_kept: Option<Duration>,
+}
+
+/// All rankings of one site, with their entries.
+#[derive(Debug, Clone)]
+pub struct RankingList {
+    /// The ranking.
+    pub ranking: Ranking,
+    /// Its entries, in the order of the site.
+    pub entries: Vec<RankingEntry>,
 }
 
 /// All indexers that this version of Grooverr has.
-pub const INDEXERS: [Info; 2] = [
+pub const INDEXERS: [Info; 5] = [
     Info {
         id: stepmania_online::ID,
         display_name: "StepManiaOnline",
         site_url: "https://stepmaniaonline.net/",
         base_url: "https://stepmaniaonline.net/",
         accepts_cookie: false,
+        has_releases: true,
+        rankings_kept: None,
     },
     Info {
         id: zenius_i_vanisher::ID,
@@ -42,6 +70,35 @@ pub const INDEXERS: [Info; 2] = [
         site_url: "https://zenius-i-vanisher.com/",
         base_url: "https://zenius-i-vanisher.com/v5.2/",
         accepts_cookie: false,
+        has_releases: true,
+        rankings_kept: None,
+    },
+    Info {
+        id: arrowcloud::ID,
+        display_name: "ArrowCloud",
+        site_url: "https://arrowcloud.dance/",
+        base_url: "https://api.arrowcloud.dance/",
+        accepts_cookie: false,
+        has_releases: false,
+        rankings_kept: Some(Duration::from_hours(6)),
+    },
+    Info {
+        id: itgcontent::ID,
+        display_name: "itgcontent.net",
+        site_url: "https://itgcontent.net/",
+        base_url: "https://itgcontent.net/",
+        accepts_cookie: false,
+        has_releases: false,
+        rankings_kept: Some(Duration::from_mins(10)),
+    },
+    Info {
+        id: itl::ID,
+        display_name: "ITL Online 2025",
+        site_url: "https://itl2025.groovestats.com/",
+        base_url: "https://itl2025.groovestats.com/",
+        accepts_cookie: false,
+        has_releases: false,
+        rankings_kept: Some(Duration::from_hours(6)),
     },
 ];
 
@@ -71,6 +128,8 @@ pub enum Want<'a> {
     Search(&'a str),
     /// The songs of one pack, by its release ID.
     Pack(&'a str),
+    /// All packs of a site that has releases.
+    AllPacks,
 }
 
 /// Why a call to a site failed.
@@ -91,25 +150,53 @@ pub enum Failure {
     NotFound,
     /// The site has no pack archive for this category.
     NoArchive,
+    /// The song is not a single folder in the archive of its pack.
+    NotInArchive(String),
+    /// A file of Grooverr could not be used.
+    Storage(String),
 }
 
 /// A download from a site, as a stream of chunks.
 #[derive(Debug)]
 pub struct Download {
-    response: reqwest::Response,
+    source: Source,
+    size: Option<u64>,
+}
+
+#[derive(Debug)]
+enum Source {
+    Response(reqwest::Response),
+    File(std::fs::File),
 }
 
 impl From<reqwest::Response> for Download {
     fn from(response: reqwest::Response) -> Self {
-        Self { response }
+        let size = response.content_length();
+        Self {
+            source: Source::Response(response),
+            size,
+        }
     }
 }
 
 impl Download {
+    pub(crate) fn file(mut file: std::fs::File) -> Result<Self, Failure> {
+        let size = file
+            .metadata()
+            .map_err(|error| temporary_file(&error))
+            .map(|metadata| metadata.len())?;
+        file.seek(SeekFrom::Start(0))
+            .map_err(|error| temporary_file(&error))?;
+        Ok(Self {
+            source: Source::File(file),
+            size: Some(size),
+        })
+    }
+
     /// The length that the site said it sends, if it said.
     #[must_use]
     pub fn size(&self) -> Option<u64> {
-        self.response.content_length()
+        self.size
     }
 
     /// The next chunk, or `None` at the end.
@@ -118,32 +205,70 @@ impl Download {
     ///
     /// `SITE_DOWN` if the connection stops before the file is complete.
     pub async fn chunk(&mut self) -> Result<Option<Bytes>, Failure> {
-        self.response.chunk().await.map_err(|error| Failure::Down {
-            retry_after: None,
-            message: format!("The site stopped sending the file: {error}."),
-        })
+        match &mut self.source {
+            Source::Response(response) => response.chunk().await.map_err(|error| Failure::Down {
+                retry_after: None,
+                message: format!("The site stopped sending the file: {error}."),
+            }),
+            Source::File(file) => {
+                let mut buffer = vec![0_u8; 64 * 1024];
+                let read = file
+                    .read(&mut buffer)
+                    .map_err(|error| temporary_file(&error))?;
+                if read == 0 {
+                    return Ok(None);
+                }
+                buffer.truncate(read);
+                Ok(Some(Bytes::from(buffer)))
+            }
+        }
     }
 }
 
-/// The HTTP client for the sites. A clone waits for the same turns.
+pub(crate) fn temporary_file(error: &std::io::Error) -> Failure {
+    Failure::Storage(format!("Grooverr could not use a temporary file: {error}."))
+}
+
+/// How many requests one site gets at once.
+const BURST: u32 = 5;
+
+/// Reads the title in a simfile. It gets the bytes, and `sm` or `ssc`. Only `grooverr-deadsync` reads simfiles (ADR-0007).
+pub type ReadTitle = fn(&[u8], &str) -> Option<String>;
+
+/// The HTTP client for the sites. A clone shares the limiter.
 #[derive(Debug, Clone)]
 pub struct Client {
     http: reqwest::Client,
     sites: Sites,
-    delay: Duration,
-    /// When the next request to each site can be.
-    turns: Arc<Mutex<HashMap<String, Instant>>>,
+    read_title: ReadTitle,
+    /// The requests that each site can make now.
+    limiter: Arc<DefaultKeyedRateLimiter<String>>,
+    /// The ends of the last pack archives that a song was read from.
+    pack_ends: Arc<AsyncMutex<Vec<PackEnd>>>,
 }
 
 impl Client {
-    /// Makes a client that waits `delay` between requests to one site.
+    /// Makes a client that lets one site have `BURST` requests at once, then one more after `delay`.
+    ///
+    /// # Panics
+    ///
+    /// If `delay` is zero.
     #[must_use]
-    pub fn new(http: reqwest::Client, sites: Sites, delay: Duration) -> Self {
+    pub fn new(
+        http: reqwest::Client,
+        sites: Sites,
+        delay: Duration,
+        read_title: ReadTitle,
+    ) -> Self {
+        let quota = Quota::with_period(delay)
+            .expect("the delay between requests to a site must not be zero")
+            .allow_burst(NonZeroU32::new(BURST).expect("the burst must not be zero"));
         Self {
             http,
             sites,
-            delay,
-            turns: Arc::default(),
+            read_title,
+            limiter: Arc::new(DefaultKeyedRateLimiter::keyed(quota)),
+            pack_ends: Arc::new(AsyncMutex::new(Vec::new())),
         }
     }
 
@@ -195,6 +320,28 @@ impl Client {
         match id {
             stepmania_online::ID => stepmania_online::test(self, base, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::test(self, base, cookie).await,
+            arrowcloud::ID => arrowcloud::test(self, base, cookie).await,
+            itgcontent::ID => itgcontent::test(self, base, cookie).await,
+            itl::ID => itl::test(self, base, cookie).await,
+            _ => Err(Failure::NotFound),
+        }
+    }
+
+    /// Gets all rankings of one site, with their entries.
+    ///
+    /// # Errors
+    ///
+    /// If the site does not answer, changes, or asks for a login.
+    pub async fn rankings(
+        &self,
+        id: &str,
+        cookie: Option<&str>,
+    ) -> Result<Vec<RankingList>, Failure> {
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
+        match id {
+            arrowcloud::ID => arrowcloud::rankings(self, base, cookie).await,
+            itgcontent::ID => itgcontent::rankings(self, base, cookie).await,
+            itl::ID => itl::rankings(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -206,33 +353,48 @@ impl Client {
     /// If the site does not answer, changes, asks for a login, or no longer has it.
     pub async fn download(
         &self,
-        id: &str,
-        release_id: &str,
+        release: &Release,
         cookie: Option<&str>,
     ) -> Result<Download, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            stepmania_online::ID => {
-                stepmania_online::download(self, base, release_id, cookie).await
-            }
-            zenius_i_vanisher::ID => {
-                zenius_i_vanisher::download(self, base, release_id, cookie).await
-            }
+        let path = release.path.as_deref().ok_or(Failure::NotFound)?;
+        let rest = path.strip_prefix("indexers/").ok_or(Failure::NotFound)?;
+        let (id, _) = rest.split_once("/releases/").ok_or(Failure::NotFound)?;
+        let info = info(id).ok_or(Failure::NotFound)?;
+        let base = self.sites.get(info.id).ok_or(Failure::NotFound)?;
+        match info.id {
+            stepmania_online::ID => stepmania_online::download(self, base, release, cookie).await,
+            zenius_i_vanisher::ID => zenius_i_vanisher::download(self, base, release, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
 
-    /// Each request to a site takes the next turn there, and nobody waits because of another site.
-    async fn wait_turn(&self, base: &str) {
-        let now = Instant::now();
-        let turn = {
-            let mut turns = self.turns.lock().unwrap_or_else(PoisonError::into_inner);
-            let next = turns.entry(base.to_owned()).or_insert(now);
-            let turn = now.max(*next);
-            *next = turn + self.delay;
-            turn
-        };
-        tokio::time::sleep_until(turn.into()).await;
+    async fn pack_end(
+        &self,
+        base: &str,
+        pack_id: u64,
+        cookie: Option<&str>,
+    ) -> Result<PackEnd, Failure> {
+        let mut ends = self.pack_ends.lock().await;
+        if let Some(end) = ends.iter().find(|end| end.pack_id == pack_id) {
+            return Ok(end.clone());
+        }
+        let end = pack_archive::fetch_pack_end(self, base, pack_id, cookie).await?;
+        ends.push(end.clone());
+        if ends.len() > 4 {
+            ends.remove(0);
+        }
+        Ok(end)
+    }
+
+    async fn forget_pack_end(&self, pack_id: u64) {
+        self.pack_ends
+            .lock()
+            .await
+            .retain(|end| end.pack_id != pack_id);
+    }
+
+    async fn wait_for_request(&self, base: &str) {
+        self.limiter.until_key_ready(&base.to_owned()).await;
     }
 
     async fn get_response(
@@ -241,14 +403,24 @@ impl Client {
         path: &str,
         cookie: Option<&str>,
         allow_not_found: bool,
+        range: Option<&str>,
     ) -> Result<reqwest::Response, Failure> {
         let url = format!("{}{}", base.trim_end_matches('/'), path);
-        self.wait_turn(base).await;
+        self.wait_for_request(base).await;
         let mut request = self.http.get(&url);
         if let Some(cookie) = cookie {
             request = request.header(reqwest::header::COOKIE, cookie);
         }
-        self.send_response(request, allow_not_found).await
+        if let Some(range) = range {
+            request = request.header(reqwest::header::RANGE, range);
+        }
+        let response = self.send_response(request, allow_not_found).await?;
+        if range.is_some() && response.status().as_u16() != 206 {
+            return Err(Failure::NotInArchive(
+                "The site does not send parts of the archive.".to_owned(),
+            ));
+        }
+        Ok(response)
     }
 
     async fn post_form(
@@ -265,7 +437,7 @@ impl Client {
             .map(|(name, value)| format!("{}={}", percent_encode(name), percent_encode(value)))
             .collect::<Vec<_>>()
             .join("&");
-        self.wait_turn(base).await;
+        self.wait_for_request(base).await;
         let mut request = self
             .http
             .post(&url)
@@ -325,7 +497,7 @@ impl Client {
         cookie: Option<&str>,
         max: usize,
     ) -> Result<String, Failure> {
-        let response = self.get_response(base, path, cookie, false).await?;
+        let response = self.get_response(base, path, cookie, false, None).await?;
         read_text(response, max).await
     }
 }
@@ -353,6 +525,106 @@ async fn read_text(response: reqwest::Response, max: usize) -> Result<String, Fa
             "The answer from the site is not text in UTF-8: {error}."
         ))
     })
+}
+
+pub(crate) fn pack_id_of(release_id: &str) -> Option<u64> {
+    release_id.strip_prefix("pack-")?.parse().ok()
+}
+
+pub(crate) fn song_id_of(release_id: &str) -> Option<u64> {
+    release_id.strip_prefix("song-")?.parse().ok()
+}
+
+pub(crate) fn selector(value: &str) -> Selector {
+    Selector::parse(value).expect("the selector is valid")
+}
+
+pub(crate) fn href<'a>(element: &ElementRef<'a>) -> &'a str {
+    element.value().attr("href").unwrap_or_default()
+}
+
+pub(crate) fn id_after(value: &str, marker: &str) -> Option<u64> {
+    let rest = &value[value.find(marker)? + marker.len()..];
+    let digits = rest
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect::<String>();
+    digits.parse().ok()
+}
+
+pub(crate) fn element_text(element: &ElementRef<'_>) -> String {
+    element
+        .text()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub(crate) fn page_url(base: &str, path: &str) -> String {
+    format!("{}{}", base.trim_end_matches('/'), path)
+}
+
+/// The numbers in a text.
+pub(crate) fn numbers(text: &str) -> Vec<&str> {
+    text.split(|character: char| !(character.is_ascii_digit() || character == '.'))
+        .filter(|part| !part.is_empty())
+        .collect()
+}
+
+/// Reads a tempo, such as `150-190` or `131`, as the lowest and highest.
+pub(crate) fn parse_bpm(text: &str) -> Option<(f64, f64)> {
+    let mut values = numbers(text).into_iter();
+    let first = values.next()?.parse::<f64>().ok()?;
+    let last = values.next().map_or(Ok(first), str::parse::<f64>).ok()?;
+    if !first.is_finite() || !last.is_finite() || first < 0.0 || last < 0.0 {
+        return None;
+    }
+    Some((first.min(last), first.max(last)))
+}
+
+/// Fills the lowest and highest level from the steps when the site gave only those.
+pub(crate) fn fill_levels(release: &mut Release) {
+    if release.min_level.is_some() || release.max_level.is_some() {
+        return;
+    }
+    let mut levels = release.steps.iter().filter_map(|step| step.level);
+    let Some(first) = levels.next() else {
+        return;
+    };
+    let (min, max) = levels.fold((first, first), |(min, max), level| {
+        (min.min(level), max.max(level))
+    });
+    release.min_level = Some(min);
+    release.max_level = Some(max);
+}
+
+pub(crate) fn release_id(release: &Release) -> Option<&str> {
+    let (_, id) = release.path.as_deref()?.rsplit_once("/releases/")?;
+    Some(id)
+}
+
+pub(crate) fn parse_json<'a, T: Deserialize<'a>>(text: &'a str, site: &str) -> Result<T, Failure> {
+    serde_json::from_str(text)
+        .map_err(|error| Failure::Changed(format!("The answer of {site} cannot be read: {error}.")))
+}
+
+pub(crate) fn timestamp(time: jiff::Timestamp) -> Option<Timestamp> {
+    let time = SystemTime::try_from(time).ok()?;
+    Some(time.into())
+}
+
+pub(crate) fn parse_timestamp(text: &str) -> Option<Timestamp> {
+    timestamp(text.parse::<jiff::Timestamp>().ok()?)
+}
+
+pub(crate) fn timestamp_from_millis(millis: i64) -> Option<Timestamp> {
+    timestamp(jiff::Timestamp::from_millisecond(millis).ok()?)
+}
+
+pub(crate) fn number<T: TryInto<i32>>(value: T) -> i32 {
+    value.try_into().unwrap_or(i32::MAX)
 }
 
 pub(crate) fn percent_encode(value: &str) -> String {

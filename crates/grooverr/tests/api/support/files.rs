@@ -102,3 +102,28 @@ pub async fn stopped_link(server: &TestServer, zip: Vec<u8>, changes: usize) -> 
     drop(files);
     path
 }
+
+pub async fn create_release(server: &TestServer, release: &str) -> Json {
+    server
+        .editor()
+        .call("CreateDownload", json!({"download": {"release": release}}))
+        .await
+        .unwrap()
+}
+
+pub async fn download_release(server: &TestServer, release: &str) -> Json {
+    let made = create_release(server, release).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    wait_state(server, &path, "SUCCEEDED").await
+}
+
+pub async fn release_preview(server: &TestServer, release: &str) -> Json {
+    server
+        .member()
+        .call(
+            "GetReleasePreview",
+            json!({"path": format!("{release}/preview")}),
+        )
+        .await
+        .unwrap()
+}

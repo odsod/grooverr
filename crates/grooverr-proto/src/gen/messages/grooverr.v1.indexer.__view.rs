@@ -13,8 +13,8 @@
 /// again whose site had changed, because a new version may read it.
 #[derive(Clone, Default)]
 pub struct IndexerView<'a> {
-    /// The ID is fixed: `indexers/stepmania-online` or `indexers/zenius-i-vanisher`. More can be added, and ListIndexers has
-    /// all of them.
+    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud`,
+    /// `indexers/itgcontent` or `indexers/itl-online-2025`. More can be added, and ListIndexers has all of them.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
@@ -551,8 +551,8 @@ impl IndexerOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The ID is fixed: `indexers/stepmania-online` or `indexers/zenius-i-vanisher`. More can be added, and ListIndexers has
-    /// all of them.
+    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud`,
+    /// `indexers/itgcontent` or `indexers/itl-online-2025`. More can be added, and ListIndexers has all of them.
     ///
     /// Field 1: `path`
     #[must_use]

@@ -48,7 +48,7 @@ Proposed
 - Grooverr downloads by itself. No download client is needed.
 - **The same pack in several indexers is one result,** with the others in it. An indexer that fails is named, and
   the others still answer.
-- Each result says if the catalog has it. A match is the name and the number of songs.
+- Each result says if the catalog has it. A match is the name and the number of songs. A song is matched by the name of its pack and its title.
 - A queue shows each download. An import that fails stays there with its reason,
   until a person or an agent fixes or removes it.
 - An archive is untrusted: no path outside its folder, no symlinks, and a size
@@ -70,8 +70,11 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
   its simfiles.
 - **StepManiaOnline has no archive of one song.** But it sends parts of an archive. Grooverr reads the list of files at its end, and then only the
   folder of the song.
-  - The folder is found by its name, or else by the titles in the simfiles, as DeadSync does. The artist decides between two with the same title.
-  - If there is none, the download fails with `NOT_IN_ARCHIVE`, and says to get the whole pack.
+  - Out of these parts it makes an archive of that song. So a preview and a download are the same for each site.
+  - The title in the simfile decides, because the site has its titles from there. The name of the folder only says where to look first, without marks
+    and without what is in brackets.
+  - If that is not the song, Grooverr reads the folders that have the name of no song of the pack, but only if there are at most 5.
+  - If none or several fit, the download fails with `NOT_IN_ARCHIVE`, and says to get the whole pack.
   - `HEAD` is never sent, and two reads of one pack wait for each other.
 - **A preview fetches ahead for the download.** What it got goes into the cache of previews ([ADR-0014](0014-chart-preview.md)), and the download of the song takes it from there.
 - **A song that the catalog has is previewed from the catalog.** `song` in the release says so, and no site is asked.
@@ -95,8 +98,10 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
 
 As in Prowlarr:
 
-- Wait at least 2 s between requests to a site. Pause an indexer that fails, for
-  longer each time. Obey `Retry-After`.
+- A site gets at most 5 requests at once, and then one every 2 s (a token bucket). So a click is fast, and an agent
+  that asks for a hundred things is slowed down. The limit is for the whole server, because a site sees only one
+  Grooverr.
+- Pause an indexer that fails, for longer each time. Obey `Retry-After`.
 - The same search asks a site again only after 10 minutes. The next page of a search asks no site.
 - An indexer whose site changed stays off until the server starts again, because a new version may read the site.
 - A user can store a browser cookie for a site that needs a login. The API never
@@ -113,7 +118,7 @@ As in Prowlarr:
 
 ### Limits for each indexer, for each day
 
-- Prowlarr has them. Grooverr waits between requests, and a person asks for each download.
+- Prowlarr has them. Grooverr limits its requests, and a person asks for each download.
 
 ### Use Prowlarr
 

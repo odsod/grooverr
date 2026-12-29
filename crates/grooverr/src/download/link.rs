@@ -1,26 +1,25 @@
 //! Gets an archive from the web: from a link, or from the site of an indexer.
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
 use bytes::Bytes;
 use grooverr_indexers::Download;
-use grooverr_proto::v1::{Release, problem::Reason};
+use grooverr_proto::v1::{Release, problem::Reason, release::Type};
 use rusqlite::{Transaction, params};
 use tokio::sync::mpsc::Sender;
 
 use super::{
     staging,
-    unpack::MAX_ARCHIVE_BYTES,
     worker::{Halt, at, failed, if_changed, while_active},
     write_file,
 };
 use crate::{
     app::App,
     indexer, library, release,
-    server::{caller::Caller, problems},
+    server::{caller::Caller, problems, unpack::MAX_ARCHIVE_BYTES, work::blocking},
 };
 
 /// How often the progress is saved.
@@ -49,15 +48,41 @@ pub(super) async fn from_release(
     release: Release,
 ) -> Result<PathBuf, Halt> {
     let size = release.size_bytes;
+    let display_name = release.display_name.clone();
     let save = move |tx: &Transaction<'_>, _: &mut _| {
         let sql = "UPDATE download SET display_name = coalesce(?, display_name), size_bytes = coalesce(?, size_bytes)
             WHERE id = ?";
-        Ok(tx.execute(sql, params![release.display_name, size, id])?)
+        Ok(tx.execute(sql, params![display_name, size, id])?)
     };
     if_changed(app.db.write(&Caller::server(), save).await?)?;
     check_size(size.and_then(|size| size.try_into().ok()))?;
-    let download = while_active(app, id, release::download(app, path)).await??;
+    if release.r#type.and_then(|kind| kind.as_known()) == Some(Type::SONG) {
+        let cached = while_active(app, id, release::preview::cached_archive(app, path)).await?;
+        if let Some(cached) = cached {
+            return receive_cached(app, id, &cached).await;
+        }
+    }
+    let download = while_active(app, id, release::download(app, path, &release)).await??;
     receive(app, id, download).await
+}
+
+async fn receive_cached(app: &App, id: i64, cached: &Path) -> Result<PathBuf, Halt> {
+    let size = at(std::fs::metadata(cached).map(|meta| meta.len()), cached)?;
+    check_size(Some(size))?;
+    set_progress(app, id, size, Some(size)).await?;
+    let library = library::first_writable(app).await?.map_err(failed)?;
+    let archive = staging(&library).join(id.to_string()).join("archive.zip");
+    let from = cached.to_owned();
+    let to = archive.clone();
+    let files = app.files.unshared();
+    let copied = blocking(move || {
+        Ok(files
+            .create_dir(to.parent().unwrap_or(&to))
+            .and_then(|()| files.link_or_copy(&from, &to)))
+    })
+    .await?;
+    at(copied, &archive)?;
+    Ok(archive)
 }
 
 fn site_down(message: &str) -> Halt {

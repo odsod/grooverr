@@ -17,9 +17,13 @@ pub struct ReleasePreviewView<'a> {
     ///
     /// Field 3: `sample_offset_seconds`
     pub sample_offset_seconds: ::core::option::Option<f64>,
+    /// How long the sample is. Not set if the maker chose none.
+    ///
+    /// Field 4: `sample_length_seconds`
+    pub sample_length_seconds: ::core::option::Option<f64>,
     /// The steps of the song that DeadSync can play, the easiest first.
     ///
-    /// Field 4: `steps`
+    /// Field 5: `steps`
     pub steps: ::buffa::RepeatedView<'a, super::super::__buffa::view::StepsView<'a>>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
@@ -79,6 +83,15 @@ impl<'a> ::buffa::MessageView<'a> for ReleasePreviewView<'a> {
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                view.sample_length_seconds = Some(
+                    ::buffa::types::decode_double(&mut cur)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 let __sub_ctx = ctx.descend()?;
@@ -119,6 +132,7 @@ impl<'a> ::buffa::MessageView<'a> for ReleasePreviewView<'a> {
             path: self.path.map(|s| s.to_string()),
             audio_url: self.audio_url.map(|s| s.to_string()),
             sample_offset_seconds: self.sample_offset_seconds,
+            sample_length_seconds: self.sample_length_seconds,
             steps: self
                 .steps
                 .iter()
@@ -142,6 +156,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleasePreviewView<'a> {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.sample_offset_seconds.is_some() {
+            size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
+        if self.sample_length_seconds.is_some() {
             size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
         }
         for v in &self.steps {
@@ -172,9 +189,12 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleasePreviewView<'a> {
         if let Some(v) = self.sample_offset_seconds {
             ::buffa::types::put_double_field(3u32, v, buf);
         }
+        if let Some(v) = self.sample_length_seconds {
+            ::buffa::types::put_double_field(4u32, v, buf);
+        }
         for v in &self.steps {
             ::buffa::types::put_len_delimited_header(
-                4u32,
+                5u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
@@ -211,6 +231,13 @@ impl<'__a> ::serde::Serialize for ReleasePreviewView<'__a> {
             __map
                 .serialize_entry(
                     "sampleOffsetSeconds",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.sample_length_seconds {
+            __map
+                .serialize_entry(
+                    "sampleLengthSeconds",
                     &::buffa::json_helpers::ProtoJson(&__v),
                 )?;
         }
@@ -331,9 +358,16 @@ impl ReleasePreviewOwnedView {
     pub fn sample_offset_seconds(&self) -> ::core::option::Option<f64> {
         self.0.reborrow().sample_offset_seconds
     }
+    /// How long the sample is. Not set if the maker chose none.
+    ///
+    /// Field 4: `sample_length_seconds`
+    #[must_use]
+    pub fn sample_length_seconds(&self) -> ::core::option::Option<f64> {
+        self.0.reborrow().sample_length_seconds
+    }
     /// The steps of the song that DeadSync can play, the easiest first.
     ///
-    /// Field 4: `steps`
+    /// Field 5: `steps`
     #[must_use]
     pub fn steps(
         &self,

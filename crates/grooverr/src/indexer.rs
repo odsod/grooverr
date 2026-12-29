@@ -70,8 +70,48 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
             "The site has no pack archive. Get its songs one at a time: use ListReleases with a filter on `pack_release`."
                 .to_owned(),
         ),
+        Failure::NotInArchive(message) => (
+            Reason::NOT_IN_ARCHIVE,
+            format!("{message} Get the whole pack in its place."),
+        ),
+        Failure::Storage(message) => (Reason::STORAGE_FAILED, message.clone()),
     };
     problems::new(reason, message)
+}
+
+/// Why a release could not be got from an indexer, or a site could not be asked.
+pub(crate) enum FetchError {
+    /// The site does not have it any more.
+    NotFound,
+    /// A site failure, as a problem for a download or an error for a call.
+    Site(Box<Problem>),
+    /// A fault of ours or of the database.
+    Fault(Error),
+}
+
+impl FetchError {
+    pub(crate) fn into_error(self, path: &str) -> Error {
+        match self {
+            Self::NotFound => error::not_found(path),
+            Self::Site(problem) => error::blocked_by_problem(*problem),
+            Self::Fault(error) => error,
+        }
+    }
+}
+
+impl From<Error> for FetchError {
+    fn from(error: Error) -> Self {
+        Self::Fault(error)
+    }
+}
+
+impl From<Failure> for FetchError {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::NotFound => Self::NotFound,
+            _ => Self::Site(Box::new(problem(&failure))),
+        }
+    }
 }
 
 /// The state of an indexer after a call. Without a failure, or if only the release is gone, the site worked.
@@ -81,7 +121,10 @@ fn state_of(
     failure: Option<&Failure>,
 ) -> (State, Vec<Problem>, Option<String>) {
     let failure = match failure {
-        None | Some(Failure::NotFound | Failure::NoArchive) => {
+        None
+        | Some(
+            Failure::NotFound | Failure::NoArchive | Failure::NotInArchive(_) | Failure::Storage(_),
+        ) => {
             app.retries.reset(path);
             return (State::ACTIVE, Vec::new(), None);
         }
@@ -134,6 +177,45 @@ pub(crate) async fn record(
             save(tx, &path, state, &problems, retry_time.as_deref())
         })
         .await
+}
+
+/// Asks one site if it may be asked now. Gives its cookie, and saves the state of its indexer.
+pub(crate) async fn ask<T>(
+    app: &App,
+    path: &str,
+    call: impl AsyncFnOnce(Info, Option<String>) -> Result<T, Failure>,
+) -> Result<T, FetchError> {
+    let wanted = path.to_owned();
+    let (indexer, cookie) = app
+        .db
+        .read(move |conn| {
+            let indexer = get(conn, &wanted)?;
+            let cookie = cookie(conn, &wanted)?;
+            Ok((indexer, cookie))
+        })
+        .await?;
+    let now = jiff::Timestamp::now().as_second();
+    let can_ask = match indexer.state.and_then(|state| state.as_known()) {
+        Some(State::FAILED) => false,
+        Some(State::SUSPENDED) => indexer
+            .retry_time
+            .as_option()
+            .is_none_or(|retry| retry.seconds <= now),
+        _ => true,
+    };
+    let info = info_of(path).ok_or(FetchError::NotFound)?;
+    if !can_ask {
+        return Err(indexer
+            .problems
+            .into_iter()
+            .next()
+            .map_or(FetchError::NotFound, |problem| {
+                FetchError::Site(Box::new(problem))
+            }));
+    }
+    let result = call(*info, cookie).await;
+    record(app, path, result.as_ref().err()).await?;
+    result.map_err(FetchError::from)
 }
 
 /// Makes the row of each indexer that this version knows, and keeps the rows that are there.

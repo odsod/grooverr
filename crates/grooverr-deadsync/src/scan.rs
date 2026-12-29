@@ -68,6 +68,15 @@ pub struct Refused {
     pub reason: String,
 }
 
+/// The simfile that DeadSync reads in one song folder.
+#[must_use]
+pub fn song_simfile(folder: &Path) -> Option<PathBuf> {
+    rssp::pack::scan_song_dir(folder, rssp::pack::ScanOpt::default())
+        .ok()
+        .flatten()
+        .map(|song| song.simfile)
+}
+
 /// Looks through all libraries. If two have the same song, that of the later one counts.
 ///
 /// The libraries must be there: one that is missing looks as if it had no songs.

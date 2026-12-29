@@ -37,3 +37,4 @@ HTML pages under `/v5.2/`. We found no API. No login was needed.
 - A page without the expected markers means the site changed. The text has HTML
   entities, such as `Fred&#039;s`.
 - `robots.txt` disallows all agents except Googlebot.
+- A song download has no byte ranges: a request for 100 bytes gave the whole file (one song, 2026-12-29).

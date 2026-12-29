@@ -28,6 +28,7 @@ bytes = "1"
 cel = { version = "0.16.1", default-features = false }
 connectrpc = { version = "0.10.0", features = ["axum", "server"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+governor = { version = "0.10.4", default-features = false, features = ["std"] }
 jiff = "1"
 notify = "8"
 protovalidate-buffa = { version = "0.9.3", default-features = false }
@@ -42,7 +43,7 @@ sha2 = "0.10"
 slug = "0.1.6"
 tempfile = "3"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 tower-http = { version = "0.7", features = ["fs", "trace"] }
 tracing = "0.1"

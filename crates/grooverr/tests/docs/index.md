@@ -23,7 +23,6 @@ If a guide fits the task, start there: it names the methods.
 - **Lists:** some have no `parent`, such as ListCharts. `totalSize` says how many there are. If there is a `nextPageToken`, send it as `pageToken` to get more. Ask for what you need with `filter`.
 - **Updates:** `updateMask` is one text with the fields to write, such as `"displayName,levels"`. If the thing has an `etag`, send back the one that you read.
 - **Slow work:** the answer comes at once. Then call the Get method until `state` says that it is done.
-- **Not built yet:** a method that says so always fails. Do not call it, and tell the person.
 - **Errors:** `message` says what is wrong and how to go on. If a role is too low, tell the person, and do not try again.
 
 ## Guides

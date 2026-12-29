@@ -22,6 +22,7 @@ mod players;
 mod playlists;
 mod preview;
 mod projections;
+mod rankings;
 mod schema;
 mod scores;
 mod server;

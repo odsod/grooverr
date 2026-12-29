@@ -12,9 +12,6 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
-/// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 0] = [];
-
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
 
 #[tokio::test]
@@ -452,11 +449,7 @@ async fn every_write_makes_an_activity() {
         .filter(|method| method.writes)
         .map(|method| method.name.as_str())
         .collect::<BTreeSet<_>>();
-    let known = writes
-        .iter()
-        .map(|(method, ..)| *method)
-        .chain(NOT_BUILT)
-        .collect();
+    let known = writes.iter().map(|(method, ..)| *method).collect();
     assert_eq!(all, known);
 }
 
@@ -483,7 +476,7 @@ fn filter_comments(schema: &Schema) -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 11] = [
+const FILTERS: [&str; 13] = [
     "ListActivities",
     "ListCharts",
     "ListDownloads",
@@ -491,6 +484,8 @@ const FILTERS: [&str; 11] = [
     "ListHealthIssues",
     "ListPacks",
     "ListPlaylists",
+    "ListRankingEntries",
+    "ListRankings",
     "ListReleases",
     "ListScores",
     "ListSeries",
@@ -501,7 +496,10 @@ fn list_request(method: &str, filter: &str) -> Json {
     match method {
         "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
         "ListFavorites" | "ListScores" => json!({"parent": "players/-", "filter": filter}),
-        "ListReleases" => json!({"parent": "indexers/-", "filter": filter}),
+        "ListReleases" | "ListRankings" => json!({"parent": "indexers/-", "filter": filter}),
+        "ListRankingEntries" => {
+            json!({"parent": "indexers/stepmania-online/rankings/popular-packs", "filter": filter})
+        }
         _ => json!({"filter": filter}),
     }
 }
