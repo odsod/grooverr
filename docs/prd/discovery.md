@@ -3,6 +3,8 @@
 - Status: Draft
 - Updated: 2026-12-29
 - Design: [ADR-0009](../adr/0009-indexers.md),
+  [ADR-0030](../adr/0030-rankings.md),
+  [ADR-0033](../adr/0033-places-and-patterns.md),
   [ADR-0004](../adr/0004-packs-and-projections.md)
 
 ## Problem
@@ -13,9 +15,11 @@
 
 ## Behavior
 
+- Open Discover without a search → popular packs, new packs and events that the library lacks. Each list says which site it comes from.
 - Search → results from all enabled indexers in one list. Each result shows its
   indexer, size, number of songs if known, and whether the catalog has it.
-- The same pack in several indexers → one result, with a choice of indexer.
+- The same pack in several indexers → one result that names each of them. A download uses the first in the order that an Admin
+  chose, and the person can choose another.
 - Download needs the Editor role. Another user sees who can do it.
 - Get a pack → it shows in the queue with its progress, and then in the catalog.
 - Get one song, where the indexer offers it → only that song is downloaded. Its
@@ -25,7 +29,7 @@
   hidden". Otherwise the player can put its songs on a list when they get it.
 - Open a pack in the results → its songs with their levels show, where the indexer offers them. Each can be
   played as a preview, or downloaded by itself.
-- A download is done → a link goes to its pack, or to its song.
+- A download is done → a link goes to its pack, or to its song. It can go on a playlist at once.
 - Indexers page → turn indexers on and off, test them, and see their status.
 
 ### When something fails
