@@ -370,5 +370,6 @@ async fn a_folder_of_players_that_is_gone_keeps_them() {
     server.read_small_folders().await;
     let after = all().await;
     assert_eq!(after.0, before.0);
-    assert_eq!(after.1[0]["createTime"], before.1[0]["createTime"]);
+    // Also with the same times.
+    assert!(before.1.contains(&after.1[0]), "{:?}", after.1);
 }
