@@ -43,7 +43,7 @@ const MODULES: [&str; 19] = [
     "song",
     "chart",
     "course",
-    "folder",
+    "library",
     "player",
     "favorite",
     "playlist",

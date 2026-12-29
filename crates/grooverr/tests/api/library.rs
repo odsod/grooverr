@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeSet, fs, os::unix::fs::PermissionsExt};
 
-use grooverr::folder::refresh;
+use grooverr::library::refresh;
 use serde_json::{Value as Json, json};
 
 use crate::support::{TestServer, songs::TestSong};
@@ -121,32 +121,32 @@ async fn copies_are_one_song_in_a_list() {
 }
 
 #[tokio::test]
-async fn a_folder_that_is_gone_keeps_its_songs() {
+async fn a_library_that_is_gone_keeps_its_songs() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
     server.refresh().await;
     let away = server.packs().with_file_name("away");
     fs::rename(server.packs(), &away).unwrap();
     server.refresh().await;
-    let failed = |folder: Json| {
-        assert_eq!(folder["state"], "FAILED", "{folder}");
-        assert_eq!(folder["problems"][0]["reason"], "STORAGE_FAILED");
+    let failed = |library: Json| {
+        assert_eq!(library["state"], "FAILED", "{library}");
+        assert_eq!(library["problems"][0]["reason"], "STORAGE_FAILED");
     };
-    failed(server.folders().await.remove(0));
+    failed(server.library().await);
     // A disk that is not mounted is an empty directory.
     fs::create_dir(server.packs()).unwrap();
     server.refresh().await;
-    failed(server.folders().await.remove(0));
+    failed(server.library().await);
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
 
     fs::remove_dir(server.packs()).unwrap();
     fs::rename(&away, server.packs()).unwrap();
     server.refresh().await;
-    let folder = server.folders().await.remove(0);
-    assert_eq!(folder["state"], "ACTIVE", "{folder}");
-    assert_eq!(folder["songCount"], 1);
-    assert_eq!(folder.get("problems"), None);
+    let library = server.library().await;
+    assert_eq!(library["state"], "ACTIVE", "{library}");
+    assert_eq!(library["songCount"], 1);
+    assert_eq!(library.get("problems"), None);
 }
 
 #[tokio::test]
@@ -154,10 +154,10 @@ async fn a_hidden_grooverr_folder_is_not_in_the_library() {
     let server = TestServer::start().await;
     TestSong::new("Hidden").write(&server.packs().join("._grooverr/Temp"));
     server.refresh().await;
-    let folder = server.folders().await.remove(0);
-    assert_eq!(folder["packCount"], 0, "{folder}");
-    assert_eq!(folder["songCount"], 0, "{folder}");
-    assert_eq!(folder.get("problems"), None, "{folder}");
+    let library = server.library().await;
+    assert_eq!(library["packCount"], 0, "{library}");
+    assert_eq!(library["songCount"], 0, "{library}");
+    assert_eq!(library.get("problems"), None, "{library}");
     assert_eq!(
         server.list("ListPacks", json!({})).await,
         Vec::<Json>::new()
@@ -188,86 +188,6 @@ async fn a_song_that_cannot_be_read_says_why() {
         folders.collect::<BTreeSet<_>>(),
         ["Broken", "Old"].map(ToOwned::to_owned).into()
     );
-}
-
-#[tokio::test]
-async fn a_folder_can_come_and_go() {
-    let server = TestServer::start().await;
-    let directory = server.packs().with_file_name("more");
-    TestSong::new("Song").write(&directory.join("Pack"));
-    let create = |directory: &std::path::Path| json!({"folder": {"directory": directory}});
-    let admin = server.admin();
-    let folder = admin
-        .call("CreateFolder", create(&directory))
-        .await
-        .unwrap();
-    assert_eq!(folder["state"], "CREATING");
-    server.refresh().await;
-    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
-    assert_eq!(songs.len(), 1);
-
-    let again = admin.call("CreateFolder", create(&directory)).await;
-    assert_eq!(again.unwrap_err().reason, "ALREADY_EXISTS");
-    let inside = admin
-        .call("CreateFolder", create(&directory.join("Pack")))
-        .await;
-    assert_eq!(inside.unwrap_err().reason, "INVALID_FIELD");
-    let missing = admin
-        .call("CreateFolder", create(&directory.join("no")))
-        .await;
-    assert_eq!(missing.unwrap_err().reason, "INVALID_FIELD");
-
-    let path = json!({"path": folder["path"]});
-    admin.call("DeleteFolder", path).await.unwrap();
-    server.refresh().await;
-    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
-    assert_eq!(songs, Vec::<Json>::new());
-    assert!(directory.join("Pack/Song/song.sm").exists());
-}
-
-#[tokio::test]
-async fn a_pack_in_two_folders_is_found_by_both_and_keeps_its_banner() {
-    let server = TestServer::start().await;
-    let first = server.packs().join("Pack");
-    let second = server.packs().with_file_name("second");
-    TestSong::new("One").write(&first);
-    TestSong::new("Two").write(&second.join("Pack"));
-    TestSong::new("Other").write(&second.join("Other"));
-    fs::write(first.join("Pack.ini"), "[Group]\nVersion=1\nBanner=b.png\n").unwrap();
-    fs::write(first.join("b.png"), b"banner").unwrap();
-    fs::write(second.join("Pack/Pack.ini"), "[Group]\nVersion=1\n").unwrap();
-    let request = json!({"folder": {"directory": second}});
-    server.admin().call("CreateFolder", request).await.unwrap();
-    server.refresh().await;
-
-    let folders = server.folders().await;
-    for (folder, packs) in folders.iter().zip([vec!["Pack"], vec!["Other", "Pack"]]) {
-        let filter = format!("in_folder(\"{}\")", text(folder, "path"));
-        let found = server.list("ListPacks", json!({"filter": filter})).await;
-        let names = found.iter().map(|pack| text(pack, "displayName"));
-        assert_eq!(names.collect::<Vec<_>>(), packs);
-        let charts = server.list("ListCharts", json!({"filter": filter})).await;
-        let expected = server
-            .list("ListSongs", json!({"parent": "packs/-", "filter": filter}))
-            .await;
-        assert_eq!(charts.is_empty(), expected.is_empty());
-        for chart in charts {
-            // The songs have the same steps, so a chart can also name one of the other folder.
-            let mut steps = chart["steps"].as_array().unwrap().iter();
-            let is_there = |steps: &Json| expected.iter().any(|song| song["path"] == steps["song"]);
-            assert!(steps.any(is_there), "{chart}");
-        }
-    }
-
-    // The folder that was added last has the `Pack.ini` that counts, also right after a change.
-    let packs = server
-        .list("ListPacks", json!({"filter": "display_name == \"Pack\""}))
-        .await;
-    let request = json!({"path": packs[0]["path"], "pack": {"seriesDisplayName": "Series"}});
-    let pack = server.editor().call("UpdatePack", request).await.unwrap();
-    assert_eq!(pack["seriesDisplayName"], "Series");
-    let banner = server.member().get(&text(&pack, "bannerUrl")).await;
-    assert_eq!(banner.bytes().await.unwrap().as_ref(), b"banner");
 }
 
 #[tokio::test]
@@ -307,9 +227,9 @@ fn text(json: &Json, field: &str) -> String {
 }
 
 #[tokio::test]
-async fn a_folder_can_be_read_only() {
+async fn the_library_can_be_read_only() {
     let server = TestServer::start().await;
-    let directory = server.folder().join("originals");
+    let directory = server.packs();
     TestSong::new("Song").write(&directory.join("Pack"));
     let folders = [
         directory.join("Pack/Song"),
@@ -322,17 +242,14 @@ async fn a_folder_can_be_read_only() {
         }
     };
     set_mode(0o555);
-    let folder = json!({"folder": {"directory": directory}});
-    let folder = server.admin().call("CreateFolder", folder).await.unwrap();
     server.refresh().await;
-    let mut folders = server.folders().await.into_iter();
-    let folder = folders.find(|other| other["path"] == folder["path"]);
-    let folder = folder.unwrap();
+    let library = server.library().await;
     set_mode(0o755);
-    assert_eq!(folder["state"], "ACTIVE", "{folder}");
-    assert_eq!(folder["writable"], false);
-    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
-    assert_eq!(songs.len(), 1);
+    assert_eq!(library["path"], "library");
+    assert_eq!(library["directory"], json!(directory));
+    assert_eq!(library["state"], "ACTIVE", "{library}");
+    assert_eq!(library["writable"], false);
+    assert_eq!(library["songCount"], 1);
 }
 
 #[tokio::test]

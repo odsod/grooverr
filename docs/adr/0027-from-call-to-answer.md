@@ -75,7 +75,7 @@ In `server/`, with one way to do each thing. A module that needs something new h
 
 ### The model to copy
 
-- `folder.rs`, `song.rs` and `playlist.rs` are the models: one with slow work, one with a large filter, and one that writes
+- `library.rs`, `song.rs` and `playlist.rs` are the models: one with slow work, one with a large filter, and one that writes
   files. A new module looks like the nearest of them.
 - If a better way is found, all modules change in one commit, and this ADR too.
 

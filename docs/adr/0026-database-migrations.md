@@ -11,7 +11,7 @@ Proposed
 ## Context
 
 - Users update when they want, and can skip versions. Nobody is there to help when an upgrade fails at start.
-- The database has users, keys and folders that are nowhere else ([ADR-0021](0021-database-model.md)).
+- The database has users and keys that are nowhere else ([ADR-0021](0021-database-model.md)).
 - Only one program uses the database, and it is stopped during an update. So old and new code never use it at the same
   time, as they do in [crates.io](../research/crates-io.md).
 - SQLite can rename, add and drop a column. For any other change, a table must be
@@ -65,7 +65,7 @@ crates/grooverr/
 
 ### While the project is unstable
 
-**A changed table must not cost the users, keys and folders, and must leave no old code behind.**
+**A changed table must not cost the users and keys, and must leave no old code behind.**
 
 - At start, Grooverr compares the tables in the database with those of `up.sql`. If one differs, it makes the copy from
   [the start](#at-start), makes all lasting tables again, and fills them from the copy.

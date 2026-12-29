@@ -277,7 +277,6 @@ pub struct ListPacksRequestView<'a> {
     /// - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
     /// - `steps_type_counts.exists(c, ...)`: a steps type of the pack fits all that is asked. Inside: `c.steps_type`, the name
     ///   of a value, and `c.song_count`, a number.
-    /// - `in_folder("folders/packs-4f1c22")`: the folder has songs of the pack. A pack can be in two.
     /// - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
     ///   player.
     /// - True or false: `incomplete`, `corrected`.
@@ -588,7 +587,6 @@ impl ListPacksRequestOwnedView {
     /// - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
     /// - `steps_type_counts.exists(c, ...)`: a steps type of the pack fits all that is asked. Inside: `c.steps_type`, the name
     ///   of a value, and `c.song_count`, a number.
-    /// - `in_folder("folders/packs-4f1c22")`: the folder has songs of the pack. A pack can be in two.
     /// - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
     ///   player.
     /// - True or false: `incomplete`, `corrected`.

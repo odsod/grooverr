@@ -15,7 +15,7 @@ use rusqlite::{Connection, OptionalExtension};
 
 use crate::server::{
     error::{self, Error},
-    files::{FilesLock, child, list},
+    files::{FilesLock, check_writable, child, list},
     problems,
 };
 
@@ -62,36 +62,6 @@ fn storage(path: &Path, error: &io::Error) -> Error {
     error::storage_failed(path, error)
 }
 
-pub(crate) fn blocked_folder(folder: &Path, what: &str) -> Error {
-    let folder = folder.display().to_string();
-    error::blocked_by_problem(problems::storage_failed(&folder, what))
-}
-
-#[derive(Debug)]
-pub(crate) struct Folder {
-    pub directory: String,
-    pub state: String,
-    pub writable: bool,
-}
-
-fn ensure_writable(folders: &[Folder]) -> Result<(), Error> {
-    for folder in folders {
-        if folder.state == "FAILED" {
-            return Err(blocked_folder(
-                Path::new(&folder.directory),
-                "is not available",
-            ));
-        }
-        if !folder.writable {
-            return Err(blocked_folder(
-                Path::new(&folder.directory),
-                "is not writable",
-            ));
-        }
-    }
-    Ok(())
-}
-
 #[derive(Debug)]
 pub(crate) struct Song {
     pub dir: PathBuf,
@@ -102,112 +72,51 @@ pub(crate) struct Song {
 #[derive(Debug)]
 pub(crate) struct Layout {
     pub path: String,
+    /// The directory of the library.
+    pub root: PathBuf,
     pub pack_dir: PathBuf,
-    pub folders: Vec<Folder>,
     pub songs: Vec<Song>,
 }
 
-fn song_layout(row: &rusqlite::Row<'_>, offset: usize) -> rusqlite::Result<(Song, Folder)> {
-    let directory: String = row.get(offset)?;
-    let place: String = row.get(offset + 1)?;
-    let place_path = Path::new(&place);
-    let parent = place_path.parent().unwrap_or_else(|| Path::new(""));
-    let pack_dir = PathBuf::from(&directory).join(parent);
-    let relative_dir = place_path
-        .strip_prefix(parent)
-        .unwrap_or(place_path)
-        .to_path_buf();
-    let layout = Song {
-        dir: PathBuf::from(&directory).join(place_path),
-        pack_dir,
-        relative_dir,
-    };
-    let folder = Folder {
-        directory,
-        state: row.get(offset + 2)?,
-        writable: row.get(offset + 3)?,
-    };
-    Ok((layout, folder))
+fn song_layout(root: &Path, place: &str) -> Song {
+    let place = Path::new(place);
+    let parent = place.parent().unwrap_or_else(|| Path::new(""));
+    Song {
+        dir: root.join(place),
+        pack_dir: root.join(parent),
+        relative_dir: place.strip_prefix(parent).unwrap_or(place).to_path_buf(),
+    }
 }
 
 /// Reads what is needed to change all files of a pack.
-pub(crate) fn load_pack(conn: &Connection, pack_path: &str) -> Result<Layout, Error> {
-    let row = conn
-        .query_row(
-            "SELECT pack.id, folder.directory, pack.place, ifnull(folder_state.state, ''),
-                    ifnull(folder_state.writable, 0)
-                FROM pack JOIN folder ON folder.path = pack.folder
-                    LEFT JOIN folder_state ON folder_state.folder = folder.path
-                WHERE pack.path = ?",
-            [pack_path],
-            |row| {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                    row.get(3)?,
-                    row.get(4)?,
-                ))
-            },
-        )
-        .optional()?
-        .ok_or_else(|| error::not_found(pack_path))?;
-    let (id, directory, place, state, writable): (i64, String, String, String, bool) = row;
-    let pack_dir = PathBuf::from(&directory).join(&place);
-    let mut folders = vec![Folder {
-        directory,
-        state,
-        writable,
-    }];
-    let mut songs = Vec::new();
-    let mut statement = conn.prepare(
-        "SELECT folder.directory, song.place, ifnull(folder_state.state, ''),
-                ifnull(folder_state.writable, 0)
-            FROM song JOIN folder ON folder.path = song.folder
-                LEFT JOIN folder_state ON folder_state.folder = folder.path
-            WHERE song.pack = ? ORDER BY song.path",
-    )?;
-    let rows = statement.query_map([id], |row| song_layout(row, 0))?;
-    for row in rows {
-        let (song, folder) = row?;
-        if !folders
-            .iter()
-            .any(|known| known.directory == folder.directory)
-        {
-            folders.push(folder);
-        }
-        songs.push(song);
-    }
+pub(crate) fn load_pack(conn: &Connection, root: &Path, pack_path: &str) -> Result<Layout, Error> {
+    let sql = "SELECT id, place FROM pack WHERE path = ?";
+    let row = conn.query_row(sql, [pack_path], |row| {
+        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+    });
+    let (id, place) = row.optional()?.ok_or_else(|| error::not_found(pack_path))?;
+    let mut songs = conn.prepare("SELECT place FROM song WHERE pack = ? ORDER BY path")?;
+    let songs = songs.query_map([id], |row| Ok(song_layout(root, &row.get::<_, String>(0)?)))?;
     Ok(Layout {
         path: pack_path.to_owned(),
-        pack_dir,
-        folders,
-        songs,
+        root: root.to_owned(),
+        pack_dir: root.join(place),
+        songs: songs.collect::<Result<_, _>>()?,
     })
 }
 
 /// Reads what is needed to change the files of one song.
-pub(crate) fn load_song(conn: &Connection, song_path: &str) -> Result<Layout, Error> {
-    let row = conn
-        .query_row(
-            "SELECT pack.path, folder.directory, song.place, ifnull(folder_state.state, ''),
-                    ifnull(folder_state.writable, 0)
-                FROM song JOIN pack ON pack.id = song.pack JOIN folder ON folder.path = song.folder
-                    LEFT JOIN folder_state ON folder_state.folder = folder.path
-                WHERE song.path = ?",
-            [song_path],
-            |row| {
-                let (song, folder) = song_layout(row, 1)?;
-                Ok((row.get(0)?, song, folder))
-            },
-        )
-        .optional()?
-        .ok_or_else(|| error::not_found(song_path))?;
-    let (path, song, folder): (String, Song, Folder) = row;
+pub(crate) fn load_song(conn: &Connection, root: &Path, song_path: &str) -> Result<Layout, Error> {
+    let sql = "SELECT pack.path, song.place FROM song JOIN pack ON pack.id = song.pack WHERE song.path = ?";
+    let row = conn.query_row(sql, [song_path], |row| {
+        Ok((row.get(0)?, row.get::<_, String>(1)?))
+    });
+    let (path, place) = row.optional()?.ok_or_else(|| error::not_found(song_path))?;
+    let song = song_layout(root, &place);
     Ok(Layout {
         path,
+        root: root.to_owned(),
         pack_dir: song.pack_dir.clone(),
-        folders: vec![folder],
         songs: vec![song],
     })
 }
@@ -529,7 +438,7 @@ pub(crate) fn plan_update_pack(
     new: &Pack,
     fields: &[String],
 ) -> Result<Planned, Error> {
-    ensure_writable(&layout.folders)?;
+    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
     let has = |name: &str| fields.iter().any(|field| field == name);
     let mut values = Vec::new();
     if has("display_name") {
@@ -551,7 +460,7 @@ pub(crate) fn plan_update_pack(
 }
 
 fn plan_correct(layout: &Layout, pack_ini: bool) -> Result<Planned, Error> {
-    ensure_writable(&layout.folders)?;
+    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
     let mut planned = Planned::new();
     for song in &layout.songs {
         append_correct_song(&mut planned, song)?;
@@ -579,7 +488,7 @@ pub(crate) fn plan_correct_song(layout: &Layout) -> Result<Planned, Error> {
 
 /// Plans `RestorePack`: `Pack.ini` first, then every simfile, then the kept folders.
 pub(crate) fn plan_restore_pack(layout: &Layout, force: bool) -> Result<Planned, Error> {
-    ensure_writable(&layout.folders)?;
+    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
     let mut pack_dirs = vec![layout.pack_dir.clone()];
     for song in &layout.songs {
         if !pack_dirs.contains(&song.pack_dir) {
@@ -611,7 +520,7 @@ pub(crate) fn plan_restore_pack(layout: &Layout, force: bool) -> Result<Planned,
 
 /// Plans `RestoreSong`: its simfiles, then its kept folder.
 pub(crate) fn plan_restore_song(layout: &Layout, force: bool) -> Result<Planned, Error> {
-    ensure_writable(&layout.folders)?;
+    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
     let mut planned = Planned::new();
     for song in &layout.songs {
         let hidden = hidden_dir(&song.pack_dir);

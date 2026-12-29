@@ -33,7 +33,7 @@ is designed wrong.
 
 | Question                         | Answered by                                   | Grooverr                                                  |
 | -------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Where are the packs?             | Folders: one or more, as resources            | Reads them, and corrects them when a user asks            |
+| Where are the packs?             | A setting: one folder                         | Reads them, and corrects them when a user asks            |
 | Where are the profiles?          | A setting: one folder                         | Reads and edits them                                      |
 | What can it write?               | A test of each folder                         | Turns off only what does not work, and says why           |
 | Which folder does the game read? | The user, in the game                         | Does not know                                             |
@@ -44,15 +44,14 @@ is designed wrong.
 What one setup needs holds for both. So there is no special case:
 
 1. **Take the library as it is, where it is.** Never move, rename or import it. `packs/` is only the name
-   of the first folder of a new library.
+   if no setting says another.
 2. **Never say "in the game".** Only the user knows what the game reads.
 3. **Expect other writers.** The game, the user and a sync tool change files too. A changed simfile is read again at the next refresh.
 4. **Write only for an action of a user,** and whole files only. The only thing of our own among the packs is the hidden folder
    `._grooverr`.
 5. **Never open the login keys** in a profile, also if they are there.
 6. **Never keep a full path.** A pack and a song are known by their folder names, a chart by its hash and
-   a player by the `Guid`. So a folder can move to another disk or machine, and only its `directory` and the settings change. A `Folder` is the
-   one place that has a full path.
+   a player by the `Guid`. So a folder can move to another disk or machine, and only the settings change.
 
 ### What Grooverr writes, and where
 

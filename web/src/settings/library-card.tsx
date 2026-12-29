@@ -1,29 +1,24 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { FolderIcon, LoaderCircleIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
+import { FolderIcon, LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 
 import { counted } from "@/components/counted";
 import { Button } from "@/components/ui/button";
-import type { Folder } from "@/gen/api/grooverr/v1/folder_pb";
-import { isBusy } from "@/settings/use-folders";
+import type { Library } from "@/gen/api/grooverr/v1/library_pb";
+import { isBusy } from "@/settings/use-library-state";
 
-type FolderCardProps = {
-  folder: Folder;
-  onRefresh: () => void;
-  /** Not set for a role that cannot. */
-  onRemove: (() => void) | undefined;
-};
+type LibraryCardProps = { library: Library; onRefresh: () => void };
 
-/** One folder of the library: how much is in it, and what a person must correct. */
-export function FolderCard({ folder, onRefresh, onRemove }: FolderCardProps) {
-  const { directory, packCount, songCount, pendingSongCount, refreshTime, freeBytes, writable, problems } = folder;
-  const busy = isBusy(folder);
+/** The folder of the library: how much is in it, and what a person must correct. */
+export function LibraryCard({ library, onRefresh }: LibraryCardProps) {
+  const { directory, packCount, songCount, pendingSongCount, refreshTime, freeBytes, writable, problems } = library;
+  const busy = isBusy(library);
   const facts = [
     counted(packCount, "pack"),
     counted(songCount, "song"),
     freeBytes > 0n && `${Math.round(Number(freeBytes) / 1e9)} GB free`,
   ];
   return (
-    <li className="grid gap-2 rounded-lg border bg-card p-3 text-card-foreground">
+    <section aria-label="Library" className="grid gap-2 rounded-lg border bg-card p-3 text-card-foreground">
       <div className="flex items-start gap-3">
         <FolderIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
@@ -33,22 +28,12 @@ export function FolderCard({ folder, onRefresh, onRemove }: FolderCardProps) {
         <Button
           variant="outline"
           size="icon"
-          aria-label={`Look for changes in ${directory}`}
+          aria-label="Look for changes"
           title="Look for changes"
           disabled={busy}
           onClick={onRefresh}
         >
           <RefreshCwIcon />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={`Remove ${directory}`}
-          title={onRemove ? "Remove from the library" : "Only an Admin can remove a folder"}
-          disabled={!onRemove}
-          onClick={onRemove}
-        >
-          <Trash2Icon />
         </Button>
       </div>
       {busy && (
@@ -65,7 +50,7 @@ export function FolderCard({ folder, onRefresh, onRemove }: FolderCardProps) {
       {/* Not known before it was read once. */}
       {refreshTime && !writable && (
         <p className="text-muted-foreground">
-          Grooverr can only read here, so it puts no downloads in this folder and corrects no songs.
+          Grooverr can only read here, so it takes no downloads and corrects no songs.
         </p>
       )}
       {refreshTime && !busy && (
@@ -73,6 +58,6 @@ export function FolderCard({ folder, onRefresh, onRemove }: FolderCardProps) {
           Last read {timestampDate(refreshTime).toLocaleString("sv", { dateStyle: "short", timeStyle: "short" })}
         </p>
       )}
-    </li>
+    </section>
   );
 }

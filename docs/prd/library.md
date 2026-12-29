@@ -4,7 +4,7 @@
 - Updated: 2026-12-29
 - Design: [ADR-0004](../adr/0004-original-files.md),
   [ADR-0010](../adr/0010-sync-correction.md),
-  [ADR-0025](../adr/0025-refreshing-folders.md),
+  [ADR-0025](../adr/0025-refreshing-the-library.md),
   [ADR-0006](../adr/0006-file-sync-is-external.md)
 
 ## Problem
@@ -16,15 +16,15 @@
 
 ## Behavior
 
-- The library is one or more folders of packs. The game reads the same folders.
+- The library is one folder of packs. The game reads the same folder.
 - Search for something to play → each result is a chart, with its level and if the player has played it.
-- Copy a pack into a folder by hand → it shows by itself. If the disk does not report changes, it shows after a refresh, or
+- Copy a pack into it by hand → it shows by itself. If the disk does not report changes, it shows after a refresh, or
   the next day.
 - A pack that is there only in part is marked as incomplete.
 - A song that is in several packs → one line in Grooverr, with its packs. In the game, it is in each of them.
 - Open a song → its copies in other packs show, with what differs.
 - Filter songs, such as by a playlist or by "on no list" → all songs found can be put on a list at once.
-- Refresh a folder → it starts at once, and the page shows the progress.
+- Refresh the library → it starts at once, and the page shows the progress.
 
 ### Corrections
 
@@ -43,7 +43,7 @@
 ### When something fails
 
 - A simfile cannot be read → the song is listed with the reason.
-- A folder cannot be written → all else works. A correction says which folder, and changes nothing.
+- The library cannot be written → all else works. A correction says so, and changes nothing.
 - A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone. To restore the original asks first, because the
   sync of the player goes.
 - The server stops in the middle of a correction → no file is broken. Do the same again, and the rest follows.
@@ -65,7 +65,7 @@
    (target; bench confirms). _Check: bench._
 7. **AC-7** A corrected song gets another offset from the game → a correction changes nothing, and a restore fails until it is forced. _Check:
    system test._
-8. **AC-8** In a folder that cannot be written, a correction fails with the name of the folder, and no file changes. _Check: system test._
+8. **AC-8** In a library that cannot be written, a correction fails with the name of the folder, and no file changes. _Check: system test._
 9. **AC-9** Three packs that share a song: Grooverr lists the song once. _Check: system test._
 10. **AC-10** For a player who has played only the easy chart of a song, a search for charts not played
     finds its other charts. _Check: system test._

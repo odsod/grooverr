@@ -11,37 +11,43 @@ use axum::{
 };
 use connectrpc::ConnectError;
 use grooverr_proto::v1::Role;
-use rusqlite::Row;
+use rusqlite::{Connection, OptionalExtension};
 use tower_http::services::ServeFile;
 
 use crate::{
     app::App,
-    server::{access, error, files::relative_in},
+    server::{
+        access,
+        error::{self, Error},
+        files::relative_in,
+    },
 };
 
 /// Where a file of a resource is.
 #[derive(Debug)]
 pub struct MediaFile {
-    /// It must be in this directory, such as that of a folder.
+    /// It must be in this directory, such as that of the library.
     pub root: PathBuf,
-    /// Its path in the folder.
+    /// Its path in it.
     pub file: String,
 }
 
-/// Reads the folder and the file from a row. Nothing if the resource does not have that file.
+/// Finds a file of a resource with SQL that gives its path in `root`. Nothing if the resource does not have that file.
 ///
 /// # Errors
 ///
-/// If the row has something else.
-pub fn from_row(row: &Row<'_>) -> rusqlite::Result<Option<MediaFile>> {
-    let file = row.get::<_, Option<String>>(1)?;
-    Ok(match file {
-        Some(file) => Some(MediaFile {
-            root: row.get::<_, String>(0)?.into(),
-            file,
-        }),
-        None => None,
-    })
+/// If the database cannot be read.
+pub fn find(
+    conn: &Connection,
+    root: &std::path::Path,
+    sql: &str,
+    resource: &str,
+) -> Result<Option<MediaFile>, Error> {
+    let file = conn.query_row(sql, [resource], |row| row.get::<_, Option<String>>(0));
+    Ok(file.optional()?.flatten().map(|file| MediaFile {
+        root: root.to_owned(),
+        file,
+    }))
 }
 
 /// The address of a file of a resource, such as `/media/packs/a-1/banner`.

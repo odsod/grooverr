@@ -186,9 +186,9 @@ Newest first.
   new. There is no Settings, because nothing was left to set. The role `Edit` is now `Editor`. Songs have
   their `pack`, and hearts a name ([ADR-0022](../adr/0022-api-schema.md)).
 - 2026-12-28: Decided: the library is a resource with a state, in place of a scan. It is refreshed at the start,
-  on a change and once a day ([ADR-0025](../adr/0025-refreshing-folders.md)).
+  on a change and once a day ([ADR-0025](../adr/0025-refreshing-the-library.md)).
 - 2026-12-28: Decided: a projection is a resource with a state, and Grooverr compares and corrects its folder until
-  it is as asked ([ADR-0025](../adr/0025-refreshing-folders.md)).
+  it is as asked ([ADR-0025](../adr/0025-refreshing-the-library.md)).
 - 2026-12-28: Decided: a filter defines a projection, and a playlist is the way to choose by hand
   ([ADR-0004](../adr/0004-original-files.md)). A chart is a resource
   ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).

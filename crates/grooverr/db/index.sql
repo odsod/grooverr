@@ -3,7 +3,7 @@
 --
 -- A `path` is the full path of the API. The `id` is only for joins, and is another one after the index is made again.
 -- `problems`, `chart.stats`, `course.levels` and `score.judgments` are JSON of our messages. Files are relative to the
--- directory of their folder, or to the directory of the courses.
+-- directory of the library, or to that of the courses.
 
 -- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
 CREATE TABLE server_problem (
@@ -12,17 +12,15 @@ CREATE TABLE server_problem (
   problems TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE folder_state (
-  folder TEXT NOT NULL PRIMARY KEY,
+-- One row, from the first refresh on.
+CREATE TABLE library (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
   state TEXT NOT NULL,
   -- A client asked for a refresh, and none has started since.
   must_refresh INTEGER NOT NULL DEFAULT 0,
   problems TEXT NOT NULL DEFAULT '[]',
   -- Not set until the first look at it.
   writable INTEGER,
-  -- What is in its directory, also if another folder has the same.
-  pack_count INTEGER NOT NULL DEFAULT 0,
-  song_count INTEGER NOT NULL DEFAULT 0,
   pending_song_count INTEGER NOT NULL DEFAULT 0,
   -- Not set until all of it was read once. Until then, nothing counts as gone.
   refresh_time TEXT
@@ -32,7 +30,6 @@ CREATE TABLE pack (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
   folder_name TEXT NOT NULL UNIQUE,
-  folder TEXT NOT NULL,
   place TEXT NOT NULL,
   folder_time TEXT NOT NULL,
   -- What `Pack.ini` and the folders say.
@@ -50,8 +47,6 @@ CREATE TABLE pack (
   corrected INTEGER NOT NULL DEFAULT 0,
   incomplete INTEGER,
   page_url TEXT,
-  -- The banner can come from another folder than the rest.
-  banner_folder TEXT,
   banner TEXT,
   background TEXT,
   problems TEXT NOT NULL DEFAULT '[]',
@@ -67,7 +62,6 @@ CREATE TABLE song (
   pack INTEGER NOT NULL REFERENCES pack (id) ON DELETE CASCADE,
   pack_folder TEXT NOT NULL,
   folder_name TEXT NOT NULL,
-  folder TEXT NOT NULL,
   place TEXT NOT NULL,
   -- If these are the same as on disk, the song is not read again.
   simfile TEXT NOT NULL,

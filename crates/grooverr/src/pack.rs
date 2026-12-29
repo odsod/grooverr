@@ -5,6 +5,8 @@ pub(crate) mod originals;
 
 pub use self::files::delete_files;
 
+use std::path::Path;
+
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::id;
@@ -124,18 +126,15 @@ const ORDERS: &[Order] = &[
 pub struct OnDisk {
     /// What `Pack.ini` and the folders say.
     pub pack: Pack,
-    /// The path of the folder.
-    pub folder: String,
-    /// The place of the folder of the pack, relative to the directory of the folder.
+    /// Its folder, relative to the directory of the library.
     pub place: String,
     /// When the folder last changed.
     pub folder_time: String,
     /// When `Pack.ini` last changed, if there is one.
     pub ini_time: Option<String>,
-    /// The path of the folder that has the banner, and the file relative to its directory. DeadSync takes the banner from any
-    /// folder that has the pack.
-    pub banner: Option<(String, String)>,
-    /// The background, relative to the directory of the folder.
+    /// The banner, relative to the directory of the library.
+    pub banner: Option<String>,
+    /// The background, relative to the directory of the library.
     pub background: Option<String>,
 }
 
@@ -180,8 +179,9 @@ impl PackService for App {
         let path = request.path.expect("required");
         let new = request.pack.into_option().expect("required");
         let fields = mask::fields(request.update_mask.as_option(), &new);
+        let root = self.config.packs_dir.clone();
         let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
-            let layout = originals::load_pack(conn, &path)?;
+            let layout = originals::load_pack(conn, &root, &path)?;
             let planned = originals::plan_update_pack(&layout, &new, &fields)?;
             Ok((path, planned))
         })
@@ -195,8 +195,9 @@ impl PackService for App {
         request: ServiceRequest<'_, CorrectPackSyncRequest>,
     ) -> ServiceResult<Pack> {
         let path = request.to_owned_message().path.expect("required");
+        let root = self.config.packs_dir.clone();
         let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
-            let layout = originals::load_pack(conn, &path)?;
+            let layout = originals::load_pack(conn, &root, &path)?;
             let planned = originals::plan_correct_pack(&layout)?;
             Ok((path, planned))
         })
@@ -212,8 +213,9 @@ impl PackService for App {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
+        let root = self.config.packs_dir.clone();
         let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
-            let layout = originals::load_pack(conn, &path)?;
+            let layout = originals::load_pack(conn, &root, &path)?;
             let planned = originals::plan_restore_pack(&layout, force)?;
             Ok((path, planned))
         })
@@ -243,7 +245,7 @@ impl PackService for App {
             }];
             return Err(error::has_children(&path, &children).into());
         }
-        delete_files(&self.db, &files, &folder_name, None).await?;
+        delete_files(self, &files, &folder_name, None).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let (pack, songs) = delete(tx, &path)?;
             changes.delete(&path, pack.display_name.as_deref().unwrap_or_default());
@@ -307,17 +309,23 @@ pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
 /// # Errors
 ///
 /// If the database cannot be read.
-pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
-    let (folder, file) = match kind {
-        "banner" => ("pack.banner_folder", "pack.banner"),
-        "background" => ("pack.folder", "pack.background"),
+pub fn media_file(
+    conn: &Connection,
+    root: &Path,
+    path: &str,
+    kind: &str,
+) -> Result<Option<MediaFile>, Error> {
+    let file = match kind {
+        "banner" => "banner",
+        "background" => "background",
         _ => return Ok(None),
     };
-    let sql = format!(
-        "SELECT folder.directory, {file} FROM pack JOIN folder ON folder.path = {folder} WHERE pack.path = ?"
-    );
-    let found = conn.query_row(&sql, [path], media::from_row).optional()?;
-    Ok(found.flatten())
+    media::find(
+        conn,
+        root,
+        &format!("SELECT {file} FROM pack WHERE path = ?"),
+        path,
+    )
 }
 
 fn list(
@@ -398,18 +406,17 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .as_ref()
         .filter(|time| *time > &found.folder_time)
         .unwrap_or(&found.folder_time);
-    let sql = "INSERT INTO pack (path, folder_name, folder, place, folder_time, display_name, translit_title,
+    let sql = "INSERT INTO pack (path, folder_name, place, folder_time, display_name, translit_title,
             sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
-            problems, incomplete, page_url, create_time, update_time, banner_folder)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, NULL, NULL, ?5, ?18, ?19)
-        ON CONFLICT (path) DO UPDATE SET folder = ?3, place = ?4, folder_time = ?5, display_name = ?6,
-            translit_title = ?7, sort_title = ?8, series_folder_name = ?9, series = ?10,
-            series_display_name = ?11, year = ?12, sync = ?13, corrected = ?14, banner = ?15, background = ?16,
-            problems = ?17, update_time = ?18, banner_folder = ?19";
+            problems, incomplete, page_url, create_time, update_time)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17)
+        ON CONFLICT (path) DO UPDATE SET place = ?3, folder_time = ?4, display_name = ?5,
+            translit_title = ?6, sort_title = ?7, series_folder_name = ?8, series = ?9,
+            series_display_name = ?10, year = ?11, sync = ?12, corrected = ?13, banner = ?14, background = ?15,
+            problems = ?16, update_time = ?17";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
-        found.folder,
         found.place,
         found.folder_time,
         display_name,
@@ -425,11 +432,10 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
                 .unwrap_or(Sync::SYNC_UNKNOWN)
         ),
         pack.corrected.unwrap_or_default(),
-        found.banner.as_ref().map(|(_, file)| file),
+        found.banner,
         found.background,
         problems::to_json(&pack.problems)?,
         update_time,
-        found.banner.as_ref().map(|(folder, _)| folder),
     ])?;
     let sql = "UPDATE song_text SET pack = ?1
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";

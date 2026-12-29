@@ -8,7 +8,6 @@ use rusqlite::params;
 use super::{HALF_UPLOAD, UPLOADS, staging};
 use crate::{
     app::App,
-    folder,
     server::{error::Error, files::FilesLock, row, work::blocking},
 };
 
@@ -20,10 +19,10 @@ use crate::{
 /// If the database cannot be read.
 pub async fn clean(app: &App, startup: bool) -> Result<(), Error> {
     let files = app.files.lock().await;
-    let (directories, waiting) = app
+    let hidden = staging(&app.config.packs_dir);
+    let waiting = app
         .db
         .read(|conn| {
-            let directories = folder::directories(conn)?;
             let mut uploads = conn.prepare(
                 "SELECT source_file FROM download WHERE type = ? AND state <> ?
                     AND source_file IS NOT NULL",
@@ -34,43 +33,39 @@ pub async fn clean(app: &App, startup: bool) -> Result<(), Error> {
                     |row| row.get::<_, String>(0),
                 )?
                 .collect::<Result<HashSet<_>, _>>()?;
-            Ok((directories, waiting))
+            Ok(waiting)
         })
         .await?;
     blocking(move || {
-        for directory in directories {
-            let hidden = staging(Path::new(&directory));
-            let entries = match fs::read_dir(&hidden) {
-                Ok(entries) => entries,
-                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-                Err(error) => {
-                    tracing::warn!(folder = %hidden.display(), %error, "cannot clean");
-                    continue;
-                }
-            };
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if entry.file_name() != UPLOADS {
-                    remove_path(&files, &path);
-                    continue;
-                }
-                let mut kept = false;
-                for entry in fs::read_dir(&path).into_iter().flatten().flatten() {
-                    let name = entry.file_name().to_string_lossy().into_owned();
-                    let needed =
-                        (!startup && name.starts_with(HALF_UPLOAD)) || waiting.contains(&name);
-                    if needed {
-                        kept = true;
-                    } else {
-                        remove_path(&files, &entry.path());
-                    }
-                }
-                if !kept {
-                    let _: io::Result<()> = fs::remove_dir(&path);
+        let entries = match fs::read_dir(&hidden) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => {
+                tracing::warn!(folder = %hidden.display(), %error, "cannot clean");
+                return Ok(());
+            }
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if entry.file_name() != UPLOADS {
+                remove_path(&files, &path);
+                continue;
+            }
+            let mut kept = false;
+            for entry in fs::read_dir(&path).into_iter().flatten().flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                let needed = (!startup && name.starts_with(HALF_UPLOAD)) || waiting.contains(&name);
+                if needed {
+                    kept = true;
+                } else {
+                    remove_path(&files, &entry.path());
                 }
             }
-            let _: io::Result<()> = fs::remove_dir(&hidden);
+            if !kept {
+                let _: io::Result<()> = fs::remove_dir(&path);
+            }
         }
+        let _: io::Result<()> = fs::remove_dir(&hidden);
         Ok(())
     })
     .await

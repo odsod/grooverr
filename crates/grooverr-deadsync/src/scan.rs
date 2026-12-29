@@ -7,32 +7,19 @@ use std::{
 };
 
 use deadsync_chart::SyncPref;
-use deadsync_simfile::scan::{
-    PackScan, SongScan, merge_pack_scans, scan_pack_dirs, scan_song_roots,
-};
+use deadsync_simfile::scan::{PackScan, ScanFailure, SongScan, scan_pack_dirs, scan_song_roots};
 use grooverr_proto::v1::{Pack, Sync};
 use rssp::assets::resolve_song_assets;
 
 use crate::correct::{text_that_counts, value_of};
 
-/// What is in the folders.
+/// What is in the library.
 #[derive(Debug, Default)]
 pub struct Scan {
-    /// The packs. One that is in several folders is there once, with the songs of all.
+    /// The packs. Two folders whose names differ only in capitals are one pack, with the songs of both.
     pub packs: Vec<PackFolder>,
     /// The folders that DeadSync does not take.
     pub refused: Vec<Refused>,
-    /// How much each folder has, in the order of the folders.
-    pub counts: Vec<Count>,
-}
-
-/// How much is in one folder, also if another one has the same.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Count {
-    /// The packs.
-    pub packs: usize,
-    /// The songs.
-    pub songs: usize,
 }
 
 /// A pack on disk.
@@ -40,7 +27,7 @@ pub struct Count {
 pub struct PackFolder {
     /// What `Pack.ini` and the folders say. All else is not set.
     pub pack: Pack,
-    /// The folder. If the pack is in several folders, that of the last one.
+    /// The folder. If two folders are one pack, the last one.
     pub folder: PathBuf,
     /// The banner, if there is one.
     pub banner: Option<PathBuf>,
@@ -79,66 +66,38 @@ pub fn song_simfile(folder: &Path) -> Option<PathBuf> {
         .map(|song| song.simfile)
 }
 
-/// Looks through all folders. If two have the same song, that of the later one counts.
+/// Looks through the directory of the library.
 ///
-/// The folders must be there: one that is missing looks as if it had no songs.
+/// It must be there: one that is missing looks as if it had no songs.
 #[must_use]
-pub fn scan(folders: &[PathBuf]) -> Scan {
-    let mut all_packs = Vec::new();
-    let mut failures = Vec::new();
-    let mut counts = Vec::with_capacity(folders.len());
-    for folder in folders {
-        let (mut packs, failed) = scan_song_roots(std::slice::from_ref(folder));
-        for pack in &mut packs {
-            add_unreadable_songs(pack);
-        }
-        counts.push(Count {
-            packs: packs.len(),
-            songs: packs.iter().map(|pack| pack.songs.len()).sum(),
-        });
-        failures.extend(failed.into_iter().map(|failure| Refused {
-            folder: failure.path,
-            reason: failure.error,
-        }));
-        all_packs.extend(packs);
-    }
-    finish(all_packs, failures, counts)
+pub fn scan(directory: &Path) -> Scan {
+    let (packs, failures) = scan_song_roots(&[directory.to_owned()]);
+    finish(packs, failures)
 }
 
-/// Looks through some packs, with the same rules as [`scan`].
+/// Looks through some packs of it, with the same rules as [`scan`].
 #[must_use]
-pub fn scan_packs(folders: &[PathBuf], pack_dirs: &[PathBuf]) -> Scan {
-    let (mut packs, failures) = scan_pack_dirs(pack_dirs, folders);
+pub fn scan_packs(directory: &Path, pack_dirs: &[PathBuf]) -> Scan {
+    let (packs, failures) = scan_pack_dirs(pack_dirs, &[directory.to_owned()]);
+    finish(packs, failures)
+}
+
+fn finish(mut packs: Vec<PackScan>, failures: Vec<ScanFailure>) -> Scan {
     for pack in &mut packs {
         add_unreadable_songs(pack);
     }
-    let count = Count {
-        packs: packs.len(),
-        songs: packs.iter().map(|pack| pack.songs.len()).sum(),
-    };
     let failures = failures.into_iter().map(|failure| Refused {
         folder: failure.path,
         reason: failure.error,
     });
-    finish(packs, failures.collect(), vec![count])
-}
-
-fn finish(packs: Vec<PackScan>, failures: Vec<Refused>, counts: Vec<Count>) -> Scan {
-    let mut ignored = Vec::new();
     // DeadSync says it in the same way if it takes a pack without some of its songs, and if it does not take it.
-    let (some, all): (Vec<_>, Vec<_>) = failures
-        .into_iter()
-        .partition(|refused| packs.iter().any(|pack| pack.dir == refused.folder));
-    ignored.extend(some);
-    let packs = merge_pack_scans(packs)
+    let (mut ignored, refused): (Vec<_>, Vec<_>) =
+        failures.partition(|refused| packs.iter().any(|pack| pack.dir == refused.folder));
+    let packs = packs
         .into_iter()
         .map(|pack| pack_folder(pack, &mut ignored))
         .collect();
-    Scan {
-        packs,
-        refused: all,
-        counts,
-    }
+    Scan { packs, refused }
 }
 
 /// Adds the songs with only a format that DeadSync does not read. It skips them without a word, and a person must hear why a
@@ -169,7 +128,6 @@ fn files_in(folder: &Path) -> impl Iterator<Item = PathBuf> {
 
 fn pack_folder(scan: PackScan, ignored: &mut Vec<Refused>) -> PackFolder {
     let folder_name = scan.group_name;
-    // The same pack in another folder has the same name.
     let ignored = ignored.extract_if(.., |ignored| {
         file_name(&ignored.folder).eq_ignore_ascii_case(&folder_name)
     });

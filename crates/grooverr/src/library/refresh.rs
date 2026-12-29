@@ -1,7 +1,6 @@
-//! Reads the folders: the directories say what must be in the index (ADR-0025).
+//! Reads the library: its directory says what must be in the index (ADR-0025).
 //!
-//! It always looks at all of them, because two folders can have the same pack. Without changes, that is only a look at
-//! each directory.
+//! It always looks at all of it. Without changes, that is only a look at each folder.
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -12,12 +11,11 @@ use std::{
 
 use grooverr_core::id;
 use grooverr_deadsync::{
-    scan::{Count, PackFolder, Scan, SongFolder, scan, scan_packs},
+    scan::{PackFolder, Scan, SongFolder, scan, scan_packs},
     song::{ReadError, ReadSong, SongMedia, read_all},
 };
-use grooverr_proto::v1::{Pack, Problem, Song, folder::State, problem::Reason};
+use grooverr_proto::v1::{Pack, Problem, Song, library::State, problem::Reason};
 use rusqlite::{Connection, params};
-use rustix::fs::{Access, access};
 use tokio::sync::mpsc;
 
 use crate::{
@@ -27,7 +25,7 @@ use crate::{
         caller::Caller,
         database::Changes,
         error::{self, Error},
-        files::{child, relative_in},
+        files::{check_writable, child, relative_in},
         problems, row, time,
         work::blocking,
     },
@@ -39,26 +37,12 @@ const BATCH: usize = 500;
 /// The key of the problems of the server that a refresh finds.
 const PROBLEMS: &str = "refresh";
 
-/// A folder as the last refresh left it.
-struct Known {
-    path: String,
-    directory: String,
-    has_songs: bool,
-}
-
-/// A folder as it is now.
-struct Looked {
-    path: String,
-    directory: PathBuf,
-    /// Why it cannot be read.
-    problem: Option<Problem>,
-    writable: bool,
-    count: Count,
-}
-
-/// All that is in the folders, without the content of the simfiles.
+/// The library as it is now, without the content of the simfiles.
+#[derive(Default)]
 struct Found {
-    folders: Vec<Looked>,
+    /// Why it cannot be read.
+    failure: Option<Problem>,
+    writable: bool,
     packs: Vec<(pack::OnDisk, Vec<(song::OnDisk, String)>)>,
     /// Directories that are there but could not be read. The songs in them are not gone.
     unread: Vec<PathBuf>,
@@ -69,22 +53,22 @@ struct Found {
 /// A song to read, with the name of its folder.
 type Todo = (song::OnDisk, String);
 
-/// Brings the index up to date with all folders. Only one runs at a time, and another waits for it.
+/// Brings the index up to date with the library. Only one runs at a time, and another waits for it.
 ///
 /// It ends early, and without an error, when the server stops.
 ///
 /// # Errors
 ///
-/// If the database cannot be written, or there is a fault of ours. The folders are `FAILED` then.
+/// If the database cannot be written, or there is a fault of ours. The library is `FAILED` then.
 pub async fn run(app: &App) -> Result<(), Error> {
     let _only_one = app.refreshing.lock().await;
     let done = refresh(app).await;
     if done.is_err() {
         let fail = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-            let what = "Grooverr had a fault while it read the folders. The log has more.";
+            let what = "Grooverr had a fault while it read the library. The log has more.";
             let problem = problems::new(Reason::UNEXPECTED, what);
             tx.execute(
-                "UPDATE folder_state SET state = ?, problems = ?",
+                "UPDATE library SET state = ?, problems = ?",
                 [row::name(State::FAILED), &problems::to_json(&[problem])?],
             )?;
             Ok(())
@@ -96,92 +80,70 @@ pub async fn run(app: &App) -> Result<(), Error> {
 
 async fn refresh(app: &App) -> Result<(), Error> {
     let server = Caller::server();
-    let known = app.db.write(&server, |tx, _| begin(tx)).await?;
-    let found = blocking(move || Ok(look(known))).await?;
-    let compared = app.db.write(&server, move |tx, _| compare(tx, found, None));
-    let todo = compared.await?;
-    if !read_and_save(app, todo).await? {
+    let directory = app.config.packs_dir.clone();
+    let had_songs = app.db.write(&server, |tx, _| begin(tx)).await?;
+    let found = {
+        let directory = directory.clone();
+        blocking(move || Ok(look(&directory, had_songs))).await?
+    };
+    let todo = {
+        let directory = directory.clone();
+        let compare = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+            let failure = found.failure.clone();
+            let writable = found.writable;
+            let todo = compare(tx, &directory, found, None)?;
+            save_state(tx, failure.as_ref(), writable, todo.len())?;
+            Ok(todo)
+        };
+        app.db.write(&server, compare).await?
+    };
+    if !read_and_save(app, directory, todo).await? {
         return Ok(());
     }
     app.db.write(&server, |tx, _| finish(tx)).await?;
     Ok(())
 }
 
-/// All folders, in the order in which the scan reads them.
-const FOLDERS: &str = "SELECT path, directory, EXISTS (SELECT 1 FROM song WHERE song.folder = folder.path) FROM folder
-    ORDER BY create_time, path";
-
-/// From here on, a client that asks for a refresh gets one more.
-fn begin(conn: &Connection) -> Result<Vec<Known>, Error> {
+/// From here on, a client that asks for a refresh gets one more. Says if the library has songs.
+fn begin(conn: &Connection) -> Result<bool, Error> {
     conn.execute(
-        "INSERT INTO folder_state (folder, state) SELECT path, ? FROM folder WHERE TRUE ON CONFLICT (folder) DO UPDATE
+        "INSERT INTO library (id, state) VALUES (1, ?) ON CONFLICT DO UPDATE
             SET must_refresh = 0, problems = '[]', state = iif(refresh_time IS NULL, ?, ?)",
         [State::CREATING, State::CREATING, State::UPDATING].map(row::name),
     )?;
-    let mut known = conn.prepare(FOLDERS)?;
-    let known = known.query_map([], |row| {
-        Ok(Known {
-            path: row.get(0)?,
-            directory: row.get(1)?,
-            has_songs: row.get(2)?,
-        })
-    })?;
-    Ok(known.collect::<Result<_, _>>()?)
+    let sql = "SELECT EXISTS (SELECT 1 FROM song)";
+    Ok(conn.query_row(sql, [], |row| row.get(0))?)
 }
 
-/// Looks at the directories. A folder that cannot be read, or is empty but had songs, is a problem and not a change: a
-/// disk that is not mounted looks the same.
-fn look(known: Vec<Known>) -> Found {
-    let mut folders = Vec::new();
-    let mut healthy = Vec::new();
-    for known in known {
-        let directory = PathBuf::from(&known.directory);
-        let first = fs::read_dir(&directory).map(|mut entries| entries.next());
-        let problem = match first {
-            Err(error) => Some(problems::storage_failed(
-                &known.directory,
-                &format!("cannot be read: {error}"),
-            )),
-            Ok(None) if known.has_songs => Some(problems::storage_failed(
-                &known.directory,
-                "is empty, but had songs before",
-            )),
-            Ok(_) => None,
-        };
-        if problem.is_none() {
-            healthy.push((directory.clone(), known.has_songs));
-        }
-        folders.push(Looked {
-            writable: access(&known.directory, Access::WRITE_OK).is_ok(),
-            path: known.path,
-            directory,
-            problem,
-            count: Count { packs: 0, songs: 0 },
-        });
+/// Looks at the directory. If it cannot be read, or is empty but had songs, that is a problem and not a change: a disk that
+/// is not mounted looks the same.
+fn look(directory: &Path, had_songs: bool) -> Found {
+    let writable = check_writable(directory).is_ok();
+    let failed = |what: &str| Found {
+        failure: Some(problems::storage_failed(
+            &directory.display().to_string(),
+            what,
+        )),
+        writable,
+        ..Found::default()
+    };
+    match fs::read_dir(directory).map(|mut entries| entries.next()) {
+        Err(error) => return failed(&format!("cannot be read: {error}")),
+        Ok(None) if had_songs => return failed("is empty, but had songs before"),
+        Ok(_) => {}
     }
-    let directories = healthy
-        .iter()
-        .map(|(directory, _)| directory.clone())
-        .collect::<Vec<_>>();
-    let scanned = scan(&directories);
-    let mut paths = Vec::new();
-    let looked = folders.iter_mut().filter(|folder| folder.problem.is_none());
-    for ((folder, (directory, had_songs)), count) in looked.zip(healthy).zip(&scanned.counts) {
-        folder.count = *count;
-        if count.songs == 0 && had_songs {
-            let directory = directory.display().to_string();
-            folder.problem = Some(problems::storage_failed(
-                &directory,
-                "has no songs, but had some before",
-            ));
-        }
-        paths.push((folder.path.clone(), directory));
+    let scanned = scan(directory);
+    if had_songs && scanned.packs.iter().all(|pack| pack.songs.is_empty()) {
+        return failed("has no songs, but had some before");
     }
-    on_disk(folders, scanned, &paths)
+    Found {
+        writable,
+        ..on_disk(directory, scanned)
+    }
 }
 
 /// Turns what the scan found into rows, and leaves out what cannot have a path of its own.
-fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) -> Found {
+fn on_disk(directory: &Path, scanned: Scan) -> Found {
     let mut problems = Vec::new();
     let mut unread = Vec::new();
     for refused in scanned.refused {
@@ -214,7 +176,7 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) ->
             .collect();
         let name = pack.folder_name.clone().unwrap_or_default();
         let path = format!("packs/{}", id::from_name(&name));
-        let Some(at) = place(&folder, folders) else {
+        let Some(place) = relative_in(directory, &folder) else {
             problems.push(problems::storage_failed(
                 &folder.display().to_string(),
                 NO_NAME,
@@ -227,7 +189,7 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) ->
         }
         let found = songs.into_iter().filter_map(|song| {
             let folder = song.folder.clone();
-            let Some(found) = song_on_disk(&song, &path, &name, folders) else {
+            let Some(found) = song_on_disk(directory, &song, &path, &name) else {
                 unread.push(folder.clone());
                 problems.push(problems::storage_failed(
                     &folder.display().to_string(),
@@ -249,44 +211,38 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) ->
             .flatten()
             .and_then(|file| fs::metadata(file).ok())
             .map(|about| time::of_file(&about));
-        let banner = banner.and_then(|file| place(&file, folders));
-        let banner = banner.map(|at| (at.folder.to_owned(), at.place));
-        let background = background.and_then(|file| relative_in(at.directory, &file));
         packs.push((
             pack::OnDisk {
                 pack,
-                folder: at.folder.to_owned(),
-                place: at.place,
+                place,
                 folder_time: fs::metadata(&folder)
                     .map_or_else(|_| time::now(), |about| time::of_file(&about)),
                 ini_time,
-                banner,
-                background,
+                banner: banner.and_then(|file| relative_in(directory, &file)),
+                background: background.and_then(|file| relative_in(directory, &file)),
             },
             found,
         ));
     }
     Found {
-        folders: looked,
         packs,
         unread,
         problems,
+        ..Found::default()
     }
 }
 
 const NO_NAME: &str = "cannot be read, or has a name that is not UTF-8";
 
 fn song_on_disk(
+    directory: &Path,
     song: &SongFolder,
     pack: &str,
     pack_folder: &str,
-    folders: &[(String, PathBuf)],
 ) -> Option<Todo> {
-    let at = place(&song.folder, folders)?;
     let name = song.folder.file_name()?.to_str()?.to_owned();
     let simfile = fs::metadata(&song.simfile).ok()?;
     let folder = fs::metadata(&song.folder).ok()?;
-    let relative = relative_in(at.directory, &song.simfile)?;
     let pack_dir = song.folder.parent()?;
     let relative_in_pack = song.simfile.strip_prefix(pack_dir).ok()?;
     let (original, corrected) =
@@ -294,10 +250,8 @@ fn song_on_disk(
     let found = song::OnDisk {
         path: format!("{pack}/songs/{}", id::from_name(&name)),
         pack_folder: pack_folder.to_owned(),
-        folder: at.folder.to_owned(),
-        directory: at.directory.to_str()?.to_owned(),
-        place: at.place,
-        simfile: relative,
+        place: relative_in(directory, &song.folder)?,
+        simfile: relative_in(directory, &song.simfile)?,
         corrected,
         version: Version {
             simfile_size: i64::try_from(simfile.len()).ok()?,
@@ -307,23 +261,6 @@ fn song_on_disk(
         },
     };
     Some((found, name))
-}
-
-struct Location<'a> {
-    folder: &'a str,
-    directory: &'a Path,
-    place: String,
-}
-
-/// The folder of a directory. No folder is in another one, so there is only one.
-fn place<'a>(folder: &Path, folders: &'a [(String, PathBuf)]) -> Option<Location<'a>> {
-    folders.iter().find_map(|(folder_path, directory)| {
-        Some(Location {
-            folder: folder_path,
-            directory,
-            place: relative_in(directory, folder)?,
-        })
-    })
 }
 
 /// Such as two names that differ only in how an accent is saved.
@@ -336,13 +273,18 @@ fn same_path(folder: &Path, other: &Path) -> Problem {
 }
 
 /// Saves all but the content of the simfiles, and gives the songs that are new or have changed.
-fn compare(conn: &Connection, found: Found, scope: Option<&str>) -> Result<Vec<Todo>, Error> {
+fn compare(
+    conn: &Connection,
+    directory: &Path,
+    found: Found,
+    scope: Option<&str>,
+) -> Result<Vec<Todo>, Error> {
     if scope.is_none() {
         problems::set(conn, PROBLEMS, &found.problems)?;
     }
     let mut old = HashMap::new();
     let mut sql = String::from(
-        "SELECT path, folder, simfile, simfile_size, simfile_time, folder_time, original FROM song",
+        "SELECT path, simfile, simfile_size, simfile_time, folder_time, original FROM song",
     );
     if scope.is_some() {
         sql.push_str(" WHERE pack = (SELECT id FROM pack WHERE path = ?)");
@@ -352,13 +294,15 @@ fn compare(conn: &Connection, found: Found, scope: Option<&str>) -> Result<Vec<T
     let mut songs = songs.query(rusqlite::params_from_iter(values))?;
     while let Some(row) = songs.next()? {
         let version = Version {
-            simfile_size: row.get(3)?,
-            simfile_time: row.get(4)?,
-            folder_time: row.get(5)?,
-            original: row.get(6)?,
+            simfile_size: row.get(2)?,
+            simfile_time: row.get(3)?,
+            folder_time: row.get(4)?,
+            original: row.get(5)?,
         };
-        let source = (row.get::<_, String>(1)?, row.get::<_, String>(2)?);
-        old.insert(row.get::<_, String>(0)?, (source, version));
+        old.insert(
+            row.get::<_, String>(0)?,
+            (row.get::<_, String>(1)?, version),
+        );
     }
     let mut todo = Vec::new();
     for (pack, songs) in found.packs {
@@ -366,8 +310,8 @@ fn compare(conn: &Connection, found: Found, scope: Option<&str>) -> Result<Vec<T
         pack::apply_origin_and_sync(conn, pack.pack.folder_name.as_deref().unwrap_or_default())?;
         for (song, name) in songs {
             let before = old.remove(&song.path);
-            let same = before.is_some_and(|((folder, simfile), version)| {
-                folder == song.folder && simfile == song.simfile && version == song.version
+            let same = before.is_some_and(|(simfile, version)| {
+                simfile == song.simfile && version == song.version
             });
             if !same {
                 todo.push((song, name));
@@ -375,63 +319,47 @@ fn compare(conn: &Connection, found: Found, scope: Option<&str>) -> Result<Vec<T
         }
     }
     // Those that are left are gone, but only where all could be read.
-    let folders = found
-        .folders
-        .iter()
-        .map(|folder| (folder.path.as_str(), folder))
-        .collect::<HashMap<_, _>>();
-    for (path, ((folder, simfile), _)) in &old {
-        let is_unread = folders.get(folder.as_str()).is_some_and(|folder| {
-            let simfile = folder.directory.join(simfile);
-            folder.problem.is_some() || found.unread.iter().any(|at| simfile.starts_with(at))
-        });
+    for (path, (simfile, _)) in &old {
+        let simfile = directory.join(simfile);
+        let is_unread =
+            found.failure.is_some() || found.unread.iter().any(|at| simfile.starts_with(at));
         if !is_unread {
             song::delete(conn, path)?;
         }
     }
-    if scope.is_none() {
-        save_folders(conn, &found.folders, &todo)?;
-    }
     Ok(todo)
 }
 
-fn save_folders(conn: &Connection, folders: &[Looked], todo: &[Todo]) -> Result<(), Error> {
-    for folder in folders {
-        if let Some(problem) = &folder.problem {
-            conn.execute(
-                "UPDATE folder_state SET state = ?, problems = ?, writable = ? WHERE folder = ?",
-                params![
-                    row::name(State::FAILED),
-                    problems::to_json(std::slice::from_ref(problem))?,
-                    folder.writable,
-                    folder.path
-                ],
-            )?;
-            continue;
-        }
-        let pending = todo.iter().filter(|(song, _)| song.folder == folder.path);
-        conn.execute(
-            "UPDATE folder_state SET writable = ?, pack_count = ?, song_count = ?,
-                pending_song_count = ? WHERE folder = ?",
-            params![
-                folder.writable,
-                i64::try_from(folder.count.packs).unwrap_or(i64::MAX),
-                i64::try_from(folder.count.songs).unwrap_or(i64::MAX),
-                i64::try_from(pending.count()).unwrap_or(i64::MAX),
-                folder.path
-            ],
-        )?;
-    }
+fn save_state(
+    conn: &Connection,
+    failure: Option<&Problem>,
+    writable: bool,
+    pending: usize,
+) -> Result<(), Error> {
+    conn.execute(
+        "UPDATE library SET state = iif(?1, ?2, state), problems = ?3, writable = ?4, pending_song_count = ?5",
+        params![
+            failure.is_some(),
+            row::name(State::FAILED),
+            problems::to_json(failure.map_or(&[], std::slice::from_ref))?,
+            writable,
+            i64::try_from(pending).unwrap_or(i64::MAX),
+        ],
+    )?;
     Ok(())
 }
 
 type Read = (Todo, Result<ReadSong, ReadError>);
 
-fn spawn_reader(todo: Vec<Todo>, send: mpsc::Sender<Read>) -> tokio::task::JoinHandle<()> {
+fn spawn_reader(
+    directory: PathBuf,
+    todo: Vec<Todo>,
+    send: mpsc::Sender<Read>,
+) -> tokio::task::JoinHandle<()> {
     tokio::task::spawn_blocking(move || {
         let simfiles = todo
             .iter()
-            .map(|(song, _)| Path::new(&song.directory).join(&song.simfile))
+            .map(|(song, _)| directory.join(&song.simfile))
             .collect::<Vec<_>>();
         let simfiles = simfiles.iter().map(PathBuf::as_path).collect::<Vec<_>>();
         let todo = todo
@@ -451,18 +379,24 @@ fn spawn_reader(todo: Vec<Todo>, send: mpsc::Sender<Read>) -> tokio::task::JoinH
 }
 
 /// Says if it came to the end. If the server stops, the next start goes on with the songs that are left.
-async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
+async fn read_and_save(app: &App, directory: PathBuf, todo: Vec<Todo>) -> Result<bool, Error> {
     // It keeps only as much in memory as two rounds of saving.
     let (send, mut receive) = mpsc::channel(BATCH);
-    let reading = spawn_reader(todo, send);
+    let reading = spawn_reader(directory.clone(), todo, send);
     loop {
         let mut batch = Vec::new();
         if receive.recv_many(&mut batch, BATCH).await == 0 {
             break;
         }
-        app.db
-            .write(&Caller::server(), move |tx, _| save(tx, batch, true))
-            .await?;
+        let directory = directory.clone();
+        let count = batch.len();
+        let save = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+            save(tx, &directory, batch)?;
+            let sql = "UPDATE library SET pending_song_count = pending_song_count - ?";
+            tx.execute(sql, [i64::try_from(count).unwrap_or(i64::MAX)])?;
+            Ok(())
+        };
+        app.db.write(&Caller::server(), save).await?;
         if app.signals.stop.is_cancelled() {
             return Ok(false);
         }
@@ -471,15 +405,10 @@ async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
     Ok(true)
 }
 
-fn save(
-    conn: &Connection,
-    batch: Vec<(Todo, Result<ReadSong, ReadError>)>,
-    update_pending: bool,
-) -> Result<(), Error> {
+fn save(conn: &Connection, directory: &Path, batch: Vec<Read>) -> Result<(), Error> {
     let mut packs = HashSet::new();
-    let mut done = HashMap::new();
     for ((found, folder_name), read) in batch {
-        let simfile = Path::new(&found.directory).join(&found.simfile);
+        let simfile = directory.join(&found.simfile);
         let read = read.unwrap_or_else(|error| ReadSong {
             song: Song {
                 problems: vec![Problem {
@@ -495,22 +424,13 @@ fn save(
             folder_name: Some(folder_name),
             ..read.song
         };
-        let id = song::insert(conn, &found, &song, &read.media)?;
+        let id = song::insert(conn, directory, &found, &song, &read.media)?;
         chart::insert(conn, id, &read.charts)?;
         song::write_text(conn, id)?;
         packs.insert(found.pack_folder);
-        *done.entry(found.folder).or_insert(0) += 1;
     }
     for pack in &packs {
         pack::apply_origin_and_sync(conn, pack)?;
-    }
-    if update_pending {
-        for (folder, count) in &done {
-            conn.execute(
-                "UPDATE folder_state SET pending_song_count = pending_song_count - ? WHERE folder = ?",
-                params![count, folder],
-            )?;
-        }
     }
     Ok(())
 }
@@ -522,17 +442,13 @@ pub(crate) async fn reload_pack(
     caller: &Caller,
 ) -> Result<Pack, Error> {
     let wanted = pack_path.to_owned();
-    let (folders, pack_dirs, old_pack, old_songs) = app
+    let directory = app.config.packs_dir.clone();
+    let root = directory.clone();
+    let (pack_dirs, old_pack, old_songs) = app
         .db
         .read(move |conn| {
             let old_pack = pack::get(conn, &wanted)?;
-            // In the order of a refresh, because the last one counts. The pack can also be in a folder that has none of the
-            // songs that are used.
-            let mut folders = conn.prepare(FOLDERS)?;
-            let folders = folders.query_map([], |row| {
-                Ok((row.get(0)?, PathBuf::from(row.get::<_, String>(1)?)))
-            })?;
-            let folders = folders.collect::<Result<Vec<(String, PathBuf)>, _>>()?;
+            // Two folders can be one pack, if their names differ only in capitals.
             let place = "SELECT place FROM pack WHERE path = ?";
             let mut places =
                 BTreeSet::from([conn.query_row(place, [&wanted], |row| row.get::<_, String>(0))?]);
@@ -551,35 +467,31 @@ pub(crate) async fn reload_pack(
                     (song.get("sync")?, song.get("corrected")?),
                 );
             }
-            let pack_dirs = folders
+            let pack_dirs = places
                 .iter()
-                .flat_map(|(_, directory)| places.iter().map(|place| directory.join(place)))
+                .map(|place| root.join(place))
                 .filter(|directory| directory.is_dir())
                 .collect::<Vec<_>>();
-            Ok((folders, pack_dirs, old_pack, old_songs))
+            Ok((pack_dirs, old_pack, old_songs))
         })
         .await?;
-    let folder_dirs = folders
-        .iter()
-        .map(|(_, directory)| directory.clone())
-        .collect::<Vec<_>>();
-    let scanned = blocking(move || Ok(scan_packs(&folder_dirs, &pack_dirs))).await?;
-    let found = on_disk(Vec::new(), scanned, &folders);
+    let found = {
+        let directory = directory.clone();
+        blocking(move || Ok(on_disk(&directory, scan_packs(&directory, &pack_dirs)))).await?
+    };
     let wanted = pack_path.to_owned();
-    let todo = app
-        .db
-        .write(&Caller::server(), move |tx, _| {
-            compare(tx, found, Some(&wanted))
-        })
-        .await?;
-    let batch = read_batch(todo).await?;
+    let root = directory.clone();
+    let compare =
+        move |tx: &rusqlite::Transaction<'_>, _: &mut _| compare(tx, &root, found, Some(&wanted));
+    let todo = app.db.write(&Caller::server(), compare).await?;
+    let batch = read_batch(directory.clone(), todo).await?;
     let wanted = pack_path.to_owned();
     let caller = caller.clone();
     let pack = app
         .db
         .write(&caller, move |tx, changes| {
             if !batch.is_empty() {
-                save(tx, batch, false)?;
+                save(tx, &directory, batch)?;
             }
             app::settle(tx)?;
             let new_pack = pack::get(tx, &wanted)?;
@@ -590,11 +502,11 @@ pub(crate) async fn reload_pack(
     Ok(pack)
 }
 
-async fn read_batch(todo: Vec<Todo>) -> Result<Vec<Read>, Error> {
+async fn read_batch(directory: PathBuf, todo: Vec<Todo>) -> Result<Vec<Read>, Error> {
     blocking(move || {
         let files = todo
             .iter()
-            .map(|(song, _)| Path::new(&song.directory).join(&song.simfile))
+            .map(|(song, _)| directory.join(&song.simfile))
             .collect::<Vec<_>>();
         let files = files.iter().map(PathBuf::as_path).collect::<Vec<_>>();
         let found = std::sync::Mutex::new((
@@ -681,7 +593,7 @@ fn record_pack_changes(
 fn finish(conn: &Connection) -> Result<(), Error> {
     app::settle(conn)?;
     conn.execute(
-        "UPDATE folder_state SET state = ?, refresh_time = ? WHERE state <> ?",
+        "UPDATE library SET state = ?, refresh_time = ? WHERE state <> ?",
         [
             row::name(State::ACTIVE),
             &time::now(),
@@ -697,24 +609,21 @@ mod tests {
 
     use super::*;
     use crate::{
-        folder,
+        library,
         server::{database::Db, schema::Schema},
     };
 
     #[tokio::test]
-    async fn nobody_knows_if_a_folder_is_writable_before_the_first_look() {
+    async fn nobody_knows_if_the_library_is_writable_before_the_first_look() {
         let data = tempfile::tempdir().unwrap();
         let db = Db::open(data.path(), Arc::new(Schema::load().unwrap())).unwrap();
-        let directory = data.path().to_str().unwrap().to_owned();
+        let directory = data.path().to_owned();
         let check = move |tx: &rusqlite::Transaction<'_>, _: &mut Changes| {
-            tx.execute(
-                "INSERT INTO folder (path, directory, create_time) VALUES ('folders/a', ?, ?)",
-                [directory, time::now()],
-            )?;
-            let known = begin(tx)?;
-            assert_eq!(folder::get(tx, "folders/a")?.writable, None);
-            compare(tx, look(known), None)?;
-            assert_eq!(folder::get(tx, "folders/a")?.writable, Some(true));
+            begin(tx)?;
+            assert_eq!(library::get(tx, &directory)?.writable, None);
+            let found = look(&directory, false);
+            save_state(tx, found.failure.as_ref(), found.writable, 0)?;
+            assert_eq!(library::get(tx, &directory)?.writable, Some(true));
             Ok(())
         };
         db.write(&Caller::server(), check).await.unwrap();

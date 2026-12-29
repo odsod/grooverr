@@ -6,7 +6,7 @@ use std::{
 };
 
 use deadsync_judge::ScoreFile;
-use grooverr::{folder::refresh, server::start::start};
+use grooverr::{library::refresh, server::start::start};
 use serde_json::{Value as Json, json};
 
 use crate::support::{Client, PASSWORD, TestServer, config, hash_of, songs::TestSong};

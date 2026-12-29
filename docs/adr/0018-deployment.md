@@ -67,8 +67,8 @@ Proposed
   | Service of systemd     | `/var/lib/grooverr`       | `/var/lib/grooverr/data`  | `STATE_DIRECTORY`, which systemd sets for `StateDirectory=`               |
   | Program that you start | `~/.local/state/grooverr` | `~/.local/share/grooverr` | The XDG folders of the user: `XDG_STATE_HOME` and `XDG_DATA_HOME`, if set |
 
-- **The folders with packs** are a resource of the API, `Folder`, so that an Admin can add one on the page
-  ([ADR-0022](0022-api-schema.md#folders)). There can be several. A new database gets one for `/data/packs`.
+- **All packs are in one folder,** as the courses, playlists and profiles are. How it is, is the resource `library`
+  ([ADR-0022](0022-api-schema.md#the-library)).
 - `/config` must be on a local disk. SQLite is not safe on a network disk
   ([research](../research/sqlite.md#network-disks)).
 
@@ -85,7 +85,7 @@ Proposed
 ### Settings
 
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
-  folders, umask and log level. All else has a resource of its own, such as a user, folder or indexer. So
+  folders, umask and log level. All else has a resource of its own, such as a user or indexer. So
   there is no page of settings.
 - The folders: `GROOVERR_DATA_DIR` and `GROOVERR_CONFIG_DIR`. `GROOVERR_PACKS_DIR`,
   `GROOVERR_COURSES_DIR`, `GROOVERR_PLAYLISTS_DIR` and `GROOVERR_PROFILES_DIR` move one of them out of `/data`. Others are `GROOVERR_UMASK` and
@@ -97,7 +97,7 @@ Proposed
 ### Start and stop
 
 - At start, `/config` must be writable. For all other folders, Grooverr needs only to read. It tests
-  if it can write to a folder with packs: the `Folder` says so. For the others, the first
+  if it can write to the packs: the `Library` says so. For the others, the first
   write that fails gives an error with the folder. What does not work turns off only the features that need it.
 - On stop, it finishes or drops the file it writes. After a crash, it removes its half
   files at the next start. The queue goes on where it was.

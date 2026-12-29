@@ -73,9 +73,9 @@ export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link to="/settings/folders">
+            <Link to="/settings/library">
               <FolderIcon />
-              Folders
+              Library folder
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onHelp}>

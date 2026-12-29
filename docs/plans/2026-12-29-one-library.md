@@ -2,7 +2,7 @@
 
 - Status: Done
 - Design: [ADR-0004](../adr/0004-original-files.md), [ADR-0010](../adr/0010-sync-correction.md),
-  [ADR-0025](../adr/0025-refreshing-folders.md), [library](../prd/library.md)
+  [ADR-0025](../adr/0025-refreshing-the-library.md), [library](../prd/library.md)
 
 ## Goal
 

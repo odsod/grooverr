@@ -39,9 +39,9 @@ If a guide fits the task, start there: it names the methods.
 - [CourseService](/docs/CourseService): Make and change courses: songs played in a row.
 - [DownloadService](/docs/DownloadService): Get packs and songs into the library, from a release, a link or an upload, and follow the progress.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
-- [FolderService](/docs/FolderService): Choose the folders with songs that Grooverr reads.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [IndexerService](/docs/IndexerService): Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
+- [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.

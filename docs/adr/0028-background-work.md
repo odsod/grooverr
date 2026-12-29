@@ -10,8 +10,8 @@ Proposed
 
 ## Context
 
-- Three things work without a call that waits: the refresh of the folders, downloads, and the look
-  at small folders every 30 s ([ADR-0025](0025-refreshing-folders.md)).
+- Three things work without a call that waits: the refresh of the library, downloads, and the look
+  at small folders every 30 s ([ADR-0025](0025-refreshing-the-library.md)).
 - Each can be stopped, fail, or be asked for again while it runs.
 - Agents tend to start a task wherever they need one. Then nobody knows what runs, and a stop loses work.
 
@@ -19,14 +19,14 @@ Proposed
 
 **Each kind of work has one worker. A call never does the work, it only wakes the worker.**
 
-| Worker         | Goes through           | Is woken by                                                |
-| -------------- | ---------------------- | ---------------------------------------------------------- |
-| Refresh        | All folders            | Start, a change of a file, the night, RefreshFolder        |
-| Downloads      | The downloads          | Start, CreateDownload, RetryDownload, an upload            |
-| Small folders  | Courses to profiles    | Every 30 s                                                 |
-| Folder changes | The folders with packs | The system, when a file changes. It only wakes the refresh |
+| Worker         | Goes through        | Is woken by                                                |
+| -------------- | ------------------- | ---------------------------------------------------------- |
+| Refresh        | The library         | Start, a change of a file, the night, RefreshLibrary       |
+| Downloads      | The downloads       | Start, CreateDownload, RetryDownload, an upload            |
+| Small folders  | Courses to profiles | Every 30 s                                                 |
+| Folder changes | The library         | The system, when a file changes. It only wakes the refresh |
 
-- **It does one folder or download after the other.** They share one disk, so more at the same time is not faster.
+- **It does one download after the other.** They share one disk, so more at the same time is not faster.
 - One that fails is tried again later. The worker goes on with the next one meanwhile.
 
 - **To wake is a signal with nothing in it.** The worker looks at what is there and at what must be there, and does the
@@ -41,10 +41,10 @@ Proposed
 
 - **In small steps:** one song, or up to 500 rows. After each step it looks if it must stop. On a stop it finishes the step.
 - **Files and SQL run on threads for slow work,** never on those that answer calls. Simfiles are read by one thread for each core.
-- **A folder that is missing, or empty although we know songs in it,** is `FAILED`. Its songs stay in the index, because a
+- **A library that is missing, or empty although we know songs in it,** is `FAILED`. Its songs stay in the index, because a
   disk that is not mounted looks the same.
 - **Its state** goes to the resource when it changes, and its progress at most once a second.
-- **An error that can pass** is tried again as in [ADR-0025](0025-refreshing-folders.md#the-state). All other errors become a
+- **An error that can pass** is tried again as in [ADR-0025](0025-refreshing-the-library.md#the-state). All other errors become a
   `Problem` of the resource.
 - **A panic, or an error of a whole round,** is a bug of ours. The worker starts again after a minute, and until it has done a round, the server has a health issue with
   `UNEXPECTED`.
@@ -62,17 +62,13 @@ Proposed
 - It fits work that has an order and an end. Ours is to compare again, and a job from yesterday says nothing about today. The
   downloads have such a table already.
 
-### A worker for each folder
-
-- One large folder does not make the others wait. But more must be started, stopped and found, and they wait for the disk anyway.
-
 ### A library for actors or schedules
 
 - A few workers need a loop, a signal and a stop. `tokio` and `tokio-util` have these.
 
 ### A task for each call that needs work
 
-- Simple. But two calls then read the same folder at the same time.
+- Simple. But two calls then read the library at the same time.
 
 ## Consequences
 

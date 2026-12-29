@@ -1,0 +1,44 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/access.proto";
+import "grooverr/v1/library.proto";
+
+// See if the library can be read, and look for new songs now.
+service LibraryService {
+  // Gets the library: its state, its problems, and how much is in it.
+  rpc GetLibrary(GetLibraryRequest) returns (Library) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Looks for new and changed songs. The answer comes at once, with the state `UPDATING`: `pending_song_count` is the
+  // progress. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a network
+  // disk, or after a correction of what made it `FAILED`. If it is at work already, nothing changes.
+  rpc RefreshLibrary(RefreshLibraryRequest) returns (Library) {
+    option (access).role = MEMBER;
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// The request of GetLibrary.
+message GetLibraryRequest {
+  // Always `library`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/library",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of RefreshLibrary.
+message RefreshLibraryRequest {
+  // Always `library`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/library",
+    (buf.validate.field).required = true
+  ];
+}

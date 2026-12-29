@@ -1,4 +1,4 @@
-# ADR-0025: Refreshing the folders
+# ADR-0025: Refreshing the library
 
 ## Status
 
@@ -21,7 +21,7 @@ Proposed
 
 - **It always compares again.** There is no list of steps to remember. So to resume after a restart, to try again after an error, and to
   follow a new change are all the same thing.
-- **A refresh looks through all folders,** and reads a song only if its files have another size or time than before.
+- **A refresh looks through the whole library,** and reads a song only if its files have another size or time than before.
   Without changes, that takes less than a second on a local disk. So there is no list of what changed.
 - **It starts by itself:**
   1. at the start of the server;
@@ -29,8 +29,8 @@ Proposed
   3. once a day, in the night, because a network disk often does not report changes.
 - **Courses, playlists and profiles** are looked through every 30 s. They are small, and a heart from the game must
   show soon.
-- **A folder that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
-  the index as they were, and the folder is `FAILED`. The other folders are read.
+- **A library that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
+  the index as they were, and it is `FAILED`.
 - **What cannot be read is not gone.** A pack, song, playlist, course or profile that is there but cannot be read keeps what the
   index has of it, and shows a problem.
 - **After a correction, the pack is read again at once,** before the call answers ([ADR-0004](0004-original-files.md)). So the answer says
@@ -38,18 +38,18 @@ Proposed
 
 ### The state
 
-A folder is a resource with a state (AEP-216), and the names are those of the standard:
+The library is a resource with a state (AEP-216), and the names are those of the standard:
 
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> CREATING: CreateFolder
+  [*] --> CREATING: first start
   CREATING --> ACTIVE: all songs are read
-  ACTIVE --> UPDATING: RefreshFolder or change
+  ACTIVE --> UPDATING: RefreshLibrary or change
   UPDATING --> ACTIVE: all songs are read
   CREATING --> FAILED: cannot be read
   UPDATING --> FAILED: cannot be read
-  FAILED --> UPDATING: RefreshFolder or change
+  FAILED --> UPDATING: RefreshLibrary or change
 ```
 
 | State      | What a client does with it                                                 |
@@ -59,9 +59,9 @@ stateDiagram-v2
 | `UPDATING` | Shows how many songs are left, from `pending_song_count`                   |
 | `FAILED`   | Shows `problems`, and what a person must correct. It is a health issue too |
 
-- **CreateFolder and RefreshFolder answer at once.** They check the request, and the work goes on.
+- **RefreshLibrary answers at once,** and the work goes on.
 - **`problems` have reasons of their own,** apart from errors of calls ([ADR-0013](0013-api.md#errors-and-problems)).
-- **RefreshFolder starts the work at once**, as in Jellyfin. It can be called at any time, and changes nothing if all is right.
+- **It starts the work at once**, as in Jellyfin. It can be called at any time, and changes nothing if all is right.
 
 ## Alternatives considered
 
@@ -79,7 +79,7 @@ stateDiagram-v2
 
 ### Only a flag that says work is going on, as `reconciling` in AIP-128
 
-- One field less, but a client could not see that the folder is new, or that a person must help.
+- One field less, but a client could not see that the library is new, or that a person must help.
 
 ### A queue of steps, saved in the database
 

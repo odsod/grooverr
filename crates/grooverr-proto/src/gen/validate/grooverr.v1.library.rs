@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for Folder {
+impl ::protovalidate_buffa::Validate for Library {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -40,7 +40,7 @@ impl ::protovalidate_buffa::Validate for Folder {
                                             (::protovalidate_buffa::FieldPath {
                                                 elements: ::std::vec![
                                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                                    Some(4i32), field_name :
+                                                    Some(3i32), field_name :
                                                     Some(::std::borrow::Cow::Borrowed("problems")), field_type :
                                                     Some(::protovalidate_buffa::FieldType::Message), key_type :
                                                     None, value_type : None, subscript :
@@ -53,56 +53,6 @@ impl ::protovalidate_buffa::Validate for Folder {
                                     v
                                 }),
                         );
-                }
-            }
-        }
-        if let Some(v) = self.directory.as_deref() {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if !(({
-                    static __RE: ::std::sync::OnceLock<
-                        ::protovalidate_buffa::regex::Regex,
-                    > = ::std::sync::OnceLock::new();
-                    let re = __RE
-                        .get_or_init(|| {
-                            ::protovalidate_buffa::regex::Regex::new("^(/[^/]+)+$")
-                                .expect("the generator compiled this pattern")
-                        });
-                    re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
-                })) {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(5i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("directory")), field_type
-                                    : Some(::protovalidate_buffa::FieldType::String), key_type :
-                                    None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    { let mut element = ::protovalidate_buffa::FieldPathElement
-                                    { field_number : Some(23i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("cel")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, }; element
-                                    .subscript =
-                                    Some(::protovalidate_buffa::Subscript::Index(0u64)); element
-                                    }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("folder.directory"),
-                            message: ::std::borrow::Cow::Borrowed(
-                                "must be a full path with no `/` at the end, such as `/data/packs`",
-                            ),
-                            for_key: false,
-                        });
                 }
             }
         }
@@ -123,7 +73,7 @@ impl ::protovalidate_buffa::Validate for Folder {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(7i32), field_name :
+                                    Some(6i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pack_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -169,7 +119,7 @@ impl ::protovalidate_buffa::Validate for Folder {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(8i32), field_name :
+                                    Some(7i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("song_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -215,7 +165,7 @@ impl ::protovalidate_buffa::Validate for Folder {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
+                                    Some(8i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pending_song_count")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
@@ -261,7 +211,7 @@ impl ::protovalidate_buffa::Validate for Folder {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(11i32), field_name :
+                                    Some(10i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("free_bytes")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int64), key_type :
                                     None, value_type : None, subscript : None, },
@@ -301,7 +251,7 @@ impl ::protovalidate_buffa::Validate for Folder {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("folder.problems"),
+                        rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` has something if `state` is `FAILED`, and only then",
                         ),
@@ -321,7 +271,7 @@ impl ::protovalidate_buffa::Validate for Folder {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -353,7 +303,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
                                             (::protovalidate_buffa::FieldPath {
                                                 elements: ::std::vec![
                                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                                    Some(4i32), field_name :
+                                                    Some(3i32), field_name :
                                                     Some(::std::borrow::Cow::Borrowed("problems")), field_type :
                                                     Some(::protovalidate_buffa::FieldType::Message), key_type :
                                                     None, value_type : None, subscript :
@@ -366,56 +316,6 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
                                     v
                                 }),
                         );
-                }
-            }
-        }
-        if let Some(v) = self.directory.as_deref() {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if !(({
-                    static __RE: ::std::sync::OnceLock<
-                        ::protovalidate_buffa::regex::Regex,
-                    > = ::std::sync::OnceLock::new();
-                    let re = __RE
-                        .get_or_init(|| {
-                            ::protovalidate_buffa::regex::Regex::new("^(/[^/]+)+$")
-                                .expect("the generator compiled this pattern")
-                        });
-                    re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
-                })) {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(5i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("directory")), field_type
-                                    : Some(::protovalidate_buffa::FieldType::String), key_type :
-                                    None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    { let mut element = ::protovalidate_buffa::FieldPathElement
-                                    { field_number : Some(23i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("cel")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, }; element
-                                    .subscript =
-                                    Some(::protovalidate_buffa::Subscript::Index(0u64)); element
-                                    }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("folder.directory"),
-                            message: ::std::borrow::Cow::Borrowed(
-                                "must be a full path with no `/` at the end, such as `/data/packs`",
-                            ),
-                            for_key: false,
-                        });
                 }
             }
         }
@@ -436,7 +336,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(7i32), field_name :
+                                    Some(6i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pack_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -482,7 +382,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(8i32), field_name :
+                                    Some(7i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("song_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -528,7 +428,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
+                                    Some(8i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pending_song_count")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
@@ -574,7 +474,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(11i32), field_name :
+                                    Some(10i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("free_bytes")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int64), key_type :
                                     None, value_type : None, subscript : None, },
@@ -614,7 +514,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::FolderView<'_> {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("folder.problems"),
+                        rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` has something if `state` is `FAILED`, and only then",
                         ),

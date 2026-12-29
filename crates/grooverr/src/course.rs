@@ -238,13 +238,12 @@ pub fn media_file(
         "background" => "background",
         _ => return Ok(None),
     };
-    let sql = format!("SELECT {file} FROM course WHERE path = ?");
-    let file = conn.query_row(&sql, [path], |row| row.get::<_, Option<String>>(0));
-    let file = file.optional()?.flatten();
-    Ok(file.map(|file| MediaFile {
-        root: root.to_owned(),
-        file,
-    }))
+    media::find(
+        conn,
+        root,
+        &format!("SELECT {file} FROM course WHERE path = ?"),
+        path,
+    )
 }
 
 fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
