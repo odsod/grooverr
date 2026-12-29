@@ -8,11 +8,11 @@ import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Loading } from "@/components/page";
 import { ROLE_NAMES } from "@/components/role-names";
-import { Select } from "@/components/select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { ApiKey } from "@/gen/api/grooverr/v1/api_key_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
+import { RoleSelect } from "@/settings/role-select";
 import { BOX, Section } from "@/settings/section";
 import { useApiKeys } from "@/settings/use-account";
 
@@ -70,8 +70,6 @@ export function ApiKeys() {
 
 function AddKey({ add }: { add: ReturnType<typeof useApiKeys>["add"] }) {
   const { data: me } = useSuspenseQuery(meQuery);
-  // A key never can do more than its user.
-  const roles = [Role.MEMBER, Role.EDITOR, Role.ADMIN].filter((role) => role <= me.role);
   const [role, setRole] = useState(Role.MEMBER);
   return (
     <form
@@ -88,16 +86,8 @@ function AddKey({ add }: { add: ReturnType<typeof useApiKeys>["add"] }) {
         </div>
         <label className="grid gap-1.5 font-medium">
           What it can do
-          <Select
-            value={role}
-            onChange={({ target }) => setRole(roles.find((each) => String(each) === target.value) ?? Role.MEMBER)}
-          >
-            {roles.map((each) => (
-              <option key={each} value={each}>
-                {ROLE_NAMES[each]}
-              </option>
-            ))}
-          </Select>
+          {/* A key never can do more than its user. */}
+          <RoleSelect value={role} highest={me.role} onChoose={setRole} />
         </label>
         <Button type="submit" variant="outline" disabled={add.isPending}>
           Make a key

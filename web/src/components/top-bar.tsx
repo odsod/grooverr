@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { FolderIcon, GlobeIcon, KeyboardIcon, LogOutIcon, UserIcon } from "lucide-react";
+import { FolderIcon, GlobeIcon, KeyboardIcon, LogOutIcon, UserIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Logo } from "@/components/logo";
@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import type { User } from "@/gen/api/grooverr/v1/user_pb";
 import { type Mode, MODES, savedMode, setMode } from "@/mode";
 
@@ -83,6 +84,14 @@ export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
               Sites
             </Link>
           </DropdownMenuItem>
+          {user.role === Role.ADMIN && (
+            <DropdownMenuItem asChild>
+              <Link to="/settings/people">
+                <UsersIcon />
+                People
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={onHelp}>
             <KeyboardIcon />
             Shortcuts
