@@ -7,12 +7,11 @@ use axum::{Router, middleware, routing::get};
 use connectrpc::ConnectRpcService;
 use rustix::{fs::Mode, process::umask};
 use tokio::{net::TcpListener, task::JoinHandle};
-use tower_http::catch_panic::CatchPanicLayer;
 
 use crate::{
     app::App,
     server::{
-        call::{Before, answer_panic, check_origin},
+        call::{Before, catch_panic, check_origin},
         config::Config,
         database::Db,
         files::{self, Files},
@@ -95,7 +94,7 @@ fn routes(app: &App) -> Router {
         .route("/ping", get(|| async { "pong" }))
         .fallback_service(api)
         .layer(middleware::from_fn(check_origin))
-        .layer(CatchPanicLayer::custom(answer_panic))
+        .layer(middleware::from_fn_with_state(app.db.clone(), catch_panic))
 }
 
 /// A crash can leave them, and the game would see them.

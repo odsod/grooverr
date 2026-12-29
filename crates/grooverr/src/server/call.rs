@@ -1,9 +1,9 @@
 //! The step before all methods: one interceptor, which puts the others in order (ADR-0027).
 
-use std::sync::Arc;
+use std::{panic::AssertUnwindSafe, sync::Arc};
 
 use axum::{
-    extract::Request,
+    extract::{Request, State},
     http::{Method as HttpMethod, header},
     middleware::Next as NextLayer,
     response::{IntoResponse, Response},
@@ -12,13 +12,15 @@ use connectrpc::{
     ConnectError, Interceptor, Next,
     interceptor::{RequestHead, UnaryRequest, UnaryResponse},
 };
+use futures_util::FutureExt;
+use grooverr_proto::v1::{Problem, problem::Reason};
 
 use crate::server::{
     access,
     caller::Caller,
     database::Db,
     error::{self, Error},
-    prepare,
+    prepare, problems,
     schema::Schema,
 };
 
@@ -88,22 +90,47 @@ pub async fn check_origin(request: Request, next: NextLayer) -> Response {
     next.run(request).await
 }
 
-/// The answer after a panic in a call. Only that call fails.
-#[must_use]
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "the layer for panics gives it like this"
-)]
-pub fn answer_panic(panic: Box<dyn std::any::Any + Send>) -> Response {
-    ConnectError::from(error_of_panic(&*panic)).into_response()
+/// The answer after a panic in a call. Only that call fails, and the panic is a health issue.
+pub async fn catch_panic(State(db): State<Db>, request: Request, next: NextLayer) -> Response {
+    match AssertUnwindSafe(next.run(request)).catch_unwind().await {
+        Ok(response) => response,
+        Err(panic) => {
+            let error = error_of_panic(&*panic);
+            let problem = panic_problem(&*panic);
+            let recorded = db
+                .write(&Caller::server(), move |tx, _| {
+                    problems::set(tx, "panic", &[problem])
+                })
+                .await;
+            if let Err(error) = recorded {
+                tracing::warn!(%error, "cannot record a panic");
+            }
+            ConnectError::from(error).into_response()
+        }
+    }
 }
 
 /// A panic as an error, with its text in the log.
 #[must_use]
 pub fn error_of_panic(panic: &(dyn std::any::Any + Send)) -> Error {
-    let text = panic.downcast_ref::<String>().map(String::as_str);
-    let text = text
+    error::internal(&format!("panic: {}", panic_text(panic)))
+}
+
+fn panic_problem(panic: &(dyn std::any::Any + Send)) -> Problem {
+    Problem {
+        reason: Some(Reason::UNEXPECTED.into()),
+        message: Some(format!(
+            "A call failed with a fault: {}. The log has more.",
+            panic_text(panic)
+        )),
+        ..Problem::default()
+    }
+}
+
+fn panic_text(panic: &(dyn std::any::Any + Send)) -> &str {
+    panic
+        .downcast_ref::<String>()
+        .map(String::as_str)
         .or_else(|| panic.downcast_ref::<&str>().copied())
-        .unwrap_or("no text");
-    error::internal(&format!("panic: {text}"))
+        .unwrap_or("no text")
 }
