@@ -60,7 +60,7 @@ Proposed
 
 ### User and permissions
 
-- The program never runs as root. The image has the user 1000, and `user:` in Compose or
+- The program never runs as root: it refuses to start. The image has the user 1000, and `user:` in Compose or
   `User=` in systemd chooses another.
 - Files in `/data` get their permissions from the umask, also when they replace a private
   file. `GROOVERR_UMASK` sets it. The default, 002, lets a shared group read and write, as

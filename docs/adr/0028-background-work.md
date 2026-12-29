@@ -48,7 +48,7 @@ Proposed
 - **Its state** goes to the resource when it changes, and its progress at most once a second.
 - **An error that can pass** is tried again as in [ADR-0025](0025-building-projections.md#the-state). All other errors become a
   `Problem` of the resource.
-- **A panic** is a bug of ours. The worker starts again after a minute, and until it has done a round, the server has a health issue with
+- **A panic, or an error of a whole round,** is a bug of ours. The worker starts again after a minute, and until it has done a round, the server has a health issue with
   `UNEXPECTED`.
 
 ### In tests
