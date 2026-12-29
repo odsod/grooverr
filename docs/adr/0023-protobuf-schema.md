@@ -34,7 +34,7 @@ proto/grooverr/v1/           the schema: package grooverr.v1
 └── problem.proto            what is wrong with a resource (ADR-0013)
 crates/grooverr-proto/
 ├── src/lib.rs               makes the generated code a crate
-└── src/gen/                 generated: messages, services, OpenAPI
+└── src/gen/                 generated: messages, services, OpenAPI, and the descriptors with comments (ADR-0031)
 web/src/gen/                 generated: messages and services
 ```
 
