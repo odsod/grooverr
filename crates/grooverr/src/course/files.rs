@@ -191,6 +191,8 @@ fn scan(root: &Path) -> io::Result<Vec<FoundFile>> {
             });
         }
     }
+    // Again, because a disk can go away in the middle, and then its files look deleted.
+    fs::read_dir(root)?;
     found.sort_by_cached_key(|file| file.path.to_string_lossy().to_ascii_lowercase());
     Ok(found)
 }

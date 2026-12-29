@@ -308,11 +308,7 @@ fn read_all(folders: &[Folder], known: &Known, made: &[String]) -> Read {
     for folder in folders {
         if let Err(what) = read_folder(folder, known, made, &mut read) {
             let problem = problems::storage_failed(&folder.folder.display().to_string(), &what);
-            // Nobody knows what is in it now, so the index keeps what it has.
-            let theirs = known
-                .iter()
-                .filter(|(_, (file, _))| file.starts_with(&folder.folder));
-            read.present.extend(theirs.map(|(path, _)| path.clone()));
+            read.keep(folder, known);
             read.add_problem(folder, problem);
         }
     }
@@ -320,6 +316,14 @@ fn read_all(folders: &[Folder], known: &Known, made: &[String]) -> Read {
 }
 
 impl Read {
+    /// Nobody knows what is in the folder now, so the index keeps what it has.
+    fn keep(&mut self, folder: &Folder, known: &Known) {
+        let theirs = known
+            .iter()
+            .filter(|(_, (file, _))| file.starts_with(&folder.folder));
+        self.present.extend(theirs.map(|(path, _)| path.clone()));
+    }
+
     fn add_problem(&mut self, folder: &Folder, problem: Problem) {
         match &folder.player {
             Some(player) => self.player_problems.push((player.clone(), problem)),
@@ -339,18 +343,8 @@ fn read_folder(
         Some(_) => small_files::child(&folder.folder, FOLDER).map_err(cannot)?,
         None => folder.folder.clone(),
     };
-    let Some(files) = small_files::list(&playlists).map_err(cannot)? else {
-        // The folder for everybody is the last one, so the playlists of all players are known here.
-        let had_some = known
-            .values()
-            .any(|(file, _)| file.starts_with(&folder.folder))
-            || made.iter().any(|path| !read_so_far.present.contains(path));
-        if folder.player.is_none() && had_some {
-            return Err("is gone, but had playlists before. Is its disk there".to_owned());
-        }
-        return Ok(());
-    };
-    for file in files {
+    let files = small_files::list(&playlists).map_err(cannot)?;
+    for file in files.unwrap_or_default() {
         let is_text = file
             .extension()
             .is_some_and(|extension| extension.eq_ignore_ascii_case("txt"));
@@ -361,6 +355,23 @@ fn read_folder(
             let problem = problems::invalid_file(&file.display().to_string(), &what);
             read_so_far.add_problem(folder, problem);
         }
+    }
+    // Only now, because a disk can go away in the middle, and then its files look deleted.
+    if folder.folder.is_dir() {
+        return Ok(());
+    }
+    if folder.player.is_some() {
+        // The next look at the players says what is wrong.
+        read_so_far.keep(folder, known);
+        return Ok(());
+    }
+    // The folder for everybody is the last one, so the playlists of all players are known here.
+    let had_some = known
+        .values()
+        .any(|(file, _)| file.starts_with(&folder.folder))
+        || made.iter().any(|path| !read_so_far.present.contains(path));
+    if had_some {
+        return Err("is gone, but had playlists before. Is its disk there".to_owned());
     }
     Ok(())
 }
@@ -379,6 +390,8 @@ fn read_file(
     if read_so_far.present.contains(&path) {
         return Err("has the same name as another one, so only that one is used".to_owned());
     }
+    // Also if it cannot be read, because then nobody knows what is in it now.
+    read_so_far.present.insert(path.clone());
     let cannot = |error: io::Error| format!("cannot be read: {error}");
     let time = time::of_file(&fs::metadata(file).map_err(cannot)?);
     let same = known
@@ -389,6 +402,5 @@ fn read_file(
             .changed
             .push(read(file, player, name).map_err(cannot)?);
     }
-    read_so_far.present.insert(path);
     Ok(())
 }
