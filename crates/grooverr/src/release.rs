@@ -1,7 +1,7 @@
 //! `ReleaseService`: search indexers, and get one release that an indexer offers.
 
 use std::{
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
 
@@ -26,46 +26,56 @@ use crate::{
 };
 
 const CACHE_TIME: Duration = Duration::from_mins(10);
-const CACHE_MAX: usize = 1000;
 
-/// The releases that searches and gets gave, kept for a short time in memory.
+/// What the sites answered a short time ago. So the next page of a search asks no site, and a release that was found can be
+/// downloaded. It needs no limit, because the wait between requests is one.
 #[derive(Debug, Clone, Default)]
 pub struct Cache {
-    entries: Arc<Mutex<Vec<Cached>>>,
+    answers: Arc<Mutex<Vec<Answer>>>,
 }
 
-#[derive(Debug, Clone)]
-struct Cached {
-    release: Release,
+#[derive(Debug)]
+struct Answer {
+    /// The path of the indexer, or of the one release that was asked for.
+    asked: String,
+    /// The words of a search.
+    words: Option<String>,
+    releases: Vec<Release>,
     at: Instant,
 }
 
 impl Cache {
-    /// A release that is still remembered.
-    pub(crate) fn get(&self, path: &str) -> Option<Release> {
-        let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
-        entries.retain(|entry| entry.at.elapsed() < CACHE_TIME);
-        entries
-            .iter()
-            .rev()
-            .find(|entry| entry.release.path.as_deref() == Some(path))
-            .map(|entry| entry.release.clone())
+    /// The answers that are still new, the newest last.
+    fn answers(&self) -> MutexGuard<'_, Vec<Answer>> {
+        let mut answers = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
+        answers.retain(|answer| answer.at.elapsed() < CACHE_TIME);
+        answers
     }
 
-    /// Remembers a release, and forgets the oldest when there are too many.
-    pub(crate) fn put(&self, release: Release) {
-        let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
-        entries.retain(|entry| entry.at.elapsed() < CACHE_TIME);
-        let path = release.path.clone();
-        entries.retain(|entry| entry.release.path != path);
-        entries.push(Cached {
-            release,
+    /// What an indexer answered to the same search.
+    fn list(&self, indexer: &str, words: Option<&str>) -> Option<Vec<Release>> {
+        let answers = self.answers();
+        let mut answers = answers.iter().rev();
+        let same =
+            answers.find(|answer| answer.asked == indexer && answer.words.as_deref() == words);
+        same.map(|answer| answer.releases.clone())
+    }
+
+    /// A release that is in any answer.
+    pub(crate) fn get(&self, path: &str) -> Option<Release> {
+        let answers = self.answers();
+        let mut releases = answers.iter().rev().flat_map(|answer| &answer.releases);
+        let same = releases.find(|release| release.path.as_deref() == Some(path));
+        same.cloned()
+    }
+
+    fn put(&self, asked: &str, words: Option<&str>, releases: Vec<Release>) {
+        self.answers().push(Answer {
+            asked: asked.to_owned(),
+            words: words.map(ToOwned::to_owned),
+            releases,
             at: Instant::now(),
         });
-        if entries.len() > CACHE_MAX {
-            let extra = entries.len() - CACHE_MAX;
-            entries.drain(..extra);
-        }
     }
 }
 
@@ -219,7 +229,7 @@ pub(crate) async fn fetch(app: &App, path: &str) -> Result<Release, FetchError> 
         .await;
     indexer::record(app, &indexer_path, result.as_ref().err()).await?;
     let release = result.map_err(|failure| failure_error(&failure))?;
-    app.releases.put(release.clone());
+    app.releases.put(path, None, vec![release.clone()]);
     Ok(decorate_one(app, release).await?)
 }
 
@@ -302,11 +312,8 @@ impl ReleaseService for App {
             Ok((targets, condition))
         };
         let (targets, condition) = self.db.read(read).await?;
-        let want = condition
-            .search
-            .as_deref()
-            .map_or(Want::Newest, Want::Search);
-        let (mut releases, unreachable) = ask_all(self, &targets, want).await?;
+        let words = condition.search.as_deref();
+        let (mut releases, unreachable) = ask_all(self, &targets, words).await?;
         let read = move |conn: &Connection| {
             decorate_all(conn, &mut releases)?;
             list(conn, &releases, &condition, &order_by, &page, unreachable)
@@ -333,12 +340,13 @@ struct Target {
     cookie: Option<String>,
 }
 
-/// Asks each site, one after the other. Gives the releases, and the indexers that did not answer or must not be asked now.
+/// Asks each site that has not answered the same a short time ago, one after the other. Gives the releases, and the indexers that did not answer or must not be asked now.
 async fn ask_all(
     app: &App,
     targets: &[Target],
-    want: Want<'_>,
+    words: Option<&str>,
 ) -> Result<(Vec<Release>, Vec<String>), Error> {
+    let want = words.map_or(Want::Newest, Want::Search);
     let now = jiff::Timestamp::now().as_second();
     let mut releases = Vec::new();
     let mut unreachable = Vec::new();
@@ -348,6 +356,10 @@ async fn ask_all(
         cookie,
     } in targets
     {
+        if let Some(found) = app.releases.list(path, words) {
+            releases.extend(found);
+            continue;
+        }
         let retry = indexer.retry_time.as_option();
         let can_ask = match indexer.state.and_then(|state| state.as_known()) {
             Some(State::FAILED) => false,
@@ -362,12 +374,12 @@ async fn ask_all(
         let found = app.indexers.list(id, want, cookie.as_deref()).await;
         indexer::record(app, path, found.as_ref().err()).await?;
         match found {
-            Ok(found) => releases.extend(found),
+            Ok(found) => {
+                app.releases.put(path, words, found.clone());
+                releases.extend(found);
+            }
             Err(_) => unreachable.push(path.clone()),
         }
-    }
-    for release in &releases {
-        app.releases.put(release.clone());
     }
     unreachable.sort();
     Ok((releases, unreachable))

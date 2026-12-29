@@ -481,6 +481,32 @@ async fn release_matches_catalog_pack() {
 }
 
 #[tokio::test]
+async fn the_next_page_and_the_same_search_ask_no_site() {
+    let site = FakeSite::start(handler(SiteData::default())).await;
+    let server = server_for(&site).await;
+    for filter in ["", "search(\"a\")"] {
+        let request = json!({"parent": "indexers/-", "filter": filter, "max_page_size": 2});
+        let before = site.requests().len();
+        let first = server.call("ListReleases", request.clone()).await;
+        let asked = site.requests().len();
+        assert!(asked > before);
+
+        let mut next = request.clone();
+        next["page_token"] = first["nextPageToken"].clone();
+        let next = server.call("ListReleases", next).await;
+        assert_eq!((results(&first).len(), results(&next).len()), (2, 1));
+        let again = server.call("ListReleases", request).await;
+        assert_eq!(results(&again), results(&first));
+        let one = json!({"parent": INDEXER, "filter": filter, "order_by": "-song_count"});
+        assert_eq!(results(&server.call("ListReleases", one).await).len(), 3);
+        for release in paths(&first).iter().chain(&paths(&next)) {
+            server.call("GetRelease", json!({"path": release})).await;
+        }
+        assert_eq!(site.requests().len(), asked, "{:?}", site.paths());
+    }
+}
+
+#[tokio::test]
 async fn release_get_after_restart_asks_site() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
