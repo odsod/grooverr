@@ -329,6 +329,24 @@ async fn a_name_that_the_game_overwrites_comes_back() {
     assert_eq!(name_and_initials().await, (json!("Ann"), json!("ANN")));
 }
 
+#[tokio::test]
+async fn initials_that_were_not_there_come_back_too() {
+    let server = TestServer::start().await;
+    let (path, folder) = server.player("Ann", "users/member").await;
+    let file = folder.join("profile.ini");
+    let before = fs::read_to_string(&file).unwrap();
+    let before = before.replace("PlayerInitials=ANN\n", "");
+    write_later(&file, &before);
+    server.read_small_folders().await;
+    let change = json!({"path": path, "player": {"initials": "A!"}});
+    server.call("UpdatePlayer", change).await;
+    // The game still has none, and writes that.
+    write_later(&file, &before);
+    server.read_small_folders().await;
+    let player = server.call("GetPlayer", json!({"path": path})).await;
+    assert_eq!(player["initials"], "A!");
+}
+
 /// Writes a file, with a time that is not the one from before.
 pub fn write_later(file: &Path, content: impl AsRef<[u8]>) {
     let old = fs::metadata(file).unwrap().modified().unwrap();

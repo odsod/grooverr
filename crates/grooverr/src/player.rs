@@ -617,7 +617,7 @@ fn read_and_repair(
         } else {
             &found.player.initials
         };
-        if now.as_ref() == Some(&edit.old_value) {
+        if now.as_deref().unwrap_or_default() == edit.old_value {
             if edit.is_name {
                 name = Some(edit.value.as_str());
             } else {
