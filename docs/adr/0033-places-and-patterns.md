@@ -74,7 +74,8 @@ flowchart LR
   starts small, and "More" shows the rest.
 - **Preview, heart and plus are always together there.** The heart is one press, for the open level. The plus opens a list of playlists and
   courses. A playlist gets the song, and a course gets the open level.
-- **A preview plays in a bar at the bottom,** and goes on while the person opens other pages.
+- **A preview plays in a bar at the bottom,** and goes on while the person opens other pages. While it plays, one press on another song plays
+  that one, with the same difficulty.
 
 ### Changes
 

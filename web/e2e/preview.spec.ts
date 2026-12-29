@@ -102,3 +102,34 @@ test("a song without music still shows its arrows, and says why it is quiet", as
   const place = bar.getByRole("slider", { name: "Place in the song" });
   await expect.poll(async () => Number(await place.inputValue())).toBeGreaterThan(0.3);
 });
+
+test("listen through a pack, with one press for each song", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await openSong(page, "Made-up Pack", "Neon Harbor");
+  const bar = page.getByRole("region", { name: "Preview" });
+  const songs = page.getByRole("list", { name: "Songs of Made-up Pack" });
+  const isOpen = (level: string) =>
+    expect(songs.getByRole("button", { name: level })).toHaveAttribute("aria-current", "true");
+  // Nothing plays until somebody asks for it. A press on a song keeps the difficulty.
+  await page.getByRole("region", { name: "Neon Harbor" }).getByRole("button", { name: "Hard 9" }).click();
+  await songs.getByRole("button", { name: /^Paper Comet/ }).click();
+  await isOpen("Hard 10");
+  await expect(bar).toBeHidden();
+
+  await page.getByRole("button", { name: "Play this chart" }).click();
+  await page.getByRole("button", { name: "Hide the arrows" }).click();
+  await songs.getByRole("button", { name: /^Glass Runner/ }).click();
+  await expect(bar).toContainText("Glass Runner");
+  await isOpen("Hard 12");
+  // Two at once, faster than a song can load.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(bar).toContainText("Paper Comet");
+  await expect(bar.getByRole("button", { name: "Pause" })).toBeVisible();
+
+  // After a pause, a person looks around in silence.
+  await bar.getByRole("button", { name: "Pause" }).click();
+  await songs.getByRole("button", { name: /^Neon Harbor/ }).click();
+  await isOpen("Hard 9");
+  await expect(bar).toContainText("Paper Comet");
+});

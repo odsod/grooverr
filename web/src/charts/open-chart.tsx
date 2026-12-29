@@ -1,6 +1,6 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { ChartDetails } from "@/charts/chart-details";
 import { useHearts } from "@/charts/use-hearts";
@@ -27,6 +27,14 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
     if (isPreviewed) playback.toggle();
     else if (song !== undefined) show({ song, chart: path });
   };
+  // While something plays, one press on another song is enough to hear it. The list only changes the address, so this is no
+  // answer to a click here.
+  const follow = useEffectEvent((next: { song: string; chart: string }) => {
+    if (isPlaying || previewed?.song === next.song) show(next);
+  });
+  useEffect(() => {
+    if (song !== undefined) follow({ song, chart: path });
+  }, [path, song]);
   const options = { enabled: !adding };
   useHotkeys([
     { hotkey: shortcuts.preview, callback: play, options },
@@ -43,11 +51,7 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
         heart={heart}
         onHeart={hearts ? (_, on) => setHeart(on) : undefined}
         onAdd={(added, chart) => setAdding({ song: added, chart })}
-        onOpen={(chart) => {
-          onOpen(chart.path);
-          // The arrows follow to the other level, if this song plays.
-          if (song !== undefined && previewed?.song === song) show({ song, chart: chart.path });
-        }}
+        onOpen={(chart) => onOpen(chart.path)}
         onClose={() => onOpen(undefined)}
       />
       {adding && <AddDialog {...adding} onClose={() => setAdding(undefined)} />}
