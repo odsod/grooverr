@@ -44,31 +44,37 @@ struct Cached {
     kept: Duration,
 }
 
+macro_rules! json_field {
+    ($name:literal, $path:literal, $kind:expr) => {
+        Field {
+            name: $name,
+            sql: concat!("json_extract(value, '$.", $path, "')"),
+            kind: $kind,
+        }
+    };
+}
+
+const fn order(name: &'static str, sql: &'static str) -> Order {
+    (name, sql)
+}
+
 const RANKING_TABLE: Table = Table {
     fields: &[
-        Field {
-            name: "display_name",
-            sql: "json_extract(item.value, '$.displayName')",
-            kind: Kind::Text,
-        },
-        Field {
-            name: "entry_type",
-            sql: "json_extract(item.value, '$.entryType')",
-            kind: Kind::Name(names::<EntryType>),
-        },
+        json_field!("display_name", "displayName", Kind::Text),
+        json_field!("entry_type", "entryType", Kind::Name(names::<EntryType>)),
         Field {
             name: "update_time",
-            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(item.value, '$.updateTime'))",
+            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.updateTime'))",
             kind: Kind::Time,
         },
         Field {
             name: "start_time",
-            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(item.value, '$.startTime'))",
+            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.startTime'))",
             kind: Kind::Time,
         },
         Field {
             name: "end_time",
-            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(item.value, '$.endTime'))",
+            sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.endTime'))",
             kind: Kind::Time,
         },
     ],
@@ -77,175 +83,91 @@ const RANKING_TABLE: Table = Table {
 };
 
 const RANKING_ORDERS: [Order; 2] = [
-    (
+    order(
         "display_name",
-        "json_extract(item.value, '$.displayName') COLLATE NOCASE",
+        "json_extract(value, '$.displayName') COLLATE NOCASE",
     ),
-    (
+    order(
         "update_time",
-        "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(item.value, '$.updateTime'))",
+        "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.updateTime'))",
     ),
 ];
 
 const ENTRY_TABLE: Table = Table {
     fields: &[
-        Field {
-            name: "display_name",
-            sql: "json_extract(item.value, '$.displayName')",
-            kind: Kind::Text,
-        },
-        Field {
-            name: "artist",
-            sql: "json_extract(item.value, '$.artist')",
-            kind: Kind::Text,
-        },
-        Field {
-            name: "pack_display_name",
-            sql: "json_extract(item.value, '$.packDisplayName')",
-            kind: Kind::Text,
-        },
-        Field {
-            name: "unresolved_chart",
-            sql: "json_extract(item.value, '$.unresolvedChart')",
-            kind: Kind::Text,
-        },
-        Field {
-            name: "pack",
-            sql: "json_extract(item.value, '$.pack')",
-            kind: Kind::Path(Some(("pack", "path"))),
-        },
-        Field {
-            name: "song",
-            sql: "json_extract(item.value, '$.song')",
-            kind: Kind::Path(Some(("song", "path"))),
-        },
-        Field {
-            name: "chart",
-            sql: "json_extract(item.value, '$.chart')",
-            kind: Kind::Path(Some(("chart", "path"))),
-        },
+        json_field!("display_name", "displayName", Kind::Text),
+        json_field!("artist", "artist", Kind::Text),
+        json_field!("pack_display_name", "packDisplayName", Kind::Text),
+        json_field!("unresolved_chart", "unresolvedChart", Kind::Text),
+        json_field!("pack", "pack", Kind::Path(Some(("pack", "path")))),
+        json_field!("song", "song", Kind::Path(Some(("song", "path")))),
+        json_field!("chart", "chart", Kind::Path(Some(("chart", "path")))),
         Field {
             name: "releases",
-            sql: "COALESCE(json_extract(item.value, '$.releases'), '[]')",
+            sql: "COALESCE(json_extract(value, '$.releases'), '[]')",
             kind: Kind::Texts,
         },
         Field {
             name: "releases.size()",
-            sql: "json_array_length(COALESCE(json_extract(item.value, '$.releases'), '[]'))",
+            sql: "json_array_length(COALESCE(json_extract(value, '$.releases'), '[]'))",
             kind: Kind::Number,
         },
-        Field {
-            name: "steps_type",
-            sql: "json_extract(item.value, '$.stepsType')",
-            kind: Kind::Name(names::<StepsType>),
-        },
-        Field {
-            name: "difficulty",
-            sql: "json_extract(item.value, '$.difficulty')",
-            kind: Kind::Name(names::<Difficulty>),
-        },
-        Field {
-            name: "position",
-            sql: "json_extract(item.value, '$.position')",
-            kind: Kind::Number,
-        },
-        Field {
-            name: "score",
-            sql: "json_extract(item.value, '$.score')",
-            kind: Kind::Number,
-        },
-        Field {
-            name: "play_count",
-            sql: "json_extract(item.value, '$.playCount')",
-            kind: Kind::Number,
-        },
-        Field {
-            name: "player_count",
-            sql: "json_extract(item.value, '$.playerCount')",
-            kind: Kind::Number,
-        },
-        Field {
-            name: "song_count",
-            sql: "json_extract(item.value, '$.songCount')",
-            kind: Kind::Number,
-        },
-        Field {
-            name: "level",
-            sql: "json_extract(item.value, '$.level')",
-            kind: Kind::Number,
-        },
+        json_field!("steps_type", "stepsType", Kind::Name(names::<StepsType>)),
+        json_field!("difficulty", "difficulty", Kind::Name(names::<Difficulty>)),
+        json_field!("position", "position", Kind::Number),
+        json_field!("score", "score", Kind::Number),
+        json_field!("play_count", "playCount", Kind::Number),
+        json_field!("player_count", "playerCount", Kind::Number),
+        json_field!("song_count", "songCount", Kind::Number),
+        json_field!("level", "level", Kind::Number),
     ],
     functions: &[],
     lists: &[],
 };
 
 const ENTRY_ORDERS: [Order; 6] = [
-    ("position", "json_extract(item.value, '$.position')"),
-    ("score", "json_extract(item.value, '$.score')"),
-    ("play_count", "json_extract(item.value, '$.playCount')"),
-    ("player_count", "json_extract(item.value, '$.playerCount')"),
-    ("level", "json_extract(item.value, '$.level')"),
-    (
+    order("position", "json_extract(value, '$.position')"),
+    order("score", "json_extract(value, '$.score')"),
+    order("play_count", "json_extract(value, '$.playCount')"),
+    order("player_count", "json_extract(value, '$.playerCount')"),
+    order("level", "json_extract(value, '$.level')"),
+    order(
         "display_name",
-        "json_extract(item.value, '$.displayName') COLLATE NOCASE",
+        "json_extract(value, '$.displayName') COLLATE NOCASE",
     ),
 ];
 
-struct RankingParts {
-    indexer: String,
-    info: &'static Info,
-}
-
-fn ranking_parts(path: &str) -> Option<RankingParts> {
+fn ranking_parts(path: &str) -> Option<(&'static Info, String)> {
     let (indexer_path, ranking_id) = path.split_once("/rankings/")?;
     if ranking_id.is_empty() || ranking_id.contains('/') {
         return None;
     }
-    let info = indexer::info_of(indexer_path)?;
-    Some(RankingParts {
-        indexer: indexer_path.to_owned(),
-        info,
-    })
+    Some((indexer::info_of(indexer_path)?, indexer_path.to_owned()))
 }
 
-fn entry_parts(path: &str) -> Option<(String, RankingParts)> {
+fn entry_ranking(path: &str) -> Option<String> {
     let (ranking_path, entry_id) = path.split_once("/entries/")?;
     if entry_id.is_empty() || entry_id.contains('/') {
         return None;
     }
-    let parts = ranking_parts(ranking_path)?;
-    Some((ranking_path.to_owned(), parts))
+    ranking_parts(ranking_path)?;
+    Some(ranking_path.to_owned())
 }
 
-async fn require_enabled(app: &App, indexer_path: &str, missing: &str) -> Result<(), Error> {
+async fn enabled(app: &App, indexer_path: &str) -> Result<bool, Error> {
     let wanted = indexer_path.to_owned();
-    let enabled = app
-        .db
-        .read(move |conn| {
-            let indexer = indexer::get(conn, &wanted)?;
-            Ok(indexer.enabled == Some(true))
-        })
-        .await?;
-    if enabled {
-        Ok(())
-    } else {
-        Err(error::not_found(missing))
-    }
+    app.db
+        .read(move |conn| Ok(indexer::get(conn, &wanted)?.enabled == Some(true)))
+        .await
 }
 
 /// Reads all rankings of one site, from its cache or from the site.
-async fn load(
-    app: &App,
-    path: &str,
-    info: &Info,
-) -> Result<Result<Vec<RankingList>, Error>, Error> {
-    let Some(kept) = info.rankings_kept else {
-        return Ok(Err(error::not_found(path)));
-    };
+async fn load(app: &App, path: &str, info: &Info) -> Result<Vec<RankingList>, release::FetchError> {
+    let kept = info.rankings_kept.ok_or(release::FetchError::NotFound)?;
     let mut cache = app.rankings.sites.lock().await;
     cache.retain(|cached| cached.at.elapsed() < cached.kept);
     if let Some(found) = cache.iter().rev().find(|cached| cached.path == path) {
-        return Ok(Ok(found.lists.clone()));
+        return Ok(found.lists.clone());
     }
     let answer = indexer::ask(app, path, async |info, cookie| {
         app.indexers.rankings(info.id, cookie.as_deref()).await
@@ -259,9 +181,9 @@ async fn load(
                 at: Instant::now(),
                 kept,
             });
-            Ok(Ok(lists))
+            Ok(lists)
         }
-        Some(Err(failure)) => Ok(Err(error::blocked_by_problem(indexer::problem(&failure)))),
+        Some(Err(failure)) => Err(failure.into()),
         None => {
             let wanted = path.to_owned();
             let problem = app
@@ -271,12 +193,27 @@ async fn load(
                     Ok(indexer.problems.into_iter().next())
                 })
                 .await?;
-            Ok(Err(problem.map_or_else(
-                || error::not_found(path),
-                error::blocked_by_problem,
-            )))
+            Err(match problem {
+                Some(problem) => release::FetchError::Site(Box::new(problem)),
+                None => release::FetchError::NotFound,
+            })
         }
     }
+}
+
+/// One ranking of one site, from its cache or from the site.
+async fn ranking_list(app: &App, path: &str) -> Result<RankingList, Error> {
+    let (info, indexer_path) = ranking_parts(path).ok_or_else(|| error::not_found(path))?;
+    if !enabled(app, &indexer_path).await? {
+        return Err(error::not_found(path));
+    }
+    let lists = load(app, &indexer_path, info)
+        .await
+        .map_err(|failure| failure.into_error(path))?;
+    lists
+        .into_iter()
+        .find(|list| list.ranking.path.as_deref() == Some(path))
+        .ok_or_else(|| error::not_found(path))
 }
 
 async fn ask_rankings(app: &App, targets: &[String]) -> Result<(Vec<Ranking>, Vec<String>), Error> {
@@ -286,8 +223,9 @@ async fn ask_rankings(app: &App, targets: &[String]) -> Result<(Vec<Ranking>, Ve
         let Some(info) = indexer::info_of(path) else {
             continue;
         };
-        match load(app, path, info).await? {
+        match load(app, path, info).await {
             Ok(lists) => rankings.extend(lists.into_iter().map(|list| list.ranking)),
+            Err(release::FetchError::Fault(error)) => return Err(error),
             Err(_) => unreachable.push(path.clone()),
         }
     }
@@ -295,13 +233,19 @@ async fn ask_rankings(app: &App, targets: &[String]) -> Result<(Vec<Ranking>, Ve
     Ok((rankings, unreachable))
 }
 
-async fn release_packs(
-    app: &App,
-    targets: &[String],
-) -> Result<(HashMap<String, Vec<String>>, Vec<String>), Error> {
+async fn release_packs(app: &App) -> Result<(HashMap<String, Vec<String>>, Vec<String>), Error> {
+    let targets = app
+        .db
+        .read(move |conn| {
+            Ok(indexer::list(conn)?
+                .into_iter()
+                .filter_map(|indexer| release::release_parent(&indexer))
+                .collect::<Vec<_>>())
+        })
+        .await?;
     let mut by_name = HashMap::<String, Vec<String>>::new();
     let mut unreachable = Vec::new();
-    for path in targets {
+    for path in &targets {
         match release::all_packs(app, path).await? {
             Some(releases) => {
                 for release in releases {
@@ -364,15 +308,19 @@ fn decorate_entries(
     Ok(())
 }
 
-async fn release_targets(app: &App) -> Result<Vec<String>, Error> {
-    app.db
+async fn link_entries(
+    app: &App,
+    mut entries: Vec<RankingEntry>,
+) -> Result<(Vec<RankingEntry>, Vec<String>), Error> {
+    let (packs, unreachable) = release_packs(app).await?;
+    let entries = app
+        .db
         .read(move |conn| {
-            Ok(indexer::list(conn)?
-                .into_iter()
-                .filter_map(|indexer| release::release_parent(&indexer))
-                .collect())
+            decorate_entries(conn, &mut entries, &packs)?;
+            Ok(entries)
         })
-        .await
+        .await?;
+    Ok((entries, unreachable))
 }
 
 #[expect(
@@ -386,18 +334,7 @@ impl RankingService for App {
         request: ServiceRequest<'_, GetRankingRequest>,
     ) -> ServiceResult<Ranking> {
         let path = request.to_owned_message().path.expect("required");
-        let parts = ranking_parts(&path).ok_or_else(|| error::not_found(&path))?;
-        if parts.info.rankings_kept.is_none() {
-            return Err(error::not_found(&path).into());
-        }
-        require_enabled(self, &parts.indexer, &path).await?;
-        let lists = load(self, &parts.indexer, parts.info).await??;
-        let ranking = lists
-            .into_iter()
-            .find(|list| list.ranking.path.as_deref() == Some(path.as_str()))
-            .map(|list| list.ranking)
-            .ok_or_else(|| error::not_found(&path))?;
-        Response::ok(ranking)
+        Response::ok(ranking_list(self, &path).await?.ranking)
     }
 
     async fn list_rankings(
@@ -467,28 +404,15 @@ impl RankingEntryService for App {
         request: ServiceRequest<'_, GetRankingEntryRequest>,
     ) -> ServiceResult<RankingEntry> {
         let path = request.to_owned_message().path.expect("required");
-        let (ranking_path, parts) = entry_parts(&path).ok_or_else(|| error::not_found(&path))?;
-        if parts.info.rankings_kept.is_none() {
-            return Err(error::not_found(&path).into());
-        }
-        require_enabled(self, &parts.indexer, &path).await?;
-        let lists = load(self, &parts.indexer, parts.info).await??;
-        let list = lists
-            .into_iter()
-            .find(|list| list.ranking.path.as_deref() == Some(ranking_path.as_str()))
-            .ok_or_else(|| error::not_found(&path))?;
-        let mut entry = list
+        let ranking_path = entry_ranking(&path).ok_or_else(|| error::not_found(&path))?;
+        let list = ranking_list(self, &ranking_path).await?;
+        let entry = list
             .entries
             .into_iter()
             .find(|entry| entry.path.as_deref() == Some(path.as_str()))
             .ok_or_else(|| error::not_found(&path))?;
-        let targets = release_targets(self).await?;
-        let (packs, _) = release_packs(self, &targets).await?;
-        let read = move |conn: &Connection| {
-            decorate_entries(conn, std::slice::from_mut(&mut entry), &packs)?;
-            Ok(entry)
-        };
-        Response::ok(self.db.read(read).await?)
+        let (mut entries, _) = link_entries(self, vec![entry]).await?;
+        Response::ok(entries.remove(0))
     }
 
     async fn list_ranking_entries(
@@ -506,29 +430,13 @@ impl RankingEntryService for App {
             request.page_token.as_deref(),
             &[&parent, &filter, &order_by],
         )?;
-        let parts = ranking_parts(&parent).ok_or_else(|| error::not_found(&parent))?;
+        let condition = self
+            .db
+            .read(move |conn| filter::compile(conn, &ENTRY_TABLE, &caller, Some(&filter)))
+            .await?;
+        let list = ranking_list(self, &parent).await?;
+        let (entries, unreachable) = link_entries(self, list.entries).await?;
         let read = move |conn: &Connection| {
-            let condition = filter::compile(conn, &ENTRY_TABLE, &caller, Some(&filter))?;
-            let targets = indexer::list(conn)?
-                .into_iter()
-                .filter_map(|indexer| release::release_parent(&indexer))
-                .collect::<Vec<_>>();
-            Ok((condition, targets))
-        };
-        let (condition, targets) = self.db.read(read).await?;
-        if parts.info.rankings_kept.is_none() {
-            return Err(error::not_found(&parent).into());
-        }
-        require_enabled(self, &parts.indexer, &parent).await?;
-        let lists = load(self, &parts.indexer, parts.info).await??;
-        let list = lists
-            .into_iter()
-            .find(|list| list.ranking.path.as_deref() == Some(parent.as_str()))
-            .ok_or_else(|| error::not_found(&parent))?;
-        let mut entries = list.entries;
-        let (packs, unreachable) = release_packs(self, &targets).await?;
-        let read = move |conn: &Connection| {
-            decorate_entries(conn, &mut entries, &packs)?;
             let found = list::read(
                 conn,
                 &entries,

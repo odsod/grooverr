@@ -84,10 +84,14 @@ impl Cache {
         same.map(|answer| answer.releases.clone())
     }
 
-    /// A release that is in any answer.
+    /// A release that is in any answer, but not in the list of all packs.
     pub(crate) fn get(&self, path: &str) -> Option<Release> {
         let answers = self.answers();
-        let mut releases = answers.iter().rev().flat_map(|answer| &answer.releases);
+        let mut releases = answers
+            .iter()
+            .rev()
+            .filter(|answer| answer.query != Query::AllPacks)
+            .flat_map(|answer| &answer.releases);
         let same = releases.find(|release| release.path.as_deref() == Some(path));
         same.cloned()
     }
@@ -108,69 +112,68 @@ impl Cache {
     }
 }
 
-const PUBLISH_TIME: &str =
-    "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(item.value, '$.publishTime'))";
+const PUBLISH_TIME: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.publishTime'))";
 
 const TABLE: Table = Table {
     fields: &[
         Field {
             name: "display_name",
-            sql: "json_extract(item.value, '$.displayName')",
+            sql: "json_extract(value, '$.displayName')",
             kind: Kind::Text,
         },
         Field {
             name: "artist",
-            sql: "json_extract(item.value, '$.artist')",
+            sql: "json_extract(value, '$.artist')",
             kind: Kind::Text,
         },
         Field {
             name: "credit",
-            sql: "json_extract(item.value, '$.credit')",
+            sql: "json_extract(value, '$.credit')",
             kind: Kind::Text,
         },
         Field {
             name: "length_seconds",
-            sql: "json_extract(item.value, '$.lengthSeconds')",
+            sql: "json_extract(value, '$.lengthSeconds')",
             kind: Kind::Number,
         },
         Field {
             name: "min_bpm",
-            sql: "json_extract(item.value, '$.minBpm')",
+            sql: "json_extract(value, '$.minBpm')",
             kind: Kind::Number,
         },
         Field {
             name: "max_bpm",
-            sql: "json_extract(item.value, '$.maxBpm')",
+            sql: "json_extract(value, '$.maxBpm')",
             kind: Kind::Number,
         },
         Field {
             name: "min_level",
-            sql: "json_extract(item.value, '$.minLevel')",
+            sql: "json_extract(value, '$.minLevel')",
             kind: Kind::Number,
         },
         Field {
             name: "max_level",
-            sql: "json_extract(item.value, '$.maxLevel')",
+            sql: "json_extract(value, '$.maxLevel')",
             kind: Kind::Number,
         },
         Field {
             name: "type",
-            sql: "json_extract(item.value, '$.type')",
+            sql: "json_extract(value, '$.type')",
             kind: Kind::Name(names::<Type>),
         },
         Field {
             name: "published_sync",
-            sql: "json_extract(item.value, '$.publishedSync')",
+            sql: "json_extract(value, '$.publishedSync')",
             kind: Kind::Name(names::<Sync>),
         },
         Field {
             name: "song_count",
-            sql: "CAST(json_extract(item.value, '$.songCount') AS INTEGER)",
+            sql: "CAST(json_extract(value, '$.songCount') AS INTEGER)",
             kind: Kind::Number,
         },
         Field {
             name: "size_bytes",
-            sql: "CAST(json_extract(item.value, '$.sizeBytes') AS INTEGER)",
+            sql: "CAST(json_extract(value, '$.sizeBytes') AS INTEGER)",
             kind: Kind::Number,
         },
         Field {
@@ -180,32 +183,32 @@ const TABLE: Table = Table {
         },
         Field {
             name: "steps_types",
-            sql: "COALESCE(json_extract(item.value, '$.stepsTypes'), '[]')",
+            sql: "COALESCE(json_extract(value, '$.stepsTypes'), '[]')",
             kind: Kind::Texts,
         },
         Field {
             name: "steps_types.size()",
-            sql: "json_array_length(COALESCE(json_extract(item.value, '$.stepsTypes'), '[]'))",
+            sql: "json_array_length(COALESCE(json_extract(value, '$.stepsTypes'), '[]'))",
             kind: Kind::Number,
         },
         Field {
             name: "has_preview",
-            sql: "ifnull(json_extract(item.value, '$.hasPreview'), FALSE)",
+            sql: "ifnull(json_extract(value, '$.hasPreview'), FALSE)",
             kind: Kind::Flag,
         },
         Field {
             name: "pack_release",
-            sql: "json_extract(item.value, '$.packRelease')",
+            sql: "json_extract(value, '$.packRelease')",
             kind: Kind::Path(None),
         },
         Field {
             name: "pack",
-            sql: "json_extract(item.value, '$.pack')",
+            sql: "json_extract(value, '$.pack')",
             kind: Kind::Path(Some(("pack", "path"))),
         },
         Field {
             name: "song",
-            sql: "json_extract(item.value, '$.song')",
+            sql: "json_extract(value, '$.song')",
             kind: Kind::Path(Some(("song", "path"))),
         },
     ],
@@ -220,15 +223,15 @@ const TABLE: Table = Table {
 const ORDERS: [Order; 4] = [
     (
         "display_name",
-        "json_extract(item.value, '$.displayName') COLLATE NOCASE",
+        "json_extract(value, '$.displayName') COLLATE NOCASE",
     ),
     (
         "song_count",
-        "CAST(json_extract(item.value, '$.songCount') AS INTEGER)",
+        "CAST(json_extract(value, '$.songCount') AS INTEGER)",
     ),
     (
         "size_bytes",
-        "CAST(json_extract(item.value, '$.sizeBytes') AS INTEGER)",
+        "CAST(json_extract(value, '$.sizeBytes') AS INTEGER)",
     ),
     ("publish_time", PUBLISH_TIME),
 ];
@@ -259,6 +262,15 @@ impl From<Error> for FetchError {
     }
 }
 
+impl From<Failure> for FetchError {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::NotFound => Self::NotFound,
+            _ => Self::Site(Box::new(indexer::problem(&failure))),
+        }
+    }
+}
+
 /// The path of an indexer that is on and has releases.
 pub(crate) fn release_parent(indexer: &grooverr_proto::v1::Indexer) -> Option<String> {
     if indexer.enabled != Some(true) {
@@ -282,13 +294,6 @@ fn parts(path: &str) -> Option<(&'static Info, String, String)> {
     }
     let info = indexer::info_of(indexer)?;
     Some((info, indexer.to_owned(), release_id.to_owned()))
-}
-
-fn failure_error(failure: &Failure) -> FetchError {
-    match failure {
-        Failure::NotFound => FetchError::NotFound,
-        _ => FetchError::Site(Box::new(indexer::problem(failure))),
-    }
 }
 
 async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error> {
@@ -379,7 +384,7 @@ async fn get_from_site(
         .get(info.id, release_id, cookie.as_deref())
         .await;
     indexer::record(app, indexer_path, result.as_ref().err()).await?;
-    result.map_err(|failure| failure_error(&failure))
+    result.map_err(FetchError::from)
 }
 
 /// Gets one release for a call.
@@ -403,7 +408,7 @@ pub(crate) async fn download(
     let cookie = cookie(app, &indexer_path).await?;
     let result = app.indexers.download(release, cookie.as_deref()).await;
     indexer::record(app, &indexer_path, result.as_ref().err()).await?;
-    result.map_err(|failure| failure_error(&failure))
+    result.map_err(FetchError::from)
 }
 
 #[expect(
@@ -823,6 +828,25 @@ mod tests {
             song_count,
             ..Release::default()
         }
+    }
+
+    #[test]
+    fn get_leaves_out_all_packs_answers() {
+        let cache = Cache::default();
+        let mut full = pack("zenius-i-vanisher", "Pack", Some(3));
+        full.size_bytes = Some(123);
+        let mut bare = full.clone();
+        bare.song_count = None;
+        bare.size_bytes = None;
+        let path = full.path.clone().unwrap();
+        cache.put("indexers/zenius-i-vanisher", Query::Newest, vec![full]);
+        cache.put("indexers/zenius-i-vanisher", Query::AllPacks, vec![bare]);
+        let got = cache.get(&path).unwrap();
+        assert_eq!((got.song_count, got.size_bytes), (Some(3), Some(123)));
+
+        let only = Cache::default();
+        only.put("indexers/zenius-i-vanisher", Query::AllPacks, vec![got]);
+        assert!(only.get(&path).is_none());
     }
 
     #[test]

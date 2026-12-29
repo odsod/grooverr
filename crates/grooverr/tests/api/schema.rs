@@ -12,9 +12,6 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
-/// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 0] = [];
-
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
 
 #[tokio::test]
@@ -452,11 +449,7 @@ async fn every_write_makes_an_activity() {
         .filter(|method| method.writes)
         .map(|method| method.name.as_str())
         .collect::<BTreeSet<_>>();
-    let known = writes
-        .iter()
-        .map(|(method, ..)| *method)
-        .chain(NOT_BUILT)
-        .collect();
+    let known = writes.iter().map(|(method, ..)| *method).collect();
     assert_eq!(all, known);
 }
 
