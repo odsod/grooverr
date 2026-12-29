@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { HeartIcon, ListMusicIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { HeartIcon, ListMusicIcon, PlusIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 import { counted } from "@/components/counted";
 import { Fold, useClosed } from "@/components/fold";
 import { ErrorNotice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
+import { NewPlaylist } from "@/playlists/new-playlist";
+import { useCanChange } from "@/playlists/use-can-change";
 import { useHeartCount, usePlaylists } from "@/playlists/use-playlists";
 
 export const Route = createFileRoute("/_app/picks/")({ component: Picks });
@@ -18,6 +21,9 @@ function Picks() {
   const player = useChosenPlayer();
   const { data: playlists, error, refetch } = usePlaylists(player);
   const hearts = useHeartCount(player);
+  const canChange = useCanChange();
+  const navigate = Route.useNavigate();
+  const [isNew, setIsNew] = useState(false);
   const { closed, toggle } = useClosed("closed-picks");
   const fold = (name: string, lists: Playlist[]) => ({
     name,
@@ -26,7 +32,20 @@ function Picks() {
     onToggle: () => toggle(name),
   });
   return (
-    <Page title="Picks" tools={<PlayerMenu />}>
+    <Page
+      title="Picks"
+      tools={
+        <>
+          <PlayerMenu />
+          {canChange(player) && (
+            <Button variant="outline" className="ml-auto" onClick={() => setIsNew(true)}>
+              <PlusIcon />
+              New playlist
+            </Button>
+          )}
+        </>
+      }
+    >
       {error && (
         <ErrorNotice
           error={error}
@@ -36,6 +55,21 @@ function Picks() {
             </Button>
           }
         />
+      )}
+      {isNew && (
+        <Dialog open onOpenChange={() => setIsNew(false)}>
+          <DialogContent title="New playlist">
+            <NewPlaylist
+              player={player}
+              onMade={(path) =>
+                void navigate({
+                  to: "/picks/playlists/$playlist",
+                  params: { playlist: path.slice("playlists/".length) },
+                })
+              }
+            />
+          </DialogContent>
+        </Dialog>
       )}
       {!playlists && !error && <Loading />}
       {playlists && (

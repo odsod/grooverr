@@ -1,20 +1,26 @@
+import type { MessageInitShape } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
 import { useTransport } from "@connectrpc/connect-query";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
+import type { PlaylistSchema } from "@/gen/api/grooverr/v1/playlist_pb";
 import { PlaylistService } from "@/gen/api/grooverr/v1/playlist_service_pb";
+import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { useSongs } from "@/songs/use-songs";
+
+/** All that is about playlists starts with this, so that a change asks for all of it again. */
+const PLAYLISTS = ["playlists"];
 
 /** The playlists that a player sees in the game: their own, and those for everybody. */
 export function usePlaylists(player: string) {
   const transport = useTransport();
   const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
   return useQuery({
-    queryKey: ["playlists", player],
+    queryKey: [...PLAYLISTS, "of", player],
     queryFn: async ({ signal }) => {
       const filter = player === "" ? "player == null" : `player == ${quote(player)} || player == null`;
       const all = await allPages((pageToken) =>
@@ -25,11 +31,78 @@ export function usePlaylists(player: string) {
   });
 }
 
+/** A playlist with its headings and lines. */
+export function usePlaylist(path: string) {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
+  return useQuery({
+    queryKey: [...PLAYLISTS, "one", path],
+    queryFn: ({ signal }) => client.getPlaylist({ path }, { signal }),
+  });
+}
+
+export function useCreatePlaylist() {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (playlist: MessageInitShape<typeof PlaylistSchema>) => client.createPlaylist({ playlist }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PLAYLISTS }),
+  });
+}
+
+/** The paths of the playlists that have a song or a copy of it, and how to put it on one or take it off. */
+export function usePlaylistsWith({ path: song, copySongs }: Song) {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
+  const queryClient = useQueryClient();
+  const key = [...PLAYLISTS, "with", song];
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async ({ signal }) => {
+      const filter = `has_song(${quote(song)})`;
+      const all = await allPages((pageToken) =>
+        client.listPlaylists({ filter, maxPageSize: LARGEST_PAGE, pageToken }, { signal }),
+      );
+      return new Set(all.map(({ path }) => path));
+    },
+  });
+  const change = useMutation({
+    mutationKey: PLAYLISTS,
+    // One after the other, so that two quick presses end as the last one says.
+    scope: { id: "playlists" },
+    mutationFn: ({ playlist, on }: { playlist: string; on: boolean }) =>
+      on
+        ? client.addPlaylistSong({ path: playlist, song })
+        : // The line can name a copy.
+          client.batchRemovePlaylistSongs({
+            path: playlist,
+            requests: [song, ...copySongs].map((each) => ({ path: playlist, song: each })),
+          }),
+    // The mark shows at once. If the call fails, the next answer of the server takes it back.
+    onMutate: async ({ playlist, on }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<Set<string>>(key, (old) => {
+        const next = new Set(old);
+        if (on) next.add(playlist);
+        else next.delete(playlist);
+        return next;
+      });
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: PLAYLISTS }) === 1)
+        return queryClient.invalidateQueries({ queryKey: PLAYLISTS });
+      return undefined;
+    },
+  });
+  return { paths: query.data, error: change.error ?? query.error, change: change.mutate };
+}
+
 /** The songs of a playlist. A line can name a copy of a song, so the copies are here too. */
 export function usePlaylistSongs(playlist: string) {
   const filter = `in_playlist(${quote(playlist)})`;
   return useSongs({
-    key: ["playlists", playlist, "songs"],
+    key: [...PLAYLISTS, "songs", playlist],
     songs: { parent: "packs/-", filter, includeCopies: true },
     charts: `steps_type == "DANCE_SINGLE" && ${filter}`,
   });

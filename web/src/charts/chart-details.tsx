@@ -1,5 +1,5 @@
 import { useQuery } from "@connectrpc/connect-query";
-import { XIcon } from "lucide-react";
+import { PlusIcon, XIcon } from "lucide-react";
 
 import { quote } from "@/api/filter";
 import { formatBpm, formatLength, UNKNOWN } from "@/charts/format";
@@ -16,6 +16,7 @@ type ChartDetailsProps = {
   path: string;
   heart: boolean;
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
+  onAdd: (song: Song) => void;
   onOpen: (chart: Chart) => void;
   onClose: () => void;
 };
@@ -52,7 +53,7 @@ type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
 };
 
 /** One chart: its banner, the other levels of the song, and its numbers. */
-export function ChartCard({ chart, song, others, heart, onHeart, onOpen, onClose }: ChartCardProps) {
+export function ChartCard({ chart, song, others, heart, onHeart, onAdd, onOpen, onClose }: ChartCardProps) {
   const { stats } = chart;
   const facts = [
     ["Pack", song?.packDisplayName],
@@ -79,6 +80,18 @@ export function ChartCard({ chart, song, others, heart, onHeart, onOpen, onClose
           <p className="text-muted-foreground">{chart.artist}</p>
         </div>
         {onHeart && <HeartButton on={heart} name="this chart" onClick={() => onHeart(chart, !heart)} />}
+        {song && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Playlists with this song"
+            title="Playlists with this song"
+            className="text-muted-foreground"
+            onClick={() => onAdd(song)}
+          >
+            <PlusIcon />
+          </Button>
+        )}
         <Button variant="ghost" size="icon" aria-label="Close the chart" onClick={onClose}>
           <XIcon />
         </Button>

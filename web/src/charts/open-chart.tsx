@@ -1,7 +1,10 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
+import { useState } from "react";
 
 import { ChartDetails } from "@/charts/chart-details";
 import { useHearts } from "@/charts/use-hearts";
+import type { Song } from "@/gen/api/grooverr/v1/song_pb";
+import { AddDialog } from "@/playlists/add-dialog";
 import { shortcuts } from "@/shortcuts";
 
 type OpenChartProps = { path: string; onOpen: (path: string | undefined) => void };
@@ -11,18 +14,24 @@ export function OpenChart({ path, onOpen }: OpenChartProps) {
   const { hearts, change } = useHearts();
   const heart = hearts?.has(path) ?? false;
   const setHeart = (on: boolean) => change({ chart: path, on });
+  const [adding, setAdding] = useState<Song>();
+  const options = { enabled: !adding };
   useHotkeys([
     // Without the hearts of now, nobody knows what a press means.
-    { hotkey: shortcuts.heart, callback: () => hearts && setHeart(!heart) },
-    { hotkey: shortcuts.close, callback: () => onOpen(undefined) },
+    { hotkey: shortcuts.heart, callback: () => hearts && setHeart(!heart), options },
+    { hotkey: shortcuts.close, callback: () => onOpen(undefined), options },
   ]);
   return (
-    <ChartDetails
-      path={path}
-      heart={heart}
-      onHeart={hearts ? (_, on) => setHeart(on) : undefined}
-      onOpen={(chart) => onOpen(chart.path)}
-      onClose={() => onOpen(undefined)}
-    />
+    <>
+      <ChartDetails
+        path={path}
+        heart={heart}
+        onHeart={hearts ? (_, on) => setHeart(on) : undefined}
+        onAdd={setAdding}
+        onOpen={(chart) => onOpen(chart.path)}
+        onClose={() => onOpen(undefined)}
+      />
+      {adding && <AddDialog song={adding} onClose={() => setAdding(undefined)} />}
+    </>
   );
 }

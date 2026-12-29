@@ -76,3 +76,46 @@ test("the picks of another player are one press away, and so is the way back", a
   await expect(page.getByRole("link", { name: "Warm-up" })).toBeVisible();
   await expect(page).toHaveURL(/\/picks$/);
 });
+
+test("the plus shows which playlists have a song, and one press changes it", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.goto("/library?show=songs&q=comet");
+  await logIn(page);
+  await page.getByRole("list", { name: "Songs" }).getByRole("button", { name: "Paper Comet" }).click();
+  await page.getByRole("button", { name: "Playlists with this song" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Warm-up" })).toHaveAttribute("aria-pressed", "true");
+  const party = dialog.getByRole("button", { name: "Party" });
+  await expect(party).toHaveAttribute("aria-pressed", "false");
+  await party.click();
+  await expect(party).toHaveText(/1 song$/);
+  await party.click();
+  await expect(party).toHaveText(/0 songs$/);
+  await expect(party).toHaveAttribute("aria-pressed", "false");
+
+  await dialog.getByRole("button", { name: "New playlist" }).click();
+  await dialog.getByLabel("Name of the new playlist").fill("Sprint");
+  await dialog.getByRole("button", { name: "Make the playlist" }).click();
+  await expect(dialog.getByRole("button", { name: "Sprint 1 song" })).toHaveAttribute("aria-pressed", "true");
+  // Escape closes only the dialog.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("region", { name: "Paper Comet" })).toBeVisible();
+});
+
+test("a new playlist for everybody starts empty, and a name that is taken says so", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await addPicks(grooverr);
+  await page.goto("/picks");
+  await logIn(page);
+  await page.getByRole("button", { name: "New playlist" }).click();
+  await page.getByLabel("Name of the new playlist").fill("Party");
+  await page.getByRole("checkbox", { name: "For everybody" }).check();
+  await page.getByRole("button", { name: "Make the playlist" }).click();
+  await expect(page.getByText("There is a playlist with this name already")).toBeVisible();
+  await page.getByLabel("Name of the new playlist").fill("Slow night");
+  await page.getByRole("button", { name: "Make the playlist" }).click();
+  await expect(page.getByRole("heading", { name: "Slow night" })).toBeVisible();
+  await expect(page.getByText("No songs yet")).toBeVisible();
+});

@@ -1,4 +1,3 @@
-import { useQuery } from "@connectrpc/connect-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { OpenChart } from "@/charts/open-chart";
@@ -6,8 +5,7 @@ import { counted } from "@/components/counted";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import type { Playlist_Section_Entry } from "@/gen/api/grooverr/v1/playlist_pb";
-import { PlaylistService } from "@/gen/api/grooverr/v1/playlist_service_pb";
-import { usePlaylistSongs } from "@/playlists/use-playlists";
+import { usePlaylist, usePlaylistSongs } from "@/playlists/use-playlists";
 import { readOpenSearch } from "@/songs/open-search";
 import { SongRow } from "@/songs/song-row";
 import { useSongKeys } from "@/songs/use-song-keys";
@@ -24,7 +22,7 @@ function PlaylistPage() {
   const navigate = Route.useNavigate();
   const open = (next: string | undefined) => void navigate({ search: { chart: next }, replace: true });
 
-  const playlist = useQuery(PlaylistService.method.getPlaylist, { path });
+  const playlist = usePlaylist(path);
   const songs = usePlaylistSongs(path);
   const found = new Map(songs.data?.map((each) => [each.song.path, each]));
   const sections = playlist.data?.sections ?? [];
@@ -52,7 +50,9 @@ function PlaylistPage() {
     >
       {error && <ErrorNotice error={error} />}
       {!isReady && !error && <Loading />}
-      {isReady && entries.length === 0 && <Notice title="No songs yet">The playlist is empty.</Notice>}
+      {isReady && entries.length === 0 && (
+        <Notice title="No songs yet">Open a song in the library, and press the plus beside its heart.</Notice>
+      )}
       {isReady && entries.length > 0 && (
         <ListBox>
           {sections.map((section, index) => (
