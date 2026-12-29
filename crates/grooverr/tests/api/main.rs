@@ -9,6 +9,7 @@
 
 mod activity;
 mod catalog;
+mod courses;
 mod existing_library;
 mod players;
 mod playlists;

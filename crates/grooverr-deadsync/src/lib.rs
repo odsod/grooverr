@@ -2,6 +2,7 @@
 //!
 //! It turns what they read into the messages of our schema. No type of DeadSync leaves this crate.
 
+pub mod course;
 pub mod profile;
 pub mod scan;
 pub mod song;

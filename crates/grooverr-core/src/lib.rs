@@ -3,6 +3,7 @@
 //! Nothing here reads a file, the network, the database or the clock, so a rule can be tested alone.
 
 pub mod copies;
+pub mod course;
 pub mod id;
 pub mod playlist;
 pub mod steps_type;

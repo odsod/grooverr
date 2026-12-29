@@ -14,7 +14,7 @@ use rusqlite::Transaction;
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    library, player, playlist,
+    course, library, player, playlist,
     server::{
         caller::Caller,
         config::Config,
@@ -134,6 +134,7 @@ impl App {
         let players_there = players.is_some();
         let mut found = players.unwrap_or_default();
         found.add(playlist::read_files(self, players_there).await?);
+        found.add(course::read_files(self).await?);
         let save = move |tx: &Transaction<'_>, _: &mut _| {
             if players_there {
                 player::save_problems(tx, &found.player_problems)?;
