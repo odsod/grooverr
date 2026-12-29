@@ -1,8 +1,10 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
 import { ChartRow, COLUMNS, ROW_HEIGHT } from "@/charts/chart-row";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import type { ChartSort } from "@/library/search";
 
 /** The next charts are asked for when so few are left, so that nobody waits while they scroll. */
 const AHEAD = 100;
@@ -14,6 +16,9 @@ type ChartListProps = {
   total: number;
   open: string | undefined;
   hearts: ReadonlySet<string> | undefined;
+  /** Without `onSort`, the order cannot change. */
+  sort?: ChartSort | undefined;
+  onSort?: (sort: ChartSort) => void;
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
   onOpen: (chart: Chart) => void;
   /** Asks for the next charts. Not there while they come, or if there are no more. */
@@ -21,7 +26,7 @@ type ChartListProps = {
 };
 
 /** Many charts. Only those that show are in the page, so that the length of the list does not matter. */
-export function ChartList({ charts, total, open, hearts, onHeart, onOpen, onMore }: ChartListProps) {
+export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, onOpen, onMore }: ChartListProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const rows = useVirtualizer({
     count: total,
@@ -44,10 +49,16 @@ export function ChartList({ charts, total, open, hearts, onHeart, onOpen, onMore
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-lg border bg-card text-card-foreground">
       <div className={`${COLUMNS} h-8 shrink-0 border-b text-xs text-muted-foreground`}>
-        <span>Level</span>
-        <span>Song</span>
+        <SortButton name="Level" field="level" sort={sort} onSort={onSort} />
+        <SortButton name="Song" field="display_name" sort={sort} onSort={onSort} />
         <span className="hidden text-right md:block">BPM</span>
-        <span className="hidden text-right md:block">Length</span>
+        <SortButton
+          name="Length"
+          field="length_seconds"
+          sort={sort}
+          onSort={onSort}
+          className="hidden text-right md:block"
+        />
         <span className="hidden text-right md:block" title="The most notes in one second">
           Peak
         </span>
@@ -81,5 +92,34 @@ export function ChartList({ charts, total, open, hearts, onHeart, onOpen, onMore
         </ul>
       </div>
     </div>
+  );
+}
+
+type SortButtonProps = {
+  name: string;
+  field: "level" | "display_name" | "length_seconds";
+  sort: ChartSort | undefined;
+  onSort: ((sort: ChartSort) => void) | undefined;
+  className?: string;
+};
+
+/** The name of a column. A press sorts by it, and one more turns the order around. */
+function SortButton({ name, field, sort, onSort, className }: SortButtonProps) {
+  if (!onSort) return <span className={className}>{name}</span>;
+  const isUp = sort === field;
+  const isDown = sort === `-${field}`;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(isUp ? `-${field}` : field)}
+      className={cn(
+        "cursor-pointer text-left whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        (isUp || isDown) && "text-foreground",
+        className,
+      )}
+    >
+      {name} {isUp && "↑"}
+      {isDown && "↓"}
+    </button>
   );
 }

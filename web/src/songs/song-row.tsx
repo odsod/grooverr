@@ -3,17 +3,26 @@ import { useEffect, useRef } from "react";
 
 import { formatBpm, formatLength } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
+import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
 
 type SongRowProps = SongWithCharts & {
   /** The path of the open chart, also if it is not of this song. */
   open: string | undefined;
   onOpen: (chart: string) => void;
+  /** Says the pack, in a list with songs of many. */
+  withPack?: boolean;
+  /** Levels outside these are pale. */
+  levels?: { min?: number | undefined; max?: number | undefined };
 };
 
-/** A song with all its levels. A press on the row opens the lowest one. */
-export function SongRow({ song, charts, open, onOpen }: SongRowProps) {
-  const [first] = charts;
+/** A song with all its levels. A press on the row opens the lowest one that fits. */
+export function SongRow({ song, charts, open, onOpen, withPack = false, levels = {} }: SongRowProps) {
+  const fits = (chart: Chart) => {
+    const level = stepsIn(song, chart)?.level ?? 0;
+    return level >= (levels.min ?? 0) && level <= (levels.max ?? Infinity);
+  };
+  const first = charts.find(fits) ?? charts[0];
   const isOpen = charts.some((chart) => chart.path === open);
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -42,7 +51,9 @@ export function SongRow({ song, charts, open, onOpen }: SongRowProps) {
             {song.displayName}
             {song.subtitle && <span className="font-normal text-muted-foreground"> {song.subtitle}</span>}
           </span>
-          <span className="block truncate text-xs text-muted-foreground">{song.artist}</span>
+          <span className="block truncate text-xs text-muted-foreground">
+            {[song.artist, withPack && song.packDisplayName].filter(Boolean).join(" · ")}
+          </span>
         </button>
         {first ? (
           <span className="hidden gap-4 pr-4 text-muted-foreground tabular-nums lg:flex">
@@ -62,7 +73,10 @@ export function SongRow({ song, charts, open, onOpen }: SongRowProps) {
                   type="button"
                   aria-current={chart.path === open}
                   onClick={() => onOpen(chart.path)}
-                  className="-ml-2 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn(
+                    "-ml-2 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    !fits(chart) && "opacity-30",
+                  )}
                 >
                   <LevelChip difficulty={steps.difficulty} level={steps.level} className="w-10 text-base md:w-12" />
                 </button>

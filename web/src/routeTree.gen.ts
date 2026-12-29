@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as AppChartsRouteImport } from './routes/_app.charts'
 import { Route as AppLibraryRouteImport } from './routes/_app.library'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,11 +28,6 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppChartsRoute = AppChartsRouteImport.update({
-  id: '/charts',
-  path: '/charts',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppLibraryRoute = AppLibraryRouteImport.update({
   id: '/library',
   path: '/library',
@@ -43,13 +37,11 @@ const AppLibraryRoute = AppLibraryRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/charts': typeof AppChartsRoute
   '/library': typeof AppLibraryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/charts': typeof AppChartsRoute
   '/library': typeof AppLibraryRoute
 }
 export interface FileRoutesById {
@@ -57,15 +49,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/_app/charts': typeof AppChartsRoute
   '/_app/library': typeof AppLibraryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/charts' | '/library'
+  fullPaths: '/' | '/login' | '/library'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/charts' | '/library'
-  id: '__root__' | '/' | '/_app' | '/login' | '/_app/charts' | '/_app/library'
+  to: '/' | '/login' | '/library'
+  id: '__root__' | '/' | '/_app' | '/login' | '/_app/library'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -97,13 +88,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/charts': {
-      id: '/_app/charts'
-      path: '/charts'
-      fullPath: '/charts'
-      preLoaderRoute: typeof AppChartsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/library': {
       id: '/_app/library'
       path: '/library'
@@ -115,12 +99,10 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppChartsRoute: typeof AppChartsRoute
   AppLibraryRoute: typeof AppLibraryRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppChartsRoute: AppChartsRoute,
   AppLibraryRoute: AppLibraryRoute,
 }
 

@@ -6,7 +6,8 @@ type FoldProps = {
   /** At the right, such as how many there are. */
   note: string;
   isOpen: boolean;
-  onToggle: () => void;
+  /** Not set if it is always open, as in a search. */
+  onToggle: (() => void) | undefined;
   children: ReactNode;
 };
 
@@ -18,8 +19,9 @@ export function Fold({ name, note, isOpen, onToggle, children }: FoldProps) {
         <button
           type="button"
           aria-expanded={isOpen}
+          disabled={!onToggle}
           onClick={onToggle}
-          className="group flex h-9 w-full cursor-pointer items-center gap-2 border-b bg-secondary px-3 text-left font-display text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className="group flex h-9 w-full cursor-pointer items-center gap-2 border-b bg-secondary px-3 text-left font-display text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
         >
           <ChevronRightIcon className="size-4 transition-transform group-aria-expanded:rotate-90" />
           <span className="min-w-0 flex-1 truncate text-base">{name}</span>

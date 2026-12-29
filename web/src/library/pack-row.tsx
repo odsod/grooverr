@@ -1,4 +1,3 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
@@ -6,9 +5,8 @@ import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { usePackSongs } from "@/library/use-library";
-import { shortcuts } from "@/shortcuts";
 import { SongRow } from "@/songs/song-row";
-import { chartFurther } from "@/songs/songs";
+import { useSongKeys } from "@/songs/use-song-keys";
 
 type PackRowProps = {
   pack: Pack;
@@ -54,17 +52,7 @@ export function PackRow({ pack, isOpen, onToggle, chart, onChart }: PackRowProps
 
 function PackSongs({ pack, chart, onChart }: Pick<PackRowProps, "pack" | "chart" | "onChart">) {
   const { data: songs, error, refetch } = usePackSongs(pack.path);
-  const move = (count: number) => {
-    const next = songs && chartFurther(songs, chart, count);
-    if (next !== undefined) onChart(next);
-  };
-  useHotkeys([
-    { hotkey: shortcuts.next, callback: () => move(1) },
-    { hotkey: shortcuts.previous, callback: () => move(-1) },
-    { hotkey: shortcuts.nextPage, callback: () => move(10) },
-    { hotkey: shortcuts.previousPage, callback: () => move(-10) },
-    { hotkey: shortcuts.first, callback: () => move(-Infinity) },
-  ]);
+  useSongKeys(songs ?? [], chart, onChart);
   if (error)
     return (
       <ErrorNotice

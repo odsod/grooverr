@@ -5,7 +5,7 @@ import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { meQuery } from "@/api/client";
-import { quote } from "@/charts/search";
+import { quote } from "@/api/filter";
 import { FavoriteService } from "@/gen/api/grooverr/v1/favorite_service_pb";
 
 const KEY = ["hearts of me"];
