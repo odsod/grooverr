@@ -1,78 +1,83 @@
-//! Reads a real library and compares it with DeadSync (ADR-0029).
+//! Reads a real library with a complete server and compares it with DeadSync (ADR-0029).
 //!
 //! `mise run validate <folder>`. It only reads the folder. The report has names of songs, so it stays outside the repo.
 //!
-//! So far it reads the simfiles, checks all messages with the rules of the schema, compares the charts with the judge, and
-//! checks that no file of the folder has changed.
+//! These are the steps 1 to 3, 6 and 7 of the ADR. Steps 4 and 5 need projections, which are not built yet.
+#![expect(clippy::unwrap_used, reason = "it uses the server of the tests")]
+#![expect(dead_code, reason = "the tests use more of it")]
+
+#[path = "../tests/api/support/mod.rs"]
+mod support;
 
 use std::{
-    collections::BTreeMap,
-    fs,
+    collections::{BTreeMap, BTreeSet},
+    fs::{self, File},
+    io,
     path::{Path, PathBuf},
     sync::{
         Mutex,
         atomic::{AtomicUsize, Ordering},
     },
     thread,
-    time::{Instant, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 
 use anyhow::{Context, bail};
-use grooverr_deadsync::{
-    scan::{PackFolder, scan},
-    song::{ReadSong, SongReader},
-};
+use deadsync_judge::{JudgedPack, JudgedSong};
+use grooverr_proto::v1::{Chart, Difficulty, Library, Pack, Song, StepsType, library::State};
 use protovalidate_buffa::Validate;
+use serde::de::DeserializeOwned;
+use serde_json::{Value as Json, json};
+use sha2::{Digest, Sha256};
+use support::TestServer;
 
 /// The report shows no more of these. The number is always complete.
 const SHOWN_DIFFERENCES: usize = 40;
 
-fn main() -> anyhow::Result<()> {
-    let library = std::env::args_os()
+/// How far the length that the game counts can be from ours.
+const LENGTH_SLACK: f64 = 1.0;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let folder = std::env::args_os()
         .nth(1)
         .context("name the folder of the library")?;
-    let library = PathBuf::from(library).canonicalize()?;
+    let folder = PathBuf::from(folder).canonicalize()?;
     let mut differences = Vec::new();
 
     let start = Instant::now();
-    let before = files_of(&library)?;
-    println!("Files: {} in {:?}", before.len(), start.elapsed());
+    let before = files_of(&folder)?;
+    println!("Files: {} in {:.1?}", before.len(), start.elapsed());
 
-    let start = Instant::now();
-    let found = scan(std::slice::from_ref(&library));
-    println!("Scan: {} packs in {:?}", found.packs.len(), start.elapsed());
-    for refused in &found.refused {
-        println!("Refused: {}: {}", refused.folder.display(), refused.reason);
-    }
-
-    let start = Instant::now();
-    let songs = read_all(&found.packs);
-    let charts = songs.values().map(|song| song.charts.len()).sum::<usize>();
+    let server = TestServer::start().await;
+    let library = read(&server, &folder).await?;
+    let catalog = Catalog::load(&server, &mut differences).await?;
     println!(
-        "Read: {} songs and {charts} charts in {:?}",
-        songs.len(),
-        start.elapsed()
+        "API: {} packs, {} songs, {} charts",
+        catalog.packs.len(),
+        catalog.songs.len(),
+        catalog.charts
     );
-
-    for pack in &found.packs {
-        check(&pack.folder, &pack.pack, &mut differences);
+    if library.song_count.map(i32::cast_unsigned) != u32::try_from(catalog.songs.len()).ok() {
+        differences.push(format!("The library says {:?} songs", library.song_count));
     }
-    for (simfile, song) in &songs {
-        check(simfile, &song.song, &mut differences);
-        for chart in &song.charts {
-            check(simfile, chart, &mut differences);
-        }
-    }
+    time_lists(&server).await?;
+    println!("Memory: at most {}", memory()?);
+    let config = &server.running.app.config.config_dir;
+    println!("Database: {} MB", size_of(config)? / 1_000_000);
 
     let cache = tempfile::tempdir()?;
     let start = Instant::now();
-    let judged = deadsync_judge::load(&library, cache.path())?;
-    println!("Judge: {} packs in {:?}", judged.len(), start.elapsed());
-    compare(&found.packs, &songs, &judged, &mut differences);
+    let judged = deadsync_judge::load(&folder, cache.path())?;
+    println!("Judge: {} packs in {:.1?}", judged.len(), start.elapsed());
+    catalog.compare(&judged, &mut differences);
+    server.running.stop().await?;
 
-    if files_of(&library)? != before {
+    let start = Instant::now();
+    if files_of(&folder)? != before {
         differences.push("A file of the folder has changed".to_owned());
     }
+    println!("Files again: {:.1?}", start.elapsed());
 
     for difference in differences.iter().take(SHOWN_DIFFERENCES) {
         println!("{difference}");
@@ -84,9 +89,11 @@ fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// All files and folders, with their size and time. A write that keeps both is not something that we do by mistake.
-fn files_of(folder: &Path) -> anyhow::Result<BTreeMap<PathBuf, (u64, SystemTime)>> {
-    let mut files = BTreeMap::new();
+/// Size, time and content of all files.
+type Files = BTreeMap<PathBuf, (u64, SystemTime, [u8; 32])>;
+
+fn files_of(folder: &Path) -> anyhow::Result<Files> {
+    let mut found = Vec::new();
     let mut folders = vec![folder.to_owned()];
     while let Some(folder) = folders.pop() {
         for entry in fs::read_dir(&folder)? {
@@ -95,128 +102,300 @@ fn files_of(folder: &Path) -> anyhow::Result<BTreeMap<PathBuf, (u64, SystemTime)
             if about.is_dir() {
                 folders.push(entry.path());
             }
-            files.insert(entry.path(), (about.len(), about.modified()?));
+            found.push((entry.path(), about));
         }
     }
-    Ok(files)
-}
-
-/// Reads with one thread for each core. The game does not show a simfile that it cannot read, so that is no difference.
-fn read_all(packs: &[PackFolder]) -> BTreeMap<PathBuf, ReadSong> {
-    let folders = packs
-        .iter()
-        .flat_map(|pack| &pack.songs)
-        .collect::<Vec<_>>();
     let next = AtomicUsize::new(0);
-    let results = Mutex::new(Vec::new());
-    let threads = thread::available_parallelism().map_or(1, Into::into);
+    let files = Mutex::new(Files::new());
+    let threads = thread::available_parallelism().map_or(1, usize::from);
     thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| {
-                let mut reader = SongReader::default();
-                while let Some(folder) = folders.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let read = reader.read(&folder.simfile);
-                    results
-                        .lock()
-                        .expect("no reader panics")
-                        .push((&folder.simfile, read));
+        let hash = || -> io::Result<()> {
+            while let Some((path, about)) = found.get(next.fetch_add(1, Ordering::Relaxed)) {
+                let mut hash = Sha256::new();
+                if about.is_file() {
+                    io::copy(&mut File::open(path)?, &mut hash)?;
                 }
-            });
-        }
-    });
-    let mut songs = BTreeMap::new();
-    for (simfile, read) in results.into_inner().expect("no reader panics") {
-        match read {
-            Ok(song) => {
-                songs.insert(simfile.clone(), song);
+                let file = (about.len(), about.modified()?, hash.finalize().into());
+                files.lock().unwrap().insert(path.clone(), file);
             }
-            Err(error) => println!("Not read: {error}"),
-        }
-    }
-    songs
-}
-
-fn check(file: &Path, message: &impl Validate, differences: &mut Vec<String>) {
-    let Err(error) = message.validate() else {
-        return;
-    };
-    for broken in error.violations {
-        differences.push(format!(
-            "Rule: {}: {}: {}",
-            file.display(),
-            broken.rule_id,
-            broken.message
-        ));
-    }
-}
-
-fn compare(
-    packs: &[PackFolder],
-    songs: &BTreeMap<PathBuf, ReadSong>,
-    judged: &[deadsync_judge::JudgedPack],
-    differences: &mut Vec<String>,
-) {
-    let ours = packs
-        .iter()
-        .map(|pack| (pack.pack.folder_name.as_deref().unwrap_or_default(), pack));
-    let mut ours = ours.collect::<BTreeMap<_, _>>();
-    let mut not_judged = songs.keys().collect::<std::collections::BTreeSet<_>>();
-    for theirs in judged {
-        let Some(pack) = ours.remove(theirs.folder_name.as_str()) else {
-            differences.push(format!("Only DeadSync has the pack {}", theirs.folder_name));
-            continue;
+            Ok(())
         };
-        if pack.pack.display_name.as_ref() != Some(&theirs.display_name) {
-            differences.push(format!(
-                "Another name for {}: {}",
-                theirs.folder_name, theirs.display_name
-            ));
+        let workers = (0..threads).map(|_| scope.spawn(hash)).collect::<Vec<_>>();
+        workers
+            .into_iter()
+            .try_for_each(|worker| worker.join().unwrap())
+    })?;
+    Ok(files.into_inner()?)
+}
+
+/// Adds the folder as a library, waits until it is read, and reads it once more without a change.
+async fn read(server: &TestServer, folder: &Path) -> anyhow::Result<Library> {
+    let start = Instant::now();
+    let create = json!({"library": {"folder": folder}});
+    let library = server.admin().call("CreateLibrary", create).await;
+    let library = library.map_err(|error| anyhow::anyhow!("{error}"))?;
+    let path = json!({"path": library["path"]});
+    let library = loop {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let library = get(server, "GetLibrary", &path).await?;
+        let library = serde_json::from_value::<Library>(library)?;
+        // The watcher can start a second refresh.
+        let done = [State::ACTIVE, State::FAILED].map(|state| Some(state.into()));
+        if done.contains(&library.state) {
+            break library;
         }
-        for song in &theirs.songs {
-            let Some(read) = songs.get(&song.simfile) else {
-                differences.push(format!("Only DeadSync has {}", song.simfile.display()));
+    };
+    println!("Read: {:.1?}, then {:?}", start.elapsed(), library.state);
+    let problems = library.problems.iter();
+    problems.for_each(|problem| println!("Problem: {:?}", problem.message));
+    let start = Instant::now();
+    server.refresh().await;
+    println!("Read again without a change: {:.1?}", start.elapsed());
+    Ok(library)
+}
+
+async fn get(server: &TestServer, method: &str, request: &Json) -> anyhow::Result<Json> {
+    let answer = server.member().call(method, request.clone()).await;
+    answer.map_err(|error| anyhow::anyhow!("{method}: {error}"))
+}
+
+/// All that the API has.
+struct Catalog {
+    /// By the name of the folder.
+    packs: BTreeMap<String, Pack>,
+    /// By the names of the two folders, with their charts.
+    songs: BTreeMap<(String, String), (Song, Vec<Chart>)>,
+    charts: usize,
+}
+
+impl Catalog {
+    async fn load(server: &TestServer, differences: &mut Vec<String>) -> anyhow::Result<Self> {
+        let start = Instant::now();
+        let packs = all::<Pack>(server, "ListPacks", json!({}), differences).await?;
+        let request = json!({"parent": "packs/-", "include_copies": true});
+        let songs = all::<Song>(server, "ListSongs", request, differences).await?;
+        let charts = all::<Chart>(server, "ListCharts", json!({}), differences).await?;
+        println!("All pages: {:.1?}", start.elapsed());
+
+        let count = charts.len();
+        let mut charts_of = BTreeMap::<String, Vec<Chart>>::new();
+        for chart in charts {
+            for steps in &chart.steps {
+                let one = Chart {
+                    steps: vec![steps.clone()],
+                    ..chart.clone()
+                };
+                let song = steps.song.clone().unwrap_or_default();
+                charts_of.entry(song).or_default().push(one);
+            }
+        }
+        let folders = packs.iter().map(|pack| {
+            let folder = pack.folder_name.clone().unwrap_or_default();
+            (pack.path.clone(), folder)
+        });
+        let folders = folders.collect::<BTreeMap<_, _>>();
+        let songs = songs.into_iter().map(|song| {
+            for problem in &song.problems {
+                println!("Not read: {}", problem.message.as_deref().unwrap_or("?"));
+            }
+            let charts = charts_of.remove(song.path.as_deref().unwrap_or_default());
+            let folder = song.folder_name.clone().unwrap_or_default();
+            let folders = (folders[&song.pack].clone(), folder);
+            (folders, (song, charts.unwrap_or_default()))
+        });
+        Ok(Self {
+            songs: songs.collect(),
+            packs: packs
+                .into_iter()
+                .map(|pack| (pack.folder_name.clone().unwrap_or_default(), pack))
+                .collect(),
+            charts: count,
+        })
+    }
+
+    /// The game does not show a simfile that it cannot read, so a song with a problem is no difference.
+    fn compare(&self, judged: &[JudgedPack], differences: &mut Vec<String>) {
+        let mut only_ours = self.songs.iter();
+        let only_ours = only_ours
+            .by_ref()
+            .filter(|(_, (song, _))| song.problems.is_empty());
+        let mut only_ours = only_ours
+            .map(|(folders, _)| folders)
+            .collect::<BTreeSet<_>>();
+        for theirs in judged.iter().filter(|pack| !pack.songs.is_empty()) {
+            let name = &theirs.folder_name;
+            let Some(pack) = self.packs.get(name) else {
+                differences.push(format!("Only DeadSync has the pack {name}"));
                 continue;
             };
-            not_judged.remove(&song.simfile);
-            compare_song(read, song, differences);
+            if pack.display_name.as_ref() != Some(&theirs.display_name) {
+                differences.push(format!("Another name: {name}: {}", theirs.display_name));
+            }
+            for song in &theirs.songs {
+                let folder = song.simfile.parent().and_then(Path::file_name);
+                let folder = folder.unwrap_or_default().to_string_lossy().into_owned();
+                let folders = (name.clone(), folder);
+                only_ours.remove(&folders);
+                match self.songs.get(&folders) {
+                    Some((ours, charts)) => compare_song(ours, charts, song, differences),
+                    None => {
+                        differences.push(format!("Only DeadSync has {}", song.simfile.display()));
+                    }
+                }
+            }
         }
+        let only_ours = only_ours.into_iter();
+        differences
+            .extend(only_ours.map(|(pack, song)| format!("Only grooverr has {pack}/{song}")));
     }
-    differences.extend(
-        ours.keys()
-            .map(|name| format!("Only grooverr has the pack {name}")),
-    );
-    differences.extend(
-        not_judged
-            .iter()
-            .map(|song| format!("Only grooverr has {}", song.display())),
-    );
 }
 
-fn compare_song(
-    ours: &ReadSong,
-    theirs: &deadsync_judge::JudgedSong,
+/// All pages of a list. Each message must fit the rules of the schema.
+async fn all<T: DeserializeOwned + Validate>(
+    server: &TestServer,
+    method: &str,
+    mut request: Json,
     differences: &mut Vec<String>,
-) {
+) -> anyhow::Result<Vec<T>> {
+    let mut found = Vec::new();
+    request["max_page_size"] = json!(1000);
+    loop {
+        let answer = get(server, method, &request).await?;
+        for result in answer["results"].as_array().into_iter().flatten() {
+            let message = serde_json::from_value::<T>(result.clone())?;
+            for broken in message
+                .validate()
+                .err()
+                .into_iter()
+                .flat_map(|error| error.violations)
+            {
+                let (rule, why) = (broken.rule_id, broken.message);
+                differences.push(format!("Rule: {}: {rule}: {why}", result["path"]));
+            }
+            found.push(message);
+        }
+        match answer["nextPageToken"].as_str() {
+            Some(token) if !token.is_empty() => request["page_token"] = json!(token),
+            _ => break,
+        }
+    }
+    let total = i32::try_from(found.len())?;
+    request["page_token"] = json!("");
+    if get(server, method, &request).await?["totalSize"].as_i64() != Some(total.into()) {
+        differences.push(format!("{method} has another total size than results"));
+    }
+    Ok(found)
+}
+
+fn compare_song(ours: &Song, charts: &[Chart], theirs: &JudgedSong, differences: &mut Vec<String>) {
     let file = theirs.simfile.display();
-    let (title, artist) = (
-        ours.song.display_name.as_deref(),
-        ours.song.artist.as_deref(),
-    );
-    if title.unwrap_or_default() != theirs.title.trim()
-        || artist.unwrap_or_default() != theirs.artist.trim()
+    let text = |text: &Option<String>| text.clone().unwrap_or_default();
+    for (what, ours, theirs) in [
+        ("title", &ours.display_name, &theirs.title),
+        ("subtitle", &ours.subtitle, &theirs.subtitle),
+        ("artist", &ours.artist, &theirs.artist),
+    ] {
+        if text(ours) != theirs.trim() {
+            differences.push(format!("Another {what}: {file}: {ours:?}, {theirs:?}"));
+        }
+    }
+    let length = f64::from(theirs.music_length_seconds);
+    if let Some(ours) = ours.length_seconds
+        && length > 0.0
+        && (f64::from(ours) - length).abs() > LENGTH_SLACK
     {
-        differences.push(format!("Another title or artist: {file}"));
+        differences.push(format!("Another length: {file}: {ours}, {length}"));
     }
-    let ours = ours.charts.iter().filter(|chart| chart.stats.is_set());
-    let ours = ours.map(|chart| (chart.path.clone(), chart.steps[0].level));
-    let theirs = theirs.charts.iter();
-    let theirs = theirs.map(|chart| {
+    let mut ours = charts
+        .iter()
+        .filter(|chart| chart.stats.is_set())
+        .map(|chart| {
+            (
+                chart.path.clone().unwrap_or_default(),
+                chart.steps_type.and_then(|value| value.as_known()),
+                chart.steps[0].difficulty.and_then(|value| value.as_known()),
+                chart.steps[0].level,
+            )
+        })
+        .collect::<Vec<_>>();
+    let mut theirs = theirs
+        .charts
+        .iter()
+        .map(|chart| {
+            (
+                format!("charts/{}", chart.hash),
+                by_name::<StepsType>(&chart.steps_type),
+                by_name::<Difficulty>(&chart.difficulty),
+                Some(chart.level.cast_signed()),
+            )
+        })
+        .collect::<Vec<_>>();
+    ours.sort_by_key(|chart| format!("{chart:?}"));
+    theirs.sort_by_key(|chart| format!("{chart:?}"));
+    if ours != theirs {
+        differences.push(format!("Other charts: {file}: {ours:?}, {theirs:?}"));
+    }
+}
+
+/// Such as `DANCE_SINGLE` for `dance-single`.
+fn by_name<E: buffa::Enumeration>(name: &str) -> Option<E> {
+    E::from_proto_name(&name.to_uppercase().replace('-', "_"))
+}
+
+/// The questions of the website that ask the most of the index.
+async fn time_lists(server: &TestServer) -> anyhow::Result<()> {
+    let steps =
+        "steps.exists(s, s.steps_type == \"DANCE_SINGLE\" && s.level >= 9 && s.level <= 11)";
+    for (what, method, request) in [
+        ("First page", "ListSongs", json!({"parent": "packs/-"})),
         (
-            Some(format!("charts/{}", chart.hash)),
-            Some(chart.level.cast_signed()),
-        )
-    });
-    if !ours.eq(theirs) {
-        differences.push(format!("Other charts: {file}"));
+            "Search",
+            "ListSongs",
+            json!({"parent": "packs/-", "filter": "search(\"love\")"}),
+        ),
+        (
+            "By level",
+            "ListSongs",
+            json!({"parent": "packs/-", "filter": steps}),
+        ),
+        (
+            "Random",
+            "ListSongs",
+            json!({"parent": "packs/-", "order_by": "random"}),
+        ),
+        (
+            "Charts by level",
+            "ListCharts",
+            json!({"filter": "stats.crossover_count == 0 && steps.exists(s, s.level == 9)"}),
+        ),
+        ("Packs", "ListPacks", json!({"order_by": "-song_count"})),
+        ("Series", "ListSeries", json!({})),
+    ] {
+        let start = Instant::now();
+        let answer = get(server, method, &request).await?;
+        println!(
+            "{what}: {} of them in {:.0?}",
+            answer["totalSize"],
+            start.elapsed()
+        );
     }
+    Ok(())
+}
+
+/// The most memory that this process had so far.
+fn memory() -> anyhow::Result<String> {
+    let status = fs::read_to_string("/proc/self/status")?;
+    let line = status.lines().find_map(|line| line.strip_prefix("VmHWM:"));
+    Ok(line
+        .context("the system does not say it")?
+        .trim()
+        .to_owned())
+}
+
+fn size_of(folder: &Path) -> anyhow::Result<u64> {
+    let mut size = 0;
+    for entry in fs::read_dir(folder)? {
+        size += entry?.metadata()?.len();
+    }
+    Ok(size)
 }
