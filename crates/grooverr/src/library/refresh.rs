@@ -24,7 +24,7 @@ use crate::{
     server::{
         caller::Caller,
         error::{self, Error},
-        files::FilesLock,
+        files::{FilesLock, relative_in},
         problems, row, time,
         work::blocking,
     },
@@ -272,7 +272,7 @@ fn on_disk(
         });
         let found = found.collect();
         pack.path = Some(path);
-        let banner = banner.and_then(|banner| place_in(&banner, place.library_folder));
+        let banner = banner.and_then(|banner| relative_in(place.library_folder, &banner));
         packs.push((
             pack::OnDisk {
                 pack,
@@ -305,7 +305,7 @@ fn song_on_disk(
         pack_folder: pack_folder.to_owned(),
         library: place.library.to_owned(),
         library_folder: place.library_folder.to_str()?.to_owned(),
-        simfile: place_in(&song.simfile, place.library_folder)?,
+        simfile: relative_in(place.library_folder, &song.simfile)?,
         folder: place.relative,
         version: Version {
             simfile_size: i64::try_from(simfile.len()).ok()?,
@@ -328,14 +328,9 @@ fn place<'a>(folder: &Path, libraries: &'a [(String, PathBuf)]) -> Option<Place<
         Some(Place {
             library,
             library_folder,
-            relative: place_in(folder, library_folder)?,
+            relative: relative_in(library_folder, folder)?,
         })
     })
-}
-
-fn place_in(file: &Path, library_folder: &Path) -> Option<String> {
-    let relative = file.strip_prefix(library_folder).ok()?;
-    Some(relative.to_str()?.to_owned())
 }
 
 /// Such as two names that differ only in how an accent is saved.

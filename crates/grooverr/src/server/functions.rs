@@ -57,11 +57,13 @@ pub const SONG: &[Function] = &[
             JOIN song listed ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
             WHERE player.path GLOB ?)",
     ),
+    // Not its copies: to play the course, the game needs this one. An entry can also name no pack.
     path(
         "in_course",
         "course",
         "song.id IN (SELECT listed.id FROM course JOIN course_entry entry ON entry.course = course.id
-            JOIN song listed ON entry.song_folder = listed.folder_name AND entry.pack_folder = listed.pack_folder
+            JOIN song listed ON entry.song_folder = listed.folder_name
+                AND (entry.pack_folder IS NULL OR entry.pack_folder = listed.pack_folder)
             WHERE course.path GLOB ?)",
     ),
     path(
@@ -73,6 +75,7 @@ pub const SONG: &[Function] = &[
             JOIN steps ON steps.chart = chart.id JOIN song liked ON liked.id = steps.song
             WHERE player.path GLOB ?)",
     ),
+    // Not all copies: a score belongs to a chart (ADR-0020), and a copy can lack that one.
     path(
         "played_by",
         "player",
@@ -137,7 +140,8 @@ pub const CHART: &[Function] = &[
         "in_course",
         "course",
         "chart.id IN (SELECT steps.chart FROM course JOIN course_entry entry ON entry.course = course.id
-            JOIN song ON entry.song_folder = song.folder_name AND entry.pack_folder = song.pack_folder
+            JOIN song ON entry.song_folder = song.folder_name
+                AND (entry.pack_folder IS NULL OR entry.pack_folder = song.pack_folder)
             JOIN steps ON steps.song = song.id WHERE course.path GLOB ?)",
     ),
 ];

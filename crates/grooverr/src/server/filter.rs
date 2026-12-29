@@ -252,6 +252,10 @@ impl Compiler<'_> {
                 self.push(&format!("ifnull({}, FALSE)", field.sql));
                 Ok(())
             }
+            Expr::Literal(LiteralValue::Boolean(value)) => {
+                self.push(if *value.inner() { "TRUE" } else { "FALSE" });
+                Ok(())
+            }
             Expr::Literal(_)
             | Expr::List(_)
             | Expr::Map(_)
@@ -826,6 +830,9 @@ mod tests {
         let (one, two, odd) = ("One", "Two", "50%_O'ne");
         for (filter, expected) in [
             ("", vec![one, two, odd]),
+            ("true", vec![one, two, odd]),
+            ("!true || has_lua", vec![one]),
+            ("false", vec![]),
             // Text. A sign of SQL is only a letter.
             (r#"display_name == "One""#, vec![one]),
             (r#"displayName != "One""#, vec![two, odd]),
@@ -913,7 +920,7 @@ mod tests {
             "steps.exists(s, in_playlist(\"playlists/p\"))",
             "tags.exists(t, t == \"x\")",
             "has(stats.jump_count)",
-            "true",
+            "5",
             "has_lua ? true : false",
             "a == 1 &&",
             "display_name == \"a",

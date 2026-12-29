@@ -103,27 +103,22 @@ impl App {
                 library::refresh::run(&app).await?;
                 let mut watched = watched.lock().await;
                 *watched = library::watch::watch(&app, std::mem::take(&mut watched)).await?;
-                Ok(())
+                Ok(Some(time::until_night()))
             }
         };
+        let quiet = |app: Self| async move {
+            library::watch::wait_until_quiet(&app).await;
+            Ok(None)
+        };
+        let small = |app: Self| async move {
+            app.read_small_folders().await?;
+            Ok(Some(app.config.small_folders_every))
+        };
         let signals = &self.signals;
-        let every = self.config.small_folders_every;
-        let small = |app: Self| async move { app.read_small_folders().await };
-        let quiet = |app: Self| async move { library::watch::wait_until_quiet(&app).await };
         vec![
-            self.start_worker(
-                "refresh",
-                &signals.refresh,
-                || Some(time::until_night()),
-                refresh,
-            ),
-            self.start_worker("library changes", &signals.library_change, || None, quiet),
-            self.start_worker(
-                "small folders",
-                &signals.small_folders,
-                move || Some(every),
-                small,
-            ),
+            self.start_worker("refresh", &signals.refresh, refresh),
+            self.start_worker("library changes", &signals.library_change, quiet),
+            self.start_worker("small folders", &signals.small_folders, small),
         ]
     }
 
@@ -134,10 +129,15 @@ impl App {
     /// If the database cannot be used.
     pub async fn read_small_folders(&self) -> Result<(), Error> {
         let files = self.files.lock().await;
-        let mut found = player::read_files(self, &files).await?;
-        found.add(playlist::read_files(self).await?);
+        let players = player::read_files(self, &files).await?;
+        // If the folder of the players is gone, so are all their files. That is no change, so none of them are looked for.
+        let players_there = players.is_some();
+        let mut found = players.unwrap_or_default();
+        found.add(playlist::read_files(self, players_there).await?);
         let save = move |tx: &Transaction<'_>, _: &mut _| {
-            player::save_problems(tx, &found.player_problems)?;
+            if players_there {
+                player::save_problems(tx, &found.player_problems)?;
+            }
             Ok(found.changed)
         };
         if self.db.write(&Caller::server(), save).await? {
@@ -146,11 +146,10 @@ impl App {
         Ok(())
     }
 
-    fn start_worker<F: Future<Output = Result<(), Error>> + Send>(
+    fn start_worker<F: Future<Output = Result<Option<Duration>, Error>> + Send>(
         &self,
         name: &'static str,
         signal: &Signal,
-        again: impl Fn() -> Option<Duration> + Send + 'static,
         work: impl Fn(Self) -> F + Send + Sync + 'static,
     ) -> JoinHandle<()> {
         let app = self.clone();
@@ -160,7 +159,6 @@ impl App {
             signal.clone(),
             self.signals.stop.clone(),
             self.config.restart_after,
-            again,
             work,
         )
     }

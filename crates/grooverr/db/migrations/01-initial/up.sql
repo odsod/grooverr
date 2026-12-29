@@ -107,7 +107,8 @@ CREATE TABLE projection (
   path TEXT NOT NULL PRIMARY KEY,
   display_name TEXT,
   filter TEXT,
-  sync TEXT NOT NULL,
+  -- Not set if the files stay as they are published.
+  sync TEXT,
   state TEXT NOT NULL,
   -- Set by DeleteProjection. The row goes when the files are gone.
   must_delete INTEGER NOT NULL DEFAULT 0,

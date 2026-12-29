@@ -58,22 +58,21 @@ pub async fn blocking<T: Send + 'static>(
     }
 }
 
-/// Starts a worker, which works once at the start, then each time that it is woken, and also after the time that `again`
-/// gives.
+/// Starts a worker, which works once at the start, then each time that it is woken, and also after the time that `work`
+/// gives back.
 ///
 /// After an error or a panic it waits for `restart_after` and works again.
-pub fn start_worker<F: Future<Output = Result<(), Error>> + Send>(
+pub fn start_worker<F: Future<Output = Result<Option<Duration>, Error>> + Send>(
     name: &'static str,
     signal: Signal,
     stop: CancellationToken,
     restart_after: Duration,
-    again: impl Fn() -> Option<Duration> + Send + 'static,
     work: impl Fn() -> F + Send + Sync + 'static,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         while !stop.is_cancelled() {
             let wait = match AssertUnwindSafe(work()).catch_unwind().await {
-                Ok(Ok(())) => again(),
+                Ok(Ok(again)) => again,
                 Ok(Err(error)) => {
                     tracing::error!(worker = name, %error, "a worker had an error");
                     Some(restart_after)
@@ -130,18 +129,11 @@ mod tests {
                         round.fetch_add(1, Ordering::Relaxed) >= panics,
                         "on purpose"
                     );
-                    Ok(())
+                    Ok(None)
                 }
             }
         };
-        let worker = start_worker(
-            "test",
-            signal.clone(),
-            stop.clone(),
-            Duration::ZERO,
-            || None,
-            work,
-        );
+        let worker = start_worker("test", signal.clone(), stop.clone(), Duration::ZERO, work);
         Rounds {
             started,
             may_end,

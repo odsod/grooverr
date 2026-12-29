@@ -353,10 +353,13 @@ struct Known {
 
 /// Brings the players up to date with the profiles, and writes a name or initials again that the game has overwritten.
 ///
+/// Gives nothing if the folder of the players is gone, such as a disk that is not mounted. Then the index keeps the players
+/// and all that they have.
+///
 /// # Errors
 ///
 /// If the database cannot be used.
-pub async fn read_files(app: &App, files: &FilesLock) -> Result<Found, Error> {
+pub async fn read_files(app: &App, files: &FilesLock) -> Result<Option<Found>, Error> {
     let known = app.db.read(known).await?;
     let profiles = app.config.profiles_dir.clone();
     let files = files.clone();
@@ -368,16 +371,14 @@ pub async fn read_files(app: &App, files: &FilesLock) -> Result<Found, Error> {
             tx.execute(sql, [path.as_str(), edit_type(is_name)])?;
         }
         problems::set(tx, PROBLEMS, &found_problems)?;
-        match players {
-            Some(players) => save_all(tx, &players),
-            None => Ok(false),
-        }
+        let changed = players.map(|players| save_all(tx, &players));
+        changed.transpose()
     };
     let changed = app.db.write(&Caller::server(), write).await?;
-    Ok(Found {
+    Ok(changed.map(|changed| Found {
         changed,
         ..Found::default()
-    })
+    }))
 }
 
 fn known(conn: &Connection) -> Result<Known, Error> {

@@ -1,5 +1,7 @@
 //! `SongService`: the songs of all packs, and what a filter can ask about them.
 
+use std::path::{Path, PathBuf};
+
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{copies, text::fold};
@@ -17,6 +19,7 @@ use crate::{
     server::{
         caller::Caller,
         error::{self, Error},
+        files::relative_in,
         filter::{self, Field, Kind, List, Order, Table},
         functions, media,
         page::{self, Page},
@@ -30,7 +33,8 @@ const SELECT: &str =
             WHERE copy.copies = song.copies AND copy.id <> song.id) AS copy_songs
     FROM song JOIN pack ON pack.id = song.pack";
 
-const TABLE: Table = Table {
+/// What a filter for songs supports. A projection has one too.
+pub const TABLE: Table = Table {
     fields: &[
         Field {
             name: "display_name",
@@ -349,7 +353,9 @@ fn list(
     let order_by = request.order_by.as_deref();
     let order = filter::order(order_by, "display_name", ORDERS, &shuffled, "song.path");
     let sql = format!(
-        "{SELECT} WHERE song.path IN ({found}) ORDER BY {order} LIMIT {} OFFSET {}",
+        // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
+        "{SELECT} WHERE song.id IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE song.path IN ({found})
+            ORDER BY {order} LIMIT {} OFFSET {}) ORDER BY {order}",
         page.size, page.offset
     );
     let mut songs = conn.prepare(&sql)?;
@@ -375,10 +381,9 @@ pub fn insert(
     media: &SongMedia,
 ) -> Result<i64, Error> {
     delete(conn, &found.path)?;
-    // A file outside of the library is not ours to show.
-    let file = |file: &Option<std::path::PathBuf>| -> Option<String> {
-        let file = file.as_ref()?.strip_prefix(&found.library_folder).ok()?;
-        Some(file.to_str()?.to_owned())
+    // A simfile from the web can name any file of the server. One outside of the library is not ours to show.
+    let file = |file: &Option<PathBuf>| -> Option<String> {
+        relative_in(Path::new(&found.library_folder), file.as_ref()?)
     };
     let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, library, folder, simfile, simfile_size, simfile_time,
             folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,

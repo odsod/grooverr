@@ -273,3 +273,60 @@ async fn a_stop_in_a_refresh_loses_nothing() {
     assert_eq!(songs["totalSize"], SONGS);
     running.stop().await.unwrap();
 }
+
+#[tokio::test]
+async fn a_simfile_names_no_file_outside_of_the_library() {
+    let server = TestServer::start().await;
+    let folder = server.packs().join("Pack/Song");
+    fs::create_dir_all(&folder).unwrap();
+    let secret = server.folder().join("secret.png");
+    for image in [&secret, &server.packs().join("Pack/banner.png")] {
+        fs::write(image, "").unwrap();
+    }
+    let simfile = format!(
+        "#TITLE:Song;\n#BANNER:../banner.png;\n#BACKGROUND:{};\n#JACKET:../../../secret.png;\n#BPMS:0=120;\n\
+         #NOTES:\ndance-single:\n:\nHard:\n7:\n:\n1000\n0000\n0000\n0000\n;\n",
+        secret.display()
+    );
+    fs::write(folder.join("song.sm"), simfile).unwrap();
+    server.refresh().await;
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    let url = format!("/media/{}/banner", text(&songs[0], "path"));
+    assert_eq!(songs[0]["bannerUrl"], url);
+    assert_eq!(songs[0].get("backgroundUrl"), None);
+    assert_eq!(songs[0].get("jacketUrl"), None);
+}
+
+/// Nothing reads courses yet, so the rows are written here.
+#[tokio::test]
+async fn a_course_can_name_a_song_without_its_pack() {
+    let server = TestServer::start().await;
+    for pack in ["First", "Second"] {
+        TestSong::new("Same").write(&server.packs().join(pack));
+    }
+    server.refresh().await;
+    let insert = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        tx.execute_batch(
+            "INSERT INTO course (id, path, file, file_size, file_time, etag, endless, update_time)
+                VALUES (1, 'courses/any-1', 'any', 0, '', '', 0, ''), (2, 'courses/one-1', 'one', 0, '', '', 0, '');
+            INSERT INTO course_entry (course, position, pack_folder, song_folder)
+                VALUES (1, 0, NULL, 'same'), (2, 0, 'First', 'Same');",
+        )?;
+        Ok(())
+    };
+    let server_itself = grooverr::server::caller::Caller::server();
+    server
+        .running
+        .app
+        .db
+        .write(&server_itself, insert)
+        .await
+        .unwrap();
+    for (course, expected) in [("any-1", 2), ("one-1", 1)] {
+        let filter = format!("in_course(\"courses/{course}\")");
+        let songs = json!({"parent": "packs/-", "include_copies": true, "filter": filter});
+        assert_eq!(server.list("ListSongs", songs).await.len(), expected);
+        let charts = json!({"filter": filter});
+        assert_eq!(server.list("ListCharts", charts).await.len(), 1);
+    }
+}

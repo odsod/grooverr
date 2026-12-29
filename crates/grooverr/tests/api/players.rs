@@ -335,8 +335,40 @@ async fn two_players_do_not_have_one_name() {
 async fn a_folder_of_players_that_is_gone_keeps_them() {
     let server = TestServer::start().await;
     server.player("Ann", "users/member").await;
-    let profiles = server.folder().join("profiles");
-    fs::rename(&profiles, server.folder().join("away")).unwrap();
+    for player in [json!("players/me"), Json::Null] {
+        let playlist = json!({"playlist": {"display_name": "Mine", "player": player}});
+        server
+            .member()
+            .call("CreatePlaylist", playlist)
+            .await
+            .unwrap();
+    }
+    let all = async || {
+        let playlists = server.list("ListPlaylists", json!({})).await;
+        (server.list("ListPlayers", json!({})).await, playlists)
+    };
+    let before = all().await;
+    assert_eq!((before.0.len(), before.1.len()), (1, 2));
+    let (profiles, away) = (
+        server.folder().join("profiles"),
+        server.folder().join("away"),
+    );
+    fs::rename(&profiles, &away).unwrap();
     server.read_small_folders().await;
-    assert_eq!(server.list("ListPlayers", json!({})).await.len(), 1);
+    assert_eq!(all().await, before);
+    // A disk that is not mounted is an empty folder.
+    fs::create_dir(&profiles).unwrap();
+    server.read_small_folders().await;
+    assert_eq!(all().await, before);
+    // Those for everybody are somewhere else, and still read.
+    fs::remove_file(server.folder().join("playlists/Mine.txt")).unwrap();
+    server.read_small_folders().await;
+    assert_eq!(all().await.1.len(), 1);
+
+    fs::remove_dir(&profiles).unwrap();
+    fs::rename(&away, &profiles).unwrap();
+    server.read_small_folders().await;
+    let after = all().await;
+    assert_eq!(after.0, before.0);
+    assert_eq!(after.1[0]["createTime"], before.1[0]["createTime"]);
 }

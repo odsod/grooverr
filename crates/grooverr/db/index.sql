@@ -201,8 +201,8 @@ CREATE TABLE projection_song (
   projection TEXT NOT NULL,
   pack_folder TEXT NOT NULL,
   song_folder TEXT NOT NULL,
-  -- The sync that was written.
-  sync TEXT NOT NULL,
+  -- The sync that was written. Not set if nobody knows it.
+  sync TEXT,
   PRIMARY KEY (projection, pack_folder, song_folder)
 ) STRICT, WITHOUT ROWID;
 

@@ -69,18 +69,13 @@ fn is_change(kind: EventKind) -> bool {
 /// Waits until the libraries were quiet for some time, so that a pack is copied to the end, and wakes the refresh.
 ///
 /// It also does this once after the start: what changed before the folders were watched is then found.
-///
-/// # Errors
-///
-/// Never. A worker can have one.
-pub async fn wait_until_quiet(app: &App) -> Result<(), Error> {
+pub async fn wait_until_quiet(app: &App) {
     loop {
         tokio::select! {
             () = app.signals.library_change.woken() => {}
-            () = app.signals.stop.cancelled() => return Ok(()),
+            () = app.signals.stop.cancelled() => return,
             () = sleep(app.config.quiet_time) => break,
         }
     }
     app.signals.refresh.wake();
-    Ok(())
 }

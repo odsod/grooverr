@@ -241,11 +241,14 @@ struct Read {
 
 /// Brings the playlists up to date with their files. The players must be up to date before.
 ///
+/// Without `players_there`, their folder is gone. Then only the playlists for everybody are read, and the index keeps the others.
+///
 /// # Errors
 ///
 /// If the database cannot be used.
-pub async fn read_files(app: &App) -> Result<Found, Error> {
-    let (mut folders, known) = app.db.read(folders_and_known).await?;
+pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> {
+    let read = move |conn: &Connection| folders_and_known(conn, players_there);
+    let (mut folders, known) = app.db.read(read).await?;
     folders.push(Folder {
         player: None,
         folder: app.config.playlists_dir.clone(),
@@ -253,8 +256,8 @@ pub async fn read_files(app: &App) -> Result<Found, Error> {
     let read = blocking(move || Ok(read_all(&folders, &known))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         problems::set(tx, PROBLEMS, &read.server_problems)?;
-        let mut paths = tx.prepare_cached("SELECT path FROM playlist")?;
-        let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
+        let mut paths = tx.prepare_cached("SELECT path FROM playlist WHERE player IS NULL OR ?")?;
+        let paths = paths.query_map([players_there], |row| row.get::<_, String>(0))?;
         let paths = paths.collect::<Result<Vec<_>, _>>()?.into_iter();
         let gone = paths.filter(|path| !read.present.contains(path));
         let gone = gone.collect::<Vec<_>>();
@@ -272,17 +275,21 @@ pub async fn read_files(app: &App) -> Result<Found, Error> {
     app.db.write(&Caller::server(), write).await
 }
 
-fn folders_and_known(conn: &Connection) -> Result<(Vec<Folder>, Known), Error> {
-    let mut folders = conn.prepare_cached("SELECT path, folder FROM player")?;
-    let folders = folders.query_map([], |row| {
+fn folders_and_known(
+    conn: &Connection,
+    players_there: bool,
+) -> Result<(Vec<Folder>, Known), Error> {
+    let mut folders = conn.prepare_cached("SELECT path, folder FROM player WHERE ?")?;
+    let folders = folders.query_map([players_there], |row| {
         Ok(Folder {
             player: row.get(0)?,
             folder: PathBuf::from(row.get::<_, String>(1)?),
         })
     })?;
     let folders = folders.collect::<Result<_, _>>()?;
-    let mut known = conn.prepare_cached("SELECT path, file, file_time FROM playlist")?;
-    let known = known.query_map([], |row| {
+    let mut known = conn
+        .prepare_cached("SELECT path, file, file_time FROM playlist WHERE player IS NULL OR ?")?;
+    let known = known.query_map([players_there], |row| {
         let file = PathBuf::from(row.get::<_, String>(1)?);
         Ok((row.get(0)?, (file, row.get(2)?)))
     })?;

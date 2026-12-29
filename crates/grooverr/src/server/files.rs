@@ -4,7 +4,7 @@
 use std::{
     fs::{self, File},
     io::{self, Write},
-    path::Path,
+    path::{Component, Path, PathBuf},
     sync::Arc,
 };
 
@@ -130,6 +130,34 @@ fn write_through(file: &Path, content: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
+/// The path of `file` in the folder `root`, to save in the index. Nothing if it is outside of it, or is not UTF-8.
+///
+/// It looks only at the text, because the danger is a `..` or a full path in a simfile from the web. A link in the folder is
+/// there because the person wants it, so it is not followed.
+#[must_use]
+pub fn relative_in(root: &Path, file: &Path) -> Option<String> {
+    let file = without_dots(file)?;
+    let relative = file.strip_prefix(without_dots(root)?).ok()?;
+    Some(relative.to_str()?.to_owned())
+}
+
+/// The same path without `.` and `..`. Nothing if it goes above the first folder.
+fn without_dots(path: &Path) -> Option<PathBuf> {
+    let mut plain = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !plain.pop() {
+                    return None;
+                }
+            }
+            part => plain.push(part),
+        }
+    }
+    Some(plain)
+}
+
 /// Deletes the half files that a crash left in `folder` and below it.
 ///
 /// # Errors
@@ -150,6 +178,23 @@ pub fn delete_half_files(folder: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_stays_in_its_folder() {
+        for (file, expected) in [
+            ("/packs/A/Song/banner.png", Some("A/Song/banner.png")),
+            ("/packs/A/Song/../banner.png", Some("A/banner.png")),
+            ("/packs/./A/banner.png", Some("A/banner.png")),
+            ("/packs/A/Song/../../../etc/passwd", None),
+            ("/packs/../../../etc/passwd", None),
+            ("/etc/passwd", None),
+            // Only the start of the name is the same.
+            ("/packs-2/A/banner.png", None),
+        ] {
+            let found = relative_in(Path::new("/packs"), Path::new(file));
+            assert_eq!(found.as_deref(), expected, "{file}");
+        }
+    }
 
     #[tokio::test]
     async fn a_write_that_fails_leaves_the_old_file() {
