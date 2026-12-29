@@ -35,17 +35,6 @@ use crate::{
 const SELECT: &str = "SELECT library.*, library_state.* FROM library
     LEFT JOIN library_state ON library_state.library = library.path";
 
-impl App {
-    /// Reads all libraries again, now.
-    ///
-    /// # Errors
-    ///
-    /// If the database cannot be written, or there is a fault of ours. The libraries are `FAILED` then.
-    pub async fn refresh(&self) -> Result<(), Error> {
-        refresh::run(self).await
-    }
-}
-
 #[expect(
     refining_impl_trait,
     reason = "a method answers with its message, and nobody needs another type"

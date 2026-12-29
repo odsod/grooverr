@@ -17,7 +17,7 @@ use grooverr_proto::v1::{
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 
 use crate::{
-    app::App,
+    app::{self, App},
     server::{
         caller::Caller,
         database::Changes,
@@ -183,7 +183,8 @@ impl PackService for App {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
-        let refreshing = self.refreshing.lock().await;
+        // A refresh that runs could bring the pack back for a moment.
+        let _no_refresh = self.refreshing.lock().await;
         let files = self.files.lock().await;
         let wanted = path.clone();
         let pack = self.db.read(move |conn| get(conn, &wanted)).await?;
@@ -203,12 +204,10 @@ impl PackService for App {
             for (song, name) in songs {
                 changes.delete(&song, &name);
             }
-            Ok(())
+            app::settle(tx)
         });
         deleted.await?;
-        drop(files);
-        drop(refreshing);
-        self.refresh().await?;
+        self.signals.refresh.wake();
         Response::ok(Empty::default())
     }
 }
@@ -453,6 +452,17 @@ pub fn delete(conn: &Connection, path: &str) -> Result<(Pack, Vec<(String, Strin
     conn.execute("DELETE FROM pack_edit WHERE pack_folder = ?", [&folder])?;
     conn.execute("DELETE FROM origin WHERE pack_folder = ?", [&folder])?;
     Ok((pack, songs))
+}
+
+/// Takes out the packs without a song. Call it after songs came or went.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn settle(conn: &Connection) -> Result<(), Error> {
+    let sql = "DELETE FROM pack WHERE id NOT IN (SELECT pack FROM song)";
+    conn.execute(sql, [])?;
+    Ok(())
 }
 
 /// Writes what the files say about a pack, new or changed. Call [`apply_edits`] after it.

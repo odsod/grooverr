@@ -2,6 +2,7 @@
 
 use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 
+use grooverr::server::caller::Caller;
 use grooverr_core::id;
 use serde_json::{Value as Json, json};
 
@@ -168,9 +169,11 @@ async fn catalog_delete_song_removes_original_and_projection() {
         .await
         .unwrap();
     assert!(!server.arcade().join("Other/Same").exists());
-    let libraries = server.libraries().await;
-    assert_eq!(libraries[0]["state"], "ACTIVE");
-    assert_eq!(libraries[0]["songCount"], 0);
+    let library = async || server.libraries().await.remove(0);
+    server
+        .until(async || library().await["songCount"] == 0)
+        .await;
+    assert_eq!(library().await["state"], "ACTIVE");
 }
 
 #[tokio::test]
@@ -221,6 +224,39 @@ async fn catalog_delete_pack_needs_force_and_deletes_children() {
         server.list("ListCharts", json!({})).await,
         Vec::<Json>::new()
     );
+}
+
+/// A trigger stops each refresh, so a delete that needs one would fail.
+#[tokio::test]
+async fn a_delete_does_not_run_a_refresh() {
+    let server = TestServer::start().await;
+    TestSong::new("Song").write(&server.packs().join("One"));
+    TestSong::new("Song").write(&server.packs().join("Two"));
+    server.refresh().await;
+    let stop = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        tx.execute_batch(
+            "CREATE TRIGGER stop BEFORE UPDATE ON library_state BEGIN SELECT RAISE(ABORT, 'a test'); END",
+        )?;
+        Ok(())
+    };
+    let db = &server.running.app.db;
+    db.write(&Caller::server(), stop).await.unwrap();
+    let song = json!({"path": song_path("One", "Song")});
+    server.admin().call("DeleteSong", song).await.unwrap();
+    let pack = json!({"path": format!("packs/{}", id::from_name("Two")), "force": true});
+    server.admin().call("DeletePack", pack).await.unwrap();
+    for method in ["ListSongs", "ListPacks", "ListCharts"] {
+        let parent = if method == "ListSongs" {
+            json!({"parent": "packs/-"})
+        } else {
+            json!({})
+        };
+        assert_eq!(
+            server.list(method, parent).await,
+            Vec::<Json>::new(),
+            "{method}"
+        );
+    }
 }
 
 #[tokio::test]

@@ -16,7 +16,7 @@ use grooverr_proto::v1::{
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 
 use crate::{
-    app::App,
+    app::{self, App},
     pack,
     server::{
         caller::Caller,
@@ -267,7 +267,8 @@ impl SongService for App {
         request: ServiceRequest<'_, DeleteSongRequest>,
     ) -> ServiceResult<Empty> {
         let path = request.to_owned_message().path.expect("required");
-        let refreshing = self.refreshing.lock().await;
+        // A refresh that runs could bring the song back for a moment.
+        let _no_refresh = self.refreshing.lock().await;
         let files = self.files.lock().await;
         let wanted = path.clone();
         let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
@@ -282,12 +283,10 @@ impl SongService for App {
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let song = remove(tx, &path)?;
             changes.delete(&path, song.display_name.as_deref().unwrap_or_default());
-            Ok(())
+            app::settle(tx)
         });
         deleted.await?;
-        drop(files);
-        drop(refreshing);
-        self.refresh().await?;
+        self.signals.refresh.wake();
         Response::ok(Empty::default())
     }
 
@@ -563,7 +562,7 @@ fn folders(conn: &Connection, path: &str) -> Result<(String, String), Error> {
     found.ok_or_else(|| error::not_found(path))
 }
 
-/// Takes a song and its choices out of the index. A refresh settles its pack and copies.
+/// Takes a song and its choices out of the index. [`app::settle`] must follow.
 ///
 /// # Errors
 ///
@@ -583,7 +582,7 @@ pub fn remove(conn: &Connection, path: &str) -> Result<Song, Error> {
     Ok(song)
 }
 
-/// Takes a song out of the index, if it is there. A refresh must follow.
+/// Takes a song out of the index, if it is there. [`app::settle`] must follow.
 ///
 /// # Errors
 ///

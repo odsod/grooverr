@@ -14,7 +14,7 @@ use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    course, download, favorite, library, pack, player, playlist, projection, score, series,
+    chart, course, download, favorite, library, pack, player, playlist, projection, score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -45,6 +45,17 @@ pub struct App {
     pub signals: Signals,
     /// What the schema says.
     pub schema: Arc<Schema>,
+}
+
+/// Brings what is worked out from all songs up to date. Call it after songs came or went.
+///
+/// # Errors
+///
+/// If the database cannot be written.
+pub fn settle(conn: &Connection) -> Result<(), Error> {
+    pack::settle(conn)?;
+    song::settle(conn)?;
+    chart::settle(conn)
 }
 
 impl App {

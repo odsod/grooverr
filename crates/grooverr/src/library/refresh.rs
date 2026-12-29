@@ -20,7 +20,7 @@ use rustix::fs::{Access, access};
 use tokio::sync::mpsc;
 
 use crate::{
-    app::App,
+    app::{self, App},
     chart, pack,
     server::{
         caller::Caller,
@@ -512,12 +512,7 @@ fn save(conn: &Connection, batch: Vec<(Todo, Result<ReadSong, ReadError>)>) -> R
 }
 
 fn finish(conn: &Connection) -> Result<(), Error> {
-    conn.execute(
-        "DELETE FROM pack WHERE id NOT IN (SELECT pack FROM song)",
-        [],
-    )?;
-    song::settle(conn)?;
-    chart::settle(conn)?;
+    app::settle(conn)?;
     conn.execute(
         "UPDATE library_state SET state = ?, refresh_time = ? WHERE state <> ?",
         [
