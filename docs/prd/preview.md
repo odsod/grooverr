@@ -21,7 +21,7 @@
 - Choose another difficulty → the arrows change, and the music goes on.
 - A graph shows how dense the steps are over the whole song. Press in it → jump there.
 - Change the scroll speed → it stays for the next song.
-- Turn on the clap → a sound on each step, to hear if the steps fit the music.
+- Turn on the clap → a sound on each step, to hear if the steps fit the music. This comes after the basic features, because it must be exact.
 - Go to the next or the previous song in a list → its preview starts.
 - Heart the song, or add it to a playlist or the game, without leaving the preview.
 - It works for songs in the library, and for songs in an indexer that allows it.

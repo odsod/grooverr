@@ -34,7 +34,7 @@ export class Playback {
 
   /** Starts a song. `url` is empty if it has no music. */
   load(url: string, position: number) {
-    this.stop();
+    this.wait();
     this.#silent = { position, at: performance.now() };
     if (url === "") {
       this.#goSilent("This song has no music.");
@@ -43,6 +43,12 @@ export class Playback {
     this.#audio.src = url;
     this.#audio.currentTime = position;
     this.play();
+  }
+
+  /** Until the next song is there. It plays then, so for a person it plays already. */
+  wait() {
+    this.stop();
+    this.#set({ isPlaying: true });
   }
 
   stop() {
@@ -93,7 +99,9 @@ export class Playback {
   };
 
   #follow() {
-    if (this.#state.noSound === undefined) this.#set({ isPlaying: !this.#audio.paused });
+    // An event of the song before can come late.
+    if (this.#state.noSound === undefined && this.#audio.hasAttribute("src"))
+      this.#set({ isPlaying: !this.#audio.paused });
   }
 
   #goSilent(noSound: string) {

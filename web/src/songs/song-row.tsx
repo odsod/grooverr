@@ -5,6 +5,7 @@ import { formatBpm, formatLength } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
+import { useOpenDifficulty } from "@/songs/use-open-difficulty";
 
 type SongRowProps = SongWithCharts & {
   /** The path of the open chart, also if it is not of this song. */
@@ -16,13 +17,23 @@ type SongRowProps = SongWithCharts & {
   levels?: { min?: number | undefined; max?: number | undefined };
 };
 
-/** A song with all its levels. A press on the row opens the lowest one that fits. */
+/**
+ * A song with all its levels. A press on the row opens the difficulty that is open now, as on the wheel, or else the lowest
+ * level that fits.
+ */
 export function SongRow({ song, charts, open, onOpen, withPack = false, levels = {} }: SongRowProps) {
   const fits = (chart: Chart) => {
     const level = stepsIn(song, chart)?.level ?? 0;
     return level >= (levels.min ?? 0) && level <= (levels.max ?? Infinity);
   };
   const first = charts.find(fits) ?? charts[0];
+  const openDifficulty = useOpenDifficulty(open);
+  const openSong = () => {
+    const difficulty = openDifficulty();
+    const same = charts.find((chart) => fits(chart) && stepsIn(song, chart)?.difficulty === difficulty);
+    const next = same ?? first;
+    if (next) onOpen(next.path);
+  };
   const isOpen = charts.some((chart) => chart.path === open);
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -44,7 +55,7 @@ export function SongRow({ song, charts, open, onOpen, withPack = false, levels =
         <button
           type="button"
           disabled={!first}
-          onClick={() => first && onOpen(first.path)}
+          onClick={openSong}
           className="min-w-0 flex-1 cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:outline-ring disabled:cursor-default"
         >
           <span className="block truncate font-medium">

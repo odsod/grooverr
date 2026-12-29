@@ -21,7 +21,8 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
   // All pages are below this one, and only those that use the preview need to know about a change.
   const value = useMemo(() => {
     const show = (next: Previewed | undefined) => {
-      if (next?.song !== previewed?.song) playback.stop();
+      if (!next) playback.stop();
+      else if (next.song !== previewed?.song) playback.wait();
       setPreviewed(next);
     };
     return { previewed, show, playback };
