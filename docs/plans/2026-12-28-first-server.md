@@ -85,6 +85,9 @@ come first.
 - **A preview plays in the true sync,** and not in the one of a projection (ADR-0014).
 - **The 9 ms of a corrected offset are exact to 1 ms,** because we use the function of DeadSync, which rounds (catalog AC-7).
 - **`UpdateUserAccess` refuses `players/me`,** because it would link the Admin who calls (schema).
+- **A library that is not there makes its projections `FAILED` too** after 5 minutes. No song leaves, but a person sees one cause several
+  times (ADR-0025).
+- **An offset that lacks its `;` is corrected in the projection.** DeadSync plays such a song, but its own correction refuses it.
 - **`SITE_DOWN` replaces `INDEXER_DOWN`,** also for links (schema).
 - **The name of a course is not set if its file cannot be read,** as for a song (schema).
 

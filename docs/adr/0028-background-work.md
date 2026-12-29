@@ -31,7 +31,8 @@ Proposed
 
 - **To wake is a signal with nothing in it.** The worker looks at what is there and at what must be there, and does the
   difference. So a signal that is lost, or comes twice, does no harm, and nothing is queued.
-- **A signal during the work** leads to one more round after it. Ten signals also lead to one.
+- **A signal during the work** leads to one more round after it. Ten signals also lead to one. Projections compare again after
+  the song that they are at, so a new filter counts at once.
 - **What must survive a restart is in the database,** and never only in the signal: the filter of a projection, the row of a
   download.
 - **All workers are in `server/work.rs`,** which starts them, stops them and knows them all. No other code starts a task that

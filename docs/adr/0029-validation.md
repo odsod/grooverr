@@ -46,6 +46,8 @@ Proposed
 6. Notes the times, the memory and the size on disk.
 7. Checks that no file of the folder has changed.
 
+Its temporary folder must be on the same disk as the library (`TMPDIR`), because it tests hardlinks.
+
 It ends with a short report: what differs, with the file, and the numbers. **Each difference is a bug, or a line with a reason
 in the list of known ones.**
 
