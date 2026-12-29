@@ -242,6 +242,7 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) 
             mut pack,
             folder,
             banner,
+            background,
             songs,
         } = folder;
         let name = pack.folder_name.clone().unwrap_or_default();
@@ -275,7 +276,7 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) 
         });
         let found = found.collect();
         pack.path = Some(path);
-        let banner = banner.and_then(|banner| relative_in(place.library_folder, &banner));
+        let relative = |image: Option<PathBuf>| relative_in(place.library_folder, &image?);
         packs.push((
             pack::OnDisk {
                 pack,
@@ -283,7 +284,8 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, libraries: &[(String, PathBuf)]) 
                 folder: place.relative,
                 folder_time: fs::metadata(&folder)
                     .map_or_else(|_| time::now(), |about| time::of_file(&about)),
-                banner,
+                banner: relative(banner),
+                background: relative(background),
             },
             found,
         ));

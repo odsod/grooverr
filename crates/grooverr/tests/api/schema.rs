@@ -575,8 +575,8 @@ async fn filter_comments_match_the_code() {
     }
 }
 
-/// These have no file yet: DeadSync has no background of a pack, and no indexer is built.
-const NO_FILE: [&str; 2] = ["Pack.background_url", "ReleasePreview.audio_url"];
+/// It has no file yet, because no indexer is built.
+const NO_FILE: &str = "ReleasePreview.audio_url";
 /// These are pages of other sites.
 const OTHER_SITES: [&str; 2] = ["page_url", "site_url"];
 
@@ -590,7 +590,7 @@ async fn every_address_of_a_file_works() {
     let simfile = pack.join("Song/song.sm");
     let song = fs::read_to_string(&simfile).unwrap();
     fs::write(&simfile, images.to_owned() + &song).unwrap();
-    let ini = "[Group]\nVersion=1\nSeries=Series\nBanner=banner.png\n";
+    let ini = "[Group]\nVersion=1\nSeries=Series\nBanner=banner.png\nBackground=bg.png\n";
     fs::write(pack.join("Pack.ini"), ini).unwrap();
     let courses = server.folder().join("courses");
     fs::create_dir_all(&courses).unwrap();
@@ -599,6 +599,7 @@ async fn every_address_of_a_file_works() {
     fs::write(courses.join("Course.crs"), course).unwrap();
     for (folder, file) in [
         (&pack, "banner.png"),
+        (&pack, "bg.png"),
         (&courses, "banner.png"),
         (&courses, "bg.png"),
         (&pack.join("Song"), "banner.png"),
@@ -635,7 +636,7 @@ async fn every_address_of_a_file_works() {
             if !field.name().ends_with("_url")
                 || !message.full_name().starts_with("grooverr.v1.")
                 || OTHER_SITES.contains(&field.name())
-                || NO_FILE.contains(&place.as_str())
+                || place == NO_FILE
             {
                 continue;
             }
@@ -648,5 +649,5 @@ async fn every_address_of_a_file_works() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 9);
+    assert_eq!(checked, 10);
 }

@@ -9,6 +9,9 @@ use std::{
 use deadsync_chart::SyncPref;
 use deadsync_simfile::scan::{PackScan, SongScan, merge_pack_scans, scan_song_roots};
 use grooverr_proto::v1::{Pack, Sync};
+use rssp::assets::resolve_song_assets;
+
+use crate::correct::{text_that_counts, value_of};
 
 /// What is in the libraries.
 #[derive(Debug, Default)]
@@ -39,6 +42,8 @@ pub struct PackFolder {
     pub folder: PathBuf,
     /// The banner, if there is one.
     pub banner: Option<PathBuf>,
+    /// The background, if there is one.
+    pub background: Option<PathBuf>,
     /// The songs.
     pub songs: Vec<SongFolder>,
 }
@@ -140,12 +145,24 @@ fn pack_folder(scan: PackScan) -> PackFolder {
         folder: song.dir,
         simfile: song.simfile,
     });
+    let background = background(&scan.dir);
     PackFolder {
         pack,
         folder: scan.dir,
         banner: scan.banner_path,
+        background,
         songs: songs.collect(),
     }
+}
+
+/// DeadSync finds it too, but keeps it to itself. This is the function that it uses for images. It does not know the `*` that
+/// `Pack.ini` can have in a name: then the image is found by its own name or size.
+fn background(pack: &Path) -> Option<PathBuf> {
+    let is_ini = |file: &PathBuf| file_name(file).eq_ignore_ascii_case("Pack.ini");
+    let ini = files_in(pack).find(is_ini);
+    let ini = ini.and_then(|file| fs::read(file).ok()).unwrap_or_default();
+    let name = value_of(text_that_counts(&ini), "Background").unwrap_or_default();
+    resolve_song_assets(pack, "", name).1
 }
 
 fn published_sync(sync: SyncPref) -> Option<Sync> {

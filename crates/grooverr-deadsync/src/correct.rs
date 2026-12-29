@@ -73,11 +73,7 @@ fn close_offsets(simfile: &[u8]) -> Vec<u8> {
 /// new one has only these values.
 #[must_use]
 pub fn edit_pack_ini(original: &[u8], values: &[(&str, String)]) -> Vec<u8> {
-    let text = str::from_utf8(original).unwrap_or_default();
-    let text = match value_of(text, "Version") {
-        Some(version) if !version.is_empty() => text,
-        _ => "",
-    };
+    let text = text_that_counts(original);
     let mut wrong = values
         .iter()
         .filter(|(key, value)| value_of(text, key) != Some(value.as_str()))
@@ -151,7 +147,16 @@ fn lines(text: &str) -> impl Iterator<Item = Line<'_>> {
     })
 }
 
-fn value_of<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+/// The text of `Pack.ini`, or nothing if DeadSync ignores the file.
+pub(crate) fn text_that_counts(pack_ini: &[u8]) -> &str {
+    let text = str::from_utf8(pack_ini).unwrap_or_default();
+    match value_of(text, "Version") {
+        Some(version) if !version.is_empty() => text,
+        _ => "",
+    }
+}
+
+pub(crate) fn value_of<'a>(text: &'a str, key: &str) -> Option<&'a str> {
     let entries = lines(text).filter_map(|line| line.entry);
     let own = entries.filter(|(own, _)| own.eq_ignore_ascii_case(key));
     own.last().map(|(_, value)| value)
