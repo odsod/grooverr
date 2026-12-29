@@ -70,6 +70,8 @@ CREATE TABLE download (
   release TEXT,
   url TEXT,
   file_name TEXT,
+  -- The hidden file in `._grooverr/uploads` of an upload until it succeeds.
+  source_file TEXT,
   user TEXT REFERENCES user (path) ON DELETE SET NULL,
   downloaded_bytes INTEGER,
   size_bytes INTEGER,

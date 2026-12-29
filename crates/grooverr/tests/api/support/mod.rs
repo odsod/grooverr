@@ -1,5 +1,7 @@
 //! A server with users, and what calls it.
 
+pub mod files;
+pub mod site;
 pub mod songs;
 
 use std::{
@@ -15,7 +17,7 @@ use grooverr::server::{
     start::{Running, start},
 };
 use reqwest::header::{
-    AUTHORIZATION, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN, SET_COOKIE,
+    AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, ORIGIN, SET_COOKIE,
 };
 use serde_json::{Value as Json, json};
 use tempfile::TempDir;
@@ -320,6 +322,38 @@ impl Client {
             .headers
             .insert(name, HeaderValue::from_str(value).unwrap());
         client
+    }
+
+    /// Uploads an archive to `/uploads/{name}`, with an optional declared length.
+    pub async fn upload(
+        &self,
+        name: &str,
+        body: Vec<u8>,
+        length: Option<u64>,
+    ) -> Result<Json, Failure> {
+        let mut request = self
+            .http
+            .post(format!("{}/uploads/{name}", self.address))
+            .headers(self.headers.clone())
+            .body(body);
+        if let Some(length) = length {
+            request = request.header(CONTENT_LENGTH, length.to_string());
+        }
+        let response = request.send().await.unwrap();
+        let status = response.status().as_u16();
+        let json = response.json::<Json>().await.unwrap();
+        if status == 200 {
+            return Ok(json);
+        }
+        let reason = json["details"][0]["debug"]["reason"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        Err(Failure {
+            status,
+            reason,
+            json,
+        })
     }
 
     /// Calls a method by its name.

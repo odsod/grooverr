@@ -1,13 +1,15 @@
 //! ZIP archives, checked by the rules of DeadSync before anything is written into a library.
 
 use std::{
-    collections::{BTreeSet, HashSet},
-    fs::{self, File, OpenOptions},
+    collections::HashSet,
+    fs::{File, OpenOptions},
     io::{self, Read, Write},
     path::{Path, PathBuf},
 };
 
 use zip::{ZipArchive, result::ZipError};
+
+use crate::server::files::FilesLock;
 
 /// The largest archive that a download accepts.
 pub(crate) const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024 * 1024;
@@ -20,30 +22,31 @@ const GIB: u64 = 1024 * 1024 * 1024;
 /// Where an archive goes in a library.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Shape {
-    /// A pack folder with this name, beside the other packs.
-    Pack(String),
-    /// A single song in the folder `Singles` with this name.
-    Song(String),
+    /// A pack folder beside the other packs.
+    Pack,
+    /// A single song in the folder `Singles`.
+    Song,
 }
 
 /// What [`inspect`] learned from an archive before extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Plan {
-    /// Where the archive goes.
-    pub shape: Shape,
-    /// The size of the archive.
-    pub bytes: u64,
-    /// The total size of the files in it.
-    pub uncompressed: u64,
-    /// The song folders in it, relative to its top folder. Empty when the top folder itself is the song.
-    pub songs: Vec<String>,
+    pub(crate) shape: Shape,
+    /// The name of the folder that the archive becomes, safe for DeadSync and every system.
+    pub(crate) folder: String,
+    top: String,
+    pub(crate) single_song: Option<String>,
 }
 
 impl Plan {
-    /// The top-level folder of the archive.
-    pub(crate) fn top(&self) -> &str {
-        match &self.shape {
-            Shape::Pack(top) | Shape::Song(top) => top,
+    fn top(&self) -> &str {
+        &self.top
+    }
+
+    pub(crate) fn pack_folder(&self) -> &str {
+        match self.shape {
+            Shape::Pack => &self.folder,
+            Shape::Song => "Singles",
         }
     }
 }
@@ -66,9 +69,7 @@ impl Refused {
 /// Why an archive could not be imported.
 #[derive(Debug)]
 pub(crate) enum Failure {
-    /// The archive itself is bad.
     Refused(Refused),
-    /// The disk or a folder is bad.
     Storage {
         /// The file or folder that could not be used.
         path: PathBuf,
@@ -83,11 +84,14 @@ impl From<Refused> for Failure {
     }
 }
 
+fn storage(path: &Path, error: io::Error) -> Failure {
+    Failure::Storage {
+        path: path.to_path_buf(),
+        error,
+    }
+}
+
 /// Checks an archive, and says where its contents go.
-///
-/// # Errors
-///
-/// `Refused` for a bad archive, and `Storage` if the archive cannot be read from the disk.
 pub(crate) fn inspect(path: &Path, bytes: u64) -> Result<Plan, Failure> {
     if bytes > MAX_ARCHIVE_BYTES {
         return Err(Refused::new(format!(
@@ -96,10 +100,7 @@ pub(crate) fn inspect(path: &Path, bytes: u64) -> Result<Plan, Failure> {
         ))
         .into());
     }
-    let file = File::open(path).map_err(|error| Failure::Storage {
-        path: path.to_path_buf(),
-        error,
-    })?;
+    let file = File::open(path).map_err(|error| storage(path, error))?;
     let mut archive = ZipArchive::new(file).map_err(|error| zip_failure(error, path))?;
     if archive.is_empty() {
         return Err(Refused::new("The archive is empty.").into());
@@ -119,13 +120,14 @@ pub(crate) fn inspect(path: &Path, bytes: u64) -> Result<Plan, Failure> {
         uncompressed_limit,
         has_simfile: false,
         direct_simfile: false,
-        song_folders: BTreeSet::new(),
+        single_song: None,
+        many_songs: false,
         output_files: HashSet::new(),
     };
     for index in 0..archive.len() {
         state.entry(&mut archive, index, path)?;
     }
-    state.plan(bytes)
+    state.plan()
 }
 
 struct Inspect {
@@ -134,7 +136,8 @@ struct Inspect {
     uncompressed_limit: u64,
     has_simfile: bool,
     direct_simfile: bool,
-    song_folders: BTreeSet<String>,
+    single_song: Option<String>,
+    many_songs: bool,
     output_files: HashSet<String>,
 }
 
@@ -211,52 +214,55 @@ impl Inspect {
             if parts.len == 2 {
                 self.direct_simfile = true;
             } else if let Some(folder) = parts.iter().nth(1) {
-                self.song_folders.insert(folder.to_owned());
+                match &self.single_song {
+                    None => self.single_song = Some(folder.to_owned()),
+                    Some(known) if known != folder => self.many_songs = true,
+                    _ => {}
+                }
             }
         }
         Ok(())
     }
 
-    fn plan(self, bytes: u64) -> Result<Plan, Failure> {
+    fn plan(self) -> Result<Plan, Failure> {
         if !self.has_simfile {
             return Err(Refused::new("The archive has no .sm, .ssc or .dwi simfile.").into());
         }
         let top = self
             .prefix
             .ok_or_else(|| Refused::new("The archive has no entries."))?;
-        if self.direct_simfile && !self.song_folders.is_empty() {
+        if self.direct_simfile && self.single_song.is_some() {
             return Err(Refused::new(
                 "The archive has a simfile in its top folder and in folders below it.",
             )
             .into());
         }
+        let folder = folder_name(&top);
         let shape = if self.direct_simfile {
-            Shape::Song(top.clone())
+            Shape::Song
         } else {
-            Shape::Pack(top.clone())
+            Shape::Pack
         };
-        let songs = if self.direct_simfile {
-            Vec::new()
+        let single_song = if self.direct_simfile {
+            Some(folder.clone())
+        } else if self.many_songs {
+            None
         } else {
-            self.song_folders.into_iter().collect()
+            self.single_song
         };
         Ok(Plan {
             shape,
-            bytes,
-            uncompressed: self.total_bytes,
-            songs,
+            folder,
+            top,
+            single_song,
         })
     }
 }
 
-/// Writes the contents of an archive below its top folder into `out`.
-///
-/// `check_stop` is asked after each entry. `Ok(false)` means it asked to stop before the end.
-///
-/// # Errors
-///
-/// `Refused` for a bad archive, and `Storage` if the files cannot be written.
+/// Writes the contents of an archive below its top folder into `out`. `check_stop` is asked after
+/// each entry. `Ok(false)` means it asked to stop before the end.
 pub(crate) fn extract(
+    files: &FilesLock,
     path: &Path,
     plan: &Plan,
     out: &Path,
@@ -267,7 +273,7 @@ pub(crate) fn extract(
         error,
     })?;
     let mut archive = ZipArchive::new(file).map_err(|error| zip_failure(error, path))?;
-    fs::create_dir(out).map_err(|error| Failure::Storage {
+    files.create_dir(out).map_err(|error| Failure::Storage {
         path: out.to_path_buf(),
         error,
     })?;
@@ -290,26 +296,31 @@ pub(crate) fn extract(
         let output = parts.output_path(out);
         let is_dir = entry.is_dir() || name.ends_with('\\');
         if is_dir {
-            fs::create_dir_all(&output).map_err(|error| Failure::Storage {
-                path: output,
-                error,
-            })?;
+            files
+                .create_dir(&output)
+                .map_err(|error| storage(&output, error))?;
         } else {
             if let Some(parent) = output.parent() {
-                fs::create_dir_all(parent).map_err(|error| Failure::Storage {
+                files.create_dir(parent).map_err(|error| Failure::Storage {
                     path: parent.to_path_buf(),
                     error,
                 })?;
             }
             let expected = entry.size();
-            let mut output_file = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&output)
+            files
+                .create(&output, &[])
                 .map_err(|error| Failure::Storage {
                     path: output.clone(),
                     error,
                 })?;
+            let mut output_file =
+                OpenOptions::new()
+                    .write(true)
+                    .open(&output)
+                    .map_err(|error| Failure::Storage {
+                        path: output.clone(),
+                        error,
+                    })?;
             let mut limited = (&mut entry).take(expected.saturating_add(1));
             let mut buffer = vec![0_u8; 64 * 1024];
             let mut copied = 0_u64;
@@ -322,10 +333,7 @@ pub(crate) fn extract(
                 }
                 output_file
                     .write_all(&buffer[..read])
-                    .map_err(|error| Failure::Storage {
-                        path: output.clone(),
-                        error,
-                    })?;
+                    .map_err(|error| storage(&output, error))?;
                 copied += read as u64;
             }
             if copied != expected {
@@ -344,10 +352,7 @@ pub(crate) fn extract(
 
 fn zip_failure(error: ZipError, path: &Path) -> Failure {
     match error {
-        ZipError::Io(error) => Failure::Storage {
-            path: path.to_path_buf(),
-            error,
-        },
+        ZipError::Io(error) => storage(path, error),
         error => Failure::Refused(Refused::new(format!(
             "The file is not a ZIP archive that grooverr can open: {error}."
         ))),
@@ -426,18 +431,11 @@ fn portable_parts(name: &str) -> Result<Parts<'_>, Failure> {
         if part.is_empty() {
             continue;
         }
-        let is_prefix = len == 0;
-        let drive_prefix = is_prefix
+        let drive_prefix = len == 0
             && part.len() == 2
             && part.as_bytes()[0].is_ascii_alphabetic()
             && part.as_bytes()[1] == b':';
-        let invalid_output_name = !is_prefix && part.chars().any(invalid_path_char);
-        if part == "."
-            || part == ".."
-            || part.chars().any(char::is_control)
-            || drive_prefix
-            || invalid_output_name
-        {
+        if part == "." || part == ".." || drive_prefix || part.chars().any(invalid_path_char) {
             return Err(Refused::new(format!("`{name}` has an unsafe path part.")).into());
         }
         len += 1;
@@ -452,10 +450,11 @@ fn invalid_path_char(character: char) -> bool {
     character.is_control() || matches!(character, '<' | '>' | ':' | '"' | '|' | '?' | '*')
 }
 
-/// The folder name of one song, as DeadSync writes it.
+/// The folder name that DeadSync reads and every system accepts.
 ///
-/// DeadSync skips folders that start with `._`, so such a name gets one more `_`.
-pub(crate) fn song_folder_name(raw: &str) -> String {
+/// DeadSync skips folders that start with `._`, so such a name gets one more `_`. The same rule is
+/// for the folder of a pack and of a single song.
+pub(crate) fn folder_name(raw: &str) -> String {
     const MAX_CHARS: usize = 160;
     const RESERVED: [&str; 22] = [
         "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",

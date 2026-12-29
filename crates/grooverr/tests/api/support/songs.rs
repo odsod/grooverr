@@ -1,6 +1,12 @@
 //! Songs for tests, all made here.
 
-use std::{fs, path::Path};
+use std::{
+    fs,
+    io::{Cursor, Write},
+    path::Path,
+};
+
+use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 /// A song that a test writes to a library.
 pub struct TestSong {
@@ -71,4 +77,50 @@ fn silence() -> Vec<u8> {
     wav.extend(size.to_le_bytes());
     wav.resize(wav.len() + size as usize, 0);
     wav
+}
+
+pub fn zip_with(files: &[(String, Vec<u8>)]) -> Vec<u8> {
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, content) in files {
+        zip.start_file(name, options).unwrap();
+        zip.write_all(content).unwrap();
+    }
+    zip.finish().unwrap().into_inner()
+}
+
+pub fn zip_tree(root: &Path) -> Vec<u8> {
+    let mut files = Vec::new();
+    let mut folders = vec![root.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder).unwrap() {
+            let entry = entry.unwrap();
+            let path = entry.path();
+            if path.is_dir() {
+                folders.push(path);
+            } else {
+                let name = path
+                    .strip_prefix(root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                files.push((name, fs::read(&path).unwrap()));
+            }
+        }
+    }
+    zip_with(&files)
+}
+
+pub fn song_zip(pack: &str, songs: &[&'static str]) -> Vec<u8> {
+    let tmp = tempfile::tempdir().unwrap();
+    for song in songs {
+        TestSong::new(song).write(&tmp.path().join(pack));
+    }
+    zip_tree(tmp.path())
+}
+
+pub fn bare_zip(song: &'static str) -> Vec<u8> {
+    let tmp = tempfile::tempdir().unwrap();
+    TestSong::new(song).write(tmp.path());
+    zip_tree(tmp.path())
 }
