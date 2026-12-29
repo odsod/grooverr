@@ -1,6 +1,12 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronsDownUpIcon, ChevronsUpDownIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import {
+  ArrowDownWideNarrowIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
@@ -14,6 +20,7 @@ import { PackTree } from "@/library/pack-tree";
 import { isSearch, type LibrarySearch, readLibrarySearch } from "@/library/search";
 import { SearchResults } from "@/library/search-results";
 import { ofStyle, useLibrary } from "@/library/use-library";
+import { useCanChange } from "@/playlists/use-can-change";
 import { shortcuts } from "@/shortcuts";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 
@@ -28,6 +35,7 @@ function Library() {
   const { data: library, error, refetch } = useLibrary();
   const { name, stepsType } = usePlayStyle();
   const groups = library && ofStyle(library, stepsType);
+  const canOrder = useCanChange()("") && library?.some(({ path }) => path !== "");
   const { closed, close, toggle } = useClosed("closed-series");
 
   const isSearching = isSearch(search);
@@ -83,6 +91,13 @@ function Library() {
                 >
                   {closed.length > 0 ? <ChevronsUpDownIcon /> : <ChevronsDownUpIcon />}
                 </Button>
+                {canOrder && (
+                  <Button asChild variant="outline" size="icon">
+                    <Link to="/library/order" aria-label="Order series" title="Order series">
+                      <ArrowDownWideNarrowIcon />
+                    </Link>
+                  </Button>
+                )}
               </>
             )}
           </search>
