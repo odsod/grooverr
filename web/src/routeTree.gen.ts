@@ -18,6 +18,8 @@ import { Route as AppScoresRouteImport } from './routes/_app.scores'
 import { Route as AppPicksIndexRouteImport } from './routes/_app.picks.index'
 import { Route as AppPicksHeartsRouteImport } from './routes/_app.picks.hearts'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app.settings.account'
+import { Route as AppSettingsActivityRouteImport } from './routes/_app.settings.activity'
+import { Route as AppSettingsHealthRouteImport } from './routes/_app.settings.health'
 import { Route as AppSettingsLibraryRouteImport } from './routes/_app.settings.library'
 import { Route as AppSettingsPeopleRouteImport } from './routes/_app.settings.people'
 import { Route as AppSettingsSitesRouteImport } from './routes/_app.settings.sites'
@@ -68,6 +70,16 @@ const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   path: '/settings/account',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsActivityRoute = AppSettingsActivityRouteImport.update({
+  id: '/settings/activity',
+  path: '/settings/activity',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsHealthRoute = AppSettingsHealthRouteImport.update({
+  id: '/settings/health',
+  path: '/settings/health',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsLibraryRoute = AppSettingsLibraryRouteImport.update({
   id: '/settings/library',
   path: '/settings/library',
@@ -103,6 +115,8 @@ export interface FileRoutesByFullPath {
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/activity': typeof AppSettingsActivityRoute
+  '/settings/health': typeof AppSettingsHealthRoute
   '/settings/library': typeof AppSettingsLibraryRoute
   '/settings/people': typeof AppSettingsPeopleRoute
   '/settings/sites': typeof AppSettingsSitesRoute
@@ -118,6 +132,8 @@ export interface FileRoutesByTo {
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/activity': typeof AppSettingsActivityRoute
+  '/settings/health': typeof AppSettingsHealthRoute
   '/settings/library': typeof AppSettingsLibraryRoute
   '/settings/people': typeof AppSettingsPeopleRoute
   '/settings/sites': typeof AppSettingsSitesRoute
@@ -135,6 +151,8 @@ export interface FileRoutesById {
   '/_app/scores': typeof AppScoresRoute
   '/_app/picks/hearts': typeof AppPicksHeartsRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/activity': typeof AppSettingsActivityRoute
+  '/_app/settings/health': typeof AppSettingsHealthRoute
   '/_app/settings/library': typeof AppSettingsLibraryRoute
   '/_app/settings/people': typeof AppSettingsPeopleRoute
   '/_app/settings/sites': typeof AppSettingsSitesRoute
@@ -152,6 +170,8 @@ export interface FileRouteTypes {
     | '/scores'
     | '/picks/hearts'
     | '/settings/account'
+    | '/settings/activity'
+    | '/settings/health'
     | '/settings/library'
     | '/settings/people'
     | '/settings/sites'
@@ -167,6 +187,8 @@ export interface FileRouteTypes {
     | '/scores'
     | '/picks/hearts'
     | '/settings/account'
+    | '/settings/activity'
+    | '/settings/health'
     | '/settings/library'
     | '/settings/people'
     | '/settings/sites'
@@ -183,6 +205,8 @@ export interface FileRouteTypes {
     | '/_app/scores'
     | '/_app/picks/hearts'
     | '/_app/settings/account'
+    | '/_app/settings/activity'
+    | '/_app/settings/health'
     | '/_app/settings/library'
     | '/_app/settings/people'
     | '/_app/settings/sites'
@@ -262,6 +286,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAccountRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/activity': {
+      id: '/_app/settings/activity'
+      path: '/settings/activity'
+      fullPath: '/settings/activity'
+      preLoaderRoute: typeof AppSettingsActivityRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/health': {
+      id: '/_app/settings/health'
+      path: '/settings/health'
+      fullPath: '/settings/health'
+      preLoaderRoute: typeof AppSettingsHealthRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/library': {
       id: '/_app/settings/library'
       path: '/settings/library'
@@ -306,6 +344,8 @@ interface AppRouteChildren {
   AppScoresRoute: typeof AppScoresRoute
   AppPicksHeartsRoute: typeof AppPicksHeartsRoute
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsActivityRoute: typeof AppSettingsActivityRoute
+  AppSettingsHealthRoute: typeof AppSettingsHealthRoute
   AppSettingsLibraryRoute: typeof AppSettingsLibraryRoute
   AppSettingsPeopleRoute: typeof AppSettingsPeopleRoute
   AppSettingsSitesRoute: typeof AppSettingsSitesRoute
@@ -320,6 +360,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppScoresRoute: AppScoresRoute,
   AppPicksHeartsRoute: AppPicksHeartsRoute,
   AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsActivityRoute: AppSettingsActivityRoute,
+  AppSettingsHealthRoute: AppSettingsHealthRoute,
   AppSettingsLibraryRoute: AppSettingsLibraryRoute,
   AppSettingsPeopleRoute: AppSettingsPeopleRoute,
   AppSettingsSitesRoute: AppSettingsSitesRoute,

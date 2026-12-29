@@ -8,6 +8,6 @@ const user = create(UserSchema, { path: "users/alice", displayName: "Alice", rol
 
 export default (
   <div className="self-stretch">
-    <TopBar user={user} onHelp={() => {}} onLogout={() => {}} />
+    <TopBar user={user} problemCount={0} onHelp={() => {}} onLogout={() => {}} />
   </div>
 );

@@ -1,0 +1,97 @@
+import { Link } from "@tanstack/react-router";
+
+import { Button } from "@/components/ui/button";
+import type { HealthIssue } from "@/gen/api/grooverr/v1/health_issue_pb";
+import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
+
+type Words = { title: string; help: string };
+
+const WORDS: Record<Problem_Reason, Words> = {
+  [Problem_Reason.REASON_UNSPECIFIED]: { title: "Something is wrong", help: "" },
+  [Problem_Reason.INVALID_FILE]: {
+    title: "A file cannot be read",
+    help: "Correct the file, or get a new copy of it.",
+  },
+  [Problem_Reason.STORAGE_FAILED]: {
+    title: "A folder does not work",
+    help: "Check that its disk is there and has room, and that Grooverr can read and write the folder.",
+  },
+  [Problem_Reason.SITE_DOWN]: { title: "A site does not answer", help: "Grooverr asks again by itself. You can wait." },
+  [Problem_Reason.INDEXER_NEEDS_COOKIE]: { title: "A site needs a login", help: "Turn it off, and use another site." },
+  [Problem_Reason.INDEXER_CHANGED]: {
+    title: "A site has changed",
+    help: "Use another site until there is a new version of Grooverr.",
+  },
+  [Problem_Reason.ARCHIVE_REFUSED]: {
+    title: "A download is no good",
+    help: "Clear the download, and get the songs from another site.",
+  },
+  [Problem_Reason.PLAYER_MISSING]: {
+    title: "A player is gone",
+    help: "Bring the profile back in the game, or choose another player for this person.",
+  },
+  [Problem_Reason.UNEXPECTED]: { title: "A fault in Grooverr", help: "The log of the server says more." },
+  [Problem_Reason.NO_ARCHIVE]: {
+    title: "A site has no file of a whole pack",
+    help: "Clear the download, and get its songs one at a time.",
+  },
+  [Problem_Reason.NOT_IN_ARCHIVE]: {
+    title: "A song is not in its pack",
+    help: "Clear the download, and get the whole pack.",
+  },
+  [Problem_Reason.SONGS_IGNORED]: {
+    title: "The game leaves out songs",
+    help: "All other songs of the pack work. If you want these too, move them into a pack of their own.",
+  },
+};
+
+/** One thing that is wrong, what to do, and the way there. */
+export function HealthLine({ issue: { resource, problem } }: { issue: HealthIssue }) {
+  const reason = problem?.reason ?? Problem_Reason.REASON_UNSPECIFIED;
+  const { title, help } = WORDS[reason];
+  // The message is long, and the name of the pack is enough to know what it is about.
+  const folder = reason === Problem_Reason.SONGS_IGNORED ? problem?.directory.split("/").at(-1) : undefined;
+  return (
+    <li className="flex items-start gap-3 p-3">
+      <div className="min-w-0 flex-1">
+        <h3 className="font-medium">{folder === undefined ? title : `${title} of ${folder}`}</h3>
+        {folder === undefined && <p className="wrap-anywhere text-muted-foreground">{problem?.message}</p>}
+        <p>{help}</p>
+        {folder !== undefined && (
+          <details className="text-muted-foreground">
+            <summary className="w-fit cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Which ones
+            </summary>
+            <p className="wrap-anywhere">{problem?.message}</p>
+          </details>
+        )}
+      </div>
+      <PlaceOf resource={resource} />
+    </li>
+  );
+}
+
+function PlaceOf({ resource }: { resource: string }) {
+  const [kind] = resource.split("/");
+  const link =
+    kind === "packs" ? (
+      <Link to="/library" search={{ pack: resource }}>
+        Pack
+      </Link>
+    ) : kind === "indexers" ? (
+      <Link to="/settings/sites">Sites</Link>
+    ) : kind === "downloads" ? (
+      <Link to="/discover">Discover</Link>
+    ) : kind === "users" ? (
+      <Link to="/settings/people">People</Link>
+    ) : kind === "library" ? (
+      <Link to="/settings/library">Folder</Link>
+    ) : undefined;
+  return (
+    link && (
+      <Button asChild variant="outline" className="shrink-0">
+        {link}
+      </Button>
+    )
+  );
+}

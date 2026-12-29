@@ -1,5 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { FolderIcon, GlobeIcon, KeyboardIcon, LogOutIcon, UserIcon, UsersIcon } from "lucide-react";
+import {
+  FolderIcon,
+  GlobeIcon,
+  HeartPulseIcon,
+  HistoryIcon,
+  KeyboardIcon,
+  LogOutIcon,
+  UserIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { Logo } from "@/components/logo";
@@ -24,12 +33,14 @@ const MODE_NAMES: Record<Mode, string> = { system: "As the system", light: "Ligh
 
 type TopBarProps = {
   user: User;
+  /** How many things a person must correct. */
+  problemCount: number;
   onHelp: () => void;
   onLogout: () => void;
 };
 
 /** The top of each page: the logo, and what belongs to the person. */
-export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
+export function TopBar({ user, problemCount, onHelp, onLogout }: TopBarProps) {
   const [mode, changeMode] = useState(savedMode);
   const change = (value: string) => {
     const next = MODES.find((known) => known === value) ?? "system";
@@ -53,6 +64,11 @@ export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
           <Button variant="ghost">
             <UserIcon />
             {user.displayName}
+            {problemCount > 0 && (
+              <span className="size-2 rounded-full bg-destructive">
+                <span className="sr-only">Something is wrong</span>
+              </span>
+            )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -92,6 +108,19 @@ export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
               </Link>
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem asChild>
+            <Link to="/settings/activity">
+              <HistoryIcon />
+              Activity
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/settings/health">
+              <HeartPulseIcon />
+              Health
+              {problemCount > 0 && <span className="ml-auto text-destructive tabular-nums">{problemCount}</span>}
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={onHelp}>
             <KeyboardIcon />
             Shortcuts
