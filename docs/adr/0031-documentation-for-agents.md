@@ -78,7 +78,6 @@ flowchart LR
 - **All pages are Markdown,** short and without decoration, because an agent pays for each word.
 - **A page that is not clear is corrected in the comment of the schema.** The renderer has no text about a single method. Only the start of
   `/docs`, which says how to call, is written by hand.
-- A method that is not built yet says so in its comment, so the page of its service shows it too.
 - **An error leads to its page:** if a field or a method is wrong, the message names the page that helps.
 
 ### Types as TypeScript

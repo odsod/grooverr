@@ -34,7 +34,7 @@ pub struct RankingView<'a> {
     pub entry_type: ::core::option::Option<
         ::buffa::EnumValue<super::super::ranking_entry::Type>,
     >,
-    /// How many entries it has. Not set if the site was not asked for them yet.
+    /// How many entries it has.
     ///
     /// Field 6: `entry_count`
     pub entry_count: ::core::option::Option<i32>,
@@ -539,7 +539,7 @@ impl RankingOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::ranking_entry::Type>> {
         self.0.reborrow().entry_type
     }
-    /// How many entries it has. Not set if the site was not asked for them yet.
+    /// How many entries it has.
     ///
     /// Field 6: `entry_count`
     #[must_use]

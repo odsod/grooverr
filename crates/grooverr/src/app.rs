@@ -16,7 +16,7 @@ use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
     chart, course, download, favorite, indexer, library, pack, player, playlist, projection,
-    release, score, series,
+    ranking, release, score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -51,6 +51,8 @@ pub struct App {
     pub indexers: grooverr_indexers::Client,
     /// Releases that a search or a get gave, for a short time.
     pub releases: release::Cache,
+    /// Rankings that a site gave, for the time of the site.
+    pub rankings: ranking::Cache,
     /// The cache of previews of releases.
     pub previews: release::preview::PreviewCache,
     /// How many failures in a row each indexer had, in memory.
@@ -90,6 +92,7 @@ impl App {
             schema,
             indexers,
             releases: release::Cache::default(),
+            rankings: ranking::Cache::default(),
             previews: release::preview::PreviewCache::default(),
             retries: indexer::Retries::default(),
             web,

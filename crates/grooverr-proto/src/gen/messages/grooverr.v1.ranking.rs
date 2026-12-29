@@ -56,7 +56,7 @@ pub struct Ranking {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub entry_type: ::core::option::Option<::buffa::EnumValue<ranking_entry::Type>>,
-    /// How many entries it has. Not set if the site was not asked for them yet.
+    /// How many entries it has.
     ///
     /// Field 6: `entry_count`
     #[serde(

@@ -336,14 +336,6 @@ pub fn internal(cause: &dyn fmt::Display) -> Error {
     error
 }
 
-/// The answer of a method that is in the schema and not built yet.
-#[must_use]
-pub fn not_built() -> ConnectError {
-    ConnectError::unimplemented(
-        "This version of Grooverr cannot do this yet. Do not try again: tell the person.",
-    )
-}
-
 /// Adds the page of the method to a field error.
 #[must_use]
 pub fn add_page(mut error: ConnectError, method: &str) -> ConnectError {

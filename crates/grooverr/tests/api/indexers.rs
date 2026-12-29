@@ -227,8 +227,16 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 2);
-    let indexer = &list[0];
+    assert_eq!(list.len(), 3);
+    let arrowcloud = &list[0];
+    assert_eq!(arrowcloud["path"], "indexers/arrowcloud");
+    assert_eq!(arrowcloud["displayName"], "ArrowCloud");
+    assert_eq!(arrowcloud["siteUrl"], "https://arrowcloud.dance/");
+    assert_eq!(arrowcloud["state"], "ACTIVE");
+    assert_eq!(arrowcloud["enabled"], true);
+    assert_eq!(arrowcloud["acceptsCookie"], false);
+    assert_eq!(arrowcloud["hasCookie"], false);
+    let indexer = &list[1];
     assert_eq!(indexer["path"], INDEXER);
     assert_eq!(indexer["displayName"], "StepManiaOnline");
     assert_eq!(indexer["siteUrl"], "https://stepmaniaonline.net/");
@@ -238,7 +246,7 @@ async fn indexers_are_fixed_and_sorted() {
     assert_eq!(indexer["hasCookie"], false);
     let got = server.call("GetIndexer", json!({"path": INDEXER})).await;
     assert_eq!(&got, indexer);
-    let zenius = &list[1];
+    let zenius = &list[2];
     assert_eq!(zenius["path"], ZENIUS);
     assert_eq!(zenius["displayName"], "Zenius-I-vanisher");
     assert_eq!(zenius["siteUrl"], "https://zenius-i-vanisher.com/");

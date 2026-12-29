@@ -483,7 +483,7 @@ fn filter_comments(schema: &Schema) -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 11] = [
+const FILTERS: [&str; 13] = [
     "ListActivities",
     "ListCharts",
     "ListDownloads",
@@ -491,6 +491,8 @@ const FILTERS: [&str; 11] = [
     "ListHealthIssues",
     "ListPacks",
     "ListPlaylists",
+    "ListRankingEntries",
+    "ListRankings",
     "ListReleases",
     "ListScores",
     "ListSeries",
@@ -501,7 +503,10 @@ fn list_request(method: &str, filter: &str) -> Json {
     match method {
         "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
         "ListFavorites" | "ListScores" => json!({"parent": "players/-", "filter": filter}),
-        "ListReleases" => json!({"parent": "indexers/-", "filter": filter}),
+        "ListReleases" | "ListRankings" => json!({"parent": "indexers/-", "filter": filter}),
+        "ListRankingEntries" => {
+            json!({"parent": "indexers/stepmania-online/rankings/popular-packs", "filter": filter})
+        }
         _ => json!({"filter": filter}),
     }
 }

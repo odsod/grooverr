@@ -9,12 +9,12 @@ import "grooverr/v1/ranking_entry.proto";
 
 // See which packs, songs, charts or step artists are in one ranking. To see which rankings there are, use RankingService.
 service RankingEntryService {
-  // Not built yet, so do not call it: gets one entry of a ranking.
+  // Gets one entry of a ranking by its path, such as to see if the catalog has it now.
   rpc GetRankingEntry(GetRankingEntryRequest) returns (RankingEntry) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Not built yet, so do not call it: lists the entries of one ranking, in the order of the site.
+  // Lists what is in one ranking, what of it the catalog has, and where to download the rest.
   rpc ListRankingEntries(ListRankingEntriesRequest) returns (ListRankingEntriesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;

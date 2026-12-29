@@ -307,56 +307,6 @@ async fn an_unknown_method_says_the_nearest_and_the_docs() {
     assert_eq!(json["details"][0]["type"], "google.rpc.ErrorInfo");
 }
 
-#[tokio::test]
-async fn the_methods_that_are_not_built_are_the_ones_that_say_so() {
-    let schema = Schema::load().unwrap();
-    let commented = schema
-        .methods()
-        .into_values()
-        .filter(|method| {
-            schema
-                .comment(&format!("{}.{}", method.service, method.name))
-                .is_some_and(|comment| comment.starts_with("Not built yet, so do not call it:"))
-        })
-        .map(|method| method.name.clone())
-        .collect::<BTreeSet<_>>();
-    let expected = [
-        "GetRanking",
-        "ListRankings",
-        "GetRankingEntry",
-        "ListRankingEntries",
-    ]
-    .map(ToOwned::to_owned)
-    .into_iter()
-    .collect::<BTreeSet<_>>();
-    assert_eq!(commented, expected);
-
-    let server = TestServer::start().await;
-    let requests = [
-        (
-            "GetRanking",
-            json!({"path": "indexers/stepmania-online/rankings/popular-packs"}),
-        ),
-        ("ListRankings", json!({"parent": "indexers/-"})),
-        (
-            "GetRankingEntry",
-            json!({"path": "indexers/stepmania-online/rankings/popular-packs/entries/1"}),
-        ),
-        (
-            "ListRankingEntries",
-            json!({"parent": "indexers/stepmania-online/rankings/popular-packs"}),
-        ),
-    ];
-    for (method, request) in requests {
-        let failure = server.member().call(method, request).await.unwrap_err();
-        assert_eq!(failure.json["code"], "unimplemented", "{method}: {failure}");
-        assert_eq!(
-            failure.json["message"],
-            "This version of Grooverr cannot do this yet. Do not try again: tell the person."
-        );
-    }
-}
-
 #[test]
 fn a_large_enum_is_short_outside_its_own_page() {
     let schema = Schema::load().unwrap();

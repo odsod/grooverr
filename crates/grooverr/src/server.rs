@@ -11,6 +11,7 @@ pub mod error;
 pub mod files;
 pub mod filter;
 pub mod functions;
+pub mod list;
 pub mod log;
 pub mod mask;
 pub mod media;

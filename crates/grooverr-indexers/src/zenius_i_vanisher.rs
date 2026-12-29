@@ -45,6 +45,14 @@ pub(crate) async fn list(
             let category = parse_category(&html, base, id).map_err(Failure::Changed)?;
             Ok(category.songs)
         }
+        Want::AllPacks => {
+            let html = page(client, base, "/simfiles.php?category=simfiles", cookie).await?;
+            let categories = parse_listing(&html).map_err(Failure::Changed)?;
+            Ok(categories
+                .into_iter()
+                .map(|category| pack_release(base, category.id, &category.name, None, None))
+                .collect())
+        }
     }
 }
 

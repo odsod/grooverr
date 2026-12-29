@@ -1,5 +1,6 @@
 //! The websites that have songs, and how to ask them.
 
+mod arrowcloud;
 mod pack_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
@@ -12,7 +13,7 @@ use std::{
 };
 
 use bytes::Bytes;
-use grooverr_proto::v1::Release;
+use grooverr_proto::v1::{Ranking, RankingEntry, Release};
 use scraper::{ElementRef, Selector};
 use tokio::sync::Mutex as AsyncMutex;
 
@@ -33,10 +34,21 @@ pub struct Info {
     pub accepts_cookie: bool,
     /// If it has releases to list and get.
     pub has_releases: bool,
+    /// How long its rankings are kept, or `None` if it has none.
+    pub rankings_kept: Option<Duration>,
+}
+
+/// All rankings of one site, with their entries.
+#[derive(Debug, Clone)]
+pub struct RankingList {
+    /// The ranking.
+    pub ranking: Ranking,
+    /// Its entries, in the order of the site.
+    pub entries: Vec<RankingEntry>,
 }
 
 /// All indexers that this version of Grooverr has.
-pub const INDEXERS: [Info; 2] = [
+pub const INDEXERS: [Info; 3] = [
     Info {
         id: stepmania_online::ID,
         display_name: "StepManiaOnline",
@@ -44,6 +56,7 @@ pub const INDEXERS: [Info; 2] = [
         base_url: "https://stepmaniaonline.net/",
         accepts_cookie: false,
         has_releases: true,
+        rankings_kept: None,
     },
     Info {
         id: zenius_i_vanisher::ID,
@@ -52,6 +65,16 @@ pub const INDEXERS: [Info; 2] = [
         base_url: "https://zenius-i-vanisher.com/v5.2/",
         accepts_cookie: false,
         has_releases: true,
+        rankings_kept: None,
+    },
+    Info {
+        id: arrowcloud::ID,
+        display_name: "ArrowCloud",
+        site_url: "https://arrowcloud.dance/",
+        base_url: "https://api.arrowcloud.dance/",
+        accepts_cookie: false,
+        has_releases: false,
+        rankings_kept: Some(Duration::from_hours(6)),
     },
 ];
 
@@ -81,6 +104,8 @@ pub enum Want<'a> {
     Search(&'a str),
     /// The songs of one pack, by its release ID.
     Pack(&'a str),
+    /// All packs of a site that has releases.
+    AllPacks,
 }
 
 /// Why a call to a site failed.
@@ -253,6 +278,23 @@ impl Client {
         match id {
             stepmania_online::ID => stepmania_online::test(self, base, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::test(self, base, cookie).await,
+            _ => Err(Failure::NotFound),
+        }
+    }
+
+    /// Gets all rankings of one site, with their entries.
+    ///
+    /// # Errors
+    ///
+    /// If the site does not answer, changes, or asks for a login.
+    pub async fn rankings(
+        &self,
+        id: &str,
+        cookie: Option<&str>,
+    ) -> Result<Vec<RankingList>, Failure> {
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
+        match id {
+            arrowcloud::ID => arrowcloud::rankings(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }

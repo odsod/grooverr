@@ -245,7 +245,9 @@ pub trait ReleaseService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Gets the music and the notes of a song that an indexer offers, to show and play it before a download.
+    /// Gets the music and the notes of a song that an indexer offers, to hear and see it before a download. For a song in the
+    /// catalog, use GetSongPreview.
+    ///
     /// Nothing comes into the catalog. Call it only for a song that somebody chose, and never for a whole list: the site can count
     /// it as a download. A later download of the song uses what the preview got.
     ///

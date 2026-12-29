@@ -689,6 +689,11 @@ fn name_of(expression: &IdedExpr) -> Option<String> {
         Expr::Call(call) if call.func_name == "size" && call.args.is_empty() => {
             Some(format!("{}.size()", name_of(call.target.as_deref()?)?))
         }
+        Expr::Call(call)
+            if call.func_name == "size" && call.target.is_none() && call.args.len() == 1 =>
+        {
+            Some(format!("{}.size()", name_of(call.args.first()?)?))
+        }
         _ => None,
     }
 }

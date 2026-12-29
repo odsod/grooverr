@@ -17,6 +17,8 @@ If the person gave a direct archive URL, skip to step 3.
 
 ## 2. Search indexers
 
+If the person asks for something good and names nothing, start with a ranking: `/docs/ListRankings,ListRankingEntries`. With the filter `pack == null && size(releases) > 0`, a ranking of packs gives those that the catalog does not have and that can be downloaded.
+
 Page: `/docs/ListReleases,GetRelease,GetReleasePreview,GetIndexer`
 
 Call `ListReleases` with `parent: "indexers/-"` and `filter: 'search("...")'`.

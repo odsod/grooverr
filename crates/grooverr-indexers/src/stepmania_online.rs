@@ -66,6 +66,10 @@ pub(crate) async fn list(
             let html = client.get_text(base, &path, cookie, MAX_PAGE_BYTES).await?;
             parse_pack_page(&html, base, id).map_err(Failure::Changed)
         }
+        Want::AllPacks => {
+            let packs = fetch_catalog(client, base, cookie).await?;
+            Ok(packs.iter().map(|pack| release(base, pack, None)).collect())
+        }
     }
 }
 

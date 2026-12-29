@@ -16,7 +16,7 @@ use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Problem, Release, ReleasePreview, ReleaseService, Sync, release::Type,
 };
-use rusqlite::{Connection, Row};
+use rusqlite::Connection;
 
 use crate::{
     app::App,
@@ -30,6 +30,7 @@ use crate::{
 };
 
 const CACHE_TIME: Duration = Duration::from_mins(10);
+const ALL_PACKS_TIME: Duration = Duration::from_hours(6);
 
 /// What the sites answered a short time ago. So the next page of a search asks no site, and a release that was found can be
 /// downloaded. It needs no limit, because the wait between requests is one.
@@ -43,6 +44,7 @@ enum Query {
     Newest,
     Search(String),
     Pack(String),
+    AllPacks,
 }
 
 impl Query {
@@ -51,6 +53,7 @@ impl Query {
             Self::Newest => Want::Newest,
             Self::Search(words) => Want::Search(words),
             Self::Pack(id) => Want::Pack(id),
+            Self::AllPacks => Want::AllPacks,
         }
     }
 }
@@ -62,13 +65,14 @@ struct Answer {
     query: Query,
     releases: Vec<Release>,
     at: Instant,
+    kept: Duration,
 }
 
 impl Cache {
     /// The answers that are still new, the newest last.
     fn answers(&self) -> MutexGuard<'_, Vec<Answer>> {
         let mut answers = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
-        answers.retain(|answer| answer.at.elapsed() < CACHE_TIME);
+        answers.retain(|answer| answer.at.elapsed() < answer.kept);
         answers
     }
 
@@ -89,78 +93,84 @@ impl Cache {
     }
 
     fn put(&self, asked: &str, query: Query, releases: Vec<Release>) {
+        let kept = if query == Query::AllPacks {
+            ALL_PACKS_TIME
+        } else {
+            CACHE_TIME
+        };
         self.answers().push(Answer {
             asked: asked.to_owned(),
             query,
             releases,
             at: Instant::now(),
+            kept,
         });
     }
 }
 
 const PUBLISH_TIME: &str =
-    "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(release.value, '$.publishTime'))";
+    "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(item.value, '$.publishTime'))";
 
 const TABLE: Table = Table {
     fields: &[
         Field {
             name: "display_name",
-            sql: "json_extract(release.value, '$.displayName')",
+            sql: "json_extract(item.value, '$.displayName')",
             kind: Kind::Text,
         },
         Field {
             name: "artist",
-            sql: "json_extract(release.value, '$.artist')",
+            sql: "json_extract(item.value, '$.artist')",
             kind: Kind::Text,
         },
         Field {
             name: "credit",
-            sql: "json_extract(release.value, '$.credit')",
+            sql: "json_extract(item.value, '$.credit')",
             kind: Kind::Text,
         },
         Field {
             name: "length_seconds",
-            sql: "json_extract(release.value, '$.lengthSeconds')",
+            sql: "json_extract(item.value, '$.lengthSeconds')",
             kind: Kind::Number,
         },
         Field {
             name: "min_bpm",
-            sql: "json_extract(release.value, '$.minBpm')",
+            sql: "json_extract(item.value, '$.minBpm')",
             kind: Kind::Number,
         },
         Field {
             name: "max_bpm",
-            sql: "json_extract(release.value, '$.maxBpm')",
+            sql: "json_extract(item.value, '$.maxBpm')",
             kind: Kind::Number,
         },
         Field {
             name: "min_level",
-            sql: "json_extract(release.value, '$.minLevel')",
+            sql: "json_extract(item.value, '$.minLevel')",
             kind: Kind::Number,
         },
         Field {
             name: "max_level",
-            sql: "json_extract(release.value, '$.maxLevel')",
+            sql: "json_extract(item.value, '$.maxLevel')",
             kind: Kind::Number,
         },
         Field {
             name: "type",
-            sql: "json_extract(release.value, '$.type')",
+            sql: "json_extract(item.value, '$.type')",
             kind: Kind::Name(names::<Type>),
         },
         Field {
             name: "published_sync",
-            sql: "json_extract(release.value, '$.publishedSync')",
+            sql: "json_extract(item.value, '$.publishedSync')",
             kind: Kind::Name(names::<Sync>),
         },
         Field {
             name: "song_count",
-            sql: "CAST(json_extract(release.value, '$.songCount') AS INTEGER)",
+            sql: "CAST(json_extract(item.value, '$.songCount') AS INTEGER)",
             kind: Kind::Number,
         },
         Field {
             name: "size_bytes",
-            sql: "CAST(json_extract(release.value, '$.sizeBytes') AS INTEGER)",
+            sql: "CAST(json_extract(item.value, '$.sizeBytes') AS INTEGER)",
             kind: Kind::Number,
         },
         Field {
@@ -170,32 +180,32 @@ const TABLE: Table = Table {
         },
         Field {
             name: "steps_types",
-            sql: "COALESCE(json_extract(release.value, '$.stepsTypes'), '[]')",
+            sql: "COALESCE(json_extract(item.value, '$.stepsTypes'), '[]')",
             kind: Kind::Texts,
         },
         Field {
             name: "steps_types.size()",
-            sql: "json_array_length(COALESCE(json_extract(release.value, '$.stepsTypes'), '[]'))",
+            sql: "json_array_length(COALESCE(json_extract(item.value, '$.stepsTypes'), '[]'))",
             kind: Kind::Number,
         },
         Field {
             name: "has_preview",
-            sql: "ifnull(json_extract(release.value, '$.hasPreview'), FALSE)",
+            sql: "ifnull(json_extract(item.value, '$.hasPreview'), FALSE)",
             kind: Kind::Flag,
         },
         Field {
             name: "pack_release",
-            sql: "json_extract(release.value, '$.packRelease')",
+            sql: "json_extract(item.value, '$.packRelease')",
             kind: Kind::Path(None),
         },
         Field {
             name: "pack",
-            sql: "json_extract(release.value, '$.pack')",
+            sql: "json_extract(item.value, '$.pack')",
             kind: Kind::Path(Some(("pack", "path"))),
         },
         Field {
             name: "song",
-            sql: "json_extract(release.value, '$.song')",
+            sql: "json_extract(item.value, '$.song')",
             kind: Kind::Path(Some(("song", "path"))),
         },
     ],
@@ -210,15 +220,15 @@ const TABLE: Table = Table {
 const ORDERS: [Order; 4] = [
     (
         "display_name",
-        "json_extract(release.value, '$.displayName') COLLATE NOCASE",
+        "json_extract(item.value, '$.displayName') COLLATE NOCASE",
     ),
     (
         "song_count",
-        "CAST(json_extract(release.value, '$.songCount') AS INTEGER)",
+        "CAST(json_extract(item.value, '$.songCount') AS INTEGER)",
     ),
     (
         "size_bytes",
-        "CAST(json_extract(release.value, '$.sizeBytes') AS INTEGER)",
+        "CAST(json_extract(item.value, '$.sizeBytes') AS INTEGER)",
     ),
     ("publish_time", PUBLISH_TIME),
 ];
@@ -247,6 +257,17 @@ impl From<Error> for FetchError {
     fn from(error: Error) -> Self {
         Self::Fault(error)
     }
+}
+
+/// The path of an indexer that is on and has releases.
+pub(crate) fn release_parent(indexer: &grooverr_proto::v1::Indexer) -> Option<String> {
+    if indexer.enabled != Some(true) {
+        return None;
+    }
+    let path = indexer.path.clone()?;
+    indexer::info_of(&path)
+        .is_some_and(|info| info.has_releases)
+        .then_some(path)
 }
 
 /// The path of the indexer that a release path belongs to.
@@ -282,6 +303,26 @@ async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error>
 async fn cookie(app: &App, path: &str) -> Result<Option<String>, Error> {
     let path = path.to_owned();
     app.db.read(move |conn| indexer::cookie(conn, &path)).await
+}
+
+/// Gets every pack of an indexer that has releases, kept for 6 hours.
+pub(crate) async fn all_packs(app: &App, path: &str) -> Result<Option<Vec<Release>>, Error> {
+    if let Some(found) = app.releases.list(path, &Query::AllPacks) {
+        return Ok(Some(found));
+    }
+    let answer = indexer::ask(app, path, async |info, cookie| {
+        app.indexers
+            .list(info.id, Want::AllPacks, cookie.as_deref())
+            .await
+    })
+    .await?;
+    match answer {
+        Some(Ok(found)) => {
+            app.releases.put(path, Query::AllPacks, found.clone());
+            Ok(Some(found))
+        }
+        Some(Err(_)) | None => Ok(None),
+    }
 }
 
 /// Gets one release, from the cache or from its indexer.
@@ -402,13 +443,7 @@ impl ReleaseService for App {
             };
             let targets: Vec<String> = indexers
                 .into_iter()
-                .filter(|indexer| indexer.enabled == Some(true))
-                .filter_map(|indexer| {
-                    let path = indexer.path?;
-                    indexer::info_of(&path)
-                        .is_some_and(|info| info.has_releases)
-                        .then_some(path)
-                })
+                .filter_map(|indexer| release_parent(&indexer))
                 .collect();
             let condition = filter::compile(conn, &TABLE, &caller, Some(&filter))?;
             Ok((targets, condition))
@@ -492,25 +527,15 @@ fn list(
     page: &Page,
     unreachable: Vec<String>,
 ) -> Result<ListReleasesResponse, Error> {
-    let json = serde_json::to_string(releases).map_err(|error| error::internal(&error))?;
-    let mut values = vec![json.into()];
-    values.extend(condition.values.iter().cloned());
-    let count = format!(
-        "WITH release AS (SELECT value FROM json_each(?)) SELECT count(*) FROM release WHERE {}",
-        condition.sql
-    );
-    let order = if order_by.trim().is_empty() {
-        "key".to_owned()
-    } else {
-        filter::order(Some(order_by), "display_name", &ORDERS, "", "key")
-    };
-    let limit = page.limit();
-    let sql = format!(
-        "WITH release AS (SELECT key, value FROM json_each(?)) SELECT key FROM release WHERE {} ORDER BY {order} {limit}",
-        condition.sql
-    );
-    let release = |row: &Row<'_>| Ok(releases[row.get::<_, u32>(0)? as usize].clone());
-    let found = page.read(conn, &count, &sql, &values, release)?;
+    let found = crate::server::list::read(
+        conn,
+        releases,
+        condition,
+        order_by,
+        "display_name",
+        &ORDERS,
+        page,
+    )?;
     Ok(ListReleasesResponse {
         results: found.results,
         next_page_token: found.next_token,
@@ -585,7 +610,7 @@ struct SongRow {
     translit_artist: Option<String>,
 }
 
-struct Catalog<'a> {
+pub(crate) struct Catalog<'a> {
     conn: &'a Connection,
     packs: HashMap<String, Vec<PackRow>>,
     pack_ids: HashMap<String, i64>,
@@ -595,7 +620,7 @@ struct Catalog<'a> {
 }
 
 impl<'a> Catalog<'a> {
-    fn new(conn: &'a Connection) -> Result<Self, Error> {
+    pub(crate) fn new(conn: &'a Connection) -> Result<Self, Error> {
         let mut packs = HashMap::<String, Vec<PackRow>>::new();
         let mut pack_ids = HashMap::new();
         for pack in load_packs(conn)? {
@@ -615,7 +640,7 @@ impl<'a> Catalog<'a> {
         })
     }
 
-    fn pack_by_name(
+    pub(crate) fn pack_by_name(
         &self,
         display_name: &str,
         song_count: Option<i32>,

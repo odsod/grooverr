@@ -79,6 +79,7 @@ pub fn config(folder: &Path) -> Config {
         indexer_sites: [
             ("stepmania-online", "http://127.0.0.1:1".to_owned()),
             ("zenius-i-vanisher", "http://127.0.0.1:1".to_owned()),
+            ("arrowcloud", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
         indexer_delay: Duration::ZERO,
