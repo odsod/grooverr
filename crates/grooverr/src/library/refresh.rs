@@ -432,7 +432,7 @@ fn save_libraries(conn: &Connection, libraries: &[Looked], todo: &[Todo]) -> Res
 async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
     // It keeps only as much in memory as two rounds of saving.
     let (send, mut receive) = mpsc::channel(BATCH);
-    let reading = tokio::spawn(blocking(move || {
+    let reading = tokio::task::spawn_blocking(move || {
         let simfiles = todo
             .iter()
             .map(|(song, _)| Path::new(&song.library_folder).join(&song.simfile))
@@ -451,8 +451,7 @@ async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
             // It fails when the server stops and nobody listens any more.
             send.blocking_send((song, read)).is_ok()
         });
-        Ok(())
-    }));
+    });
     loop {
         let mut batch = Vec::new();
         if receive.recv_many(&mut batch, BATCH).await == 0 {
@@ -465,7 +464,7 @@ async fn read_and_save(app: &App, todo: Vec<Todo>) -> Result<bool, Error> {
             return Ok(false);
         }
     }
-    reading.await.map_err(|error| error::internal(&error))??;
+    reading.await.map_err(|error| error::internal(&error))?;
     Ok(true)
 }
 

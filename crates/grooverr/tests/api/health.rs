@@ -1,8 +1,19 @@
 //! Health issues from resources and from the server itself.
 
-use std::fs;
+use std::{
+    fs,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
+};
 
-use grooverr::server::{caller::Caller, database::Db};
+use grooverr::server::{
+    caller::Caller,
+    database::Db,
+    work::{Signal, start_worker},
+};
 use serde_json::{Value as Json, json};
 
 use crate::support::{Failure, TestServer, songs::TestSong};
@@ -163,4 +174,31 @@ async fn check_panic(server: &TestServer) {
 
 async fn call(server: &TestServer, method: &str, request: Json) -> Result<Json, Failure> {
     server.member().call(method, request).await
+}
+
+/// The first round has a fault, the second one waits until the test has seen the health issue.
+#[tokio::test]
+async fn a_worker_that_fails_is_a_health_issue_until_a_good_round() {
+    let server = TestServer::start().await;
+    let app = &server.running.app;
+    let round = Arc::new(AtomicUsize::new(0));
+    let work = move || {
+        let round = round.fetch_add(1, Ordering::Relaxed);
+        async move {
+            assert!(round > 0, "on purpose");
+            Ok(None)
+        }
+    };
+    let (signal, stop) = (Signal::default(), app.signals.stop.clone());
+    let long = Duration::from_hours(1);
+    let worker = start_worker("test", signal.clone(), stop, long, app.db.clone(), work);
+    let issues = async || server.list("ListHealthIssues", json!({})).await;
+    server.until(async || !issues().await.is_empty()).await;
+    let problem = &issues().await[0]["problem"];
+    assert_eq!(problem["reason"], "UNEXPECTED");
+    assert!(problem["message"].as_str().unwrap().contains("`test`"));
+    signal.wake();
+    server.until(async || issues().await.is_empty()).await;
+    server.stop().await;
+    worker.await.unwrap();
 }

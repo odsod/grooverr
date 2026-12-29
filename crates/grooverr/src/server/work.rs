@@ -3,12 +3,17 @@
 use std::{panic::AssertUnwindSafe, sync::Arc, time::Duration};
 
 use futures_util::FutureExt;
+use grooverr_proto::v1::{Problem, problem::Reason};
+use rusqlite::Transaction;
 use tokio::{sync::Notify, task::JoinHandle, time::sleep};
 use tokio_util::sync::CancellationToken;
 
 use crate::server::{
     call::error_of_panic,
+    caller::Caller,
+    database::Db,
     error::{self, Error},
+    problems,
 };
 
 /// Wakes the workers, and tells them to stop. A clone wakes the same ones.
@@ -61,27 +66,30 @@ pub async fn blocking<T: Send + 'static>(
 /// Starts a worker, which works once at the start, then each time that it is woken, and also after the time that `work`
 /// gives back.
 ///
-/// After an error or a panic it waits for `restart_after` and works again.
+/// After an error or a panic it waits for `restart_after` and works again. Until a round is good, the server has a problem. An
+/// error counts as a panic does, because a panic in [`blocking`] is one.
 pub fn start_worker<F: Future<Output = Result<Option<Duration>, Error>> + Send>(
     name: &'static str,
     signal: Signal,
     stop: CancellationToken,
     restart_after: Duration,
+    db: Db,
     work: impl Fn() -> F + Send + Sync + 'static,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
+        // One can be left from the last time that the server ran.
+        let mut has_problem = true;
         while !stop.is_cancelled() {
-            let wait = match AssertUnwindSafe(work()).catch_unwind().await {
-                Ok(Ok(again)) => again,
-                Ok(Err(error)) => {
-                    tracing::error!(worker = name, %error, "a worker had an error");
-                    Some(restart_after)
-                }
-                Err(panic) => {
-                    tracing::error!(worker = name, error = %error_of_panic(&*panic), "a worker had a fault");
-                    Some(restart_after)
-                }
-            };
+            let done = AssertUnwindSafe(work()).catch_unwind().await;
+            let done = done.unwrap_or_else(|panic| Err(error_of_panic(&*panic)));
+            if let Err(error) = &done {
+                tracing::error!(worker = name, %error, "a worker failed");
+            }
+            if done.is_err() || has_problem {
+                has_problem = done.is_err();
+                set_problem(&db, name, has_problem).await;
+            }
+            let wait = done.unwrap_or(Some(restart_after));
             tokio::select! {
                 () = stop.cancelled() => {}
                 () = sleep(wait.unwrap_or_default()), if wait.is_some() => {}
@@ -91,6 +99,21 @@ pub fn start_worker<F: Future<Output = Result<Option<Duration>, Error>> + Send>(
     })
 }
 
+async fn set_problem(db: &Db, worker: &str, failed: bool) {
+    let problem = failed.then(|| Problem {
+        reason: Some(Reason::UNEXPECTED.into()),
+        message: Some(format!(
+            "The work in the background for `{worker}` failed. Grooverr tries it again. The log has more."
+        )),
+        ..Problem::default()
+    });
+    let key = format!("worker/{worker}");
+    let set = move |tx: &Transaction<'_>, _: &mut _| problems::set(tx, &key, problem.as_slice());
+    if let Err(error) = db.write(&Caller::server(), set).await {
+        tracing::warn!(worker, %error, "cannot record the problem of a worker");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -98,6 +121,7 @@ mod tests {
     use tokio::{sync::Semaphore, time::timeout};
 
     use super::*;
+    use crate::server::schema::Schema;
 
     const LIMIT: Duration = Duration::from_secs(5);
 
@@ -108,6 +132,7 @@ mod tests {
         signal: Signal,
         stop: CancellationToken,
         worker: JoinHandle<()>,
+        _folder: tempfile::TempDir,
     }
 
     fn start(panics: usize) -> Rounds {
@@ -133,13 +158,23 @@ mod tests {
                 }
             }
         };
-        let worker = start_worker("test", signal.clone(), stop.clone(), Duration::ZERO, work);
+        let folder = tempfile::tempdir().unwrap();
+        let db = Db::open(folder.path(), Arc::new(Schema::load().unwrap())).unwrap();
+        let worker = start_worker(
+            "test",
+            signal.clone(),
+            stop.clone(),
+            Duration::ZERO,
+            db,
+            work,
+        );
         Rounds {
             started,
             may_end,
             signal,
             stop,
             worker,
+            _folder: folder,
         }
     }
 

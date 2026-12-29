@@ -208,6 +208,7 @@ impl App {
             signal.clone(),
             self.signals.stop.clone(),
             self.config.restart_after,
+            self.db.clone(),
             work,
         )
     }
