@@ -219,10 +219,9 @@ impl App {
         found.add(score::read_files(self, &files, players).await?);
         let players_there = players.is_some();
         let save = move |tx: &Transaction<'_>, _: &mut _| {
-            if players_there {
-                player::save_problems(tx, &found.player_problems)?;
-            }
-            Ok(found.changed)
+            let other_problems =
+                players_there && player::save_problems(tx, &found.player_problems)?;
+            Ok(found.changed || other_problems)
         };
         if self.db.write(&Caller::server(), save).await? {
             self.signals.projections.wake();

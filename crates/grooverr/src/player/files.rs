@@ -427,24 +427,25 @@ fn save_all(conn: &Connection, players: &[OnDisk]) -> Result<bool, Error> {
     Ok(some)
 }
 
-/// Writes what is wrong with the files of each player, after all of them were read.
+/// Writes what is wrong with the files of each player, after all of them were read. Says if it is something else now.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub fn save_problems(conn: &Connection, found: &[(String, Problem)]) -> Result<(), Error> {
+pub fn save_problems(conn: &Connection, found: &[(String, Problem)]) -> Result<bool, Error> {
     let mut by_player = HashMap::<&str, Vec<Problem>>::new();
     for (player, problem) in found {
         by_player.entry(player).or_default().push(problem.clone());
     }
     let mut paths = conn.prepare_cached("SELECT path FROM player")?;
     let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
+    let mut changed = 0;
     for path in paths.collect::<Result<Vec<_>, _>>()? {
         let problems = by_player.remove(path.as_str()).unwrap_or_default();
-        conn.execute(
+        changed += conn.execute(
             "UPDATE player SET problems = ?1 WHERE path = ?2 AND problems <> ?1",
             [&problems::to_json(&problems)?, &path],
         )?;
     }
-    Ok(())
+    Ok(changed > 0)
 }

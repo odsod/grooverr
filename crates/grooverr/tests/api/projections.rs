@@ -3,7 +3,7 @@
 use std::{
     collections::BTreeMap,
     fs,
-    os::unix::fs::{MetadataExt, symlink},
+    os::unix::fs::{MetadataExt, PermissionsExt, symlink},
     path::{Path, PathBuf},
 };
 
@@ -184,57 +184,88 @@ async fn catalog_ac3_ac13_a_kill_leaves_no_half_song_and_changes_nothing_in_the_
     }
 }
 
+/// Starts the server again as after an upgrade, which empties the index. `change` comes between the two.
+async fn upgraded_after(server: TestServer, change: impl FnOnce()) -> TestServer {
+    let clear = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        tx.execute_batch("UPDATE index_version SET version = 'old'")?;
+        Ok(())
+    };
+    let nobody = grooverr::server::caller::Caller::server();
+    server.running.app.db.write(&nobody, clear).await.unwrap();
+    server.started_again_after(change).await
+}
+
+/// Waits until the projection has this state, and gives its first problem.
+async fn first_problem(server: &TestServer, state: &str) -> Json {
+    server
+        .until(async || server.settled().await["state"] == state)
+        .await;
+    server.settled().await["problems"][0].clone()
+}
+
+fn set_mode(path: &Path, mode: u32) {
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+}
+
+const ON_A_LIST: &str = r#"in_playlist("playlists/-") || in_course("courses/-")"#;
+
+/// Makes a playlist with `Pack/One`, for a player or for everybody.
+async fn playlist_with_one(server: &TestServer, player: Json) {
+    let playlist = json!({"display_name": "Mine", "player": player,
+        "sections": [{"entries": [{"unresolved_song": "Pack/One"}]}]});
+    let request = json!({"playlist": playlist});
+    server.call("CreatePlaylist", request).await;
+}
+
 /// An upgrade can empty the index at a moment when a disk is not there.
 #[tokio::test]
-async fn no_song_leaves_while_the_players_or_playlists_cannot_be_read() {
+async fn no_song_leaves_while_a_folder_is_gone() {
     for folder in ["profiles", "playlists"] {
         let server = two_songs().await;
         server.player("Ann", "users/member").await;
-        let player = if folder == "profiles" {
-            json!("players/me")
-        } else {
-            Json::Null
-        };
-        let playlist = json!({"display_name": "Mine", "player": player,
-            "sections": [{"entries": [{"unresolved_song": "Pack/One"}]}]});
-        let request = json!({"playlist": playlist});
-        server
-            .member()
-            .call("CreatePlaylist", request)
-            .await
-            .unwrap();
-        server
-            .project(json!({"filter": "in_playlist(\"playlists/-\")"}))
-            .await;
+        match folder {
+            "profiles" => playlist_with_one(&server, json!("players/me")).await,
+            _ => playlist_with_one(&server, Json::Null).await,
+        }
+        server.project(json!({"filter": ON_A_LIST})).await;
         assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
 
         let (place, away) = (server.folder().join(folder), server.folder().join("away"));
-        let clear = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-            tx.execute_batch("UPDATE index_version SET version = 'old'")?;
-            Ok(())
-        };
-        let nobody = grooverr::server::caller::Caller::server();
-        server.running.app.db.write(&nobody, clear).await.unwrap();
-        let server = server
-            .started_again_after(|| fs::rename(&place, &away).unwrap())
-            .await;
-        server
-            .until(async || server.settled().await["state"] == "FAILED")
-            .await;
-        let problems = server.settled().await["problems"].clone();
-        assert_eq!(problems[0]["folder"], json!(place), "{problems}");
+        let server = upgraded_after(server, || fs::rename(&place, &away).unwrap()).await;
+        let problem = first_problem(&server, "FAILED").await;
+        assert_eq!(problem["folder"], json!(place), "{problem}");
         assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
         // Others can come.
-        let more = json!({"filter": "in_playlist(\"playlists/-\") || display_name == \"Two\""});
-        server.change(more, None).await;
+        let more = format!("{ON_A_LIST} || display_name == \"Two\"");
+        server.change(json!({"filter": more}), None).await;
         assert_eq!(songs_in(&server.arcade()).len(), 2);
 
         fs::rename(&away, &place).unwrap();
-        server
-            .until(async || server.settled().await["state"] == "ACTIVE")
-            .await;
+        assert_eq!(first_problem(&server, "ACTIVE").await, Json::Null);
         assert_eq!(songs_in(&server.arcade()).len(), 2);
     }
+}
+
+#[tokio::test]
+async fn no_song_leaves_while_a_file_of_a_player_cannot_be_read() {
+    let server = two_songs().await;
+    let (_, profile) = server.player("Ann", "users/member").await;
+    // If it is not there, nobody knows if `Mine` was in it.
+    fs::create_dir(server.folder().join("playlists")).unwrap();
+    playlist_with_one(&server, json!("players/me")).await;
+    server.project(json!({"filter": ON_A_LIST})).await;
+    assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
+
+    let file = profile.join("playlists/Mine.txt");
+    let server = upgraded_after(server, || set_mode(&file, 0o000)).await;
+    let problem = first_problem(&server, "FAILED").await;
+    assert_eq!(problem["file"], json!(file), "{problem}");
+    assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
+
+    // Now it is really gone, and not only out of reach.
+    fs::remove_file(&file).unwrap();
+    assert_eq!(first_problem(&server, "ACTIVE").await, Json::Null);
+    assert_eq!(songs_in(&server.arcade()), Vec::<String>::new());
 }
 
 #[tokio::test]

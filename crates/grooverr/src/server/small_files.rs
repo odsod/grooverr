@@ -36,15 +36,17 @@ pub fn set_problems(conn: &Connection, kind: &str, found: &[Problem]) -> Result<
     problems::set(conn, &format!("small-files/{kind}"), found)
 }
 
-/// What [`set_problems`] has set. While there is something, the index can lack playlists and hearts, so nothing may go because of
-/// them.
+/// All that is wrong with these files: of the server, of each player, and of each course. While there is something, the index can
+/// lack playlists, hearts and courses, so nothing may go because of them.
 ///
 /// # Errors
 ///
 /// If the database cannot be read.
 pub fn problems(conn: &Connection) -> Result<Vec<Problem>, Error> {
-    let sql = "SELECT problems FROM server_problem WHERE key GLOB 'small-files/*' ORDER BY key";
-    let mut kinds = conn.prepare_cached(sql)?;
-    let kinds = kinds.query_map([], row::problems)?;
-    Ok(kinds.collect::<Result<Vec<_>, _>>()?.concat())
+    let sql = "SELECT problems FROM server_problem WHERE key GLOB 'small-files/*'
+        UNION ALL SELECT problems FROM player WHERE problems <> '[]'
+        UNION ALL SELECT problems FROM course WHERE problems <> '[]'";
+    let mut found = conn.prepare_cached(sql)?;
+    let found = found.query_map([], row::problems)?;
+    Ok(found.collect::<Result<Vec<_>, _>>()?.concat())
 }
