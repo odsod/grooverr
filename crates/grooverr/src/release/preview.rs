@@ -53,14 +53,14 @@ pub(crate) async fn get(app: &App, path: String) -> Result<ReleasePreview, Error
     }
     let release = fetch(app, &release_path)
         .await
-        .map_err(|failure| fetch_error(&release_path, failure))?;
+        .map_err(|failure| failure.into_error(&release_path))?;
     let sync = if let Some(sync) = release.published_sync.and_then(|sync| sync.as_known()) {
         Some(sync)
     } else if let Some(pack) = release.pack_release.as_deref() {
         match fetch(app, pack).await {
             Ok(pack) => pack.published_sync.and_then(|sync| sync.as_known()),
             Err(FetchError::NotFound) => None,
-            Err(failure) => return Err(fetch_error(pack, failure)),
+            Err(failure) => return Err(failure.into_error(pack)),
         }
     } else {
         None
@@ -99,7 +99,7 @@ async fn prepare(
     .await?;
     let download = super::download(app, release_path, release)
         .await
-        .map_err(|failure| fetch_error(release_path, failure))?;
+        .map_err(|failure| failure.into_error(release_path))?;
     let archive_temp = temp.join("archive.zip");
     save_archive(download, archive_temp.clone()).await?;
 
@@ -199,14 +199,6 @@ pub(crate) async fn media_file(
 
 fn refused(message: impl Into<String>) -> Error {
     blocked_by_problem(problems::new(Reason::ARCHIVE_REFUSED, message))
-}
-
-fn fetch_error(path: &str, failure: FetchError) -> Error {
-    match failure {
-        FetchError::NotFound => error::not_found(path),
-        FetchError::Site(problem) => blocked_by_problem(*problem),
-        FetchError::Fault(error) => error,
-    }
 }
 
 fn preview_folder(app: &App, release_path: &str) -> Result<PathBuf, Error> {

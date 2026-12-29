@@ -8,9 +8,12 @@ use grooverr_proto::v1::{
     Difficulty, Release, StepsType, Sync,
     release::{Steps, Type},
 };
-use scraper::{ElementRef, Html, Selector};
+use scraper::{ElementRef, Html};
 
-use crate::{Client, Failure, Want, fill_levels, numbers, parse_bpm, percent_encode};
+use crate::{
+    Client, Failure, Want, element_text, fill_levels, href, id_after, numbers, pack_id_of,
+    page_url, parse_bpm, percent_encode, selector, song_id_of,
+};
 
 pub(crate) const ID: &str = "stepmania-online";
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
@@ -336,14 +339,6 @@ fn release(base: &str, pack: &Pack, date_added: Option<&str>) -> Release {
     }
 }
 
-fn pack_id_of(release_id: &str) -> Option<u64> {
-    release_id.strip_prefix("pack-")?.parse().ok()
-}
-
-fn song_id_of(release_id: &str) -> Option<u64> {
-    release_id.strip_prefix("song-")?.parse().ok()
-}
-
 fn parse_catalog(text: &str) -> Result<Vec<Pack>, String> {
     if text.len() > MAX_CATALOG_BYTES {
         return Err(format!(
@@ -598,27 +593,6 @@ fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-fn selector(value: &str) -> Selector {
-    Selector::parse(value).expect("the selector is valid")
-}
-
-fn href<'a>(element: &ElementRef<'a>) -> &'a str {
-    element.value().attr("href").unwrap_or_default()
-}
-
-fn id_after(value: &str, marker: &str) -> Option<u64> {
-    let rest = &value[value.find(marker)? + marker.len()..];
-    let digits = rest
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect::<String>();
-    digits.parse().ok()
-}
-
-fn element_text(element: &ElementRef<'_>) -> String {
-    clean(&element.text().collect::<Vec<_>>().join(" "))
-}
-
 fn parse_length(text: &str) -> Option<i32> {
     let parts = text
         .trim()
@@ -651,10 +625,6 @@ fn credit_text(cell: &ElementRef<'_>) -> Option<String> {
         .trim_end_matches(|character: char| character == ',' || character.is_whitespace())
         .to_owned();
     (!text.is_empty()).then_some(text)
-}
-
-fn page_url(base: &str, path: &str) -> String {
-    format!("{}{}", base.trim_end_matches('/'), path)
 }
 
 fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<Vec<Release>, String> {

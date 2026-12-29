@@ -177,6 +177,24 @@ async fn read_range(
     Ok(total)
 }
 
+async fn fetch_span(
+    client: &Client,
+    base: &str,
+    path: &str,
+    cookie: Option<&str>,
+    range: &str,
+    total: u64,
+) -> Result<File, Failure> {
+    let response = client
+        .get_response(base, path, cookie, true, Some(range))
+        .await?;
+    let mut span = tempfile::tempfile().map_err(|error| temporary_file(&error))?;
+    if read_range(response, range, &mut span).await? != total {
+        return Err(Failure::Changed("The pack changed on the site.".into()));
+    }
+    Ok(span)
+}
+
 pub(crate) async fn song_archive(
     client: &Client,
     base: &str,
@@ -192,19 +210,12 @@ pub(crate) async fn song_archive(
         let entries = archive_entries(&archive)?;
         let folder = song_folder(&entries, title)?;
         let prefix = format!("{folder}/");
-        let mut folder_entries = entries
+        let (start, last) = entries
             .iter()
-            .filter(|entry| entry.name == prefix || entry.name.starts_with(&prefix));
-        let first = folder_entries.next().expect("the simfile is in its folder");
-        let start = folder_entries.fold(first.header_start, |start, entry| {
-            start.min(entry.header_start)
-        });
-        let last = entries
-            .iter()
-            .filter(|entry| entry.name == prefix || entry.name.starts_with(&prefix))
-            .map(|entry| entry.header_start)
-            .max()
-            .unwrap_or(first.header_start);
+            .filter(|entry| entry.name.starts_with(&prefix))
+            .fold((u64::MAX, 0), |(start, last), entry| {
+                (start.min(entry.header_start), last.max(entry.header_start))
+            });
         let end_offset = entries
             .iter()
             .filter(|entry| entry.header_start > last)
@@ -219,33 +230,14 @@ pub(crate) async fn song_archive(
             )));
         }
         let range = format!("bytes={start}-{}", end_offset - 1);
-        let response = match client
-            .get_response(base, &path, cookie, true, Some(&range))
-            .await
-        {
-            Ok(response) => response,
+        let span = match fetch_span(client, base, &path, cookie, &range, end.total).await {
+            Ok(span) => span,
             Err(Failure::Changed(_)) if attempt == 0 => {
                 client.forget_pack_end(pack_id).await;
                 continue;
             }
             Err(error) => return Err(error),
         };
-        let mut span = tempfile::tempfile().map_err(|error| temporary_file(&error))?;
-        let total = match read_range(response, &range, &mut span).await {
-            Ok(total) => total,
-            Err(Failure::Changed(_)) if attempt == 0 => {
-                client.forget_pack_end(pack_id).await;
-                continue;
-            }
-            Err(error) => return Err(error),
-        };
-        if total != end.total {
-            client.forget_pack_end(pack_id).await;
-            if attempt == 0 {
-                continue;
-            }
-            return Err(Failure::Changed("The pack changed on the site.".into()));
-        }
         let reader = PartsReader::new(&end, Some((start, length, span)));
         let mut archive = ZipArchive::new(reader).map_err(zip_failure)?;
         let mut writer =
@@ -283,7 +275,7 @@ fn archive_entries(archive: &ZipArchive<PartsReader>) -> Result<Vec<ArchiveEntry
             let name = entry.name().map_err(zip_failure)?;
             Ok(ArchiveEntry {
                 index,
-                name: name.replace('\\', "/"),
+                name: name.replace('\\', "/").trim_start_matches('/').to_owned(),
                 header_start: entry.header_start(),
             })
         })
@@ -319,12 +311,12 @@ fn song_folder(entries: &[ArchiveEntry], title: &str) -> Result<String, Failure>
 }
 
 fn simfile_folder(name: &str) -> Option<String> {
-    let (folder, file) = name.rsplit_once(['/', '\\'])?;
+    let (folder, file) = name.rsplit_once('/')?;
     let extension = file.rsplit_once('.')?.1;
     if !extension.eq_ignore_ascii_case("sm") && !extension.eq_ignore_ascii_case("ssc") {
         return None;
     }
-    Some(folder.trim_matches(['/', '\\']).replace('\\', "/"))
+    Some(folder.trim_matches('/').to_owned())
 }
 
 fn normalized_name(text: &str) -> String {

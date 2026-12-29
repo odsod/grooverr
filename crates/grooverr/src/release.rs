@@ -233,6 +233,16 @@ pub(crate) enum FetchError {
     Fault(Error),
 }
 
+impl FetchError {
+    pub(crate) fn into_error(self, path: &str) -> Error {
+        match self {
+            Self::NotFound => error::not_found(path),
+            Self::Site(problem) => error::blocked_by_problem(*problem),
+            Self::Fault(error) => error,
+        }
+    }
+}
+
 impl From<Error> for FetchError {
     fn from(error: Error) -> Self {
         Self::Fault(error)
@@ -337,12 +347,9 @@ async fn get_from_site(
 ///
 /// `NOT_FOUND` if the indexer or release is not there, or `BLOCKED_BY_PROBLEM`.
 pub(crate) async fn get_release(app: &App, path: &str) -> Result<Release, Error> {
-    match fetch_with(app, path, true).await {
-        Ok(release) => Ok(release),
-        Err(FetchError::NotFound) => Err(error::not_found(path)),
-        Err(FetchError::Site(problem)) => Err(error::blocked_by_problem(*problem)),
-        Err(FetchError::Fault(error)) => Err(error),
-    }
+    fetch_with(app, path, true)
+        .await
+        .map_err(|failure| failure.into_error(path))
 }
 
 /// Starts the download of one release for the worker.

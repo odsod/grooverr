@@ -13,6 +13,7 @@ use std::{
 
 use bytes::Bytes;
 use grooverr_proto::v1::Release;
+use scraper::{ElementRef, Selector};
 use tokio::sync::Mutex as AsyncMutex;
 
 use pack_archive::PackEnd;
@@ -444,6 +445,45 @@ async fn read_text(response: reqwest::Response, max: usize) -> Result<String, Fa
             "The answer from the site is not text in UTF-8: {error}."
         ))
     })
+}
+
+pub(crate) fn pack_id_of(release_id: &str) -> Option<u64> {
+    release_id.strip_prefix("pack-")?.parse().ok()
+}
+
+pub(crate) fn song_id_of(release_id: &str) -> Option<u64> {
+    release_id.strip_prefix("song-")?.parse().ok()
+}
+
+pub(crate) fn selector(value: &str) -> Selector {
+    Selector::parse(value).expect("the selector is valid")
+}
+
+pub(crate) fn href<'a>(element: &ElementRef<'a>) -> &'a str {
+    element.value().attr("href").unwrap_or_default()
+}
+
+pub(crate) fn id_after(value: &str, marker: &str) -> Option<u64> {
+    let rest = &value[value.find(marker)? + marker.len()..];
+    let digits = rest
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect::<String>();
+    digits.parse().ok()
+}
+
+pub(crate) fn element_text(element: &ElementRef<'_>) -> String {
+    element
+        .text()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub(crate) fn page_url(base: &str, path: &str) -> String {
+    format!("{}{}", base.trim_end_matches('/'), path)
 }
 
 /// The numbers in a text.

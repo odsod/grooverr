@@ -7,9 +7,12 @@ use grooverr_proto::v1::{
     Difficulty, Release, StepsType,
     release::{Steps, Type},
 };
-use scraper::{ElementRef, Html, Selector};
+use scraper::{ElementRef, Html};
 
-use crate::{Client, Failure, Want, fill_levels, parse_bpm};
+use crate::{
+    Client, Failure, Want, element_text, fill_levels, href, id_after, pack_id_of, page_url,
+    parse_bpm, selector, song_id_of,
+};
 
 pub(crate) const ID: &str = "zenius-i-vanisher";
 const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
@@ -165,28 +168,8 @@ struct ListedCategory {
     name: String,
 }
 
-fn pack_id_of(release_id: &str) -> Option<u64> {
-    release_id.strip_prefix("pack-")?.parse().ok()
-}
-
-fn song_id_of(release_id: &str) -> Option<u64> {
-    release_id.strip_prefix("song-")?.parse().ok()
-}
-
-fn selector(value: &str) -> Selector {
-    Selector::parse(value).expect("the selector is valid")
-}
-
 fn clean(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn element_text(element: &ElementRef<'_>) -> String {
-    clean(&element.text().collect::<Vec<_>>().join(" "))
-}
-
-fn page_url(base: &str, path: &str) -> String {
-    format!("{}{}", base.trim_end_matches('/'), path)
 }
 
 fn release_path(kind: &str, id: u64) -> String {
@@ -195,7 +178,7 @@ fn release_path(kind: &str, id: u64) -> String {
 
 fn category_link(anchors: &[ElementRef<'_>]) -> Option<(u64, Option<String>)> {
     anchors.iter().find_map(|anchor| {
-        let id = id_in(href(anchor), "viewsimfilecategory.php?categoryid=")?;
+        let id = id_after(href(anchor), "viewsimfilecategory.php?categoryid=")?;
         let name = element_text(anchor);
         Some((id, (!name.is_empty()).then_some(name)))
     })
@@ -214,7 +197,7 @@ fn row_simfile(anchors: &[ElementRef<'_>], what: &str) -> Result<Option<SongInfo
     else {
         return Ok(None);
     };
-    let id = id_in(href(simfile), "viewsimfile.php?simfileid=")
+    let id = id_after(href(simfile), "viewsimfile.php?simfileid=")
         .ok_or_else(|| format!("a {what} row has no song ID"))?;
     let title_attr = simfile
         .value()
@@ -531,19 +514,6 @@ fn has_href(element: &ElementRef<'_>, part: &str) -> bool {
     href(element).contains(part)
 }
 
-fn href<'a>(element: &ElementRef<'a>) -> &'a str {
-    element.value().attr("href").unwrap_or_default()
-}
-
-fn id_in(href: &str, marker: &str) -> Option<u64> {
-    let rest = &href[href.find(marker)? + marker.len()..];
-    let digits = rest
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect::<String>();
-    digits.parse().ok()
-}
-
 fn query_value(href: &str, key: &str) -> Option<String> {
     let query = href.split_once('?')?.1.split('#').next()?;
     for pair in query.split('&') {
@@ -825,7 +795,7 @@ mod tests {
     #[test]
     fn helpers_read_ids_and_titles() {
         assert_eq!(
-            id_in(
+            id_after(
                 "viewsimfile.php?simfileid=42&x=1",
                 "viewsimfile.php?simfileid="
             ),
