@@ -42,6 +42,18 @@ pub fn storage_failed(folder: &str, what: &str) -> Problem {
     }
 }
 
+/// `SONGS_IGNORED`: the game leaves out songs that are too deep in a pack. `reason` is what DeadSync says.
+#[must_use]
+pub fn songs_ignored(folder: &str, reason: &str) -> Problem {
+    let message = format!(
+        "The game leaves out songs in `{folder}`, because they are not directly in the pack. DeadSync says: {reason}. To play them, move them into a pack of their own."
+    );
+    Problem {
+        folder: Some(folder.to_owned()),
+        ..new(Reason::SONGS_IGNORED, message)
+    }
+}
+
 /// `INVALID_FILE`: a file cannot be read, or not all of it.
 #[must_use]
 pub fn invalid_file(file: &str, what: &str) -> Problem {

@@ -238,7 +238,7 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes the original files of a pack. This cannot be taken back.
+    /// Deletes the original files of a pack. This cannot be taken back. All in its folder goes, also songs that the game ignores.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

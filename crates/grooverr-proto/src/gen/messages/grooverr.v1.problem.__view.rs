@@ -21,7 +21,7 @@ pub struct ProblemView<'a> {
     ///
     /// Field 3: `file`
     pub file: ::core::option::Option<&'a str>,
-    /// For `ORIGINAL_MISSING` and `STORAGE_FAILED`: the full path of the folder on the server.
+    /// For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
     ///
     /// Field 4: `folder`
     pub folder: ::core::option::Option<&'a str>,
@@ -325,7 +325,7 @@ impl ProblemOwnedView {
     pub fn file(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().file
     }
-    /// For `ORIGINAL_MISSING` and `STORAGE_FAILED`: the full path of the folder on the server.
+    /// For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
     ///
     /// Field 4: `folder`
     #[must_use]

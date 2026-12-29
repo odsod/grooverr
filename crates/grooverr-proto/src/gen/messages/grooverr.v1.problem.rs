@@ -28,7 +28,7 @@ pub struct Problem {
     /// Field 3: `file`
     #[serde(rename = "file", skip_serializing_if = "::core::option::Option::is_none")]
     pub file: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `ORIGINAL_MISSING` and `STORAGE_FAILED`: the full path of the folder on the server.
+    /// For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
     ///
     /// Field 4: `folder`
     #[serde(rename = "folder", skip_serializing_if = "::core::option::Option::is_none")]
@@ -384,6 +384,10 @@ pub mod problem {
         NO_ARCHIVE = 11i32,
         /// The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
         NOT_IN_ARCHIVE = 12i32,
+        /// The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
+        /// a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
+        /// those songs into a pack of their own, in a library.
+        SONGS_IGNORED = 13i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -425,6 +429,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::NOT_IN_ARCHIVE`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const NotInArchive: Self = Self::NOT_IN_ARCHIVE;
+        ///Idiomatic alias for [`Self::SONGS_IGNORED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const SongsIgnored: Self = Self::SONGS_IGNORED;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -533,6 +540,7 @@ pub mod problem {
                 10i32 => ::core::option::Option::Some(Self::UNEXPECTED),
                 11i32 => ::core::option::Option::Some(Self::NO_ARCHIVE),
                 12i32 => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
+                13i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 _ => ::core::option::Option::None,
             }
         }
@@ -554,6 +562,7 @@ pub mod problem {
                 Self::UNEXPECTED => "UNEXPECTED",
                 Self::NO_ARCHIVE => "NO_ARCHIVE",
                 Self::NOT_IN_ARCHIVE => "NOT_IN_ARCHIVE",
+                Self::SONGS_IGNORED => "SONGS_IGNORED",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -579,6 +588,7 @@ pub mod problem {
                 "UNEXPECTED" => ::core::option::Option::Some(Self::UNEXPECTED),
                 "NO_ARCHIVE" => ::core::option::Option::Some(Self::NO_ARCHIVE),
                 "NOT_IN_ARCHIVE" => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
+                "SONGS_IGNORED" => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 _ => ::core::option::Option::None,
             }
         }
@@ -597,6 +607,7 @@ pub mod problem {
                 Self::UNEXPECTED,
                 Self::NO_ARCHIVE,
                 Self::NOT_IN_ARCHIVE,
+                Self::SONGS_IGNORED,
             ]
         }
     }

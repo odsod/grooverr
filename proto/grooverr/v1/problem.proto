@@ -51,19 +51,23 @@ message Problem {
     NO_ARCHIVE = 11;
     // The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
     NOT_IN_ARCHIVE = 12;
+    // The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
+    // a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
+    // those songs into a pack of their own, in a library.
+    SONGS_IGNORED = 13;
   }
 
   // What is wrong, for a person, with the name of the folder or file.
   string message = 2;
   // For `INVALID_FILE`: the full path of the file on the server.
   string file = 3 [(buf.validate.field).string.min_len = 1];
-  // For `ORIGINAL_MISSING` and `STORAGE_FAILED`: the full path of the folder on the server.
+  // For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
   string folder = 4 [(buf.validate.field).string.min_len = 1];
   // For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`.
   string missing_resource = 5 [(buf.validate.field).string.min_len = 1];
   option (buf.validate.message).cel = {
     id: "problem.reason"
-    message: "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING` and `STORAGE_FAILED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none"
-    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.folder) == (this.reason in [3, 4]) && has(this.missing_resource) == (this.reason == 2))"
+    message: "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.folder) == (this.reason in [3, 4, 13]) && has(this.missing_resource) == (this.reason == 2))"
   };
 }

@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 import "grooverr/v1/steps_type.proto";
 import "grooverr/v1/sync.proto";
@@ -39,6 +40,8 @@ message Pack {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.(one_line) = true
   ];
+  // What is wrong with the pack, such as `SONGS_IGNORED`. Empty if nothing is. A problem of one song is in the Song.
+  repeated Problem problems = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
   string translit_title = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.

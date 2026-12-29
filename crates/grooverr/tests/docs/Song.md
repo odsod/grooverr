@@ -118,7 +118,7 @@ interface Song {
  * cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
  *
  * If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
- * `INVALID_FILE` has a `file`, `ORIGINAL_MISSING` and `STORAGE_FAILED` a `folder`, `UNRESOLVED_FILTER` a `missingResource`, and others have none.
+ * `INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missingResource`, and others have none.
  */
 interface Problem {
   /** The cause. */
@@ -127,7 +127,7 @@ interface Problem {
   message?: string;
   /** For `INVALID_FILE`: the full path of the file on the server. Not empty. */
   file?: string;
-  /** For `ORIGINAL_MISSING` and `STORAGE_FAILED`: the full path of the folder on the server. Not empty. */
+  /** For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server. Not empty. */
   folder?: string;
   /** For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`. Not empty. */
   missingResource?: string;
@@ -156,5 +156,6 @@ type SongSyncReason =
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
   | "INVALID_FILE" | "UNRESOLVED_FILTER" | "ORIGINAL_MISSING" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_NEEDS_COOKIE"
-  | "INDEXER_CHANGED" | "ARCHIVE_REFUSED" | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE";
+  | "INDEXER_CHANGED" | "ARCHIVE_REFUSED" | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE"
+  | "SONGS_IGNORED";
 ```

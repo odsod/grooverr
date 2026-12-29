@@ -28,7 +28,7 @@ service PackService {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes the original files of a pack. This cannot be taken back.
+  // Deletes the original files of a pack. This cannot be taken back. All in its folder goes, also songs that the game ignores.
   rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty) {
     option (access).role = ADMIN;
   }

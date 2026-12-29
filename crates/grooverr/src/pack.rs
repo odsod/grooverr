@@ -26,7 +26,7 @@ use crate::{
         functions, mask,
         media::{self, MediaFile},
         page::Page,
-        row, time,
+        problems, row, time,
     },
 };
 
@@ -239,6 +239,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         page_url: row.get("page_url")?,
         banner_url: url("banner")?,
         background_url: url("background")?,
+        problems: row::problems(row)?,
         path: Some(path),
         ..Pack::default()
     })
@@ -475,12 +476,12 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
     let pack = &found.pack;
     let sync = pack.published_sync.and_then(|sync| sync.as_known());
     let sql = "INSERT INTO pack (path, folder_name, library, folder, folder_time, ini_display_name, ini_series_display_name,
-            ini_year, translit_title, sort_title, series_folder_name, published_sync, banner, background, display_name,
-            create_time, update_time)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?6, ?5, ?5)
+            ini_year, translit_title, sort_title, series_folder_name, published_sync, banner, background, problems,
+            display_name, create_time, update_time)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?6, ?5, ?5)
         ON CONFLICT (path) DO UPDATE SET library = ?3, folder = ?4, folder_time = ?5, ini_display_name = ?6,
             ini_series_display_name = ?7, ini_year = ?8, translit_title = ?9, sort_title = ?10, series_folder_name = ?11,
-            published_sync = ?12, banner = ?13, background = ?14";
+            published_sync = ?12, banner = ?13, background = ?14, problems = ?15";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
@@ -496,6 +497,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         sync.map(row::name),
         found.banner,
         found.background,
+        problems::to_json(&pack.problems)?,
     ])?;
     Ok(())
 }

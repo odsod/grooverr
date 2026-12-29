@@ -53,6 +53,15 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
+    /// What is wrong with the pack, such as `SONGS_IGNORED`. Empty if nothing is. A problem of one song is in the Song.
+    ///
+    /// Field 20: `problems`
+    #[serde(
+        rename = "problems",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub problems: ::buffa::alloc::vec::Vec<Problem>,
     /// The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
     ///
     /// Field 5: `translit_title`
@@ -204,6 +213,7 @@ impl ::core::fmt::Debug for Pack {
             .field("create_time", &self.create_time)
             .field("update_time", &self.update_time)
             .field("display_name", &self.display_name)
+            .field("problems", &self.problems)
             .field("translit_title", &self.translit_title)
             .field("sort_title", &self.sort_title)
             .field("folder_name", &self.folder_name)
@@ -528,6 +538,14 @@ impl ::buffa::Message for Pack {
         if let Some(ref v) = self.background_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        for v in &self.problems {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -612,6 +630,14 @@ impl ::buffa::Message for Pack {
         }
         if let Some(ref v) = self.background_url {
             ::buffa::types::put_string_field(19u32, v, buf);
+        }
+        for v in &self.problems {
+            ::buffa::types::put_len_delimited_header(
+                20u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -859,6 +885,18 @@ impl ::buffa::Message for Pack {
                     buf,
                 )?;
             }
+            20u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.problems.push(elem);
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -886,6 +924,7 @@ impl ::buffa::Message for Pack {
         self.page_url = ::core::option::Option::None;
         self.banner_url = ::core::option::Option::None;
         self.background_url = ::core::option::Option::None;
+        self.problems.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

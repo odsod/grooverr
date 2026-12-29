@@ -376,3 +376,25 @@ async fn songs_are_found_by_the_numbers_of_a_chart() {
     assert_eq!(songs.len(), 1);
     assert_eq!(songs[0]["displayName"], "Feet");
 }
+
+/// The game takes the pack without them, so this is no problem of the disk or of the whole server.
+#[tokio::test]
+async fn songs_too_deep_in_a_pack_are_a_problem_of_the_pack() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Song").write(&pack);
+    TestSong::new("Deep").write(&pack.join("More Songs"));
+    server.refresh().await;
+
+    let found = server.list("ListPacks", json!({})).await.remove(0);
+    assert_eq!(found["songCount"], 1);
+    assert_eq!(found["problems"][0]["reason"], "SONGS_IGNORED", "{found}");
+    assert_eq!(found["problems"][0]["folder"], pack.to_str().unwrap());
+    let issues = server.list("ListHealthIssues", json!({})).await;
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0]["resource"], found["path"]);
+
+    let delete = json!({"path": found["path"], "force": true});
+    server.admin().call("DeletePack", delete).await.unwrap();
+    assert!(!pack.exists());
+}

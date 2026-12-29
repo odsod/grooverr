@@ -105,6 +105,49 @@ impl ::protovalidate_buffa::Validate for Pack {
                 }
             }
         }
+        for (idx, elem) in self.problems.iter().enumerate() {
+            if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
+                break;
+            }
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                if let Err(sub) = (elem).validate() {
+                    if sub.compile_error.is_some() || sub.runtime_error.is_some() {
+                        return Err(sub);
+                    }
+                    violations
+                        .extend(
+                            sub
+                                .violations
+                                .into_iter()
+                                .map(|mut v| {
+                                    v.field
+                                        .elements
+                                        .splice(
+                                            0..0,
+                                            (::protovalidate_buffa::FieldPath {
+                                                elements: ::std::vec![
+                                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                                    Some(20i32), field_name :
+                                                    Some(::std::borrow::Cow::Borrowed("problems")), field_type :
+                                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                                    None, value_type : None, subscript :
+                                                    Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
+                                                    },
+                                                ],
+                                            })
+                                                .elements,
+                                        );
+                                    v
+                                }),
+                        );
+                }
+            }
+        }
         if let Some(v) = self.series_display_name.as_deref() {
             {
                 #[allow(
@@ -694,6 +737,49 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PackView<'_> {
                             message: ::std::borrow::Cow::Borrowed("must be one line"),
                             for_key: false,
                         });
+                }
+            }
+        }
+        for (idx, elem) in self.problems.iter().enumerate() {
+            if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
+                break;
+            }
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                if let Err(sub) = (elem).validate() {
+                    if sub.compile_error.is_some() || sub.runtime_error.is_some() {
+                        return Err(sub);
+                    }
+                    violations
+                        .extend(
+                            sub
+                                .violations
+                                .into_iter()
+                                .map(|mut v| {
+                                    v.field
+                                        .elements
+                                        .splice(
+                                            0..0,
+                                            (::protovalidate_buffa::FieldPath {
+                                                elements: ::std::vec![
+                                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                                    Some(20i32), field_name :
+                                                    Some(::std::borrow::Cow::Borrowed("problems")), field_type :
+                                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                                    None, value_type : None, subscript :
+                                                    Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
+                                                    },
+                                                ],
+                                            })
+                                                .elements,
+                                        );
+                                    v
+                                }),
+                        );
                 }
             }
         }

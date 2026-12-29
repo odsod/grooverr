@@ -171,7 +171,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                         == (1i64 as i64)))
                     && ((self.folder.is_some())
-                        == ([(3i64 as i64), (4i64 as i64)].as_slice())
+                        == ([(3i64 as i64), (4i64 as i64), (13i64 as i64)].as_slice())
                             .iter()
                             .any(|__x| {
                                 (*__x)
@@ -196,7 +196,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING` and `STORAGE_FAILED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none",
+                            "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none",
                         ),
                         for_key: false,
                     });
@@ -377,7 +377,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                         == (1i64 as i64)))
                     && ((self.folder.is_some())
-                        == ([(3i64 as i64), (4i64 as i64)].as_slice())
+                        == ([(3i64 as i64), (4i64 as i64), (13i64 as i64)].as_slice())
                             .iter()
                             .any(|__x| {
                                 (*__x)
@@ -402,7 +402,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING` and `STORAGE_FAILED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none",
+                            "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none",
                         ),
                         for_key: false,
                     });
