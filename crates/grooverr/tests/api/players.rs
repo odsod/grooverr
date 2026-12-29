@@ -90,8 +90,8 @@ async fn players_ac10_key_not_above_user() {
             .await
             .unwrap_err()
             .reason,
-        "",
-        "not built yet"
+        "NOT_FOUND",
+        "the role is enough, so only the download is missing"
     );
     let access = json!({"path": "users/editor/access", "user_access": {"role": "MEMBER"}});
     server

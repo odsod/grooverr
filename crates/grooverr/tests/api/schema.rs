@@ -10,13 +10,7 @@ use serde_json::{Value as Json, json};
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 /// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 5] = [
-    "CreateDownload",
-    "DeleteDownload",
-    "RetryDownload",
-    "TestIndexer",
-    "UpdateIndexer",
-];
+const NOT_BUILT: [&str; 2] = ["TestIndexer", "UpdateIndexer"];
 
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
 
@@ -140,6 +134,16 @@ fn writes(
     song: &str,
     chart: &str,
 ) -> Vec<(&'static str, Json, Vec<String>)> {
+    // A site that accepts the connection and never answers, so a link download never becomes FAILED here.
+    let slow = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = slow.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        let mut held = Vec::new();
+        for stream in slow.incoming().flatten() {
+            held.push(stream);
+        }
+    });
+    let slow_url = format!("http://127.0.0.1:{port}/slow.zip");
     let folder = server.folder().join("more");
     fs::create_dir(&folder).unwrap();
     let library = id::from_name_and("more", folder.to_str().unwrap());
@@ -301,6 +305,17 @@ fn writes(
             json!({"parent": player, "paths": [chart_favorite]}),
             &format!("DELETE {chart_favorite}"),
         ),
+        (
+            "CreateDownload",
+            json!({"download": {"url": slow_url}}),
+            "CREATE downloads/*",
+        ),
+        ("RetryDownload", json!({"path": "downloads/1"}), ""),
+        (
+            "DeleteDownload",
+            json!({"path": "downloads/1"}),
+            "DELETE downloads/*",
+        ),
     ];
     let mut writes: Vec<(&'static str, Json, Vec<String>)> = writes
         .into_iter()
@@ -456,9 +471,10 @@ fn filter_comments() -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 9] = [
+const FILTERS: [&str; 10] = [
     "ListActivities",
     "ListCharts",
+    "ListDownloads",
     "ListFavorites",
     "ListHealthIssues",
     "ListPacks",
