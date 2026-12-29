@@ -298,8 +298,8 @@ fn parse_search(html: &str, base: &str) -> Result<Vec<Release>, String> {
         }
         let sp = element_text(&row_cells[1]);
         let dp = element_text(&row_cells[2]);
-        let mut steps = parse_levels(&sp, StepsType::DANCE_SINGLE)?;
-        steps.extend(parse_levels(&dp, StepsType::DANCE_DOUBLE)?);
+        let mut steps = parse_levels(&sp, StepsType::DANCE_SINGLE);
+        steps.extend(parse_levels(&dp, StepsType::DANCE_DOUBLE));
         let (category, pack_name) =
             category_link(&anchors).ok_or_else(|| format!("song {} has no category", song.id))?;
         if seen.insert(song.id) {
@@ -366,38 +366,10 @@ fn parse_category(html: &str, base: &str, id: u64) -> Result<Category, String> {
         let Some(song) = row_simfile(&anchors, "category")? else {
             continue;
         };
-        let song_id = song.id;
-        if !seen.insert(song_id) {
+        if !seen.insert(song.id) {
             continue;
         }
-        let mut steps = Vec::new();
-        for anchor in &anchors {
-            let value = href(anchor);
-            if !value.contains("simfiles_getstepchart.php?simfileid=") {
-                continue;
-            }
-            let Some(style) = query_value(value, "style") else {
-                continue;
-            };
-            let Some(difficulty) = query_value(value, "difficulty") else {
-                return Err(format!("song {song_id} has a chart without a difficulty"));
-            };
-            let steps_type = from_simfile(&style);
-            if steps_type == StepsType::STEPS_TYPE_UNKNOWN {
-                continue;
-            }
-            let Some(difficulty) = difficulty_of(&difficulty) else {
-                return Err(format!("song {song_id} has an unknown difficulty"));
-            };
-            let Ok(level) = element_text(anchor).parse::<i32>() else {
-                return Err(format!("song {song_id} has a chart without a level"));
-            };
-            steps.push(Step {
-                steps_type,
-                difficulty,
-                level,
-            });
-        }
+        let steps = anchors.iter().filter_map(chart_link).collect();
         songs.push(song_release(base, song, id, Some(&heading), steps));
     }
     if songs.is_empty() {
@@ -407,6 +379,24 @@ fn parse_category(html: &str, base: &str, id: u64) -> Result<Category, String> {
         name: heading,
         size_bytes,
         songs,
+    })
+}
+
+/// The chart that a link on the page of a pack goes to. The site has `M` or `P` in place of a level for one that is missing or not
+/// done, and such a chart is left out.
+fn chart_link(anchor: &ElementRef<'_>) -> Option<Step> {
+    let value = href(anchor);
+    if !value.contains("simfiles_getstepchart.php?simfileid=") {
+        return None;
+    }
+    let steps_type = from_simfile(&query_value(value, "style")?);
+    if steps_type == StepsType::STEPS_TYPE_UNKNOWN {
+        return None;
+    }
+    Some(Step {
+        steps_type,
+        difficulty: difficulty_of(&query_value(value, "difficulty")?)?,
+        level: element_text(anchor).parse().ok()?,
     })
 }
 
@@ -444,14 +434,12 @@ fn parse_song(html: &str, base: &str, id: u64) -> Result<Release, String> {
             let Some(value) = row_cells.get(index + 1) else {
                 continue;
             };
+            // Else it says `None`, or that the chart is missing or not done.
             let text = element_text(value);
-            if text == "None" || text == "-" {
+            let level = text.strip_prefix("Done - Level ");
+            let Some(level) = level.and_then(|level| level.parse().ok()) else {
                 continue;
-            }
-            let level = text
-                .strip_prefix("Done - Level ")
-                .and_then(|level| level.parse::<i32>().ok())
-                .ok_or_else(|| format!("song {id} has a chart that cannot be read"))?;
+            };
             steps.push(Step {
                 steps_type,
                 difficulty,
@@ -588,7 +576,8 @@ fn title_artist(name: &str, title_attr: &str) -> Result<(String, Option<String>)
     Ok((title, None))
 }
 
-fn parse_levels(text: &str, steps_type: StepsType) -> Result<Vec<Step>, String> {
+/// The levels of a search row, such as `2/4/-/8/-/-`. What is not a level is left out.
+fn parse_levels(text: &str, steps_type: StepsType) -> Vec<Step> {
     const DIFFICULTIES: [Difficulty; 6] = [
         Difficulty::BEGINNER,
         Difficulty::EASY,
@@ -597,25 +586,15 @@ fn parse_levels(text: &str, steps_type: StepsType) -> Result<Vec<Step>, String> 
         Difficulty::CHALLENGE,
         Difficulty::EDIT,
     ];
-    let mut steps = Vec::new();
-    for (index, value) in text.split('/').enumerate() {
-        let value = value.trim();
-        if value.is_empty() || value == "-" {
-            continue;
-        }
-        let difficulty = *DIFFICULTIES
-            .get(index)
-            .ok_or_else(|| "a search row has too many levels".to_owned())?;
-        let Ok(level) = value.parse::<i32>() else {
-            return Err("a search row has a level that is not a number".to_owned());
-        };
-        steps.push(Step {
+    let steps = text.split('/').zip(DIFFICULTIES);
+    let steps = steps.filter_map(|(level, difficulty)| {
+        Some(Step {
             steps_type,
             difficulty,
-            level,
-        });
-    }
-    Ok(steps)
+            level: level.trim().parse().ok()?,
+        })
+    });
+    steps.collect()
 }
 
 fn difficulty_of(value: &str) -> Option<Difficulty> {
@@ -702,6 +681,40 @@ mod tests {
         for age in ["now", "", "5 moons ago", "some days ago", "NaN days ago"] {
             assert_eq!(time_of_age(age, Timestamp::now()), None, "{age}");
         }
+    }
+
+    /// The site has `M` for a chart that is missing, and `P` for one that is not done.
+    #[test]
+    fn a_chart_without_a_level_is_left_out_of_a_pack() {
+        for broken in [
+            CATEGORY.replace(">4</a>", "><span>M</span></a>"),
+            CATEGORY.replace(">4</a>", ">P</a>"),
+            CATEGORY.replace("difficulty=basic&amp;", ""),
+            CATEGORY.replace("difficulty=basic&amp;", "difficulty=other&amp;"),
+        ] {
+            assert_ne!(broken, CATEGORY);
+            let category = parse_category(&broken, "http://example.test/v5.2", 10).unwrap();
+            let [song] = category.songs.as_slice() else {
+                panic!("one song: {category:?}");
+            };
+            let levels = song.steps.iter().map(|steps| steps.level);
+            assert_eq!(levels.collect::<Vec<_>>(), [Some(9)]);
+        }
+    }
+
+    #[test]
+    fn a_missing_chart_is_left_out_of_a_song() {
+        let broken = SONG.replace("Done - Level 4", "Missing");
+        let song = parse_song(&broken, "http://example.test/v5.2", 101).unwrap();
+        let levels = song.steps.iter().map(|steps| steps.level);
+        assert_eq!(levels.collect::<Vec<_>>(), [Some(9)]);
+    }
+
+    #[test]
+    fn a_level_that_is_not_a_number_is_left_out_of_a_search() {
+        let steps = parse_levels("2/M/6/-/-/-/7", StepsType::DANCE_SINGLE);
+        let levels = steps.iter().map(|steps| steps.level);
+        assert_eq!(levels.collect::<Vec<_>>(), [2, 6]);
     }
 
     #[test]

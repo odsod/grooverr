@@ -745,11 +745,11 @@ fn parse_song_page(html: &str, base: &str, id: u64) -> Result<Release, String> {
         let Some(style) = pane.value().attr("id") else {
             continue;
         };
+        found_tab = true;
         let steps_type = from_simfile(style);
         if steps_type == StepsType::STEPS_TYPE_UNKNOWN {
             continue;
         }
-        found_tab = true;
         for label in pane.select(&selector("label")) {
             let text = element_text(&label);
             if text.is_empty() {
@@ -771,7 +771,7 @@ fn parse_song_page(html: &str, base: &str, id: u64) -> Result<Release, String> {
             });
         }
     }
-    if !found_tab || steps.is_empty() {
+    if !found_tab {
         return Err(format!("song {id} has no charts"));
     }
     let heading = document
@@ -970,6 +970,20 @@ mod tests {
         assert_eq!(second.length_seconds, Some(120));
         assert_eq!(second.credit, None);
         assert_eq!(second.artist, None);
+    }
+
+    #[test]
+    fn a_song_whose_charts_nobody_knows_has_no_steps() {
+        for (known, other) in [("Medium 6", "Nightmare 6"), ("id=\"dance-", "id=\"other-")] {
+            let page = r#"
+                <a href="/pack/10">Back to Pack</a>
+                <h5 class="card-title d-flex">Song - Artist</h5>
+                <div class="tab-pane" id="dance-single"><label>Medium 6</label></div>"#;
+            let song = parse_song_page(page, "http://x", 1).unwrap();
+            assert_eq!(song.steps.len(), 1);
+            let song = parse_song_page(&page.replace(known, other), "http://x", 1).unwrap();
+            assert_eq!(song.steps, []);
+        }
     }
 
     #[test]
