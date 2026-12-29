@@ -31,7 +31,8 @@ There is no web page yet. This builds the server from the source.
 - **Without a container:** `tools/fetch-deadsync.sh`, `cargo build --release`, and the example
   [`deploy/grooverr.service`](deploy/grooverr.service) for systemd. The build needs `git`, a C compiler, and the libraries
   `libdbus-1` and `libxcb` with its development files.
-- **Settings** are environment variables: [ADR-0018](docs/adr/0018-deployment.md#settings).
+- **Settings** are environment variables: [ADR-0018](docs/adr/0018-deployment.md#settings). So are the two folders. Without a
+  container, their [defaults](docs/adr/0018-deployment.md#folders) are those of the system.
 - **Is it well?** `http://localhost:9481/ping` says if the server and its database work.
 - **Internet:** Grooverr has no HTTPS. Put a proxy such as Caddy in front of it.
 - **Go back to an older version:** start it. It refuses the newer database, and shows the command that puts the copy from

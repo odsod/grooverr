@@ -354,8 +354,9 @@ fn open_writer(file: &Path, migrations: &[M<'_>]) -> Result<Connection> {
             || "There is no copy that this one can use".to_owned(),
             |copy| {
                 format!(
-                    "Or go back to the copy from before the upgrade, and lose what was changed since: `grooverr restore {}`",
-                    copy.display()
+                    "Or go back to the copy from before the upgrade, and lose what was changed since: `grooverr restore {}`, with `GROOVERR_CONFIG_DIR={}`",
+                    copy.display(),
+                    file.parent().unwrap_or(file).display()
                 )
             },
         );

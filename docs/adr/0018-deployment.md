@@ -47,7 +47,7 @@ Proposed
 
 - **Container: the default.** The guide and the example start here.
 - **systemd: also supported.** It is the same program with the same settings.
-- The program knows nothing about either. It reads environment variables, writes logs to
+- The program does not ask which one it is. It reads environment variables, writes logs to
   standard output, and stops on `SIGTERM`.
 
 ### Folders
@@ -57,8 +57,17 @@ Proposed
 | `/data`   | `packs/` and `projections/` ([ADR-0004](0004-packs-and-projections.md)), `courses/`, `playlists/` for everybody, and `profiles/` ([ADR-0005](0005-player-data.md)) |
 | `/config` | The database ([ADR-0021](0021-database-model.md)), its copies, and the preview cache                                                                               |
 
-- `/data` is one mount, so that hardlinks work. Both paths are settings, and so are the folders for
-  projections, courses, playlists and profiles.
+- These are the paths in the container. In this and all other documents, `/data` and `/config` stand for the two folders,
+  wherever they are.
+- **The defaults are what the system has for this,** and a setting comes before them:
+
+  | How it runs            | `/config`                 | `/data`                   | From                                                                      |
+  | ---------------------- | ------------------------- | ------------------------- | ------------------------------------------------------------------------- |
+  | Container              | `/config`                 | `/data`                   | The image sets the two variables                                          |
+  | Service of systemd     | `/var/lib/grooverr`       | `/var/lib/grooverr/data`  | `STATE_DIRECTORY`, which systemd sets for `StateDirectory=`               |
+  | Program that you start | `~/.local/state/grooverr` | `~/.local/share/grooverr` | The XDG folders of the user: `XDG_STATE_HOME` and `XDG_DATA_HOME`, if set |
+
+- `/data` is one mount, so that hardlinks work.
 - **The song folders are libraries**, a resource of the API, so that an Admin can add one on the page
   ([ADR-0022](0022-api-schema.md#libraries)). There can be several. A new database gets one for `/data/packs`.
 - `/config` must be on a local disk. SQLite is not safe on a network disk
@@ -79,8 +88,8 @@ Proposed
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
   folders, umask and log level. All else has a resource of its own, such as a user, projection or indexer. So
   there is no page of settings.
-- The folders: `GROOVERR_DATA_DIR` and `GROOVERR_CONFIG_DIR`. `GROOVERR_PROJECTIONS_DIR`, `GROOVERR_COURSES_DIR`,
-  `GROOVERR_PLAYLISTS_DIR` and `GROOVERR_PROFILES_DIR` move one of them out of `/data`. Others are `GROOVERR_UMASK` and
+- The folders: `GROOVERR_DATA_DIR` and `GROOVERR_CONFIG_DIR`. `GROOVERR_PACKS_DIR`, `GROOVERR_PROJECTIONS_DIR`,
+  `GROOVERR_COURSES_DIR`, `GROOVERR_PLAYLISTS_DIR` and `GROOVERR_PROFILES_DIR` move one of them out of `/data`. Others are `GROOVERR_UMASK` and
   `GROOVERR_LOG`.
 - **The default port is 9481.** `GROOVERR_PORT` changes it. The number comes from the name:
   1024 + SHA-256(`grooverr`) mod 31744. This range is below the ports that Linux gives to

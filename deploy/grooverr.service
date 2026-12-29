@@ -1,18 +1,17 @@
-# An example. Copy it to `/etc/systemd/system/`, the program to `/usr/local/bin/`, and change the user and the folder.
+# An example. Copy it to `/etc/systemd/system/`, the program to `/usr/local/bin/`, and change the user.
 [Unit]
 Description=Grooverr
 Wants=network-online.target
 After=network-online.target
-RequiresMountsFor=/srv/grooverr
 
 [Service]
 User=grooverr
 Group=grooverr
-# Makes `/var/lib/grooverr` for the database. It must be on a local disk.
+# Makes `/var/lib/grooverr` for the database, which must be on a local disk. All else is in `data` in it, such as `packs`.
 StateDirectory=grooverr
-Environment=GROOVERR_CONFIG_DIR=/var/lib/grooverr
-# Has `packs`.
-Environment=GROOVERR_DATA_DIR=/srv/grooverr
+# To have the packs and all else in another place, change these two lines.
+#Environment=GROOVERR_DATA_DIR=/srv/grooverr
+#ReadWritePaths=/srv/grooverr
 ExecStart=/usr/local/bin/grooverr
 Restart=on-failure
 # It finishes the file that it writes.
@@ -21,7 +20,6 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/srv/grooverr
 
 [Install]
 WantedBy=multi-user.target

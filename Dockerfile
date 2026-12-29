@@ -26,6 +26,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.source=https://github.com/odsod/grooverr
 COPY --from=build /build/target/release/grooverr /usr/local/bin/grooverr
+ENV GROOVERR_CONFIG_DIR=/config GROOVERR_DATA_DIR=/data
 RUN install --directory --owner=1000 --group=1000 /config /data
 USER 1000:1000
 EXPOSE 9481

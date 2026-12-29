@@ -2,6 +2,7 @@
 
 use std::{
     env,
+    ffi::OsString,
     net::{Ipv4Addr, SocketAddr},
     path::PathBuf,
     time::Duration,
@@ -57,8 +58,9 @@ impl Config {
     ///
     /// # Errors
     ///
-    /// If one has a value that cannot be.
+    /// If one has a value that cannot be, or nothing says where the folders are.
     pub fn from_env() -> Result<Self> {
+        let folders = Folders::find(|variable| env::var_os(variable))?;
         let port = match env::var("GROOVERR_PORT") {
             Ok(port) => port
                 .parse()
@@ -70,18 +72,17 @@ impl Config {
                 .context("GROOVERR_UMASK must be octal, such as 002")?,
             Err(_) => DEFAULT_UMASK,
         };
-        let data = folder("GROOVERR_DATA_DIR").unwrap_or_else(|| PathBuf::from("/data"));
-        let data = |variable, name| folder(variable).unwrap_or_else(|| data.join(name));
+        let data = |variable, name| {
+            env::var_os(variable).map_or_else(|| folders.data.join(name), PathBuf::from)
+        };
         Ok(Self {
             address: (Ipv4Addr::UNSPECIFIED, port).into(),
-            config_dir: folder("GROOVERR_CONFIG_DIR").unwrap_or_else(|| PathBuf::from("/config")),
             projections_dir: data("GROOVERR_PROJECTIONS_DIR", "projections"),
             courses_dir: data("GROOVERR_COURSES_DIR", "courses"),
             playlists_dir: data("GROOVERR_PLAYLISTS_DIR", "playlists"),
             profiles_dir: data("GROOVERR_PROFILES_DIR", "profiles"),
-            packs_dir: folder("GROOVERR_DATA_DIR")
-                .unwrap_or_else(|| PathBuf::from("/data"))
-                .join("packs"),
+            packs_dir: data("GROOVERR_PACKS_DIR", "packs"),
+            config_dir: folders.config,
             umask,
             quiet_time: Duration::from_secs(10),
             small_folders_every: Duration::from_secs(30),
@@ -95,6 +96,74 @@ impl Config {
     }
 }
 
-fn folder(variable: &str) -> Option<PathBuf> {
-    env::var_os(variable).map(PathBuf::from)
+/// The two folders that have all others, if no variable moves them.
+#[derive(Debug, PartialEq)]
+struct Folders {
+    config: PathBuf,
+    data: PathBuf,
+}
+
+impl Folders {
+    /// Our own variable comes first, then what systemd gives to a service, then the standard folder of the user.
+    fn find(variable: impl Fn(&str) -> Option<OsString>) -> Result<Self> {
+        let folder = |name| variable(name).map(PathBuf::from);
+        let of_user = |name, in_home| {
+            // The standard says to ignore one that is not a full path.
+            let folder = folder(name).filter(|folder| folder.is_absolute());
+            let folder = folder.or_else(|| Some(PathBuf::from(variable("HOME")?).join(in_home)));
+            Some(folder?.join("grooverr"))
+        };
+        let of_service = folder("STATE_DIRECTORY");
+        let config = folder("GROOVERR_CONFIG_DIR")
+            .or_else(|| of_service.clone())
+            .or_else(|| of_user("XDG_STATE_HOME", ".local/state"))
+            .context("set GROOVERR_CONFIG_DIR to a folder for the database")?;
+        let data = folder("GROOVERR_DATA_DIR")
+            .or_else(|| Some(of_service?.join("data")))
+            .or_else(|| of_user("XDG_DATA_HOME", ".local/share"))
+            .context("set GROOVERR_DATA_DIR to a folder for the packs and all else")?;
+        Ok(Self { config, data })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn find(variables: &[(&str, &str)]) -> Option<(String, String)> {
+        let folders = Folders::find(|name| {
+            let found = variables.iter().find(|(variable, _)| *variable == name);
+            found.map(|(_, value)| value.into())
+        });
+        let folders = folders.ok()?;
+        let text = |folder: PathBuf| folder.to_str().unwrap().to_owned();
+        Some((text(folders.config), text(folders.data)))
+    }
+
+    #[test]
+    fn folders_come_from_the_setting_then_systemd_then_the_user() {
+        let folders = |config: &str, data: &str| Some((config.to_owned(), data.to_owned()));
+        let home = ("HOME", "/home/ann");
+        let user = folders(
+            "/home/ann/.local/state/grooverr",
+            "/home/ann/.local/share/grooverr",
+        );
+        assert_eq!(find(&[home]), user);
+        assert_eq!(find(&[home, ("XDG_STATE_HOME", "state")]), user);
+        let moved = [
+            home,
+            ("XDG_STATE_HOME", "/state"),
+            ("XDG_DATA_HOME", "/share"),
+        ];
+        assert_eq!(find(&moved), folders("/state/grooverr", "/share/grooverr"));
+        let service = ("STATE_DIRECTORY", "/var/lib/grooverr");
+        let of_service = folders("/var/lib/grooverr", "/var/lib/grooverr/data");
+        assert_eq!(find(&[home, service]), of_service);
+        let data = ("GROOVERR_DATA_DIR", "/srv/dance");
+        assert_eq!(
+            find(&[home, service, data]),
+            folders("/var/lib/grooverr", "/srv/dance")
+        );
+        assert_eq!(find(&[data]), None);
+    }
 }
