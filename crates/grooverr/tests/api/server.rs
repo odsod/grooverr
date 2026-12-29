@@ -4,7 +4,7 @@ use std::{fs, os::unix::fs::PermissionsExt, path::Path};
 
 use connectrpc::CodecFormat;
 use grooverr::{
-    folder::refresh,
+    library::refresh,
     server::{config::Config, start::start},
 };
 use reqwest::header::{COOKIE, ORIGIN};
@@ -315,7 +315,6 @@ fn lasting_rows(file: &Path) -> Vec<String> {
     let conn = Connection::open(file).unwrap();
     let mut rows = Vec::new();
     for table in [
-        "folder",
         "user",
         "api_key",
         "session",

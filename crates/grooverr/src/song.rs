@@ -369,13 +369,9 @@ pub struct OnDisk {
     pub path: String,
     /// The name of the folder of the pack.
     pub pack_folder: String,
-    /// The path of the folder.
-    pub folder: String,
-    /// The directory of the folder. The files are saved relative to it.
-    pub directory: String,
-    /// The place of the song folder, relative to that directory.
+    /// Its folder, relative to the directory of the library.
     pub place: String,
-    /// The simfile, relative to that directory.
+    /// The simfile, relative to the directory of the library.
     pub simfile: String,
     /// If Grooverr changed a simfile of the song, and has the original.
     pub corrected: bool,
@@ -439,8 +435,9 @@ impl SongService for App {
     ) -> ServiceResult<Song> {
         let path = request.to_owned_message().path.expect("required");
         let plan_path = path.clone();
+        let root = self.config.packs_dir.clone();
         let updated = app::change_song(self, Caller::of(&ctx).clone(), &path, move |conn| {
-            let layout = pack::originals::load_song(conn, &plan_path)?;
+            let layout = pack::originals::load_song(conn, &root, &plan_path)?;
             let planned = pack::originals::plan_correct_song(&layout)?;
             Ok((layout.path, planned))
         })
@@ -457,8 +454,9 @@ impl SongService for App {
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
         let plan_path = path.clone();
+        let root = self.config.packs_dir.clone();
         let updated = app::change_song(self, Caller::of(&ctx).clone(), &path, move |conn| {
-            let layout = pack::originals::load_song(conn, &plan_path)?;
+            let layout = pack::originals::load_song(conn, &root, &plan_path)?;
             let planned = pack::originals::plan_restore_song(&layout, force)?;
             Ok((layout.path, planned))
         })
@@ -477,7 +475,7 @@ impl SongService for App {
         let files = self.files.lock().await;
         let wanted = path.clone();
         let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
-        pack::delete_files(&self.db, &files, &pack_folder, Some(&song_folder)).await?;
+        pack::delete_files(self, &files, &pack_folder, Some(&song_folder)).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let song = remove(tx, &path)?;
             changes.delete(&path, song.display_name.as_deref().unwrap_or_default());
@@ -556,20 +554,26 @@ pub fn get(conn: &Connection, path: &str) -> Result<Song, Error> {
 /// # Errors
 ///
 /// If the database cannot be read.
-pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
+pub fn media_file(
+    conn: &Connection,
+    root: &Path,
+    path: &str,
+    kind: &str,
+) -> Result<Option<MediaFile>, Error> {
     let file = match kind {
-        "audio" => "song.music",
-        "banner" => "song.banner",
-        "background" => "song.background",
-        "cdtitle" => "song.cdtitle",
-        "jacket" => "song.jacket",
+        "audio" => "music",
+        "banner" => "banner",
+        "background" => "background",
+        "cdtitle" => "cdtitle",
+        "jacket" => "jacket",
         _ => return Ok(None),
     };
-    let sql = format!(
-        "SELECT folder.directory, {file} FROM song JOIN folder ON folder.path = song.folder WHERE song.path = ?"
-    );
-    let found = conn.query_row(&sql, [path], media::from_row).optional()?;
-    Ok(found.flatten())
+    media::find(
+        conn,
+        root,
+        &format!("SELECT {file} FROM song WHERE path = ?"),
+        path,
+    )
 }
 
 fn list(
@@ -626,28 +630,26 @@ fn list(
 /// If the database cannot be written.
 pub fn insert(
     conn: &Connection,
+    root: &Path,
     found: &OnDisk,
     song: &Song,
     media: &SongMedia,
 ) -> Result<i64, Error> {
     delete(conn, &found.path)?;
-    // A simfile from the web can name any file of the server. One outside of the folder is not ours to show.
-    let file = |file: &Option<PathBuf>| -> Option<String> {
-        relative_in(Path::new(&found.directory), file.as_ref()?)
-    };
-    let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, folder, place, simfile, simfile_size, simfile_time,
+    // A simfile from the web can name any file of the server. One outside of the library, `root`, is not ours to show.
+    let file = |file: &Option<PathBuf>| -> Option<String> { relative_in(root, file.as_ref()?) };
+    let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, place, simfile, simfile_size, simfile_time,
             folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,
             origin, length_seconds, min_bpm, max_bpm, display_bpm, offset_seconds, has_lua, problems, music, banner,
             background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, sync, corrected, original, copies,
             create_time, update_time)
         SELECT ?1, pack.id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
-            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, 0, ?9, max(?9, ?8)
+            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, 0, ?8, max(?8, ?7)
         FROM pack WHERE pack.folder_name = ?2";
     conn.prepare_cached(sql)?.execute(params![
         found.path,
         found.pack_folder,
         song.folder_name,
-        found.folder,
         found.place,
         found.simfile,
         found.version.simfile_size,

@@ -21,7 +21,7 @@ flowchart TB
   end
   subgraph library["LIBRARY: what we have"]
     direction LR
-    folder["Folder"] ~~~ series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"]
+    series["Series"] ~~~ pack["Pack"] ~~~ song["Song"] ~~~ steps["Steps"] ~~~ chart["Chart"] ~~~ course["Course"]
   end
   access -- "a user can be a player" --> players
   players -- "likes and plays" --> library
@@ -31,7 +31,7 @@ flowchart TB
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class series,pack,song,steps,chart,course,player,favorite,playlist,score files
-  class folder,indexer,download,origin,user,apikey,session,activity db
+  class indexer,download,origin,user,apikey,session,activity db
   class release,ranking memory
 ```
 
@@ -44,19 +44,17 @@ One diagram for each subdomain. A name with a subdomain in brackets belongs to t
 
 ## Library
 
-What we have. The game reads the same files.
+What we have, in one folder on the server. The game reads the same files.
 
 ```mermaid
 erDiagram
   direction LR
-  FOLDER["Folder"]
   SERIES["Series"]
   PACK["Pack"]
   SONG["Song"]
   STEPS["Steps"]
   CHART["Chart"]
   COURSE["Course"]
-  FOLDER }|--o{ PACK : "has the files of"
   SERIES |o--o{ PACK : groups
   PACK ||--o{ SONG : contains
   SONG ||--o{ STEPS : has
@@ -64,15 +62,14 @@ erDiagram
   COURSE }o--o{ SONG : "plays in a row"
 ```
 
-| Entity     | Is                                                                                                                        | Identity                | Home     |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- |
-| **Folder** | A place on the server with packs. All together are the library                                                            | Its full path           | Database |
-| **Series** | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder | Its name                | Files    |
-| **Pack**   | A folder of songs, as its maker published it. A user can correct it                                                       | Folder name             | Files    |
-| **Song**   | A folder in one pack                                                                                                      | Pack and song folder    | Files    |
-| **Chart**  | Steps known by their hash. What a player chooses, likes and plays. The same steps in several songs are one chart          | Hash of the steps       | Files    |
-| **Steps**  | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to the music of that song | Song and position in it | Files    |
-| **Course** | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random           | Path of its `.crs` file | Files    |
+| Entity     | Is                                                                                                                        | Identity                | Home  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ----- |
+| **Series** | Packs that belong together, such as the yearly packs of one maker. Exists as long as a pack names it, or is in its folder | Its name                | Files |
+| **Pack**   | A folder of songs, as its maker published it. A user can correct it                                                       | Folder name             | Files |
+| **Song**   | A folder in one pack                                                                                                      | Pack and song folder    | Files |
+| **Chart**  | Steps known by their hash. What a player chooses, likes and plays. The same steps in several songs are one chart          | Hash of the steps       | Files |
+| **Steps**  | A chart as one song has it: difficulty, level, credit, description, chart name, and notes timed to the music of that song | Song and position in it | Files |
+| **Course** | Songs played in a row, with rules such as lives. An entry names a song, or a way to pick one, such as at random           | Path of its `.crs` file | Files |
 
 ## Players
 

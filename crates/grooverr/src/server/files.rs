@@ -12,13 +12,17 @@ use std::{
 };
 
 use grooverr_core::id::sha256;
+use grooverr_proto::v1::Problem;
 use rustix::{
-    fs::{CWD, RenameFlags, renameat_with},
+    fs::{Access, CWD, RenameFlags, access, renameat_with},
     io::Errno,
 };
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
-use crate::server::error::{self, Error};
+use crate::server::{
+    error::{self, Error},
+    problems,
+};
 
 /// Our half files end with this. The next start deletes those that a crash left.
 const HALF_FILE: &str = ".grooverr-part";
@@ -29,6 +33,18 @@ pub struct Files {
     lock: Arc<Mutex<()>>,
     /// How many changes can still be made, plus one. 0 is no limit.
     changes_left: Arc<AtomicUsize>,
+}
+
+/// Says why Grooverr cannot write in a directory, if it cannot.
+///
+/// # Errors
+///
+/// A problem with `STORAGE_FAILED`.
+pub fn check_writable(directory: &Path) -> Result<(), Problem> {
+    access(directory, Access::WRITE_OK).map_err(|error| {
+        let what = format!("cannot be written: {error}");
+        problems::storage_failed(&directory.display().to_string(), &what)
+    })
 }
 
 /// The name of a file from a field of a request, without the spaces around it.

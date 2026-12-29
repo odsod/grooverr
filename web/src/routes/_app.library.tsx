@@ -104,8 +104,8 @@ function Library() {
       {library?.length === 0 && (
         <Notice title="No packs">
           The library has no packs yet.{" "}
-          <Link to="/settings/folders" className="underline">
-            See its folders.
+          <Link to="/settings/library" className="underline">
+            See where it looks.
           </Link>
         </Notice>
       )}

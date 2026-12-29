@@ -26,12 +26,11 @@ use super::{
 };
 use crate::{
     app::App,
-    folder,
     indexer::{self, FetchError},
-    release,
+    library, release,
     server::{
-        caller::Caller, database::Changes, error::Error, problems, row, time, unpack,
-        work::blocking,
+        caller::Caller, database::Changes, error::Error, files::check_writable, problems, row,
+        time, unpack, work::blocking,
     },
 };
 
@@ -217,8 +216,8 @@ async fn fail(app: &App, id: i64, problem: Problem) -> Result<(), Error> {
 
 async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     // Before that, nobody knows if the pack is there already.
-    if !app.db.read(folder::are_read).await? {
-        folder::refresh::run(app).await?;
+    if !app.db.read(library::is_read).await? {
+        library::refresh::run(app).await?;
     }
     check(app)?;
     let id = claimed.id;
@@ -257,7 +256,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     // A stop before this is no harm: the next start finds the songs in their place, and records where they are from.
     record(app, &committed, origin).await?;
     drop(files);
-    folder::refresh::run(app).await?;
+    library::refresh::run(app).await?;
     check(app)?;
     succeed(app, id, committed).await
 }
@@ -360,41 +359,29 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
 }
 
 async fn uploaded(app: &App, name: String) -> Result<PathBuf, Halt> {
-    let directories = app.db.read(folder::directories).await?;
-    let first = directories.first().cloned();
-    let first = first.unwrap_or_else(|| "folders".to_owned());
-    let find = move || {
-        let files = directories
-            .iter()
-            .map(|directory| uploads(Path::new(directory)).join(&name));
-        Ok(files.into_iter().find(|file| file.is_file()))
-    };
+    let directory = &app.config.packs_dir;
+    let file = uploads(directory).join(&name);
+    let found = file.clone();
+    if blocking(move || Ok(found.is_file())).await? {
+        return Ok(file);
+    }
     let what = "does not have the uploaded file any more. Upload it again";
-    let file = blocking(find).await?;
-    file.ok_or_else(|| failed(problems::storage_failed(&first, what)))
+    let directory = directory.display().to_string();
+    Err(failed(problems::storage_failed(&directory, what)))
 }
 
-/// The folder that has the pack already, or else the first that can be written.
+/// The folder that the pack has already, or else a new one in the library.
 async fn destination(app: &App, pack_folder: &str) -> Result<Destination, Halt> {
+    let directory = app.config.packs_dir.clone();
+    check_writable(&directory).map_err(failed)?;
     let name = pack_folder.to_owned();
     let find = move |conn: &Connection| {
-        let sql =
-            "SELECT folder.directory, pack.place FROM pack JOIN folder ON folder.path = pack.folder
-            WHERE pack.folder_name = ? COLLATE NOCASE LIMIT 1";
-        let found = conn.query_row(sql, [name], |row| {
-            Ok(Destination {
-                directory: row.get::<_, String>(0)?.into(),
-                pack: Some(row.get(1)?),
-            })
-        });
-        Ok(found.optional()?)
+        let sql = "SELECT place FROM pack WHERE folder_name = ? COLLATE NOCASE LIMIT 1";
+        Ok(conn.query_row(sql, [name], |row| row.get(0)).optional()?)
     };
-    if let Some(found) = app.db.read(find).await? {
-        return Ok(found);
-    }
     Ok(Destination {
-        directory: folder::first_writable(app).await?.map_err(failed)?,
-        pack: None,
+        pack: app.db.read(find).await?,
+        directory,
     })
 }
 

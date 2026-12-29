@@ -47,18 +47,14 @@ async fn activity_visibility_own_keys_and_logins() {
     let (member, editor, admin) = (server.member(), server.editor(), server.admin());
 
     let playlist_path = create_playlist(member, "Public").await;
-    let folder = server.list("ListFolders", json!({})).await[0]["path"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    let refresh = json!({"path": folder});
-    member.call("RefreshFolder", refresh).await.unwrap();
+    let refresh = json!({"path": "library"});
+    member.call("RefreshLibrary", refresh).await.unwrap();
     let (ann, session, key) = ann_with_key(&server).await;
 
     for client in [member, editor] {
         let filter = format!("changes.exists(c, c.resource == \"{playlist_path}\")");
         assert_eq!(filtered(client, &filter).await.len(), 1);
-        let refreshed = filtered(client, "method == \"RefreshFolder\"").await;
+        let refreshed = filtered(client, "method == \"RefreshLibrary\"").await;
         assert_eq!(refreshed[0]["changeCount"], 0);
         assert!(refreshed[0].get("changes").is_none());
     }

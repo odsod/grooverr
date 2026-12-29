@@ -33,7 +33,7 @@ message HealthIssue {
   string resource = 2 [(aep.api.field_info) = {
     field_behavior: [FIELD_BEHAVIOR_OUTPUT_ONLY]
     resource_reference: [
-      "grooverr.dance/folder",
+      "grooverr.dance/library",
       "grooverr.dance/player",
       "grooverr.dance/user",
       "grooverr.dance/indexer",

@@ -61,7 +61,7 @@ pub struct PackView<'a> {
     ///
     /// Field 10: `series_display_name`
     pub series_display_name: ::core::option::Option<&'a str>,
-    /// The name of the directory between the Folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+    /// The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
     /// there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
     /// from it (`SelectMusicSeriesSource`).
     ///
@@ -836,7 +836,7 @@ impl PackOwnedView {
     pub fn series_display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().series_display_name
     }
-    /// The name of the directory between the Folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+    /// The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
     /// there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
     /// from it (`SelectMusicSeriesSource`).
     ///

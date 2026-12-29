@@ -27,7 +27,7 @@ custom method only where none fits.** No call stands without a resource.
   pack, and the page on the web that a pack or song came from.
 - **A child has the path of its parent before its own**, if it cannot live without it. All other
   links are fields with a path.
-- **What exists once is a singleton:** the preview of a song or release.
+- **What exists once is a singleton:** the library, and the preview of a song or release.
 - **A chart is known by its content, and a song or pack by its place.** See
   [Songs and charts](#songs-and-charts).
 
@@ -41,7 +41,7 @@ custom method only where none fits.** No call stands without a resource.
 | Chart          | `charts/{id}`                              | Get, List                                       |                                                                              |
 | SongPreview    | `packs/{id}/songs/{id}/preview`            | Get                                             |                                                                              |
 | Course         | `courses/{id}`                             | Get, List, Create, Update, Delete               |                                                                              |
-| Folder         | `folders/{id}`                             | Get, List, Create, Delete                       | RefreshFolder                                                                |
+| Library        | `library`                                  | Get                                             | RefreshLibrary                                                               |
 | Player         | `players/{id}`, `players/me`               | Get, List, Create, Update                       |                                                                              |
 | Favorite       | `players/{id}/favorites/{id}`              | Get, List, Create, Delete, both also in a batch |                                                                              |
 | Playlist       | `playlists/{id}`                           | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
@@ -65,7 +65,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Series → Pack → Song → Chart → SongPreview → Course → Folder → Player → Favorite → Playlist → Score → PlayerStats → User → UserAccess → ApiKey → Session → Indexer → Release → ReleasePreview → Ranking → RankingEntry → Download → HealthIssue → Activity`
+`Series → Pack → Song → Chart → SongPreview → Course → Library → Player → Favorite → Playlist → Score → PlayerStats → User → UserAccess → ApiKey → Session → Indexer → Release → ReleasePreview → Ranking → RankingEntry → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
@@ -78,7 +78,6 @@ understood, built and tested without what comes later.
 | Question                          | Call                                                    |
 | --------------------------------- | ------------------------------------------------------- |
 | Which charts does this song have? | ListCharts, with the filter `in_song()`                 |
-| Which songs are in a folder?      | ListSongs, with the filter `in_folder()`                |
 | Who has a heart on this song?     | ListFavorites for `players/-`, with a filter on `chart` |
 | Which playlists have this song?   | ListPlaylists, with the filter `has_song()`             |
 | Who has played this chart?        | ListScores for `players/-`, with a filter on `chart`    |
@@ -126,7 +125,6 @@ guess or look up where a call is.
 | ApiKey                      | Name, and hash                                                     | `laptop-agent-3f2a91`         |
 | User                        | Chosen. It is the name to log in with                              | `alice`                       |
 | Indexer                     | Fixed, the name of the site                                        | `stepmania-online`            |
-| Folder                      | Name of the folder, and hash of its full path                      | `packs-4f1c22`                |
 | HealthIssue                 | Reason, and hash of the problem and its resource                   | `indexer-needs-cookie-7d1e0c` |
 | Release                     | Its ID at the indexer                                              | `pack-1234`                   |
 | Ranking                     | Fixed, or its ID at the site                                       | `popular-packs`               |
@@ -176,13 +174,13 @@ How an ID is made from a name:
 **An agent can manage the whole library with the API.** The API checks what it gets, and a file does not. So what
 has no method here has a reason:
 
-| Not possible                        | Because                                                                                              |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Scores                              | The game writes them. A changed score is not a score                                                 |
-| Steps, titles and audio             | They are the work of the maker. Only the sync can be corrected ([ADR-0010](0010-sync-correction.md)) |
-| Charts                              | They are the content of songs                                                                        |
-| Delete a player                     | The scores and login keys would be gone ([ADR-0005](0005-player-data.md))                            |
-| Port, and the folders without packs | They are set where the server is started ([ADR-0018](0018-deployment.md))                            |
+| Not possible            | Because                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| Scores                  | The game writes them. A changed score is not a score                                                 |
+| Steps, titles and audio | They are the work of the maker. Only the sync can be corrected ([ADR-0010](0010-sync-correction.md)) |
+| Charts                  | They are the content of songs                                                                        |
+| Delete a player         | The scores and login keys would be gone ([ADR-0005](0005-player-data.md))                            |
+| Port, and all folders   | They are set where the server is started ([ADR-0018](0018-deployment.md))                            |
 
 - **A course is edited like a playlist,** with the `etag` that was read. A new rule is checked before it is saved,
   because the game ignores mistakes in it ([research](../research/crs.md#mistakes-that-give-no-error)).
@@ -259,7 +257,7 @@ DeadSync uses both, and so do we:
   also stops it. It says which packs it filled.
 - **Where a pack came from** is an address on the web in the pack, and not a link to its indexer, which comes
   later in the order.
-- **Health issues** are read from the `problems` of folders, indexers, downloads, players and users when somebody
+- **Health issues** are read from the `problems` of the library, indexers, downloads, players and users when somebody
   asks, and from checks of the server itself. So there is one place to look, and no second truth.
 - **Before the first user,** each call fails with the reason `NO_USER`. So a page or an agent knows what to do.
 - **Login** creates a session in `users/alice`, and logout deletes `users/me/sessions/current`.
@@ -271,25 +269,20 @@ DeadSync uses both, and so do we:
 - **Live data:** a client asks again, every 2 s while something runs, and when its window comes to
   the front. The server sends nothing by itself.
 
-### Folders
+### The library
 
-**The library can be in several places. Each is a Folder, and all together are the library.** The game can read the same ones.
+**All packs are in one directory, and it is one resource, `library`.** The game can read the same directory.
 
-- **It says where the files are.** A Pack or Song says what is in it. Which songs are in one
-  is a question to ListSongs, with the filter `in_folder()`.
-- **Its full path is `directory`.** `path` is the name of a resource in AEP, and `folder` would be the folder of a folder.
-- **The same pack in two folders is one pack,** because it is known by its name. Capitals do not count. If both have the same song, that of
-  the folder that was added last is used. DeadSync does the same
-  ([research](../research/deadsync-songs.md#several-song-folders)).
-- **Each has its own state, progress and problems,** so a disk that is not connected does not stop the others, and a
-  user sees which folder has the problem. RefreshFolder reads one again.
-- **Courses, playlists and players** have one place each, and it is no resource. These are small, so Grooverr looks
-  through them every 30 s, and there is no refresh for them. If one cannot be read, it is a health issue of the server.
-- **To delete one is to take it out of the library.** No file is deleted.
-- **A download** goes to the folder that has the pack, or else to the first one that can be written.
-- **No folder is in another one,** and none has `/config` in it. Else a song would be read two times.
-- **Only for songs.** The game has additional folders only for them.
-- They are in the database. If it is lost, an Admin adds them again.
+- **The directory is a setting,** `GROOVERR_PACKS_DIR` ([ADR-0018](0018-deployment.md#settings)), as those of the courses, playlists and
+  players are. So all places are chosen in the same way, and no call can point Grooverr at another part of the server.
+- **It says how the directory is:** its state, problems, free space, if it can be written, and how much is in it. What is in it is a question
+  to ListPacks and ListSongs.
+- **It is a resource, because reading it takes minutes.** A client shows the progress, and what a person must correct. RefreshLibrary reads it
+  again.
+- **Courses, playlists and players** have no such resource. These are small, so Grooverr looks through them every 30 s, and there is no
+  refresh for them. If one cannot be read, it is a health issue of the server.
+- **DeadSync has rules for a pack that is there two times,** and Grooverr uses its code. Two folders whose names differ only in capitals are one
+  pack. A pack in two series is not used, and that is a health issue.
 
 ## Alternatives considered
 
@@ -299,22 +292,21 @@ DeadSync uses both, and so do we:
   does not have, and no simple call for all that the game shows a player. A list can exist without a player, so the
   player is a field, as in User.
 
-### Library, RootFolder and Source as names
+### Several folders, each a resource
 
-- `Library` was the first name. But a person has one library, and it can be in two places. In Jellyfin, libraries are kept apart. Here
-  they are not.
-- `RootFolder` is the word of Sonarr. It is a folder with an extra word.
-- `Source` for a site that offers songs, or for a folder with packs. It can mean both, so it is clear for neither.
-  `Indexer` is the word of the arr apps, as Release is. The page can say "sites".
+- We had it: `Folder`, with Create, Delete and a filter `in_folder()`, as the root folders of Sonarr. It helps if the songs are on two disks. But
+  each call and each file change then had to know which folder has a pack, what happens if two have it, and where a download goes. Nobody
+  needed it. A person with two disks can join them with a mount.
+- If somebody needs it, a list of directories in the setting comes first, and a resource only if a person must change it on the page.
 
-### The library as a resource
+### `Source` as a name for a site that offers songs
 
-- One call for all totals, and one refresh for all folders. But it had nothing of its own: lists have a `total_size`,
-  and state, progress and problems belong to a folder. So it was not clear what it was for.
+- It can mean a site or a place with packs, so it is clear for neither. `Indexer` is the word of the arr apps, as Release is. The page can
+  say "sites".
 
 ### A resource for settings
 
-- Other servers have one. But the port and most folders are needed before the server starts, and all else is
+- Other servers have one. But the port and the folders are needed before the server starts, and all else is
   a resource already. If a real setting comes, it gets one.
 
 ### Origin as a resource, or an indexer in each pack

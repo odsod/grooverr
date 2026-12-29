@@ -111,7 +111,7 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   seriesDisplayName: string;
 
   /**
-   * The name of the directory between the Folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+   * The name of the directory between that of the library and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
    * there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
    * from it (`SelectMusicSeriesSource`).
    *

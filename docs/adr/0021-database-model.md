@@ -58,7 +58,6 @@ Proposed
 
 | Table             | One row for                                             | Main columns                                                                                        |
 | ----------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `folder`          | A folder with packs                                     | ID, full path, time                                                                                 |
 | `user`            | A user                                                  | ID, name, password hash, role, `player`, times                                                      |
 | `api_key`         | A key                                                   | User, name, key hash, role, last use                                                                |
 | `session`         | A login in a browser                                    | User, token hash, browser, start, end                                                               |

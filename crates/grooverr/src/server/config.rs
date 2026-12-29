@@ -23,7 +23,7 @@ pub struct Config {
     pub address: SocketAddr,
     /// The database and its copies.
     pub config_dir: PathBuf,
-    /// The directory of the first folder.
+    /// The library.
     pub packs_dir: PathBuf,
     /// The courses.
     pub courses_dir: PathBuf,

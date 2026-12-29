@@ -29,7 +29,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         CreateCourseRequest
         CreateDownloadRequest
         CreateFavoriteRequest
-        CreateFolderRequest
         CreatePlayerRequest
         CreatePlaylistRequest
         CreateSessionRequest
@@ -38,7 +37,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         DeleteCourseRequest
         DeleteDownloadRequest
         DeleteFavoriteRequest
-        DeleteFolderRequest
         DeletePackRequest
         DeletePlaylistRequest
         DeleteSessionRequest
@@ -50,7 +48,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetCourseRequest
         GetDownloadRequest
         GetFavoriteRequest
-        GetFolderRequest
+        GetLibraryRequest
         GetHealthIssueRequest
         GetIndexerRequest
         GetPackRequest
@@ -74,7 +72,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListCoursesRequest
         ListDownloadsRequest
         ListFavoritesRequest
-        ListFoldersRequest
         ListHealthIssuesRequest
         ListIndexersRequest
         ListPacksRequest
@@ -88,7 +85,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListSessionsRequest
         ListSongsRequest
         ListUsersRequest
-        RefreshFolderRequest
+        RefreshLibraryRequest
         RemovePlaylistSongRequest
         RestorePackRequest
         RestoreSongRequest

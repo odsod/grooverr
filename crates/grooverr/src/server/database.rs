@@ -822,7 +822,7 @@ mod tests {
             "UPDATE index_version SET version = 'old';
             CREATE TABLE of_an_older_index (id INTEGER);
             INSERT INTO server_problem VALUES ('a', '[]');
-            INSERT INTO folder VALUES ('folders/a', '/a', '2026-12-01T00:00:00.000Z');",
+            INSERT INTO indexer (path, enabled, state) VALUES ('indexers/a', 1, 'ACTIVE');",
         )
         .unwrap();
         drop(conn);
@@ -837,14 +837,16 @@ mod tests {
             (
                 count("of_an_older_index"),
                 count("song_text"),
-                count("folder")
+                count("indexer")
             ),
             (0, 1, 1)
         );
         let kept = conn
-            .query_row("SELECT path FROM folder", [], |row| row.get::<_, String>(0))
+            .query_row("SELECT path FROM indexer", [], |row| {
+                row.get::<_, String>(0)
+            })
             .unwrap();
-        assert_eq!(kept, "folders/a");
+        assert_eq!(kept, "indexers/a");
     }
 
     #[tokio::test]

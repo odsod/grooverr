@@ -287,7 +287,6 @@ pub struct ListChartsRequestView<'a> {
     ///   find it.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Questions about what uses the chart, each with a path. `-` in it means any:
-    ///   - `in_folder("folders/packs-4f1c22")`: a song with it has its files in the folder.
     ///   - `in_song("packs/...")`: the song has it. `packs/itl-online-2024-e29c1c/songs/-` means any song of
     /// ```text
     /// that pack.
@@ -622,7 +621,6 @@ impl ListChartsRequestOwnedView {
     ///   find it.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Questions about what uses the chart, each with a path. `-` in it means any:
-    ///   - `in_folder("folders/packs-4f1c22")`: a song with it has its files in the folder.
     ///   - `in_song("packs/...")`: the song has it. `packs/itl-online-2024-e29c1c/songs/-` means any song of
     /// ```text
     /// that pack.

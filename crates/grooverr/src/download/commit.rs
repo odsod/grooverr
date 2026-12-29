@@ -1,4 +1,4 @@
-//! Moves what a download unpacked to its place in a folder.
+//! Moves what a download unpacked to its place in the library.
 
 use std::{
     fs,
@@ -15,7 +15,7 @@ use crate::server::{
 
 /// Where a pack goes.
 pub(super) struct Destination {
-    /// The directory of the folder.
+    /// The directory of the library.
     pub(super) directory: PathBuf,
     /// The place of the pack in it, if the index has it already.
     pub(super) pack: Option<String>,

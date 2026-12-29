@@ -159,14 +159,14 @@ impl TestServer {
         Client::new(&self.running)
     }
 
-    /// The directory of the first folder.
+    /// The directory of the library.
     pub fn packs(&self) -> PathBuf {
         self.folder.path().join("packs")
     }
 
-    /// Reads the folders now, and waits until that is done.
+    /// Reads the library now, and waits until that is done.
     pub async fn refresh(&self) {
-        grooverr::folder::refresh::run(&self.running.app)
+        grooverr::library::refresh::run(&self.running.app)
             .await
             .unwrap();
     }
@@ -224,14 +224,12 @@ impl TestServer {
         answer["results"].as_array().cloned().unwrap_or_default()
     }
 
-    /// The folders, at a moment when none is being read. After a change of files the watcher can start one more refresh.
-    pub async fn folders(&self) -> Vec<Json> {
+    /// The library, at a moment when it is not being read. After a change of files the watcher can start one more refresh.
+    pub async fn library(&self) -> Json {
         loop {
-            let folders = self.list("ListFolders", json!({})).await;
-            let is_read =
-                |folder: &Json| folder["state"] == "ACTIVE" || folder["state"] == "FAILED";
-            if folders.iter().all(is_read) {
-                return folders;
+            let library = self.call("GetLibrary", json!({"path": "library"})).await;
+            if library["state"] == "ACTIVE" || library["state"] == "FAILED" {
+                return library;
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }

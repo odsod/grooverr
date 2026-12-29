@@ -25,10 +25,11 @@ use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
-    folder, indexer, release,
+    indexer, release,
     server::{
         caller::Caller,
         error::{self, Error},
+        files::check_writable,
         filter::{self, Field, Kind, Table},
         page::Page,
         row, time,
@@ -167,7 +168,7 @@ impl DownloadService for App {
             }
             Content::FileName(_) => unreachable!("a call cannot set it"),
         };
-        let writable = folder::first_writable(self).await?;
+        let writable = check_writable(&self.config.packs_dir);
         let caller = Caller::of(&ctx);
         let download = Download {
             display_name: name,

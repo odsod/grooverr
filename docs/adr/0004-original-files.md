@@ -64,7 +64,6 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
 - **A pack that is deleted is gone,** with its originals. That needs the Admin role and a clear question.
 - **A download adds only the songs that a pack does not have.** All that is there stays, with its corrections. To get a fresh copy, delete
   the pack first.
-- **A pack that is in two folders** is corrected where the game reads it: in the last one ([ADR-0022](0022-api-schema.md#folders)).
 - A pack that we have only in part is marked as incomplete in the database.
 - The same song in two packs stays twice: they were published two times. They share hearts and scores
   ([ADR-0020](0020-duplicates.md)). Each has its own files, so each is corrected by itself.
@@ -73,7 +72,6 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
 
 - **The game shows all packs of the library.** DeadSync cannot hide songs ([research](../research/deadsync-songs.md#hiding-songs)). A player
   chooses with playlists, hearts and the series in its list ([ADR-0005](0005-player-data.md)).
-- To keep some packs out of the game, put them in another folder that the game does not read. Grooverr can read both.
 
 ## Alternatives considered
 

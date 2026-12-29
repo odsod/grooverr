@@ -38,10 +38,6 @@ async fn health_issues_from_resources_and_server() {
     fs::remove_dir_all(gone).unwrap();
     server.read_small_folders().await;
 
-    let folder = server.folders().await.remove(0)["path"]
-        .as_str()
-        .unwrap()
-        .to_owned();
     seed(db).await;
 
     let answer = call(&server, "ListHealthIssues", json!({})).await.unwrap();
@@ -59,8 +55,8 @@ async fn health_issues_from_resources_and_server() {
         resources.collect::<Vec<_>>(),
         [
             "downloads/1",
-            &folder,
             "indexers/enabled",
+            "library",
             &player,
             "users/member"
         ]

@@ -9,7 +9,7 @@ use std::{
 
 use deadsync_judge::ScoreFile;
 use grooverr::server::start::start;
-use serde_json::{Value as Json, json};
+use serde_json::json;
 
 use crate::support::{Client, PASSWORD, TestServer, config, files::tree, hash_of, songs::TestSong};
 
@@ -313,33 +313,6 @@ async fn a_song_that_cannot_be_read_stays() {
 }
 
 #[tokio::test]
-async fn an_empty_folder_removes_no_song() {
-    let server = TestServer::start().await;
-    TestSong::new("Song").write(&server.packs().join("Pack"));
-    let second = server.folder().join("second");
-    TestSong::new("Other").write(&second.join("Second Pack"));
-    let folder = json!({"folder": {"directory": second}});
-    server.admin().call("CreateFolder", folder).await.unwrap();
-    server.refresh().await;
-    let songs = async || {
-        let all = json!({"parent": "packs/-", "include_copies": true});
-        server.list("ListSongs", all).await
-    };
-    let before = songs().await;
-    assert_eq!(before.len(), 2);
-
-    fs::remove_dir_all(server.packs().join("Pack")).unwrap();
-    server.refresh().await;
-    // The watcher starts one more refresh after the removal.
-    tokio::time::sleep(server.running.app.config.quiet_time * 2).await;
-    server.refresh().await;
-    assert_eq!(songs().await, before);
-    let states = server.folders().await;
-    let states = states.iter().map(|folder: &Json| folder["state"].clone());
-    assert_eq!(states.collect::<Vec<_>>(), ["FAILED", "ACTIVE"]);
-}
-
-#[tokio::test]
 async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
@@ -350,6 +323,7 @@ async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     fs::remove_dir_all(server.packs().join("Pack")).unwrap();
     server.refresh().await;
     server.read_small_folders().await;
+    assert_eq!(server.library().await["state"], "FAILED");
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
     assert_eq!(fs::read_to_string(list).unwrap(), "Pack/Song\n");

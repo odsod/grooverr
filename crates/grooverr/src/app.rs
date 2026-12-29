@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
-    FavoriteServiceExt, FolderServiceExt, HealthIssueServiceExt, IndexerServiceExt, Pack,
+    FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt, LibraryServiceExt, Pack,
     PackServiceExt, PlayerServiceExt, PlaylistServiceExt, RankingEntryServiceExt,
     RankingServiceExt, ReleaseServiceExt, ScoreServiceExt, SeriesServiceExt, SessionServiceExt,
     Song, SongServiceExt, UserServiceExt,
@@ -15,7 +15,7 @@ use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, folder, indexer, pack, player, playlist, ranking, release,
+    chart, course, download, favorite, indexer, library, pack, player, playlist, ranking, release,
     score, series,
     server::{
         caller::Caller,
@@ -95,13 +95,13 @@ pub(crate) async fn change(
         blocking(move || planned.apply(&files)).await
     };
     if let Err(error) = written {
-        if let Err(reload) = folder::refresh::reload_pack(app, &pack_path, &Caller::server()).await
+        if let Err(reload) = library::refresh::reload_pack(app, &pack_path, &Caller::server()).await
         {
             tracing::warn!(%reload, "cannot read the pack again after a failed change");
         }
         return Err(error);
     }
-    folder::refresh::reload_pack(app, &pack_path, &caller).await
+    library::refresh::reload_pack(app, &pack_path, &caller).await
 }
 
 /// The same for one song. Gives the song after the change.
@@ -162,7 +162,7 @@ impl App {
         router = DownloadServiceExt::register(Arc::clone(&app), router);
         router = FavoriteServiceExt::register(Arc::clone(&app), router);
         router = HealthIssueServiceExt::register(Arc::clone(&app), router);
-        router = FolderServiceExt::register(Arc::clone(&app), router);
+        router = LibraryServiceExt::register(Arc::clone(&app), router);
         router = IndexerServiceExt::register(Arc::clone(&app), router);
         router = PackServiceExt::register(Arc::clone(&app), router);
         router = PlayerServiceExt::register(Arc::clone(&app), router);
@@ -178,23 +178,17 @@ impl App {
         router
     }
 
-    /// See [`folder::insert_first`].
-    ///
-    /// # Errors
-    ///
-    /// If the database cannot be written.
-    async fn add_first_folder(&self) -> Result<()> {
-        let directory = &self.config.packs_dir;
-        // A disk that is not there yet is not a reason to stop: the folder says so.
-        if let Err(error) = fs::create_dir_all(directory) {
-            tracing::warn!(directory = %directory.display(), %error, "cannot make the directory of the packs");
-        }
-        let directory = directory
-            .to_str()
-            .context("the directory of the packs must have a name in UTF-8")?
-            .to_owned();
-        let add = move |tx: &Transaction<'_>, _: &mut _| folder::insert_first(tx, &directory);
-        self.db.write(&Caller::server(), add).await?;
+    /// Makes the directory of the library, so that a new server has a place for the first download.
+    async fn make_library(&self) -> Result<()> {
+        let directory = self.config.packs_dir.clone();
+        blocking(move || {
+            // A disk that is not there yet is not a reason to stop: the library says so.
+            if let Err(error) = fs::create_dir_all(&directory) {
+                tracing::warn!(directory = %directory.display(), %error, "cannot make the directory of the library");
+            }
+            Ok(())
+        })
+        .await?;
         Ok(())
     }
 
@@ -212,7 +206,7 @@ impl App {
     ///
     /// If the database cannot be used.
     pub async fn prepare(&self) -> Result<()> {
-        self.add_first_folder().await?;
+        self.make_library().await?;
         self.add_indexers().await?;
         self.read_small_folders().await?;
         download::clean::clean(self, true).await?;
@@ -222,18 +216,18 @@ impl App {
     /// Starts all work in the background (ADR-0028).
     #[must_use]
     pub fn start_workers(&self) -> Vec<JoinHandle<()>> {
-        let watched = Arc::new(Mutex::new(folder::watch::Watched::default()));
+        let watched = Arc::new(Mutex::new(None));
         let refresh = move |app: Self| {
             let watched = Arc::clone(&watched);
             async move {
-                folder::refresh::run(&app).await?;
+                library::refresh::run(&app).await?;
                 let mut watched = watched.lock().await;
-                *watched = folder::watch::watch(&app, std::mem::take(&mut watched)).await?;
+                *watched = library::watch::watch(&app, watched.take()).await;
                 Ok(Some(time::until_night()))
             }
         };
         let quiet = |app: Self| async move {
-            folder::watch::wait_until_quiet(&app).await;
+            library::watch::wait_until_quiet(&app).await;
             Ok(None)
         };
         let small = |app: Self| async move {
@@ -291,11 +285,12 @@ impl App {
             return Ok(found);
         }
         let courses = self.config.courses_dir.clone();
+        let packs = self.config.packs_dir.clone();
         let (path, kind) = (path.to_owned(), kind.to_owned());
         let find = move |conn: &Connection| match path.split('/').collect::<Vec<_>>().as_slice() {
-            ["packs", _] => pack::media_file(conn, &path, &kind),
-            ["packs", _, "songs", _] => song::media_file(conn, &path, &kind),
-            ["series", _] => series::media_file(conn, &path, &kind),
+            ["packs", _] => pack::media_file(conn, &packs, &path, &kind),
+            ["packs", _, "songs", _] => song::media_file(conn, &packs, &path, &kind),
+            ["series", _] => series::media_file(conn, &packs, &path, &kind),
             ["courses", _] => course::media_file(conn, &courses, &path, &kind),
             _ => Ok(None),
         };

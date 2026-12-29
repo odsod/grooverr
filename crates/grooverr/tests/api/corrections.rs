@@ -531,100 +531,6 @@ async fn mixed_pack_changes_only_one_song() {
 }
 
 #[tokio::test]
-async fn a_pack_in_two_folders_corrects_the_files_it_uses() {
-    let server = TestServer::start().await;
-    let first = server.packs().join("Pack");
-    TestSong::new("One").write(&first);
-    write_ini(&first, "Series=First\n");
-    let second = server.folder().join("second");
-    let other = second.join("Pack");
-    TestSong::new("Two").write(&other);
-    write_ini(&other, "Series=Second\n");
-    server
-        .admin()
-        .call("CreateFolder", json!({"folder": {"directory": second}}))
-        .await
-        .unwrap();
-    server.refresh().await;
-    let pack = pack_path("Pack");
-    let first_before = fs::read(first.join("One/song.sm")).unwrap();
-    let other_before = fs::read(other.join("Two/song.sm")).unwrap();
-    server
-        .editor()
-        .call("CorrectPackSync", json!({"path": pack}))
-        .await
-        .unwrap();
-    for file in [first.join("One/song.sm"), other.join("Two/song.sm")] {
-        let text = fs::read_to_string(&file).unwrap();
-        assert!(
-            text.contains("#OFFSET:0.000;"),
-            "{}: {text}",
-            file.display()
-        );
-        assert!(
-            file.parent()
-                .unwrap()
-                .parent()
-                .unwrap()
-                .join("._grooverr")
-                .is_dir()
-        );
-    }
-
-    server
-        .editor()
-        .call("RestorePack", json!({"path": pack}))
-        .await
-        .unwrap();
-    assert_eq!(fs::read(first.join("One/song.sm")).unwrap(), first_before);
-    assert_eq!(fs::read(other.join("Two/song.sm")).unwrap(), other_before);
-    assert!(!first.join("._grooverr").exists());
-    assert!(!other.join("._grooverr").exists());
-}
-
-#[tokio::test]
-async fn delete_song_removes_originals_in_every_folder() {
-    let server = TestServer::start().await;
-    let first = server.packs().join("Pack");
-    TestSong::new("Song").write(&first);
-    server.refresh().await;
-    let path = song_path("Pack", "Song");
-    server
-        .editor()
-        .call("CorrectSongSync", json!({"path": path}))
-        .await
-        .unwrap();
-    assert!(first.join("._grooverr/Song/song.sm").is_file());
-
-    let second = server.folder().join("second");
-    let other = second.join("Pack");
-    TestSong::new("Song").write(&other);
-    server
-        .admin()
-        .call("CreateFolder", json!({"folder": {"directory": second}}))
-        .await
-        .unwrap();
-    server.refresh().await;
-    server
-        .editor()
-        .call("CorrectSongSync", json!({"path": path}))
-        .await
-        .unwrap();
-    assert!(first.join("._grooverr/Song/song.sm").is_file());
-    assert!(other.join("._grooverr/Song/song.sm").is_file());
-
-    server
-        .admin()
-        .call("DeleteSong", json!({"path": path}))
-        .await
-        .unwrap();
-    assert!(!first.join("Song").exists());
-    assert!(!other.join("Song").exists());
-    assert!(!first.join("._grooverr").exists());
-    assert!(!other.join("._grooverr").exists());
-}
-
-#[tokio::test]
 async fn corrections_delete_song_removes_only_one_copy() {
     let server = TestServer::start().await;
     for pack in ["Pack", "Other"] {
@@ -659,11 +565,10 @@ async fn corrections_delete_song_removes_only_one_copy() {
         .call("DeleteSong", json!({"path": song_path("Other", "Same")}))
         .await
         .unwrap();
-    let folder = async || server.folders().await.remove(0);
-    server
-        .until(async || folder().await["songCount"] == 0)
-        .await;
-    assert_eq!(folder().await["state"], "ACTIVE");
+    server.refresh().await;
+    let library = server.library().await;
+    assert_eq!(library["state"], "ACTIVE", "{library}");
+    assert_eq!(library["songCount"], 0);
 }
 
 #[tokio::test]
@@ -713,7 +618,7 @@ async fn a_delete_does_not_run_a_refresh() {
     server.refresh().await;
     let stop = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         tx.execute_batch(
-            "CREATE TRIGGER stop BEFORE UPDATE ON folder_state BEGIN SELECT RAISE(ABORT, 'a test'); END",
+            "CREATE TRIGGER stop BEFORE UPDATE ON library BEGIN SELECT RAISE(ABORT, 'a test'); END",
         )?;
         Ok(())
     };
@@ -741,10 +646,8 @@ async fn a_delete_does_not_run_a_refresh() {
 async fn corrections_delete_pack_leaves_a_song_of_another_pack() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Anubis"));
-    let second = server.folder().join("second");
-    TestSong::new("Anubis").write(&second.join("In The Groove"));
-    let folder = json!({"folder": {"directory": second}});
-    server.admin().call("CreateFolder", folder).await.unwrap();
+    let other = server.packs().join("In The Groove");
+    TestSong::new("Anubis").write(&other);
     server.refresh().await;
     let path = format!("packs/{}", id::from_name("Anubis"));
     server
@@ -753,7 +656,7 @@ async fn corrections_delete_pack_leaves_a_song_of_another_pack() {
         .await
         .unwrap();
     assert!(!server.packs().join("Anubis").exists());
-    assert!(second.join("In The Groove/Anubis/song.sm").exists());
+    assert!(other.join("Anubis/song.sm").exists());
     let songs = server
         .list(
             "ListSongs",

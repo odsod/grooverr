@@ -1,0 +1,84 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
+
+// All songs that Grooverr has, as one directory on the server with packs, such as `/data/packs`. There is exactly one.
+//
+// It says how the directory is: if it can be read and written, how much is in it, and how much of it is still to be
+// read. For what is in it, use ListPacks and ListSongs. A game can read the same directory.
+//
+// A pack is directly in the directory, such as `ITL Online 2024/`, or in a folder for its series, such as
+// `ITL/ITL Online 2024/`.
+//
+// Grooverr reads it at the start of the server, when a file changes, and once a day, and only what is new or changed.
+// To read it now, such as when a new song does not show, call RefreshLibrary.
+//
+// The directory is a setting of the server, `GROOVERR_PACKS_DIR`, so no call changes it.
+message Library {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/library"
+    singular: "library"
+    plural: "libraries"
+    pattern: "library"
+  };
+  // Always `library`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // If it can be read, and if Grooverr is reading it.
+  State state = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // If the library can be read, and if Grooverr is reading it. More values can be added.
+  enum State {
+    // Never used.
+    STATE_UNSPECIFIED = 0;
+    // It is read for the first time, and not all of its songs are in answers yet.
+    CREATING = 1;
+    // All is read.
+    ACTIVE = 2;
+    // Grooverr looks for changes and reads them. Answers have what was read until now.
+    UPDATING = 3;
+    // It cannot be read, or is empty but had songs before: `problems` says why. Its songs stay in answers as they
+    // were. Grooverr tries again by itself, or at once with RefreshLibrary.
+    FAILED = 4;
+  }
+
+  // For `FAILED`: why.
+  repeated Problem problems = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "library.problems"
+    message: "`problems` has something if `state` is `FAILED`, and only then"
+    expression: "(this.state == 4) == (this.problems.size() > 0)"
+  };
+  // The full path on the server, such as `/data/packs`. In a container, it is the path inside it.
+  string directory = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Grooverr can write in it. If not, it takes no downloads, and packs and songs cannot be corrected, restored or
+  // deleted. Not set until Grooverr has looked at it for the first time.
+  bool writable = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How many packs are in it.
+  int32 pack_count = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How many songs are in it.
+  int32 song_count = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // How many new or changed songs must still be read: the progress of `CREATING` and `UPDATING`. 0 if all are.
+  int32 pending_song_count = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // When it was last read to the end. Not set before the first time.
+  google.protobuf.Timestamp refresh_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The free space on its disk. Not set if it cannot be read.
+  int64 free_bytes = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int64.gte = 0
+  ];
+}

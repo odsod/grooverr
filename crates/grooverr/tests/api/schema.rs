@@ -128,12 +128,7 @@ fn of_somebody_else(method: &str, player: &str, playlist: &str) -> Json {
 }
 
 /// Each method that writes, with a request and all that it changes. A `*` at the end is an ID that nobody knows before.
-fn writes(
-    server: &TestServer,
-    player: &str,
-    song: &str,
-    chart: &str,
-) -> Vec<(&'static str, Json, Vec<String>)> {
+fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec<String>)> {
     // A site that accepts the connection and never answers, so a link download never becomes FAILED here.
     let slow = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = slow.local_addr().unwrap().port();
@@ -144,10 +139,6 @@ fn writes(
         }
     });
     let slow_url = format!("http://127.0.0.1:{port}/slow.zip");
-    let folder = server.folder().join("more");
-    fs::create_dir(&folder).unwrap();
-    let folder_id = id::from_name_and("more", folder.to_str().unwrap());
-    let folder_path = format!("folders/{folder_id}");
     let [party, goal] = ["Party", "Goal"].map(|name| format!("playlists/{}", id::from_name(name)));
     let etag = &id::sha256(b"")[..16];
     let entry = json!({"path": party, "song": song});
@@ -201,18 +192,8 @@ fn writes(
             json!({"path": "users/ann"}),
             "DELETE users/ann",
         ),
-        (
-            "CreateFolder",
-            json!({"folder": {"directory": folder}}),
-            &format!("CREATE {folder_path}"),
-        ),
         // The songs that it finds are not what the call changed.
-        ("RefreshFolder", json!({"path": folder_path}), ""),
-        (
-            "DeleteFolder",
-            json!({"path": folder_path}),
-            &format!("DELETE {folder_path}"),
-        ),
+        ("RefreshLibrary", json!({"path": "library"}), ""),
         (
             "CreatePlayer",
             json!({"player": {"display_name": "New"}}),
@@ -425,7 +406,7 @@ async fn every_write_makes_an_activity() {
         )
         .await;
     let chart = chart[0]["path"].as_str().unwrap();
-    let writes = writes(&server, &player, song_path, chart);
+    let writes = writes(&player, song_path, chart);
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;
