@@ -21,3 +21,6 @@ rssp.workspace = true
 grooverr-core.workspace = true
 grooverr-proto.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

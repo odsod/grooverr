@@ -954,6 +954,7 @@ dependencies = [
  "grooverr-core",
  "grooverr-proto",
  "rssp",
+ "tempfile",
  "thiserror",
 ]
 

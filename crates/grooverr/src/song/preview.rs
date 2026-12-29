@@ -4,10 +4,7 @@ use std::path::PathBuf;
 
 use grooverr_core::sync;
 use grooverr_deadsync::preview::read_preview;
-use grooverr_proto::v1::{
-    Problem, SongPreview, Sync,
-    problem::Reason,
-};
+use grooverr_proto::v1::{Problem, SongPreview, Sync, problem::Reason};
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::{
@@ -42,9 +39,7 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
         .to_owned();
     let found = {
         let song_path = song_path.clone();
-        app.db
-            .read(move |conn| find(conn, &song_path))
-            .await?
+        app.db.read(move |conn| find(conn, &song_path)).await?
     };
     let Some(found) = found else {
         return Err(error::not_found(&path));
@@ -52,7 +47,7 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
     let delta = found
         .sync
         .and_then(|sync| sync::correction_delta(sync, Sync::NULL_SYNC))
-        .map_or(0.0, f64::from);
+        .unwrap_or(0.0);
     let root = PathBuf::from(&found.library_folder);
     let simfile = root.join(&found.simfile);
     if relative_in(&root, &simfile).is_none() {
@@ -72,9 +67,7 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
     .await?;
     Ok(SongPreview {
         path: Some(path),
-        audio_url: found
-            .has_music
-            .then(|| media::url(&found.path, "audio")),
+        audio_url: found.has_music.then(|| media::url(&found.path, "audio")),
         sample_offset_seconds: found.sample_offset_seconds,
         sample_length_seconds: found.sample_length_seconds,
         steps,
