@@ -554,7 +554,7 @@ struct SongRow {
     translit_artist: Option<String>,
 }
 
-pub(crate) struct Catalog<'a> {
+pub(crate) struct Library<'a> {
     conn: &'a Connection,
     packs: HashMap<String, Vec<PackRow>>,
     pack_ids: HashMap<String, i64>,
@@ -563,7 +563,7 @@ pub(crate) struct Catalog<'a> {
     songs: HashMap<String, Vec<SongRow>>,
 }
 
-impl<'a> Catalog<'a> {
+impl<'a> Library<'a> {
     pub(crate) fn new(conn: &'a Connection) -> Result<Self, Error> {
         let mut packs = HashMap::<String, Vec<PackRow>>::new();
         let mut pack_ids = HashMap::new();
@@ -669,9 +669,9 @@ impl<'a> Catalog<'a> {
 }
 
 fn decorate_all(conn: &Connection, releases: &mut [Release]) -> Result<(), Error> {
-    let mut catalog = Catalog::new(conn)?;
+    let mut library = Library::new(conn)?;
     for release in releases {
-        catalog.decorate(release)?;
+        library.decorate(release)?;
     }
     Ok(())
 }

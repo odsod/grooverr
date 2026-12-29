@@ -1,4 +1,4 @@
-//! ZIP archives, checked by the rules of DeadSync before anything is written into a library.
+//! ZIP archives, checked by the rules of DeadSync before anything is written into a folder.
 
 use std::{
     collections::HashSet,
@@ -25,7 +25,7 @@ const GIB: u64 = 1024 * 1024 * 1024;
 /// What [`inspect`] learned from an archive before extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Plan {
-    /// The folder of the pack in the library.
+    /// The folder of the pack in the archive.
     pub(crate) pack_folder: String,
     /// The song folders in the archive, relative to the tree root.
     pub(crate) songs: Vec<String>,
@@ -138,6 +138,9 @@ fn read_entries(
             .name()
             .map_err(|error| zip_failure(error, path))?
             .into_owned();
+        if hidden(&name) {
+            continue;
+        }
         if name.len() > MAX_PATH_BYTES {
             return Err(refused(format!(
                 "An entry path is longer than {MAX_PATH_BYTES} bytes: `{name}`."
@@ -287,6 +290,9 @@ pub(crate) fn extract(
             .name()
             .map_err(|error| zip_failure(error, path))?
             .into_owned();
+        if hidden(&name) {
+            continue;
+        }
         let parts = portable_parts(&name)?;
         if let Some(top) = plan.top.as_deref()
             && parts.iter().next() != Some(top)
@@ -347,6 +353,10 @@ pub(crate) fn extract(
         }
     }
     Ok(true)
+}
+
+fn hidden(name: &str) -> bool {
+    name.split(['/', '\\']).any(|part| part.starts_with("._"))
 }
 
 fn zip_failure(error: ZipError, path: &Path) -> Failure {

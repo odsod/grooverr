@@ -8,8 +8,7 @@
 )]
 
 mod activity;
-mod catalog;
-mod catalog_edit;
+mod corrections;
 mod courses;
 mod docs;
 mod downloads;
@@ -17,11 +16,11 @@ mod existing_library;
 mod favorites;
 mod health;
 mod indexers;
+mod library;
 mod log;
 mod players;
 mod playlists;
 mod preview;
-mod projections;
 mod rankings;
 mod schema;
 mod scores;

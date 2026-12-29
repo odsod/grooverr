@@ -147,7 +147,7 @@ pub const RANKING_ENTRY_SERVICE_LIST_RANKING_ENTRIES_SPEC: ::connectrpc::Spec = 
 /// example` doc.
 #[allow(clippy::type_complexity)]
 pub trait RankingEntryService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets one entry of a ranking by its path, such as to see if the catalog has it now.
+    /// Gets one entry of a ranking by its path, such as to see if the library has it now.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -170,7 +170,7 @@ pub trait RankingEntryService: ::std::marker::Send + ::std::marker::Sync + 'stat
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists what is in one ranking, what of it the catalog has, and where to download the rest.
+    /// Lists what is in one ranking, what of it the library has, and where to download the rest.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

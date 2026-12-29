@@ -267,7 +267,7 @@ pub async fn read_files(
     let folders = theirs.chain([everybody]).collect::<Vec<_>>();
     let read = blocking(move || Ok(read_all(&folders, &known, &made))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        let other_problems = small_files::set_problems(tx, PROBLEMS, &read.server_problems)?;
+        small_files::set_problems(tx, PROBLEMS, &read.server_problems)?;
         let mut paths = tx.prepare_cached("SELECT path FROM playlist WHERE player IS NULL OR ?")?;
         let paths = paths.query_map([players_there], |row| row.get::<_, String>(0))?;
         let paths = paths.collect::<Result<Vec<_>, _>>()?.into_iter();
@@ -280,7 +280,6 @@ pub async fn read_files(
             save(tx, playlist)?;
         }
         Ok(Found {
-            changed: !gone.is_empty() || !read.changed.is_empty() || other_problems,
             player_problems: read.player_problems,
         })
     };

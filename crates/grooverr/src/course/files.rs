@@ -129,7 +129,7 @@ pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
     let (known, made) = app.db.read(read).await?;
     let read = blocking(move || Ok(read_all(&root, &known, &made))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        let other_problems = small_files::set_problems(tx, PROBLEMS, &read.problems)?;
+        small_files::set_problems(tx, PROBLEMS, &read.problems)?;
         let mut paths = tx.prepare_cached("SELECT path FROM course")?;
         let paths = paths.query_map([], |row| row.get::<_, String>(0))?;
         let paths = paths.collect::<Result<Vec<_>, _>>()?.into_iter();
@@ -141,10 +141,7 @@ pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
         for course in &read.changed {
             save(tx, course)?;
         }
-        Ok(Found {
-            changed: !gone.is_empty() || !read.changed.is_empty() || other_problems,
-            ..Found::default()
-        })
+        Ok(Found::default())
     };
     app.db.write(&Caller::server(), write).await
 }

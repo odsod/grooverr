@@ -21,7 +21,7 @@ export const file_grooverr_v1_download: GenFile = /*@__PURE__*/
   fileDesc("Chpncm9vdmVyci92MS9kb3dubG9hZC5wcm90bxILZ3Jvb3ZlcnIudjEirgwKCERvd25sb2FkEhQKBHBhdGgYASABKAlCBopPAxoBAxI3CgtjcmVhdGVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxI3Cgt1cGRhdGVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYBCABKAlCBopPAxoBAxIwCgR0eXBlGAUgASgOMhouZ3Jvb3ZlcnIudjEuRG93bmxvYWQuVHlwZUIGik8DGgEDEjIKBXN0YXRlGAYgASgOMhsuZ3Jvb3ZlcnIudjEuRG93bmxvYWQuU3RhdGVCBopPAxoBAxIuCghwcm9ibGVtcxgHIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIxCgdyZWxlYXNlGAggASgJQh6KTxsSFmdyb292ZXJyLmRhbmNlL3JlbGVhc2UaAQVIABIeCgN1cmwYCSABKAlCD7pIBnIEkLUYAYpPAxoBBUgAEhsKCWZpbGVfbmFtZRgKIAEoCUIGik8DGgEDSAASKQoEdXNlchgLIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS91c2VyGgEDEicKEGRvd25sb2FkZWRfYnl0ZXMYDCABKANCDbpIBCICKACKTwMaAQMSIQoKc2l6ZV9ieXRlcxgNIAEoA0INukgEIgIoAIpPAxoBAxIyCgVwYWNrcxgOIAMoCUIjukgFkgECGAGKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSKQoEc29uZxgPIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgEDIj8KBFR5cGUSFAoQVFlQRV9VTlNQRUNJRklFRBAAEgsKB1JFTEVBU0UQARIICgRMSU5LEAISCgoGVVBMT0FEEAMiZgoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABILCgdQRU5ESU5HEAESDwoLRE9XTkxPQURJTkcQAhINCglJTVBPUlRJTkcQAxINCglTVUNDRUVERUQQBBIKCgZGQUlMRUQQBTrkBbpIlgUahAEKEWRvd25sb2FkLnByb2JsZW1zEj5gcHJvYmxlbXNgIGhhcyBzb21ldGhpbmcgaWYgYHN0YXRlYCBpcyBgRkFJTEVEYCwgYW5kIG9ubHkgdGhlbhovKHRoaXMuc3RhdGUgPT0gNSkgPT0gKHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMCka4gEKDWRvd25sb2FkLnR5cGUSRWBSRUxFQVNFYCBoYXMgYSBgcmVsZWFzZWAsIGBMSU5LYCBhIGB1cmxgLCBhbmQgYFVQTE9BRGAgYSBgZmlsZV9uYW1lYBqJAXRoaXMudHlwZSA9PSAwIHx8IChoYXModGhpcy5yZWxlYXNlKSA9PSAodGhpcy50eXBlID09IDEpICYmIGhhcyh0aGlzLnVybCkgPT0gKHRoaXMudHlwZSA9PSAyKSAmJiBoYXModGhpcy5maWxlX25hbWUpID09ICh0aGlzLnR5cGUgPT0gMykpGpgBCg9kb3dubG9hZC51cGxvYWQSQWFuIGBVUExPQURgIGlzIG5ldmVyIGBET1dOTE9BRElOR2AsIGFuZCBoYXMgbm8gYGRvd25sb2FkZWRfYnl0ZXNgGkJ0aGlzLnR5cGUgIT0gMyB8fCAodGhpcy5zdGF0ZSAhPSAyICYmICFoYXModGhpcy5kb3dubG9hZGVkX2J5dGVzKSkajAEKD2Rvd25sb2FkLnJlc3VsdBI5YHBhY2tzYCBhbmQgYHNvbmdgIGFyZSBzZXQgb25seSBpZiBgc3RhdGVgIGlzIGBTVUNDRUVERURgGj50aGlzLnN0YXRlID09IDQgfHwgKHRoaXMucGFja3Muc2l6ZSgpID09IDAgJiYgIWhhcyh0aGlzLnNvbmcpKZJPRwoXZ3Jvb3ZlcnIuZGFuY2UvZG93bmxvYWQSF2Rvd25sb2Fkcy97ZG93bmxvYWRfaWR9Gghkb3dubG9hZCIJZG93bmxvYWRzQhAKB2NvbnRlbnQSBbpIAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
- * One item in the queue of packs and songs on their way into the catalog. Nothing is downloaded unless a person or an
+ * One item in the queue of packs and songs on their way into the library. Nothing is downloaded unless a person or an
  * agent asks for it.
  *
  * There are three ways to start one, and `type` says which:
@@ -32,7 +32,7 @@ export const file_grooverr_v1_download: GenFile = /*@__PURE__*/
  *
  * It goes from `PENDING` to `DOWNLOADING`, `IMPORTING` and `SUCCEEDED`. An upload has no `DOWNLOADING`. It can become
  * `FAILED` on the way: then `problems` says why and what to do, and RetryDownload starts it again. No part of a song is
- * left in the catalog if it stops. After a restart of the server it is still in the queue.
+ * left in the library if it stops. After a restart of the server it is still in the queue.
  *
  * It stays in the list when it is done, until somebody deletes it. So it also tells who got a pack, and from where.
  *
@@ -141,7 +141,7 @@ export type Download = Message<"grooverr.v1.Download"> & {
   sizeBytes: bigint;
 
   /**
-   * For `SUCCEEDED`: the packs of the catalog that it filled, without those that are gone.
+   * For `SUCCEEDED`: the packs of the library that it filled, without those that are gone.
    *
    * @generated from field: repeated string packs = 14;
    */
@@ -233,21 +233,21 @@ export enum Download_State {
   DOWNLOADING = 2,
 
   /**
-   * The file is checked and unpacked, and its songs come into the catalog.
+   * The file is checked and unpacked, and its songs come into the library.
    *
    * @generated from enum value: IMPORTING = 3;
    */
   IMPORTING = 3,
 
   /**
-   * The songs are in the catalog: `packs` says where.
+   * The songs are in the library: `packs` says where.
    *
    * @generated from enum value: SUCCEEDED = 4;
    */
   SUCCEEDED = 4,
 
   /**
-   * It has stopped, and nothing came into the catalog: `problems` says why. After a correction, call
+   * It has stopped, and nothing came into the library: `problems` says why. After a correction, call
    * RetryDownload.
    *
    * @generated from enum value: FAILED = 5;

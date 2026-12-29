@@ -23,24 +23,24 @@ pub fn all() -> HashMap<&'static str, Rules> {
         BatchCreateFavoritesRequest
         BatchDeleteFavoritesRequest
         BatchRemovePlaylistSongsRequest
+        CorrectPackSyncRequest
+        CorrectSongSyncRequest
         CreateApiKeyRequest
         CreateCourseRequest
         CreateDownloadRequest
         CreateFavoriteRequest
-        CreateLibraryRequest
+        CreateFolderRequest
         CreatePlayerRequest
         CreatePlaylistRequest
-        CreateProjectionRequest
         CreateSessionRequest
         CreateUserRequest
         DeleteApiKeyRequest
         DeleteCourseRequest
         DeleteDownloadRequest
         DeleteFavoriteRequest
-        DeleteLibraryRequest
+        DeleteFolderRequest
         DeletePackRequest
         DeletePlaylistRequest
-        DeleteProjectionRequest
         DeleteSessionRequest
         DeleteSongRequest
         DeleteUserRequest
@@ -50,15 +50,13 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetCourseRequest
         GetDownloadRequest
         GetFavoriteRequest
+        GetFolderRequest
         GetHealthIssueRequest
         GetIndexerRequest
-        GetLibraryRequest
         GetPackRequest
         GetPlayerRequest
         GetPlayerStatsRequest
         GetPlaylistRequest
-        GetProjectionRequest
-        GetProjectionStatsRequest
         GetRankingEntryRequest
         GetRankingRequest
         GetReleasePreviewRequest
@@ -76,13 +74,12 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListCoursesRequest
         ListDownloadsRequest
         ListFavoritesRequest
+        ListFoldersRequest
         ListHealthIssuesRequest
         ListIndexersRequest
-        ListLibrariesRequest
         ListPacksRequest
         ListPlayersRequest
         ListPlaylistsRequest
-        ListProjectionsRequest
         ListRankingEntriesRequest
         ListRankingsRequest
         ListReleasesRequest
@@ -91,9 +88,10 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListSessionsRequest
         ListSongsRequest
         ListUsersRequest
-        RefreshLibraryRequest
-        RefreshProjectionRequest
+        RefreshFolderRequest
         RemovePlaylistSongRequest
+        RestorePackRequest
+        RestoreSongRequest
         RenamePlaylistRequest
         RetryDownloadRequest
         TestIndexerRequest
@@ -102,8 +100,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         UpdatePackRequest
         UpdatePlayerRequest
         UpdatePlaylistRequest
-        UpdateProjectionRequest
-        UpdateSongRequest
         UpdateUserAccessRequest
         UpdateUserRequest
     }
@@ -133,7 +129,7 @@ fn to_mistake(violation: &Violation) -> Mistake {
             write!(field, "[{index}]").expect("a text takes all");
         }
     }
-    // The texts of the rules in our schema have no end mark, as those of the library.
+    // The texts of the rules in our schema have no end mark, as those of `buf.validate`.
     Mistake {
         field,
         reason: ErrorReason::INVALID_FIELD,

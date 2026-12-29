@@ -1,4 +1,4 @@
-//! Moves what a download unpacked to its place in a library.
+//! Moves what a download unpacked to its place in a folder.
 
 use std::{
     fs,
@@ -15,9 +15,9 @@ use crate::server::{
 
 /// Where a pack goes.
 pub(super) struct Destination {
-    /// The folder of the library.
-    pub(super) library: PathBuf,
-    /// The folder of the pack in it, if the index has it already.
+    /// The directory of the folder.
+    pub(super) directory: PathBuf,
+    /// The place of the pack in it, if the index has it already.
     pub(super) pack: Option<String>,
 }
 
@@ -37,12 +37,12 @@ pub(super) fn commit(
     tree: &Path,
     stop: &CancellationToken,
 ) -> Result<Committed, Halt> {
-    let library = &destination.library;
+    let directory = &destination.directory;
     let pack = match &destination.pack {
-        Some(folder) => library.join(folder),
+        Some(place) => directory.join(place),
         // It can be there for less time than a refresh needs.
-        None => at(child(library, &plan.pack_folder), library)?
-            .unwrap_or_else(|| library.join(&plan.pack_folder)),
+        None => at(child(directory, &plan.pack_folder), directory)?
+            .unwrap_or_else(|| directory.join(&plan.pack_folder)),
     };
     let put = |from: &Path, to: &Path| {
         if stop.is_cancelled() {
@@ -59,6 +59,12 @@ pub(super) fn commit(
     };
     for (from, name) in new {
         if at(child(&pack, &name), &pack)?.is_none() {
+            if from.is_dir() {
+                at(
+                    crate::pack::originals::remove_song_originals(files, &pack, Path::new(&name)),
+                    &pack,
+                )?;
+            }
             put(&from, &pack.join(name))?;
         }
     }

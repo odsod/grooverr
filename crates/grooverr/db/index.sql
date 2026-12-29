@@ -2,8 +2,8 @@
 -- filled again (ADR-0026).
 --
 -- A `path` is the full path of the API. The `id` is only for joins, and is another one after the index is made again.
--- `problems`, `chart.stats`, `course.levels` and `score.judgments` are JSON of our messages. Files are relative to the folder
--- of their library, or to the folder of the courses.
+-- `problems`, `chart.stats`, `course.levels` and `score.judgments` are JSON of our messages. Files are relative to the
+-- directory of their folder, or to the directory of the courses.
 
 -- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
 CREATE TABLE server_problem (
@@ -12,15 +12,14 @@ CREATE TABLE server_problem (
   problems TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE library_state (
-  library TEXT NOT NULL PRIMARY KEY,
+CREATE TABLE folder_state (
+  folder TEXT NOT NULL PRIMARY KEY,
   state TEXT NOT NULL,
   -- A client asked for a refresh, and none has started since.
   must_refresh INTEGER NOT NULL DEFAULT 0,
   problems TEXT NOT NULL DEFAULT '[]',
   writable INTEGER NOT NULL DEFAULT 0,
-  supports_hardlinks INTEGER NOT NULL DEFAULT 0,
-  -- What is in its folder, also if another library has the same.
+  -- What is in its directory, also if another folder has the same.
   pack_count INTEGER NOT NULL DEFAULT 0,
   song_count INTEGER NOT NULL DEFAULT 0,
   pending_song_count INTEGER NOT NULL DEFAULT 0,
@@ -32,24 +31,22 @@ CREATE TABLE pack (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
   folder_name TEXT NOT NULL UNIQUE,
-  library TEXT NOT NULL,
   folder TEXT NOT NULL,
+  place TEXT NOT NULL,
   folder_time TEXT NOT NULL,
   -- What `Pack.ini` and the folders say.
-  ini_display_name TEXT NOT NULL,
-  ini_series_display_name TEXT,
-  ini_year INTEGER,
+  display_name TEXT NOT NULL,
   translit_title TEXT,
   sort_title TEXT,
   series_folder_name TEXT,
-  published_sync TEXT,
-  -- What counts, with the corrections of users and what is known about the download. `pack::apply_edits` writes it.
-  display_name TEXT NOT NULL,
   -- The path of the series.
   series TEXT,
   series_display_name TEXT,
   year INTEGER,
-  sync_choice TEXT,
+  -- The sync that `Pack.ini` states.
+  sync TEXT NOT NULL,
+  -- If Grooverr changed `Pack.ini`, and has the original.
+  corrected INTEGER NOT NULL DEFAULT 0,
   incomplete INTEGER,
   page_url TEXT,
   banner TEXT,
@@ -67,8 +64,8 @@ CREATE TABLE song (
   pack INTEGER NOT NULL REFERENCES pack (id) ON DELETE CASCADE,
   pack_folder TEXT NOT NULL,
   folder_name TEXT NOT NULL,
-  library TEXT NOT NULL,
   folder TEXT NOT NULL,
+  place TEXT NOT NULL,
   -- If these are the same as on disk, the song is not read again.
   simfile TEXT NOT NULL,
   simfile_size INTEGER NOT NULL,
@@ -89,10 +86,12 @@ CREATE TABLE song (
   display_bpm TEXT,
   offset_seconds REAL,
   has_lua INTEGER,
-  -- The sync that counts, and why. `pack::apply_edits` writes it.
+  -- The sync that counts. `pack::apply_origin_and_sync` writes it.
   sync TEXT NOT NULL,
-  sync_reason TEXT NOT NULL,
-  sync_choice TEXT,
+  -- If Grooverr changed a simfile of this song, and has the original.
+  corrected INTEGER NOT NULL DEFAULT 0,
+  -- If an original of the simfile is kept.
+  original INTEGER NOT NULL DEFAULT 0,
   page_url TEXT,
   problems TEXT NOT NULL DEFAULT '[]',
   music TEXT,
@@ -196,16 +195,6 @@ CREATE TABLE course_entry (
   gain_life_count INTEGER,
   gain_seconds INTEGER,
   PRIMARY KEY (course, position)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE projection_song (
-  projection TEXT NOT NULL,
-  pack_folder TEXT NOT NULL,
-  song_folder TEXT NOT NULL,
-  -- The full path of the folder of its original. It still says where to look when the library was taken out of the catalog.
-  -- Not set if nobody knows it.
-  original TEXT,
-  PRIMARY KEY (projection, pack_folder, song_folder)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE player (

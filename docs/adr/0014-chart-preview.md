@@ -29,7 +29,7 @@ Proposed
   ([ADR-0010](0010-sync-correction.md)).
 - The scroll speed is constant. Effects and backgrounds of the game are not drawn.
 
-### Songs that are not in the catalog
+### Songs that are not in the library
 
 - The server fetches the archive of that song, with all its files ([ADR-0009](0009-indexers.md)). Pictures are a small part of it, and a download
   then needs no other request. Each result of a search says if it has a preview.

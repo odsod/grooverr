@@ -82,8 +82,8 @@ export type ListRankingEntriesRequest = Message<"grooverr.v1.ListRankingEntriesR
    * supported.
    *
    * Examples:
-   * - Packs that the catalog does not have, and that can be downloaded: `pack == null && size(releases) > 0`
-   * - Charts of an event that the catalog has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
+   * - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+   * - Charts of an event that the library has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
    * - The first ten: `position <= 10`
    *
    * @generated from field: string filter = 4;
@@ -155,7 +155,7 @@ export const ListRankingEntriesResponseSchema: GenMessage<ListRankingEntriesResp
  */
 export const RankingEntryService: GenService<{
   /**
-   * Gets one entry of a ranking by its path, such as to see if the catalog has it now.
+   * Gets one entry of a ranking by its path, such as to see if the library has it now.
    *
    * @generated from rpc grooverr.v1.RankingEntryService.GetRankingEntry
    */
@@ -165,7 +165,7 @@ export const RankingEntryService: GenService<{
     output: typeof RankingEntrySchema;
   },
   /**
-   * Lists what is in one ranking, what of it the catalog has, and where to download the rest.
+   * Lists what is in one ranking, what of it the library has, and where to download the rest.
    *
    * @generated from rpc grooverr.v1.RankingEntryService.ListRankingEntries
    */

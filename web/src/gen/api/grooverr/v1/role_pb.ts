@@ -33,15 +33,14 @@ export enum Role {
   MEMBER = 1,
 
   /**
-   * Download, choose what a projection has and the sync of songs, correct packs, edit courses, and edit the lists and
-   * names of all players.
+   * Download, choose the sync of songs, correct packs, edit courses, and edit the lists and names of all players.
    *
    * @generated from enum value: EDITOR = 2;
    */
   EDITOR = 2,
 
   /**
-   * Manage users and indexers, add and remove libraries and projections, make players, and delete originals.
+   * Manage users and indexers, add and remove folders, make players, and delete files.
    *
    * @generated from enum value: ADMIN = 3;
    */

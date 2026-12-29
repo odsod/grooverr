@@ -12,7 +12,7 @@ pub struct ChartView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// When its first song came into the catalog.
+    /// When its first song came into the library.
     ///
     /// Field 2: `create_time`
     pub create_time: ::buffa::MessageFieldView<
@@ -541,7 +541,7 @@ impl ChartOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// When its first song came into the catalog.
+    /// When its first song came into the library.
     ///
     /// Field 2: `create_time`
     #[must_use]
@@ -657,7 +657,7 @@ pub mod chart {
     /// steps are the same in all of them, so they are in the chart.
     #[derive(Clone, Debug, Default)]
     pub struct StepsView<'a> {
-        /// The song. Playlists and projections work with songs.
+        /// The song.
         ///
         /// Field 1: `song`
         pub song: ::core::option::Option<&'a str>,
@@ -1031,7 +1031,7 @@ pub mod chart {
         pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
             self.0.into_bytes()
         }
-        /// The song. Playlists and projections work with songs.
+        /// The song.
         ///
         /// Field 1: `song`
         #[must_use]

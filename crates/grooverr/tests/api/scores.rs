@@ -6,7 +6,7 @@ use std::{
 };
 
 use deadsync_judge::ScoreFile;
-use grooverr::{library::refresh, server::start::start};
+use grooverr::{folder::refresh, server::start::start};
 use serde_json::{Value as Json, json};
 
 use crate::support::{Client, PASSWORD, TestServer, config, hash_of, songs::TestSong};
@@ -206,7 +206,7 @@ async fn scores_show_what_the_file_says() {
 }
 
 #[tokio::test]
-async fn catalog_ac11_played_by_other_charts() {
+async fn library_ac10_played_by_other_charts() {
     let server = TestServer::start().await;
     let (_, folder) = server.player("Ann", "users/member").await;
     let charts = vec![

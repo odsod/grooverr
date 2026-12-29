@@ -12,13 +12,12 @@ use std::{
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
-use crate::projections::songs_in;
 use crate::support::{
     TestServer, config as test_config,
-    files::{create_release, download_release, files_under, release_preview, wait_state},
+    files::{create_release, download_release, files_under, release_preview, songs_in, wait_state},
     site::{Asked, FakeSite, Reply},
     smo::{
-        SiteData, SmoRow, catalog, detail_row, details, handler, pack_ranges, sample_archive,
+        SiteData, SmoRow, detail_row, details, handler, pack_list, pack_ranges, sample_archive,
         smo_alpha_site, smo_alpha_site_with, smo_pack_page,
     },
     songs::{TestSong, song_zip, zip_tree, zip_with},
@@ -165,7 +164,7 @@ async fn test_indexer_states_and_retry_after() {
     let site = FakeSite::start(move |path| match mode_for_site.load(Ordering::Relaxed) {
         0 => Reply::status(503).header("Retry-After", "5"),
         1 => handler(SiteData::default())(path),
-        _ => Reply::ok("not a catalog"),
+        _ => Reply::ok("not a pack list"),
     })
     .await;
     let server = server_for(&site).await;
@@ -277,7 +276,7 @@ async fn five_requests_go_at_once_and_the_sixth_waits() {
 #[tokio::test]
 async fn release_search_merges_same_pack() {
     let data = SiteData {
-        catalog: catalog(&[
+        pack_list: pack_list(&[
             (1, "Alpha", 2, 1000, "null"),
             (2, "Next Alpha", 3, 2000, "itg"),
             (3, "Beta", 4, 3000, "n/a"),
@@ -427,7 +426,7 @@ async fn release_filters_pages_and_orders() {
 }
 
 #[tokio::test]
-async fn release_matches_catalog_pack() {
+async fn release_matches_library_pack() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     for title in ["One", "Two"] {
@@ -597,7 +596,7 @@ async fn release_download_writes_origin_and_survives_restart() {
     assert_eq!(songs.len(), 2);
     for song in &songs {
         assert_eq!(song["sync"], "NULL_SYNC", "{song}");
-        assert_eq!(song["syncReason"], "INDEXER", "{song}");
+        assert_eq!(song["corrected"], false, "{song}");
         assert_eq!(song["pageUrl"], page, "{song}");
     }
     assert!(server.packs().join("Alpha/One/song.sm").is_file());
@@ -1358,7 +1357,7 @@ async fn download_of_listed_song_asks_no_song_page() {
     );
 }
 
-async fn catalog_links_songs() -> (TestServer, String, String, String) {
+async fn library_links_songs() -> (TestServer, String, String, String) {
     let server = TestServer::start().await;
     let folder = server.packs().join("Alpha Pack");
     TestSong::new("Shared Song")
@@ -1418,8 +1417,8 @@ fn links_pack_page() -> String {
 }
 
 #[tokio::test]
-async fn release_song_links_catalog_by_names() {
-    let (server, pack_path, shared_two, translit) = catalog_links_songs().await;
+async fn release_song_links_library_by_names() {
+    let (server, pack_path, shared_two, translit) = library_links_songs().await;
     let data = SiteData {
         pages: vec![("/pack/1".to_owned(), links_pack_page())],
         ..SiteData::default()
@@ -1454,7 +1453,7 @@ async fn release_song_links_catalog_by_names() {
 }
 
 #[tokio::test]
-async fn release_song_links_catalog_by_origin_page() {
+async fn release_song_links_library_by_origin_page() {
     let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
     let server = zenius_server(&site).await;
     server.refresh().await;
@@ -1490,7 +1489,7 @@ async fn release_song_links_catalog_by_origin_page() {
 #[tokio::test]
 async fn list_releases_merges_packs_from_two_indexers() {
     let stepmania = FakeSite::start(handler(SiteData {
-        catalog: catalog(&[(1, "Alpha", 2, 1000, "null")]),
+        pack_list: pack_list(&[(1, "Alpha", 2, 1000, "null")]),
         details: details(&[detail_row(1, "Alpha", 2, 1000, 2026, 12, 1)]),
         ..SiteData::default()
     }))
@@ -1757,7 +1756,7 @@ async fn discovery_ac8_preview_then_download_asks_no_file() {
 }
 
 #[tokio::test]
-async fn preview_ac5_preview_adds_nothing_to_catalog() {
+async fn preview_ac5_preview_adds_nothing_to_library() {
     let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
     let server = zenius_server(&site).await;
     server.refresh().await;

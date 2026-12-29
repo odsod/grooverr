@@ -22,18 +22,17 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/pack.proto.
  */
 export const file_grooverr_v1_pack: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSL6BgoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgUIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgFIAEoCUIGik8DGgEDEhoKCnNvcnRfdGl0bGUYBiABKAlCBopPAxoBAxIbCgtmb2xkZXJfbmFtZRgHIAEoCUIGik8DGgEDEi0KBnNlcmllcxgIIAEoCUIdik8aEhVncm9vdmVyci5kYW5jZS9zZXJpZXMaAQMSLgoTc2VyaWVzX2Rpc3BsYXlfbmFtZRgJIAEoCUIRukgIcgaItRgBEAGKTwMaAQESIgoSc2VyaWVzX2ZvbGRlcl9uYW1lGAogASgJQgaKTwMaAQMSGwoEeWVhchgLIAEoBUINukgEGgIoAYpPAxoBARI7Cg5wdWJsaXNoZWRfc3luYxgMIAEoDjIRLmdyb292ZXJyLnYxLlN5bmNCELpIB4IBBIi1GAGKTwMaAQMSOAoLc3luY19jaG9pY2UYDSABKA4yES5ncm9vdmVyci52MS5TeW5jQhC6SAeCAQSItRgBik8DGgEBEiEKCnNvbmdfY291bnQYDiABKAVCDbpIBBoCKACKTwMaAQMSOwoLc3RlcHNfdHlwZXMYDyADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEhoKCmluY29tcGxldGUYECABKAhCBopPAxoBAxIhCghwYWdlX3VybBgRIAEoCUIPukgGcgSQtRgBik8DGgEDEiIKCmJhbm5lcl91cmwYEiABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGBMgASgJQg66SAVyAzoBL4pPAxoBAzo2kk8zChNncm9vdmVyci5kYW5jZS9wYWNrEg9wYWNrcy97cGFja19pZH0aBHBhY2siBXBhY2tzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
+  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSLHBgoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgFIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgGIAEoCUIGik8DGgEDEhoKCnNvcnRfdGl0bGUYByABKAlCBopPAxoBAxIbCgtmb2xkZXJfbmFtZRgIIAEoCUIGik8DGgEDEi0KBnNlcmllcxgJIAEoCUIdik8aEhVncm9vdmVyci5kYW5jZS9zZXJpZXMaAQMSLgoTc2VyaWVzX2Rpc3BsYXlfbmFtZRgKIAEoCUIRukgIcgaItRgBEAGKTwMaAQESIgoSc2VyaWVzX2ZvbGRlcl9uYW1lGAsgASgJQgaKTwMaAQMSGwoEeWVhchgMIAEoBUINukgEGgIoAYpPAxoBARInCgRzeW5jGA0gASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IGik8DGgEDEhkKCWNvcnJlY3RlZBgOIAEoCEIGik8DGgEDEiEKCnNvbmdfY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSOwoLc3RlcHNfdHlwZXMYECADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEhoKCmluY29tcGxldGUYESABKAhCBopPAxoBAxIhCghwYWdlX3VybBgSIAEoCUIPukgGcgSQtRgBik8DGgEDEiIKCmJhbm5lcl91cmwYEyABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGBQgASgJQg66SAVyAzoBL4pPAxoBAzo2kk8zChNncm9vdmVyci5kYW5jZS9wYWNrEg9wYWNrcy97cGFja19pZH0aBHBhY2siBXBhY2tzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
 
 /**
  * A folder of songs, as its maker published it. It is the unit in which songs are shared: a download brings one or
- * more, or a person puts the folder into a library by hand.
+ * more, or a person copies it into a folder by hand.
  *
- * Use it to see what the catalog has, and to correct what the maker wrote. UpdatePack changes the name, series, year
- * or sync in Grooverr, and never the original files. Each projection gets the corrected values in its own `Pack.ini`.
- * A game that reads the originals shows what the maker wrote.
+ * Use it to see what the library has, and to correct what the maker wrote. Grooverr changes the files that the game
+ * reads, and keeps each original in `._grooverr` in the pack, so that all can be taken back.
  *
  * Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
- * catalog may not have.
+ * library may not have.
  *
  * @generated from message grooverr.v1.Pack
  */
@@ -46,22 +45,22 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   path: string;
 
   /**
-   * When it came into the catalog.
+   * When it came into the library: by a download, or else the time of its directory. A copy can keep an older time.
    *
    * @generated from field: google.protobuf.Timestamp create_time = 2;
    */
   createTime?: Timestamp | undefined;
 
   /**
-   * When its folder last changed, or a user corrected it.
+   * When its folder or `Pack.ini` last changed.
    *
    * @generated from field: google.protobuf.Timestamp update_time = 3;
    */
   updateTime?: Timestamp | undefined;
 
   /**
-   * The name: the one that a user chose, or else that in `Pack.ini` (`DisplayTitle`), or else the name of the folder.
-   * An answer always has it. It is optional to write: clear it with UpdatePack to go back to the name of the maker.
+   * The name in `Pack.ini` (`DisplayTitle`), or else the name of the folder. An answer always has it. UpdatePack
+   * writes it to `Pack.ini`. Clear it with UpdatePack to go back to the name of the folder.
    *
    * @generated from field: string display_name = 4;
    */
@@ -70,96 +69,95 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   /**
    * What is wrong with the pack, such as `SONGS_IGNORED`. Empty if nothing is. A problem of one song is in the Song.
    *
-   * @generated from field: repeated grooverr.v1.Problem problems = 20;
+   * @generated from field: repeated grooverr.v1.Problem problems = 5;
    */
   problems: Problem[];
 
   /**
    * The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
    *
-   * @generated from field: string translit_title = 5;
+   * @generated from field: string translit_title = 6;
    */
   translitTitle: string;
 
   /**
    * The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
    *
-   * @generated from field: string sort_title = 6;
+   * @generated from field: string sort_title = 7;
    */
   sortTitle: string;
 
   /**
-   * The name of its folder in a library, exactly as on disk. Playlists of the game use it.
+   * The name of its directory, exactly as on disk. Playlists of the game use it.
    *
-   * @generated from field: string folder_name = 7;
+   * @generated from field: string folder_name = 8;
    */
   folderName: string;
 
   /**
    * The series it belongs to, if any. To change it, write `series_display_name`.
    *
-   * @generated from field: string series = 8;
+   * @generated from field: string series = 9;
    */
   series: string;
 
   /**
-   * The name of the series: the one that a user chose, or else that in `Pack.ini`, or else
-   * `series_folder_name`. Packs with exactly the same name are one series, and a new name makes a new one. ListSeries
-   * gives those that are there.
+   * The name of the series in `Pack.ini` (`Series`), or else `series_folder_name`. Packs with exactly the same name
+   * are one series, and a new name makes a new one. ListSeries gives those that are there. UpdatePack writes it to
+   * `Pack.ini`.
    *
-   * @generated from field: string series_display_name = 9;
+   * @generated from field: string series_display_name = 10;
    */
   seriesDisplayName: string;
 
   /**
-   * The name of the folder that it is in, such as `ITL` for `ITL/ITL Online 2024`. Not set if that is the library
-   * itself, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series from it
-   * (`SelectMusicSeriesSource`).
+   * The name of the directory between the Folder and the pack, such as `ITL` for `ITL/ITL Online 2024`. Not set if
+   * there is none, or if it has the same name as the pack. DeadSync reads packs there too, and can take the series
+   * from it (`SelectMusicSeriesSource`).
    *
-   * @generated from field: string series_folder_name = 10;
+   * @generated from field: string series_folder_name = 11;
    */
   seriesFolderName: string;
 
   /**
-   * The year: the one that a user chose, or else that in `Pack.ini`. Not set if there is none.
+   * The year in `Pack.ini` (`Year`). Not set if there is none. UpdatePack writes it to `Pack.ini`.
    *
-   * @generated from field: int32 year = 11;
+   * @generated from field: int32 year = 12;
    */
   year: number;
 
   /**
-   * The sync that `Pack.ini` states. Not set if it does not.
+   * The sync that `Pack.ini` states. `SYNC_UNKNOWN` if it states nothing.
    *
-   * @generated from field: grooverr.v1.Sync published_sync = 12;
+   * @generated from field: grooverr.v1.Sync sync = 13;
    */
-  publishedSync: Sync;
+  sync: Sync;
 
   /**
-   * The sync that a user chose for all songs of the pack. Not set if nobody has. A choice for a single song
-   * goes before it.
+   * Grooverr changed its `Pack.ini` or one of its songs, and has the originals. RestorePack can go back.
    *
-   * @generated from field: grooverr.v1.Sync sync_choice = 13;
+   * @generated from field: bool corrected = 14;
    */
-  syncChoice: Sync;
+  corrected: boolean;
 
   /**
    * How many songs it has.
    *
-   * @generated from field: int32 song_count = 14;
+   * @generated from field: int32 song_count = 15;
    */
   songCount: number;
 
   /**
    * The steps types of its charts.
    *
-   * @generated from field: repeated grooverr.v1.StepsType steps_types = 15;
+   * @generated from field: repeated grooverr.v1.StepsType steps_types = 16;
    */
   stepsTypes: StepsType[];
 
   /**
    * Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
    *
-   * @generated from field: bool incomplete = 16;
+   * @generated from field: bool incomplete = 17;
    */
   incomplete: boolean;
 
@@ -167,21 +165,21 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
    * The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who
    * asked for it and when, use ListDownloads with the filter `"packs/itl-online-2024-e29c1c" in packs`.
    *
-   * @generated from field: string page_url = 17;
+   * @generated from field: string page_url = 18;
    */
   pageUrl: string;
 
   /**
    * The address of the banner, as a path on this server. Not set if the pack has none.
    *
-   * @generated from field: string banner_url = 18;
+   * @generated from field: string banner_url = 19;
    */
   bannerUrl: string;
 
   /**
    * The address of the background, as a path on this server. Not set if the pack has none.
    *
-   * @generated from field: string background_url = 19;
+   * @generated from field: string background_url = 20;
    */
   backgroundUrl: string;
 };

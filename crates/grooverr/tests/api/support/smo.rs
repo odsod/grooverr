@@ -1,4 +1,4 @@
-//! A fake `StepManiaOnline` site, with its catalogue, pages and archive.
+//! A fake `StepManiaOnline` site, with its pack list, pages and archive.
 
 use std::{fmt::Write as _, fs};
 
@@ -9,7 +9,7 @@ use crate::support::{
 
 #[derive(Clone)]
 pub struct SiteData {
-    pub catalog: String,
+    pub pack_list: String,
     pub details: String,
     pub credit: String,
     pub title: String,
@@ -20,7 +20,7 @@ pub struct SiteData {
 impl Default for SiteData {
     fn default() -> Self {
         Self {
-            catalog: catalog(&[
+            pack_list: pack_list(&[
                 (1, "Alpha", 2, 1000, "null"),
                 (2, "Beta", 5, 2000, "itg"),
                 (3, "Gamma", 1, 500, "n/a"),
@@ -38,7 +38,7 @@ impl Default for SiteData {
     }
 }
 
-pub fn catalog(rows: &[(u64, &str, i32, u64, &str)]) -> String {
+pub fn pack_list(rows: &[(u64, &str, i32, u64, &str)]) -> String {
     let mut text =
         String::from("ID, Pack Name, Song Count, Size, Sync, PackType, Substyle, Min Version\n");
     for (id, name, count, size, sync) in rows {
@@ -72,7 +72,7 @@ pub fn details(rows: &[String]) -> String {
 pub fn handler(data: SiteData) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
     move |path| {
         if path == "/api/packs" {
-            Reply::ok(data.catalog.clone())
+            Reply::ok(data.pack_list.clone())
         } else if path.starts_with("/api/packs/datatables") {
             Reply::ok(data.details.clone())
         } else if path.starts_with("/api/search/") {
@@ -258,7 +258,7 @@ pub fn smo_pack_site(pack: &str, id: u64) -> impl Fn(&str) -> Reply + Send + Syn
         )],
     );
     let data = SiteData {
-        catalog: catalog(&[(id, pack, count, 1000, "null")]),
+        pack_list: pack_list(&[(id, pack, count, 1000, "null")]),
         details: details(&[detail_row(id, pack, count, 1000, 2026, 12, 1)]),
         archive: sample_archive(pack),
         pages: vec![

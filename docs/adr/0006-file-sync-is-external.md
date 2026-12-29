@@ -32,12 +32,12 @@ interface is normal folders.
 
 ### What the user connects
 
-| Folder                               | Direction       | Leave out                           |
-| ------------------------------------ | --------------- | ----------------------------------- |
-| A projection (`projections/arcade/`) | Server to game  |                                     |
-| DeadSync profiles                    | Both directions | `groovestats.ini`, `arrowcloud.ini` |
+| Folder               | Direction       | Leave out                           |
+| -------------------- | --------------- | ----------------------------------- |
+| The packs (`packs/`) | Server to game  | `._grooverr`, if you like           |
+| DeadSync profiles    | Both directions | `groovestats.ini`, `arrowcloud.ini` |
 
-- The game reads the projection as an extra, read-only song folder
+- The game reads the packs as an extra, read-only song folder
   (`AdditionalSongFoldersReadOnly` in DeadSync). Songs that a player installs in the
   game itself go to the game's own folder, and are not in Grooverr.
 

@@ -23,7 +23,7 @@ use crate::server::error::{self, Error};
 /// Our half files end with this. The next start deletes those that a crash left.
 const HALF_FILE: &str = ".grooverr-part";
 
-/// Changes files. Whoever changes a playlist, a profile or a projection holds the lock from the first read to the last write.
+/// Changes files. Whoever changes files holds the lock from the first read to the last write.
 #[derive(Debug, Clone, Default)]
 pub struct Files {
     lock: Arc<Mutex<()>>,
@@ -146,21 +146,6 @@ impl FilesLock {
         }
     }
 
-    /// Moves a file or folder that is complete to its place, on the same disk. What is there goes to `aside` first, because the
-    /// system cannot replace a folder. Then `aside` is to be deleted.
-    ///
-    /// # Errors
-    ///
-    /// If one of the folders cannot be written.
-    pub fn move_into_place(&self, from: &Path, to: &Path, aside: &Path) -> io::Result<()> {
-        if fs::symlink_metadata(to).is_ok() {
-            self.count()?;
-            fs::rename(to, aside)?;
-        }
-        self.count()?;
-        fs::rename(from, to)
-    }
-
     /// Makes a hard link, or a copy with the same time if the disk cannot link the two places. If `from` is a link of the
     /// person, the file that it points to counts.
     ///
@@ -187,16 +172,6 @@ impl FilesLock {
             }
             linked => linked,
         }
-    }
-
-    /// If a hard link to `file` can be made in `folder`. It makes one and deletes it.
-    #[must_use]
-    pub fn can_link(&self, file: &Path, folder: &Path) -> bool {
-        let link = folder.join(format!("link{HALF_FILE}"));
-        let linked = fs::hard_link(file, &link).is_ok();
-        // One that is left from a crash is deleted here too.
-        let deleted = fs::remove_file(&link).is_ok();
-        linked && deleted
     }
 
     /// Deletes a folder with all that is in it. It does not follow links.

@@ -19,14 +19,12 @@ use crate::server::{
 /// Wakes the workers, and tells them to stop. A clone wakes the same ones.
 #[derive(Debug, Clone, Default)]
 pub struct Signals {
-    /// The libraries must be read again.
+    /// The folders must be read again.
     pub refresh: Signal,
-    /// A file in a library changed. The refresh waits until the folder is quiet.
-    pub library_change: Signal,
+    /// A file in a folder changed. The refresh waits until the folder is quiet.
+    pub folder_change: Signal,
     /// The folders of the players, and those for playlists and courses, must be read again.
     pub small_folders: Signal,
-    /// Something changed that can change what is in a projection.
-    pub projections: Signal,
     /// There is a download to do.
     pub downloads: Signal,
     /// The server stops. A worker looks at it after each small step.

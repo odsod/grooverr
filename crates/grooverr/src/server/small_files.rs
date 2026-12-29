@@ -12,8 +12,6 @@ use crate::server::{error::Error, problems, row};
 /// What such a function found.
 #[derive(Debug, Default)]
 pub struct Found {
-    /// If something is different now, so that a projection can have other songs.
-    pub changed: bool,
     /// What is wrong, each with the path of its player.
     pub player_problems: Vec<(String, Problem)>,
 }
@@ -21,18 +19,16 @@ pub struct Found {
 impl Found {
     /// Both together.
     pub fn add(&mut self, other: Self) {
-        self.changed |= other.changed;
         self.player_problems.extend(other.player_problems);
     }
 }
 
-/// Sets what is wrong with one kind of these files, such as `players`, and not with those of one player. Says if it is something
-/// else now.
+/// Sets what is wrong with one kind of these files, such as `players`, and not with those of one player.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub fn set_problems(conn: &Connection, kind: &str, found: &[Problem]) -> Result<bool, Error> {
+pub fn set_problems(conn: &Connection, kind: &str, found: &[Problem]) -> Result<(), Error> {
     problems::set(conn, &format!("small-files/{kind}"), found)
 }
 

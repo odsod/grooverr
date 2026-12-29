@@ -7,5 +7,4 @@ pub mod course;
 pub mod id;
 pub mod playlist;
 pub mod steps_type;
-pub mod sync;
 pub mod text;

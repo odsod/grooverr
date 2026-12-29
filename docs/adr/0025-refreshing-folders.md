@@ -1,0 +1,91 @@
+# ADR-0025: Refreshing the folders
+
+## Status
+
+Proposed
+
+## Date
+
+2026-12-29
+
+## Context
+
+- The index says what is in the folders of the user ([ADR-0021](0021-database-model.md)). The user, the game
+  and sync tools change these folders at any time.
+- Terraform and Kubernetes have the same task: compare what must be there with what is there, and do the difference. Google has
+  rules for the API of such resources ([AIP-128](https://google.aip.dev/128)).
+
+## Decision
+
+**The folders of the user say what must be in the index. Grooverr compares, and does the difference, again and again.**
+
+- **It always compares again.** There is no list of steps to remember. So to resume after a restart, to try again after an error, and to
+  follow a new change are all the same thing.
+- **A refresh looks through all folders,** and reads a song only if its files have another size or time than before.
+  Without changes, that takes less than a second on a local disk. So there is no list of what changed.
+- **It starts by itself:**
+  1. at the start of the server;
+  2. when a file changes, once the folder has been quiet for 10 s, so that a pack is copied to the end first;
+  3. once a day, in the night, because a network disk often does not report changes.
+- **Courses, playlists and profiles** are looked through every 30 s. They are small, and a heart from the game must
+  show soon.
+- **A folder that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
+  the index as they were, and the folder is `FAILED`. The other folders are read.
+- **What cannot be read is not gone.** A pack, song, playlist, course or profile that is there but cannot be read keeps what the
+  index has of it, and shows a problem.
+- **After a correction, the pack is read again at once,** before the call answers ([ADR-0004](0004-original-files.md)). So the answer says
+  what is in the files, and not what we meant to write.
+
+### The state
+
+A folder is a resource with a state (AEP-216), and the names are those of the standard:
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> CREATING: CreateFolder
+  CREATING --> ACTIVE: all songs are read
+  ACTIVE --> UPDATING: RefreshFolder or change
+  UPDATING --> ACTIVE: all songs are read
+  CREATING --> FAILED: cannot be read
+  UPDATING --> FAILED: cannot be read
+  FAILED --> UPDATING: RefreshFolder or change
+```
+
+| State      | What a client does with it                                                 |
+| ---------- | -------------------------------------------------------------------------- |
+| `CREATING` | Says that not all songs show yet                                           |
+| `ACTIVE`   | Nothing                                                                    |
+| `UPDATING` | Shows how many songs are left, from `pending_song_count`                   |
+| `FAILED`   | Shows `problems`, and what a person must correct. It is a health issue too |
+
+- **CreateFolder and RefreshFolder answer at once.** They check the request, and the work goes on.
+- **`problems` have reasons of their own,** apart from errors of calls ([ADR-0013](0013-api.md#errors-and-problems)).
+- **RefreshFolder starts the work at once**, as in Jellyfin. It can be called at any time, and changes nothing if all is right.
+
+## Alternatives considered
+
+### Do the work inside the call
+
+- No states. But a call would take minutes, and a change of a file has no call at all.
+
+### A scan as a resource, with a start and an end
+
+- It is an operation with another name. It says what was done, and not if the library is right.
+
+### `Operation` of AEP-151
+
+- The standard for one long call. But the work also starts with no call, and has no end: the index must stay right.
+
+### Only a flag that says work is going on, as `reconciling` in AIP-128
+
+- One field less, but a client could not see that the folder is new, or that a person must help.
+
+### A queue of steps, saved in the database
+
+- It can resume at the exact step. But the steps are out of date as soon as a file changes. To compare again is always right.
+
+## Consequences
+
+- A change by hand shows after the quiet time, or the next day on a network disk that does not report it.
+- Tests stop the work at every step, and check that the next run ends with the right index.

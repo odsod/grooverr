@@ -6,17 +6,17 @@ use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
-    FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt, LibraryServiceExt,
-    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, ProjectionServiceExt,
-    RankingEntryServiceExt, RankingServiceExt, ReleaseServiceExt, ScoreServiceExt,
-    SeriesServiceExt, SessionServiceExt, SongServiceExt, UserServiceExt,
+    FavoriteServiceExt, FolderServiceExt, HealthIssueServiceExt, IndexerServiceExt, Pack,
+    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, RankingEntryServiceExt,
+    RankingServiceExt, ReleaseServiceExt, ScoreServiceExt, SeriesServiceExt, SessionServiceExt,
+    Song, SongServiceExt, UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, indexer, library, pack, player, playlist, projection,
-    ranking, release, score, series,
+    chart, course, download, favorite, folder, indexer, pack, player, playlist, ranking, release,
+    score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -26,7 +26,7 @@ use crate::{
         media::MediaFile,
         schema::Schema,
         time,
-        work::{Signal, Signals, start_worker},
+        work::{Signal, Signals, blocking, start_worker},
     },
     song,
 };
@@ -35,7 +35,7 @@ use crate::{
 /// server.
 #[derive(Debug, Clone)]
 pub struct App {
-    /// The folders and the waiting times.
+    /// The directories and the waiting times.
     pub config: Arc<Config>,
     /// The database.
     pub db: Db,
@@ -70,6 +70,52 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
     pack::settle(conn)?;
     song::settle(conn)?;
     chart::settle(conn)
+}
+
+/// Locks files, plans the change, changes the files, reads the pack again and records the activity.
+pub(crate) async fn change(
+    app: &App,
+    caller: Caller,
+    plan: impl FnOnce(&Connection) -> Result<(String, crate::pack::originals::Planned), Error>
+    + Send
+    + 'static,
+) -> Result<Pack, Error> {
+    let _only_one = app.refreshing.lock().await;
+    let files = app.files.lock().await;
+    let (pack_path, planned) = app.db.read(plan).await?;
+    if planned.is_empty() {
+        let wanted = pack_path;
+        return app
+            .db
+            .read(move |conn| crate::pack::get(conn, &wanted))
+            .await;
+    }
+    let written = {
+        let files = files.clone();
+        blocking(move || planned.apply(&files)).await
+    };
+    if let Err(error) = written {
+        if let Err(reload) = folder::refresh::reload_pack(app, &pack_path, &Caller::server()).await
+        {
+            tracing::warn!(%reload, "cannot read the pack again after a failed change");
+        }
+        return Err(error);
+    }
+    folder::refresh::reload_pack(app, &pack_path, &caller).await
+}
+
+/// The same for one song. Gives the song after the change.
+pub(crate) async fn change_song(
+    app: &App,
+    caller: Caller,
+    song_path: &str,
+    plan: impl FnOnce(&Connection) -> Result<(String, crate::pack::originals::Planned), Error>
+    + Send
+    + 'static,
+) -> Result<Song, Error> {
+    change(app, caller, plan).await?;
+    let wanted = song_path.to_owned();
+    app.db.read(move |conn| song::get(conn, &wanted)).await
 }
 
 impl App {
@@ -116,12 +162,11 @@ impl App {
         router = DownloadServiceExt::register(Arc::clone(&app), router);
         router = FavoriteServiceExt::register(Arc::clone(&app), router);
         router = HealthIssueServiceExt::register(Arc::clone(&app), router);
+        router = FolderServiceExt::register(Arc::clone(&app), router);
         router = IndexerServiceExt::register(Arc::clone(&app), router);
-        router = LibraryServiceExt::register(Arc::clone(&app), router);
         router = PackServiceExt::register(Arc::clone(&app), router);
         router = PlayerServiceExt::register(Arc::clone(&app), router);
         router = PlaylistServiceExt::register(Arc::clone(&app), router);
-        router = ProjectionServiceExt::register(Arc::clone(&app), router);
         router = RankingEntryServiceExt::register(Arc::clone(&app), router);
         router = RankingServiceExt::register(Arc::clone(&app), router);
         router = ReleaseServiceExt::register(Arc::clone(&app), router);
@@ -133,22 +178,22 @@ impl App {
         router
     }
 
-    /// See [`library::insert_first`].
+    /// See [`folder::insert_first`].
     ///
     /// # Errors
     ///
     /// If the database cannot be written.
-    async fn add_first_library(&self) -> Result<()> {
-        let folder = &self.config.packs_dir;
-        // A disk that is not there yet is not a reason to stop: the library says so.
-        if let Err(error) = fs::create_dir_all(folder) {
-            tracing::warn!(folder = %folder.display(), %error, "cannot make the folder of the packs");
+    async fn add_first_folder(&self) -> Result<()> {
+        let directory = &self.config.packs_dir;
+        // A disk that is not there yet is not a reason to stop: the folder says so.
+        if let Err(error) = fs::create_dir_all(directory) {
+            tracing::warn!(directory = %directory.display(), %error, "cannot make the directory of the packs");
         }
-        let folder = folder
+        let directory = directory
             .to_str()
-            .context("the folder of the packs must have a name in UTF-8")?
+            .context("the directory of the packs must have a name in UTF-8")?
             .to_owned();
-        let add = move |tx: &Transaction<'_>, _: &mut _| library::insert_first(tx, &folder);
+        let add = move |tx: &Transaction<'_>, _: &mut _| folder::insert_first(tx, &directory);
         self.db.write(&Caller::server(), add).await?;
         Ok(())
     }
@@ -160,17 +205,16 @@ impl App {
         Ok(())
     }
 
-    /// What must be done before the workers start. After an upgrade the index is empty: before the playlists and hearts are read, a
-    /// filter would find none, and a projection would lose its songs.
+    /// What must be done before the workers start. After an upgrade the index is empty: before the playlists and hearts are
+    /// read, a filter would find none.
     ///
     /// # Errors
     ///
     /// If the database cannot be used.
     pub async fn prepare(&self) -> Result<()> {
-        self.add_first_library().await?;
+        self.add_first_folder().await?;
         self.add_indexers().await?;
         self.read_small_folders().await?;
-        projection::build::clean(self).await?;
         download::clean::clean(self, true).await?;
         Ok(())
     }
@@ -178,36 +222,30 @@ impl App {
     /// Starts all work in the background (ADR-0028).
     #[must_use]
     pub fn start_workers(&self) -> Vec<JoinHandle<()>> {
-        let watched = Arc::new(Mutex::new(library::watch::Watched::default()));
+        let watched = Arc::new(Mutex::new(folder::watch::Watched::default()));
         let refresh = move |app: Self| {
             let watched = Arc::clone(&watched);
             async move {
-                library::refresh::run(&app).await?;
+                folder::refresh::run(&app).await?;
                 let mut watched = watched.lock().await;
-                *watched = library::watch::watch(&app, std::mem::take(&mut watched)).await?;
+                *watched = folder::watch::watch(&app, std::mem::take(&mut watched)).await?;
                 Ok(Some(time::until_night()))
             }
         };
         let quiet = |app: Self| async move {
-            library::watch::wait_until_quiet(&app).await;
+            folder::watch::wait_until_quiet(&app).await;
             Ok(None)
         };
         let small = |app: Self| async move {
             app.read_small_folders().await?;
             Ok(Some(app.config.small_folders_every))
         };
-        let tries = Arc::new(Mutex::new(projection::build::Tries::default()));
-        let projections = move |app: Self| {
-            let tries = Arc::clone(&tries);
-            async move { projection::build::run(&app, &mut *tries.lock().await).await }
-        };
         let downloads = |app: Self| async move { download::worker::run(&app).await };
         let signals = &self.signals;
         vec![
             self.start_worker("refresh", &signals.refresh, refresh),
-            self.start_worker("library changes", &signals.library_change, quiet),
+            self.start_worker("folder changes", &signals.folder_change, quiet),
             self.start_worker("small folders", &signals.small_folders, small),
-            self.start_worker("projections", &signals.projections, projections),
             self.start_worker("downloads", &signals.downloads, downloads),
         ]
     }
@@ -233,13 +271,12 @@ impl App {
         found.add(score::read_files(self, &files, players).await?);
         let players_there = players.is_some();
         let save = move |tx: &Transaction<'_>, _: &mut _| {
-            let other_problems =
-                players_there && player::save_problems(tx, &found.player_problems)?;
-            Ok(found.changed || other_problems)
+            if players_there {
+                player::save_problems(tx, &found.player_problems)?;
+            }
+            Ok(())
         };
-        if self.db.write(&Caller::server(), save).await? {
-            self.signals.projections.wake();
-        }
+        self.db.write(&Caller::server(), save).await?;
         Ok(())
     }
 

@@ -4,9 +4,9 @@
 -- A `path` is the full path of the API. Times are UTC in RFC 3339, enums are saved by name, and `problems` is a JSON list of
 -- `Problem`. Songs and packs are named by their folders, never by a row of the index.
 
-CREATE TABLE library (
+CREATE TABLE folder (
   path TEXT NOT NULL PRIMARY KEY,
-  folder TEXT NOT NULL UNIQUE,
+  directory TEXT NOT NULL UNIQUE,
   create_time TEXT NOT NULL
 ) STRICT;
 
@@ -104,39 +104,6 @@ CREATE TABLE origin (
 ) STRICT;
 
 CREATE UNIQUE INDEX origin_folder ON origin (pack_folder, ifnull(song_folder, ''));
-
-CREATE TABLE projection (
-  path TEXT NOT NULL PRIMARY KEY,
-  display_name TEXT,
-  filter TEXT,
-  -- Not set if the files stay as they are published.
-  sync TEXT,
-  state TEXT NOT NULL,
-  -- Set by DeleteProjection. The row goes when the files are gone.
-  must_delete INTEGER NOT NULL DEFAULT 0,
-  problems TEXT NOT NULL DEFAULT '[]',
-  pending_song_count INTEGER NOT NULL DEFAULT 0,
-  create_time TEXT NOT NULL,
-  update_time TEXT NOT NULL
-) STRICT;
-
-CREATE TABLE sync_choice (
-  pack_folder TEXT NOT NULL,
-  -- Not set for a choice for the whole pack.
-  song_folder TEXT,
-  sync TEXT NOT NULL,
-  update_time TEXT NOT NULL
-) STRICT;
-
-CREATE UNIQUE INDEX sync_choice_folder ON sync_choice (pack_folder, ifnull(song_folder, ''));
-
-CREATE TABLE pack_edit (
-  pack_folder TEXT NOT NULL PRIMARY KEY,
-  display_name TEXT,
-  series_display_name TEXT,
-  year INTEGER,
-  update_time TEXT NOT NULL
-) STRICT;
 
 -- What we wrote to a file of a player and the game may write over. A lost edit is found by comparing the file with the index
 -- (ADR-0005).

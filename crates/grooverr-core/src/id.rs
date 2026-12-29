@@ -12,7 +12,7 @@ pub fn from_name(name: &str) -> String {
     from_name_and(name, name)
 }
 
-/// The ID of something that needs more than its name to be known, such as a library by its full path.
+/// The ID of something that needs more than its name to be known, such as a folder by its directory.
 ///
 /// `hashed` has all that tells it apart from others with the same name.
 #[must_use]

@@ -253,10 +253,7 @@ pub async fn read_files(
     let player_problems = plan.player_problems;
     let changed = plan.changed;
     if !changed && players.is_empty() {
-        return Ok(Found {
-            changed: false,
-            player_problems,
-        });
+        return Ok(Found { player_problems });
     }
     let write = move |tx: &Transaction<'_>, _: &mut Changes| {
         for player in &players {
@@ -275,10 +272,7 @@ pub async fn read_files(
         Ok(())
     };
     app.db.write(&Caller::server(), write).await?;
-    Ok(Found {
-        changed,
-        player_problems,
-    })
+    Ok(Found { player_problems })
 }
 
 /// The hearts of the players, and their unfinished edits from the index.

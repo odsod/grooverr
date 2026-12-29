@@ -84,14 +84,12 @@ async fn preview_ac1_notes_match_hand_times() {
     near(found[4].2, 3.5);
 
     // ITG files have 9 ms more in OFFSET. The preview shows their true sync.
-    server
-        .editor()
-        .call(
-            "UpdateSong",
-            json!({"path": song_path, "song": {"sync_choice": "ITG_SYNC"}}),
-        )
-        .await
-        .unwrap();
+    fs::write(
+        pack.join("Pack.ini"),
+        "[Group]\nVersion=1\nSyncOffset=ITG\n",
+    )
+    .unwrap();
+    server.refresh().await;
     let preview = server
         .member()
         .call(

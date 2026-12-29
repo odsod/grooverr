@@ -232,7 +232,7 @@ impl ScoreService for App {
     }
 }
 
-/// The chart of a score, when the catalog has it.
+/// The chart of a score, when the library has it.
 struct ChartInfo {
     /// The path of the chart.
     chart: String,

@@ -7,7 +7,7 @@
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct Steps {
-    /// The chart. Not set if the catalog does not have it, as is usual for a song that is not
+    /// The chart. Not set if the library does not have it, as is usual for a song that is not
     /// downloaded yet.
     ///
     /// Field 1: `chart`

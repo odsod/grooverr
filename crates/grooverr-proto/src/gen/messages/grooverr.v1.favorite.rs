@@ -4,12 +4,11 @@
 /// A heart that a player gave to a chart, a pack or a series. It is the same heart as in the game: set in one place,
 /// it shows in the other.
 ///
-/// Use it to mark what a player likes, to learn their taste, or to choose what the game has: the filter of a
-/// projection can ask for songs with a heart on a chart, with `favorited_by()`. A heart on a pack or series does not
-/// count there.
+/// Use it to mark what a player likes or to learn their taste. ListSongs can ask for songs with a heart on a chart,
+/// with `favorited_by()`. A heart on a pack or series does not count there.
 ///
 /// CreateFavorite sets it, and DeleteFavorite clears it. There is nothing to update. If its chart, pack or series
-/// leaves the catalog, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
+/// leaves the library, the heart stays, as `unresolved_chart`, `unresolved_pack` or `unresolved_series`.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 #[serde(default)]
@@ -700,11 +699,11 @@ pub mod favorite {
     pub enum Type {
         /// Never used.
         TYPE_UNSPECIFIED = 0i32,
-        /// A chart: `chart`, or `unresolved_chart` if the catalog does not have it.
+        /// A chart: `chart`, or `unresolved_chart` if the library does not have it.
         CHART = 1i32,
-        /// A whole pack: `pack`, or `unresolved_pack` if the catalog does not have it.
+        /// A whole pack: `pack`, or `unresolved_pack` if the library does not have it.
         PACK = 2i32,
-        /// A whole series: `series`, or `unresolved_series` if the catalog does not have it.
+        /// A whole series: `series`, or `unresolved_series` if the library does not have it.
         SERIES = 3i32,
     }
     impl Type {

@@ -26,7 +26,7 @@ export const file_grooverr_v1_steps: GenFile = /*@__PURE__*/
  */
 export type Steps = Message<"grooverr.v1.Steps"> & {
   /**
-   * The chart. Not set if the catalog does not have it, as is usual for a song that is not
+   * The chart. Not set if the library does not have it, as is usual for a song that is not
    * downloaded yet.
    *
    * @generated from field: string chart = 1;

@@ -11,7 +11,7 @@ Proposed
 ## Context
 
 - Users update when they want, and can skip versions. Nobody is there to help when an upgrade fails at start.
-- The database has users, keys, projections and choices that are nowhere else ([ADR-0021](0021-database-model.md)).
+- The database has users, keys and folders that are nowhere else ([ADR-0021](0021-database-model.md)).
 - Only one program uses the database, and it is stopped during an update. So old and new code never use it at the same
   time, as they do in [crates.io](../research/crates-io.md).
 - SQLite can rename, add and drop a column. For any other change, a table must be
@@ -50,7 +50,7 @@ crates/grooverr/
 
 - It has a version: a hash of `index.sql`, and a number that goes up when the code reads files in another way, such as
   with a new version of DeadSync's parser. If one of them differs, the index is made again.
-- Until it is complete, no projection removes a song, and nothing counts as gone.
+- Until it is complete, nothing counts as gone.
 
 ### A migration
 
@@ -65,7 +65,7 @@ crates/grooverr/
 
 ### While the project is unstable
 
-**A changed table must not cost the users, keys and projections, and must leave no old code behind.**
+**A changed table must not cost the users, keys and folders, and must leave no old code behind.**
 
 - At start, Grooverr compares the tables in the database with those of `up.sql`. If one differs, it makes the copy from
   [the start](#at-start), makes all lasting tables again, and fills them from the copy.
@@ -103,7 +103,7 @@ The code for this is one function. A migration cannot leave out a step.
 
 ### Names of the API in the database
 
-- Some lasting columns have text from the schema: the filter of a projection, paths, names of methods, and values of
+- Some lasting columns have text from the schema: paths, names of methods, and values of
   enums. To rename one of these in the schema also needs a migration.
 - Enums are saved as their name and not their number, so that a person can read them.
 

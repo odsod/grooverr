@@ -69,19 +69,19 @@ message Extra {}
 	{
 		id: "GROOVERR_SHARED_TYPE",
 		good: `
-message Projection {
+message Playlist {
   Extra extra = 1;
   message Extra {}
 }
 `,
 		bad: `
-message Projection {
+message Playlist {
   Extra extra = 1;
 }
 
 message Extra {}
 `,
-		want: "nest `Extra` in `Projection`, because only `Projection` uses it",
+		want: "nest `Extra` in `Playlist`, because only `Playlist` uses it",
 		line: 5,
 	},
 	{
@@ -185,21 +185,21 @@ message Song {
     plural: "songs"
     pattern: "songs/{song_id}"
   };
-  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/projection"];
+  string playlist = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/playlist"];
 }
 `,
-		want: "`song` refers to `projection`, which comes later in the order",
+		want: "`song` refers to `playlist`, which comes later in the order",
 		line: 8,
 	},
 	{
 		id: "GROOVERR_STANDARD_FIELDS",
 		good: `
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   string path = 1;
   string display_name = 2;
@@ -207,12 +207,12 @@ message Projection {
 }
 `,
 		bad: `
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   string path = 1;
   string filter = 2;
@@ -278,12 +278,12 @@ message Steps {
 		good: `
 message Problem {}
 
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   repeated Problem problems = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
@@ -291,12 +291,12 @@ message Projection {
 		bad: `
 message Problem {}
 
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   string problem = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }
@@ -309,12 +309,12 @@ message Projection {
 		good: `
 message Problem {}
 
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   string resource = 1;
   Problem problem = 2;
@@ -323,12 +323,12 @@ message Projection {
 		bad: `
 message Problem {}
 
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   Problem problem = 1;
 }
@@ -339,12 +339,12 @@ message Projection {
 	{
 		id: "GROOVERR_FIELD_BEHAVIOR",
 		good: `
-message GetProjectionRequest {
+message GetPlaylistRequest {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 `,
 		bad: `
-message GetProjectionRequest {
+message GetPlaylistRequest {
   string path = 1;
 }
 `,
@@ -354,7 +354,7 @@ message GetProjectionRequest {
 	{
 		id: "GROOVERR_REQUIRED",
 		good: `
-message GetProjectionRequest {
+message GetPlaylistRequest {
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
@@ -362,7 +362,7 @@ message GetProjectionRequest {
 }
 `,
 		bad: `
-message GetProjectionRequest {
+message GetPlaylistRequest {
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 `,
@@ -912,41 +912,41 @@ message ListThingsRequest {
 	{
 		id: "GROOVERR_CREATE_REQUEST",
 		good: `
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   string filter = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 
-message CreateProjectionRequest {
+message CreatePlaylistRequest {
   option (buf.validate.message).cel = {
-    id: "projection.filter"
+    id: "playlist.filter"
     message: "must have a filter"
-    expression: "has(this.projection.filter)"
+    expression: "has(this.playlist.filter)"
   };
-  Projection projection = 1;
+  Playlist playlist = 1;
 }
 `,
 		bad: `
-message Projection {
+message Playlist {
   option (aep.api.resource) = {
-    type: "grooverr.dance/projection"
-    singular: "projection"
-    plural: "projections"
-    pattern: "projections/{projection_id}"
+    type: "grooverr.dance/playlist"
+    singular: "playlist"
+    plural: "playlists"
+    pattern: "playlists/{playlist_id}"
   };
   string filter = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED];
 }
 
-message CreateProjectionRequest {
-  Projection projection = 1;
+message CreatePlaylistRequest {
+  Playlist playlist = 1;
 }
 `,
-		want: "add a CEL rule to `CreateProjectionRequest` that `projection.filter` must be there",
+		want: "add a CEL rule to `CreatePlaylistRequest` that `playlist.filter` must be there",
 		line: 11,
 	},
 	{
@@ -1043,7 +1043,7 @@ message Song {
 `,
 		bad: `
 message Shared {
-  string projection = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/projection"];
+  string playlist = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/playlist"];
 }
 
 message Song {
@@ -1056,18 +1056,18 @@ message Song {
   Shared shared = 1;
 }
 `,
-		want: "`song` refers to `projection`, which comes later in the order",
+		want: "`song` refers to `playlist`, which comes later in the order",
 		line: 2,
 	},
 	{
 		id: "GROOVERR_LINK_NAME",
 		good: `
-message Projection {
+message Playlist {
   string owner_user = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/user"];
 }
 `,
 		bad: `
-message Projection {
+message Playlist {
   string owner = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/user"];
 }
 `,
@@ -1216,18 +1216,18 @@ enum Sync {
 	{
 		id: "GROOVERR_IDEMPOTENCY",
 		good: `
-service ProjectionService {
-  rpc GetProjection(google.protobuf.Empty) returns (google.protobuf.Empty) {
+service PlaylistService {
+  rpc GetPlaylist(google.protobuf.Empty) returns (google.protobuf.Empty) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
 `,
 		bad: `
-service ProjectionService {
-  rpc GetProjection(google.protobuf.Empty) returns (google.protobuf.Empty);
+service PlaylistService {
+  rpc GetPlaylist(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
 `,
-		want: "set `idempotency_level` to `NO_SIDE_EFFECTS` on `GetProjection`",
+		want: "set `idempotency_level` to `NO_SIDE_EFFECTS` on `GetPlaylist`",
 		line: 2,
 	},
 	{

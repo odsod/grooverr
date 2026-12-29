@@ -203,7 +203,7 @@ export type Course_Entry = Message<"grooverr.v1.Course.Entry"> & {
    */
   pick: {
     /**
-     * A song of the catalog.
+     * A song of the library.
      *
      * @generated from field: string song = 2;
      */
@@ -246,7 +246,7 @@ export type Course_Entry = Message<"grooverr.v1.Course.Entry"> & {
     case: "rule";
   } | {
     /**
-     * Set in place of `song` if the catalog has no such song. The text from the file, such as
+     * Set in place of `song` if the library has no such song. The text from the file, such as
      * `In The Groove/Anubis`: the folder of the pack and that of the song, or only `Anubis`. The game skips
      * it. To get the song, search for it with ListReleases. Send it back as it is to keep it.
      *

@@ -68,7 +68,6 @@ pub fn config(folder: &Path) -> Config {
         address: ([127, 0, 0, 1], 0).into(),
         config_dir: folder.join("config"),
         packs_dir: folder.join("packs"),
-        projections_dir: folder.join("projections"),
         courses_dir: folder.join("courses"),
         playlists_dir: folder.join("playlists"),
         profiles_dir: folder.join("profiles"),
@@ -76,7 +75,6 @@ pub fn config(folder: &Path) -> Config {
         quiet_time: Duration::from_millis(50),
         small_folders_every: Duration::from_millis(50),
         restart_after: Duration::ZERO,
-        retry_for: Duration::from_millis(50),
         indexer_sites: [
             ("stepmania-online", "http://127.0.0.1:1".to_owned()),
             ("zenius-i-vanisher", "http://127.0.0.1:1".to_owned()),
@@ -161,14 +159,14 @@ impl TestServer {
         Client::new(&self.running)
     }
 
-    /// The folder of the first library.
+    /// The directory of the first folder.
     pub fn packs(&self) -> PathBuf {
         self.folder.path().join("packs")
     }
 
-    /// Reads the libraries now, and waits until that is done.
+    /// Reads the folders now, and waits until that is done.
     pub async fn refresh(&self) {
-        grooverr::library::refresh::run(&self.running.app)
+        grooverr::folder::refresh::run(&self.running.app)
             .await
             .unwrap();
     }
@@ -226,14 +224,14 @@ impl TestServer {
         answer["results"].as_array().cloned().unwrap_or_default()
     }
 
-    /// The libraries, at a moment when none is being read. After a change of files the watcher can start one more refresh.
-    pub async fn libraries(&self) -> Vec<Json> {
+    /// The folders, at a moment when none is being read. After a change of files the watcher can start one more refresh.
+    pub async fn folders(&self) -> Vec<Json> {
         loop {
-            let libraries = self.list("ListLibraries", json!({})).await;
+            let folders = self.list("ListFolders", json!({})).await;
             let is_read =
-                |library: &Json| library["state"] == "ACTIVE" || library["state"] == "FAILED";
-            if libraries.iter().all(is_read) {
-                return libraries;
+                |folder: &Json| folder["state"] == "ACTIVE" || folder["state"] == "FAILED";
+            if folders.iter().all(is_read) {
+                return folders;
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }

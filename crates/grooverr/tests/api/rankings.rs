@@ -1,19 +1,16 @@
-//! Rankings from `ArrowCloud`, and their links to releases and the catalog.
+//! Rankings from `ArrowCloud`, and their links to releases and the library.
 
 use std::{fmt::Write as _, time::Duration};
 
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
-use crate::{
-    projections::songs_in,
-    support::{
-        TestServer, config as test_config,
-        files::{download_release, release_preview},
-        site::{FakeSite, Reply},
-        smo::{pack_ranges, smo_pack_site},
-        songs::TestSong,
-    },
+use crate::support::{
+    TestServer, config as test_config,
+    files::{download_release, release_preview},
+    site::{FakeSite, Reply},
+    smo::{pack_ranges, smo_pack_site},
+    songs::TestSong,
 };
 
 const ARROWCLOUD: &str = "indexers/arrowcloud";
@@ -88,7 +85,7 @@ fn arrowcloud_reply(path: &str) -> Reply {
     }
 }
 
-fn smo_catalog(rows: &[(u64, &str, i32)]) -> String {
+fn smo_pack_list(rows: &[(u64, &str, i32)]) -> String {
     let mut text =
         String::from("ID, Pack Name, Song Count, Size, Sync, PackType, Substyle, Min Version\n");
     for (id, name, count) in rows {
@@ -111,9 +108,9 @@ fn zenius_listing(rows: &[(u64, &str)]) -> String {
     options
 }
 
-fn smo_handler(catalog: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
+fn smo_handler(pack_list: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
     move |path| match path {
-        "/api/packs" => Reply::ok(catalog.clone()),
+        "/api/packs" => Reply::ok(pack_list.clone()),
         path if path.starts_with("/api/packs/datatables") => Reply::ok(r#"{"data":[]}"#),
         path if path.starts_with("/api/search/") => Reply::ok(r#"{"results":[]}"#),
         _ => Reply::status(404),
@@ -173,7 +170,7 @@ async fn server_with(
 }
 
 async fn server_for(arrowcloud: &FakeSite) -> TestServer {
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await
 }
@@ -325,7 +322,7 @@ fn itl_handler(body: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
 
 async fn ranking_server(itgcontent: &FakeSite, itl: &FakeSite) -> TestServer {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     server_with_all(
         &arrowcloud.url,
@@ -483,7 +480,7 @@ async fn get_ranking_and_entry_return_the_same() {
 }
 
 #[tokio::test]
-async fn entries_link_to_the_catalog_now_and_after_a_new_pack() {
+async fn entries_link_to_the_library_now_and_after_a_new_pack() {
     let (site, server) = default_server().await;
     TestSong::new("One").write(&server.packs().join("Pack One"));
     TestSong::new("Two").write(&server.packs().join("Pack One"));
@@ -541,7 +538,7 @@ async fn entries_link_to_the_catalog_now_and_after_a_new_pack() {
 #[tokio::test]
 async fn releases_come_from_both_sites() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(1, "Pack One", 2)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Pack One", 2)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
     let server = server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await;
 
@@ -869,7 +866,7 @@ async fn an_indexer_that_is_off_is_not_asked() {
 #[tokio::test]
 async fn a_site_without_rankings_is_not_asked_or_marked() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let server = server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await;
     let answer = server
@@ -1188,7 +1185,7 @@ async fn itl_lists_chart_entries() {
 }
 
 #[tokio::test]
-async fn song_entries_link_to_the_catalog_and_filter_step_artists() {
+async fn song_entries_link_to_the_library_and_filter_step_artists() {
     let song = TestSong::new("Song One")
         .with_artist("Bob")
         .with_step_artist("Alice");
@@ -1208,7 +1205,7 @@ async fn song_entries_link_to_the_catalog_and_filter_step_artists() {
     )]);
     let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
     let itl = FakeSite::start(itl_handler(default_itl_body())).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(1, "Pack One", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Pack One", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
     let server = server_with_all(
         &arrowcloud.url,
@@ -1270,7 +1267,7 @@ async fn song_entries_link_to_the_catalog_and_filter_step_artists() {
 }
 
 #[tokio::test]
-async fn chart_entries_link_to_the_catalog() {
+async fn chart_entries_link_to_the_library() {
     let temp = tempfile::tempdir().unwrap();
     let song = TestSong::new("Song One")
         .with_artist("Bob")
@@ -1303,7 +1300,7 @@ async fn chart_entries_link_to_the_catalog() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
     let itl = FakeSite::start(itl_handler(itl_body(&charts))).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(1, "Pack One", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Pack One", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
     let server = server_with_all(
         &arrowcloud.url,
@@ -1373,7 +1370,7 @@ async fn testing_ranking_indexers_asks_one_small_request() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
     let itl = FakeSite::start(itl_handler(default_itl_body())).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let server = server_with_all(
         &arrowcloud.url,
@@ -1440,7 +1437,7 @@ async fn itgcontent_is_asked_again_after_ten_minutes() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
     let itl = FakeSite::start(itl_handler(default_itl_body())).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let server = server_with_all(
         &arrowcloud.url,
@@ -1473,7 +1470,7 @@ async fn itgcontent_is_asked_again_after_ten_minutes() {
     assert_eq!(itgcontent.requests().len(), 4);
 }
 
-async fn ranking_project_server() -> (FakeSite, TestServer) {
+async fn ranking_library_server() -> (FakeSite, TestServer) {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(smo_pack_site("Pack One", 1)).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
@@ -1492,8 +1489,8 @@ async fn ranking_project_server() -> (FakeSite, TestServer) {
 }
 
 #[tokio::test]
-async fn from_a_ranking_to_a_projection() {
-    let (smo, server) = ranking_project_server().await;
+async fn from_a_ranking_to_the_library() {
+    let (smo, server) = ranking_library_server().await;
     let rankings = server
         .call("ListRankings", json!({"parent": "indexers/-"}))
         .await;
@@ -1565,15 +1562,6 @@ async fn from_a_ranking_to_a_projection() {
         )
         .await;
     assert_eq!(results(&none).len(), 0);
-
-    let projection = server
-        .project(json!({"filter": format!("pack == \"{pack_path}\"")}))
-        .await;
-    assert_eq!(projection["state"], "ACTIVE");
-    assert_eq!(
-        songs_in(&server.arcade()),
-        ["Pack One/First Song", "Pack One/Second Song"]
-    );
 }
 
 #[tokio::test]
@@ -1588,7 +1576,7 @@ async fn list_rankings_sorts_by_display_name_by_default() {
 #[tokio::test]
 async fn step_artists_do_not_ask_for_packs() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
     let itl = FakeSite::start(itl_handler(default_itl_body())).await;

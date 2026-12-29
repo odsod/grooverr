@@ -85,10 +85,7 @@ pub async fn read_files(
     let deletes = plan.deletes;
     let player_problems = plan.player_problems;
     if !changed {
-        return Ok(Found {
-            changed: false,
-            player_problems,
-        });
+        return Ok(Found { player_problems });
     }
     let write = move |tx: &Transaction<'_>, _: &mut Changes| {
         for path in &deletes {
@@ -100,10 +97,7 @@ pub async fn read_files(
         Ok(())
     };
     app.db.write(&Caller::server(), write).await?;
-    Ok(Found {
-        changed,
-        player_problems,
-    })
+    Ok(Found { player_problems })
 }
 
 /// The scores that the index has.

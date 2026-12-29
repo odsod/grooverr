@@ -22,14 +22,12 @@ Proposed
 
 ### Roles
 
-| Role                 | Can do                                                                                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                                                           |
-| **Editor**           | Also download, change what is in a projection, choose the sync of a song, edit the lists and names of all players, edit courses, correct packs |
-| **Admin**            | Also manage users and indexers, add and remove libraries and projections, make players, delete originals, and see all activity                 |
+| Role                 | Can do                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Member** (default) | Read and preview all, edit the lists of their own player and the lists for everybody                               |
+| **Editor**           | Also download, correct packs and songs, restore them, edit the lists and names of all players, edit courses        |
+| **Admin**            | Also manage users and indexers, add and remove folders, make players, delete packs and songs, and see all activity |
 
-- If the filter of a projection asks for a list, whoever can edit the list also changes what is in the projection. So
-  a Member can bring a song of the catalog into the game. It costs no download.
 - A user without the right gets an error that names the role it needs. Nothing waits for
   approval.
 - **An agent suggests** by editing a playlist
@@ -91,7 +89,7 @@ Proposed
     playlists is for everybody, and that on API keys and logins only for the user themselves.
   - It has each call that writes and has worked, also if nothing is different after it.
   - It has all that the call changed before it answered: also the songs of a pack that was deleted. What follows in the
-    background is not in it, such as songs that come into a projection.
+    background is not in it, such as songs that a refresh finds.
   - It names the fields that are different, but not their values. So no password or cookie is in it, and it cannot take
     a change back.
   - What the game or a person does in the files is not in it.

@@ -1,6 +1,6 @@
 # Song
 
-Used by: [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [UpdateSong](/docs/UpdateSong)
+Used by: [CorrectSongSync](/docs/CorrectSongSync), [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [RestoreSong](/docs/RestoreSong)
 
 ```ts
 /** `packs/{pack_id}/songs/{song_id}` */
@@ -13,20 +13,21 @@ type PackPath = string;
  * its pack, or alone if an indexer offers it so.
  *
  * Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
- * something at a level, use ListCharts. Playlists, courses and projections are made of songs.
+ * something at a level, use ListCharts. Playlists and courses are made of songs.
  *
  * The same song can be in several packs. Each is a Song of its own, and `copySongs` has the others.
  *
- * The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
- * `syncReason` says how it is known. If it is wrong, choose another with UpdateSong.
+ * The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+ * indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+ * the original of every file that it changes.
  * `maxBpm` must not be lower than `minBpm`.
  */
 interface Song {
   /** The ID is made from the name of the folder, such as `get-lucky-c86adc`. */
   readonly path?: SongPath;
-  /** When it came into the catalog. */
+  /** When it came into the library. */
   readonly createTime?: string;
-  /** When its files last changed, or a user chose its sync. */
+  /** When its files last changed. */
   readonly updateTime?: string;
   /** The title, as written by the maker. */
   readonly displayName?: string;
@@ -80,7 +81,7 @@ interface Song {
   readonly displayBpm?: string;
   /**
    * `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-   * half a second into it. A change of the sync does not change it here.
+   * half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
    */
   readonly offsetSeconds?: number;
   /**
@@ -91,12 +92,13 @@ interface Song {
   readonly hasLua?: boolean;
   /** The same song in other packs: songs that share at least one chart. No duplicates. */
   readonly copySongs?: SongPath[];
-  /** The sync that Grooverr uses. */
+  /**
+   * The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+   * `SYNC_UNKNOWN`.
+   */
   readonly sync?: Sync;
-  /** How we know the sync. */
-  readonly syncReason?: SongSyncReason;
-  /** The sync that a user chose for this song. Not set if nobody has. Must be `NULL_SYNC` or `ITG_SYNC`. If there is none, leave it out. */
-  syncChoice?: Sync;
+  /** Grooverr changed a simfile of it, and has the original. RestoreSong can go back. */
+  readonly corrected?: boolean;
   /** The page on the web where it came from, if Grooverr downloaded it. Must start with `http://` or `https://`. */
   readonly pageUrl?: string;
   /** The address of the banner, as a path on this server. Not set if the song has none. Starts with "/". */
@@ -118,7 +120,7 @@ interface Song {
  * cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
  *
  * If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
- * `INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missingResource`, and others have none.
+ * `INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none.
  */
 interface Problem {
   /** The cause. */
@@ -127,10 +129,8 @@ interface Problem {
   message?: string;
   /** For `INVALID_FILE`: the full path of the file on the server. Not empty. */
   file?: string;
-  /** For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server. Not empty. */
-  folder?: string;
-  /** For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`. Not empty. */
-  missingResource?: string;
+  /** For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server. Not empty. */
+  directory?: string;
 }
 
 /** How the notes of a song line up with its music. */
@@ -142,20 +142,8 @@ type Sync =
   /** 9 ms late, as in In The Groove: `ITG` in `Pack.ini`. */
   | "ITG_SYNC";
 
-/** How we know the sync. */
-type SongSyncReason =
-  /** Nobody has said, so the sync is `SYNC_UNKNOWN`. */
-  | "SYNC_REASON_UNKNOWN"
-  /** A user chose it, for the song or the pack. */
-  | "USER"
-  /** `Pack.ini` says it. */
-  | "PACK"
-  /** The indexer that it came from says it. */
-  | "INDEXER";
-
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
-  | "INVALID_FILE" | "UNRESOLVED_FILTER" | "ORIGINAL_MISSING" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_NEEDS_COOKIE"
-  | "INDEXER_CHANGED" | "ARCHIVE_REFUSED" | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE"
-  | "SONGS_IGNORED";
+  | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_NEEDS_COOKIE" | "INDEXER_CHANGED" | "ARCHIVE_REFUSED"
+  | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED";
 ```

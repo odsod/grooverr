@@ -35,12 +35,7 @@ pub const SONG: &[Function] = &[
         argument: Argument::Folded,
         sql: "song.id IN (SELECT song FROM steps WHERE instr(artist_text, ?) > 0)",
     },
-    path(
-        "in_projection",
-        "projection",
-        "(song.pack_folder, song.folder_name) IN (SELECT pack_folder, song_folder FROM projection_song WHERE projection GLOB ?)",
-    ),
-    path("in_library", "library", "song.library GLOB ?"),
+    path("in_folder", "folder", "song.folder GLOB ?"),
     path(
         "in_playlist",
         "playlist",
@@ -113,13 +108,6 @@ pub const CHART: &[Function] = &[
         "player",
         "chart.path IN (SELECT 'charts/' || score.hash FROM player JOIN score ON score.player = player.id
             WHERE player.path GLOB ?)",
-    ),
-    path(
-        "in_projection",
-        "projection",
-        "chart.id IN (SELECT steps.chart FROM projection_song built
-            JOIN song ON song.folder_name = built.song_folder AND song.pack_folder = built.pack_folder
-            JOIN steps ON steps.song = song.id WHERE built.projection GLOB ?)",
     ),
     path(
         "in_playlist",

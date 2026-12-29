@@ -16,11 +16,11 @@ use crate::{
 };
 
 pub(crate) const ID: &str = "stepmania-online";
-const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
+const MAX_PACK_LIST_BYTES: usize = 8 * 1024 * 1024;
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PAGE_BYTES: usize = 2 * 1024 * 1024;
-const MAX_CATALOG_ROWS: usize = 20_000;
-const MAX_CATALOG_LINE_BYTES: usize = 2 * 1024;
+const MAX_PACK_ROWS: usize = 20_000;
+const MAX_PACK_LINE_BYTES: usize = 2 * 1024;
 const PAGE_LEN: usize = 200;
 
 const HEADER: &str = "ID, Pack Name, Song Count, Size, Sync, PackType, Substyle, Min Version";
@@ -67,7 +67,7 @@ pub(crate) async fn list(
             parse_pack_page(&html, base, id).map_err(Failure::Changed)
         }
         Want::AllPacks => {
-            let packs = fetch_catalog(client, base, cookie).await?;
+            let packs = fetch_packs(client, base, cookie).await?;
             Ok(packs.iter().map(|pack| release(base, pack, None)).collect())
         }
     }
@@ -80,8 +80,8 @@ pub(crate) async fn get(
     cookie: Option<&str>,
 ) -> Result<Release, Failure> {
     if let Some(id) = pack_id_of(release_id) {
-        let catalog = fetch_catalog(client, base, cookie).await?;
-        let pack = catalog
+        let packs = fetch_packs(client, base, cookie).await?;
+        let pack = packs
             .into_iter()
             .find(|pack| pack.id == id)
             .ok_or(Failure::NotFound)?;
@@ -96,7 +96,7 @@ pub(crate) async fn get(
 }
 
 pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    fetch_catalog(client, base, cookie).await.map(|_| ())
+    fetch_packs(client, base, cookie).await.map(|_| ())
 }
 
 pub(crate) async fn download(
@@ -134,8 +134,8 @@ async fn newest(
     );
     let text = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
     let details = parse_details(&text).map_err(Failure::Changed)?;
-    let catalog = fetch_catalog(client, base, cookie).await?;
-    let mut by_id = catalog
+    let packs = fetch_packs(client, base, cookie).await?;
+    let mut by_id = packs
         .into_iter()
         .map(|pack| (pack.id, pack))
         .collect::<HashMap<_, _>>();
@@ -169,7 +169,7 @@ async fn search(
     words: &str,
     cookie: Option<&str>,
 ) -> Result<Vec<Release>, Failure> {
-    let catalog = fetch_catalog(client, base, cookie).await?;
+    let packs = fetch_packs(client, base, cookie).await?;
     let credit_text = client
         .get_text(
             base,
@@ -197,7 +197,7 @@ async fn search(
 
     let mut hits = HashMap::<u64, Hit>::new();
     let needle = words.trim().to_lowercase();
-    for pack in &catalog {
+    for pack in &packs {
         let name = pack.name.to_lowercase();
         let score = if name.starts_with(&needle) {
             100
@@ -218,11 +218,11 @@ async fn search(
         } else {
             0
         };
-        let pack = catalog_for_result(&catalog, &result);
+        let pack = pack_for_result(&packs, &result);
         add_hit_with(&mut hits, pack, result, 60 + bonus);
     }
     for result in title {
-        let pack = catalog_for_result(&catalog, &result);
+        let pack = pack_for_result(&packs, &result);
         add_hit_with(&mut hits, pack, result, 40);
     }
     let mut hits = hits.into_iter().collect::<Vec<_>>();
@@ -312,19 +312,19 @@ fn add(
     }
 }
 
-fn catalog_for_result(catalog: &[Pack], result: &SearchResult) -> Option<Pack> {
-    catalog.iter().find(|pack| pack.id == result.id).cloned()
+fn pack_for_result(packs: &[Pack], result: &SearchResult) -> Option<Pack> {
+    packs.iter().find(|pack| pack.id == result.id).cloned()
 }
 
-async fn fetch_catalog(
+async fn fetch_packs(
     client: &Client,
     base: &str,
     cookie: Option<&str>,
 ) -> Result<Vec<Pack>, Failure> {
     let text = client
-        .get_text(base, "/api/packs", cookie, MAX_CATALOG_BYTES)
+        .get_text(base, "/api/packs", cookie, MAX_PACK_LIST_BYTES)
         .await?;
-    parse_catalog(&text).map_err(Failure::Changed)
+    parse_packs(&text).map_err(Failure::Changed)
 }
 
 fn release(base: &str, pack: &Pack, date_added: Option<&str>) -> Release {
@@ -343,19 +343,19 @@ fn release(base: &str, pack: &Pack, date_added: Option<&str>) -> Release {
     }
 }
 
-fn parse_catalog(text: &str) -> Result<Vec<Pack>, String> {
-    if text.len() > MAX_CATALOG_BYTES {
+fn parse_packs(text: &str) -> Result<Vec<Pack>, String> {
+    if text.len() > MAX_PACK_LIST_BYTES {
         return Err(format!(
-            "the catalog is larger than {MAX_CATALOG_BYTES} bytes"
+            "the pack list is larger than {MAX_PACK_LIST_BYTES} bytes"
         ));
     }
     let mut lines = text.lines();
     let header = lines
         .next()
         .map(|line| line.trim_start_matches('\u{feff}').trim_end_matches('\r'))
-        .ok_or_else(|| "the catalog is empty".to_owned())?;
+        .ok_or_else(|| "the pack list is empty".to_owned())?;
     if header != HEADER {
-        return Err("the catalog has another header than expected".to_owned());
+        return Err("the pack list has another header than expected".to_owned());
     }
     let mut packs = Vec::new();
     let mut ids = HashSet::new();
@@ -365,28 +365,26 @@ fn parse_catalog(text: &str) -> Result<Vec<Pack>, String> {
         if line.trim().is_empty() {
             continue;
         }
-        if packs.len() == MAX_CATALOG_ROWS {
-            return Err(format!(
-                "the catalog has more than {MAX_CATALOG_ROWS} packs"
-            ));
+        if packs.len() == MAX_PACK_ROWS {
+            return Err(format!("the pack list has more than {MAX_PACK_ROWS} packs"));
         }
-        if line.len() > MAX_CATALOG_LINE_BYTES {
+        if line.len() > MAX_PACK_LINE_BYTES {
             return Err(format!("line {line_number} is too long"));
         }
         let pack =
-            parse_catalog_line(line).map_err(|reason| format!("line {line_number}: {reason}"))?;
+            parse_pack_line(line).map_err(|reason| format!("line {line_number}: {reason}"))?;
         if !ids.insert(pack.id) {
             return Err(format!("line {line_number}: duplicate pack ID"));
         }
         packs.push(pack);
     }
     if packs.is_empty() {
-        return Err("the catalog has no packs".to_owned());
+        return Err("the pack list has no packs".to_owned());
     }
     Ok(packs)
 }
 
-fn parse_catalog_line(line: &str) -> Result<Pack, String> {
+fn parse_pack_line(line: &str) -> Result<Pack, String> {
     let mut fields = [""; 7];
     let mut split = line.rsplitn(fields.len(), ", ");
     for field in &mut fields {
@@ -836,14 +834,14 @@ fn parse_song_page(html: &str, base: &str, id: u64) -> Result<Release, String> {
 mod tests {
     use super::*;
 
-    const CATALOG: &str = "ID, Pack Name, Song Count, Size, Sync, PackType, Substyle, Min Version\n\
+    const PACK_LIST: &str = "ID, Pack Name, Song Count, Size, Sync, PackType, Substyle, Min Version\n\
         42, \"Alice's \"Mix\", Volume 2\", 17, 123456, null, pad, technical, Stepmania 5\n\
         7, \"Pack\", 1, 99, itg, None, None, Stepmania 3.9\n\
         8, \"Other\", 2, 100, n/a, pad, None, Stepmania 5\n";
 
     #[test]
-    fn catalog_keeps_commas_and_quotes_in_names() {
-        let packs = parse_catalog(CATALOG).unwrap();
+    fn pack_list_keeps_commas_and_quotes_in_names() {
+        let packs = parse_packs(PACK_LIST).unwrap();
         assert_eq!(packs.len(), 3);
         assert_eq!(packs[0].id, 42);
         assert_eq!(packs[0].name, "Alice's \"Mix\", Volume 2");

@@ -32,7 +32,7 @@ pub struct ActivityView<'a> {
     ///
     /// Field 5: `api_key`
     pub api_key: ::core::option::Option<&'a str>,
-    /// How many resources it changed. 0 for a call such as RefreshLibrary, or if all was as asked already.
+    /// How many resources it changed. 0 for a call such as RefreshFolder, or if all was as asked already.
     ///
     /// Field 6: `change_count`
     pub change_count: ::core::option::Option<i32>,
@@ -42,7 +42,7 @@ pub struct ActivityView<'a> {
     /// Field 7: `view`
     pub view: ::core::option::Option<::buffa::EnumValue<super::super::activity::View>>,
     /// All that it changed before it answered, such as a pack and each of its songs. What follows later is not here, such
-    /// as the songs that come into a projection: see its `state`. Only with the view `FULL`.
+    /// as the songs that a refresh finds: see its `state`. Only with the view `FULL`.
     ///
     /// Field 8: `changes`
     pub changes: ::buffa::RepeatedView<
@@ -479,7 +479,7 @@ impl ActivityOwnedView {
     pub fn api_key(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().api_key
     }
-    /// How many resources it changed. 0 for a call such as RefreshLibrary, or if all was as asked already.
+    /// How many resources it changed. 0 for a call such as RefreshFolder, or if all was as asked already.
     ///
     /// Field 6: `change_count`
     #[must_use]
@@ -487,7 +487,7 @@ impl ActivityOwnedView {
         self.0.reborrow().change_count
     }
     /// All that it changed before it answered, such as a pack and each of its songs. What follows later is not here, such
-    /// as the songs that come into a projection: see its `state`. Only with the view `FULL`.
+    /// as the songs that a refresh finds: see its `state`. Only with the view `FULL`.
     ///
     /// Field 8: `changes`
     #[must_use]

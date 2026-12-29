@@ -1,18 +1,16 @@
 //! `PackService`: folders with songs, as they were published.
 
 mod files;
+pub(crate) mod originals;
 
-pub use self::files::remove_original;
+pub use self::files::delete_files;
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::{
-    id,
-    sync::{Statements, effective},
-};
+use grooverr_core::id;
 use grooverr_proto::v1::{
-    DeletePackRequest, GetPackRequest, ListPacksRequest, ListPacksResponse, Pack, PackService,
-    StepsType, Sync, UpdatePackRequest,
+    CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, ListPacksRequest, ListPacksResponse,
+    Pack, PackService, RestorePackRequest, StepsType, Sync, UpdatePackRequest,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -20,17 +18,19 @@ use crate::{
     app::{self, App},
     server::{
         caller::Caller,
-        database::Changes,
         error::{self, Children, Error},
         filter::{self, Field, Kind, Order, Table},
         functions, mask,
         media::{self, MediaFile},
         page::Page,
-        problems, row, time,
+        problems, row,
     },
 };
 
 const SONG_COUNT: &str = "(SELECT count(*) FROM song WHERE song.pack = pack.id)";
+
+const CORRECTED: &str =
+    "(pack.corrected OR EXISTS (SELECT 1 FROM song WHERE song.pack = pack.id AND song.corrected))";
 
 const STEPS_TYPES: &str = "(SELECT json_group_array(DISTINCT chart.steps_type) FROM song
     JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id)";
@@ -63,14 +63,14 @@ const TABLE: Table = Table {
             kind: Kind::Time,
         },
         Field {
-            name: "published_sync",
-            sql: "pack.published_sync",
+            name: "sync",
+            sql: "pack.sync",
             kind: Kind::Name(filter::names::<Sync>),
         },
         Field {
-            name: "sync_choice",
-            sql: "pack.sync_choice",
-            kind: Kind::Name(filter::names::<Sync>),
+            name: "corrected",
+            sql: CORRECTED,
+            kind: Kind::Flag,
         },
         Field {
             name: "series",
@@ -114,15 +114,17 @@ const ORDERS: &[Order] = &[
 pub struct OnDisk {
     /// What `Pack.ini` and the folders say.
     pub pack: Pack,
-    /// The path of the library.
-    pub library: String,
-    /// The folder, relative to that of the library.
+    /// The path of the folder.
     pub folder: String,
+    /// The place of the folder of the pack, relative to the directory of the folder.
+    pub place: String,
     /// When the folder last changed.
     pub folder_time: String,
-    /// The banner, relative to the folder of the library.
+    /// When `Pack.ini` last changed, if there is one.
+    pub ini_time: Option<String>,
+    /// The banner, relative to the directory of the folder.
     pub banner: Option<String>,
-    /// The background, relative to the folder of the library.
+    /// The background, relative to the directory of the folder.
     pub background: Option<String>,
 }
 
@@ -167,13 +169,44 @@ impl PackService for App {
         let path = request.path.expect("required");
         let new = request.pack.into_option().expect("required");
         let fields = mask::fields(request.update_mask.as_option(), &new);
-        let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            update(tx, changes, &path, &new, &fields)
-        });
-        let (updated, changed) = updated.await?;
-        if changed {
-            self.signals.projections.wake();
-        }
+        let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
+            let layout = originals::load_pack(conn, &path)?;
+            let planned = originals::plan_update_pack(&layout, &new, &fields)?;
+            Ok((path, planned))
+        })
+        .await?;
+        Response::ok(updated)
+    }
+
+    async fn correct_pack_sync(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, CorrectPackSyncRequest>,
+    ) -> ServiceResult<Pack> {
+        let path = request.to_owned_message().path.expect("required");
+        let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
+            let layout = originals::load_pack(conn, &path)?;
+            let planned = originals::plan_correct_pack(&layout)?;
+            Ok((path, planned))
+        })
+        .await?;
+        Response::ok(updated)
+    }
+
+    async fn restore_pack(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, RestorePackRequest>,
+    ) -> ServiceResult<Pack> {
+        let request = request.to_owned_message();
+        let path = request.path.expect("required");
+        let force = request.force.unwrap_or_default();
+        let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
+            let layout = originals::load_pack(conn, &path)?;
+            let planned = originals::plan_restore_pack(&layout, force)?;
+            Ok((path, planned))
+        })
+        .await?;
         Response::ok(updated)
     }
 
@@ -199,7 +232,7 @@ impl PackService for App {
             }];
             return Err(error::has_children(&path, &children).into());
         }
-        remove_original(&self.db, &self.config, &files, &folder_name, None).await?;
+        delete_files(&self.db, &files, &folder_name, None).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let (pack, songs) = delete(tx, &path)?;
             changes.delete(&path, pack.display_name.as_deref().unwrap_or_default());
@@ -231,8 +264,8 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         series_display_name: row.get("series_display_name")?,
         series_folder_name: row.get("series_folder_name")?,
         year: row.get("year")?,
-        published_sync: row::value(row, "published_sync")?,
-        sync_choice: row::value(row, "sync_choice")?,
+        sync: row::value(row, "sync")?,
+        corrected: row.get("has_corrected")?,
         song_count: row.get("song_count")?,
         steps_types: row::values::<StepsType>(row, "steps_types")?,
         incomplete: row.get("incomplete")?,
@@ -252,7 +285,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
 /// `NOT_FOUND`.
 pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPES} AS steps_types FROM pack WHERE pack.path = ?"
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPES} AS steps_types, {CORRECTED} AS has_corrected FROM pack WHERE pack.path = ?"
     );
     let pack = conn.query_row(&sql, [path], from_row).optional()?;
     pack.ok_or_else(|| error::not_found(path))
@@ -270,7 +303,7 @@ pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<Me
         _ => return Ok(None),
     };
     let sql = format!(
-        "SELECT library.folder, {file} FROM pack JOIN library ON library.path = pack.library WHERE pack.path = ?"
+        "SELECT folder.directory, {file} FROM pack JOIN folder ON folder.path = pack.folder WHERE pack.path = ?"
     );
     let found = conn.query_row(&sql, [path], media::from_row).optional()?;
     Ok(found.flatten())
@@ -288,7 +321,7 @@ fn list(
     let order = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
     let limit = page.limit();
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPES} AS steps_types FROM pack WHERE {}
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPES} AS steps_types, {CORRECTED} AS has_corrected FROM pack WHERE {}
             ORDER BY {order} {limit}",
         condition.sql
     );
@@ -299,137 +332,6 @@ fn list(
         total_size: found.total_size,
         ..ListPacksResponse::default()
     })
-}
-
-/// Writes the corrections of a pack, then works out what counts for it and its songs.
-///
-/// # Errors
-///
-/// `NOT_FOUND`, or if the database cannot be written.
-pub fn update(
-    conn: &Connection,
-    changes: &mut Changes,
-    path: &str,
-    new: &Pack,
-    fields: &[String],
-) -> Result<(Pack, bool), Error> {
-    let old = get(conn, path)?;
-    let folder = old.folder_name.as_deref().unwrap_or_default();
-    let has = |name: &str| fields.iter().any(|field| field == name);
-    let mut choices = choices(conn, path)?;
-    let mut edit_changed = false;
-    if has("display_name") {
-        let next = new.display_name.clone();
-        if old.display_name.as_deref().unwrap_or_default()
-            != next.as_deref().unwrap_or(&choices.ini_display_name)
-        {
-            choices.display_name = next;
-            edit_changed = true;
-        }
-    }
-    if has("series_display_name") {
-        let next = new.series_display_name.clone();
-        if old.series_display_name.as_deref()
-            != next.as_deref().or(choices.ini_series_name.as_deref())
-        {
-            choices.series_name = next;
-            edit_changed = true;
-        }
-    }
-    if has("year") && old.year != new.year.or(choices.ini_year) {
-        choices.year = new.year;
-        edit_changed = true;
-    }
-    let desired_sync = new.sync_choice.and_then(|sync| sync.as_known());
-    let old_sync = old.sync_choice.and_then(|sync| sync.as_known());
-    let sync_changed = has("sync_choice") && desired_sync != old_sync;
-    if !edit_changed && !sync_changed {
-        return Ok((old, false));
-    }
-    if edit_changed {
-        if choices.display_name.is_none() && choices.series_name.is_none() && choices.year.is_none()
-        {
-            conn.execute("DELETE FROM pack_edit WHERE pack_folder = ?", [folder])?;
-        } else {
-            conn.execute(
-                "INSERT INTO pack_edit (pack_folder, display_name, series_display_name, year, update_time)
-                    VALUES (?, ?, ?, ?, ?) ON CONFLICT (pack_folder) DO UPDATE SET display_name = excluded.display_name,
-                    series_display_name = excluded.series_display_name, year = excluded.year,
-                    update_time = excluded.update_time",
-                params![
-                    folder,
-                    choices.display_name,
-                    choices.series_name,
-                    choices.year,
-                    time::now()
-                ],
-            )?;
-        }
-    }
-    if sync_changed {
-        match desired_sync {
-            Some(sync) => {
-                conn.execute(
-                    "INSERT INTO sync_choice (pack_folder, song_folder, sync, update_time)
-                        VALUES (?, NULL, ?, ?) ON CONFLICT DO UPDATE SET sync = excluded.sync,
-                        update_time = excluded.update_time",
-                    params![folder, row::name(sync), time::now()],
-                )?;
-            }
-            None => {
-                conn.execute(
-                    "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder IS NULL",
-                    [folder],
-                )?;
-            }
-        }
-    }
-    apply_edits(conn, folder)?;
-    let updated = get(conn, path)?;
-    let mut written = Vec::new();
-    if has("display_name") && old.display_name != updated.display_name {
-        written.push("display_name".to_owned());
-    }
-    if has("series_display_name") && old.series_display_name != updated.series_display_name {
-        written.push("series_display_name".to_owned());
-    }
-    if has("year") && old.year != updated.year {
-        written.push("year".to_owned());
-    }
-    if has("sync_choice") && old.sync_choice != updated.sync_choice {
-        written.push("sync_choice".to_owned());
-    }
-    changes.update(
-        path,
-        updated.display_name.as_deref().unwrap_or_default(),
-        written,
-    );
-    Ok((updated, true))
-}
-
-struct Choices {
-    ini_display_name: String,
-    ini_series_name: Option<String>,
-    ini_year: Option<i32>,
-    display_name: Option<String>,
-    series_name: Option<String>,
-    year: Option<i32>,
-}
-
-fn choices(conn: &Connection, path: &str) -> Result<Choices, Error> {
-    let sql = "SELECT pack.ini_display_name, pack.ini_series_display_name, pack.ini_year,
-            pack_edit.display_name, pack_edit.series_display_name, pack_edit.year
-        FROM pack LEFT JOIN pack_edit ON pack_edit.pack_folder = pack.folder_name WHERE pack.path = ?";
-    Ok(conn.query_row(sql, [path], |row| {
-        Ok(Choices {
-            ini_display_name: row.get(0)?,
-            ini_series_name: row.get(1)?,
-            ini_year: row.get(2)?,
-            display_name: row.get(3)?,
-            series_name: row.get(4)?,
-            year: row.get(5)?,
-        })
-    })?)
 }
 
 /// Takes a pack and its songs out of the index, and gives them for the `Activity`.
@@ -450,8 +352,6 @@ pub fn delete(conn: &Connection, path: &str) -> Result<(Pack, Vec<(String, Strin
         [&folder],
     )?;
     conn.execute("DELETE FROM pack WHERE path = ?", [path])?;
-    conn.execute("DELETE FROM sync_choice WHERE pack_folder = ?", [&folder])?;
-    conn.execute("DELETE FROM pack_edit WHERE pack_folder = ?", [&folder])?;
     conn.execute("DELETE FROM origin WHERE pack_folder = ?", [&folder])?;
     Ok((pack, songs))
 }
@@ -467,124 +367,104 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
     Ok(())
 }
 
-/// Writes what the files say about a pack, new or changed. Call [`apply_edits`] after it.
+/// Writes what the files say about a pack, new or changed. Call [`apply_origin_and_sync`] after it.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
 pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
     let pack = &found.pack;
-    let sync = pack.published_sync.and_then(|sync| sync.as_known());
-    let sql = "INSERT INTO pack (path, folder_name, library, folder, folder_time, ini_display_name, ini_series_display_name,
-            ini_year, translit_title, sort_title, series_folder_name, published_sync, banner, background, problems,
-            display_name, create_time, update_time)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?6, ?5, ?5)
-        ON CONFLICT (path) DO UPDATE SET library = ?3, folder = ?4, folder_time = ?5, ini_display_name = ?6,
-            ini_series_display_name = ?7, ini_year = ?8, translit_title = ?9, sort_title = ?10, series_folder_name = ?11,
-            published_sync = ?12, banner = ?13, background = ?14, problems = ?15";
+    let display_name = pack
+        .display_name
+        .clone()
+        .unwrap_or_else(|| pack.folder_name.clone().unwrap_or_default());
+    let series = pack
+        .series_display_name
+        .as_deref()
+        .map(|name| format!("series/{}", id::from_name(name)));
+    let update_time = found
+        .ini_time
+        .as_ref()
+        .filter(|time| *time > &found.folder_time)
+        .unwrap_or(&found.folder_time);
+    let sql = "INSERT INTO pack (path, folder_name, folder, place, folder_time, display_name, translit_title,
+            sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
+            problems, incomplete, page_url, create_time, update_time)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, NULL, NULL, ?5, ?18)
+        ON CONFLICT (path) DO UPDATE SET folder = ?3, place = ?4, folder_time = ?5, display_name = ?6,
+            translit_title = ?7, sort_title = ?8, series_folder_name = ?9, series = ?10,
+            series_display_name = ?11, year = ?12, sync = ?13, corrected = ?14, banner = ?15, background = ?16,
+            problems = ?17, update_time = ?18";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
-        found.library,
         found.folder,
+        found.place,
         found.folder_time,
-        pack.display_name,
-        pack.series_display_name,
-        pack.year,
+        display_name,
         pack.translit_title,
         pack.sort_title,
         pack.series_folder_name,
-        sync.map(row::name),
+        series,
+        pack.series_display_name,
+        pack.year,
+        row::name(
+            pack.sync
+                .and_then(|sync| sync.as_known())
+                .unwrap_or(Sync::SYNC_UNKNOWN)
+        ),
+        pack.corrected.unwrap_or_default(),
         found.banner,
         found.background,
         problems::to_json(&pack.problems)?,
+        update_time,
     ])?;
+    let sql = "UPDATE song_text SET pack = ?1
+        WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";
+    conn.prepare_cached(sql)?
+        .execute(params![display_name, pack.path])?;
     Ok(())
 }
 
-/// Works out what counts for a pack and its songs, from the files, the choices of users and what is known about the
-/// download. The only place that does: call it after a change of any of these.
+/// Adds what comes from the download to a pack and its songs, and works out the sync of each song.
 ///
 /// # Errors
 ///
 /// If the database cannot be written.
-pub fn apply_edits(conn: &Connection, folder_name: &str) -> Result<(), Error> {
-    let sql = "SELECT ifnull(pack_edit.display_name, ini_display_name) AS display_name,
-            ifnull(pack_edit.series_display_name, ini_series_display_name) AS series_display_name,
-            ifnull(pack_edit.year, ini_year) AS year, sync_choice.sync AS sync_choice, origin.page_url,
-            NOT origin.complete AS incomplete, ifnull(origin.create_time, folder_time) AS create_time,
-            max(folder_time, ifnull(pack_edit.update_time, ''), ifnull(sync_choice.update_time, '')) AS update_time
-        FROM pack LEFT JOIN pack_edit ON pack_edit.pack_folder = pack.folder_name
-            LEFT JOIN sync_choice ON sync_choice.pack_folder = pack.folder_name AND sync_choice.song_folder IS NULL
-            LEFT JOIN origin ON origin.pack_folder = pack.folder_name AND origin.song_folder IS NULL
-        WHERE pack.folder_name = ?";
-    let mut select = conn.prepare_cached(sql)?;
-    let mut rows = select.query([folder_name])?;
-    let Some(row) = rows.next()? else {
-        return Ok(());
-    };
-    let series = row.get::<_, Option<String>>("series_display_name")?;
-    let sql = "UPDATE pack SET display_name = ?, series = ?, series_display_name = ?, year = ?, sync_choice = ?, page_url = ?,
-            incomplete = ?, create_time = ?, update_time = ?
-        WHERE folder_name = ?";
-    let display_name = row.get::<_, String>("display_name")?;
-    conn.prepare_cached(sql)?.execute(params![
-        display_name,
-        series
-            .as_deref()
-            .map(|name| format!("series/{}", id::from_name(name))),
-        series,
-        row.get::<_, Option<i32>>("year")?,
-        row.get::<_, Option<String>>("sync_choice")?,
-        row.get::<_, Option<String>>("page_url")?,
-        row.get::<_, Option<bool>>("incomplete")?,
-        row.get::<_, String>("create_time")?,
-        row.get::<_, String>("update_time")?,
-        folder_name,
-    ])?;
-    let sql = "UPDATE song_text SET pack = ?1 WHERE pack <> ?1 AND rowid IN (SELECT id FROM song WHERE pack_folder = ?2)";
-    conn.prepare_cached(sql)?
-        .execute([&display_name, folder_name])?;
-    apply_edits_to_songs(conn, folder_name)
-}
-
-fn apply_edits_to_songs(conn: &Connection, pack_folder: &str) -> Result<(), Error> {
-    let sql = "SELECT song.id, song_choice.sync AS song_choice, pack.sync_choice AS pack_choice, pack.published_sync,
-            ifnull(song_origin.sync, pack_origin.sync) AS indexer_sync,
-            ifnull(song_origin.page_url, pack_origin.page_url) AS page_url,
-            ifnull(ifnull(song_origin.create_time, pack_origin.create_time), song.folder_time) AS create_time,
-            max(song.folder_time, song.simfile_time, ifnull(song_choice.update_time, '')) AS update_time
-        FROM song JOIN pack ON pack.id = song.pack
-            LEFT JOIN sync_choice song_choice
-                ON song_choice.pack_folder = song.pack_folder AND song_choice.song_folder = song.folder_name
-            LEFT JOIN origin song_origin
-                ON song_origin.pack_folder = song.pack_folder AND song_origin.song_folder = song.folder_name
-            LEFT JOIN origin pack_origin ON pack_origin.pack_folder = song.pack_folder AND pack_origin.song_folder IS NULL
-        WHERE pack.folder_name = ?";
-    let update = "UPDATE song SET sync = ?, sync_reason = ?, sync_choice = ?, page_url = ?, create_time = ?, update_time = ?
-        WHERE id = ?";
-    let mut update = conn.prepare_cached(update)?;
-    let mut songs = conn.prepare_cached(sql)?;
-    let mut songs = songs.query([pack_folder])?;
-    while let Some(song) = songs.next()? {
-        let sync = |column| -> rusqlite::Result<Option<Sync>> {
-            Ok(row::value(song, column)?.and_then(|sync| sync.as_known()))
-        };
-        let (sync, reason) = effective(Statements {
-            song_choice: sync("song_choice")?,
-            pack_choice: sync("pack_choice")?,
-            published: sync("published_sync")?,
-            indexer: sync("indexer_sync")?,
-        });
-        update.execute(params![
-            row::name(sync),
-            row::name(reason),
-            song.get::<_, Option<String>>("song_choice")?,
-            song.get::<_, Option<String>>("page_url")?,
-            song.get::<_, String>("create_time")?,
-            song.get::<_, String>("update_time")?,
-            song.get::<_, i64>("id")?,
-        ])?;
-    }
+pub fn apply_origin_and_sync(conn: &Connection, folder_name: &str) -> Result<(), Error> {
+    let sql = "UPDATE pack SET
+            page_url = origin.page_url,
+            incomplete = NOT origin.complete,
+            create_time = ifnull(origin.create_time, pack.folder_time)
+        FROM (SELECT ?1 AS folder_name) asked
+            LEFT JOIN origin
+                ON origin.pack_folder = asked.folder_name AND origin.song_folder IS NULL
+        WHERE pack.folder_name = asked.folder_name";
+    conn.prepare_cached(sql)?.execute([folder_name])?;
+    let sql = "UPDATE song SET
+            page_url = coalesce(source.song_page_url, source.pack_page_url),
+            create_time = coalesce(source.song_create_time, source.pack_create_time, source.folder_time),
+            sync = CASE
+                WHEN song.corrected THEN 'NULL_SYNC'
+                WHEN source.pack_sync <> 'SYNC_UNKNOWN' THEN source.pack_sync
+                WHEN coalesce(source.song_sync, source.pack_origin_sync) IS NOT NULL
+                THEN coalesce(source.song_sync, source.pack_origin_sync)
+                ELSE 'SYNC_UNKNOWN' END
+        FROM (
+            SELECT song.id AS id, song.folder_time AS folder_time, pack.sync AS pack_sync,
+                pack_origin.page_url AS pack_page_url, pack_origin.create_time AS pack_create_time,
+                pack_origin.sync AS pack_origin_sync,
+                song_origin.page_url AS song_page_url, song_origin.create_time AS song_create_time,
+                song_origin.sync AS song_sync
+            FROM song JOIN pack ON pack.id = song.pack
+                LEFT JOIN origin pack_origin
+                    ON pack_origin.pack_folder = pack.folder_name AND pack_origin.song_folder IS NULL
+                LEFT JOIN origin song_origin
+                    ON song_origin.pack_folder = song.pack_folder
+                        AND song_origin.song_folder = song.folder_name
+            WHERE pack.folder_name = ?
+        ) source
+        WHERE song.id = source.id";
+    conn.prepare_cached(sql)?.execute([folder_name])?;
     Ok(())
 }

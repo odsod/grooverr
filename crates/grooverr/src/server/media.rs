@@ -22,7 +22,7 @@ use crate::{
 /// Where a file of a resource is.
 #[derive(Debug)]
 pub struct MediaFile {
-    /// It must be in this folder, such as that of a library.
+    /// It must be in this directory, such as that of a folder.
     pub root: PathBuf,
     /// Its path in the folder.
     pub file: String,

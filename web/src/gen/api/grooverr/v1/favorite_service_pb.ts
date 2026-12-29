@@ -84,7 +84,7 @@ export type ListFavoritesRequest = Message<"grooverr.v1.ListFavoritesRequest"> &
    * - Who has a heart on a song, with `players/-` as the parent and its charts:
    *   `chart in ["charts/4084bc61acb512d3", "charts/91c0d2a47be3f016"]`
    * - Only hearts on packs: `type == "PACK"`
-   * - Hearts on charts that the catalog does not have: `unresolved_chart != null`
+   * - Hearts on charts that the library does not have: `unresolved_chart != null`
    *
    * @generated from field: string filter = 4;
    */
@@ -147,7 +147,7 @@ export type CreateFavoriteRequest = Message<"grooverr.v1.CreateFavoriteRequest">
   parent: string;
 
   /**
-   * The heart to set: only a `chart`, a `pack` or a `series` of the catalog.
+   * The heart to set: only a `chart`, a `pack` or a `series` of the library.
    *
    * @generated from field: grooverr.v1.Favorite favorite = 2;
    */

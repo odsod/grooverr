@@ -304,6 +304,22 @@ pub fn storage_failed(folder: &Path, cause: &io::Error) -> Error {
     blocked_by_problem(problems::storage_failed(&folder, &what))
 }
 
+/// `FILE_CHANGED`: a file that Grooverr corrected changed again.
+#[must_use]
+pub fn file_changed(file: &Path) -> Error {
+    let file = file.display().to_string();
+    let mut error = Error::new(
+        ErrorCode::FailedPrecondition,
+        ErrorReason::FILE_CHANGED,
+        format!(
+            "Nothing was changed. `{file}` is not the original and not the corrected file. Send `force` to put the \
+             original back: the change of the person is lost."
+        ),
+    );
+    error.0.metadata = vec![("file", file)];
+    error
+}
+
 /// `BUSY`: the same call can work after some time.
 #[must_use]
 pub fn busy(retry_after: Duration) -> Error {
@@ -509,6 +525,7 @@ mod tests {
                 vec!["required_role"],
             ),
             (blocked_by_problem(problem), vec![]),
+            (file_changed(Path::new("/packs/a/song.sm")), vec!["file"]),
             (busy(Duration::from_secs(5)), vec![]),
             (internal(&"on purpose"), vec!["request_id"]),
         ];

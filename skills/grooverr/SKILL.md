@@ -1,11 +1,11 @@
 ---
 name: grooverr
-description: Manage a dance game catalog with Grooverr. Use this skill when the user asks about simfiles, packs, songs, charts, playlists, courses, scores, favorites, or downloads for a dance game such as StepMania, ITGmania, or DeadSync.
+description: Manage a dance game library with Grooverr. Use this skill when the user asks about simfiles, packs, songs, charts, series, sync, playlists, courses, scores, favorites, or downloads for a dance game such as StepMania, ITGmania, or DeadSync.
 ---
 
 # Grooverr
 
-Grooverr is a server for dance game catalogs, players, playlists, and downloads.
+Grooverr is a server for dance game libraries, players, playlists, and downloads.
 
 ## Environment
 

@@ -353,62 +353,6 @@ impl ::protovalidate_buffa::Validate for Song {
                     });
             }
         }
-        if let Some(v) = self.sync_choice {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if !(((!(true))
-                    || ([(2i64 as i64), (3i64 as i64)].as_slice())
-                        .iter()
-                        .any(|__x| {
-                            (*__x)
-                                == ({
-                                    #[allow(
-                                        unused_imports,
-                                        reason = "closed enums need the Enumeration trait"
-                                    )]
-                                    use ::buffa::Enumeration as _;
-                                    i64::from(((v)).to_i32())
-                                })
-                        })))
-                {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(26i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("sync_choice")),
-                                    field_type : Some(::protovalidate_buffa::FieldType::Enum),
-                                    key_type : None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(16i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("enum")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, },
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(50001i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("[grooverr.v1.known_sync]")),
-                                    field_type : Some(::protovalidate_buffa::FieldType::Bool),
-                                    key_type : None, value_type : None, subscript : None, }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("enum.known_sync"),
-                            message: ::std::borrow::Cow::Borrowed(
-                                "must be `NULL_SYNC` or `ITG_SYNC`. If there is none, leave it out",
-                            ),
-                            for_key: false,
-                        });
-                }
-            }
-        }
         if let Some(v) = self.page_url.as_deref() {
             {
                 #[allow(
@@ -436,7 +380,7 @@ impl ::protovalidate_buffa::Validate for Song {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(27i32), field_name :
+                                    Some(26i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("page_url")), field_type :
                                     Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -482,7 +426,7 @@ impl ::protovalidate_buffa::Validate for Song {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(28i32), field_name :
+                                    Some(27i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("banner_url")), field_type
                                     : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -528,7 +472,7 @@ impl ::protovalidate_buffa::Validate for Song {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(29i32), field_name :
+                                    Some(28i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("background_url")),
                                     field_type : Some(::protovalidate_buffa::FieldType::String),
                                     key_type : None, value_type : None, subscript : None, },
@@ -574,7 +518,7 @@ impl ::protovalidate_buffa::Validate for Song {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(30i32), field_name :
+                                    Some(29i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("cdtitle_url")),
                                     field_type : Some(::protovalidate_buffa::FieldType::String),
                                     key_type : None, value_type : None, subscript : None, },
@@ -620,7 +564,7 @@ impl ::protovalidate_buffa::Validate for Song {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(31i32), field_name :
+                                    Some(30i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("jacket_url")), field_type
                                     : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -1030,62 +974,6 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongView<'_> {
                     });
             }
         }
-        if let Some(v) = self.sync_choice {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if !(((!(true))
-                    || ([(2i64 as i64), (3i64 as i64)].as_slice())
-                        .iter()
-                        .any(|__x| {
-                            (*__x)
-                                == ({
-                                    #[allow(
-                                        unused_imports,
-                                        reason = "closed enums need the Enumeration trait"
-                                    )]
-                                    use ::buffa::Enumeration as _;
-                                    i64::from(((v)).to_i32())
-                                })
-                        })))
-                {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(26i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("sync_choice")),
-                                    field_type : Some(::protovalidate_buffa::FieldType::Enum),
-                                    key_type : None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(16i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("enum")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, },
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(50001i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("[grooverr.v1.known_sync]")),
-                                    field_type : Some(::protovalidate_buffa::FieldType::Bool),
-                                    key_type : None, value_type : None, subscript : None, }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("enum.known_sync"),
-                            message: ::std::borrow::Cow::Borrowed(
-                                "must be `NULL_SYNC` or `ITG_SYNC`. If there is none, leave it out",
-                            ),
-                            for_key: false,
-                        });
-                }
-            }
-        }
         if let Some(v) = self.page_url.as_deref() {
             {
                 #[allow(
@@ -1113,7 +1001,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(27i32), field_name :
+                                    Some(26i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("page_url")), field_type :
                                     Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -1159,7 +1047,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(28i32), field_name :
+                                    Some(27i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("banner_url")), field_type
                                     : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -1205,7 +1093,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(29i32), field_name :
+                                    Some(28i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("background_url")),
                                     field_type : Some(::protovalidate_buffa::FieldType::String),
                                     key_type : None, value_type : None, subscript : None, },
@@ -1251,7 +1139,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(30i32), field_name :
+                                    Some(29i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("cdtitle_url")),
                                     field_type : Some(::protovalidate_buffa::FieldType::String),
                                     key_type : None, value_type : None, subscript : None, },
@@ -1297,7 +1185,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::SongView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(31i32), field_name :
+                                    Some(30i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("jacket_url")), field_type
                                     : Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },

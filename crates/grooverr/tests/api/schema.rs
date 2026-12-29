@@ -146,8 +146,8 @@ fn writes(
     let slow_url = format!("http://127.0.0.1:{port}/slow.zip");
     let folder = server.folder().join("more");
     fs::create_dir(&folder).unwrap();
-    let library = id::from_name_and("more", folder.to_str().unwrap());
-    let library = format!("libraries/{library}");
+    let folder_id = id::from_name_and("more", folder.to_str().unwrap());
+    let folder_path = format!("folders/{folder_id}");
     let [party, goal] = ["Party", "Goal"].map(|name| format!("playlists/{}", id::from_name(name)));
     let etag = &id::sha256(b"")[..16];
     let entry = json!({"path": party, "song": song});
@@ -202,16 +202,16 @@ fn writes(
             "DELETE users/ann",
         ),
         (
-            "CreateLibrary",
-            json!({"library": {"folder": folder}}),
-            &format!("CREATE {library}"),
+            "CreateFolder",
+            json!({"folder": {"directory": folder}}),
+            &format!("CREATE {folder_path}"),
         ),
         // The songs that it finds are not what the call changed.
-        ("RefreshLibrary", json!({"path": library}), ""),
+        ("RefreshFolder", json!({"path": folder_path}), ""),
         (
-            "DeleteLibrary",
-            json!({"path": library}),
-            &format!("DELETE {library}"),
+            "DeleteFolder",
+            json!({"path": folder_path}),
+            &format!("DELETE {folder_path}"),
         ),
         (
             "CreatePlayer",
@@ -261,27 +261,6 @@ fn writes(
             "DeleteCourse",
             json!({"path": existing_course}),
             &format!("DELETE {existing_course}"),
-        ),
-        (
-            "CreateProjection",
-            json!({"id": "arcade", "projection": {"filter": "true"}}),
-            "CREATE projections/arcade",
-        ),
-        (
-            "UpdateProjection",
-            json!({"path": "projections/arcade", "projection": {"sync": "NULL_SYNC"}}),
-            "UPDATE projections/arcade",
-        ),
-        // It changes the folder, and not what was asked.
-        (
-            "RefreshProjection",
-            json!({"path": "projections/arcade"}),
-            "",
-        ),
-        (
-            "DeleteProjection",
-            json!({"path": "projections/arcade"}),
-            "DELETE projections/arcade",
         ),
         (
             "CreateFavorite",
@@ -336,11 +315,17 @@ fn writes(
         .collect();
     let doomed_pack = format!("packs/{}", id::from_name("Doomed Pack"));
     let doomed_song = format!("{doomed_pack}/songs/{}", id::from_name("Doomed"));
+    let song_pack = format!("packs/{}", id::from_name("Pack"));
     writes.extend([
         (
-            "UpdateSong",
-            json!({"path": song, "song": {"sync_choice": "NULL_SYNC"}}),
-            vec![format!("UPDATE {song}")],
+            "CorrectSongSync",
+            json!({"path": song}),
+            vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
+        ),
+        (
+            "RestoreSong",
+            json!({"path": song}),
+            vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
         ),
         (
             "DeleteSong",
@@ -351,6 +336,22 @@ fn writes(
             "UpdatePack",
             json!({"path": doomed_pack, "pack": {"display_name": "Corrected"}}),
             vec![format!("UPDATE {doomed_pack}")],
+        ),
+        (
+            "CorrectPackSync",
+            json!({"path": doomed_pack}),
+            vec![
+                format!("UPDATE {doomed_pack}"),
+                format!("UPDATE {doomed_song}"),
+            ],
+        ),
+        (
+            "RestorePack",
+            json!({"path": doomed_pack}),
+            vec![
+                format!("UPDATE {doomed_pack}"),
+                format!("UPDATE {doomed_song}"),
+            ],
         ),
         (
             "DeletePack",

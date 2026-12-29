@@ -5,25 +5,26 @@
 /// its pack, or alone if an indexer offers it so.
 ///
 /// Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
-/// something at a level, use ListCharts. Playlists, courses and projections are made of songs.
+/// something at a level, use ListCharts. Playlists and courses are made of songs.
 ///
 /// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 ///
-/// The files say all about it but the sync, which is often not in them. `sync` is what Grooverr uses, and
-/// `sync_reason` says how it is known. If it is wrong, choose another with UpdateSong.
+/// The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+/// indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
+/// the original of every file that it changes.
 #[derive(Clone, Debug, Default)]
 pub struct SongView<'a> {
     /// The ID is made from the name of the folder, such as `get-lucky-c86adc`.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     pub create_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
-    /// When its files last changed, or a user chose its sync.
+    /// When its files last changed.
     ///
     /// Field 3: `update_time`
     pub update_time: ::buffa::MessageFieldView<
@@ -107,7 +108,7 @@ pub struct SongView<'a> {
     /// Field 20: `display_bpm`
     pub display_bpm: ::core::option::Option<&'a str>,
     /// `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-    /// half a second into it. A change of the sync does not change it here.
+    /// half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
     ///
     /// Field 21: `offset_seconds`
     pub offset_seconds: ::core::option::Option<f64>,
@@ -121,40 +122,35 @@ pub struct SongView<'a> {
     ///
     /// Field 23: `copy_songs`
     pub copy_songs: ::buffa::RepeatedView<'a, &'a str>,
-    /// The sync that Grooverr uses.
+    /// The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+    /// `SYNC_UNKNOWN`.
     ///
     /// Field 24: `sync`
     pub sync: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
-    /// How we know the sync.
+    /// Grooverr changed a simfile of it, and has the original. RestoreSong can go back.
     ///
-    /// Field 25: `sync_reason`
-    pub sync_reason: ::core::option::Option<
-        ::buffa::EnumValue<super::super::song::SyncReason>,
-    >,
-    /// The sync that a user chose for this song. Not set if nobody has.
-    ///
-    /// Field 26: `sync_choice`
-    pub sync_choice: ::core::option::Option<::buffa::EnumValue<super::super::Sync>>,
+    /// Field 25: `corrected`
+    pub corrected: ::core::option::Option<bool>,
     /// The page on the web where it came from, if Grooverr downloaded it.
     ///
-    /// Field 27: `page_url`
+    /// Field 26: `page_url`
     pub page_url: ::core::option::Option<&'a str>,
     /// The address of the banner, as a path on this server. Not set if the song has none.
     ///
-    /// Field 28: `banner_url`
+    /// Field 27: `banner_url`
     pub banner_url: ::core::option::Option<&'a str>,
     /// The address of the background, as a path on this server. Not set if the song has none.
     ///
-    /// Field 29: `background_url`
+    /// Field 28: `background_url`
     pub background_url: ::core::option::Option<&'a str>,
     /// The address of the CD title, a small logo of who made the simfile, as a path on this server. Not set if the
     /// song has none.
     ///
-    /// Field 30: `cdtitle_url`
+    /// Field 29: `cdtitle_url`
     pub cdtitle_url: ::core::option::Option<&'a str>,
     /// The address of the jacket, a square cover, as a path on this server. Not set if the song has none.
     ///
-    /// Field 31: `jacket_url`
+    /// Field 30: `jacket_url`
     pub jacket_url: ::core::option::Option<&'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
@@ -377,48 +373,37 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
-                view.sync_reason = Some(
-                    ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
-                );
+                view.corrected = Some(::buffa::types::decode_bool(&mut cur)?);
             }
             26u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.sync_choice = Some(
-                    ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
-                );
-            }
-            27u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.page_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            28u32 => {
+            27u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.banner_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            29u32 => {
+            28u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.background_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            30u32 => {
+            29u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.cdtitle_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            31u32 => {
+            30u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -520,8 +505,7 @@ impl<'a> ::buffa::MessageView<'a> for SongView<'a> {
             has_lua: self.has_lua,
             copy_songs: self.copy_songs.iter().map(|s| s.to_string()).collect(),
             sync: self.sync,
-            sync_reason: self.sync_reason,
-            sync_choice: self.sync_choice,
+            corrected: self.corrected,
             page_url: self.page_url.map(|s| s.to_string()),
             banner_url: self.banner_url.map(|s| s.to_string()),
             background_url: self.background_url.map(|s| s.to_string()),
@@ -625,11 +609,8 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         if let Some(ref v) = self.sync {
             size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
         }
-        if let Some(ref v) = self.sync_reason {
-            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
-        }
-        if let Some(ref v) = self.sync_choice {
-            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        if self.corrected.is_some() {
+            size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         if let Some(ref v) = self.page_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
@@ -744,26 +725,23 @@ impl<'a> ::buffa::ViewEncode<'a> for SongView<'a> {
         if let Some(ref v) = self.sync {
             ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
         }
-        if let Some(ref v) = self.sync_reason {
-            ::buffa::types::put_int32_field(25u32, v.to_i32(), buf);
-        }
-        if let Some(ref v) = self.sync_choice {
-            ::buffa::types::put_int32_field(26u32, v.to_i32(), buf);
+        if let Some(v) = self.corrected {
+            ::buffa::types::put_bool_field(25u32, v, buf);
         }
         if let Some(ref v) = self.page_url {
-            ::buffa::types::put_string_field(27u32, v, buf);
+            ::buffa::types::put_string_field(26u32, v, buf);
         }
         if let Some(ref v) = self.banner_url {
-            ::buffa::types::put_string_field(28u32, v, buf);
+            ::buffa::types::put_string_field(27u32, v, buf);
         }
         if let Some(ref v) = self.background_url {
-            ::buffa::types::put_string_field(29u32, v, buf);
+            ::buffa::types::put_string_field(28u32, v, buf);
         }
         if let Some(ref v) = self.cdtitle_url {
-            ::buffa::types::put_string_field(30u32, v, buf);
+            ::buffa::types::put_string_field(29u32, v, buf);
         }
         if let Some(ref v) = self.jacket_url {
-            ::buffa::types::put_string_field(31u32, v, buf);
+            ::buffa::types::put_string_field(30u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -870,11 +848,8 @@ impl<'__a> ::serde::Serialize for SongView<'__a> {
         if let ::core::option::Option::Some(ref __v) = self.sync {
             __map.serialize_entry("sync", __v)?;
         }
-        if let ::core::option::Option::Some(ref __v) = self.sync_reason {
-            __map.serialize_entry("syncReason", __v)?;
-        }
-        if let ::core::option::Option::Some(ref __v) = self.sync_choice {
-            __map.serialize_entry("syncChoice", __v)?;
+        if let ::core::option::Option::Some(__v) = self.corrected {
+            __map.serialize_entry("corrected", &__v)?;
         }
         if let ::core::option::Option::Some(__v) = self.page_url {
             __map.serialize_entry("pageUrl", __v)?;
@@ -985,7 +960,7 @@ impl SongOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// When it came into the catalog.
+    /// When it came into the library.
     ///
     /// Field 2: `create_time`
     #[must_use]
@@ -996,7 +971,7 @@ impl SongOwnedView {
     > {
         &self.0.reborrow().create_time
     }
-    /// When its files last changed, or a user chose its sync.
+    /// When its files last changed.
     ///
     /// Field 3: `update_time`
     #[must_use]
@@ -1135,7 +1110,7 @@ impl SongOwnedView {
         self.0.reborrow().display_bpm
     }
     /// `OFFSET` as in the simfile: 0.5 means that the first beat is half a second before the music, and -0.5 that it is
-    /// half a second into it. A change of the sync does not change it here.
+    /// half a second into it. CorrectSongSync and CorrectPackSync change it by 9 ms in the file.
     ///
     /// Field 21: `offset_seconds`
     #[must_use]
@@ -1158,7 +1133,8 @@ impl SongOwnedView {
     pub fn copy_songs(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().copy_songs
     }
-    /// The sync that Grooverr uses.
+    /// The sync that Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the indexer, else
+    /// `SYNC_UNKNOWN`.
     ///
     /// Field 24: `sync`
     #[must_use]
@@ -1167,41 +1143,30 @@ impl SongOwnedView {
     ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
         self.0.reborrow().sync
     }
-    /// How we know the sync.
+    /// Grooverr changed a simfile of it, and has the original. RestoreSong can go back.
     ///
-    /// Field 25: `sync_reason`
+    /// Field 25: `corrected`
     #[must_use]
-    pub fn sync_reason(
-        &self,
-    ) -> ::core::option::Option<::buffa::EnumValue<super::super::song::SyncReason>> {
-        self.0.reborrow().sync_reason
-    }
-    /// The sync that a user chose for this song. Not set if nobody has.
-    ///
-    /// Field 26: `sync_choice`
-    #[must_use]
-    pub fn sync_choice(
-        &self,
-    ) -> ::core::option::Option<::buffa::EnumValue<super::super::Sync>> {
-        self.0.reborrow().sync_choice
+    pub fn corrected(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().corrected
     }
     /// The page on the web where it came from, if Grooverr downloaded it.
     ///
-    /// Field 27: `page_url`
+    /// Field 26: `page_url`
     #[must_use]
     pub fn page_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().page_url
     }
     /// The address of the banner, as a path on this server. Not set if the song has none.
     ///
-    /// Field 28: `banner_url`
+    /// Field 27: `banner_url`
     #[must_use]
     pub fn banner_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().banner_url
     }
     /// The address of the background, as a path on this server. Not set if the song has none.
     ///
-    /// Field 29: `background_url`
+    /// Field 28: `background_url`
     #[must_use]
     pub fn background_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().background_url
@@ -1209,14 +1174,14 @@ impl SongOwnedView {
     /// The address of the CD title, a small logo of who made the simfile, as a path on this server. Not set if the
     /// song has none.
     ///
-    /// Field 30: `cdtitle_url`
+    /// Field 29: `cdtitle_url`
     #[must_use]
     pub fn cdtitle_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().cdtitle_url
     }
     /// The address of the jacket, a square cover, as a path on this server. Not set if the song has none.
     ///
-    /// Field 31: `jacket_url`
+    /// Field 30: `jacket_url`
     #[must_use]
     pub fn jacket_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().jacket_url

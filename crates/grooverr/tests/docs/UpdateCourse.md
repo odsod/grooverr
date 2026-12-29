@@ -77,7 +77,7 @@ interface Course {
  * cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
  *
  * If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
- * `INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missingResource`, and others have none.
+ * `INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none.
  */
 interface Problem {
   /** The cause. */
@@ -86,10 +86,8 @@ interface Problem {
   message?: string;
   /** For `INVALID_FILE`: the full path of the file on the server. Not empty. */
   file?: string;
-  /** For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server. Not empty. */
-  folder?: string;
-  /** For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`. Not empty. */
-  missingResource?: string;
+  /** For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server. Not empty. */
+  directory?: string;
 }
 
 /** How hard a course is in one slot. */
@@ -140,7 +138,7 @@ type CourseEntry = {
   gainSeconds?: number;
 } & (
   | {
-      /** A song of the catalog. */
+      /** A song of the library. */
       song: SongPath;
     }
   | {
@@ -179,7 +177,7 @@ type CourseEntry = {
     }
   | {
       /**
-       * Set in place of `song` if the catalog has no such song. The text from the file, such as
+       * Set in place of `song` if the library has no such song. The text from the file, such as
        * `In The Groove/Anubis`: the folder of the pack and that of the song, or only `Anubis`. The game skips
        * it. To get the song, search for it with ListReleases. Send it back as it is to keep it.
        * Not empty. Must be one line.
@@ -190,9 +188,8 @@ type CourseEntry = {
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
-  | "INVALID_FILE" | "UNRESOLVED_FILTER" | "ORIGINAL_MISSING" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_NEEDS_COOKIE"
-  | "INDEXER_CHANGED" | "ARCHIVE_REFUSED" | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE"
-  | "SONGS_IGNORED";
+  | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_NEEDS_COOKIE" | "INDEXER_CHANGED" | "ARCHIVE_REFUSED"
+  | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED";
 
 /** The slot of a chart in the game. */
 type Difficulty =

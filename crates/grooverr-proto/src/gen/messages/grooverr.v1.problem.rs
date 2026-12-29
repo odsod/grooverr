@@ -28,20 +28,14 @@ pub struct Problem {
     /// Field 3: `file`
     #[serde(rename = "file", skip_serializing_if = "::core::option::Option::is_none")]
     pub file: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
+    /// For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
     ///
-    /// Field 4: `folder`
-    #[serde(rename = "folder", skip_serializing_if = "::core::option::Option::is_none")]
-    pub folder: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`.
-    ///
-    /// Field 5: `missing_resource`
+    /// Field 4: `directory`
     #[serde(
-        rename = "missingResource",
-        alias = "missing_resource",
+        rename = "directory",
         skip_serializing_if = "::core::option::Option::is_none"
     )]
-    pub missing_resource: ::core::option::Option<::buffa::alloc::string::String>,
+    pub directory: ::core::option::Option<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -52,8 +46,7 @@ impl ::core::fmt::Debug for Problem {
             .field("reason", &self.reason)
             .field("message", &self.message)
             .field("file", &self.file)
-            .field("folder", &self.folder)
-            .field("missing_resource", &self.missing_resource)
+            .field("directory", &self.directory)
             .finish()
     }
 }
@@ -97,22 +90,12 @@ impl Problem {
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::folder`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_folder(
+    ///Sets [`Self::directory`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_directory(
         mut self,
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
-        self.folder = Some(value.into());
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::missing_resource`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_missing_resource(
-        mut self,
-        value: impl Into<::buffa::alloc::string::String>,
-    ) -> Self {
-        self.missing_resource = Some(value.into());
+        self.directory = Some(value.into());
         self
     }
 }
@@ -199,10 +182,7 @@ impl ::buffa::Message for Problem {
         if let Some(ref v) = self.file {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if let Some(ref v) = self.folder {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.missing_resource {
+        if let Some(ref v) = self.directory {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -224,11 +204,8 @@ impl ::buffa::Message for Problem {
         if let Some(ref v) = self.file {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        if let Some(ref v) = self.folder {
+        if let Some(ref v) = self.directory {
             ::buffa::types::put_string_field(4u32, v, buf);
-        }
-        if let Some(ref v) = self.missing_resource {
-            ::buffa::types::put_string_field(5u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -278,18 +255,8 @@ impl ::buffa::Message for Problem {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::types::merge_string(
-                    self.folder.get_or_insert_with(::buffa::alloc::string::String::new),
-                    buf,
-                )?;
-            }
-            5u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                ::buffa::types::merge_string(
                     self
-                        .missing_resource
+                        .directory
                         .get_or_insert_with(::buffa::alloc::string::String::new),
                     buf,
                 )?;
@@ -305,8 +272,7 @@ impl ::buffa::Message for Problem {
         self.reason = ::core::option::Option::None;
         self.message = ::core::option::Option::None;
         self.file = ::core::option::Option::None;
-        self.folder = ::core::option::Option::None;
-        self.missing_resource = ::core::option::Option::None;
+        self.directory = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -352,42 +318,35 @@ pub mod problem {
         /// A simfile, a course file or a file of a profile cannot be read. Tell the person to correct it, or to get a new copy:
         /// `file` says which.
         INVALID_FILE = 1i32,
-        /// The filter names something that is gone, such as a playlist or a player: `missing_resource` says what. Change the
-        /// filter, or bring it back.
-        UNRESOLVED_FILTER = 2i32,
-        /// The original of a song or a pack is gone, and the projection has the last copy of its files. Do not try again.
-        /// Tell the person to copy the folder in `folder` back to a library, or to delete it by hand. Each such folder is
-        /// a problem of its own.
-        ORIGINAL_MISSING = 3i32,
         /// A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
-        /// it: `folder` says which.
-        STORAGE_FAILED = 4i32,
+        /// it: `directory` says which.
+        STORAGE_FAILED = 2i32,
         /// A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
         /// use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
-        SITE_DOWN = 5i32,
+        SITE_DOWN = 3i32,
         /// A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
         /// for UpdateIndexer.
-        INDEXER_NEEDS_COOKIE = 6i32,
+        INDEXER_NEEDS_COOKIE = 4i32,
         /// A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a
         /// link, until there is a new version of Grooverr.
-        INDEXER_CHANGED = 7i32,
+        INDEXER_CHANGED = 5i32,
         /// An archive has no songs, is damaged, or is not safe to open. Do not try again. Delete the download, and
         /// get the songs from another place.
-        ARCHIVE_REFUSED = 8i32,
+        ARCHIVE_REFUSED = 6i32,
         /// The profile of the player of a user is gone from the folder of the players. Bring the profile back, or set another
         /// `player` with UpdateUserAccess.
-        PLAYER_MISSING = 9i32,
+        PLAYER_MISSING = 7i32,
         /// A fault in Grooverr. Tell the person: the log has more.
-        UNEXPECTED = 10i32,
+        UNEXPECTED = 8i32,
         /// The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
         /// on `pack_release` for this pack. Do not try again.
-        NO_ARCHIVE = 11i32,
+        NO_ARCHIVE = 9i32,
         /// The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
-        NOT_IN_ARCHIVE = 12i32,
+        NOT_IN_ARCHIVE = 10i32,
         /// The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
         /// a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
-        /// those songs into a pack of their own, in a library.
-        SONGS_IGNORED = 13i32,
+        /// those songs into a pack of their own, in a folder.
+        SONGS_IGNORED = 11i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -396,12 +355,6 @@ pub mod problem {
         ///Idiomatic alias for [`Self::INVALID_FILE`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const InvalidFile: Self = Self::INVALID_FILE;
-        ///Idiomatic alias for [`Self::UNRESOLVED_FILTER`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const UnresolvedFilter: Self = Self::UNRESOLVED_FILTER;
-        ///Idiomatic alias for [`Self::ORIGINAL_MISSING`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const OriginalMissing: Self = Self::ORIGINAL_MISSING;
         ///Idiomatic alias for [`Self::STORAGE_FAILED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const StorageFailed: Self = Self::STORAGE_FAILED;
@@ -529,18 +482,16 @@ pub mod problem {
             match value {
                 0i32 => ::core::option::Option::Some(Self::REASON_UNSPECIFIED),
                 1i32 => ::core::option::Option::Some(Self::INVALID_FILE),
-                2i32 => ::core::option::Option::Some(Self::UNRESOLVED_FILTER),
-                3i32 => ::core::option::Option::Some(Self::ORIGINAL_MISSING),
-                4i32 => ::core::option::Option::Some(Self::STORAGE_FAILED),
-                5i32 => ::core::option::Option::Some(Self::SITE_DOWN),
-                6i32 => ::core::option::Option::Some(Self::INDEXER_NEEDS_COOKIE),
-                7i32 => ::core::option::Option::Some(Self::INDEXER_CHANGED),
-                8i32 => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
-                9i32 => ::core::option::Option::Some(Self::PLAYER_MISSING),
-                10i32 => ::core::option::Option::Some(Self::UNEXPECTED),
-                11i32 => ::core::option::Option::Some(Self::NO_ARCHIVE),
-                12i32 => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
-                13i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
+                2i32 => ::core::option::Option::Some(Self::STORAGE_FAILED),
+                3i32 => ::core::option::Option::Some(Self::SITE_DOWN),
+                4i32 => ::core::option::Option::Some(Self::INDEXER_NEEDS_COOKIE),
+                5i32 => ::core::option::Option::Some(Self::INDEXER_CHANGED),
+                6i32 => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
+                7i32 => ::core::option::Option::Some(Self::PLAYER_MISSING),
+                8i32 => ::core::option::Option::Some(Self::UNEXPECTED),
+                9i32 => ::core::option::Option::Some(Self::NO_ARCHIVE),
+                10i32 => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
+                11i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 _ => ::core::option::Option::None,
             }
         }
@@ -551,8 +502,6 @@ pub mod problem {
             match self {
                 Self::REASON_UNSPECIFIED => "REASON_UNSPECIFIED",
                 Self::INVALID_FILE => "INVALID_FILE",
-                Self::UNRESOLVED_FILTER => "UNRESOLVED_FILTER",
-                Self::ORIGINAL_MISSING => "ORIGINAL_MISSING",
                 Self::STORAGE_FAILED => "STORAGE_FAILED",
                 Self::SITE_DOWN => "SITE_DOWN",
                 Self::INDEXER_NEEDS_COOKIE => "INDEXER_NEEDS_COOKIE",
@@ -571,12 +520,6 @@ pub mod problem {
                     ::core::option::Option::Some(Self::REASON_UNSPECIFIED)
                 }
                 "INVALID_FILE" => ::core::option::Option::Some(Self::INVALID_FILE),
-                "UNRESOLVED_FILTER" => {
-                    ::core::option::Option::Some(Self::UNRESOLVED_FILTER)
-                }
-                "ORIGINAL_MISSING" => {
-                    ::core::option::Option::Some(Self::ORIGINAL_MISSING)
-                }
                 "STORAGE_FAILED" => ::core::option::Option::Some(Self::STORAGE_FAILED),
                 "SITE_DOWN" => ::core::option::Option::Some(Self::SITE_DOWN),
                 "INDEXER_NEEDS_COOKIE" => {
@@ -596,8 +539,6 @@ pub mod problem {
             &[
                 Self::REASON_UNSPECIFIED,
                 Self::INVALID_FILE,
-                Self::UNRESOLVED_FILTER,
-                Self::ORIGINAL_MISSING,
                 Self::STORAGE_FAILED,
                 Self::SITE_DOWN,
                 Self::INDEXER_NEEDS_COOKIE,

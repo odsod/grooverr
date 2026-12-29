@@ -48,7 +48,7 @@ pub struct Activity {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub api_key: ::core::option::Option<::buffa::alloc::string::String>,
-    /// How many resources it changed. 0 for a call such as RefreshLibrary, or if all was as asked already.
+    /// How many resources it changed. 0 for a call such as RefreshFolder, or if all was as asked already.
     ///
     /// Field 6: `change_count`
     #[serde(
@@ -69,7 +69,7 @@ pub struct Activity {
     )]
     pub view: ::core::option::Option<::buffa::EnumValue<activity::View>>,
     /// All that it changed before it answered, such as a pack and each of its songs. What follows later is not here, such
-    /// as the songs that come into a projection: see its `state`. Only with the view `FULL`.
+    /// as the songs that a refresh finds: see its `state`. Only with the view `FULL`.
     ///
     /// Field 8: `changes`
     #[serde(

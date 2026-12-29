@@ -6,7 +6,7 @@
 /// Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
 /// short, read their PlayerStats.
 ///
-/// It counts for the chart, so it is the same in all songs that have these steps. If the chart leaves the catalog,
+/// It counts for the chart, so it is the same in all songs that have these steps. If the chart leaves the library,
 /// the score stays, with `unresolved_chart`.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
@@ -1231,9 +1231,9 @@ pub mod score {
     pub enum Type {
         /// Never used.
         TYPE_UNSPECIFIED = 0i32,
-        /// A chart: `chart`, or `unresolved_chart` if the catalog does not have it.
+        /// A chart: `chart`, or `unresolved_chart` if the library does not have it.
         CHART = 1i32,
-        /// A course: `course`, or `unresolved_course` if the catalog does not have it.
+        /// A course: `course`, or `unresolved_course` if the library does not have it.
         COURSE = 2i32,
     }
     impl Type {

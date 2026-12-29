@@ -299,12 +299,11 @@ impl App {
                 Ok(())
             })
             .await?;
-        self.signals.projections.wake();
         Ok(())
     }
 }
 
-/// Finds the target that a favorite request names in the catalog.
+/// Finds the target that a favorite request names in the library.
 fn change_for(conn: &Connection, favorite: &Favorite) -> Result<Change, Error> {
     let (kind, path) = match favorite.target.as_ref().expect("required") {
         Target::Chart(path) => (Type::CHART, path),

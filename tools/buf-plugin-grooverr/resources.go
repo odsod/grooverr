@@ -311,7 +311,7 @@ func onePattern(_ context.Context, w check.ResponseWriter, _ check.Request, m pr
 }
 
 // FORCE checks that a delete that takes other resources with it must be asked for (AEP-135). A singleton, such as
-// `projections/{projection_id}/stats`, is no child here: it is always there, and goes with its parent (AEP-156).
+// `players/{player_id}/stats`, is no child here: it is always there, and goes with its parent (AEP-156).
 func force(_ context.Context, w check.ResponseWriter, req check.Request, m protoreflect.MessageDescriptor) error {
 	path := m.Fields().ByName("path")
 	if !strings.HasPrefix(string(m.Name()), "Delete") || !isRequest(m) || path == nil {

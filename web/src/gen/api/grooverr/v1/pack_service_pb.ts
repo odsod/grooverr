@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/pack_service.proto.
  */
 export const file_grooverr_v1_pack_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9wYWNrX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAiK4AwoQTGlzdFBhY2tzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBARLJAgoIb3JkZXJfYnkYBCABKAlCtgK6SKwCugGoAgoIb3JkZXJfYnkSkAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb3J0X3RpdGxlYCwgYHllYXJgLCBgc29uZ19jb3VudGAsIGBjcmVhdGVfdGltZWAaiAF0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfHNvcnRfdGl0bGV8eWVhcnxzb25nX2NvdW50fGNyZWF0ZV90aW1lKSgsICotPyhkaXNwbGF5X25hbWV8c29ydF90aXRsZXx5ZWFyfHNvbmdfY291bnR8Y3JlYXRlX3RpbWUpKSopJCcpik8DGgEBIngKEUxpc3RQYWNrc1Jlc3BvbnNlEi0KB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5QYWNrQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAi6AEKEVVwZGF0ZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhItCgRwYWNrGAIgASgLMhEuZ3Jvb3ZlcnIudjEuUGFja0IMukgDyAEBik8DGgECEnMKC3VwZGF0ZV9tYXNrGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0JCukg54gE2EgxkaXNwbGF5X25hbWUSE3Nlcmllc19kaXNwbGF5X25hbWUSBHllYXISC3N5bmNfY2hvaWNlik8DGgEBIlsKEURlbGV0ZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIVCgVmb3JjZRgCIAEoCEIGik8DGgEBMsQCCgtQYWNrU2VydmljZRJECgdHZXRQYWNrEhsuZ3Jvb3ZlcnIudjEuR2V0UGFja1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgGKtRgCCAESVQoJTGlzdFBhY2tzEh0uZ3Jvb3ZlcnIudjEuTGlzdFBhY2tzUmVxdWVzdBoeLmdyb292ZXJyLnYxLkxpc3RQYWNrc1Jlc3BvbnNlIgmQAgGKtRgCCAESSgoKVXBkYXRlUGFjaxIeLmdyb292ZXJyLnYxLlVwZGF0ZVBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEkwKCkRlbGV0ZVBhY2sSHi5ncm9vdmVyci52MS5EZWxldGVQYWNrUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIGirUYAggDYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_pack]);
+  fileDesc("Ch5ncm9vdmVyci92MS9wYWNrX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAiK4AwoQTGlzdFBhY2tzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBARLJAgoIb3JkZXJfYnkYBCABKAlCtgK6SKwCugGoAgoIb3JkZXJfYnkSkAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb3J0X3RpdGxlYCwgYHllYXJgLCBgc29uZ19jb3VudGAsIGBjcmVhdGVfdGltZWAaiAF0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfHNvcnRfdGl0bGV8eWVhcnxzb25nX2NvdW50fGNyZWF0ZV90aW1lKSgsICotPyhkaXNwbGF5X25hbWV8c29ydF90aXRsZXx5ZWFyfHNvbmdfY291bnR8Y3JlYXRlX3RpbWUpKSopJCcpik8DGgEBIngKEUxpc3RQYWNrc1Jlc3BvbnNlEi0KB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5QYWNrQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAi2wEKEVVwZGF0ZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhItCgRwYWNrGAIgASgLMhEuZ3Jvb3ZlcnIudjEuUGFja0IMukgDyAEBik8DGgECEmYKC3VwZGF0ZV9tYXNrGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0I1ukgs4gEpEgxkaXNwbGF5X25hbWUSE3Nlcmllc19kaXNwbGF5X25hbWUSBHllYXKKTwMaAQEiSQoWQ29ycmVjdFBhY2tTeW5jUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQIiXAoSUmVzdG9yZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIVCgVmb3JjZRgCIAEoCEIGik8DGgEBIlsKEURlbGV0ZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIVCgVmb3JjZRgCIAEoCEIGik8DGgEBMugDCgtQYWNrU2VydmljZRJECgdHZXRQYWNrEhsuZ3Jvb3ZlcnIudjEuR2V0UGFja1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgGKtRgCCAESVQoJTGlzdFBhY2tzEh0uZ3Jvb3ZlcnIudjEuTGlzdFBhY2tzUmVxdWVzdBoeLmdyb292ZXJyLnYxLkxpc3RQYWNrc1Jlc3BvbnNlIgmQAgGKtRgCCAESSgoKVXBkYXRlUGFjaxIeLmdyb292ZXJyLnYxLlVwZGF0ZVBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCElQKD0NvcnJlY3RQYWNrU3luYxIjLmdyb292ZXJyLnYxLkNvcnJlY3RQYWNrU3luY1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgKKtRgCCAISTAoLUmVzdG9yZVBhY2sSHy5ncm9vdmVyci52MS5SZXN0b3JlUGFja1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgKKtRgCCAISTAoKRGVsZXRlUGFjaxIeLmdyb292ZXJyLnYxLkRlbGV0ZVBhY2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IgaKtRgCCANiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_pack]);
 
 /**
  * The request of GetPack.
@@ -70,13 +70,12 @@ export type ListPacksRequest = Message<"grooverr.v1.ListPacksRequest"> & {
    *   count.
    * - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
    * - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-   * - Names of values: `published_sync`, `sync_choice`. With `==`, `!=` and `in`, such as
-   *   `published_sync == "ITG_SYNC"`. `null` finds those that are not set.
+   * - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
    * - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
    * - List of names of values: `steps_types`. With `in` and `size()`.
    * - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
    *   player.
-   * - True or false: `incomplete`.
+   * - True or false: `incomplete`, `corrected`.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
    * supported.
@@ -85,6 +84,8 @@ export type ListPacksRequest = Message<"grooverr.v1.ListPacksRequest"> & {
    * - The packs of a series: `series == "series/itl-59f606"`
    * - For the dance pad, added this month:
    *   `"DANCE_SINGLE" in steps_types && create_time >= timestamp("2026-12-01T00:00:00Z")`
+   * - Packs that `Pack.ini` says have ITG sync: `sync == "ITG_SYNC"`
+   * - Packs that Grooverr corrected: `corrected`
    *
    * @generated from field: string filter = 3;
    */
@@ -162,8 +163,8 @@ export type UpdatePackRequest = Message<"grooverr.v1.UpdatePackRequest"> & {
   pack?: Pack | undefined;
 
   /**
-   * The fields to write. If not set, those that `pack` has. To go back to what is published, name a field here and
-   * leave it out of `pack`.
+   * The fields to write. If not set, those that `pack` has. To clear a field, name it here and leave it out of `pack`:
+   * its line in `Pack.ini` becomes empty.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 3;
    */
@@ -176,6 +177,55 @@ export type UpdatePackRequest = Message<"grooverr.v1.UpdatePackRequest"> & {
  */
 export const UpdatePackRequestSchema: GenMessage<UpdatePackRequest> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_pack_service, 3);
+
+/**
+ * The request of CorrectPackSync.
+ *
+ * @generated from message grooverr.v1.CorrectPackSyncRequest
+ */
+export type CorrectPackSyncRequest = Message<"grooverr.v1.CorrectPackSyncRequest"> & {
+  /**
+   * The pack.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+};
+
+/**
+ * Describes the message grooverr.v1.CorrectPackSyncRequest.
+ * Use `create(CorrectPackSyncRequestSchema)` to create a new message.
+ */
+export const CorrectPackSyncRequestSchema: GenMessage<CorrectPackSyncRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 4);
+
+/**
+ * The request of RestorePack.
+ *
+ * @generated from message grooverr.v1.RestorePackRequest
+ */
+export type RestorePackRequest = Message<"grooverr.v1.RestorePackRequest"> & {
+  /**
+   * The pack.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * Restore even if a simfile changed since Grooverr corrected it. The change of the person is lost.
+   *
+   * @generated from field: bool force = 2;
+   */
+  force: boolean;
+};
+
+/**
+ * Describes the message grooverr.v1.RestorePackRequest.
+ * Use `create(RestorePackRequestSchema)` to create a new message.
+ */
+export const RestorePackRequestSchema: GenMessage<RestorePackRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 5);
 
 /**
  * The request of DeletePack.
@@ -191,8 +241,7 @@ export type DeletePackRequest = Message<"grooverr.v1.DeletePackRequest"> & {
   path: string;
 
   /**
-   * Also delete the songs in it, and remove them from all projections. Without this, a pack with songs is not
-   * deleted.
+   * Also delete the songs in it. Without this, a pack with songs is not deleted.
    *
    * @generated from field: bool force = 2;
    */
@@ -204,10 +253,10 @@ export type DeletePackRequest = Message<"grooverr.v1.DeletePackRequest"> & {
  * Use `create(DeletePackRequestSchema)` to create a new message.
  */
 export const DeletePackRequestSchema: GenMessage<DeletePackRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 4);
+  messageDesc(file_grooverr_v1_pack_service, 6);
 
 /**
- * Find the packs of the catalog, correct their name, series, year or sync, and delete them.
+ * Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
  *
  * @generated from service grooverr.v1.PackService
  */
@@ -223,7 +272,7 @@ export const PackService: GenService<{
     output: typeof PackSchema;
   },
   /**
-   * Finds packs, such as by name, year, series, or when they came into the catalog.
+   * Finds packs, such as by name, year, series, or when they came into the library.
    *
    * @generated from rpc grooverr.v1.PackService.ListPacks
    */
@@ -233,9 +282,9 @@ export const PackService: GenService<{
     output: typeof ListPacksResponseSchema;
   },
   /**
-   * Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
-   * projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The
-   * path of the pack stays. A heart on a series is unresolved when no pack has its name any more.
+   * Corrects the name, series or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
+   * The game shows the new values at its next start, when it has the files. The path of the pack stays. A heart on a series
+   * is unresolved when no pack has its name any more.
    *
    * @generated from rpc grooverr.v1.PackService.UpdatePack
    */
@@ -245,7 +294,32 @@ export const PackService: GenService<{
     output: typeof PackSchema;
   },
   /**
-   * Deletes the original files of a pack. This cannot be taken back. All in its folder goes, also songs that the game ignores.
+   * Corrects every song of a pack for ITG sync, then writes `SyncOffset=NULL` in its `Pack.ini`. All offsets in each
+   * simfile move 9 ms lower. The original of each file is kept. DeadSync shows a changed offset only after "Reload
+   * Songs/Courses". To call it again changes nothing.
+   *
+   * @generated from rpc grooverr.v1.PackService.CorrectPackSync
+   */
+  correctPackSync: {
+    methodKind: "unary";
+    input: typeof CorrectPackSyncRequestSchema;
+    output: typeof PackSchema;
+  },
+  /**
+   * Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals.
+   * DeadSync shows a changed offset only after "Reload Songs/Courses". If a simfile was changed by a person or the game
+   * since Grooverr corrected it, this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the
+   * person.
+   *
+   * @generated from rpc grooverr.v1.PackService.RestorePack
+   */
+  restorePack: {
+    methodKind: "unary";
+    input: typeof RestorePackRequestSchema;
+    output: typeof PackSchema;
+  },
+  /**
+   * Deletes the files of a pack. This cannot be taken back. All in its folder goes, also songs that the game ignores.
    *
    * @generated from rpc grooverr.v1.PackService.DeletePack
    */

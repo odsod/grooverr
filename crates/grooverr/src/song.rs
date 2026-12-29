@@ -9,9 +9,9 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{copies, text::fold};
 use grooverr_deadsync::song::SongMedia;
 use grooverr_proto::v1::{
-    DeleteSongRequest, Difficulty, GetSongPreviewRequest, GetSongRequest, ListSongsRequest,
-    ListSongsResponse, Song, SongPreview, SongService, StepsType, Sync, UpdateSongRequest,
-    problem::Reason, song::SyncReason,
+    CorrectSongSyncRequest, DeleteSongRequest, Difficulty, GetSongPreviewRequest, GetSongRequest,
+    ListSongsRequest, ListSongsResponse, RestoreSongRequest, Song, SongPreview, SongService,
+    StepsType, Sync, problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -20,14 +20,13 @@ use crate::{
     pack,
     server::{
         caller::Caller,
-        database::Changes,
         error::{self, Error},
         files::relative_in,
         filter::{self, Field, Kind, List, Order, Table},
-        functions, mask,
+        functions,
         media::{self, MediaFile},
         page::Page,
-        problems, row, time,
+        problems, row,
     },
 };
 
@@ -245,7 +244,7 @@ const STEPS: &[Field] = &[
     },
 ];
 
-/// What a filter for songs supports. A projection has one too.
+/// What a filter for songs supports.
 pub const TABLE: Table = Table {
     fields: &[
         Field {
@@ -319,14 +318,9 @@ pub const TABLE: Table = Table {
             kind: Kind::Name(filter::names::<Sync>),
         },
         Field {
-            name: "sync_reason",
-            sql: "song.sync_reason",
-            kind: Kind::Name(filter::names::<SyncReason>),
-        },
-        Field {
-            name: "sync_choice",
-            sql: "song.sync_choice",
-            kind: Kind::Name(filter::names::<Sync>),
+            name: "corrected",
+            sql: "song.corrected",
+            kind: Kind::Flag,
         },
         Field {
             name: "has_lua",
@@ -375,14 +369,16 @@ pub struct OnDisk {
     pub path: String,
     /// The name of the folder of the pack.
     pub pack_folder: String,
-    /// The path of the library.
-    pub library: String,
-    /// The folder of the library. The files are saved relative to it.
-    pub library_folder: String,
-    /// The folder, relative to that of the library.
+    /// The path of the folder.
     pub folder: String,
-    /// The simfile, relative to the folder of the library.
+    /// The directory of the folder. The files are saved relative to it.
+    pub directory: String,
+    /// The place of the song folder, relative to that directory.
+    pub place: String,
+    /// The simfile, relative to that directory.
     pub simfile: String,
+    /// If Grooverr changed a simfile of the song, and has the original.
+    pub corrected: bool,
     /// When the song is read again.
     pub version: Version,
 }
@@ -396,6 +392,8 @@ pub struct Version {
     pub simfile_time: String,
     /// When a file last came into the folder, or left it.
     pub folder_time: String,
+    /// If an original is kept for its simfile.
+    pub original: bool,
 }
 
 #[expect(
@@ -434,22 +432,37 @@ impl SongService for App {
         Response::ok(self.db.read(read).await?)
     }
 
-    async fn update_song(
+    async fn correct_song_sync(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, UpdateSongRequest>,
+        request: ServiceRequest<'_, CorrectSongSyncRequest>,
+    ) -> ServiceResult<Song> {
+        let path = request.to_owned_message().path.expect("required");
+        let plan_path = path.clone();
+        let updated = app::change_song(self, Caller::of(&ctx).clone(), &path, move |conn| {
+            let layout = pack::originals::load_song(conn, &plan_path)?;
+            let planned = pack::originals::plan_correct_song(&layout)?;
+            Ok((layout.path, planned))
+        })
+        .await?;
+        Response::ok(updated)
+    }
+
+    async fn restore_song(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, RestoreSongRequest>,
     ) -> ServiceResult<Song> {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
-        let new = request.song.into_option().expect("required");
-        let fields = mask::fields(request.update_mask.as_option(), &new);
-        let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            update(tx, changes, &path, &new, &fields)
-        });
-        let (updated, changed) = updated.await?;
-        if changed {
-            self.signals.projections.wake();
-        }
+        let force = request.force.unwrap_or_default();
+        let plan_path = path.clone();
+        let updated = app::change_song(self, Caller::of(&ctx).clone(), &path, move |conn| {
+            let layout = pack::originals::load_song(conn, &plan_path)?;
+            let planned = pack::originals::plan_restore_song(&layout, force)?;
+            Ok((layout.path, planned))
+        })
+        .await?;
         Response::ok(updated)
     }
 
@@ -464,14 +477,7 @@ impl SongService for App {
         let files = self.files.lock().await;
         let wanted = path.clone();
         let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
-        pack::remove_original(
-            &self.db,
-            &self.config,
-            &files,
-            &pack_folder,
-            Some(&song_folder),
-        )
-        .await?;
+        pack::delete_files(&self.db, &files, &pack_folder, Some(&song_folder)).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let song = remove(tx, &path)?;
             changes.delete(&path, song.display_name.as_deref().unwrap_or_default());
@@ -522,8 +528,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
         has_lua: row.get("has_lua")?,
         copy_songs: row::json(row, "copy_songs")?.unwrap_or_default(),
         sync: row::value(row, "sync")?,
-        sync_reason: row::value(row, "sync_reason")?,
-        sync_choice: row::value(row, "sync_choice")?,
+        corrected: row.get("corrected")?,
         page_url: row.get("page_url")?,
         banner_url: url("banner")?,
         background_url: url("background")?,
@@ -561,7 +566,7 @@ pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<Me
         _ => return Ok(None),
     };
     let sql = format!(
-        "SELECT library.folder, {file} FROM song JOIN library ON library.path = song.library WHERE song.path = ?"
+        "SELECT folder.directory, {file} FROM song JOIN folder ON folder.path = song.folder WHERE song.path = ?"
     );
     let found = conn.query_row(&sql, [path], media::from_row).optional()?;
     Ok(found.flatten())
@@ -613,8 +618,8 @@ fn list(
     })
 }
 
-/// Writes a song that was read, in place of the older one, and gives its row. The charts, [`pack::apply_edits`],
-/// [`write_text`] and [`settle`] come after it.
+/// Writes a song that was read, in place of the older one, and gives its row. The charts,
+/// [`pack::apply_origin_and_sync`], [`write_text`] and [`settle`] come after it.
 ///
 /// # Errors
 ///
@@ -626,24 +631,24 @@ pub fn insert(
     media: &SongMedia,
 ) -> Result<i64, Error> {
     delete(conn, &found.path)?;
-    // A simfile from the web can name any file of the server. One outside of the library is not ours to show.
+    // A simfile from the web can name any file of the server. One outside of the folder is not ours to show.
     let file = |file: &Option<PathBuf>| -> Option<String> {
-        relative_in(Path::new(&found.library_folder), file.as_ref()?)
+        relative_in(Path::new(&found.directory), file.as_ref()?)
     };
-    let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, library, folder, simfile, simfile_size, simfile_time,
+    let sql = "INSERT INTO song (path, pack, pack_folder, folder_name, folder, place, simfile, simfile_size, simfile_time,
             folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,
             origin, length_seconds, min_bpm, max_bpm, display_bpm, offset_seconds, has_lua, problems, music, banner,
-            background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, sync, sync_reason, copies, create_time,
-            update_time)
+            background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, sync, corrected, original, copies,
+            create_time, update_time)
         SELECT ?1, pack.id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
-            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, 0, ?9, ?9
+            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, 0, ?9, max(?9, ?8)
         FROM pack WHERE pack.folder_name = ?2";
     conn.prepare_cached(sql)?.execute(params![
         found.path,
         found.pack_folder,
         song.folder_name,
-        found.library,
         found.folder,
+        found.place,
         found.simfile,
         found.version.simfile_size,
         found.version.simfile_time,
@@ -672,7 +677,8 @@ pub fn insert(
         media.sample_start_seconds,
         media.sample_length_seconds,
         row::name(Sync::SYNC_UNKNOWN),
-        row::name(SyncReason::SYNC_REASON_UNKNOWN),
+        found.corrected,
+        found.version.original,
     ])?;
     let id = conn.last_insert_rowid();
     // Until the copies are known, it is alone.
@@ -696,52 +702,7 @@ pub fn write_text(conn: &Connection, id: i64) -> Result<(), Error> {
     Ok(())
 }
 
-/// Writes the choice of sync of a song, then works out what counts for it and its pack.
-///
-/// # Errors
-///
-/// `NOT_FOUND`, or if the database cannot be written.
-pub fn update(
-    conn: &Connection,
-    changes: &mut Changes,
-    path: &str,
-    new: &Song,
-    fields: &[String],
-) -> Result<(Song, bool), Error> {
-    let old = get(conn, path)?;
-    let desired = new.sync_choice.and_then(|sync| sync.as_known());
-    let has_choice = fields.iter().any(|field| field == "sync_choice");
-    if !has_choice || desired == old.sync_choice.and_then(|sync| sync.as_known()) {
-        return Ok((old, false));
-    }
-    let (pack_folder, song_folder) = folders(conn, path)?;
-    match desired {
-        Some(sync) => {
-            conn.execute(
-                "INSERT INTO sync_choice (pack_folder, song_folder, sync, update_time)
-                    VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET sync = excluded.sync,
-                    update_time = excluded.update_time",
-                params![pack_folder, song_folder, row::name(sync), time::now()],
-            )?;
-        }
-        None => {
-            conn.execute(
-                "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
-                params![pack_folder, song_folder],
-            )?;
-        }
-    }
-    pack::apply_edits(conn, &pack_folder)?;
-    let updated = get(conn, path)?;
-    changes.update(
-        path,
-        updated.display_name.as_deref().unwrap_or_default(),
-        vec!["sync_choice".to_owned()],
-    );
-    Ok((updated, true))
-}
-
-/// The folders of a song, for its choice of sync and for its files.
+/// The folders of a song, for its files and its origin in the index.
 fn folders(conn: &Connection, path: &str) -> Result<(String, String), Error> {
     let sql = "SELECT pack_folder, folder_name FROM song WHERE path = ?";
     let found = conn
@@ -761,10 +722,6 @@ pub fn remove(conn: &Connection, path: &str) -> Result<Song, Error> {
     let song = get(conn, path)?;
     let (pack_folder, song_folder) = folders(conn, path)?;
     delete(conn, path)?;
-    conn.execute(
-        "DELETE FROM sync_choice WHERE pack_folder = ? AND song_folder = ?",
-        params![pack_folder, song_folder],
-    )?;
     conn.execute(
         "DELETE FROM origin WHERE pack_folder = ? AND song_folder = ?",
         params![pack_folder, song_folder],

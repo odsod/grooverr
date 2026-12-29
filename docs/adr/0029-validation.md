@@ -21,12 +21,12 @@ Proposed
 
 ### Four levels
 
-| Level           | Command                      | Checks                                                                 | When                    |
-| --------------- | ---------------------------- | ---------------------------------------------------------------------- | ----------------------- |
-| 1. Rules        | `mise run test`              | One function                                                           | During work             |
-| 2. API          | `mise run test`              | A complete server with test songs ([ADR-0017](0017-feedback-loop.md))  | During work, each push  |
-| 3. Real library | `mise run validate <folder>` | A complete server with a folder of the user, compared with DeadSync    | Before a merge, release |
-| 4. In the game  | By a person                  | The projection shows, plays in sync, and lists and hearts go both ways | Before a release        |
+| Level           | Command                      | Checks                                                                | When                    |
+| --------------- | ---------------------------- | --------------------------------------------------------------------- | ----------------------- |
+| 1. Rules        | `mise run test`              | One function                                                          | During work             |
+| 2. API          | `mise run test`              | A complete server with test songs ([ADR-0017](0017-feedback-loop.md)) | During work, each push  |
+| 3. Real library | `mise run validate <folder>` | A complete server with a folder of the user, compared with DeadSync   | Before a merge, release |
+| 4. In the game  | By a person                  | Corrected packs show, play in sync, and lists and hearts go both ways | Before a release        |
 
 ### The judge
 
@@ -39,21 +39,21 @@ Proposed
 ### What `validate` does
 
 1. Notes the name, size, time and content hash of each file.
-2. Starts Grooverr with the folder as a library that it can only read, and with new folders for all else.
+2. Starts Grooverr with this folder, which it can only read, and with new folders for all else.
 3. Compares all songs and charts of the API with the judge, and each note of each preview.
-4. Makes a projection with all songs. The judge must find the same in it as in the original.
-5. Makes one with a filter and a sync, changes a list, and stops the server hard in the middle. Then it compares again.
+4. Copies some packs with their simfiles into a temporary folder, and starts Grooverr with it. It corrects the name, series, year and sync of
+   each one, and stops the server hard in the middle. After the rest is done, the judge must find the new values, the same chart hashes, and each
+   offset 9 ms lower.
+5. Deletes the database. The new one must say the same. Then it restores all packs, and each file must be byte-identical to before.
 6. Notes the times, the memory and the size on disk. It fails if a time is above the target of a PRD.
 7. Checks that no file of the folder has changed.
-
-Its temporary folder must be on the same disk as the library (`TMPDIR`), because it tests hardlinks.
 
 It ends with a short report: what differs, with the file, and the numbers. **Each difference is a bug, or a line with a reason
 in the list of known ones.**
 
 - **A difference becomes a test song.** We make a small song with the same fault, for level 2. So the next agent needs no real
   library to find it.
-- **It never gets the only copy of a library.** The guide says to use a copy or a snapshot, although Grooverr only reads.
+- **It never gets the only copy of a library.** The guide says to use a copy or a snapshot, although `validate` only reads.
 - The report has names of songs and folders of a person, so it stays outside the repo.
 
 ### Tests that read the schema

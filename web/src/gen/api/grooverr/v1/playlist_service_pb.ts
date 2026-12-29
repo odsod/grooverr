@@ -356,16 +356,12 @@ export const BatchRemovePlaylistSongsRequestSchema: GenMessage<BatchRemovePlayli
   messageDesc(file_grooverr_v1_playlist_service, 10);
 
 /**
- * Make and change lists of songs, to suggest songs to a player or to choose what a game has. The game shows each list,
- * and the filter of a projection can ask for its songs.
+ * Make and change lists of songs, to suggest songs to a player or to choose what a game has. The game shows each list.
  *
  * To suggest songs to a player, add them to their playlist `Suggestions`, with the reason as the
  * name of the section. First read their playlist `Not for me`, if there is one, and leave out what
  * is on it. To find them, use ListPlaylists with the filter
  * `player == "players/me" && display_name in ["Suggestions", "Not for me"]`.
- *
- * To see which songs of a playlist a projection does not have, use ListSongs with `include_copies` and the filter
- * `in_playlist("playlists/party-5e1c0b") && !in_projection("projections/arcade")`.
  *
  * @generated from service grooverr.v1.PlaylistService
  */
@@ -413,8 +409,7 @@ export const PlaylistService: GenService<{
     output: typeof PlaylistSchema;
   },
   /**
-   * Gives a playlist another name, and so another path. A projection with the old path in its filter is `FAILED` and
-   * keeps its songs, until its filter is corrected.
+   * Gives a playlist another name, and so another path.
    *
    * @generated from rpc grooverr.v1.PlaylistService.RenamePlaylist
    */
@@ -424,7 +419,7 @@ export const PlaylistService: GenService<{
     output: typeof PlaylistSchema;
   },
   /**
-   * Deletes a playlist. The songs stay in the catalog.
+   * Deletes a playlist. The songs stay in the library.
    *
    * @generated from rpc grooverr.v1.PlaylistService.DeletePlaylist
    */
@@ -434,8 +429,7 @@ export const PlaylistService: GenService<{
     output: typeof EmptySchema;
   },
   /**
-   * Adds one song to a playlist, at the end of a section. If it is on the list already, nothing changes. A projection
-   * whose filter asks for the list gets the song too.
+   * Adds one song to a playlist, at the end of a section. If it is on the list already, nothing changes.
    *
    * @generated from rpc grooverr.v1.PlaylistService.AddPlaylistSong
    */
@@ -455,8 +449,7 @@ export const PlaylistService: GenService<{
     output: typeof PlaylistSchema;
   },
   /**
-   * Removes one song from a playlist. If it is not there, nothing changes. It stays in the catalog, but can leave a
-   * projection.
+   * Removes one song from a playlist. If it is not there, nothing changes. It stays in the library.
    *
    * @generated from rpc grooverr.v1.PlaylistService.RemovePlaylistSong
    */

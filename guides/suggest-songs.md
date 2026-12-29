@@ -54,4 +54,4 @@ Use `BatchAddPlaylistSongs` to append songs without overwriting changes that oth
 
 Only use `UpdatePlaylist` when you must reorder or remove songs. Call `GetPlaylist` first, send back its `etag`, and keep every `unresolvedSong` entry unchanged. If the update fails because the playlist changed, read it again and merge.
 
-Adding a catalog song to a playlist brings it into the game automatically if the game's projection filter includes playlists.
+The playlist shows in the game after its next load of the profile, and after the sync if the game runs on another machine.

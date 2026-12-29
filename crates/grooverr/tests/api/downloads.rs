@@ -15,7 +15,7 @@ use crate::support::{
     Client, Failure, PASSWORD, TestServer,
     files::{
         create_link, files_under, get_download, judged_packs as judge, stopped_link, upload_good,
-        upload_sources, visible_in_library, wait_state,
+        upload_sources, visible_in_folder, wait_state,
     },
     site::{serve, serve_chunks},
     songs::{TestSong, bare_zip, song_zip, zip_tree, zip_with},
@@ -30,7 +30,7 @@ async fn discovery_ac2_only_request_makes_download() {
     let server = TestServer::start().await;
     server.refresh().await;
     assert_eq!(server.list("ListDownloads", json!({})).await.len(), 0);
-    assert_eq!(visible_in_library(&server), 0);
+    assert_eq!(visible_in_folder(&server), 0);
 
     let url = serve(song_zip("Pack", &["Song"])).await;
     let made = create_link(&server, &url).await;
@@ -53,6 +53,24 @@ async fn discovery_ac2_only_request_makes_download() {
     assert!(bare["song"].is_string());
     assert!(server.packs().join("Singles/Solo/song.sm").is_file());
     assert!(!server.packs().join("Singles/Pack.ini").exists());
+}
+
+#[tokio::test]
+async fn a_hidden_folder_in_an_archive_is_not_unpacked() {
+    let source = tempfile::tempdir().unwrap();
+    TestSong::new("Song").write(&source.path().join("Pack"));
+    let hidden = source.path().join("Pack/._grooverr");
+    fs::create_dir_all(hidden.join("Song")).unwrap();
+    fs::write(hidden.join("Pack.ini"), "[Group]\nVersion=1\n").unwrap();
+    fs::write(hidden.join("Song/song.sm"), "#TITLE:Old;\n").unwrap();
+    fs::write(source.path().join("Pack/._hidden.txt"), "hidden").unwrap();
+
+    let server = TestServer::start().await;
+    server.refresh().await;
+    upload_good(&server, "hidden.zip", zip_tree(source.path())).await;
+    assert!(server.packs().join("Pack/Song/song.sm").is_file());
+    assert!(!server.packs().join("Pack/._grooverr").exists());
+    assert!(!server.packs().join("Pack/._hidden.txt").exists());
 }
 
 #[tokio::test]
@@ -239,7 +257,7 @@ async fn discovery_ac4_unsafe_archive_refused() {
             "{name}: {failed}"
         );
     }
-    assert_eq!(visible_in_library(&server), 0);
+    assert_eq!(visible_in_folder(&server), 0);
     assert_eq!(server.list("ListPacks", json!({})).await.len(), 0);
     assert_eq!(
         server
@@ -330,7 +348,7 @@ async fn upload_cap_and_bad_name() {
         .unwrap_err();
     assert_eq!(big.reason, "INVALID_FIELD", "{big}");
     assert_eq!(server.list("ListDownloads", json!({})).await.len(), 0);
-    assert_eq!(visible_in_library(&server), 0);
+    assert_eq!(visible_in_folder(&server), 0);
 
     fs::set_permissions(server.packs(), fs::Permissions::from_mode(0o555)).unwrap();
     let blocked = upload(server.editor(), "pack.zip", song_zip("Pack", &["Song"]))
@@ -435,7 +453,7 @@ async fn delete_stops_worker_and_keeps_songs() {
 }
 
 #[tokio::test]
-async fn list_downloads_filters_match_catalog() {
+async fn list_downloads_filters_match_library() {
     let server = TestServer::start().await;
     TestSong::new("Keep").write(&server.packs().join("KeepPack"));
     server.refresh().await;

@@ -6,7 +6,7 @@
 /// Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
 /// short, read their PlayerStats.
 ///
-/// It counts for the chart, so it is the same in all songs that have these steps. If the chart leaves the catalog,
+/// It counts for the chart, so it is the same in all songs that have these steps. If the chart leaves the library,
 /// the score stays, with `unresolved_chart`.
 #[derive(Clone, Debug, Default)]
 pub struct ScoreView<'a> {

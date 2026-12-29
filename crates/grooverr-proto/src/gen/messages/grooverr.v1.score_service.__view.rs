@@ -288,7 +288,7 @@ pub struct ListScoresRequestView<'a> {
     /// Examples:
     /// - Passed at level 7 or higher: `level >= 7 && passed`
     /// - Only courses: `type == "COURSE"`
-    /// - Plays of charts that the catalog does not have: `unresolved_chart != null`
+    /// - Plays of charts that the library does not have: `unresolved_chart != null`
     /// - Passed without a miss: `passed && judgments.miss_count == 0`
     /// - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
     ///
@@ -620,7 +620,7 @@ impl ListScoresRequestOwnedView {
     /// Examples:
     /// - Passed at level 7 or higher: `level >= 7 && passed`
     /// - Only courses: `type == "COURSE"`
-    /// - Plays of charts that the catalog does not have: `unresolved_chart != null`
+    /// - Plays of charts that the library does not have: `unresolved_chart != null`
     /// - Passed without a miss: `passed && judgments.miss_count == 0`
     /// - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
     ///

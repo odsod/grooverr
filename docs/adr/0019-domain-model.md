@@ -21,12 +21,12 @@ shows how the model is now, and changes with it. This ADR has the decisions behi
 
 ### Four subdomains
 
-- **Catalog:** what we have, and what the game shows.
+- **Library:** what we have.
 - **Players:** what a person likes and plays.
 - **Discovery:** how songs get here.
 - **Access:** who can do what.
 
-The catalog knows nobody. The one exception is the filter of a projection, which can ask for hearts and lists. Discovery knows the user who asked for a
+The library knows nobody. Discovery knows the user who asked for a
 download. So each part can be understood with only the parts below it. They are for the reader:
 the code follows the resources ([ADR-0016](0016-code-structure.md)).
 
@@ -52,12 +52,12 @@ the code follows the resources ([ADR-0016](0016-code-structure.md)).
   player judges a song by dancing to it.
 - Section titles give the reasons. A player who does not want a song moves it to a playlist such
   as `Not for me`, which agents read first. These names are a habit, not a rule in the code.
-- A song that is not in the catalog cannot be on a playlist. It is downloaded first, by a user
+- A song that is not in the library cannot be on a playlist. It is downloaded first, by a user
   who has the right to do that.
 
 ### Actions are normal calls
 
-- A heart, a playlist, the filter of a projection and the sync are changed at once. Grooverr writes down
+- A heart, a playlist and the name or sync of a pack are changed at once. Grooverr writes down
   who changed what ([ADR-0012](0012-users-and-rights.md#login-and-keys)), but not the old values. A download is an entity, because it takes time and can fail.
 
 ## Alternatives considered
@@ -65,13 +65,14 @@ the code follows the resources ([ADR-0016](0016-code-structure.md)).
 ### Suggestions with approval, as in Seerr
 
 - It needs a suggestion, its songs, states and rejections: a second kind of list beside
-  playlists. Approval protects little, because a song in the game is only a link. If agents
+  playlists. Approval protects little, because a song on a list costs nothing. If agents
   download too much, a download can get a state that waits for approval.
 
 ### Changes that can be taken back
 
 - The game and people change the files too, so what we have of the past is never complete. Undo needs
-  its own rules for hearts, playlists and downloads.
+  its own rules for hearts, playlists and downloads. The one exception is a corrected pack, because its original is hard to get again
+  ([ADR-0004](0004-original-files.md)).
 
 ### Goals and tags
 

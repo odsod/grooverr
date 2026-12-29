@@ -55,7 +55,7 @@ fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// If a test or function has the name of a criterion. It can prove more than one: `catalog_ac3_ac13_...`.
+/// If a test or function has the name of a criterion. It can prove more than one: `library_ac3_ac13_...`.
 fn is_for(name: &str, prd: &str, number: u32) -> bool {
     let prefix = format!("{}_", prd.replace('-', "_"));
     let words = name.strip_prefix(&prefix).unwrap_or_default().split('_');

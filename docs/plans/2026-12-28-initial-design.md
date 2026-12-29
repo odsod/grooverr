@@ -22,7 +22,7 @@
 
 | Topic            | Documents                                                                                                                                                                   | State     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Songs and packs  | [catalog](../prd/catalog.md), [ADR-0004](../adr/0004-packs-and-projections.md)                                                                                              | In review |
+| Songs and packs  | [catalog](../prd/library.md), [ADR-0004](../adr/0004-original-files.md)                                                                                                     | In review |
 | Existing library | [existing-library](../prd/existing-library.md), [ADR-0024](../adr/0024-inside-or-outside-the-game.md)                                                                       | In review |
 | Player data      | [players](../prd/players.md), [ADR-0005](../adr/0005-player-data.md)                                                                                                        | In review |
 | Sync             | [ADR-0006](../adr/0006-file-sync-is-external.md)                                                                                                                            | In review |
@@ -186,11 +186,11 @@ Newest first.
   new. There is no Settings, because nothing was left to set. The role `Edit` is now `Editor`. Songs have
   their `pack`, and hearts a name ([ADR-0022](../adr/0022-api-schema.md)).
 - 2026-12-28: Decided: the library is a resource with a state, in place of a scan. It is refreshed at the start,
-  on a change and once a day ([ADR-0025](../adr/0025-building-projections.md#refreshing-a-library)).
+  on a change and once a day ([ADR-0025](../adr/0025-refreshing-folders.md)).
 - 2026-12-28: Decided: a projection is a resource with a state, and Grooverr compares and corrects its folder until
-  it is as asked ([ADR-0025](../adr/0025-building-projections.md)).
+  it is as asked ([ADR-0025](../adr/0025-refreshing-folders.md)).
 - 2026-12-28: Decided: a filter defines a projection, and a playlist is the way to choose by hand
-  ([ADR-0004](../adr/0004-packs-and-projections.md)). A chart is a resource
+  ([ADR-0004](../adr/0004-original-files.md)). A chart is a resource
   ([ADR-0022](../adr/0022-api-schema.md#songs-and-charts)).
 - 2026-12-28: Decided: no modes for a library inside a game or on a server, and `projections/` is the
   parent of all projections ([ADR-0024](../adr/0024-inside-or-outside-the-game.md)).

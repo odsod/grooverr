@@ -9,12 +9,12 @@ import "grooverr/v1/ranking_entry.proto";
 
 // See which packs, songs, charts or step artists are in one ranking. To see which rankings there are, use RankingService.
 service RankingEntryService {
-  // Gets one entry of a ranking by its path, such as to see if the catalog has it now.
+  // Gets one entry of a ranking by its path, such as to see if the library has it now.
   rpc GetRankingEntry(GetRankingEntryRequest) returns (RankingEntry) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists what is in one ranking, what of it the catalog has, and where to download the rest.
+  // Lists what is in one ranking, what of it the library has, and where to download the rest.
   rpc ListRankingEntries(ListRankingEntriesRequest) returns (ListRankingEntriesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -62,8 +62,8 @@ message ListRankingEntriesRequest {
   // supported.
   //
   // Examples:
-  // - Packs that the catalog does not have, and that can be downloaded: `pack == null && size(releases) > 0`
-  // - Charts of an event that the catalog has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
+  // - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+  // - Charts of an event that the library has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
   // - The first ten: `position <= 10`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, such as `-score`. By `position` if not set.

@@ -144,7 +144,7 @@ pub const RELEASE_SERVICE_GET_RELEASE_PREVIEW_SPEC: ::connectrpc::Spec = ::conne
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Search the sites for packs and songs that the catalog does not have yet. To get one, use CreateDownload.
+/// Search the sites for packs and songs that the library does not have yet. To get one, use CreateDownload.
 ///
 /// # Implementing handlers
 ///
@@ -218,7 +218,7 @@ pub trait ReleaseService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Searches the indexers for packs and songs, by words, type, level, or what the catalog does not have. The same
+    /// Searches the indexers for packs and songs, by words, type, level, or what the library does not have. The same
     /// pack in several indexers is one result, with the others in `copy_releases`.
     ///
     /// Use `indexers/-` as the parent to search all indexers that are on. If one of them fails, the results of
@@ -246,9 +246,9 @@ pub trait ReleaseService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Gets the music and the notes of a song that an indexer offers, to hear and see it before a download. For a song in the
-    /// catalog, use GetSongPreview.
+    /// library, use GetSongPreview.
     ///
-    /// Nothing comes into the catalog. Call it only for a song that somebody chose, and never for a whole list: the site can count
+    /// Nothing comes into the library. Call it only for a song that somebody chose, and never for a whole list: the site can count
     /// it as a download. A later download of the song uses what the preview got.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).

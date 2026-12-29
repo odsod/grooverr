@@ -52,6 +52,9 @@ pub enum ErrorReason {
     /// A fault in Grooverr. Try once more, and then tell the person the `request_id`, which is also in
     /// the log.
     INTERNAL = 16i32,
+    /// A file that Grooverr corrected was changed again by a person or the game. Send `force` to put the original back:
+    /// the change of the person is lost.
+    FILE_CHANGED = 17i32,
 }
 impl ErrorReason {
     ///Idiomatic alias for [`Self::ERROR_REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -105,6 +108,9 @@ impl ErrorReason {
     ///Idiomatic alias for [`Self::INTERNAL`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const Internal: Self = Self::INTERNAL;
+    ///Idiomatic alias for [`Self::FILE_CHANGED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const FileChanged: Self = Self::FILE_CHANGED;
 }
 impl ::core::default::Default for ErrorReason {
     fn default() -> Self {
@@ -217,6 +223,7 @@ impl ::buffa::Enumeration for ErrorReason {
             14i32 => ::core::option::Option::Some(Self::BLOCKED_BY_PROBLEM),
             15i32 => ::core::option::Option::Some(Self::BUSY),
             16i32 => ::core::option::Option::Some(Self::INTERNAL),
+            17i32 => ::core::option::Option::Some(Self::FILE_CHANGED),
             _ => ::core::option::Option::None,
         }
     }
@@ -242,6 +249,7 @@ impl ::buffa::Enumeration for ErrorReason {
             Self::BLOCKED_BY_PROBLEM => "BLOCKED_BY_PROBLEM",
             Self::BUSY => "BUSY",
             Self::INTERNAL => "INTERNAL",
+            Self::FILE_CHANGED => "FILE_CHANGED",
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -269,6 +277,7 @@ impl ::buffa::Enumeration for ErrorReason {
             }
             "BUSY" => ::core::option::Option::Some(Self::BUSY),
             "INTERNAL" => ::core::option::Option::Some(Self::INTERNAL),
+            "FILE_CHANGED" => ::core::option::Option::Some(Self::FILE_CHANGED),
             _ => ::core::option::Option::None,
         }
     }
@@ -291,6 +300,7 @@ impl ::buffa::Enumeration for ErrorReason {
             Self::BLOCKED_BY_PROBLEM,
             Self::BUSY,
             Self::INTERNAL,
+            Self::FILE_CHANGED,
         ]
     }
 }

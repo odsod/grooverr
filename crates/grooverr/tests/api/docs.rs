@@ -211,7 +211,7 @@ fn a_service_has_a_page_with_its_method_lines() {
     let schema = Schema::load().unwrap();
     let page = docs::page(&schema, "SongService").unwrap();
     assert!(page.starts_with("# SongService\n\n"));
-    assert!(page.contains("Find the songs of the catalog by title"));
+    assert!(page.contains("Find the songs of the library by title"));
     assert!(page.contains("- [GetSong](/docs/GetSong): Needs Member. Gets a song.\n"));
     assert!(
         page.contains(
@@ -222,7 +222,7 @@ fn a_service_has_a_page_with_its_method_lines() {
     let index = docs::index(&schema).unwrap();
     assert!(
         index
-            .contains("- [SongService](/docs/SongService): Find the songs of the catalog by title")
+            .contains("- [SongService](/docs/SongService): Find the songs of the library by title")
     );
     assert!(!index.contains("(/docs/ListSongs)"));
     let full = docs::page(&schema, "grooverr.v1.SongService").unwrap();
@@ -353,9 +353,6 @@ fn comments_do_not_name_a_oneof_or_repeat_rules() {
     let page = docs::page(&schema, "UpdateCourse").unwrap();
     assert!(page.contains("Give `difficulty` or `minLevel` and `maxLevel`, not both."));
     assert!(!page.contains("must have a `difficulty`"));
-    let page = docs::page(&schema, "UpdateProjection").unwrap();
-    assert!(page.contains("Which songs it has: the filter of ListSongs. A song comes"));
-    assert_eq!(page.matches("Must not have `in_projection()`").count(), 1);
 }
 
 #[test]
@@ -448,9 +445,9 @@ fn backticked(text: &str) -> Vec<&str> {
 }
 
 fn is_method_name(token: &str) -> bool {
-    const VERBS: [&str; 11] = [
+    const VERBS: [&str; 13] = [
         "Get", "List", "Create", "Update", "Delete", "Add", "Remove", "Batch", "Retry", "Rename",
-        "Refresh",
+        "Refresh", "Correct", "Restore",
     ];
     VERBS.iter().any(|verb| {
         token.strip_prefix(verb).is_some_and(|rest| {
@@ -465,7 +462,7 @@ fn is_method_name(token: &str) -> bool {
 async fn the_guides_and_skill_need_no_key() {
     let server = TestServer::start().await;
     let nobody = server.nobody();
-    for task in ["suggest-songs", "find-and-download"] {
+    for task in ["correct-packs", "suggest-songs", "find-and-download"] {
         let response = nobody.get(&format!("/docs/guides/{task}")).await;
         assert_eq!(response.status(), 200, "{task}");
         assert_eq!(

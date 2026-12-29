@@ -51,12 +51,9 @@ web/                     the web page
 ```
 crates/grooverr/src/
 ├── song.rs          SongService: its calls, its SQL, and from row to message
-├── library.rs       LibraryService
-├── library/
-│   └── refresh.rs   the long work of a library
-├── projection.rs    ProjectionService
-├── projection/
-│   └── build.rs
+├── folder.rs        FolderService
+├── folder/
+│   └── refresh.rs   the long work of a folder
 ├── ...              one for each service
 └── server/          what all share: start, login, access, validation, filters, errors, database, writing of files
 ```
@@ -65,13 +62,13 @@ crates/grooverr/src/
   code. [crates.io](../research/crates-io.md) and [Qdrant](../research/qdrant.md) also divide their calls like this.
 - One struct, `App`, has what each call needs, and implements the traits that are generated from the services. So a method that is
   missing does not compile.
-- **Work belongs to the resource that starts it,** also if it changes others: RefreshLibrary is in `library/`, and saves
+- **Work belongs to the resource that starts it,** also if it changes others: RefreshFolder is in `folder/`, and saves
   what it reads with functions of `pack`, `song` and `chart`.
 - **The order of the schema is the order of the code** ([ADR-0022](0022-api-schema.md#order)): a module uses only the
   resources before it, and `server/`. A test checks it. So a call of `playlist.rs` can use `song.rs`, and never the other way.
 - **Filters are the one exception.** A function such as `in_playlist()` asks for something later. All of them are in
   `server/functions.rs`, with their SQL, so `song.rs` still knows nothing about playlists.
-- To wake a later one is a signal and not a call: after a refresh, the projections compare again
+- To wake a later one is a signal and not a call: after a new download, the folders are read again
   ([ADR-0028](0028-background-work.md)).
 - What each method and module looks like is in [ADR-0027](0027-from-call-to-answer.md).
 
@@ -101,7 +98,7 @@ crates/grooverr/src/
 - `unsafe` is forbidden in our crates. The lints do not apply to generated code.
 - Turn off a lint only with `#[expect]` and a reason.
 - Slow work with files or the database runs outside the async threads.
-- One module makes all changes to files in `packs/`, projections and profiles. It writes a new
+- One module makes all changes to files in `packs/` and profiles. It writes a new
   file and renames it.
 - Comments say why. Every public item has one line that says what it is.
 

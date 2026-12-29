@@ -40,9 +40,8 @@ before we invent our own.
 - A mix of songs from several packs is a playlist, never an invented pack. The one
   exception is `Singles`, for songs with no known pack
   ([ADR-0009](0009-indexers.md)).
-- A user can correct the name, series and year of a pack. The correction goes into `Pack.ini` in the projections, and
-  never into the original. By default, the maker's values stay. The one exception is `SyncOffset` in a projection
-  ([ADR-0010](0010-sync-correction.md)).
+- A user can correct the name, series and year of a pack. The correction goes into `Pack.ini`, and the
+  original is kept ([ADR-0004](0004-original-files.md)). Without one, the maker's values stay.
 - A series is the `Series` in `Pack.ini`, or else the folder that a pack is in. DeadSync reads both
   ([research](../research/deadsync-songs.md#series)). A folder with the same name as the pack is no series.
 - What a songs folder can have in it, and what the two games make of it, is in the

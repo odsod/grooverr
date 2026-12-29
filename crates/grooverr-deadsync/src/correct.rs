@@ -1,8 +1,11 @@
-//! The files that are different in a projection: simfiles with another sync, and `Pack.ini` (ADR-0004, ADR-0010).
+//! Files that have other values than the maker wrote: simfiles with another `#OFFSET`, and `Pack.ini` (ADR-0010).
 
 use std::path::Path;
 
 use deadsync_simfile::sync_offset::shift_simfile_offsets;
+
+/// ITG packs are made for a game that plays this much too late.
+pub const ITG_OFFSET_SECONDS: f32 = 0.009;
 
 /// A simfile whose offset cannot be moved.
 #[derive(Debug, thiserror::Error)]

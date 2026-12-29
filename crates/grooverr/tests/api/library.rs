@@ -1,14 +1,14 @@
-//! What is in the libraries.
+//! What is in the library.
 
 use std::{collections::BTreeSet, fs, os::unix::fs::PermissionsExt};
 
-use grooverr::library::refresh;
+use grooverr::folder::refresh;
 use serde_json::{Value as Json, json};
 
 use crate::support::{TestServer, songs::TestSong};
 
 #[tokio::test]
-async fn catalog_ac5_same_songs_as_deadsync() {
+async fn library_ac5_same_songs_as_deadsync() {
     let server = TestServer::start().await;
     let pack = server.packs().join("Test Pack");
     TestSong::new("Plain").write(&pack);
@@ -52,7 +52,7 @@ async fn catalog_ac5_same_songs_as_deadsync() {
 }
 
 #[tokio::test]
-async fn catalog_ac15_copied_pack_shows() {
+async fn library_ac11_copied_pack_shows() {
     let server = TestServer::start().await;
     TestSong::new("Later").write(&server.packs().join("Copied"));
     // Nobody asks for it: the server sees it by itself.
@@ -121,44 +121,43 @@ async fn copies_are_one_song_in_a_list() {
 }
 
 #[tokio::test]
-async fn a_library_that_is_gone_keeps_its_songs() {
+async fn a_folder_that_is_gone_keeps_its_songs() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
     server.refresh().await;
     let away = server.packs().with_file_name("away");
     fs::rename(server.packs(), &away).unwrap();
     server.refresh().await;
-    let failed = |library: Json| {
-        assert_eq!(library["state"], "FAILED", "{library}");
-        assert_eq!(library["problems"][0]["reason"], "STORAGE_FAILED");
+    let failed = |folder: Json| {
+        assert_eq!(folder["state"], "FAILED", "{folder}");
+        assert_eq!(folder["problems"][0]["reason"], "STORAGE_FAILED");
     };
-    failed(server.libraries().await.remove(0));
-    // A disk that is not mounted is an empty folder.
+    failed(server.folders().await.remove(0));
+    // A disk that is not mounted is an empty directory.
     fs::create_dir(server.packs()).unwrap();
     server.refresh().await;
-    failed(server.libraries().await.remove(0));
+    failed(server.folders().await.remove(0));
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
 
     fs::remove_dir(server.packs()).unwrap();
     fs::rename(&away, server.packs()).unwrap();
     server.refresh().await;
-    let library = server.libraries().await.remove(0);
-    assert_eq!(library["state"], "ACTIVE", "{library}");
-    assert_eq!(library["songCount"], 1);
-    assert_eq!(library["supportsHardlinks"], true);
-    assert_eq!(library.get("problems"), None);
+    let folder = server.folders().await.remove(0);
+    assert_eq!(folder["state"], "ACTIVE", "{folder}");
+    assert_eq!(folder["songCount"], 1);
+    assert_eq!(folder.get("problems"), None);
 }
 
 #[tokio::test]
-async fn a_hidden_grooverr_folder_is_not_in_the_catalog() {
+async fn a_hidden_grooverr_folder_is_not_in_the_library() {
     let server = TestServer::start().await;
     TestSong::new("Hidden").write(&server.packs().join("._grooverr/Temp"));
     server.refresh().await;
-    let library = server.libraries().await.remove(0);
-    assert_eq!(library["packCount"], 0, "{library}");
-    assert_eq!(library["songCount"], 0, "{library}");
-    assert_eq!(library.get("problems"), None, "{library}");
+    let folder = server.folders().await.remove(0);
+    assert_eq!(folder["packCount"], 0, "{folder}");
+    assert_eq!(folder["songCount"], 0, "{folder}");
+    assert_eq!(folder.get("problems"), None, "{folder}");
     assert_eq!(
         server.list("ListPacks", json!({})).await,
         Vec::<Json>::new()
@@ -192,35 +191,38 @@ async fn a_song_that_cannot_be_read_says_why() {
 }
 
 #[tokio::test]
-async fn a_library_can_come_and_go() {
+async fn a_folder_can_come_and_go() {
     let server = TestServer::start().await;
-    let folder = server.packs().with_file_name("more");
-    TestSong::new("Song").write(&folder.join("Pack"));
-    let create = |folder: &std::path::Path| json!({"library": {"folder": folder}});
+    let directory = server.packs().with_file_name("more");
+    TestSong::new("Song").write(&directory.join("Pack"));
+    let create = |directory: &std::path::Path| json!({"folder": {"directory": directory}});
     let admin = server.admin();
-    let library = admin.call("CreateLibrary", create(&folder)).await.unwrap();
-    assert_eq!(library["state"], "CREATING");
+    let folder = admin
+        .call("CreateFolder", create(&directory))
+        .await
+        .unwrap();
+    assert_eq!(folder["state"], "CREATING");
     server.refresh().await;
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
 
-    let again = admin.call("CreateLibrary", create(&folder)).await;
+    let again = admin.call("CreateFolder", create(&directory)).await;
     assert_eq!(again.unwrap_err().reason, "ALREADY_EXISTS");
     let inside = admin
-        .call("CreateLibrary", create(&folder.join("Pack")))
+        .call("CreateFolder", create(&directory.join("Pack")))
         .await;
     assert_eq!(inside.unwrap_err().reason, "INVALID_FIELD");
     let missing = admin
-        .call("CreateLibrary", create(&folder.join("no")))
+        .call("CreateFolder", create(&directory.join("no")))
         .await;
     assert_eq!(missing.unwrap_err().reason, "INVALID_FIELD");
 
-    let path = json!({"path": library["path"]});
-    admin.call("DeleteLibrary", path).await.unwrap();
+    let path = json!({"path": folder["path"]});
+    admin.call("DeleteFolder", path).await.unwrap();
     server.refresh().await;
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs, Vec::<Json>::new());
-    assert!(folder.join("Pack/Song/song.sm").exists());
+    assert!(directory.join("Pack/Song/song.sm").exists());
 }
 
 fn text(json: &Json, field: &str) -> String {
@@ -228,14 +230,14 @@ fn text(json: &Json, field: &str) -> String {
 }
 
 #[tokio::test]
-async fn a_library_can_be_read_only() {
+async fn a_folder_can_be_read_only() {
     let server = TestServer::start().await;
-    let folder = server.folder().join("originals");
-    TestSong::new("Song").write(&folder.join("Pack"));
+    let directory = server.folder().join("originals");
+    TestSong::new("Song").write(&directory.join("Pack"));
     let folders = [
-        folder.join("Pack/Song"),
-        folder.join("Pack"),
-        folder.clone(),
+        directory.join("Pack/Song"),
+        directory.join("Pack"),
+        directory.clone(),
     ];
     let set_mode = |mode| {
         for folder in &folders {
@@ -243,15 +245,15 @@ async fn a_library_can_be_read_only() {
         }
     };
     set_mode(0o555);
-    let library = json!({"library": {"folder": folder}});
-    let library = server.admin().call("CreateLibrary", library).await.unwrap();
+    let folder = json!({"folder": {"directory": directory}});
+    let folder = server.admin().call("CreateFolder", folder).await.unwrap();
     server.refresh().await;
-    let mut libraries = server.libraries().await.into_iter();
-    let library = libraries.find(|other| other["path"] == library["path"]);
-    let library = library.unwrap();
+    let mut folders = server.folders().await.into_iter();
+    let folder = folders.find(|other| other["path"] == folder["path"]);
+    let folder = folder.unwrap();
     set_mode(0o755);
-    assert_eq!(library["state"], "ACTIVE", "{library}");
-    assert_eq!(library["writable"], false);
+    assert_eq!(folder["state"], "ACTIVE", "{folder}");
+    assert_eq!(folder["writable"], false);
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     assert_eq!(songs.len(), 1);
 }
@@ -294,7 +296,7 @@ async fn a_stop_in_a_refresh_loses_nothing() {
 }
 
 #[tokio::test]
-async fn a_simfile_names_no_file_outside_of_the_library() {
+async fn a_simfile_names_no_file_outside_of_its_folder() {
     let server = TestServer::start().await;
     let folder = server.packs().join("Pack/Song");
     fs::create_dir_all(&folder).unwrap();
@@ -342,7 +344,7 @@ async fn a_course_can_name_a_song_without_its_pack() {
     }
 }
 
-/// Hands tell a chart for a keyboard from one for feet, in charts, in songs and so in projections.
+/// Hands tell a chart for a keyboard from one for feet, in charts and in songs.
 #[tokio::test]
 async fn songs_are_found_by_the_numbers_of_a_chart() {
     let server = TestServer::start().await;
@@ -389,7 +391,7 @@ async fn songs_too_deep_in_a_pack_are_a_problem_of_the_pack() {
     let found = server.list("ListPacks", json!({})).await.remove(0);
     assert_eq!(found["songCount"], 1);
     assert_eq!(found["problems"][0]["reason"], "SONGS_IGNORED", "{found}");
-    assert_eq!(found["problems"][0]["folder"], pack.to_str().unwrap());
+    assert_eq!(found["problems"][0]["directory"], pack.to_str().unwrap());
     let issues = server.list("ListHealthIssues", json!({})).await;
     assert_eq!(issues.len(), 1);
     assert_eq!(issues[0]["resource"], found["path"]);

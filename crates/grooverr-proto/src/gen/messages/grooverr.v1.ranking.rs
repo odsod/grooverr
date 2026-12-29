@@ -4,8 +4,8 @@
 /// A list that a site publishes, such as its most played packs, the charts of an event, or the step artists that people like.
 /// The entries are in the order of the site: see ListRankingEntries.
 ///
-/// Use it to find something good to play. It is only to look at: nothing is downloaded because of it, and it changes no
-/// projection. The same thing for a week and for all time are two rankings.
+/// Use it to find something good to play. It is only to look at: nothing is downloaded because of it, and it changes
+/// nothing. The same thing for a week and for all time are two rankings.
 ///
 /// It has no names and no scores of players.
 #[derive(Clone, PartialEq, Default)]

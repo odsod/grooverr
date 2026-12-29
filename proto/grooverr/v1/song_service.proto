@@ -5,35 +5,42 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/empty.proto";
-import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/song.proto";
 import "grooverr/v1/song_preview.proto";
 
-// Find the songs of the catalog by title, artist or what uses them, choose their sync, and delete them. Their charts
-// are in ChartService: search there for something to play at a level, or that a player has not played.
+// Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
+// Their charts are in ChartService: search there for something to play at a level, or that a player has not played.
 service SongService {
   // Gets a song.
   rpc GetSong(GetSongRequest) returns (Song) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Finds songs, such as by title, artist, tempo, or the playlist or projection that has them. Copies of a song in
-  // several packs are listed as one.
+  // Finds songs, such as by title, artist, tempo, or the playlist that has them. Copies of a song in several packs
+  // are listed as one.
   //
   // Use `packs/-` as the parent to list the songs of all packs.
   rpc ListSongs(ListSongsRequest) returns (ListSongsResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Chooses the sync of a song.
-  rpc UpdateSong(UpdateSongRequest) returns (Song) {
+  // Corrects a song for ITG sync: all offsets in all `.ssc` and `.sm` files of its folder move 9 ms lower. The original
+  // of each file is kept. DeadSync shows a changed offset only after "Reload Songs/Courses". To call it again changes
+  // nothing.
+  rpc CorrectSongSync(CorrectSongSyncRequest) returns (Song) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes the original files of a song, such as one that cannot be read, and removes it from all projections. This
-  // cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of the
-  // projection asks for.
+  // Puts all simfiles of a song back from their originals, then deletes the originals. DeadSync shows a changed offset
+  // only after "Reload Songs/Courses". If a simfile was changed by a person or the game since Grooverr corrected it,
+  // this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the person.
+  rpc RestoreSong(RestoreSongRequest) returns (Song) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Deletes the files of a song, such as one that cannot be read. This cannot be taken back. Copies in other packs
+  // stay.
   rpc DeleteSong(DeleteSongRequest) returns (google.protobuf.Empty) {
     option (access).role = ADMIN;
   }
@@ -83,13 +90,11 @@ message ListSongsRequest {
   // - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
   // - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-  // - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==`, `!=` and `in`, such as
-  //   `sync == "ITG_SYNC"`. `sync_choice == null` finds songs without a choice.
-  // - True or false: `has_lua`.
+  // - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
+  // - True or false: `has_lua`, `corrected`.
   // - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
   // - Questions about what uses the song, each with a path. `-` in it means any:
-  //   - `in_projection("projections/arcade")`: its folder is in the projection.
-  //   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
+  //   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
   //   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
   //   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
   //   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -107,12 +112,13 @@ message ListSongsRequest {
   // - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
   // - With a chart for feet, up to level 9:
   //   `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level <= 9 && s.stats.hand_share <= 0.1)`
-  // - In a projection, but on no playlist of a player and without a heart:
-  //   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
+  // - On no playlist of a player and without a heart:
+  //   `!in_playlist_of("players/-") && !favorited_by("players/-")`
   // - Songs that cannot be read: `problems.size() > 0`
   // - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
   // - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
   // - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
+  // - Songs that Grooverr corrected: `corrected`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, such as `-create_time`. `random` stays the same on all pages. By `display_name` if not set.
   string order_by = 5 [
@@ -137,24 +143,26 @@ message ListSongsResponse {
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
 }
 
-// The request of UpdateSong.
-message UpdateSongRequest {
+// The request of CorrectSongSync.
+message CorrectSongSyncRequest {
   // The song.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).required = true
   ];
-  // The new values.
-  Song song = 2 [
+}
+
+// The request of RestoreSong.
+message RestoreSongRequest {
+  // The song.
+  string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
     (buf.validate.field).required = true
   ];
-  // The fields to write. `sync_choice` if not set.
-  google.protobuf.FieldMask update_mask = 3 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).field_mask.in = "sync_choice"
-  ];
+  // Restore even if a simfile changed since Grooverr corrected it. The change of the person is lost.
+  bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The request of DeleteSong. It has no `force`, because a song has nothing below it but its preview.

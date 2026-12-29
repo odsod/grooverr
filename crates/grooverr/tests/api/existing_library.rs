@@ -11,10 +11,49 @@ use deadsync_judge::ScoreFile;
 use grooverr::server::start::start;
 use serde_json::{Value as Json, json};
 
-use crate::{
-    projections::{songs_in, tree},
-    support::{Client, PASSWORD, TestServer, config, hash_of, songs::TestSong},
-};
+use crate::support::{Client, PASSWORD, TestServer, config, files::tree, hash_of, songs::TestSong};
+
+/// A part of AC-5: correct and restore all, and the packs are as before.
+#[tokio::test]
+async fn existing_library_ac5_correct_and_restore_all() {
+    let server = TestServer::start().await;
+    let first = server.packs().join("Pack");
+    TestSong::new("One").write(&first);
+    fs::write(
+        first.join("Pack.ini"),
+        "[Group]\nVersion=1\nSyncOffset=ITG\n",
+    )
+    .unwrap();
+    TestSong::new("Two").write(&server.packs().join("Other"));
+    server.refresh().await;
+    let before = tree(&server.packs());
+    let packs = server.list("ListPacks", json!({})).await;
+    for pack in &packs {
+        let path = pack["path"].as_str().unwrap();
+        server
+            .editor()
+            .call(
+                "UpdatePack",
+                json!({
+                    "path": path,
+                    "pack": {"display_name": "Changed", "series_display_name": "Series", "year": 2001},
+                }),
+            )
+            .await
+            .unwrap();
+        server
+            .editor()
+            .call("CorrectPackSync", json!({"path": path}))
+            .await
+            .unwrap();
+        server
+            .editor()
+            .call("RestorePack", json!({"path": path}))
+            .await
+            .unwrap();
+    }
+    assert_eq!(tree(&server.packs()), before);
+}
 
 #[tokio::test]
 async fn existing_library_ac3_one_form() {
@@ -174,10 +213,6 @@ async fn existing_library_ac2_all_folders_can_be_read_only() {
     assert_eq!(music.await.status(), 200);
     assert_eq!(server.list("ListPlaylists", json!({})).await.len(), 1);
 
-    // Without a projection there is no folder for them, and Grooverr knows if it can link.
-    assert!(!server.folder().join("projections").exists());
-    assert_eq!(server.libraries().await[0]["supportsHardlinks"], true);
-
     set_writable(&of_the_user, true);
     assert_eq!(of_the_user.each_ref().map(|folder| tree(folder)), before);
 }
@@ -217,9 +252,6 @@ async fn existing_library_ac7_the_game_needs_no_grooverr() {
     fs::write(profile.join("favorites.txt"), format!("{HASH}\n")).unwrap();
     server.refresh().await;
     server.read_small_folders().await;
-    server
-        .project(json!({"filter": "true", "sync": "ITG_SYNC"}))
-        .await;
     let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     let entries = json!([{"entries": [{"song": songs[1]["path"]}, {"song": songs[0]["path"]}]}]);
     let list = json!({"playlist": {"display_name": "Party", "sections": entries}});
@@ -230,9 +262,7 @@ async fn existing_library_ac7_the_game_needs_no_grooverr() {
     server.call("CreateFavorite", heart).await;
 
     let folder = server.stop().await;
-    for own in ["config", "projections"] {
-        fs::remove_dir_all(folder.path().join(own)).unwrap();
-    }
+    fs::remove_dir_all(folder.path().join("config")).unwrap();
     let cache = tempfile::tempdir().unwrap();
     let judged = deadsync_judge::load(&folder.path().join("packs"), cache.path()).unwrap();
     let [one, two] = ["One", "Two"].map(|song| pack.join(song).join("song.sm"));
@@ -263,7 +293,7 @@ fn files_in(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     found
 }
 
-/// A part of AC-8. The folder of the game comes with projections.
+/// A song that cannot be read stays in the library.
 #[tokio::test]
 async fn a_song_that_cannot_be_read_stays() {
     let server = TestServer::start().await;
@@ -283,13 +313,13 @@ async fn a_song_that_cannot_be_read_stays() {
 }
 
 #[tokio::test]
-async fn an_empty_library_removes_no_song() {
+async fn an_empty_folder_removes_no_song() {
     let server = TestServer::start().await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
     let second = server.folder().join("second");
     TestSong::new("Other").write(&second.join("Second Pack"));
-    let library = json!({"library": {"folder": second}});
-    server.admin().call("CreateLibrary", library).await.unwrap();
+    let folder = json!({"folder": {"directory": second}});
+    server.admin().call("CreateFolder", folder).await.unwrap();
     server.refresh().await;
     let songs = async || {
         let all = json!({"parent": "packs/-", "include_copies": true});
@@ -304,53 +334,9 @@ async fn an_empty_library_removes_no_song() {
     tokio::time::sleep(server.running.app.config.quiet_time * 2).await;
     server.refresh().await;
     assert_eq!(songs().await, before);
-    let states = server.libraries().await;
-    let states = states.iter().map(|library: &Json| library["state"].clone());
+    let states = server.folders().await;
+    let states = states.iter().map(|folder: &Json| folder["state"].clone());
     assert_eq!(states.collect::<Vec<_>>(), ["FAILED", "ACTIVE"]);
-}
-
-/// The folder of the game is a projection with all songs.
-#[tokio::test]
-async fn existing_library_ac5_the_game_finds_the_same_in_the_second_folder() {
-    let server = TestServer::start().await;
-    TestSong::new("One").write(&server.packs().join("Pack"));
-    TestSong::new("Two").write(&server.packs().join("Other"));
-    server.refresh().await;
-    server.project(json!({"filter": "true"})).await;
-    let cache = tempfile::tempdir().unwrap();
-    let judged = deadsync_judge::load(&server.arcade(), cache.path()).unwrap();
-    let judged = judged.iter().flat_map(|pack| {
-        let charts = pack.songs.iter().flat_map(|song| &song.charts);
-        charts.map(|chart| (pack.folder_name.clone(), format!("charts/{}", chart.hash)))
-    });
-    let charts = server.list("ListCharts", json!({})).await;
-    let hash = charts[0]["path"].as_str().unwrap();
-    let expected = ["Other", "Pack"].map(|pack| (pack.to_owned(), hash.to_owned()));
-    assert_eq!(judged.collect::<Vec<_>>(), expected);
-}
-
-#[tokio::test]
-async fn existing_library_ac6_the_folder_that_was_there_stays_as_it_was() {
-    let server = TestServer::start().await;
-    let pack = server.packs().join("Pack");
-    for song in ["One", "Two"] {
-        TestSong::new(song).write(&pack);
-    }
-    fs::write(
-        pack.join("Pack.ini"),
-        "[Group]\nVersion=1\nSyncOffset=ITG\n",
-    )
-    .unwrap();
-    server.refresh().await;
-    let before = tree(&server.packs());
-    // Hidden and corrected.
-    let hide = json!({"filter": "display_name != \"Two\"", "sync": "NULL_SYNC"});
-    server.project(hide).await;
-    assert_eq!(songs_in(&server.arcade()), ["Pack/One"]);
-    let path = json!({"path": "projections/arcade"});
-    server.admin().call("DeleteProjection", path).await.unwrap();
-    server.until(async || !server.arcade().exists()).await;
-    assert_eq!(tree(&server.packs()), before);
 }
 
 #[tokio::test]
@@ -361,18 +347,10 @@ async fn existing_library_ac8_an_empty_folder_removes_nothing() {
     fs::create_dir_all(server.folder().join("playlists")).unwrap();
     let list = server.folder().join("playlists/All.txt");
     fs::write(&list, "Pack/Song\n").unwrap();
-    server.project(json!({"filter": "true"})).await;
-    let before = tree(&server.arcade());
     fs::remove_dir_all(server.packs().join("Pack")).unwrap();
     server.refresh().await;
     server.read_small_folders().await;
-    let path = json!({"path": "projections/arcade"});
-    server
-        .member()
-        .call("RefreshProjection", path)
-        .await
-        .unwrap();
-    server.settled().await;
-    assert_eq!(tree(&server.arcade()), before);
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert_eq!(songs.len(), 1);
     assert_eq!(fs::read_to_string(list).unwrap(), "Pack/Song\n");
 }

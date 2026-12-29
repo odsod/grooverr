@@ -1,4 +1,4 @@
-//! `DownloadService`: the queue of packs and songs on their way into a library.
+//! `DownloadService`: the queue of packs and songs on their way into the library.
 
 pub mod clean;
 mod commit;
@@ -25,7 +25,7 @@ use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
-    indexer, library, release,
+    folder, indexer, release,
     server::{
         caller::Caller,
         error::{self, Error},
@@ -167,7 +167,7 @@ impl DownloadService for App {
             }
             Content::FileName(_) => unreachable!("a call cannot set it"),
         };
-        let writable = library::first_writable(self).await?;
+        let writable = folder::first_writable(self).await?;
         let caller = Caller::of(&ctx);
         let download = Download {
             display_name: name,
@@ -400,14 +400,14 @@ fn display_name_of_url(url: &str) -> String {
     }
 }
 
-/// Where downloads are unpacked. It is in the library, so that a song can move to its place in one step. DeadSync leaves out what
-/// starts with `._`, and so do our scans.
-pub(crate) fn staging(library: &Path) -> PathBuf {
-    library.join("._grooverr")
+/// Where downloads are unpacked. It is in the folder, so that a song can move to its place in one step. DeadSync leaves out
+/// what starts with `._`, and so do our scans.
+pub(crate) fn staging(directory: &Path) -> PathBuf {
+    directory.join("._grooverr")
 }
 
-fn uploads(library: &Path) -> PathBuf {
-    staging(library).join(UPLOADS)
+fn uploads(directory: &Path) -> PathBuf {
+    staging(directory).join(UPLOADS)
 }
 
 /// Writes a new file, and its folder, from the chunks that are sent, until nobody sends more. Gives how many bytes it has.

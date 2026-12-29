@@ -282,13 +282,11 @@ pub struct ListSongsRequestView<'a> {
     /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-    /// - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==`, `!=` and `in`, such as
-    ///   `sync == "ITG_SYNC"`. `sync_choice == null` finds songs without a choice.
-    /// - True or false: `has_lua`.
+    /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
+    /// - True or false: `has_lua`, `corrected`.
     /// - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
     /// - Questions about what uses the song, each with a path. `-` in it means any:
-    ///   - `in_projection("projections/arcade")`: its folder is in the projection.
-    ///   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
+    ///   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
     ///   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
     ///   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
     ///   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -308,12 +306,13 @@ pub struct ListSongsRequestView<'a> {
     /// - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
     /// - With a chart for feet, up to level 9:
     ///   `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level <= 9 && s.stats.hand_share <= 0.1)`
-    /// - In a projection, but on no playlist of a player and without a heart:
-    ///   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
+    /// - On no playlist of a player and without a heart:
+    ///   `!in_playlist_of("players/-") && !favorited_by("players/-")`
     /// - Songs that cannot be read: `problems.size() > 0`
     /// - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
     /// - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
     /// - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
+    /// - Songs that Grooverr corrected: `corrected`
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -656,13 +655,11 @@ impl ListSongsRequestOwnedView {
     /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-    /// - Names of values: `sync`, `sync_reason`, `sync_choice`. With `==`, `!=` and `in`, such as
-    ///   `sync == "ITG_SYNC"`. `sync_choice == null` finds songs without a choice.
-    /// - True or false: `has_lua`.
+    /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
+    /// - True or false: `has_lua`, `corrected`.
     /// - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
     /// - Questions about what uses the song, each with a path. `-` in it means any:
-    ///   - `in_projection("projections/arcade")`: its folder is in the projection.
-    ///   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
+    ///   - `in_folder("folders/packs-4f1c22")`: its files are in the folder.
     ///   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
     ///   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
     ///   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -682,12 +679,13 @@ impl ListSongsRequestOwnedView {
     /// - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
     /// - With a chart for feet, up to level 9:
     ///   `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level <= 9 && s.stats.hand_share <= 0.1)`
-    /// - In a projection, but on no playlist of a player and without a heart:
-    ///   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
+    /// - On no playlist of a player and without a heart:
+    ///   `!in_playlist_of("players/-") && !favorited_by("players/-")`
     /// - Songs that cannot be read: `problems.size() > 0`
     /// - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
     /// - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
     /// - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
+    /// - Songs that Grooverr corrected: `corrected`
     ///
     /// Field 4: `filter`
     #[must_use]
@@ -1076,27 +1074,281 @@ impl ::serde::Serialize for ListSongsResponseOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
-/// The request of UpdateSong.
+/// The request of CorrectSongSync.
 #[derive(Clone, Debug, Default)]
-pub struct UpdateSongRequestView<'a> {
+pub struct CorrectSongSyncRequestView<'a> {
     /// The song.
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// The new values.
-    ///
-    /// Field 2: `song`
-    pub song: ::buffa::MessageFieldView<super::super::__buffa::view::SongView<'a>>,
-    /// The fields to write. `sync_choice` if not set.
-    ///
-    /// Field 3: `update_mask`
-    pub update_mask: ::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::FieldMaskView<'a>,
-    >,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
-impl<'a> ::buffa::MessageView<'a> for UpdateSongRequestView<'a> {
-    type Owned = super::super::UpdateSongRequest;
+impl<'a> ::buffa::MessageView<'a> for CorrectSongSyncRequestView<'a> {
+    type Owned = super::super::CorrectSongSyncRequest;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.path = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::CorrectSongSyncRequest,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(clippy::useless_conversion, clippy::needless_update)]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::CorrectSongSyncRequest,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::CorrectSongSyncRequest {
+            path: self.path.map(|s| s.to_string()),
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for CorrectSongSyncRequestView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let Some(ref v) = self.path {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let Some(ref v) = self.path {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for CorrectSongSyncRequestView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if let ::core::option::Option::Some(__v) = self.path {
+            __map.serialize_entry("path", __v)?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for CorrectSongSyncRequestView<'a> {
+    const PACKAGE: &'static str = "grooverr.v1";
+    const NAME: &'static str = "CorrectSongSyncRequest";
+    const FULL_NAME: &'static str = "grooverr.v1.CorrectSongSyncRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.CorrectSongSyncRequest";
+}
+::buffa::impl_default_view_instance!(CorrectSongSyncRequestView);
+::buffa::impl_view_reborrow!(CorrectSongSyncRequestView);
+/** Self-contained, `'static` owned view of a `CorrectSongSyncRequest` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`CorrectSongSyncRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CorrectSongSyncRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct CorrectSongSyncRequestOwnedView(
+    ::buffa::OwnedView<CorrectSongSyncRequestView<'static>>,
+);
+impl CorrectSongSyncRequestOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            CorrectSongSyncRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+        )
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            CorrectSongSyncRequestOwnedView(
+                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+            ),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::CorrectSongSyncRequest,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            CorrectSongSyncRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`CorrectSongSyncRequestView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &CorrectSongSyncRequestView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::CorrectSongSyncRequest {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// The song.
+    ///
+    /// Field 1: `path`
+    #[must_use]
+    pub fn path(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().path
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<CorrectSongSyncRequestView<'static>>>
+for CorrectSongSyncRequestOwnedView {
+    fn from(inner: ::buffa::OwnedView<CorrectSongSyncRequestView<'static>>) -> Self {
+        CorrectSongSyncRequestOwnedView(inner)
+    }
+}
+impl ::core::convert::From<CorrectSongSyncRequestOwnedView>
+for ::buffa::OwnedView<CorrectSongSyncRequestView<'static>> {
+    fn from(wrapper: CorrectSongSyncRequestOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<CorrectSongSyncRequestView<'static>>>
+for CorrectSongSyncRequestOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<CorrectSongSyncRequestView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::CorrectSongSyncRequest {
+    type View<'a> = CorrectSongSyncRequestView<'a>;
+    type ViewHandle = CorrectSongSyncRequestOwnedView;
+}
+impl ::serde::Serialize for CorrectSongSyncRequestOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+/// The request of RestoreSong.
+#[derive(Clone, Debug, Default)]
+pub struct RestoreSongRequestView<'a> {
+    /// The song.
+    ///
+    /// Field 1: `path`
+    pub path: ::core::option::Option<&'a str>,
+    /// Restore even if a simfile changed since Grooverr corrected it. The change of the person is lost.
+    ///
+    /// Field 2: `force`
+    pub force: ::core::option::Option<bool>,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::buffa::MessageView<'a> for RestoreSongRequestView<'a> {
+    type Owned = super::super::RestoreSongRequest;
     fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
         let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
         let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
@@ -1135,44 +1387,9 @@ impl<'a> ::buffa::MessageView<'a> for UpdateSongRequestView<'a> {
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
+                    ::buffa::encoding::WireType::Varint,
                 )?;
-                let __sub_ctx = ctx.descend()?;
-                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                match view.song.as_mut() {
-                    Some(existing) => {
-                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
-                    }
-                    None => {
-                        view.song = ::buffa::MessageFieldView::set(
-                            <super::super::__buffa::view::SongView as ::buffa::MessageView>::decode_view_ctx(
-                                sub,
-                                __sub_ctx,
-                            )?,
-                        );
-                    }
-                }
-            }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let __sub_ctx = ctx.descend()?;
-                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                match view.update_mask.as_mut() {
-                    Some(existing) => {
-                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
-                    }
-                    None => {
-                        view.update_mask = ::buffa::MessageFieldView::set(
-                            <::buffa_types::google::protobuf::__buffa::view::FieldMaskView as ::buffa::MessageView>::decode_view_ctx(
-                                sub,
-                                __sub_ctx,
-                            )?,
-                        );
-                    }
-                }
+                view.force = Some(::buffa::types::decode_bool(&mut cur)?);
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -1184,66 +1401,36 @@ impl<'a> ::buffa::MessageView<'a> for UpdateSongRequestView<'a> {
     }
     fn to_owned_message(
         &self,
-    ) -> ::core::result::Result<super::super::UpdateSongRequest, ::buffa::DecodeError> {
+    ) -> ::core::result::Result<super::super::RestoreSongRequest, ::buffa::DecodeError> {
         self.to_owned_from_source(None)
     }
     #[allow(clippy::useless_conversion, clippy::needless_update)]
     fn to_owned_from_source(
         &self,
         __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
-    ) -> ::core::result::Result<super::super::UpdateSongRequest, ::buffa::DecodeError> {
+    ) -> ::core::result::Result<super::super::RestoreSongRequest, ::buffa::DecodeError> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::UpdateSongRequest {
+        ::core::result::Result::Ok(super::super::RestoreSongRequest {
             path: self.path.map(|s| s.to_string()),
-            song: match self.song.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::Song,
-                        ::buffa::Inline<super::super::Song>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            update_mask: match self.update_mask.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        ::buffa_types::google::protobuf::FieldMask,
-                        ::buffa::Inline<::buffa_types::google::protobuf::FieldMask>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
+            force: self.force,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
     }
 }
-impl<'a> ::buffa::ViewEncode<'a> for UpdateSongRequestView<'a> {
+impl<'a> ::buffa::ViewEncode<'a> for RestoreSongRequestView<'a> {
     #[allow(clippy::needless_borrow, clippy::let_and_return)]
-    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
         if let Some(ref v) = self.path {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if self.song.is_set() {
-            let __slot = __cache.reserve();
-            let inner_size = self.song.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
-        }
-        if self.update_mask.is_set() {
-            let __slot = __cache.reserve();
-            let inner_size = self.update_mask.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
+        if self.force.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -1251,7 +1438,7 @@ impl<'a> ::buffa::ViewEncode<'a> for UpdateSongRequestView<'a> {
     #[allow(clippy::needless_borrow)]
     fn write_to(
         &self,
-        __cache: &mut ::buffa::SizeCache,
+        _cache: &mut ::buffa::SizeCache,
         buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
@@ -1259,21 +1446,8 @@ impl<'a> ::buffa::ViewEncode<'a> for UpdateSongRequestView<'a> {
         if let Some(ref v) = self.path {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        if self.song.is_set() {
-            ::buffa::types::put_len_delimited_header(
-                2u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            self.song.write_to(__cache, buf);
-        }
-        if self.update_mask.is_set() {
-            ::buffa::types::put_len_delimited_header(
-                3u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            self.update_mask.write_to(__cache, buf);
+        if let Some(v) = self.force {
+            ::buffa::types::put_bool_field(2u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -1289,7 +1463,7 @@ impl<'a> ::buffa::ViewEncode<'a> for UpdateSongRequestView<'a> {
 /// fields depends on default-omission rules; serializers that require
 /// known map lengths (e.g. `bincode`) will return a runtime error.
 /// Use the owned message type for those formats.
-impl<'__a> ::serde::Serialize for UpdateSongRequestView<'__a> {
+impl<'__a> ::serde::Serialize for RestoreSongRequestView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
         __s: __S,
@@ -1299,37 +1473,30 @@ impl<'__a> ::serde::Serialize for UpdateSongRequestView<'__a> {
         if let ::core::option::Option::Some(__v) = self.path {
             __map.serialize_entry("path", __v)?;
         }
-        {
-            if let ::core::option::Option::Some(__v) = self.song.as_option() {
-                __map.serialize_entry("song", __v)?;
-            }
-        }
-        {
-            if let ::core::option::Option::Some(__v) = self.update_mask.as_option() {
-                __map.serialize_entry("updateMask", __v)?;
-            }
+        if let ::core::option::Option::Some(__v) = self.force {
+            __map.serialize_entry("force", &__v)?;
         }
         __map.end()
     }
 }
-impl<'a> ::buffa::MessageName for UpdateSongRequestView<'a> {
+impl<'a> ::buffa::MessageName for RestoreSongRequestView<'a> {
     const PACKAGE: &'static str = "grooverr.v1";
-    const NAME: &'static str = "UpdateSongRequest";
-    const FULL_NAME: &'static str = "grooverr.v1.UpdateSongRequest";
-    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.UpdateSongRequest";
+    const NAME: &'static str = "RestoreSongRequest";
+    const FULL_NAME: &'static str = "grooverr.v1.RestoreSongRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.RestoreSongRequest";
 }
-::buffa::impl_default_view_instance!(UpdateSongRequestView);
-::buffa::impl_view_reborrow!(UpdateSongRequestView);
-/** Self-contained, `'static` owned view of a `UpdateSongRequest` message.
+::buffa::impl_default_view_instance!(RestoreSongRequestView);
+::buffa::impl_view_reborrow!(RestoreSongRequestView);
+/** Self-contained, `'static` owned view of a `RestoreSongRequest` message.
 
- Wraps [`::buffa::OwnedView`]`<`[`UpdateSongRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+ Wraps [`::buffa::OwnedView`]`<`[`RestoreSongRequestView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
 
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`UpdateSongRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`RestoreSongRequestView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
 #[derive(Clone, Debug)]
-pub struct UpdateSongRequestOwnedView(
-    ::buffa::OwnedView<UpdateSongRequestView<'static>>,
+pub struct RestoreSongRequestOwnedView(
+    ::buffa::OwnedView<RestoreSongRequestView<'static>>,
 );
-impl UpdateSongRequestOwnedView {
+impl RestoreSongRequestOwnedView {
     /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
     ///
     /// The view borrows directly from the buffer's data; the buffer is
@@ -1343,7 +1510,7 @@ impl UpdateSongRequestOwnedView {
         bytes: ::buffa::bytes::Bytes,
     ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
         ::core::result::Result::Ok(
-            UpdateSongRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
+            RestoreSongRequestOwnedView(::buffa::OwnedView::decode(bytes)?),
         )
     }
     /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
@@ -1358,7 +1525,7 @@ impl UpdateSongRequestOwnedView {
         opts: &::buffa::DecodeOptions,
     ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
         ::core::result::Result::Ok(
-            UpdateSongRequestOwnedView(
+            RestoreSongRequestOwnedView(
                 ::buffa::OwnedView::decode_with_options(bytes, opts)?,
             ),
         )
@@ -1372,15 +1539,15 @@ impl UpdateSongRequestOwnedView {
     /// another [`::buffa::DecodeError`] if the re-encoded bytes are
     /// somehow invalid (should not happen for well-formed messages).
     pub fn from_owned(
-        msg: &super::super::UpdateSongRequest,
+        msg: &super::super::RestoreSongRequest,
     ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
         ::core::result::Result::Ok(
-            UpdateSongRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
+            RestoreSongRequestOwnedView(::buffa::OwnedView::from_owned(msg)?),
         )
     }
-    /// Borrow the full [`UpdateSongRequestView`] with its lifetime tied to `&self`.
+    /// Borrow the full [`RestoreSongRequestView`] with its lifetime tied to `&self`.
     #[must_use]
-    pub fn view(&self) -> &UpdateSongRequestView<'_> {
+    pub fn view(&self) -> &RestoreSongRequestView<'_> {
         self.0.reborrow()
     }
     /// Convert to the owned message type.
@@ -1391,7 +1558,7 @@ impl UpdateSongRequestOwnedView {
     /// whose contract also governs handles converted from a raw
     /// [`::buffa::OwnedView`].
     #[must_use]
-    pub fn to_owned_message(&self) -> super::super::UpdateSongRequest {
+    pub fn to_owned_message(&self) -> super::super::RestoreSongRequest {
         self.0.to_owned_message()
     }
     /// The underlying bytes buffer.
@@ -1411,50 +1578,37 @@ impl UpdateSongRequestOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// The new values.
+    /// Restore even if a simfile changed since Grooverr corrected it. The change of the person is lost.
     ///
-    /// Field 2: `song`
+    /// Field 2: `force`
     #[must_use]
-    pub fn song(
-        &self,
-    ) -> &::buffa::MessageFieldView<super::super::__buffa::view::SongView<'_>> {
-        &self.0.reborrow().song
-    }
-    /// The fields to write. `sync_choice` if not set.
-    ///
-    /// Field 3: `update_mask`
-    #[must_use]
-    pub fn update_mask(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::FieldMaskView<'_>,
-    > {
-        &self.0.reborrow().update_mask
+    pub fn force(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().force
     }
 }
-impl ::core::convert::From<::buffa::OwnedView<UpdateSongRequestView<'static>>>
-for UpdateSongRequestOwnedView {
-    fn from(inner: ::buffa::OwnedView<UpdateSongRequestView<'static>>) -> Self {
-        UpdateSongRequestOwnedView(inner)
+impl ::core::convert::From<::buffa::OwnedView<RestoreSongRequestView<'static>>>
+for RestoreSongRequestOwnedView {
+    fn from(inner: ::buffa::OwnedView<RestoreSongRequestView<'static>>) -> Self {
+        RestoreSongRequestOwnedView(inner)
     }
 }
-impl ::core::convert::From<UpdateSongRequestOwnedView>
-for ::buffa::OwnedView<UpdateSongRequestView<'static>> {
-    fn from(wrapper: UpdateSongRequestOwnedView) -> Self {
+impl ::core::convert::From<RestoreSongRequestOwnedView>
+for ::buffa::OwnedView<RestoreSongRequestView<'static>> {
+    fn from(wrapper: RestoreSongRequestOwnedView) -> Self {
         wrapper.0
     }
 }
-impl ::core::convert::AsRef<::buffa::OwnedView<UpdateSongRequestView<'static>>>
-for UpdateSongRequestOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<UpdateSongRequestView<'static>> {
+impl ::core::convert::AsRef<::buffa::OwnedView<RestoreSongRequestView<'static>>>
+for RestoreSongRequestOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<RestoreSongRequestView<'static>> {
         &self.0
     }
 }
-impl ::buffa::HasMessageView for super::super::UpdateSongRequest {
-    type View<'a> = UpdateSongRequestView<'a>;
-    type ViewHandle = UpdateSongRequestOwnedView;
+impl ::buffa::HasMessageView for super::super::RestoreSongRequest {
+    type View<'a> = RestoreSongRequestView<'a>;
+    type ViewHandle = RestoreSongRequestOwnedView;
 }
-impl ::serde::Serialize for UpdateSongRequestOwnedView {
+impl ::serde::Serialize for RestoreSongRequestOwnedView {
     fn serialize<__S: ::serde::Serializer>(
         &self,
         __s: __S,

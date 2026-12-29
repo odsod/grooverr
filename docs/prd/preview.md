@@ -24,7 +24,7 @@
 - Turn on the clap → a sound on each step, to hear if the steps fit the music.
 - Go to the next or the previous song in a list → its preview starts.
 - Heart the song, or add it to a playlist or the game, without leaving the preview.
-- It works for songs in the catalog, and for songs in an indexer that allows it.
+- It works for songs in the library, and for songs in an indexer that allows it.
 
 ### When something fails
 
@@ -40,11 +40,11 @@
    column and type. _Check: system test._
 2. **AC-2** Arrows reach their target within 20 ms of the beat in the sound, on a
    computer and on a phone (target; bench confirms). _Check: bench._
-3. **AC-3** A preview from the catalog starts within 1 s on a home network (target; bench
+3. **AC-3** A preview from the library starts within 1 s on a home network (target; bench
    confirms). _Check: bench._
 4. **AC-4** A page with a list of songs from an indexer fetches no preview until a user
    presses play. _Check: system test._
-5. **AC-5** A preview of a song that is not in the catalog adds nothing to the catalog.
+5. **AC-5** A preview of a song that is not in the library adds nothing to the library.
    _Check: system test._
 6. **AC-6** All controls work with touch on a screen 360 px wide. _Check: manual._
 

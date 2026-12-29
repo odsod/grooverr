@@ -23,7 +23,7 @@ message Chart {
   // digits, so it is the same on each server. A chart that DeadSync cannot play has no such hash,
   // and gets one from Grooverr, such as `charts/grooverr-91c0d2a47be3f016`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // When its first song came into the catalog.
+  // When its first song came into the library.
   google.protobuf.Timestamp create_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The title of the first song in `steps`.
   string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -48,7 +48,7 @@ message Chart {
   // A chart as one song has it: only what can differ between songs. The steps type and the numbers about the
   // steps are the same in all of them, so they are in the chart.
   message Steps {
-    // The song. Playlists and projections work with songs.
+    // The song.
     string song = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/song"];
     // The slot in the game.
     Difficulty difficulty = 2;

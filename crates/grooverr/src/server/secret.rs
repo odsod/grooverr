@@ -37,7 +37,7 @@ static HASHES: Semaphore = Semaphore::const_new(2);
 ///
 /// # Errors
 ///
-/// If the library cannot make a hash, which is a fault of ours.
+/// If argon2 cannot make a hash, which is a fault of ours.
 pub async fn hash_password(password: String) -> Result<String, Error> {
     slowly(move || {
         let hash = Argon2::default().hash_password(password.as_bytes());

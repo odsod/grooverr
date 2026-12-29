@@ -18,7 +18,7 @@ use super::{
 };
 use crate::{
     app::App,
-    indexer, library, release,
+    folder, indexer, release,
     server::{caller::Caller, problems, unpack::MAX_ARCHIVE_BYTES, work::blocking},
 };
 
@@ -70,8 +70,8 @@ async fn receive_cached(app: &App, id: i64, cached: &Path) -> Result<PathBuf, Ha
     let size = at(std::fs::metadata(cached).map(|meta| meta.len()), cached)?;
     check_size(Some(size))?;
     set_progress(app, id, size, Some(size)).await?;
-    let library = library::first_writable(app).await?.map_err(failed)?;
-    let archive = staging(&library).join(id.to_string()).join("archive.zip");
+    let directory = folder::first_writable(app).await?.map_err(failed)?;
+    let archive = staging(&directory).join(id.to_string()).join("archive.zip");
     let from = cached.to_owned();
     let to = archive.clone();
     let files = app.files.unshared();
@@ -98,13 +98,13 @@ fn check_size(bytes: Option<u64>) -> Result<(), Halt> {
     Err(failed(problems::new(Reason::ARCHIVE_REFUSED, what)))
 }
 
-/// Saves the file in the library where it will most likely go.
+/// Saves the file in the folder where it will most likely go.
 async fn receive(app: &App, id: i64, download: Download) -> Result<PathBuf, Halt> {
     let expected = download.size();
     check_size(expected)?;
     set_progress(app, id, 0, expected).await?;
-    let library = library::first_writable(app).await?.map_err(failed)?;
-    let archive = staging(&library).join(id.to_string()).join("archive.zip");
+    let directory = folder::first_writable(app).await?.map_err(failed)?;
+    let archive = staging(&directory).join(id.to_string()).join("archive.zip");
     let (send, write) = write_file(app, archive.clone());
     let (read, written) = tokio::join!(read_chunks(app, id, download, send), write);
     read?;

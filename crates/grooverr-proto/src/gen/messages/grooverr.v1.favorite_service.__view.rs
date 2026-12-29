@@ -286,7 +286,7 @@ pub struct ListFavoritesRequestView<'a> {
     /// - Who has a heart on a song, with `players/-` as the parent and its charts:
     ///   `chart in ["charts/4084bc61acb512d3", "charts/91c0d2a47be3f016"]`
     /// - Only hearts on packs: `type == "PACK"`
-    /// - Hearts on charts that the catalog does not have: `unresolved_chart != null`
+    /// - Hearts on charts that the library does not have: `unresolved_chart != null`
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -597,7 +597,7 @@ impl ListFavoritesRequestOwnedView {
     /// - Who has a heart on a song, with `players/-` as the parent and its charts:
     ///   `chart in ["charts/4084bc61acb512d3", "charts/91c0d2a47be3f016"]`
     /// - Only hearts on packs: `type == "PACK"`
-    /// - Hearts on charts that the catalog does not have: `unresolved_chart != null`
+    /// - Hearts on charts that the library does not have: `unresolved_chart != null`
     ///
     /// Field 4: `filter`
     #[must_use]
@@ -988,7 +988,7 @@ pub struct CreateFavoriteRequestView<'a> {
     ///
     /// Field 1: `parent`
     pub parent: ::core::option::Option<&'a str>,
-    /// The heart to set: only a `chart`, a `pack` or a `series` of the catalog.
+    /// The heart to set: only a `chart`, a `pack` or a `series` of the library.
     ///
     /// Field 2: `favorite`
     pub favorite: ::buffa::MessageFieldView<
@@ -1267,7 +1267,7 @@ impl CreateFavoriteRequestOwnedView {
     pub fn parent(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().parent
     }
-    /// The heart to set: only a `chart`, a `pack` or a `series` of the catalog.
+    /// The heart to set: only a `chart`, a `pack` or a `series` of the library.
     ///
     /// Field 2: `favorite`
     #[must_use]

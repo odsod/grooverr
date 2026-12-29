@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for GetProjectionRequest {
+impl ::protovalidate_buffa::Validate for GetFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -51,7 +51,7 @@ impl ::protovalidate_buffa::Validate for GetProjectionRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::GetProjectionRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::GetFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -94,7 +94,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::GetProjectionRequestView
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListProjectionsRequest {
+impl ::protovalidate_buffa::Validate for ListFoldersRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -157,7 +157,7 @@ impl ::protovalidate_buffa::Validate for ListProjectionsRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListProjectionsRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::ListFoldersRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -220,7 +220,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListProjectionsRequestVi
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListProjectionsResponse {
+impl ::protovalidate_buffa::Validate for ListFoldersResponse {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -363,7 +363,7 @@ impl ::protovalidate_buffa::Validate for ListProjectionsResponse {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListProjectionsResponseView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::ListFoldersResponseView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -506,20 +506,20 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListProjectionsResponseV
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for GetProjectionStatsRequest {
+impl ::protovalidate_buffa::Validate for CreateFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
         let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if self.path.is_none() {
+        if !self.folder.is_set() {
             violations
                 .push(::protovalidate_buffa::Violation {
                     field: ::protovalidate_buffa::FieldPath {
                         elements: ::std::vec![
                             ::protovalidate_buffa::FieldPathElement { field_number :
                             Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("path")), field_type :
-                            Some(::protovalidate_buffa::FieldType::String), key_type :
+                            Some(::std::borrow::Cow::Borrowed("folder")), field_type :
+                            Some(::protovalidate_buffa::FieldType::Message), key_type :
                             None, value_type : None, subscript : None, },
                         ],
                     },
@@ -537,95 +537,8 @@ impl ::protovalidate_buffa::Validate for GetProjectionStatsRequest {
                     for_key: false,
                 });
         }
-        ::protovalidate_buffa::__private::validation_result(violations)
-    }
-}
-#[allow(
-    clippy::all,
-    unused_mut,
-    unused_variables,
-    unused_parens,
-    dead_code,
-    unreachable_patterns,
-    reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
-)]
-impl ::protovalidate_buffa::Validate
-for __buffa::view::GetProjectionStatsRequestView<'_> {
-    fn validate(
-        &self,
-    ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
-        let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if self.path.is_none() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("path")), field_type :
-                            Some(::protovalidate_buffa::FieldType::String), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        ::protovalidate_buffa::__private::validation_result(violations)
-    }
-}
-#[allow(
-    clippy::all,
-    unused_mut,
-    unused_variables,
-    unused_parens,
-    dead_code,
-    unreachable_patterns,
-    reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
-)]
-impl ::protovalidate_buffa::Validate for CreateProjectionRequest {
-    fn validate(
-        &self,
-    ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
-        let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if !self.projection.is_set() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                            : Some(::protovalidate_buffa::FieldType::Message), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        if self.projection.is_set() {
-            if let Some(inner) = self.projection.as_option() {
+        if self.folder.is_set() {
+            if let Some(inner) = self.folder.as_option() {
                 {
                     #[allow(
                         unused_imports,
@@ -650,9 +563,9 @@ impl ::protovalidate_buffa::Validate for CreateProjectionRequest {
                                                     elements: ::std::vec![
                                                         ::protovalidate_buffa::FieldPathElement { field_number :
                                                         Some(1i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                                                        : Some(::protovalidate_buffa::FieldType::Message), key_type
-                                                        : None, value_type : None, subscript : None, },
+                                                        Some(::std::borrow::Cow::Borrowed("folder")), field_type :
+                                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                                        None, value_type : None, subscript : None, },
                                                     ],
                                                 })
                                                     .elements,
@@ -664,101 +577,17 @@ impl ::protovalidate_buffa::Validate for CreateProjectionRequest {
                 }
             }
         }
-        if self.id.is_none() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(2i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("id")), field_type :
-                            Some(::protovalidate_buffa::FieldType::String), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        if self.id.is_some() {
-            if let Some(v) = self.id.as_deref() {
-                {
-                    #[allow(
-                        unused_imports,
-                        reason = "closed enums need the Enumeration trait"
-                    )]
-                    use ::buffa::Enumeration as _;
-                    if !(((!(true))
-                        || ({
-                            static __RE: ::std::sync::OnceLock<
-                                ::protovalidate_buffa::regex::Regex,
-                            > = ::std::sync::OnceLock::new();
-                            let re = __RE
-                                .get_or_init(|| {
-                                    ::protovalidate_buffa::regex::Regex::new(
-                                            "^[a-z0-9][a-z0-9-]{0,39}$",
-                                        )
-                                        .expect("the generator compiled this pattern")
-                                });
-                            re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
-                        })))
-                    {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(2i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("id")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(14i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(50003i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("[grooverr.v1.chosen_id]")),
-                                        field_type : Some(::protovalidate_buffa::FieldType::Bool),
-                                        key_type : None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("string.chosen_id"),
-                                message: ::std::borrow::Cow::Borrowed(
-                                    "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`",
-                                ),
-                                for_key: false,
-                            });
-                    }
-                }
-            }
-        }
         {
-            if !(((&*self.projection).filter.is_some())) {
+            if !(((&*self.folder).directory.is_some())) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed(
-                            "projection.filter_required",
+                            "folder.directory_required",
                         ),
                         message: ::std::borrow::Cow::Borrowed(
-                            "the projection must have a `filter`. Use `true` for all songs",
+                            "the folder must have a `directory`",
                         ),
                         for_key: false,
                     });
@@ -776,20 +605,20 @@ impl ::protovalidate_buffa::Validate for CreateProjectionRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::CreateProjectionRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::CreateFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
         let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if !self.projection.is_set() {
+        if !self.folder.is_set() {
             violations
                 .push(::protovalidate_buffa::Violation {
                     field: ::protovalidate_buffa::FieldPath {
                         elements: ::std::vec![
                             ::protovalidate_buffa::FieldPathElement { field_number :
                             Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                            : Some(::protovalidate_buffa::FieldType::Message), key_type :
+                            Some(::std::borrow::Cow::Borrowed("folder")), field_type :
+                            Some(::protovalidate_buffa::FieldType::Message), key_type :
                             None, value_type : None, subscript : None, },
                         ],
                     },
@@ -807,8 +636,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateProjectionRequestV
                     for_key: false,
                 });
         }
-        if self.projection.is_set() {
-            if let Some(inner) = self.projection.as_option() {
+        if self.folder.is_set() {
+            if let Some(inner) = self.folder.as_option() {
                 {
                     #[allow(
                         unused_imports,
@@ -833,9 +662,9 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateProjectionRequestV
                                                     elements: ::std::vec![
                                                         ::protovalidate_buffa::FieldPathElement { field_number :
                                                         Some(1i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                                                        : Some(::protovalidate_buffa::FieldType::Message), key_type
-                                                        : None, value_type : None, subscript : None, },
+                                                        Some(::std::borrow::Cow::Borrowed("folder")), field_type :
+                                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                                        None, value_type : None, subscript : None, },
                                                     ],
                                                 })
                                                     .elements,
@@ -847,101 +676,17 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateProjectionRequestV
                 }
             }
         }
-        if self.id.is_none() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(2i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("id")), field_type :
-                            Some(::protovalidate_buffa::FieldType::String), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        if self.id.is_some() {
-            if let Some(v) = self.id.as_deref() {
-                {
-                    #[allow(
-                        unused_imports,
-                        reason = "closed enums need the Enumeration trait"
-                    )]
-                    use ::buffa::Enumeration as _;
-                    if !(((!(true))
-                        || ({
-                            static __RE: ::std::sync::OnceLock<
-                                ::protovalidate_buffa::regex::Regex,
-                            > = ::std::sync::OnceLock::new();
-                            let re = __RE
-                                .get_or_init(|| {
-                                    ::protovalidate_buffa::regex::Regex::new(
-                                            "^[a-z0-9][a-z0-9-]{0,39}$",
-                                        )
-                                        .expect("the generator compiled this pattern")
-                                });
-                            re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
-                        })))
-                    {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(2i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("id")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(14i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(50003i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("[grooverr.v1.chosen_id]")),
-                                        field_type : Some(::protovalidate_buffa::FieldType::Bool),
-                                        key_type : None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("string.chosen_id"),
-                                message: ::std::borrow::Cow::Borrowed(
-                                    "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`",
-                                ),
-                                for_key: false,
-                            });
-                    }
-                }
-            }
-        }
         {
-            if !(((&*self.projection).filter.is_some())) {
+            if !(((&*self.folder).directory.is_some())) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed(
-                            "projection.filter_required",
+                            "folder.directory_required",
                         ),
                         message: ::std::borrow::Cow::Borrowed(
-                            "the projection must have a `filter`. Use `true` for all songs",
+                            "the folder must have a `directory`",
                         ),
                         for_key: false,
                     });
@@ -959,339 +704,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::CreateProjectionRequestV
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for UpdateProjectionRequest {
-    fn validate(
-        &self,
-    ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
-        let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if self.path.is_none() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("path")), field_type :
-                            Some(::protovalidate_buffa::FieldType::String), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        if !self.projection.is_set() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(2i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                            : Some(::protovalidate_buffa::FieldType::Message), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        if self.projection.is_set() {
-            if let Some(inner) = self.projection.as_option() {
-                {
-                    #[allow(
-                        unused_imports,
-                        reason = "closed enums need the Enumeration trait"
-                    )]
-                    use ::buffa::Enumeration as _;
-                    if let Err(sub) = (inner).validate() {
-                        if sub.compile_error.is_some() || sub.runtime_error.is_some() {
-                            return Err(sub);
-                        }
-                        violations
-                            .extend(
-                                sub
-                                    .violations
-                                    .into_iter()
-                                    .map(|mut v| {
-                                        v.field
-                                            .elements
-                                            .splice(
-                                                0..0,
-                                                (::protovalidate_buffa::FieldPath {
-                                                    elements: ::std::vec![
-                                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                                        Some(2i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                                                        : Some(::protovalidate_buffa::FieldType::Message), key_type
-                                                        : None, value_type : None, subscript : None, },
-                                                    ],
-                                                })
-                                                    .elements,
-                                            );
-                                        v
-                                    }),
-                            );
-                    }
-                }
-            }
-        }
-        if let Some(inner) = self.update_mask.as_option() {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                {
-                    const ALLOWED: &[&str] = &["display_name", "filter", "sync"];
-                    let ok = ((inner))
-                        .paths
-                        .iter()
-                        .all(|p| {
-                            ALLOWED
-                                .iter()
-                                .any(|c| ::protovalidate_buffa::rules::string::fieldmask_covers(
-                                    c,
-                                    ::core::convert::AsRef::<str>::as_ref(p),
-                                ))
-                        });
-                    if !ok {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(3i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("update_mask")),
-                                        field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(28i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("field_mask")), field_type
-                                        : Some(::protovalidate_buffa::FieldType::Message), key_type
-                                        : None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(2i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("in")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("field_mask.in"),
-                                message: ::std::borrow::Cow::Borrowed(
-                                    "value violates the configured well-known-type rule",
-                                ),
-                                for_key: false,
-                            });
-                    }
-                }
-            }
-        }
-        ::protovalidate_buffa::__private::validation_result(violations)
-    }
-}
-#[allow(
-    clippy::all,
-    unused_mut,
-    unused_variables,
-    unused_parens,
-    dead_code,
-    unreachable_patterns,
-    reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
-)]
-impl ::protovalidate_buffa::Validate for __buffa::view::UpdateProjectionRequestView<'_> {
-    fn validate(
-        &self,
-    ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
-        let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        if self.path.is_none() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(1i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("path")), field_type :
-                            Some(::protovalidate_buffa::FieldType::String), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        if !self.projection.is_set() {
-            violations
-                .push(::protovalidate_buffa::Violation {
-                    field: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(2i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                            : Some(::protovalidate_buffa::FieldType::Message), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule: ::protovalidate_buffa::FieldPath {
-                        elements: ::std::vec![
-                            ::protovalidate_buffa::FieldPathElement { field_number :
-                            Some(25i32), field_name :
-                            Some(::std::borrow::Cow::Borrowed("required")), field_type :
-                            Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                            None, value_type : None, subscript : None, },
-                        ],
-                    },
-                    rule_id: ::std::borrow::Cow::Borrowed("required"),
-                    message: ::std::borrow::Cow::Borrowed("value is required"),
-                    for_key: false,
-                });
-        }
-        if self.projection.is_set() {
-            if let Some(inner) = self.projection.as_option() {
-                {
-                    #[allow(
-                        unused_imports,
-                        reason = "closed enums need the Enumeration trait"
-                    )]
-                    use ::buffa::Enumeration as _;
-                    if let Err(sub) = (inner).validate() {
-                        if sub.compile_error.is_some() || sub.runtime_error.is_some() {
-                            return Err(sub);
-                        }
-                        violations
-                            .extend(
-                                sub
-                                    .violations
-                                    .into_iter()
-                                    .map(|mut v| {
-                                        v.field
-                                            .elements
-                                            .splice(
-                                                0..0,
-                                                (::protovalidate_buffa::FieldPath {
-                                                    elements: ::std::vec![
-                                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                                        Some(2i32), field_name :
-                                                        Some(::std::borrow::Cow::Borrowed("projection")), field_type
-                                                        : Some(::protovalidate_buffa::FieldType::Message), key_type
-                                                        : None, value_type : None, subscript : None, },
-                                                    ],
-                                                })
-                                                    .elements,
-                                            );
-                                        v
-                                    }),
-                            );
-                    }
-                }
-            }
-        }
-        if let Some(inner) = self.update_mask.as_option() {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                {
-                    const ALLOWED: &[&str] = &["display_name", "filter", "sync"];
-                    let ok = ((inner))
-                        .paths
-                        .iter()
-                        .all(|p| {
-                            ALLOWED
-                                .iter()
-                                .any(|c| ::protovalidate_buffa::rules::string::fieldmask_covers(
-                                    c,
-                                    ::core::convert::AsRef::<str>::as_ref(p),
-                                ))
-                        });
-                    if !ok {
-                        violations
-                            .push(::protovalidate_buffa::Violation {
-                                field: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(3i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("update_mask")),
-                                        field_type :
-                                        Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                        None, value_type : None, subscript : None, },
-                                    ],
-                                },
-                                rule: ::protovalidate_buffa::FieldPath {
-                                    elements: ::std::vec![
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(28i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("field_mask")), field_type
-                                        : Some(::protovalidate_buffa::FieldType::Message), key_type
-                                        : None, value_type : None, subscript : None, },
-                                        ::protovalidate_buffa::FieldPathElement { field_number :
-                                        Some(2i32), field_name :
-                                        Some(::std::borrow::Cow::Borrowed("in")), field_type :
-                                        Some(::protovalidate_buffa::FieldType::String), key_type :
-                                        None, value_type : None, subscript : None, }
-                                    ],
-                                },
-                                rule_id: ::std::borrow::Cow::Borrowed("field_mask.in"),
-                                message: ::std::borrow::Cow::Borrowed(
-                                    "value violates the configured well-known-type rule",
-                                ),
-                                for_key: false,
-                            });
-                    }
-                }
-            }
-        }
-        ::protovalidate_buffa::__private::validation_result(violations)
-    }
-}
-#[allow(
-    clippy::all,
-    unused_mut,
-    unused_variables,
-    unused_parens,
-    dead_code,
-    unreachable_patterns,
-    reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
-)]
-impl ::protovalidate_buffa::Validate for RefreshProjectionRequest {
+impl ::protovalidate_buffa::Validate for RefreshFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -1334,8 +747,7 @@ impl ::protovalidate_buffa::Validate for RefreshProjectionRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate
-for __buffa::view::RefreshProjectionRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::RefreshFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -1378,7 +790,7 @@ for __buffa::view::RefreshProjectionRequestView<'_> {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for DeleteProjectionRequest {
+impl ::protovalidate_buffa::Validate for DeleteFolderRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -1421,7 +833,7 @@ impl ::protovalidate_buffa::Validate for DeleteProjectionRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::DeleteProjectionRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::DeleteFolderRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {

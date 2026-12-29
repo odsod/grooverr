@@ -8,8 +8,8 @@
 /// job. It is the same as the health page of Sonarr. To see only if the server runs, use `/ping`.
 ///
 /// Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
-/// a copy of what a resource with the state `FAILED` has in its `problems`: a library, a projection, a
-/// download, or an indexer that is on. So are the `problems` of a player or a user. The others are about the server itself, and are only
+/// a copy of what a resource with the state `FAILED` has in its `problems`: a folder, a download, or an indexer
+/// that is on. So are the `problems` of a player or a user. The others are about the server itself, and are only
 /// here, such as when the folder of the courses, playlists or players cannot be read.
 ///
 /// A song or course that cannot be read is not here, but in its own `problems`.
