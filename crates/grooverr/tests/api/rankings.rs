@@ -614,6 +614,10 @@ async fn filters_orders_and_pages_read_every_example() {
         .await
         .unwrap();
     assert_eq!(paths(&named), vec![RANKING]);
+    for (filter, path) in [("period_days <= 7", WEEK), ("period_days == null", RANKING)] {
+        let found = server.call("ListRankings", list(filter, "", 50, "")).await;
+        assert_eq!(paths(&found), vec![path], "{filter}");
+    }
     let first = server
         .member()
         .call("ListRankings", list("", "display_name", 1, ""))

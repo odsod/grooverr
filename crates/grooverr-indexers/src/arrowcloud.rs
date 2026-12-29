@@ -111,13 +111,16 @@ pub(crate) async fn rankings(
         entries: popular,
     };
     let week = RankingList {
-        ranking: ranking(
-            WEEK,
-            "Popular packs this week",
-            "Packs played in the last 7 days, the most played first. The play count and the player count are for those 7 days.",
-            update_time,
-            week.len(),
-        ),
+        ranking: Ranking {
+            period_days: Some(7),
+            ..ranking(
+                WEEK,
+                "Popular packs this week",
+                "Packs played in the last 7 days, the most played first. The play count and the player count are for those 7 days.",
+                update_time,
+                week.len(),
+            )
+        },
         entries: week,
     };
     Ok(vec![popular, week])

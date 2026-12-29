@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/ranking.proto.
  */
 export const file_grooverr_v1_ranking: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9yYW5raW5nLnByb3RvEgtncm9vdmVyci52MSKwBAoHUmFua2luZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSNQoJcmVhZF90aW1lGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEhsKC2Rlc2NyaXB0aW9uGAQgASgJQgaKTwMaAQMSOgoKZW50cnlfdHlwZRgFIAEoDjIeLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeS5UeXBlQgaKTwMaAQMSIgoLZW50cnlfY291bnQYBiABKAVCDbpIBBoCKACKTwMaAQMSNgoKc3RhcnRfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxI0CghlbmRfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwYWdlX3VybBgJIAEoCUIPukgGcgSQtRgBik8DGgEDOnOST3AKFmdyb292ZXJyLmRhbmNlL3JhbmtpbmcSK2luZGV4ZXJzL3tpbmRleGVyX2lkfS9yYW5raW5ncy97cmFua2luZ19pZH0aB3JhbmtpbmciCHJhbmtpbmdzKhZncm9vdmVyci5kYW5jZS9pbmRleGVyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9yYW5raW5nLnByb3RvEgtncm9vdmVyci52MSLUBAoHUmFua2luZxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSNQoJcmVhZF90aW1lGAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEhsKC2Rlc2NyaXB0aW9uGAQgASgJQgaKTwMaAQMSOgoKZW50cnlfdHlwZRgFIAEoDjIeLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeS5UeXBlQgaKTwMaAQMSIgoLZW50cnlfY291bnQYBiABKAVCDbpIBBoCKACKTwMaAQMSIgoLcGVyaW9kX2RheXMYCyABKAVCDbpIBBoCKAGKTwMaAQMSNgoKc3RhcnRfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxI0CghlbmRfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwYWdlX3VybBgJIAEoCUIPukgGcgSQtRgBik8DGgEDOnOST3AKFmdyb292ZXJyLmRhbmNlL3JhbmtpbmcSK2luZGV4ZXJzL3tpbmRleGVyX2lkfS9yYW5raW5ncy97cmFua2luZ19pZH0aB3JhbmtpbmciCHJhbmtpbmdzKhZncm9vdmVyci5kYW5jZS9pbmRleGVyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_rules]);
 
 /**
  * A list that a site publishes, such as its most played packs, the charts of an event, or the step artists that people like.
@@ -80,6 +80,14 @@ export type Ranking = Message<"grooverr.v1.Ranking"> & {
    * @generated from field: int32 entry_count = 6;
    */
   entryCount: number;
+
+  /**
+   * The list counts only the last so many days, such as 7 for a week. Not set for a list that does not go by days, such as one of all time or
+   * of an event.
+   *
+   * @generated from field: int32 period_days = 11;
+   */
+  periodDays: number;
 
   /**
    * For an event: when it starts. Not set for other lists, or if the site does not say.

@@ -71,6 +71,7 @@ export type ListRankingsRequest = Message<"grooverr.v1.ListRankingsRequest"> & {
    * Supported:
    * - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Names of values: `entry_type`. With `==`, `!=` and `in`, such as `entry_type == "PACK"`.
+   * - Numbers: `period_days`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
    * - Time: `update_time`, `start_time`, `end_time`. With `==`, `!=`, `<`, `<=`, `>` and `>=`, and
    *   `timestamp("2026-12-01T00:00:00Z")`. `null` finds those that are not set.
    *
@@ -79,6 +80,7 @@ export type ListRankingsRequest = Message<"grooverr.v1.ListRankingsRequest"> & {
    *
    * Examples:
    * - Lists of packs: `entry_type == "PACK"`
+   * - Packs that are popular now: `entry_type == "PACK" && period_days <= 7`
    * - Events that are not over: `start_time != null && (end_time == null || end_time > timestamp("2026-12-29T00:00:00Z"))`
    *
    * @generated from field: string filter = 4;

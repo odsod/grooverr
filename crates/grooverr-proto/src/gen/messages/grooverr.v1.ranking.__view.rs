@@ -44,6 +44,11 @@ pub struct RankingView<'a> {
     ///
     /// Field 6: `entry_count`
     pub entry_count: ::core::option::Option<i32>,
+    /// The list counts only the last so many days, such as 7 for a week. Not set for a list that does not go by days, such as one of all time or
+    /// of an event.
+    ///
+    /// Field 11: `period_days`
+    pub period_days: ::core::option::Option<i32>,
     /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///
     /// Field 7: `start_time`
@@ -171,6 +176,13 @@ impl<'a> ::buffa::MessageView<'a> for RankingView<'a> {
                 )?;
                 view.entry_count = Some(::buffa::types::decode_int32(&mut cur)?);
             }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.period_days = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -265,6 +277,7 @@ impl<'a> ::buffa::MessageView<'a> for RankingView<'a> {
             description: self.description.map(|s| s.to_string()),
             entry_type: self.entry_type,
             entry_count: self.entry_count,
+            period_days: self.period_days,
             start_time: match self.start_time.as_option() {
                 Some(v) => {
                     ::buffa::MessageField::<
@@ -345,6 +358,9 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.period_days {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -406,6 +422,9 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingView<'a> {
             );
             self.read_time.write_to(__cache, buf);
         }
+        if let Some(v) = self.period_days {
+            ::buffa::types::put_int32_field(11u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -452,6 +471,10 @@ impl<'__a> ::serde::Serialize for RankingView<'__a> {
         if let ::core::option::Option::Some(__v) = self.entry_count {
             __map
                 .serialize_entry("entryCount", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.period_days {
+            __map
+                .serialize_entry("periodDays", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.start_time.as_option() {
@@ -613,6 +636,14 @@ impl RankingOwnedView {
     #[must_use]
     pub fn entry_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().entry_count
+    }
+    /// The list counts only the last so many days, such as 7 for a week. Not set for a list that does not go by days, such as one of all time or
+    /// of an event.
+    ///
+    /// Field 11: `period_days`
+    #[must_use]
+    pub fn period_days(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().period_days
     }
     /// For an event: when it starts. Not set for other lists, or if the site does not say.
     ///

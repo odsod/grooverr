@@ -44,6 +44,7 @@ const RANKING_TABLE: Table = Table {
     fields: &[
         json_field!("display_name", "displayName", Kind::Text),
         json_field!("entry_type", "entryType", Kind::Name(names::<EntryType>)),
+        json_field!("period_days", "periodDays", Kind::Number),
         Field {
             name: "update_time",
             sql: "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.updateTime'))",
