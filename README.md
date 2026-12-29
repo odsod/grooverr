@@ -26,6 +26,8 @@ Open <http://localhost:9481> and choose a name and a password. Your songs show w
 `:ro` means that Grooverr can only read the folder, so it cannot change your songs. On Fedora and other systems with SELinux, add
 `--security-opt label=disable`.
 
+Grooverr runs as user 1000, so that user must be able to read the folder.
+
 To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 
 ## What it does
@@ -49,16 +51,10 @@ Hearts, playlists and scores need DeadSync. With ITGmania you can search, listen
 
 ## Keep it
 
-To make playlists and download packs, Grooverr must write to the folders of the game. Change the paths in
-[`deploy/compose.yaml`](deploy/compose.yaml), and start it with `docker compose up --detach`.
+The command above is enough to look around. To make playlists and download packs, Grooverr must write to the folders of the game.
+[Install Grooverr](guides/install.md) has a Compose file for that, and a service for systemd. It also has the settings, backups and upgrades. Your own server shows the same guide at `/docs/guides/install`.
 
-If the game is on another computer, sync the folders with a tool such as Syncthing.
-
-Grooverr changes a pack only when you ask it to correct one, and it keeps the original. It has no HTTPS, so put a proxy in front of it if it is on
-the internet.
-
-Without Docker, use the Linux program from the [releases](https://github.com/odsod/grooverr/releases) and the
-[systemd service](deploy/grooverr.service). Settings, backups and upgrades are in [ADR-0018](docs/adr/0018-deployment.md).
+Grooverr changes a pack only when you ask it to correct one, and it keeps the original.
 
 ## Thanks to DeadSync
 

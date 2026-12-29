@@ -14,6 +14,8 @@ PRD. The order of a playlist is PRD. Its file format is ADR.
 
 ## All documents
 
+- **These documents are for the people and agents who build Grooverr.** Who uses it reads the README and the
+  [guides](../guides/), and no text for them sends them to an ADR or a PRD.
 - ASD-STE100 Simplified Technical English: short sentences, active voice, plain
   verbs. Bullets over prose. No em dashes.
 - Use the terms of [ADR-0002](adr/0002-high-level-architecture.md) and the

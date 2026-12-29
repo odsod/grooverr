@@ -1,0 +1,121 @@
+# Install Grooverr
+
+From a folder with songs to a server that starts by itself, with the settings, backups and upgrades.
+
+To only try it, use the one command in the [README](https://github.com/odsod/grooverr#try-it). This guide is for a server that you keep.
+
+## 1. Choose the folders
+
+Grooverr uses the folders that the game uses. In the folder of DeadSync, they are:
+
+| Folder of DeadSync | In Grooverr       | Holds                                 |
+| ------------------ | ----------------- | ------------------------------------- |
+| `songs`            | `/data/packs`     | The packs, each with its songs        |
+| `courses`          | `/data/courses`   | The courses                           |
+| `playlists`        | `/data/playlists` | The playlists for everybody           |
+| `save/profiles`    | `/data/profiles`  | The players: hearts, lists and scores |
+
+- They must exist before the start, and the user that runs Grooverr must be able to read and write them. If it can only read them, you can look at everything and change nothing.
+- `/config` is for Grooverr alone. It holds the database, so it must be on a local disk, and not on a network disk.
+- If the game is on another computer, sync the four folders with a tool such as Syncthing.
+
+## 2. Start it with Docker
+
+Save this as `compose.yaml`. Change the four paths on the left and the user, then run `docker compose up --detach`.
+
+```yaml
+services:
+  grooverr:
+    image: ghcr.io/odsod/grooverr
+    # The owner of the four folders. `id` shows yours.
+    user: "1000:1000"
+    ports:
+      - "9481:9481"
+    volumes:
+      - config:/config
+      - /path/to/deadsync/songs:/data/packs
+      - /path/to/deadsync/courses:/data/courses
+      - /path/to/deadsync/playlists:/data/playlists
+      - /path/to/deadsync/save/profiles:/data/profiles
+    # Only for a host with SELinux, such as Fedora.
+    #security_opt: ["label=disable"]
+    # It finishes the file that it writes.
+    stop_grace_period: 1m
+    restart: unless-stopped
+
+volumes:
+  config:
+```
+
+The volume `config` belongs to user 1000. For another user, use a folder of that user in its place, such as `/srv/grooverr:/config`.
+
+## Or start it with systemd
+
+Get the program for Linux from the [releases](https://github.com/odsod/grooverr/releases). It needs glibc 2.38 or newer. Put it in `/usr/local/bin/`, make a user `grooverr`, and save this as `/etc/systemd/system/grooverr.service`. Then run `systemctl enable --now grooverr`.
+
+```ini
+[Unit]
+Description=Grooverr
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=grooverr
+Group=grooverr
+# Makes `/var/lib/grooverr` for the database. All else is in `data` in it, such as `packs`.
+StateDirectory=grooverr
+# To have the packs and all else in another place, change these two lines.
+#Environment=GROOVERR_DATA_DIR=/srv/grooverr
+#ReadWritePaths=/srv/grooverr
+ExecStart=/usr/local/bin/grooverr
+Restart=on-failure
+# It finishes the file that it writes.
+TimeoutStopSec=1min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+## 3. Make the first user
+
+Open port 9481 of the server in a browser, and choose a name and a password. The first user is the Admin, so do this before others can open the page.
+
+Then look at Settings. It says if a folder cannot be read or written.
+
+## Settings
+
+Everything has a default. With Docker, change the port and the folders in `compose.yaml`, and not with these variables.
+
+| Variable                    | Default                        | Is                                                              |
+| --------------------------- | ------------------------------ | --------------------------------------------------------------- |
+| `GROOVERR_PORT`             | `9481`                         | The port of the page and the API                                |
+| `GROOVERR_CONFIG_DIR`       | `/config` in the image         | The folder of the database                                      |
+| `GROOVERR_DATA_DIR`         | `/data` in the image           | The folder that has the next four                               |
+| `GROOVERR_PACKS_DIR`        | `packs` in the data folder     | The packs                                                       |
+| `GROOVERR_COURSES_DIR`      | `courses` in the data folder   | The courses                                                     |
+| `GROOVERR_PLAYLISTS_DIR`    | `playlists` in the data folder | The playlists for everybody                                     |
+| `GROOVERR_PROFILES_DIR`     | `profiles` in the data folder  | The players                                                     |
+| `GROOVERR_UMASK`            | `002`                          | Who can use new files. With `002`, the group can write them too |
+| `GROOVERR_SITE_CACHE_HOURS` | `24`                           | How long the answer of a site is good, from 1 to 720 hours      |
+| `GROOVERR_LOG`              | `info`                         | How much is in the log, such as `warn` or `debug`               |
+
+Without the image, a service of systemd has the database in `/var/lib/grooverr` and the rest in `data` in it. A program that you start yourself uses `~/.local/state/grooverr` and `~/.local/share/grooverr`.
+
+## Open it from the internet
+
+Grooverr has no HTTPS. Put a proxy with HTTPS in front of it, with a host name of its own. It does not work below a path of another site.
+
+## Back it up
+
+Back up the four folders and `/config`. A plain copy of a database in use can be broken, so stop Grooverr first, or take a snapshot of the disk.
+
+## Upgrade it
+
+- **Docker:** `docker compose pull && docker compose up --detach`. **systemd:** replace the program, and start the service again.
+- Grooverr upgrades its database at the start, and keeps a copy of the old one in `/config`.
+- **While Grooverr is new, an upgrade can lose users, keys and settings.** Read the notes of the release first. Songs, playlists, hearts and scores are files of the game, and stay.
+- To go back, start the old version. It does not take the new database, and its log shows the command that puts the right copy back.

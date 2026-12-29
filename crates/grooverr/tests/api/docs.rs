@@ -381,6 +381,24 @@ fn every_page_named_by_a_guide_renders() {
 }
 
 #[test]
+fn the_guide_has_each_setting() {
+    let server = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let guide = fs::read_to_string(server.join("../../guides/install.md")).unwrap();
+    let mut settings = 0;
+    for file in ["src/main.rs", "src/server/config.rs"] {
+        let code = fs::read_to_string(server.join(file)).unwrap();
+        for name in code.split('"').filter(|text| {
+            text.strip_prefix("GROOVERR_")
+                .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_uppercase() || c == '_'))
+        }) {
+            assert!(guide.contains(&format!("| `{name}`")), "{name}");
+            settings += 1;
+        }
+    }
+    assert!(settings >= 10);
+}
+
+#[test]
 fn every_method_in_a_guide_exists() {
     let schema = Schema::load().unwrap();
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../guides");
