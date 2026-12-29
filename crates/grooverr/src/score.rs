@@ -8,7 +8,7 @@ use grooverr_proto::v1::{
     GetScoreRequest, ListScoresRequest, ListScoresResponse, Score, ScoreService, StepsType,
     score::{Grade, Judgments, Played, Type},
 };
-use rusqlite::{Connection, OptionalExtension, Row, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row};
 
 pub use self::files::read_files;
 use crate::{
@@ -18,7 +18,7 @@ use crate::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Field, Kind, Order, Table},
-        page::{self, Page},
+        page::Page,
         row,
     },
 };
@@ -354,19 +354,15 @@ fn list(
     }
     where_sql.push_str(&condition.sql);
     values.extend(condition.values);
-    let sql = format!("SELECT count(*) {FROM} WHERE {where_sql}");
-    let total = conn.query_row(&sql, params_from_iter(&values), |row| row.get(0))?;
+    let count = format!("SELECT count(*) {FROM} WHERE {where_sql}");
     let order = filter::order(Some(order_by), "-play_time", ORDERS, "", "score.path");
-    let sql = format!(
-        "{SELECT} {FROM} WHERE {where_sql} ORDER BY {order} LIMIT {} OFFSET {}",
-        page.size, page.offset
-    );
-    let mut scores = conn.prepare(&sql)?;
-    let scores = scores.query_map(params_from_iter(&values), from_row)?;
+    let limit = page.limit();
+    let sql = format!("{SELECT} {FROM} WHERE {where_sql} ORDER BY {order} {limit}");
+    let found = page.read(conn, &count, &sql, &values, from_row)?;
     Ok(ListScoresResponse {
-        results: scores.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListScoresResponse::default()
     })
 }

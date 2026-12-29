@@ -1,6 +1,7 @@
 //! Pages of a list. The token has the place in the list, so that nothing is kept between two calls (ADR-0027).
 
 use grooverr_core::id::sha256;
+use rusqlite::{Connection, Row, params_from_iter, types::Value};
 
 use crate::server::{
     error::{self, Error},
@@ -57,6 +58,46 @@ impl Page {
         }
         format!("{next}-{}-{}", self.seed, self.same)
     }
+
+    /// The end of the query that sorts the results.
+    #[must_use]
+    pub fn limit(&self) -> String {
+        format!("LIMIT {} OFFSET {}", self.size, self.offset)
+    }
+
+    /// Reads one page. `count` counts all results, and `select` has the [`limit`](Self::limit) in it. Both take the same `values`.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be read.
+    pub fn read<T>(
+        &self,
+        conn: &Connection,
+        count: &str,
+        select: &str,
+        values: &[Value],
+        from_row: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
+    ) -> Result<Rows<T>, Error> {
+        let total = conn.query_row(count, params_from_iter(values), |row| row.get(0))?;
+        let mut rows = conn.prepare(select)?;
+        let rows = rows.query_map(params_from_iter(values), from_row)?;
+        Ok(Rows {
+            results: rows.collect::<Result<_, _>>()?,
+            next_token: Some(self.next_token(total)),
+            total_size: Some(total_size(total)),
+        })
+    }
+}
+
+/// What is on one page of a list, as the answers have it.
+#[derive(Debug)]
+pub struct Rows<T> {
+    /// The results on this page.
+    pub results: Vec<T>,
+    /// The token of the next page.
+    pub next_token: Option<String>,
+    /// How many results there are on all pages.
+    pub total_size: Option<i32>,
 }
 
 /// How many results there are, as the answers have it.

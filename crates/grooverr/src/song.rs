@@ -13,7 +13,7 @@ use grooverr_proto::v1::{
     ListSongsResponse, Song, SongPreview, SongService, StepsType, Sync, UpdateSongRequest,
     problem::Reason, song::SyncReason,
 };
-use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::{self, App},
@@ -26,7 +26,7 @@ use crate::{
         filter::{self, Field, Kind, List, Order, Table},
         functions, mask,
         media::{self, MediaFile},
-        page::{self, Page},
+        page::Page,
         problems, row, time,
     },
 };
@@ -402,23 +402,21 @@ fn list(
         "SELECT min(song.path) AS path FROM song JOIN pack ON pack.id = song.pack WHERE {in_parent} AND {} GROUP BY {group}",
         condition.sql
     );
-    let sql = format!("SELECT count(*) FROM ({found})");
-    let total = conn.query_row(&sql, params_from_iter(&values), |row| row.get(0))?;
+    let count = format!("SELECT count(*) FROM ({found})");
     let shuffled = format!("shuffle(song.id, {})", page.seed);
     let order_by = request.order_by.as_deref();
     let order = filter::order(order_by, "display_name", ORDERS, &shuffled, "song.path");
+    let limit = page.limit();
     let sql = format!(
         // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
         "{SELECT} WHERE song.id IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE song.path IN ({found})
-            ORDER BY {order} LIMIT {} OFFSET {}) ORDER BY {order}",
-        page.size, page.offset
+            ORDER BY {order} {limit}) ORDER BY {order}"
     );
-    let mut songs = conn.prepare(&sql)?;
-    let songs = songs.query_map(params_from_iter(&values), from_row)?;
+    let found = page.read(conn, &count, &sql, &values, from_row)?;
     Ok(ListSongsResponse {
-        results: songs.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListSongsResponse::default()
     })
 }

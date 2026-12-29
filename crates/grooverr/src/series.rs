@@ -4,7 +4,7 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
     GetSeriesRequest, ListSeriesRequest, ListSeriesResponse, Series, SeriesService, StepsType,
 };
-use rusqlite::{Connection, OptionalExtension, Row, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row};
 
 use crate::{
     app::App,
@@ -14,7 +14,7 @@ use crate::{
         filter::{self, Field, Kind, Table},
         functions,
         media::{self, MediaFile},
-        page::{self, Page},
+        page::Page,
         row,
     },
 };
@@ -141,19 +141,18 @@ fn list(
     page: &Page,
 ) -> Result<ListSeriesResponse, Error> {
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
-    let sql = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
-    let total = conn.query_row(&sql, params_from_iter(&condition.values), |row| row.get(0))?;
+    let count = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
+    let limit = page.limit();
     let sql = format!(
         "SELECT series.*, {STEPS_TYPES} AS steps_types FROM {FROM} WHERE {}
-            ORDER BY series.display_name COLLATE NOCASE, series.path LIMIT {} OFFSET {}",
-        condition.sql, page.size, page.offset
+            ORDER BY series.display_name COLLATE NOCASE, series.path {limit}",
+        condition.sql
     );
-    let mut series = conn.prepare(&sql)?;
-    let series = series.query_map(params_from_iter(&condition.values), from_row)?;
+    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
     Ok(ListSeriesResponse {
-        results: series.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListSeriesResponse::default()
     })
 }

@@ -12,7 +12,7 @@ use grooverr_proto::v1::{
     ListFavoritesRequest, ListFavoritesResponse,
     favorite::{Target, Type},
 };
-use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 pub use self::files::read_files;
 use crate::{
@@ -23,7 +23,7 @@ use crate::{
         created,
         error::{self, Error},
         filter::{self, Field, Kind, Table},
-        page::{self, Page},
+        page::Page,
         row, time,
         work::blocking,
     },
@@ -397,18 +397,14 @@ fn list(
     }
     where_sql.push_str(&condition.sql);
     values.extend(condition.values);
-    let sql = format!("SELECT count(*) {FROM} WHERE {where_sql}");
-    let total = conn.query_row(&sql, params_from_iter(&values), |row| row.get(0))?;
-    let sql = format!(
-        "{SELECT} {FROM} WHERE {where_sql} ORDER BY favorite.path LIMIT {} OFFSET {}",
-        page.size, page.offset
-    );
-    let mut favorites = conn.prepare(&sql)?;
-    let favorites = favorites.query_map(params_from_iter(&values), from_row)?;
+    let count = format!("SELECT count(*) {FROM} WHERE {where_sql}");
+    let limit = page.limit();
+    let sql = format!("{SELECT} {FROM} WHERE {where_sql} ORDER BY favorite.path {limit}");
+    let found = page.read(conn, &count, &sql, &values, from_row)?;
     Ok(ListFavoritesResponse {
-        results: favorites.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListFavoritesResponse::default()
     })
 }

@@ -26,7 +26,7 @@ use crate::{
         config::Config,
         database::Changes,
         error::{self, Error},
-        page::{self, Page},
+        page::Page,
         problems, row, time,
         work::blocking,
     },
@@ -178,14 +178,14 @@ pub fn get(conn: &Connection, path: &str) -> Result<Library, Error> {
 }
 
 fn list(conn: &Connection, page: &Page) -> Result<ListLibrariesResponse, Error> {
-    let total = conn.query_row("SELECT count(*) FROM library", [], |row| row.get(0))?;
-    let sql = format!("{SELECT} ORDER BY library.create_time, library.path LIMIT ? OFFSET ?");
-    let mut libraries = conn.prepare(&sql)?;
-    let libraries = libraries.query_map([page.size, page.offset], from_row)?;
+    let count = "SELECT count(*) FROM library";
+    let limit = page.limit();
+    let sql = format!("{SELECT} ORDER BY library.create_time, library.path {limit}");
+    let found = page.read(conn, count, &sql, &[], from_row)?;
     Ok(ListLibrariesResponse {
-        results: libraries.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListLibrariesResponse::default()
     })
 }

@@ -161,17 +161,17 @@ pub fn get(conn: &Connection, path: &str) -> Result<Projection, Error> {
 }
 
 fn list(conn: &Connection, page: &Page) -> Result<ListProjectionsResponse, Error> {
-    let total = conn.query_row("SELECT count(*) FROM projection", [], |row| row.get(0))?;
+    let count = "SELECT count(*) FROM projection";
     // Without a name, the ID is the name.
+    let limit = page.limit();
     let sql = format!(
-        "{SELECT} ORDER BY ifnull(display_name, replace(path, 'projections/', '')) COLLATE NOCASE, path LIMIT ? OFFSET ?"
+        "{SELECT} ORDER BY ifnull(display_name, replace(path, 'projections/', '')) COLLATE NOCASE, path {limit}"
     );
-    let mut projections = conn.prepare(&sql)?;
-    let projections = projections.query_map([page.size, page.offset], from_row)?;
+    let found = page.read(conn, count, &sql, &[], from_row)?;
     Ok(ListProjectionsResponse {
-        results: projections.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListProjectionsResponse::default()
     })
 }

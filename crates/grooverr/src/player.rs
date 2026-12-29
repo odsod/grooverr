@@ -20,7 +20,7 @@ use crate::{
         created,
         error::{self, Error},
         mask,
-        page::{self, Page},
+        page::Page,
         row,
         work::blocking,
     },
@@ -220,16 +220,14 @@ pub fn folders(conn: &Connection) -> Result<Vec<Folder>, Error> {
 }
 
 fn list(conn: &Connection, page: &Page) -> Result<ListPlayersResponse, Error> {
-    let total = conn.query_row("SELECT count(*) FROM player", [], |row| row.get(0))?;
-    let sql = format!(
-        "{SELECT} ORDER BY player.display_name COLLATE NOCASE, player.path LIMIT ? OFFSET ?"
-    );
-    let mut players = conn.prepare(&sql)?;
-    let players = players.query_map([page.size, page.offset], from_row)?;
+    let count = "SELECT count(*) FROM player";
+    let limit = page.limit();
+    let sql = format!("{SELECT} ORDER BY player.display_name COLLATE NOCASE, player.path {limit}");
+    let found = page.read(conn, count, &sql, &[], from_row)?;
     Ok(ListPlayersResponse {
-        results: players.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListPlayersResponse::default()
     })
 }

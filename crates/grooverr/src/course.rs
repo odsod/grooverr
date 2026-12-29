@@ -24,7 +24,7 @@ use crate::{
         files::file_name,
         mask,
         media::{self, MediaFile},
-        page::{self, Page},
+        page::Page,
         row,
         work::blocking,
     },
@@ -290,20 +290,19 @@ fn entry_from_row(row: &Row<'_>) -> rusqlite::Result<Entry> {
 }
 
 fn list(conn: &Connection, page: &Page) -> Result<ListCoursesResponse, Error> {
-    let total = conn.query_row("SELECT count(*) FROM course", [], |row| row.get(0))?;
+    let count = "SELECT count(*) FROM course";
+    let limit = page.limit();
     let sql = format!(
         "{SELECT} ORDER BY course.display_name IS NULL, course.display_name COLLATE NOCASE, course.path
-            LIMIT ? OFFSET ?"
+            {limit}"
     );
-    let mut courses = conn.prepare(&sql)?;
-    let courses = courses.query_map([page.size, page.offset], from_row)?;
-    let results = courses
-        .map(|course| with_entries(conn, course?))
-        .collect::<Result<Vec<_>, _>>()?;
+    let found = page.read(conn, count, &sql, &[], from_row)?;
+    let results = found.results.into_iter();
+    let results = results.map(|course| with_entries(conn, course));
     Ok(ListCoursesResponse {
-        results,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: results.collect::<Result<_, _>>()?,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListCoursesResponse::default()
     })
 }

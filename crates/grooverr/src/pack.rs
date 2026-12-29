@@ -14,7 +14,7 @@ use grooverr_proto::v1::{
     DeletePackRequest, GetPackRequest, ListPacksRequest, ListPacksResponse, Pack, PackService,
     StepsType, Sync, UpdatePackRequest,
 };
-use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::{self, App},
@@ -25,7 +25,7 @@ use crate::{
         filter::{self, Field, Kind, Order, Table},
         functions, mask,
         media::{self, MediaFile},
-        page::{self, Page},
+        page::Page,
         row, time,
     },
 };
@@ -283,20 +283,19 @@ fn list(
     page: &Page,
 ) -> Result<ListPacksResponse, Error> {
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
-    let sql = format!("SELECT count(*) FROM pack WHERE {}", condition.sql);
-    let total = conn.query_row(&sql, params_from_iter(&condition.values), |row| row.get(0))?;
+    let count = format!("SELECT count(*) FROM pack WHERE {}", condition.sql);
     let order = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
+    let limit = page.limit();
     let sql = format!(
         "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPES} AS steps_types FROM pack WHERE {}
-            ORDER BY {order} LIMIT {} OFFSET {}",
-        condition.sql, page.size, page.offset
+            ORDER BY {order} {limit}",
+        condition.sql
     );
-    let mut packs = conn.prepare(&sql)?;
-    let packs = packs.query_map(params_from_iter(&condition.values), from_row)?;
+    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
     Ok(ListPacksResponse {
-        results: packs.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListPacksResponse::default()
     })
 }

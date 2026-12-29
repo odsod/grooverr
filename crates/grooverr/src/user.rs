@@ -19,7 +19,7 @@ use crate::{
         database::Changes,
         error::{self, Children, Error},
         mask,
-        page::{self, Page},
+        page::Page,
         problems, row, secret, time,
     },
 };
@@ -238,16 +238,16 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<User> {
 }
 
 fn list(conn: &Connection, page: &Page) -> Result<ListUsersResponse, Error> {
-    let total = conn.query_row("SELECT count(*) FROM user", [], |row| row.get(0))?;
+    let count = "SELECT count(*) FROM user";
+    let limit = page.limit();
     let sql = format!(
-        "{SELECT} ORDER BY ifnull(user.display_name, substr(user.path, 7)) COLLATE NOCASE, user.path LIMIT ? OFFSET ?"
+        "{SELECT} ORDER BY ifnull(user.display_name, substr(user.path, 7)) COLLATE NOCASE, user.path {limit}"
     );
-    let mut users = conn.prepare(&sql)?;
-    let users = users.query_map([page.size, page.offset], from_row)?;
+    let found = page.read(conn, count, &sql, &[], from_row)?;
     Ok(ListUsersResponse {
-        results: users.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListUsersResponse::default()
     })
 }

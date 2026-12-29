@@ -5,7 +5,7 @@ use grooverr_proto::v1::{
     Chart, ChartService, Difficulty, GetChartRequest, ListChartsRequest, ListChartsResponse,
     StepsType, chart::Steps,
 };
-use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::App,
@@ -14,7 +14,7 @@ use crate::{
         error::{self, Error},
         filter::{self, Field, Kind, List, Order, Table},
         functions,
-        page::{self, Page},
+        page::Page,
         row,
     },
     song,
@@ -401,24 +401,24 @@ fn list(
     page: &Page,
 ) -> Result<ListChartsResponse, Error> {
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
-    let sql = format!("SELECT count(*) {FROM} WHERE {}", condition.sql);
-    let total = conn.query_row(&sql, params_from_iter(&condition.values), |row| row.get(0))?;
+    let count = format!("SELECT count(*) {FROM} WHERE {}", condition.sql);
     let shuffled = format!("shuffle(chart.id, {})", page.seed);
     let default = "display_name,level";
     let order = filter::order(Some(order_by), default, ORDERS, &shuffled, "chart.path");
+    let limit = page.limit();
     let sql = format!(
         // Only the IDs are sorted, and not all of each row: else the last pages of a long list are slow.
-        "{SELECT} {FROM} WHERE chart.id IN (SELECT chart.id {FROM} WHERE {} ORDER BY {order} LIMIT {} OFFSET {})
+        "{SELECT} {FROM} WHERE chart.id IN (SELECT chart.id {FROM} WHERE {} ORDER BY {order} {limit})
             ORDER BY {order}",
-        condition.sql, page.size, page.offset
+        condition.sql
     );
-    let mut charts = conn.prepare(&sql)?;
-    let charts = charts.query_map(params_from_iter(&condition.values), from_row)?;
-    let results = charts.map(|chart| with_steps(conn, chart?));
+    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
+    let results = found.results.into_iter();
+    let results = results.map(|chart| with_steps(conn, chart));
     Ok(ListChartsResponse {
         results: results.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListChartsResponse::default()
     })
 }

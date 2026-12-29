@@ -16,7 +16,7 @@ use crate::{
         caller::Caller,
         database::Changes,
         error::{self, Error},
-        page::{self, Page},
+        page::Page,
         row, secret, time,
     },
     user,
@@ -122,16 +122,17 @@ fn list(conn: &Connection, user: &str, page: &Page) -> Result<ListSessionsRespon
     if user != "users/-" {
         user::get(conn, user)?;
     }
-    let now = time::now();
-    let sql = "SELECT count(*) FROM session WHERE ?1 IN ('users/-', user) AND expire_time > ?2";
-    let total = conn.query_row(sql, [user, &now], |row| row.get(0))?;
-    let sql = "SELECT * FROM session WHERE ?1 IN ('users/-', user) AND expire_time > ?2 ORDER BY id DESC LIMIT ?3 OFFSET ?4";
-    let mut sessions = conn.prepare(sql)?;
-    let sessions = sessions.query_map((user, &now, page.size, page.offset), from_row)?;
+    let limit = page.limit();
+    let values = [user.to_owned().into(), time::now().into()];
+    let count = "SELECT count(*) FROM session WHERE ? IN ('users/-', user) AND expire_time > ?";
+    let sql = format!(
+        "SELECT * FROM session WHERE ? IN ('users/-', user) AND expire_time > ? ORDER BY id DESC {limit}"
+    );
+    let found = page.read(conn, count, &sql, &values, from_row)?;
     Ok(ListSessionsResponse {
-        results: sessions.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListSessionsResponse::default()
     })
 }

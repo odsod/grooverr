@@ -12,7 +12,7 @@ use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Problem, Release, ReleasePreview, ReleaseService, Sync, indexer::State, release::Type,
 };
-use rusqlite::{Connection, params_from_iter, types::Value};
+use rusqlite::{Connection, Row};
 
 use crate::{
     app::App,
@@ -21,7 +21,7 @@ use crate::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Argument, Condition, Field, Function, Kind, Order, Table, names},
-        page::{self, Page},
+        page::Page,
     },
 };
 
@@ -415,48 +415,28 @@ fn list(
     unreachable: Vec<String>,
 ) -> Result<ListReleasesResponse, Error> {
     let json = serde_json::to_string(releases).map_err(|error| error::internal(&error))?;
-    let count_sql = format!(
+    let mut values = vec![json.into()];
+    values.extend(condition.values.iter().cloned());
+    let count = format!(
         "WITH release AS (SELECT value FROM json_each(?)) SELECT count(*) FROM release WHERE {}",
         condition.sql
     );
-    let mut count_values = Vec::with_capacity(condition.values.len() + 1);
-    count_values.push(Value::Text(json.clone()));
-    count_values.extend(condition.values.iter().cloned());
-    let total = conn.query_row(&count_sql, params_from_iter(count_values), |row| {
-        row.get::<_, i64>(0)
-    })?;
     let order = if order_by.trim().is_empty() {
-        "CAST(release.key AS INTEGER)".to_owned()
+        "key".to_owned()
     } else {
-        filter::order(
-            Some(order_by),
-            "display_name",
-            &ORDERS,
-            "",
-            "CAST(release.key AS INTEGER)",
-        )
+        filter::order(Some(order_by), "display_name", &ORDERS, "", "key")
     };
+    let limit = page.limit();
     let sql = format!(
-        "WITH release AS (SELECT key, value FROM json_each(?))
-            SELECT CAST(key AS INTEGER) FROM release WHERE {} ORDER BY {} LIMIT {} OFFSET {}",
-        condition.sql, order, page.size, page.offset
+        "WITH release AS (SELECT key, value FROM json_each(?)) SELECT key FROM release WHERE {} ORDER BY {order} {limit}",
+        condition.sql
     );
-    let mut select_values = Vec::with_capacity(condition.values.len() + 1);
-    select_values.push(Value::Text(json));
-    select_values.extend(condition.values.iter().cloned());
-    let mut statement = conn.prepare(&sql)?;
-    let indices = statement
-        .query_map(params_from_iter(select_values), |row| row.get::<_, i64>(0))?
-        .collect::<Result<Vec<_>, _>>()?;
-    let results = indices
-        .into_iter()
-        .filter_map(|index| usize::try_from(index).ok())
-        .filter_map(|index| releases.get(index).cloned())
-        .collect();
+    let release = |row: &Row<'_>| Ok(releases[row.get::<_, u32>(0)? as usize].clone());
+    let found = page.read(conn, &count, &sql, &values, release)?;
     Ok(ListReleasesResponse {
-        results,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         unreachable,
         ..ListReleasesResponse::default()
     })

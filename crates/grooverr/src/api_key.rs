@@ -16,7 +16,7 @@ use crate::{
         caller::Caller,
         database::Changes,
         error::{self, Error},
-        page::{self, Page},
+        page::Page,
         row, secret, time,
     },
     user,
@@ -112,18 +112,16 @@ fn list(conn: &Connection, user: &str, page: &Page) -> Result<ListApiKeysRespons
     if user != "users/-" {
         user::get(conn, user)?;
     }
-    let total = conn.query_row(
-        "SELECT count(*) FROM api_key WHERE ?1 IN ('users/-', user)",
-        [user],
-        |row| row.get(0),
-    )?;
-    let sql = "SELECT * FROM api_key WHERE ?1 IN ('users/-', user) ORDER BY display_name COLLATE NOCASE, path LIMIT ?2 OFFSET ?3";
-    let mut keys = conn.prepare(sql)?;
-    let keys = keys.query_map((user, page.size, page.offset), from_row)?;
+    let limit = page.limit();
+    let count = "SELECT count(*) FROM api_key WHERE ? IN ('users/-', user)";
+    let sql = format!(
+        "SELECT * FROM api_key WHERE ? IN ('users/-', user) ORDER BY display_name COLLATE NOCASE, path {limit}"
+    );
+    let found = page.read(conn, count, &sql, &[user.to_owned().into()], from_row)?;
     Ok(ListApiKeysResponse {
-        results: keys.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListApiKeysResponse::default()
     })
 }

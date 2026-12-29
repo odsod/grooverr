@@ -18,7 +18,7 @@ use grooverr_proto::v1::{
         section::{Entry, entry},
     },
 };
-use rusqlite::{Connection, OptionalExtension, Row, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row};
 
 pub use self::files::read_files;
 use crate::{
@@ -31,7 +31,7 @@ use crate::{
         files::file_name,
         filter::{self, Field, Kind, Table},
         functions,
-        page::{self, Page},
+        page::Page,
         row,
         work::blocking,
     },
@@ -415,25 +415,22 @@ fn list(
     page: &Page,
 ) -> Result<ListPlaylistsResponse, Error> {
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
-    let sql = format!("SELECT count(*) {FROM} WHERE {}", condition.sql);
-    let total = conn.query_row(&sql, params_from_iter(&condition.values), |row| row.get(0))?;
+    let count = format!("SELECT count(*) {FROM} WHERE {}", condition.sql);
+    let limit = page.limit();
     let sql = format!(
-        "{} WHERE {} ORDER BY playlist.display_name COLLATE NOCASE, playlist.path LIMIT {} OFFSET {}",
+        "{} WHERE {} ORDER BY playlist.display_name COLLATE NOCASE, playlist.path {limit}",
         select(),
-        condition.sql,
-        page.size,
-        page.offset
+        condition.sql
     );
-    let mut playlists = conn.prepare(&sql)?;
-    let playlists = playlists.query_map(params_from_iter(&condition.values), from_row)?;
-    let results = playlists.map(|playlist| match view {
-        Some(View::FULL) => with_sections(conn, playlist?),
-        _ => Ok(playlist?),
+    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
+    let results = found.results.into_iter().map(|playlist| match view {
+        Some(View::FULL) => with_sections(conn, playlist),
+        _ => Ok(playlist),
     });
     Ok(ListPlaylistsResponse {
         results: results.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListPlaylistsResponse::default()
     })
 }

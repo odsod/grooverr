@@ -15,7 +15,7 @@ use crate::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Field, Kind, Table},
-        page::{self, Page},
+        page::Page,
         row,
     },
 };
@@ -163,26 +163,18 @@ fn list(
         "{ISSUES} SELECT count(*) FROM issue WHERE {}",
         condition.sql
     );
-    let total = conn.query_row(
-        &count,
-        rusqlite::params_from_iter(condition.values.iter()),
-        |row| row.get(0),
-    )?;
+    let limit = page.limit();
     let sql = format!(
         "{ISSUES} SELECT issue.resource, issue.problem FROM issue WHERE {}
             ORDER BY issue.resource IS NOT NULL, issue.resource,
-                json_extract(issue.problem, '$.reason'), issue.problem LIMIT ? OFFSET ?",
+                json_extract(issue.problem, '$.reason'), issue.problem {limit}",
         condition.sql
     );
-    let mut values = condition.values;
-    values.push(page.size.into());
-    values.push(page.offset.into());
-    let mut rows = conn.prepare(&sql)?;
-    let results = rows.query_map(rusqlite::params_from_iter(values), from_row)?;
+    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
     Ok(ListHealthIssuesResponse {
-        results: results.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListHealthIssuesResponse::default()
     })
 }

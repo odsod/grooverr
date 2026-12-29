@@ -17,7 +17,7 @@ use grooverr_proto::v1::{
     ListDownloadsRequest, ListDownloadsResponse, Problem, RetryDownloadRequest,
     download::{Content, State, Type},
 };
-use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::App,
@@ -26,7 +26,7 @@ use crate::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Field, Kind, Table},
-        page::{self, Page},
+        page::Page,
         problems, row, time,
     },
 };
@@ -371,22 +371,18 @@ fn list(
     page: &Page,
 ) -> Result<ListDownloadsResponse, Error> {
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
-    let sql = format!("SELECT count(*) FROM download WHERE {}", condition.sql);
-    let total = conn.query_row(&sql, params_from_iter(&condition.values), |row| row.get(0))?;
+    let count = format!("SELECT count(*) FROM download WHERE {}", condition.sql);
+    let limit = page.limit();
     let sql = format!(
-        "{} WHERE {} ORDER BY download.id DESC LIMIT {} OFFSET {}",
+        "{} WHERE {} ORDER BY download.id DESC {limit}",
         select(),
-        condition.sql,
-        page.size,
-        page.offset
+        condition.sql
     );
-    let mut downloads = conn.prepare(&sql)?;
-    let downloads = downloads.query_map(params_from_iter(&condition.values), from_row)?;
-    let results = downloads.collect::<Result<_, _>>()?;
+    let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
     Ok(ListDownloadsResponse {
-        results,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        results: found.results,
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListDownloadsResponse::default()
     })
 }

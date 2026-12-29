@@ -15,7 +15,7 @@ use crate::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Field, Kind, List, Table},
-        page::{self, Page},
+        page::Page,
         row,
     },
 };
@@ -186,32 +186,29 @@ fn list(
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
     let mut values = condition.values;
     let visible = visible(caller, &mut values);
-    let sql = format!(
+    let count = format!(
         "SELECT count(*) FROM activity a WHERE {} AND {visible}",
         condition.sql
     );
-    let total = conn.query_row(&sql, params_from_iter(&values), |row| row.get(0))?;
+    let limit = page.limit();
     let sql = format!(
-        "{} WHERE {} AND {visible} ORDER BY a.create_time DESC, a.id DESC LIMIT {} OFFSET {}",
+        "{} WHERE {} AND {visible} ORDER BY a.create_time DESC, a.id DESC {limit}",
         select(),
-        condition.sql,
-        page.size,
-        page.offset
+        condition.sql
     );
-    let mut rows = conn.prepare(&sql)?;
-    let activities = rows.query_map(params_from_iter(&values), from_row)?;
+    let found = page.read(conn, &count, &sql, &values, from_row)?;
     let full = matches!(view, Some(View::FULL));
-    let results = activities.map(|activity| {
+    let results = found.results.into_iter().map(|activity| {
         if full {
-            with_changes(conn, activity?)
+            with_changes(conn, activity)
         } else {
-            Ok(activity?)
+            Ok(activity)
         }
     });
     Ok(ListActivitiesResponse {
         results: results.collect::<Result<_, _>>()?,
-        next_page_token: Some(page.next_token(total)),
-        total_size: Some(page::total_size(total)),
+        next_page_token: found.next_token,
+        total_size: found.total_size,
         ..ListActivitiesResponse::default()
     })
 }
