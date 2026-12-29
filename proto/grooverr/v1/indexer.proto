@@ -9,10 +9,10 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
-// A site that offers packs or songs. ListReleases searches in all that are on, and CreateDownload gets what it
-// found.
+// A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
+// CreateDownload gets what it found. ListRankings has their lists.
 //
-// Each indexer is code in grooverr that knows how to search one site, so nobody can make or delete one, and a new site
+// Each indexer is code in grooverr that knows how to read one site, so nobody can make or delete one, and a new site
 // comes with a new version of grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
 // login. To get songs from another site, use a link or an upload: see DownloadService.
 //
@@ -61,7 +61,7 @@ message Indexer {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
-  // Grooverr may ask it. If not, it is left out of a search.
+  // Grooverr may ask it. If not, it is left out of searches and rankings.
   bool enabled = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // It can use the cookie of a login. If not, `cookie` cannot be set.
   bool accepts_cookie = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

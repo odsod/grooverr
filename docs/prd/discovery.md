@@ -51,6 +51,8 @@
 5. **AC-5** Getting one song and then its pack gives the same files as getting the
    pack at once. _Check: system test._
 6. **AC-6** A saved cookie is in no API answer and no log. _Check: system test._
+7. **AC-7** To list the songs of a pack reads no archive of the site. _Check: system test._
+8. **AC-8** To download a song after its preview fetches no file twice. _Check: system test._
 
 ## Boundaries
 

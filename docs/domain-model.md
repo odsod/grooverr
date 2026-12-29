@@ -13,7 +13,7 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    indexer["Indexer"] ~~~ release["Release"] ~~~ download["Download"] ~~~ origin["Origin"]
+    indexer["Indexer"] ~~~ release["Release"] ~~~ ranking["Ranking"] ~~~ download["Download"] ~~~ origin["Origin"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
@@ -32,7 +32,7 @@ flowchart TB
   classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
   class series,pack,song,steps,chart,course,projection,player,favorite,playlist,score files
   class library,sync,indexer,download,origin,user,apikey,session,activity db
-  class release memory
+  class release,ranking memory
 ```
 
 **Blue** lives in files, **yellow** in the database, and **grey** only in memory.
@@ -115,17 +115,24 @@ erDiagram
 
 ## Discovery
 
-How songs get here ([ADR-0009](adr/0009-indexers.md)).
+How songs get here ([ADR-0009](adr/0009-indexers.md)), and what is good
+([ADR-0030](adr/0030-rankings.md)).
 
 ```mermaid
 erDiagram
   direction LR
   INDEXER["Indexer"]
   RELEASE["Release"]
+  RANKING["Ranking"]
+  RANKING_ENTRY["Ranking entry"]
   DOWNLOAD["Download"]
   PACK["Pack (Catalog)"]
   ORIGIN["Origin"]
   INDEXER ||--o{ RELEASE : offers
+  INDEXER ||--o{ RANKING : publishes
+  RANKING ||--o{ RANKING_ENTRY : "has in order"
+  RANKING_ENTRY }o--o{ RELEASE : "can be got as"
+  RANKING_ENTRY }o--o| PACK : "can be"
   RELEASE |o--o{ DOWNLOAD : "is fetched by"
   DOWNLOAD }o--o{ PACK : fills
   USER["User (Access)"]
@@ -133,12 +140,14 @@ erDiagram
   ORIGIN |o--|| PACK : "tells where from"
 ```
 
-| Entity       | Is                                                                        | Identity                 | Home     |
-| ------------ | ------------------------------------------------------------------------- | ------------------------ | -------- |
-| **Indexer**  | A site that offers songs, on or off                                       | ID                       | Database |
-| **Release**  | A pack or song that an indexer offers                                     | Indexer and its ID there | Memory   |
-| **Download** | A release, link or uploaded file on its way into the catalog              | Number                   | Database |
-| **Origin**   | The page on the web that a pack or song came from, and if it is all there | Pack or song             | Database |
+| Entity            | Is                                                                                               | Identity                 | Home     |
+| ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------ | -------- |
+| **Indexer**       | A site that offers songs or says what is good, on or off                                         | ID                       | Database |
+| **Release**       | A pack or song that an indexer offers                                                            | Indexer and its ID there | Memory   |
+| **Ranking**       | A list that a site publishes, such as popular packs or an event                                  | Indexer and its ID there | Memory   |
+| **Ranking entry** | One line in it: a pack, song, chart or step artist. A song or chart of the catalog is linked too | Ranking and its ID there | Memory   |
+| **Download**      | A release, link or uploaded file on its way into the catalog                                     | Number                   | Database |
+| **Origin**        | The page on the web that a pack or song came from, and if it is all there                        | Pack or song             | Database |
 
 ## Access
 
