@@ -233,6 +233,29 @@ async fn a_player_can_be_gone_for_some_time() {
 }
 
 #[tokio::test]
+async fn a_profile_that_cannot_be_read_keeps_the_player() {
+    let server = TestServer::start().await;
+    let (path, folder) = server.player("Ann", "users/member").await;
+    let list = json!({"playlist": {"display_name": "Mine", "player": path}});
+    server.member().call("CreatePlaylist", list).await.unwrap();
+
+    let file = folder.join("profile.ini");
+    fs::write(&file, [0xff, 0xfe]).unwrap();
+    server.read_small_folders().await;
+
+    let me = json!({"path": "players/me"});
+    let player = server.member().call("GetPlayer", me).await.unwrap();
+    assert_eq!(player["path"], json!(path));
+    assert_eq!(player["problems"][0]["reason"], json!("INVALID_FILE"));
+    assert_eq!(
+        player["problems"][0]["file"],
+        json!(file.display().to_string())
+    );
+    let playlists = server.list("ListPlaylists", json!({})).await;
+    assert_eq!(playlists.len(), 1);
+}
+
+#[tokio::test]
 async fn players_ac8_member_edits_own_lists() {
     let server = TestServer::start().await;
     let (ann, _) = server.player("Ann", "users/member").await;

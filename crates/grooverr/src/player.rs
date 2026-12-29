@@ -351,6 +351,8 @@ struct Known {
     /// There were players, also if the index is new and has none.
     had_some: bool,
     edits: HashMap<String, Vec<Edit>>,
+    /// The players, by their folder. A profile file that cannot be read keeps them.
+    by_folder: HashMap<String, OnDisk>,
 }
 
 /// Brings the players up to date with the profiles, and writes a name or initials again that the game has overwritten.
@@ -366,28 +368,59 @@ pub async fn read_files(app: &App, files: &FilesLock) -> Result<Option<Found>, E
     let profiles = app.config.profiles_dir.clone();
     let files = files.clone();
     let read = move || Ok(read_all(&files, &profiles, &known));
-    let (players, done, found_problems) = blocking(read).await?;
+    let Profiles {
+        players,
+        done,
+        server_problems,
+        player_problems,
+    } = blocking(read).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         for (path, is_name) in done {
             let sql = "DELETE FROM player_edit WHERE player = ? AND type = ?";
             tx.execute(sql, [path.as_str(), edit_type(is_name)])?;
         }
-        let other_problems = small_files::set_problems(tx, PROBLEMS, &found_problems)?;
+        let other_problems = small_files::set_problems(tx, PROBLEMS, &server_problems)?;
         let changed = players.map(|players| Ok(save_all(tx, &players)? || other_problems));
         changed.transpose()
     };
     let changed = app.db.write(&Caller::server(), write).await?;
     Ok(changed.map(|changed| Found {
         changed,
-        ..Found::default()
+        player_problems,
     }))
 }
 
 fn known(conn: &Connection) -> Result<Known, Error> {
     let mut known = Known::default();
-    let mut players = conn.prepare_cached("SELECT path, file_time FROM player")?;
-    let players = players.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
-    known.file_times = players.collect::<Result<_, _>>()?;
+    let mut players =
+        conn.prepare_cached("SELECT path, folder, file_time, display_name, initials FROM player")?;
+    let players = players.query_map([], |row| {
+        let path: String = row.get(0)?;
+        let folder: String = row.get(1)?;
+        let file_time: String = row.get(2)?;
+        let player = Player {
+            path: Some(path.clone()),
+            display_name: row.get(3)?,
+            initials: row.get(4)?,
+            ..Player::default()
+        };
+        Ok((
+            (path, file_time.clone()),
+            (
+                folder.clone(),
+                OnDisk {
+                    player,
+                    folder,
+                    file_time,
+                },
+            ),
+        ))
+    })?;
+    for row in players {
+        let ((path, file_time), (folder, player)) = row?;
+        known.file_times.insert(path, file_time);
+        known.by_folder.insert(folder, player);
+    }
     let sql = "SELECT EXISTS (SELECT 1 FROM user WHERE player IS NOT NULL)";
     known.had_some = !known.file_times.is_empty()
         || !created::list(conn, "players")?.is_empty()
@@ -409,29 +442,63 @@ fn known(conn: &Connection) -> Result<Known, Error> {
 
 /// The players, the edits that the game has now, and what is wrong. No players at all means that the folder is gone, and not
 /// that they are.
-type Profiles = (Option<Vec<OnDisk>>, Vec<(String, bool)>, Vec<Problem>);
+struct Profiles {
+    players: Option<Vec<OnDisk>>,
+    done: Vec<(String, bool)>,
+    /// What is wrong with the folder of the players.
+    server_problems: Vec<Problem>,
+    /// What is wrong with one player.
+    player_problems: Vec<(String, Problem)>,
+}
 
 fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
     let folder = profiles.display().to_string();
     let folders = match small_files::list(profiles) {
         Err(error) => {
             let problem = problems::storage_failed(&folder, &format!("cannot be read: {error}"));
-            return (None, Vec::new(), vec![problem]);
+            return Profiles {
+                players: None,
+                done: Vec::new(),
+                server_problems: vec![problem],
+                player_problems: Vec::new(),
+            };
         }
         Ok(folders) => folders.unwrap_or_default(),
     };
     if folders.is_empty() && known.had_some {
         let what = "is gone or empty, but had players before. Is its disk there";
         let problem = problems::storage_failed(&folder, what);
-        return (None, Vec::new(), vec![problem]);
+        return Profiles {
+            players: None,
+            done: Vec::new(),
+            server_problems: vec![problem],
+            player_problems: Vec::new(),
+        };
     }
     let mut players = Vec::<OnDisk>::new();
     let mut done = Vec::new();
-    let mut wrong = Vec::new();
+    let mut server_problems = Vec::new();
+    let mut player_problems = Vec::new();
     for folder in folders {
-        // A folder without a player is not wrong: the game makes others too.
-        if !matches!(profile::read(&folder), Ok(None)) {
-            match read_and_repair(files, &folder, known, &mut done) {
+        match profile::read(&folder) {
+            // A folder without a player is not wrong: the game makes others too.
+            Ok(None) => {
+                keep_old(
+                    &folder,
+                    known,
+                    "cannot be read: it is not there or has no `Guid`",
+                    &mut players,
+                    &mut player_problems,
+                );
+            }
+            Err(error) => {
+                let what = format!("cannot be read: {error}");
+                if !keep_old(&folder, known, &what, &mut players, &mut player_problems) {
+                    let file = folder.join(profile::FILE).display().to_string();
+                    server_problems.push(problems::invalid_file(&file, &what));
+                }
+            }
+            Ok(Some(_)) => match read_and_repair(files, &folder, known, &mut done) {
                 Ok(found) => match players
                     .iter()
                     .find(|other| other.player.path == found.player.path)
@@ -442,18 +509,52 @@ fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
                             "is the same player as `{}`, so only that one is used",
                             other.folder
                         );
-                        wrong.push(problems::storage_failed(&found.folder, &what));
+                        server_problems.push(problems::storage_failed(&found.folder, &what));
                     }
                 },
                 Err(error) => {
-                    let file = folder.join(profile::FILE).display().to_string();
                     let what = format!("cannot be read: {error}");
-                    wrong.push(problems::invalid_file(&file, &what));
+                    if !keep_old(&folder, known, &what, &mut players, &mut player_problems) {
+                        let file = folder.join(profile::FILE).display().to_string();
+                        server_problems.push(problems::invalid_file(&file, &what));
+                    }
                 }
-            }
+            },
         }
     }
-    (Some(players), done, wrong)
+    Profiles {
+        players: Some(players),
+        done,
+        server_problems,
+        player_problems,
+    }
+}
+
+/// Keeps a player in the index when their profile file cannot be read, with the problem on the player.
+fn keep_old(
+    folder: &Path,
+    known: &Known,
+    what: &str,
+    players: &mut Vec<OnDisk>,
+    wrong: &mut Vec<(String, Problem)>,
+) -> bool {
+    let Some(old) = folder
+        .to_str()
+        .and_then(|name| known.by_folder.get(name))
+        .cloned()
+    else {
+        return false;
+    };
+    let file = folder.join(profile::FILE).display().to_string();
+    let path = old.player.path.clone().unwrap_or_default();
+    wrong.push((path, problems::invalid_file(&file, what)));
+    if !players
+        .iter()
+        .any(|other| other.player.path == old.player.path)
+    {
+        players.push(old);
+    }
+    true
 }
 
 /// Reads a profile. If the game wrote back the name or initials from before an edit, it writes those of the edit again.
