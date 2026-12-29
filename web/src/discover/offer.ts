@@ -11,6 +11,8 @@ export type Offer = {
   packRelease: string;
   /** The pack of the library that has it, or empty. */
   pack: string;
+  /** For a song: the one of the library that it is, or empty. */
+  song: string;
   about: string;
 };
 
@@ -29,6 +31,7 @@ export function ofRelease(release: Release, inPack = false): Offer {
     packRelease,
     // The library can have the pack of a song, and not the song.
     pack: packRelease !== "" && release.song === "" ? "" : release.pack,
+    song: release.song,
     about: facts.filter(Boolean).join(" · "),
   };
 }
@@ -38,7 +41,18 @@ export function ofEntry({ displayName, releases, pack, songCount }: RankingEntry
   const [first, ...others] = releases;
   if (first === undefined) return undefined;
   const about = songCount > 0 ? counted(songCount, "song") : "";
-  return { name: displayName, releases: [first, ...others], packRelease: "", pack, about };
+  return { name: displayName, releases: [first, ...others], packRelease: "", pack, song: "", about };
+}
+
+/** The packs of the charts of an event, the one with the most of them first. A site has files of packs, and not of charts. */
+export function ofEvent(entries: RankingEntry[]): Offer[] {
+  return [...Map.groupBy(entries, ({ releases: [first = ""] }) => first).values()]
+    .toSorted((a, b) => b.length - a.length)
+    .flatMap((charts) => {
+      const offer = charts[0] && ofEntry(charts[0]);
+      if (!offer || !charts[0]) return [];
+      return { ...offer, name: charts[0].packDisplayName, about: `${counted(charts.length, "chart")} of the event` };
+    });
 }
 
 /** The path of the site that a release or a ranking is on, such as `indexers/arrowcloud`. */

@@ -4,6 +4,8 @@ const TYPES = ["all", "packs", "songs"] as const;
 export type DiscoverSearch = {
   q?: string | undefined;
   show?: (typeof TYPES)[number] | undefined;
+  /** The only site to look at. */
+  site?: string | undefined;
   /** The site whose popular packs show, or `new`. */
   list?: string | undefined;
   /** The path of the ranking of popular packs that a person chose. */
@@ -20,6 +22,7 @@ export type DiscoverSearch = {
 export function readDiscoverSearch({
   q,
   show,
+  site,
   list,
   ranking,
   pack,
@@ -31,6 +34,7 @@ export function readDiscoverSearch({
     // The router reads `?q=303` as a number.
     ...((typeof q === "string" || typeof q === "number") && q !== "" && { q: String(q) }),
     ...(type && { show: type }),
+    ...(typeof site === "string" && { site }),
     ...(typeof list === "string" && { list }),
     ...(typeof ranking === "string" && { ranking }),
     ...(typeof pack === "string" && { pack }),

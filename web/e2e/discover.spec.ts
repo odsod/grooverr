@@ -124,6 +124,65 @@ test("ask the sites again, and see an old answer if one is down", async ({ page,
   ).toBeVisible();
 });
 
+test("an event shows the packs with its charts", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const sites = await useMadeUpSites(page, grooverr);
+  await page.goto("/discover");
+  await logIn(page);
+  const event = page.getByRole("region", { name: "Event" });
+  await expect(event).toContainText("ITL Online 2025");
+  const packs = event.getByRole("button", { expanded: false });
+  await expect(packs).toHaveText([/Copper Garden.*2 charts of the event/, /Lantern Nights.*1 chart of the event/]);
+  await event.getByRole("button", { name: "Get Lantern Nights" }).click();
+  await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
+});
+
+test("look at one site only", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await useMadeUpSites(page, grooverr);
+  await page.goto("/discover");
+  await logIn(page);
+  await expect(page.getByRole("region", { name: "Popular" })).toBeVisible();
+  const asked = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("ReleaseService/ListReleases") &&
+      request.postDataJSON().parent === "indexers/zenius-i-vanisher",
+  );
+  await page.getByRole("button", { name: "All sites" }).click();
+  await page.getByRole("menuitemradio", { name: "Zenius-I-vanisher" }).click();
+  await asked;
+  // The ranking is of a site without files.
+  await expect(page.getByRole("region", { name: "Popular" })).toBeHidden();
+  await expect(page.getByRole("region", { name: "New" })).toBeVisible();
+  await page.getByRole("button", { name: "Zenius-I-vanisher" }).click();
+  await page.getByRole("menuitemradio", { name: "All sites" }).click();
+  await expect(page.getByRole("region", { name: "Popular" })).toBeVisible();
+});
+
+test("put a new pack on a playlist at once", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await useMadeUpSites(page, grooverr);
+  const { path } = await grooverr.call("PlaylistService/CreatePlaylist", { playlist: { displayName: "Party" } });
+  await page.goto("/discover");
+  await logIn(page);
+  await page.getByRole("button", { name: "Downloads" }).click();
+  const files = { "Tide Pack/Slow Tide/song.sm": SLOW_TIDE };
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ name: "tides.zip", mimeType: "application/zip", buffer: zipOf(files) });
+  await page.getByRole("button", { name: "Put tides.zip on a playlist" }).click();
+  const dialog = page.getByRole("dialog", { name: "Put it on a playlist" });
+  await dialog.getByRole("button", { name: /^Party/ }).click();
+  await expect(dialog.getByRole("button", { name: /^Party.*1 song/ })).toBeDisabled();
+  const party = JSON.stringify(await grooverr.call("PlaylistService/GetPlaylist", { path }));
+  expect(party).toContain("Slow Tide");
+
+  await dialog.getByRole("button", { name: "New playlist" }).click();
+  await dialog.getByLabel("Name of the new playlist").fill("Tides");
+  await dialog.getByRole("button", { name: "Make the playlist" }).click();
+  await expect(dialog.getByRole("button", { name: /^Tides.*1 song/ })).toBeDisabled();
+});
+
 test("a zip file comes into the library, and one without songs says why not", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await useMadeUpSites(page, grooverr);
@@ -137,7 +196,7 @@ test("a zip file comes into the library, and one without songs says why not", as
     dialog.locator("input[type=file]").setInputFiles({ name, mimeType: "application/zip", buffer: zipOf(files) });
   await send("tides.zip", { "Tide Pack/Slow Tide/song.sm": SLOW_TIDE });
   const line = dialog.getByRole("listitem");
-  await expect(line.filter({ hasText: "tides.zip" })).toContainText("Done");
+  await expect(line.filter({ hasText: "tides.zip" })).toContainText("In library");
   await send("empty.zip", { "readme.txt": "Nothing here" });
   await expect(line.filter({ hasText: "empty.zip" }).getByRole("button", { name: /^Try/ })).toBeVisible();
   await dialog.getByRole("button", { name: "Clear empty.zip" }).click();

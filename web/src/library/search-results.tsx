@@ -1,10 +1,13 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { keepPreviousData } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { CompassIcon } from "lucide-react";
 
 import { FEW, Few } from "@/components/few";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading } from "@/components/page";
 import { ResultTabs } from "@/components/result-tabs";
+import { Button } from "@/components/ui/button";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { ChartResults } from "@/library/chart-results";
 import { PackRow } from "@/library/pack-row";
@@ -74,6 +77,14 @@ export function SearchResults({ groups, search, onChange }: SearchResultsProps) 
       )}
       {show === "packs" && packs.length === 0 && <Notice title="No packs">No pack or series has this name.</Notice>}
       {show === "packs" && packs.length > 0 && <PackTree groups={found} open={search} onChange={onChange} />}
+      {search.q !== undefined && (
+        <Button asChild variant="ghost" className="shrink-0 self-start text-primary">
+          <Link to="/discover" search={{ q: search.q, ...(show !== "charts" && { show }) }}>
+            <CompassIcon />
+            <span className="truncate">Look for “{search.q}” in Discover</span>
+          </Link>
+        </Button>
+      )}
     </>
   );
 }

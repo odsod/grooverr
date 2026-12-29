@@ -10,11 +10,11 @@ import { useFoundReleases } from "@/discover/use-releases";
 import { Release_Type } from "@/gen/api/grooverr/v1/release_pb";
 
 type Show = NonNullable<DiscoverSearch["show"]>;
-type FoundOffersProps = Opened & { q: string; show: Show; onShow: (show: Show) => void };
+type FoundOffersProps = Opened & { q: string; site: string | undefined; show: Show; onShow: (show: Show) => void };
 
 /** What the sites have for some words, with a tab for each type. */
-export function FoundOffers({ q, show, onShow, ...opened }: FoundOffersProps) {
-  const { data, error, isFetching } = useFoundReleases(q);
+export function FoundOffers({ q, site, show, onShow, ...opened }: FoundOffersProps) {
+  const { data, error, isFetching } = useFoundReleases(q, site);
   if (error) return <ErrorNotice error={error} />;
   if (!data) return <Loading />;
   const ofType = (type: Release_Type) =>
@@ -35,7 +35,9 @@ export function FoundOffers({ q, show, onShow, ...opened }: FoundOffersProps) {
         <Unreachable sites={data.unreachable} read={data.results} />
       </div>
       {packs.length + songs.length === 0 ? (
-        <Notice title="Nothing found">No site has a pack or a song with these words.</Notice>
+        <Notice title="Nothing found">
+          {site === undefined ? "No site has a pack or a song" : "This site has no pack and no song"} with these words.
+        </Notice>
       ) : (
         <ListBox>
           {show === "all" && (

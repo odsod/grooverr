@@ -54,6 +54,18 @@ export function useCreatePlaylist() {
   });
 }
 
+/** Puts songs at the end of a playlist. Those that are on it already stay where they are. */
+export function useAddSongs() {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PlaylistService, transport), [transport]);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, songs }: { path: string; songs: string[] }) =>
+      client.batchAddPlaylistSongs({ path, requests: songs.map((song) => ({ path, song })) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PLAYLISTS }),
+  });
+}
+
 /** Gives a playlist another name, and so another path. */
 export function useRenamePlaylist() {
   const transport = useTransport();

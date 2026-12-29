@@ -1,11 +1,12 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { RefreshCwIcon, XIcon } from "lucide-react";
+import { GlobeIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { ErrorNotice, Notice } from "@/components/notice";
 import { Page } from "@/components/page";
+import { QuietChoice } from "@/components/quiet-choice";
 import { Button } from "@/components/ui/button";
 import { DelayedInput } from "@/components/ui/delayed-input";
 import { DownloadProgress } from "@/discover/download-progress";
@@ -24,18 +25,20 @@ export const Route = createFileRoute("/_app/discover")({ validateSearch: readDis
 
 /** As the library, but for what it does not have. */
 function Discover() {
-  const { q, show = "all", list, ranking, pack, from, song } = Route.useSearch();
+  const { q, show = "all", site, list, ranking, pack, from, song } = Route.useSearch();
   const navigate = Route.useNavigate();
   const change = (next: DiscoverSearch) => void navigate({ search: (now) => ({ ...now, ...next }), replace: true });
   const searchRef = useRef<HTMLInputElement>(null);
   useHotkey(shortcuts.search, () => searchRef.current?.focus());
-  const isDefault = q === undefined && list === undefined;
+  const isDefault = q === undefined && list === undefined && site === undefined;
   // The field keeps its own text, and a search also ends by a press on the place.
   useEffect(() => {
     if (q === undefined && searchRef.current) searchRef.current.value = "";
   }, [q]);
 
-  const allOff = useSites().data?.every(({ enabled }) => !enabled) ?? false;
+  const { data: sites = [], isSuccess } = useSites();
+  const allOff = isSuccess && sites.every(({ enabled }) => !enabled);
+  const withFiles = sites.filter(({ enabled, hasReleases }) => enabled && hasReleases);
   const { lookAgain, isLooking, error: lookError } = useLookAgain();
   const canGet = useCanChange()("");
   const get = useGet();
@@ -52,7 +55,7 @@ function Discover() {
     <Page
       title="Discover"
       tools={
-        <search className="flex w-full gap-2 md:w-auto md:flex-1">
+        <search className="flex w-full flex-wrap gap-2 md:w-auto md:flex-1 md:flex-nowrap">
           <DelayedInput
             ref={searchRef}
             type="search"
@@ -62,8 +65,18 @@ function Discover() {
             onChange={(next) =>
               change({ q: next.trim() || undefined, list: undefined, pack: undefined, song: undefined })
             }
-            className="min-w-0 flex-1"
+            className="min-w-full flex-1 md:min-w-0"
           />
+          {withFiles.length > 1 && (
+            <QuietChoice
+              icon={<GlobeIcon />}
+              all="All sites"
+              options={withFiles.map(({ path, displayName }) => ({ value: path, name: displayName }))}
+              value={site}
+              // What is open can be of another site.
+              onChange={(next) => change({ site: next, list: undefined, pack: undefined, song: undefined })}
+            />
+          )}
           <DownloadsButton onGet={onGet} isSending={get.isPending && "file" in get.variables} />
           <Button
             variant="ghost"
@@ -93,7 +106,7 @@ function Discover() {
       {get.error && <ErrorNotice error={get.error} />}
       {q !== undefined && isLink(q) && <LinkOffer url={q} canGet={canGet} onGet={onGet} />}
       {q !== undefined && !isLink(q) && (
-        <FoundOffers q={q} show={show} onShow={(next) => change({ show: next })} {...opened} />
+        <FoundOffers q={q} site={site} show={show} onShow={(next) => change({ show: next })} {...opened} />
       )}
       {q === undefined && allOff && (
         <Notice
@@ -110,6 +123,7 @@ function Discover() {
       {q === undefined && !allOff && (
         <NewPacks
           {...opened}
+          site={site}
           list={list}
           onList={(next) => change({ list: next, pack: undefined })}
           ranking={ranking}
