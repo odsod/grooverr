@@ -2,11 +2,14 @@
 
 mod files;
 
+use std::collections::HashMap;
+
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
+use grooverr_core::course as course_core;
 use grooverr_proto::v1::{
-    Course, CourseService, CreateCourseRequest, DeleteCourseRequest, Difficulty, GetCourseRequest,
-    ListCoursesRequest, ListCoursesResponse, UpdateCourseRequest,
+    Course, CourseService, CreateCourseRequest, DeleteCourseRequest, Difficulty, ErrorReason,
+    GetCourseRequest, ListCoursesRequest, ListCoursesResponse, UpdateCourseRequest,
     course::{Entry, entry::Pick},
 };
 use rusqlite::{Connection, OptionalExtension, Row};
@@ -15,10 +18,13 @@ pub use self::files::read_files;
 use crate::{
     app::App,
     server::{
-        error::{self, Error},
-        media,
+        caller::Caller,
+        created,
+        error::{self, Error, Mistake},
+        mask, media,
         page::{self, Page},
         row,
+        work::blocking,
     },
 };
 
@@ -48,31 +54,138 @@ impl CourseService for App {
         Response::ok(self.db.read(move |conn| list(conn, &page)).await?)
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "it is not built yet")]
     async fn create_course(
         &self,
-        _: RequestContext,
-        _: ServiceRequest<'_, CreateCourseRequest>,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, CreateCourseRequest>,
     ) -> ServiceResult<Course> {
-        Err(error::not_built())
+        let course = request
+            .to_owned_message()
+            .course
+            .into_option()
+            .expect("required");
+        let name = crate::server::files::file_name(course.display_name.as_deref())?;
+        let files = self.files.lock().await;
+        let root = self.config.courses_dir.clone();
+        let path = files::path_of(&format!("{name}.crs"));
+        let wanted_path = path.clone();
+        let entries = course.entries.clone();
+        let songs = self
+            .db
+            .read(move |conn| {
+                check_free(conn, &wanted_path)?;
+                check_entries(conn, &entries)
+            })
+            .await?;
+        let fields = mask::fields(None, &course);
+        let bytes = blocking(move || {
+            course_core::update(b"", &course, &fields, &songs)
+                .map(|(bytes, _)| bytes)
+                .map_err(fields_error)
+        })
+        .await?;
+        let made = blocking(move || files::create(&files, &root, &name, &bytes)).await?;
+        let created = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            files::save(tx, &made)?;
+            created::set(tx, &made.path)?;
+            let name = made.course.display_name.as_deref().unwrap_or_default();
+            changes.create(&made.path, name);
+            get(tx, &made.path)
+        });
+        let created = created.await?;
+        self.signals.projections.wake();
+        Response::ok(created)
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "it is not built yet")]
     async fn update_course(
         &self,
-        _: RequestContext,
-        _: ServiceRequest<'_, UpdateCourseRequest>,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, UpdateCourseRequest>,
     ) -> ServiceResult<Course> {
-        Err(error::not_built())
+        let request = request.to_owned_message();
+        let path = request.path.expect("required");
+        let course = request.course.into_option().expect("required");
+        let etag = course.etag.clone();
+        let fields = mask::fields(request.update_mask.as_option(), &course);
+        let files = self.files.lock().await;
+        let root = self.config.courses_dir.clone();
+        let wanted = path.clone();
+        let known = self
+            .db
+            .read(move |conn| files::known(conn, &wanted))
+            .await?;
+        let known_etag = known.etag.clone();
+        let read_root = root.clone();
+        let (current, bytes) = blocking(move || files::read_again(&read_root, &known)).await?;
+        if etag.is_some_and(|etag| etag != current.etag) {
+            let error = error::etag_mismatch(&current.path);
+            if current.etag != known_etag {
+                // Somebody changed the file a moment ago. The client must get that when it asks again.
+                let current_for_save = current.clone();
+                self.db
+                    .write(&Caller::server(), move |tx, _| {
+                        files::save(tx, &current_for_save)
+                    })
+                    .await?;
+            }
+            return Err(error.into());
+        }
+        if let Some(problem) = current.course.problems.first() {
+            return Err(error::blocked_by_problem(problem.clone()).into());
+        }
+        let songs = if fields.iter().any(|field| field == "entries") {
+            let entries = course.entries.clone();
+            self.db
+                .read(move |conn| check_entries(conn, &entries))
+                .await?
+        } else {
+            HashMap::new()
+        };
+        let course_for_core = course.clone();
+        let fields_for_core = fields.clone();
+        let (new_bytes, changed_fields) = blocking(move || {
+            course_core::update(&bytes, &course_for_core, &fields_for_core, &songs)
+                .map_err(fields_error)
+        })
+        .await?;
+        let changed = blocking(move || files::write(&files, &root, current, &new_bytes)).await?;
+        let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            if changed.etag != known_etag {
+                files::save(tx, &changed)?;
+                let name = changed.course.display_name.as_deref().unwrap_or_default();
+                changes.update(&changed.path, name, changed_fields);
+            }
+            get(tx, &changed.path)
+        });
+        let updated = updated.await?;
+        self.signals.projections.wake();
+        Response::ok(updated)
     }
 
-    #[expect(clippy::unused_async_trait_impl, reason = "it is not built yet")]
     async fn delete_course(
         &self,
-        _: RequestContext,
-        _: ServiceRequest<'_, DeleteCourseRequest>,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, DeleteCourseRequest>,
     ) -> ServiceResult<Empty> {
-        Err(error::not_built())
+        let path = request.to_owned_message().path.expect("required");
+        let files = self.files.lock().await;
+        let root = self.config.courses_dir.clone();
+        let wanted = path.clone();
+        let old = self
+            .db
+            .read(move |conn| files::known(conn, &wanted))
+            .await?;
+        let old = blocking(move || files::delete(&files, &root, old)).await?;
+        self.db
+            .write(Caller::of(&ctx), move |tx, changes| {
+                files::forget(tx, &old.path)?;
+                let name = old.course.display_name.as_deref().unwrap_or_default();
+                changes.delete(&old.path, name);
+                Ok(())
+            })
+            .await?;
+        self.signals.projections.wake();
+        Response::ok(Empty::default())
     }
 }
 
@@ -177,4 +290,52 @@ fn list(conn: &Connection, page: &Page) -> Result<ListCoursesResponse, Error> {
         total_size: Some(page::total_size(total)),
         ..ListCoursesResponse::default()
     })
+}
+
+/// The path of the course file with this name, without the extension.
+fn check_free(conn: &Connection, path: &str) -> Result<(), Error> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM course WHERE path = ?)";
+    if conn.query_row(sql, [path], |row| row.get(0))? {
+        return Err(error::already_exists(path));
+    }
+    Ok(())
+}
+
+/// Reads the folders of the songs that the entries name.
+fn check_entries(
+    conn: &Connection,
+    entries: &[Entry],
+) -> Result<HashMap<String, (String, String)>, Error> {
+    let mut songs = HashMap::new();
+    let mut find =
+        conn.prepare_cached("SELECT pack_folder, folder_name FROM song WHERE path = ?")?;
+    for entry in entries {
+        let Some(Pick::Song(path)) = entry.pick.as_ref() else {
+            continue;
+        };
+        if songs.contains_key(path) {
+            continue;
+        }
+        let folders = find
+            .query_row([path], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .optional()?;
+        let folders = folders.ok_or_else(|| error::not_found(path))?;
+        songs.insert(path.clone(), folders);
+    }
+    Ok(songs)
+}
+
+fn fields_error(mistakes: Vec<(String, String)>) -> Error {
+    let mistakes = mistakes
+        .into_iter()
+        .map(|(field, description)| Mistake {
+            field,
+            reason: ErrorReason::INVALID_FIELD,
+            description,
+            suggestion: None,
+        })
+        .collect();
+    error::invalid_fields(mistakes)
 }

@@ -12,7 +12,7 @@ use grooverr_core::{
 };
 use grooverr_deadsync::course::banner;
 use grooverr_proto::v1::{Course, Problem, course::entry::Pick};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::{
     app::App,
@@ -20,7 +20,7 @@ use crate::{
         caller::Caller,
         created,
         error::{self, Error},
-        files::relative_in,
+        files::{FilesLock, relative_in},
         problems, row,
         small_files::{self, Found},
         time,
@@ -32,13 +32,14 @@ use crate::{
 const PROBLEMS: &str = "courses";
 
 /// A course and its file, as the index keeps them.
-struct OnDisk {
-    path: String,
-    file: String,
+#[derive(Debug, Clone)]
+pub(crate) struct OnDisk {
+    pub(crate) path: String,
+    pub(crate) file: String,
     file_size: i64,
     file_time: String,
-    etag: String,
-    course: Course,
+    pub(crate) etag: String,
+    pub(crate) course: Course,
     banner: Option<String>,
     background: Option<String>,
 }
@@ -56,7 +57,7 @@ struct FoundFile {
 }
 
 /// The path of a course, from its place in the folder of the courses.
-fn path_of(relative_file: &str) -> String {
+pub(crate) fn path_of(relative_file: &str) -> String {
     let path = Path::new(relative_file);
     let stem = path
         .file_stem()
@@ -75,7 +76,33 @@ struct Old {
 /// What the index has of each course, without its entries.
 type Known = HashMap<String, Old>;
 
-fn known(conn: &Connection) -> Result<Known, Error> {
+/// What the index has of one course.
+///
+/// # Errors
+///
+/// `NOT_FOUND`.
+pub(crate) fn known(conn: &Connection, path: &str) -> Result<OnDisk, Error> {
+    let sql =
+        "SELECT path, file, file_size, file_time, etag, display_name FROM course WHERE path = ?";
+    let course = conn.query_row(sql, [path], |row| {
+        Ok(OnDisk {
+            path: row.get(0)?,
+            file: row.get(1)?,
+            file_size: row.get(2)?,
+            file_time: row.get(3)?,
+            etag: row.get(4)?,
+            course: Course {
+                display_name: row.get(5)?,
+                ..Course::default()
+            },
+            banner: None,
+            background: None,
+        })
+    });
+    course.optional()?.ok_or_else(|| error::not_found(path))
+}
+
+fn known_all(conn: &Connection) -> Result<Known, Error> {
     let mut courses = conn.prepare_cached("SELECT path, file, file_size, file_time FROM course")?;
     let courses = courses.query_map([], |row| {
         Ok((
@@ -107,7 +134,7 @@ struct Read {
 ///
 /// If the database cannot be used.
 pub async fn read_files(app: &App) -> Result<Found, Error> {
-    let known = app.db.read(known).await?;
+    let known = app.db.read(known_all).await?;
     let root = app.config.courses_dir.clone();
     let read = blocking(move || Ok(read_all(&root, &known))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
@@ -232,28 +259,7 @@ fn read_all(root: &Path, known: &Known) -> Result<Read, Option<Box<Problem>>> {
 
 fn read_file(file: &FoundFile, root: &Path, path: String) -> OnDisk {
     let (etag, course, banner, background) = match fs::read(&file.path) {
-        Ok(bytes) => {
-            let etag = sha256(&bytes)[..16].to_owned();
-            match parse(&bytes) {
-                Ok(parsed) => {
-                    let banner_file = banner(&file.path, &parsed.banner);
-                    let background_file = background(&file.path, &parsed.background);
-                    let banner = banner_file
-                        .as_deref()
-                        .and_then(|file| relative_in(root, file));
-                    let background = background_file
-                        .as_deref()
-                        .and_then(|file| relative_in(root, file));
-                    (etag, parsed.course, banner, background)
-                }
-                Err(reason) => (
-                    etag,
-                    invalid_course(&file.path, &format!("is not a course file: {reason}")),
-                    None,
-                    None,
-                ),
-            }
-        }
+        Ok(bytes) => parse_bytes(&file.path, root, &bytes),
         Err(source) => (
             sha256(&[])[..16].to_owned(),
             invalid_course(&file.path, &format!("cannot be read: {source}")),
@@ -271,6 +277,133 @@ fn read_file(file: &FoundFile, root: &Path, path: String) -> OnDisk {
         banner,
         background,
     }
+}
+
+fn parse_bytes(
+    file: &Path,
+    root: &Path,
+    bytes: &[u8],
+) -> (String, Course, Option<String>, Option<String>) {
+    let etag = sha256(bytes)[..16].to_owned();
+    match parse(bytes) {
+        Ok(parsed) => {
+            let banner_file = banner(file, &parsed.banner);
+            let background_file = background(file, &parsed.background);
+            let banner = banner_file
+                .as_deref()
+                .and_then(|file| relative_in(root, file));
+            let background = background_file
+                .as_deref()
+                .and_then(|file| relative_in(root, file));
+            (etag, parsed.course, banner, background)
+        }
+        Err(reason) => (
+            etag,
+            invalid_course(file, &format!("is not a course file: {reason}")),
+            None,
+            None,
+        ),
+    }
+}
+
+/// Reads a course file again, as it is now, and gives its bytes.
+///
+/// # Errors
+///
+/// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if its folder cannot be read.
+pub(crate) fn read_again(root: &Path, known: &OnDisk) -> Result<(OnDisk, Vec<u8>), Error> {
+    let file = root.join(&known.file);
+    let bytes = fs::read(&file).map_err(|error| wrong(root, known, &error))?;
+    let metadata = fs::metadata(&file).map_err(|error| wrong(root, known, &error))?;
+    let (etag, course, banner, background) = parse_bytes(&file, root, &bytes);
+    let on_disk = OnDisk {
+        path: known.path.clone(),
+        file: known.file.clone(),
+        file_size: i64::try_from(metadata.len()).unwrap_or(i64::MAX),
+        file_time: time::of_file(&metadata),
+        etag,
+        course,
+        banner,
+        background,
+    };
+    Ok((on_disk, bytes))
+}
+
+fn wrong(root: &Path, known: &OnDisk, error: &io::Error) -> Error {
+    if error.kind() == io::ErrorKind::NotFound {
+        return error::not_found(&known.path);
+    }
+    error::storage_failed(root, error)
+}
+
+/// Writes a new course file into the root folder, and reads it again.
+///
+/// # Errors
+///
+/// `ALREADY_EXISTS` if the file or the course is there, or `BLOCKED_BY_PROBLEM` if the folder cannot be written.
+pub(crate) fn create(
+    files: &FilesLock,
+    root: &Path,
+    name: &str,
+    bytes: &[u8],
+) -> Result<OnDisk, Error> {
+    let relative = format!("{name}.crs");
+    let path = path_of(&relative);
+    let file = root.join(&relative);
+    // It can be there for less than 30 seconds, and then the index does not have it.
+    if file.exists() {
+        return Err(error::already_exists(&path));
+    }
+    files
+        .create_dir(root)
+        .and_then(|()| files.replace(&file, bytes))
+        .map_err(|error| error::storage_failed(root, &error))?;
+    let known = OnDisk {
+        path,
+        file: relative,
+        file_size: 0,
+        file_time: String::new(),
+        etag: String::new(),
+        course: Course::default(),
+        banner: None,
+        background: None,
+    };
+    read_again(root, &known).map(|(made, _)| made)
+}
+
+/// Writes the bytes, if they are other ones, and reads the file again.
+///
+/// # Errors
+///
+/// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if it cannot be written.
+pub(crate) fn write(
+    files: &FilesLock,
+    root: &Path,
+    current: OnDisk,
+    bytes: &[u8],
+) -> Result<OnDisk, Error> {
+    if sha256(bytes)[..16] == current.etag {
+        return Ok(current);
+    }
+    let file = root.join(&current.file);
+    files
+        .replace(&file, bytes)
+        .map_err(|error| wrong(root, &current, &error))?;
+    let (written, _) = read_again(root, &current)?;
+    Ok(written)
+}
+
+/// Deletes the file of a course.
+///
+/// # Errors
+///
+/// `NOT_FOUND` if the file is gone, or `BLOCKED_BY_PROBLEM` if it cannot be deleted.
+pub(crate) fn delete(files: &FilesLock, root: &Path, current: OnDisk) -> Result<OnDisk, Error> {
+    let file = root.join(&current.file);
+    files
+        .delete(&file)
+        .map_err(|error| wrong(root, &current, &error))?;
+    Ok(current)
 }
 
 fn invalid_course(file: &Path, what: &str) -> Course {
@@ -294,12 +427,12 @@ fn background(course_path: &Path, tag: &str) -> Option<PathBuf> {
     joined.is_file().then_some(joined)
 }
 
-fn forget(conn: &Connection, path: &str) -> Result<(), Error> {
+pub(crate) fn forget(conn: &Connection, path: &str) -> Result<(), Error> {
     conn.execute("DELETE FROM course WHERE path = ?", [path])?;
     created::remove(conn, path)
 }
 
-fn save(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
+pub(crate) fn save(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
     let course = &found.course;
     let levels = serde_json::to_string(&course.levels).map_err(|error| error::internal(&error))?;
     let problems = problems::to_json(&course.problems)?;
