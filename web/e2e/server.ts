@@ -12,6 +12,24 @@ export const PASSWORD = "correct horse";
 /** A song that nobody has made, with an easy and a hard chart. `Ten Pack` is in `Ten Series`, and without `pack` it has none. */
 export type TestSong = { title: string; artist: string; easy: number; hard: number; pack?: string };
 
+/** The file of one more song, for a pack that comes later. */
+export const SLOW_TIDE = `#TITLE:Slow Tide;
+#ARTIST:Ada Reef;
+#OFFSET:0;
+#BPMS:0=120;
+#NOTES:
+dance-single:
+:
+Hard:
+6:
+0,0,0,0,0:
+1001
+0110
+1001
+0110
+;
+`;
+
 /** A program of its own for one test, with its own folder, database and port. */
 export type Grooverr = {
   url: string;

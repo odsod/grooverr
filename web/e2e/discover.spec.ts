@@ -1,0 +1,81 @@
+import { expect } from "@playwright/test";
+
+import { logIn, SLOW_TIDE, test } from "./server.ts";
+import { useMadeUpSites, zipOf } from "./sites.ts";
+
+test("see what is popular and new, look into a pack, and get it from another site", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const sites = await useMadeUpSites(page, grooverr);
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("link", { name: "Discover" }).click();
+  const popular = page.getByRole("region", { name: "Popular packs" });
+  const fresh = page.getByRole("region", { name: "New packs" });
+  await expect(popular.getByRole("button", { name: "Lantern Nights SMO" })).toBeVisible();
+  await expect(fresh.getByRole("button", { name: /^Copper Garden/ })).toContainText("12 songs · 45 MB");
+
+  await fresh.getByRole("button", { name: /^Lantern Nights/ }).click();
+  await expect(popular.getByRole("button", { name: /^Silver Kite/ })).toBeHidden();
+  await fresh.getByRole("button", { name: /^Silver Kite/ }).click();
+  const song = page.getByRole("region", { name: "Silver Kite" });
+  await expect(song).toContainText("1:35");
+  await expect(song.getByRole("list", { name: "Levels" })).toContainText("Hard 9");
+  await song.getByRole("button", { name: "Close the song" }).click();
+  await expect(song).toBeHidden();
+
+  await popular.getByRole("button", { name: "Choose the site for Lantern Nights" }).click();
+  await page.getByRole("menuitem", { name: "Get from Zenius-I-vanisher" }).click();
+  await expect.poll(sites.wanted).toBe("indexers/zenius-i-vanisher/releases/pack-7");
+  // The button is the progress, in each list that has the pack.
+  await expect(popular.getByText("40 %")).toBeVisible();
+  await expect(fresh.getByRole("progressbar", { name: "Lantern Nights" }).first()).toBeAttached();
+  await expect(popular.getByRole("button", { name: "Try Lantern Nights again" })).toBeVisible();
+  await page.getByRole("button", { name: "Downloads, 1 failed" }).click();
+  await expect(page.getByRole("dialog").getByText("The site does not answer.")).toBeVisible();
+});
+
+test("a search asks all sites, and says which one does not answer", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await useMadeUpSites(page, grooverr);
+  await page.goto("/discover");
+  await logIn(page);
+  const field = page.getByLabel("Search all sites");
+  await field.fill("lantern");
+  await expect(page.getByText("Zenius-I-vanisher does not answer now")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Packs" })).toContainText("Lantern Nights");
+  await page.getByRole("tab", { name: "Songs 1" }).click();
+  await expect(page.getByRole("button", { name: /^Slow Lantern/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Lantern Nights/ })).toBeHidden();
+  await field.fill("nobody made this");
+  await expect(page.getByText("Nothing found")).toBeVisible();
+  await field.fill("https://example.com/pack.zip");
+  await expect(page.getByText("Get what is at this link")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(field).toHaveValue("");
+  await expect(page.getByRole("region", { name: "New packs" })).toBeVisible();
+});
+
+test("a zip file comes into the library, and one without songs says why not", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await useMadeUpSites(page, grooverr);
+  await page.goto("/library");
+  await logIn(page);
+  await expect(page.getByRole("status")).toHaveText("1 pack");
+  await page.getByRole("link", { name: "Discover" }).click();
+  await page.getByRole("button", { name: "Downloads" }).click();
+  const dialog = page.getByRole("dialog");
+  const send = (name: string, files: Record<string, string>) =>
+    dialog.locator("input[type=file]").setInputFiles({ name, mimeType: "application/zip", buffer: zipOf(files) });
+  await send("tides.zip", { "Tide Pack/Slow Tide/song.sm": SLOW_TIDE });
+  const line = dialog.getByRole("listitem");
+  await expect(line.filter({ hasText: "tides.zip" })).toContainText("Done");
+  await send("empty.zip", { "readme.txt": "Nothing here" });
+  await expect(line.filter({ hasText: "empty.zip" }).getByRole("button", { name: /^Try/ })).toBeVisible();
+  await dialog.getByRole("button", { name: "Clear empty.zip" }).click();
+  await expect(line).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // The library reads the new pack without a reload.
+  await page.getByRole("link", { name: "Library" }).click();
+  await expect(page.getByRole("status")).toHaveText("2 packs");
+  await expect(page.getByRole("button", { name: "Tide Pack 1 song" })).toBeVisible();
+});

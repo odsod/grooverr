@@ -11,7 +11,7 @@ Accepted
 ## Context
 
 - The API has many resources. A page for each would show how Grooverr is built, and not what a person wants to do.
-- Most people have one folder, one player and one level that they dance. Some have more of each.
+- Most people have one player and one level that they dance. Some have more of each.
 - A person knows how the song wheel of the game works, and how a music app works.
 - The page is made for a computer and must work on a phone, where little fits ([ADR-0015](0015-web-stack.md)).
 - We tried several forms with real libraries in a clickable version. This is what stayed.
@@ -38,7 +38,7 @@ flowchart LR
 
 | Place        | Shows                                                                                  | Choice beside the title |
 | ------------ | -------------------------------------------------------------------------------------- | ----------------------- |
-| **Library**  | Series, their packs, and the songs of the open pack, all in one list                   | All folders, or one     |
+| **Library**  | Series, their packs, and the songs of the open pack, all in one list                   |                         |
 | **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody        | The player              |
 | **Scores**   | The plays of a player, what got better, and how many were passed at each level         | The player              |
 | **Discover** | Popular packs, new packs and events that the library lacks. A search goes to all sites | All sites, or one       |
@@ -50,14 +50,14 @@ flowchart LR
 
 ### The normal case fills the page, and the special case is one press away
 
-- All folders, all sites and the person's own player are what shows first. **A quiet menu beside the title** chooses another. It gets a line
+- All sites and the person's own player are what shows first. **A quiet menu beside the title** chooses another. It gets a line
   around it when it leaves something out or shows somebody else, and is not there if there is nothing to choose.
 - The menu for the player is there for those who can change the lists of others. A Member sees only their own. This hides nothing: a Member can
   read all ([ADR-0012](0012-users-and-rights.md)), and a link to the list of another works.
 - **Singles or doubles is one choice for all songs,** in Library and Picks, as the game asks before its songs show. A level means something
   else in doubles, so a row never mixes them. The browser keeps the last choice.
 - **A button with several ways does the usual one, and has the others in a menu beside it.** So "Get" takes the default site.
-- Nothing asks a question that has a good answer already, such as into which folder a download goes.
+- Nothing asks a question that has a good answer already, such as from which site a pack comes.
 
 ### Search is a mode
 
@@ -106,10 +106,6 @@ flowchart LR
 ### A page for each pack
 
 - A person loses their place in the list each time.
-
-### Folders as the top level in Library
-
-- It shows where files are, and most people have one folder. A pack that is in two folders would be there twice.
 
 ### One search for the library and all sites
 
