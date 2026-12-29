@@ -14,7 +14,8 @@ Read [ADR-0015](../docs/adr/0015-web-stack.md) for the parts and [ADR-0032](../d
 
 - **The frame is loud, the data is calm.** Glow and gloss are only for the logo, the background, what is selected, the chips of a level
   and the main button. A table, a form and a text have none.
-- **The logo is small** in the top bar, and lines up with the content. Only the login shows it large and centered.
+- **The logo is small** in the top bar, and lines up with the content. There it is the variant `small`, without the chrome. Only the login
+  shows it large and centered.
 - **Fonts:** `font-title` is for the name of a page, `font-display` for menus, buttons, levels and names, `font-sans` for all else.
 - **The values are in [`tokens.css`](src/styles/tokens.css)**, for both modes in one line. A component never asks which mode is on.
 - **A new look is a variant** of a component, with its place in the fixture. Never a style for one page.
@@ -25,7 +26,8 @@ Read [ADR-0015](../docs/adr/0015-web-stack.md) for the parts and [ADR-0032](../d
 
 ## Code
 
-The model to copy is the list of charts: [`_app.charts.tsx`](src/routes/_app.charts.tsx) and [`src/charts/`](src/charts/).
+The model to copy is Library: [`_app.library.tsx`](src/routes/_app.library.tsx) and [`src/library/`](src/library/). Each place uses
+[`Page`](src/components/page.tsx), and the places and patterns are in [ADR-0033](../docs/adr/0033-places-and-patterns.md).
 
 - **State has one home:** the server's in Query, the filter and the open item in the address, the rest in its component.
 - **Compute, do not store.** What follows from props, state or data is computed while rendering.

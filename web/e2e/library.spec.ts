@@ -1,0 +1,93 @@
+import { expect } from "@playwright/test";
+
+import { logIn, test } from "./server.ts";
+
+test.use({
+  songs: {
+    list: [
+      { title: "Neon Harbor", artist: "Kite Parade", easy: 3, hard: 9, pack: "10 Late Pack" },
+      { title: "Paper Comet", artist: "Ida Volt", easy: 5, hard: 10, pack: "10 Late Pack" },
+      { title: "Glass Runner", artist: "The Low Tides", easy: 4, hard: 12, pack: "2 Early Pack" },
+      { title: "Little Lanterns", artist: "Oda North", easy: 2, hard: 7 },
+    ],
+  },
+});
+
+test("go from series to pack to song, and find the same after a reload", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/");
+  await logIn(page);
+  await expect(page.getByRole("status")).toHaveText("3 packs");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([/2 Early Series/, /10 Late Series/, /No series/]);
+
+  await page.getByRole("button", { name: "10 Late Pack" }).click();
+  const songs = page.getByRole("list", { name: "Songs of 10 Late Pack" }).getByRole("listitem");
+  await expect(songs).toHaveCount(2);
+  await songs.getByRole("button", { name: "Paper Comet" }).click();
+  const details = page.getByRole("region", { name: "Paper Comet" });
+  await expect(details.getByText("10 Late Pack")).toBeVisible();
+  await details.getByRole("button", { name: "Heart on this chart" }).click();
+  const count = async () => (await grooverr.call("FavoriteService/ListFavorites", { parent: "players/me" })).totalSize;
+  // A reload stops a call that is on its way.
+  await expect.poll(count).toBe(1);
+  await page.reload();
+  await expect(songs).toHaveCount(2);
+  await expect(details.getByRole("button", { name: "Heart on this chart" })).toHaveAttribute("aria-pressed", "true");
+
+  // Another pack closes the first one, and what was open in it.
+  await page.getByRole("button", { name: "2 Early Pack" }).click();
+  await expect(page.getByRole("button", { name: "Glass Runner" })).toBeVisible();
+  await expect(songs).toHaveCount(0);
+  await expect(details).toBeHidden();
+});
+
+test("a series that is closed stays closed", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: "10 Late Series" }).click();
+  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "2 Early Pack" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeHidden();
+  await page.getByRole("button", { name: "Open all series" }).click();
+  await expect(page.getByRole("button", { name: "10 Late Pack" })).toBeVisible();
+});
+
+test("the keyboard moves through the songs and keeps the difficulty", async ({ page, grooverr, isMobile }) => {
+  test.skip(isMobile, "a phone has no keyboard");
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: "10 Late Pack" }).click();
+  await expect(page.getByRole("button", { name: "Neon Harbor" })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  const first = page.getByRole("region", { name: "Neon Harbor" });
+  await first.getByRole("button", { name: "9" }).click();
+  await page.keyboard.press("j");
+  const second = page.getByRole("region", { name: "Paper Comet" });
+  await expect(second.locator("[aria-current=true]")).toContainText("10");
+  await page.keyboard.press("Escape");
+  await expect(second).toBeHidden();
+});
+
+test("the logo and the menu lead from place to place", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("link", { name: "Charts" }).click();
+  await expect(page.getByRole("heading", { name: "Charts" })).toBeVisible();
+  await page.getByRole("link", { name: "Grooverr, start page" }).click();
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+});
+
+test.describe("a library without packs", () => {
+  test.use({ songs: { list: [] } });
+
+  test("says so", async ({ page, grooverr }) => {
+    await grooverr.setUp();
+    await page.goto("/library");
+    await logIn(page);
+    await expect(page.getByText("The library has no packs yet.")).toBeVisible();
+  });
+});

@@ -3,8 +3,8 @@ import { useId } from "react";
 
 type LogoProps = {
   className?: string;
-  /** `mono` has one color, that of the text around it. */
-  variant?: "fire" | "mono";
+  /** `small` is for a height below 48 px, where the chrome would be noise. `mono` has the color of the text around it. */
+  variant?: "fire" | "small" | "mono";
 };
 
 /** The name as a sign: live text in the font of the logo, with fire inside and chrome around it. */
@@ -36,11 +36,17 @@ export function Logo({ className, variant = "fire" }: LogoProps) {
         </linearGradient>
       </defs>
       <g transform="translate(19 0) skewX(-12)">
-        {variant === "mono" ? (
+        {variant === "mono" && (
           <text {...text} fill="currentColor">
             grooverr
           </text>
-        ) : (
+        )}
+        {variant === "small" && (
+          <text {...text} fill={`url(#${fire})`} stroke="var(--logo-small-line)" strokeWidth="9" paintOrder="stroke">
+            grooverr
+          </text>
+        )}
+        {variant === "fire" && (
           <>
             <text {...text} fill="none" stroke="var(--logo-shadow)" strokeWidth="16" transform="translate(2 3)">
               grooverr

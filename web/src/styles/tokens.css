@@ -54,6 +54,8 @@
   --logo-fire-via: #ff8a00;
   --logo-fire-to: #ffe600;
   --logo-line: #3a0d00;
+  /* On a dark page, the fire is clear without a line. */
+  --logo-small-line: light-dark(var(--logo-line), transparent);
   --logo-chrome-light: #ffffff;
   --logo-chrome-mid: #b9c4d2;
   --logo-chrome-dark: #7d8a9c;

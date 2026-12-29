@@ -1,0 +1,49 @@
+import { ChevronRightIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+
+type FoldProps = {
+  name: string;
+  /** At the right, such as how many there are. */
+  note: string;
+  isOpen: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+};
+
+/** A part of a list that folds. Its name stays at the top while the rows scroll by. */
+export function Fold({ name, note, isOpen, onToggle, children }: FoldProps) {
+  return (
+    <section aria-label={name}>
+      <h2 className="sticky top-0 z-20">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={onToggle}
+          className="group flex h-9 w-full cursor-pointer items-center gap-2 border-b bg-secondary px-3 text-left font-display text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        >
+          <ChevronRightIcon className="size-4 transition-transform group-aria-expanded:rotate-90" />
+          <span className="min-w-0 flex-1 truncate text-base">{name}</span>
+          <span className="text-muted-foreground tabular-nums">{note}</span>
+        </button>
+      </h2>
+      {isOpen && <ul>{children}</ul>}
+    </section>
+  );
+}
+
+/** The parts that this browser keeps closed. */
+export function useClosed(key: string) {
+  const [closed, setClosed] = useState(() => read(key));
+  const close = (names: string[]) => {
+    localStorage.setItem(key, JSON.stringify(names));
+    setClosed(names);
+  };
+  const toggle = (name: string) =>
+    close(closed.includes(name) ? closed.filter((each) => each !== name) : [...closed, name]);
+  return { closed, close, toggle };
+}
+
+function read(key: string): string[] {
+  const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+  return Array.isArray(saved) ? saved.filter((name) => typeof name === "string") : [];
+}

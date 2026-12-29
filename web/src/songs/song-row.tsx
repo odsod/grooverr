@@ -1,0 +1,76 @@
+import { cn } from "cn";
+import { useEffect, useRef } from "react";
+
+import { formatBpm, formatLength } from "@/charts/format";
+import { LevelChip } from "@/components/level-chip";
+import { type SongWithCharts, stepsIn } from "@/songs/songs";
+
+type SongRowProps = SongWithCharts & {
+  /** The path of the open chart, also if it is not of this song. */
+  open: string | undefined;
+  onOpen: (chart: string) => void;
+};
+
+/** A song with all its levels. A press on the row opens the lowest one. */
+export function SongRow({ song, charts, open, onOpen }: SongRowProps) {
+  const [first] = charts;
+  const isOpen = charts.some((chart) => chart.path === open);
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (isOpen) row.current?.scrollIntoView({ block: "nearest" });
+  }, [isOpen]);
+  return (
+    // The margin is as high as the names of the series and the pack, which stay above the songs.
+    <li ref={row} className="scroll-mt-21 [content-visibility:auto]">
+      <div
+        aria-current={isOpen}
+        className={cn(
+          "wheel relative flex min-h-12 items-center gap-3 border-b px-3 py-1.5",
+          isOpen
+            ? "bg-accent text-accent-foreground shadow-glow outline-2 -outline-offset-2 outline-ring"
+            : "hover:bg-muted",
+        )}
+      >
+        {/* The button covers the row, so that a press anywhere opens the song. */}
+        <button
+          type="button"
+          disabled={!first}
+          onClick={() => first && onOpen(first.path)}
+          className="min-w-0 flex-1 cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:outline-ring disabled:cursor-default"
+        >
+          <span className="block truncate font-medium">
+            {song.displayName}
+            {song.subtitle && <span className="font-normal text-muted-foreground"> {song.subtitle}</span>}
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">{song.artist}</span>
+        </button>
+        {first ? (
+          <span className="hidden gap-4 pr-4 text-muted-foreground tabular-nums lg:flex">
+            <span>{formatBpm(first)}</span>
+            <span>{formatLength(first)}</span>
+          </span>
+        ) : (
+          <span className="text-muted-foreground">No steps for one pad</span>
+        )}
+        <span className="relative flex">
+          {charts.map((chart) => {
+            const steps = stepsIn(song, chart);
+            return (
+              steps && (
+                <button
+                  key={chart.path}
+                  type="button"
+                  aria-current={chart.path === open}
+                  onClick={() => onOpen(chart.path)}
+                  className="-ml-2 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <LevelChip difficulty={steps.difficulty} level={steps.level} className="w-10 text-base md:w-12" />
+                </button>
+              )
+            );
+          })}
+        </span>
+      </div>
+    </li>
+  );
+}

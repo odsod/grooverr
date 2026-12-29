@@ -1,7 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { KeyboardIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Logo } from "@/components/logo";
+import { PlaceTabs } from "@/components/places";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,7 +28,11 @@ const ROLE_NAMES: Record<Role, string> = {
 
 const MODE_NAMES: Record<Mode, string> = { system: "As the system", light: "Light", dark: "Dark" };
 
-type TopBarProps = { user: User; onHelp: () => void; onLogout: () => void };
+type TopBarProps = {
+  user: User;
+  onHelp: () => void;
+  onLogout: () => void;
+};
 
 /** The top of each page: the logo, and what belongs to the person. */
 export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
@@ -38,7 +44,16 @@ export function TopBar({ user, onHelp, onLogout }: TopBarProps) {
   };
   return (
     <header className="flex h-11 shrink-0 items-center justify-between border-b border-primary bg-card px-3 shadow-glow md:px-4">
-      <Logo className="h-8" />
+      <div className="flex h-full items-center gap-6">
+        <Link
+          to="/"
+          aria-label="Grooverr, start page"
+          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Logo variant="small" className="h-8" />
+        </Link>
+        <PlaceTabs />
+      </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost">

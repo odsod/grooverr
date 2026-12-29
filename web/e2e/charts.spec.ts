@@ -1,13 +1,6 @@
-import type { Page } from "@playwright/test";
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { PASSWORD, test } from "./server.ts";
-
-async function logIn(page: Page) {
-  await page.getByLabel("Name").fill("alice");
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
-}
+import { logIn, PASSWORD, test } from "./server.ts";
 
 /** The browser refuses what `Content-Security-Policy` does not allow, and says it only in its console. */
 test.beforeEach(({ page }) => {
@@ -25,7 +18,7 @@ test("the first person makes the first user in one form, and gets to the songs",
   await expect(page.getByLabel("Password")).toHaveAttribute("aria-invalid", "true");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Start" }).click();
-  await expect(page).toHaveURL(/\/charts$/);
+  await expect(page).toHaveURL(/\/library$/);
   await openMenu(page);
   await expect(page.getByText("Admin", { exact: true })).toBeVisible();
 });
@@ -47,12 +40,12 @@ test("a login does not lead to another site", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await page.goto("/login?next=https://example.com/");
   await logIn(page);
-  await expect(page).toHaveURL(`${grooverr.url}/charts`);
+  await expect(page).toHaveURL(`${grooverr.url}/library`);
 });
 
 test("a logout in one tab ends the other tab too", async ({ page, context, grooverr }) => {
   await grooverr.setUp();
-  await page.goto("/login");
+  await page.goto("/charts");
   await logIn(page);
   await expect(page.getByRole("listitem")).toHaveCount(6);
   const other = await context.newPage();
@@ -68,7 +61,7 @@ test("a logout in one tab ends the other tab too", async ({ page, context, groov
 
 test("find a chart with the filter, and set a heart that the server keeps", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  await page.goto("/login");
+  await page.goto("/charts");
   await logIn(page);
   await page.getByLabel("Lowest level").fill("9");
   await page.getByLabel("Search charts").fill("glass");
@@ -84,7 +77,7 @@ test("find a chart with the filter, and set a heart that the server keeps", asyn
 test("the keyboard moves in the list, opens a chart and sets a heart", async ({ page, grooverr, isMobile }) => {
   test.skip(isMobile, "a phone has no keyboard");
   await grooverr.setUp();
-  await page.goto("/login");
+  await page.goto("/charts");
   await logIn(page);
   await expect(page.getByRole("listitem")).toHaveCount(6);
   await page.keyboard.press("ArrowDown");
@@ -110,7 +103,7 @@ test.describe("a long list", () => {
 
   test("has only what shows in the page, and loads the rest on the way", async ({ page, grooverr }) => {
     await grooverr.setUp();
-    await page.goto("/login");
+    await page.goto("/charts");
     await logIn(page);
     await expect(page.getByRole("status")).toHaveText("1,200");
     await page.getByTestId("charts").evaluate((list) => list.scrollTo(0, list.scrollHeight));

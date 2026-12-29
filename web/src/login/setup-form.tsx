@@ -28,7 +28,7 @@ export function SetupForm() {
     } catch {
       return; // The form shows it.
     }
-    router.history.push("/charts");
+    router.history.push("/library");
   };
   return (
     <Gate title="Welcome">
