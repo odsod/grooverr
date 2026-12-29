@@ -8,7 +8,7 @@ import "google/protobuf/empty.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/library.proto";
 
-// Choose the folders with the original songs, which together are the catalog.
+// Choose the folders with the songs, which together are the catalog.
 service LibraryService {
   // Gets a library.
   rpc GetLibrary(GetLibraryRequest) returns (Library) {
@@ -27,16 +27,15 @@ service LibraryService {
     option (access).role = ADMIN;
   }
   // Looks for new and changed songs in a library, which is only needed if a change does not show by itself. The
-  // answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. The projections follow by
-  // themselves. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a
-  // network disk, or after a correction of what made it `FAILED`. If it is at work already, nothing changes.
+  // answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr also does this by
+  // itself, so it is only needed if a change does not show, such as on a network disk, or after a correction of what
+  // made it `FAILED`. If it is at work already, nothing changes.
   rpc RefreshLibrary(RefreshLibraryRequest) returns (Library) {
     option (access).role = MEMBER;
     option idempotency_level = IDEMPOTENT;
   }
-  // Takes a library out of the catalog. Its files stay as they are. Its songs leave the catalog and the projections,
-  // and come back if the folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved
-  // until then.
+  // Takes a library out of the catalog. Its files stay as they are. Its songs leave the catalog, and come back if the
+  // folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved until then.
   rpc DeleteLibrary(DeleteLibraryRequest) returns (google.protobuf.Empty) {
     option (access).role = ADMIN;
   }

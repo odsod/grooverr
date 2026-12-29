@@ -94,7 +94,6 @@ impl CourseService for App {
             get(tx, &made.path)
         });
         let created = created.await?;
-        self.signals.projections.wake();
         Response::ok(created)
     }
 
@@ -155,7 +154,6 @@ impl CourseService for App {
             get(tx, &changed.path)
         });
         let updated = updated.await?;
-        self.signals.projections.wake();
         Response::ok(updated)
     }
 
@@ -181,7 +179,6 @@ impl CourseService for App {
                 Ok(())
             })
             .await?;
-        self.signals.projections.wake();
         Response::ok(Empty::default())
     }
 }

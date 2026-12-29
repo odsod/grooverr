@@ -68,7 +68,6 @@ pub fn config(folder: &Path) -> Config {
         address: ([127, 0, 0, 1], 0).into(),
         config_dir: folder.join("config"),
         packs_dir: folder.join("packs"),
-        projections_dir: folder.join("projections"),
         courses_dir: folder.join("courses"),
         playlists_dir: folder.join("playlists"),
         profiles_dir: folder.join("profiles"),
@@ -76,7 +75,6 @@ pub fn config(folder: &Path) -> Config {
         quiet_time: Duration::from_millis(50),
         small_folders_every: Duration::from_millis(50),
         restart_after: Duration::ZERO,
-        retry_for: Duration::from_millis(50),
         indexer_sites: [
             ("stepmania-online", "http://127.0.0.1:1".to_owned()),
             ("zenius-i-vanisher", "http://127.0.0.1:1".to_owned()),

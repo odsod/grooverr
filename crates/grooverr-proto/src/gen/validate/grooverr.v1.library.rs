@@ -123,7 +123,7 @@ impl ::protovalidate_buffa::Validate for Library {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(8i32), field_name :
+                                    Some(7i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pack_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -169,7 +169,7 @@ impl ::protovalidate_buffa::Validate for Library {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
+                                    Some(8i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("song_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -215,7 +215,7 @@ impl ::protovalidate_buffa::Validate for Library {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(10i32), field_name :
+                                    Some(9i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pending_song_count")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
@@ -261,7 +261,7 @@ impl ::protovalidate_buffa::Validate for Library {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(12i32), field_name :
+                                    Some(11i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("free_bytes")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int64), key_type :
                                     None, value_type : None, subscript : None, },
@@ -436,7 +436,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(8i32), field_name :
+                                    Some(7i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pack_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -482,7 +482,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
+                                    Some(8i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("song_count")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -528,7 +528,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(10i32), field_name :
+                                    Some(9i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("pending_song_count")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
@@ -574,7 +574,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(12i32), field_name :
+                                    Some(11i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("free_bytes")), field_type
                                     : Some(::protovalidate_buffa::FieldType::Int64), key_type :
                                     None, value_type : None, subscript : None, },

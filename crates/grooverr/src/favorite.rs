@@ -299,7 +299,6 @@ impl App {
                 Ok(())
             })
             .await?;
-        self.signals.projections.wake();
         Ok(())
     }
 }

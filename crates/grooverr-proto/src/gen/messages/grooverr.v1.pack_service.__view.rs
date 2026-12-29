@@ -1373,8 +1373,7 @@ pub struct DeletePackRequestView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// Also delete the songs in it, and remove them from all projections. Without this, a pack with songs is not
-    /// deleted.
+    /// Also delete the songs in it. Without this, a pack with songs is not deleted.
     ///
     /// Field 2: `force`
     pub force: ::core::option::Option<bool>,
@@ -1611,8 +1610,7 @@ impl DeletePackRequestOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// Also delete the songs in it, and remove them from all projections. Without this, a pack with songs is not
-    /// deleted.
+    /// Also delete the songs in it. Without this, a pack with songs is not deleted.
     ///
     /// Field 2: `force`
     #[must_use]

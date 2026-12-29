@@ -5,7 +5,7 @@
 /// its pack, or alone if an indexer offers it so.
 ///
 /// Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
-/// something at a level, use ListCharts. Playlists, courses and projections are made of songs.
+/// something at a level, use ListCharts. Playlists and courses are made of songs.
 ///
 /// The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
 ///

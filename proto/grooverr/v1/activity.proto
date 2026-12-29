@@ -60,7 +60,7 @@ message Activity {
   }
 
   // All that it changed before it answered, such as a pack and each of its songs. What follows later is not here, such
-  // as the songs that come into a projection: see its `state`. Only with the view `FULL`.
+  // as the songs that a refresh finds: see its `state`. Only with the view `FULL`.
   repeated Change changes = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // What it did to one resource.
@@ -89,7 +89,6 @@ message Activity {
         "grooverr.dance/pack",
         "grooverr.dance/song",
         "grooverr.dance/course",
-        "grooverr.dance/projection",
         "grooverr.dance/player",
         "grooverr.dance/favorite",
         "grooverr.dance/playlist",

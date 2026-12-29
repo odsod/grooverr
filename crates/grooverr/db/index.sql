@@ -19,7 +19,6 @@ CREATE TABLE library_state (
   must_refresh INTEGER NOT NULL DEFAULT 0,
   problems TEXT NOT NULL DEFAULT '[]',
   writable INTEGER NOT NULL DEFAULT 0,
-  supports_hardlinks INTEGER NOT NULL DEFAULT 0,
   -- What is in its folder, also if another library has the same.
   pack_count INTEGER NOT NULL DEFAULT 0,
   song_count INTEGER NOT NULL DEFAULT 0,
@@ -196,16 +195,6 @@ CREATE TABLE course_entry (
   gain_life_count INTEGER,
   gain_seconds INTEGER,
   PRIMARY KEY (course, position)
-) STRICT, WITHOUT ROWID;
-
-CREATE TABLE projection_song (
-  projection TEXT NOT NULL,
-  pack_folder TEXT NOT NULL,
-  song_folder TEXT NOT NULL,
-  -- The full path of the folder of its original. It still says where to look when the library was taken out of the catalog.
-  -- Not set if nobody knows it.
-  original TEXT,
-  PRIMARY KEY (projection, pack_folder, song_folder)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE player (

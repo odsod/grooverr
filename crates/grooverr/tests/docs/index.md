@@ -40,11 +40,10 @@ If a guide fits the task, start there: it names the methods.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [IndexerService](/docs/IndexerService): Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
-- [LibraryService](/docs/LibraryService): Choose the folders with the original songs, which together are the catalog.
+- [LibraryService](/docs/LibraryService): Choose the folders with the songs, which together are the catalog.
 - [PackService](/docs/PackService): Find the packs of the catalog, correct their name, series, year or sync, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.
-- [ProjectionService](/docs/ProjectionService): Choose which songs a game has: a projection is a folder of songs that games read.
 - [RankingEntryService](/docs/RankingEntryService): See which packs, songs, charts or step artists are in one ranking.
 - [RankingService](/docs/RankingService): See which rankings the sites have, such as of popular packs, events or step artists.
 - [ReleaseService](/docs/ReleaseService): Search the sites for packs and songs that the catalog does not have yet.

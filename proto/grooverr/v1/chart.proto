@@ -48,7 +48,7 @@ message Chart {
   // A chart as one song has it: only what can differ between songs. The steps type and the numbers about the
   // steps are the same in all of them, so they are in the chart.
   message Steps {
-    // The song. Playlists and projections work with songs.
+    // The song.
     string song = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/song"];
     // The slot in the game.
     Difficulty difficulty = 2;

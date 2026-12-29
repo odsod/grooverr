@@ -1,15 +1,12 @@
 //! Corrections and deletes of packs and songs.
 
-use std::{fs, os::unix::fs::PermissionsExt, path::Path};
+use std::{fs, os::unix::fs::PermissionsExt};
 
 use grooverr::server::caller::Caller;
 use grooverr_core::id;
 use serde_json::{Value as Json, json};
 
-use crate::{
-    projections::songs_in,
-    support::{TestServer, songs::TestSong},
-};
+use crate::support::{TestServer, songs::TestSong};
 
 #[tokio::test]
 async fn catalog_update_song_sync_choice_and_clear() {
@@ -17,9 +14,6 @@ async fn catalog_update_song_sync_choice_and_clear() {
     let pack = server.packs().join("Pack");
     TestSong::new("Song").write(&pack);
     server.refresh().await;
-    server
-        .project(json!({"filter": "true", "sync": "NULL_SYNC"}))
-        .await;
     let path = song_path("Pack", "Song");
     let before = server
         .member()
@@ -41,7 +35,6 @@ async fn catalog_update_song_sync_choice_and_clear() {
     assert_eq!(set["sync"], "ITG_SYNC");
     assert_eq!(set["syncReason"], "USER");
     assert_eq!(fs::read(&file).unwrap(), bytes);
-    wait_offset(&server, "Pack/Song", 0.0).await;
 
     let clear = server
         .editor()
@@ -56,7 +49,6 @@ async fn catalog_update_song_sync_choice_and_clear() {
     assert_eq!(clear["syncReason"], "SYNC_REASON_UNKNOWN");
     assert_eq!(clear["updateTime"], before["updateTime"]);
     assert_eq!(fs::read(&file).unwrap(), bytes);
-    wait_offset(&server, "Pack/Song", 0.009).await;
 }
 
 #[tokio::test]
@@ -65,9 +57,6 @@ async fn catalog_update_pack_correction_and_clear() {
     let folder = server.packs().join("Pack");
     TestSong::new("Song").write(&folder);
     server.refresh().await;
-    server
-        .project(json!({"filter": "true", "sync": "NULL_SYNC"}))
-        .await;
     let pack = format!("packs/{}", id::from_name("Pack"));
     let before = server
         .member()
@@ -102,9 +91,6 @@ async fn catalog_update_pack_correction_and_clear() {
     assert_eq!(song[0]["sync"], "ITG_SYNC");
     assert_eq!(song[0]["syncReason"], "USER");
     assert_eq!(fs::read(&file).unwrap(), bytes);
-    wait_offset(&server, "Pack/Song", 0.0).await;
-    let ini = fs::read_to_string(server.arcade().join("Pack/Pack.ini")).unwrap();
-    assert!(ini.contains("DisplayTitle=Renamed"), "{ini}");
 
     let clear = server
         .editor()
@@ -126,18 +112,15 @@ async fn catalog_update_pack_correction_and_clear() {
     let song = server.list("ListSongs", json!({"parent": pack})).await;
     assert_eq!(song[0]["sync"], "SYNC_UNKNOWN");
     assert_eq!(fs::read(&file).unwrap(), bytes);
-    wait_offset(&server, "Pack/Song", 0.009).await;
 }
 
 #[tokio::test]
-async fn catalog_delete_song_removes_original_and_projection() {
+async fn catalog_delete_song_removes_only_one_copy() {
     let server = TestServer::start().await;
     for pack in ["Pack", "Other"] {
         TestSong::new("Same").write(&server.packs().join(pack));
     }
     server.refresh().await;
-    server.project(json!({"filter": "true"})).await;
-    assert_eq!(songs_in(&server.arcade()), ["Other/Same", "Pack/Same"]);
 
     let path = song_path("Pack", "Same");
     server
@@ -148,8 +131,6 @@ async fn catalog_delete_song_removes_original_and_projection() {
 
     assert!(!server.packs().join("Pack/Same").exists());
     assert!(server.packs().join("Other/Same").exists());
-    assert!(!server.arcade().join("Pack/Same").exists());
-    assert!(server.arcade().join("Other/Same").exists());
     let songs = server
         .list(
             "ListSongs",
@@ -168,7 +149,6 @@ async fn catalog_delete_song_removes_original_and_projection() {
         .call("DeleteSong", json!({"path": song_path("Other", "Same")}))
         .await
         .unwrap();
-    assert!(!server.arcade().join("Other/Same").exists());
     let library = async || server.libraries().await.remove(0);
     server
         .until(async || library().await["songCount"] == 0)
@@ -184,10 +164,6 @@ async fn catalog_delete_pack_needs_force_and_deletes_children() {
         TestSong::new(song).write(&server.packs().join("Pack"));
     }
     server.refresh().await;
-    server.project(json!({"filter": "true"})).await;
-    assert_eq!(songs_in(&server.arcade()), ["Pack/A", "Pack/B"]);
-    let unknown = server.arcade().join("Pack/Unknown.sm");
-    fs::write(&unknown, "#TITLE:Unknown;").unwrap();
 
     let failure = server
         .admin()
@@ -196,8 +172,7 @@ async fn catalog_delete_pack_needs_force_and_deletes_children() {
         .unwrap_err();
     assert_eq!(failure.reason, "HAS_CHILDREN");
     assert!(server.packs().join("Pack/A").exists());
-    assert!(server.arcade().join("Pack/A").exists());
-    assert!(unknown.exists());
+    assert!(server.packs().join("Pack/B").exists());
 
     server
         .admin()
@@ -205,13 +180,6 @@ async fn catalog_delete_pack_needs_force_and_deletes_children() {
         .await
         .unwrap();
     assert!(!server.packs().join("Pack").exists());
-    assert!(!server.arcade().join("Pack/A").exists());
-    assert!(!server.arcade().join("Pack/B").exists());
-    assert!(unknown.exists());
-    server
-        .until(async || server.settled().await["state"] == "FAILED")
-        .await;
-    assert!(unknown.exists());
     assert_eq!(
         server.list("ListPacks", json!({})).await,
         Vec::<Json>::new()
@@ -326,23 +294,6 @@ fn song_path(pack: &str, song: &str) -> String {
         id::from_name(pack),
         id::from_name(song)
     )
-}
-
-fn offset(song: &Path) -> Option<f32> {
-    let text = fs::read_to_string(song.join("song.sm")).ok()?;
-    text.split("#OFFSET:")
-        .nth(1)?
-        .split(';')
-        .next()?
-        .parse()
-        .ok()
-}
-
-async fn wait_offset(server: &TestServer, song: &str, expected: f32) {
-    let folder = server.arcade().join(song);
-    server
-        .until(async || offset(&folder).is_some_and(|value| (value - expected).abs() < 0.0001))
-        .await;
 }
 
 fn set_mode(folders: &[std::path::PathBuf], mode: u32) {

@@ -30,7 +30,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         CreateLibraryRequest
         CreatePlayerRequest
         CreatePlaylistRequest
-        CreateProjectionRequest
         CreateSessionRequest
         CreateUserRequest
         DeleteApiKeyRequest
@@ -40,7 +39,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         DeleteLibraryRequest
         DeletePackRequest
         DeletePlaylistRequest
-        DeleteProjectionRequest
         DeleteSessionRequest
         DeleteSongRequest
         DeleteUserRequest
@@ -57,8 +55,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetPlayerRequest
         GetPlayerStatsRequest
         GetPlaylistRequest
-        GetProjectionRequest
-        GetProjectionStatsRequest
         GetRankingEntryRequest
         GetRankingRequest
         GetReleasePreviewRequest
@@ -82,7 +78,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListPacksRequest
         ListPlayersRequest
         ListPlaylistsRequest
-        ListProjectionsRequest
         ListRankingEntriesRequest
         ListRankingsRequest
         ListReleasesRequest
@@ -92,7 +87,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListSongsRequest
         ListUsersRequest
         RefreshLibraryRequest
-        RefreshProjectionRequest
         RemovePlaylistSongRequest
         RenamePlaylistRequest
         RetryDownloadRequest
@@ -102,7 +96,6 @@ pub fn all() -> HashMap<&'static str, Rules> {
         UpdatePackRequest
         UpdatePlayerRequest
         UpdatePlaylistRequest
-        UpdateProjectionRequest
         UpdateSongRequest
         UpdateUserAccessRequest
         UpdateUserRequest

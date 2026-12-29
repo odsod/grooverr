@@ -5,8 +5,7 @@
 /// more, or a person puts the folder into a library by hand.
 ///
 /// Use it to see what the catalog has, and to correct what the maker wrote. UpdatePack changes the name, series, year
-/// or sync in Grooverr, and never the original files. Each projection gets the corrected values in its own `Pack.ini`.
-/// A game that reads the originals shows what the maker wrote.
+/// or sync in Grooverr, and never the files.
 ///
 /// Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
 /// catalog may not have.

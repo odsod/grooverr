@@ -28,9 +28,6 @@ const ISSUES: &str = "WITH issue(resource, problem) AS (
     UNION ALL
     SELECT pack.path, j.value FROM pack, json_each(pack.problems) j
     UNION ALL
-    SELECT projection.path, j.value FROM projection, json_each(projection.problems) j
-    WHERE projection.state = 'FAILED'
-    UNION ALL
     SELECT indexer.path, j.value FROM indexer, json_each(indexer.problems) j
     WHERE indexer.enabled = 1 AND indexer.state = 'FAILED'
     UNION ALL
@@ -125,11 +122,8 @@ pub fn health_issue_id(resource: Option<&str>, problem: &Problem) -> String {
     key.push('\0');
     match reason {
         Reason::INVALID_FILE => key.push_str(problem.file.as_deref().unwrap_or_default()),
-        Reason::STORAGE_FAILED | Reason::ORIGINAL_MISSING | Reason::SONGS_IGNORED => {
+        Reason::STORAGE_FAILED | Reason::SONGS_IGNORED => {
             key.push_str(problem.folder.as_deref().unwrap_or_default());
-        }
-        Reason::UNRESOLVED_FILTER => {
-            key.push_str(problem.missing_resource.as_deref().unwrap_or_default());
         }
         Reason::UNEXPECTED => key.push_str(problem.message.as_deref().unwrap_or_default()),
         _ => {}

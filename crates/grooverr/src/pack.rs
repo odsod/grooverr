@@ -170,10 +170,7 @@ impl PackService for App {
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             update(tx, changes, &path, &new, &fields)
         });
-        let (updated, changed) = updated.await?;
-        if changed {
-            self.signals.projections.wake();
-        }
+        let (updated, _) = updated.await?;
         Response::ok(updated)
     }
 
@@ -199,7 +196,7 @@ impl PackService for App {
             }];
             return Err(error::has_children(&path, &children).into());
         }
-        remove_original(&self.db, &self.config, &files, &folder_name, None).await?;
+        remove_original(&self.db, &files, &folder_name, None).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let (pack, songs) = delete(tx, &path)?;
             changes.delete(&path, pack.display_name.as_deref().unwrap_or_default());

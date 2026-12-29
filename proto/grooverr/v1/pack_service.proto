@@ -21,14 +21,13 @@ service PackService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
-  // projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The
-  // path of the pack stays. A heart on a series is unresolved when no pack has its name any more.
+  // Corrects the name, series or year of a pack, or chooses its sync. The files stay as they are. The path of the
+  // pack stays. A heart on a series is unresolved when no pack has its name any more.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes the original files of a pack. This cannot be taken back. All in its folder goes, also songs that the game ignores.
+  // Deletes the files of a pack. This cannot be taken back. All in its folder goes, also songs that the game ignores.
   rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty) {
     option (access).role = ADMIN;
   }
@@ -136,7 +135,6 @@ message DeletePackRequest {
     (aep.api.field_info).resource_reference = "grooverr.dance/pack",
     (buf.validate.field).required = true
   ];
-  // Also delete the songs in it, and remove them from all projections. Without this, a pack with songs is not
-  // deleted.
+  // Also delete the songs in it. Without this, a pack with songs is not deleted.
   bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }

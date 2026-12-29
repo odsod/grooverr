@@ -11,10 +11,9 @@ pub enum Role {
     ROLE_UNSPECIFIED = 0i32,
     /// Read and preview all. Edit the lists of their own player, and the lists for everybody.
     MEMBER = 1i32,
-    /// Download, choose what a projection has and the sync of songs, correct packs, edit courses, and edit the lists and
-    /// names of all players.
+    /// Download, choose the sync of songs, correct packs, edit courses, and edit the lists and names of all players.
     EDITOR = 2i32,
-    /// Manage users and indexers, add and remove libraries and projections, make players, and delete originals.
+    /// Manage users and indexers, add and remove libraries, make players, and delete files.
     ADMIN = 3i32,
 }
 impl Role {

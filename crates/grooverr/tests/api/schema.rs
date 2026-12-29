@@ -263,27 +263,6 @@ fn writes(
             &format!("DELETE {existing_course}"),
         ),
         (
-            "CreateProjection",
-            json!({"id": "arcade", "projection": {"filter": "true"}}),
-            "CREATE projections/arcade",
-        ),
-        (
-            "UpdateProjection",
-            json!({"path": "projections/arcade", "projection": {"sync": "NULL_SYNC"}}),
-            "UPDATE projections/arcade",
-        ),
-        // It changes the folder, and not what was asked.
-        (
-            "RefreshProjection",
-            json!({"path": "projections/arcade"}),
-            "",
-        ),
-        (
-            "DeleteProjection",
-            json!({"path": "projections/arcade"}),
-            "DELETE projections/arcade",
-        ),
-        (
             "CreateFavorite",
             json!({"parent": player, "favorite": {"chart": chart}}),
             &format!("CREATE {chart_favorite}"),

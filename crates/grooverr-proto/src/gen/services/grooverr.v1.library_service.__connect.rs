@@ -126,7 +126,7 @@ pub const LIBRARY_SERVICE_DELETE_LIBRARY_SPEC: ::connectrpc::Spec = ::connectrpc
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Choose the folders with the original songs, which together are the catalog.
+/// Choose the folders with the songs, which together are the catalog.
 ///
 /// # Implementing handlers
 ///
@@ -249,9 +249,9 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Looks for new and changed songs in a library, which is only needed if a change does not show by itself. The
-    /// answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. The projections follow by
-    /// themselves. Grooverr also does this by itself, so it is only needed if a change does not show, such as on a
-    /// network disk, or after a correction of what made it `FAILED`. If it is at work already, nothing changes.
+    /// answer comes at once, with the state `UPDATING`: `pending_song_count` is the progress. Grooverr also does this by
+    /// itself, so it is only needed if a change does not show, such as on a network disk, or after a correction of what
+    /// made it `FAILED`. If it is at work already, nothing changes.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -274,9 +274,8 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Takes a library out of the catalog. Its files stay as they are. Its songs leave the catalog and the projections,
-    /// and come back if the folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved
-    /// until then.
+    /// Takes a library out of the catalog. Its files stay as they are. Its songs leave the catalog, and come back if the
+    /// folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved until then.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

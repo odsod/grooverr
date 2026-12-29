@@ -1,4 +1,4 @@
-//! The files that are different in a projection: simfiles with another sync, and `Pack.ini` (ADR-0004, ADR-0010).
+//! Files that have other values than the maker wrote: simfiles with another `#OFFSET`, and `Pack.ini` (ADR-0010).
 
 use std::path::Path;
 

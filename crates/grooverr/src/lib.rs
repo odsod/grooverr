@@ -15,7 +15,6 @@ pub mod library;
 pub mod pack;
 pub mod player;
 pub mod playlist;
-pub mod projection;
 pub mod ranking;
 pub mod release;
 pub mod score;

@@ -19,55 +19,46 @@ message Problem {
     // A simfile, a course file or a file of a profile cannot be read. Tell the person to correct it, or to get a new copy:
     // `file` says which.
     INVALID_FILE = 1;
-    // The filter names something that is gone, such as a playlist or a player: `missing_resource` says what. Change the
-    // filter, or bring it back.
-    UNRESOLVED_FILTER = 2;
-    // The original of a song or a pack is gone, and the projection has the last copy of its files. Do not try again.
-    // Tell the person to copy the folder in `folder` back to a library, or to delete it by hand. Each such folder is
-    // a problem of its own.
-    ORIGINAL_MISSING = 3;
     // A folder is full, cannot be read or written, or is empty but had songs before. Tell the person to correct
     // it: `folder` says which.
-    STORAGE_FAILED = 4;
+    STORAGE_FAILED = 2;
     // A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
     // use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
-    SITE_DOWN = 5;
+    SITE_DOWN = 3;
     // A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
     // for UpdateIndexer.
-    INDEXER_NEEDS_COOKIE = 6;
+    INDEXER_NEEDS_COOKIE = 4;
     // A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a
     // link, until there is a new version of Grooverr.
-    INDEXER_CHANGED = 7;
+    INDEXER_CHANGED = 5;
     // An archive has no songs, is damaged, or is not safe to open. Do not try again. Delete the download, and
     // get the songs from another place.
-    ARCHIVE_REFUSED = 8;
+    ARCHIVE_REFUSED = 6;
     // The profile of the player of a user is gone from the folder of the players. Bring the profile back, or set another
     // `player` with UpdateUserAccess.
-    PLAYER_MISSING = 9;
+    PLAYER_MISSING = 7;
     // A fault in Grooverr. Tell the person: the log has more.
-    UNEXPECTED = 10;
+    UNEXPECTED = 8;
     // The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
     // on `pack_release` for this pack. Do not try again.
-    NO_ARCHIVE = 11;
+    NO_ARCHIVE = 9;
     // The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
-    NOT_IN_ARCHIVE = 12;
+    NOT_IN_ARCHIVE = 10;
     // The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
     // a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
     // those songs into a pack of their own, in a library.
-    SONGS_IGNORED = 13;
+    SONGS_IGNORED = 11;
   }
 
   // What is wrong, for a person, with the name of the folder or file.
   string message = 2;
   // For `INVALID_FILE`: the full path of the file on the server.
   string file = 3 [(buf.validate.field).string.min_len = 1];
-  // For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
+  // For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
   string folder = 4 [(buf.validate.field).string.min_len = 1];
-  // For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`.
-  string missing_resource = 5 [(buf.validate.field).string.min_len = 1];
   option (buf.validate.message).cel = {
     id: "problem.reason"
-    message: "`INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missing_resource`, and others have none"
-    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.folder) == (this.reason in [3, 4, 13]) && has(this.missing_resource) == (this.reason == 2))"
+    message: "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `folder`, and others have none"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.folder) == (this.reason in [2, 11]))"
   };
 }

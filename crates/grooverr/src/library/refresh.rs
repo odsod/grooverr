@@ -25,7 +25,7 @@ use crate::{
     server::{
         caller::Caller,
         error::{self, Error},
-        files::{FilesLock, relative_in},
+        files::relative_in,
         problems, row, time,
         work::blocking,
     },
@@ -48,12 +48,9 @@ struct Known {
 struct Looked {
     path: String,
     folder: PathBuf,
-    /// One of its simfiles, if it has any.
-    simfile: Option<PathBuf>,
     /// Why it cannot be read.
     problem: Option<Problem>,
     writable: bool,
-    supports_hardlinks: bool,
     count: Count,
 }
 
@@ -98,25 +95,13 @@ pub async fn run(app: &App) -> Result<(), Error> {
 async fn refresh(app: &App) -> Result<(), Error> {
     let server = Caller::server();
     let known = app.db.write(&server, |tx, _| begin(tx)).await?;
-    let mut found = blocking(move || Ok(look(known))).await?;
-    // Only now, because a scan of a slow disk takes long, and a playlist cannot be changed while we have the lock.
-    let files = app.files.lock().await;
-    let projections = app.config.projections_dir.clone();
-    let found = blocking(move || {
-        for library in &mut found.libraries {
-            library.supports_hardlinks =
-                library.problem.is_none() && can_link(&files, library, &projections);
-        }
-        Ok(found)
-    });
-    let found = found.await?;
+    let found = blocking(move || Ok(look(known))).await?;
     let compared = app.db.write(&server, move |tx, _| compare(tx, found));
     let todo = compared.await?;
     if !read_and_save(app, todo).await? {
         return Ok(());
     }
     app.db.write(&server, |tx, _| finish(tx)).await?;
-    app.signals.projections.wake();
     Ok(())
 }
 
@@ -166,9 +151,7 @@ fn look(known: Vec<Known>) -> Found {
             writable: access(&library.folder, Access::WRITE_OK).is_ok(),
             path: library.path,
             folder,
-            simfile: None,
             problem,
-            supports_hardlinks: false,
             count: Count { packs: 0, songs: 0 },
         });
     }
@@ -190,30 +173,9 @@ fn look(known: Vec<Known>) -> Found {
                 "has no songs, but had some before",
             ));
         }
-        let mut songs = scanned.packs.iter().flat_map(|pack| &pack.songs);
-        let simfile = songs.find(|song| song.simfile.starts_with(&folder));
-        library.simfile = simfile.map(|song| song.simfile.clone());
         paths.push((library.path.clone(), folder));
     }
     on_disk(libraries, scanned, &paths)
-}
-
-/// Makes a link and deletes it, because a bind mount can refuse one on the same disk. Without a song there is nothing to
-/// link, and without a projection there can be no folder for it yet, and a refresh makes none. Then the disks are compared.
-fn can_link(files: &FilesLock, library: &Looked, projections: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-
-    if let Some(simfile) = &library.simfile
-        && projections.is_dir()
-    {
-        return files.can_link(simfile, projections);
-    }
-    // A folder that is not there yet comes on the disk of the one above it.
-    let disk = |folder: &Path| {
-        let there = folder.ancestors().find_map(|at| fs::metadata(at).ok());
-        there.map(|about| about.dev())
-    };
-    disk(&library.folder) == disk(projections)
 }
 
 /// Turns what the scan found into rows, and leaves out what cannot have a path of its own.
@@ -421,11 +383,10 @@ fn save_libraries(conn: &Connection, libraries: &[Looked], todo: &[Todo]) -> Res
         }
         let pending = todo.iter().filter(|(song, _)| song.library == library.path);
         conn.execute(
-            "UPDATE library_state SET writable = ?, supports_hardlinks = ?, pack_count = ?, song_count = ?,
+            "UPDATE library_state SET writable = ?, pack_count = ?, song_count = ?,
                 pending_song_count = ? WHERE library = ?",
             params![
                 library.writable,
-                library.supports_hardlinks,
                 i64::try_from(library.count.packs).unwrap_or(i64::MAX),
                 i64::try_from(library.count.songs).unwrap_or(i64::MAX),
                 i64::try_from(pending.count()).unwrap_or(i64::MAX),

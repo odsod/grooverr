@@ -7,16 +7,16 @@ use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
     FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt, LibraryServiceExt,
-    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, ProjectionServiceExt,
-    RankingEntryServiceExt, RankingServiceExt, ReleaseServiceExt, ScoreServiceExt,
-    SeriesServiceExt, SessionServiceExt, SongServiceExt, UserServiceExt,
+    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, RankingEntryServiceExt,
+    RankingServiceExt, ReleaseServiceExt, ScoreServiceExt, SeriesServiceExt, SessionServiceExt,
+    SongServiceExt, UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, indexer, library, pack, player, playlist, projection,
-    ranking, release, score, series,
+    chart, course, download, favorite, indexer, library, pack, player, playlist, ranking, release,
+    score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -121,7 +121,6 @@ impl App {
         router = PackServiceExt::register(Arc::clone(&app), router);
         router = PlayerServiceExt::register(Arc::clone(&app), router);
         router = PlaylistServiceExt::register(Arc::clone(&app), router);
-        router = ProjectionServiceExt::register(Arc::clone(&app), router);
         router = RankingEntryServiceExt::register(Arc::clone(&app), router);
         router = RankingServiceExt::register(Arc::clone(&app), router);
         router = ReleaseServiceExt::register(Arc::clone(&app), router);
@@ -160,8 +159,8 @@ impl App {
         Ok(())
     }
 
-    /// What must be done before the workers start. After an upgrade the index is empty: before the playlists and hearts are read, a
-    /// filter would find none, and a projection would lose its songs.
+    /// What must be done before the workers start. After an upgrade the index is empty: before the playlists and hearts are
+    /// read, a filter would find none.
     ///
     /// # Errors
     ///
@@ -170,7 +169,6 @@ impl App {
         self.add_first_library().await?;
         self.add_indexers().await?;
         self.read_small_folders().await?;
-        projection::build::clean(self).await?;
         download::clean::clean(self, true).await?;
         Ok(())
     }
@@ -196,18 +194,12 @@ impl App {
             app.read_small_folders().await?;
             Ok(Some(app.config.small_folders_every))
         };
-        let tries = Arc::new(Mutex::new(projection::build::Tries::default()));
-        let projections = move |app: Self| {
-            let tries = Arc::clone(&tries);
-            async move { projection::build::run(&app, &mut *tries.lock().await).await }
-        };
         let downloads = |app: Self| async move { download::worker::run(&app).await };
         let signals = &self.signals;
         vec![
             self.start_worker("refresh", &signals.refresh, refresh),
             self.start_worker("library changes", &signals.library_change, quiet),
             self.start_worker("small folders", &signals.small_folders, small),
-            self.start_worker("projections", &signals.projections, projections),
             self.start_worker("downloads", &signals.downloads, downloads),
         ]
     }
@@ -237,9 +229,7 @@ impl App {
                 players_there && player::save_problems(tx, &found.player_problems)?;
             Ok(found.changed || other_problems)
         };
-        if self.db.write(&Caller::server(), save).await? {
-            self.signals.projections.wake();
-        }
+        self.db.write(&Caller::server(), save).await?;
         Ok(())
     }
 

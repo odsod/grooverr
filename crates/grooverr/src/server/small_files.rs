@@ -12,7 +12,7 @@ use crate::server::{error::Error, problems, row};
 /// What such a function found.
 #[derive(Debug, Default)]
 pub struct Found {
-    /// If something is different now, so that a projection can have other songs.
+    /// If something is different now.
     pub changed: bool,
     /// What is wrong, each with the path of its player.
     pub player_problems: Vec<(String, Problem)>,

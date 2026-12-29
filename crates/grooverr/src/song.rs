@@ -245,7 +245,7 @@ const STEPS: &[Field] = &[
     },
 ];
 
-/// What a filter for songs supports. A projection has one too.
+/// What a filter for songs supports.
 pub const TABLE: Table = Table {
     fields: &[
         Field {
@@ -446,10 +446,7 @@ impl SongService for App {
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
             update(tx, changes, &path, &new, &fields)
         });
-        let (updated, changed) = updated.await?;
-        if changed {
-            self.signals.projections.wake();
-        }
+        let (updated, _) = updated.await?;
         Response::ok(updated)
     }
 
@@ -464,14 +461,7 @@ impl SongService for App {
         let files = self.files.lock().await;
         let wanted = path.clone();
         let (pack_folder, song_folder) = self.db.read(move |conn| folders(conn, &wanted)).await?;
-        pack::remove_original(
-            &self.db,
-            &self.config,
-            &files,
-            &pack_folder,
-            Some(&song_folder),
-        )
-        .await?;
+        pack::remove_original(&self.db, &files, &pack_folder, Some(&song_folder)).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
             let song = remove(tx, &path)?;
             changes.delete(&path, song.display_name.as_deref().unwrap_or_default());

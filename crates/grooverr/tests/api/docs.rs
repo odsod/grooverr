@@ -353,9 +353,6 @@ fn comments_do_not_name_a_oneof_or_repeat_rules() {
     let page = docs::page(&schema, "UpdateCourse").unwrap();
     assert!(page.contains("Give `difficulty` or `minLevel` and `maxLevel`, not both."));
     assert!(!page.contains("must have a `difficulty`"));
-    let page = docs::page(&schema, "UpdateProjection").unwrap();
-    assert!(page.contains("Which songs it has: the filter of ListSongs. A song comes"));
-    assert_eq!(page.matches("Must not have `in_projection()`").count(), 1);
 }
 
 #[test]

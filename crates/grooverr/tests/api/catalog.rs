@@ -146,7 +146,6 @@ async fn a_library_that_is_gone_keeps_its_songs() {
     let library = server.libraries().await.remove(0);
     assert_eq!(library["state"], "ACTIVE", "{library}");
     assert_eq!(library["songCount"], 1);
-    assert_eq!(library["supportsHardlinks"], true);
     assert_eq!(library.get("problems"), None);
 }
 
@@ -342,7 +341,7 @@ async fn a_course_can_name_a_song_without_its_pack() {
     }
 }
 
-/// Hands tell a chart for a keyboard from one for feet, in charts, in songs and so in projections.
+/// Hands tell a chart for a keyboard from one for feet, in charts and in songs.
 #[tokio::test]
 async fn songs_are_found_by_the_numbers_of_a_chart() {
     let server = TestServer::start().await;

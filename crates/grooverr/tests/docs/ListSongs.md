@@ -2,8 +2,8 @@
 
 `POST /grooverr.v1.SongService/ListSongs` with `ListSongsRequest`. Answers `ListSongsResponse`. Needs Member.
 
-Finds songs, such as by title, artist, tempo, or the playlist or projection that has them. Copies of a song in
-several packs are listed as one.
+Finds songs, such as by title, artist, tempo, or the playlist that has them. Copies of a song in several packs
+are listed as one.
 
 Use `packs/-` as the parent to list the songs of all packs.
 
@@ -41,7 +41,6 @@ interface ListSongsRequest {
    * - True or false: `hasLua`.
    * - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
    * - Questions about what uses the song, each with a path. `-` in it means any:
-   *   - `in_projection("projections/arcade")`: its folder is in the projection.
    *   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
    *   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
    *   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
@@ -60,8 +59,8 @@ interface ListSongsRequest {
    * - Songs with steps for four arrows: `steps.exists(s, s.stepsType == "DANCE_SINGLE")`
    * - With a chart for feet, up to level 9:
    *   `steps.exists(s, s.stepsType == "DANCE_SINGLE" && s.level <= 9 && s.stats.handShare <= 0.1)`
-   * - In a projection, but on no playlist of a player and without a heart:
-   *   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
+   * - On no playlist of a player and without a heart:
+   *   `!in_playlist_of("players/-") && !favorited_by("players/-")`
    * - Songs that cannot be read: `problems.size() > 0`
    * - The same song with other steps: `displayName == "Get Lucky" && artist == "Daft Punk"`
    * - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
@@ -89,7 +88,7 @@ interface ListSongsResponse {
  * its pack, or alone if an indexer offers it so.
  *
  * Use it to find music, by title, artist, tempo or length. What a player dances is one of its charts, so to find
- * something at a level, use ListCharts. Playlists, courses and projections are made of songs.
+ * something at a level, use ListCharts. Playlists and courses are made of songs.
  *
  * The same song can be in several packs. Each is a Song of its own, and `copySongs` has the others.
  *
@@ -194,7 +193,7 @@ interface Song {
  * cause is corrected, and is then gone. For what is wrong with a call, see `ErrorReason`.
  *
  * If it makes a call fail, the error has the reason `BLOCKED_BY_PROBLEM`, and this message in its details.
- * `INVALID_FILE` has a `file`, `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED` a `folder`, `UNRESOLVED_FILTER` a `missingResource`, and others have none.
+ * `INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `folder`, and others have none.
  */
 interface Problem {
   /** The cause. */
@@ -203,10 +202,8 @@ interface Problem {
   message?: string;
   /** For `INVALID_FILE`: the full path of the file on the server. Not empty. */
   file?: string;
-  /** For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server. Not empty. */
+  /** For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server. Not empty. */
   folder?: string;
-  /** For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`. Not empty. */
-  missingResource?: string;
 }
 
 /** How the notes of a song line up with its music. */
@@ -231,7 +228,6 @@ type SongSyncReason =
 
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
-  | "INVALID_FILE" | "UNRESOLVED_FILTER" | "ORIGINAL_MISSING" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_NEEDS_COOKIE"
-  | "INDEXER_CHANGED" | "ARCHIVE_REFUSED" | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE"
-  | "SONGS_IGNORED";
+  | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_NEEDS_COOKIE" | "INDEXER_CHANGED" | "ARCHIVE_REFUSED"
+  | "PLAYER_MISSING" | "UNEXPECTED" | "NO_ARCHIVE" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED";
 ```

@@ -12,7 +12,7 @@ services:
     volumes:
       # The database. It must be on a local disk, and not on a network disk.
       - ./config:/config
-      # Has `packs`. All is one mount, so that a projection can use hardlinks and needs no space.
+      # Has `packs` and all that Grooverr writes.
       - /path/to/data:/data
     # It finishes the file that it writes.
     stop_grace_period: 1m

@@ -134,7 +134,6 @@ impl PlaylistService for App {
             get(tx, &made.path)
         });
         let created = created.await?;
-        self.signals.projections.wake();
         Response::ok(created)
     }
 
@@ -185,7 +184,6 @@ impl PlaylistService for App {
             get(tx, &renamed.path)
         });
         let renamed = renamed.await?;
-        self.signals.projections.wake();
         Response::ok(renamed)
     }
 
@@ -204,7 +202,6 @@ impl PlaylistService for App {
             Ok(())
         });
         deleted.await?;
-        self.signals.projections.wake();
         Response::ok(Empty::default())
     }
 
@@ -329,7 +326,6 @@ impl App {
             get(tx, &changed.path)
         });
         let updated = updated.await?;
-        self.signals.projections.wake();
         Ok(updated)
     }
 }

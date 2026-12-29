@@ -48,7 +48,7 @@ async fn health_issues_from_resources_and_server() {
     let issues = answer["results"].as_array().unwrap();
     assert_eq!(
         (issues.len(), &answer["totalSize"]),
-        (7, &json!(7)),
+        (6, &json!(6)),
         "{answer}"
     );
     assert!(issues[0].get("resource").is_none());
@@ -62,7 +62,6 @@ async fn health_issues_from_resources_and_server() {
             "indexers/enabled",
             &library,
             &player,
-            "projections/failed",
             "users/member"
         ]
     );
@@ -101,9 +100,7 @@ async fn health_issues_from_resources_and_server() {
         .await
         .unwrap();
     let clear = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
-        tx.execute_batch(
-            "DELETE FROM projection; DELETE FROM download; DELETE FROM indexer; DELETE FROM server_problem;",
-        )?;
+        tx.execute_batch("DELETE FROM download; DELETE FROM indexer; DELETE FROM server_problem;")?;
         Ok(())
     };
     db.write(&Caller::server(), clear).await.unwrap();
@@ -121,9 +118,6 @@ async fn seed(db: &Db) {
     let write = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         tx.execute_batch(
             r#"
-            INSERT INTO projection (path, display_name, filter, state, problems, create_time, update_time) VALUES
-                ('projections/failed', 'Failed', 'true', 'FAILED', '[{"reason":"UNRESOLVED_FILTER","missingResource":"playlists/gone"}]', '', ''),
-                ('projections/active', 'Active', 'true', 'ACTIVE', '[]', '', '');
             INSERT INTO indexer (path, enabled, state, problems) VALUES
                 ('indexers/enabled', 1, 'FAILED', '[{"reason":"INDEXER_NEEDS_COOKIE"}]'),
                 ('indexers/disabled', 0, 'FAILED', '[]'),

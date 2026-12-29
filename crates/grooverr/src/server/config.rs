@@ -25,8 +25,6 @@ pub struct Config {
     pub config_dir: PathBuf,
     /// The first library.
     pub packs_dir: PathBuf,
-    /// The projections.
-    pub projections_dir: PathBuf,
     /// The courses.
     pub courses_dir: PathBuf,
     /// The playlists for everybody.
@@ -41,8 +39,6 @@ pub struct Config {
     pub small_folders_every: Duration,
     /// How long a worker waits after a panic. Tests set it to almost nothing.
     pub restart_after: Duration,
-    /// How long a projection tries again by itself after an error that can pass. The first time is after a small part of it.
-    pub retry_for: Duration,
     /// The addresses of the indexer sites.
     pub indexer_sites: Sites,
     /// The time after which an indexer site gets one more request.
@@ -77,7 +73,6 @@ impl Config {
         };
         Ok(Self {
             address: (Ipv4Addr::UNSPECIFIED, port).into(),
-            projections_dir: data("GROOVERR_PROJECTIONS_DIR", "projections"),
             courses_dir: data("GROOVERR_COURSES_DIR", "courses"),
             playlists_dir: data("GROOVERR_PLAYLISTS_DIR", "playlists"),
             profiles_dir: data("GROOVERR_PROFILES_DIR", "profiles"),
@@ -87,7 +82,6 @@ impl Config {
             quiet_time: Duration::from_secs(10),
             small_folders_every: Duration::from_secs(30),
             restart_after: Duration::from_mins(1),
-            retry_for: Duration::from_mins(5),
             indexer_sites: grooverr_indexers::sites(),
             indexer_delay: Duration::from_secs(2),
             indexer_backoff: Duration::from_mins(1),

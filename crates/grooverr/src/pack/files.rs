@@ -9,7 +9,6 @@ use grooverr_deadsync::scan::scan;
 use rusqlite::Connection;
 
 use crate::server::{
-    config::Config,
     database::Db,
     error::{self, Error},
     files::FilesLock,
@@ -17,7 +16,7 @@ use crate::server::{
     work::blocking,
 };
 
-/// Removes a song or pack from all projections and then from every library that has it (ADR-0004).
+/// Removes a song or pack from every library that has it (ADR-0004).
 ///
 /// The caller holds the lock on files and keeps it until the index has changed too. Nothing is removed
 /// if a library that has the folder is not writable or is `FAILED`.
@@ -27,51 +26,16 @@ use crate::server::{
 /// `BLOCKED_BY_PROBLEM` with `STORAGE_FAILED` if a folder cannot be used.
 pub async fn remove_original(
     db: &Db,
-    config: &Config,
     files: &FilesLock,
     pack_folder: &str,
     song_folder: Option<&str>,
 ) -> Result<(), Error> {
-    let projections_dir = config.projections_dir.clone();
     let pack_folder = pack_folder.to_owned();
     let song_folder = song_folder.map(ToOwned::to_owned);
-    let (wanted_pack, wanted_song) = (pack_folder.clone(), song_folder.clone());
-    let (libraries, projections, songs) = db
-        .read(move |conn| {
-            let libraries = libraries(conn)?;
-            let mut query = conn.prepare("SELECT path FROM projection")?;
-            let projections = query.query_map([], |row| row.get::<_, String>(0))?;
-            let projections = projections
-                .collect::<Result<Vec<_>, _>>()?
-                .into_iter()
-                .filter_map(|path| {
-                    path.strip_prefix("projections/")
-                        .map(|name| projections_dir.join(name))
-                })
-                .collect::<Vec<_>>();
-            let songs = if let Some(song) = &wanted_song {
-                vec![song.clone()]
-            } else {
-                let mut songs = conn
-                    .prepare("SELECT folder_name FROM song WHERE pack_folder = ? ORDER BY path")?;
-                let songs = songs.query_map([&wanted_pack], |row| row.get::<_, String>(0))?;
-                songs.collect::<Result<Vec<_>, _>>()?
-            };
-            Ok((libraries, projections, songs))
-        })
-        .await?;
+    let libraries = db.read(libraries).await?;
     let files = files.clone();
-    blocking(move || {
-        remove_original_now(
-            &libraries,
-            &projections,
-            &pack_folder,
-            song_folder.as_deref(),
-            &songs,
-            &files,
-        )
-    })
-    .await
+    blocking(move || remove_original_now(&libraries, &pack_folder, song_folder.as_deref(), &files))
+        .await
 }
 
 #[derive(Debug)]
@@ -97,10 +61,8 @@ fn libraries(conn: &Connection) -> Result<Vec<LibraryFolder>, Error> {
 
 fn remove_original_now(
     libraries: &[LibraryFolder],
-    projections: &[PathBuf],
     pack_folder: &str,
     song_folder: Option<&str>,
-    songs: &[String],
     files: &FilesLock,
 ) -> Result<(), Error> {
     // Check every folder before the first one goes.
@@ -150,12 +112,6 @@ fn remove_original_now(
             return Err(blocked_folder(&root, "is not writable"));
         }
         originals.push(folder);
-    }
-    // Projections go first, then the originals (ADR-0004).
-    for projection in projections {
-        for song in songs {
-            remove_if_there(files, &projection.join(pack_folder).join(song))?;
-        }
     }
     for folder in originals {
         remove_if_there(files, &folder)?;

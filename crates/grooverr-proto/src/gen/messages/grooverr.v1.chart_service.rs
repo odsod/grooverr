@@ -246,7 +246,6 @@ pub struct ListChartsRequest {
     /// ```
     ///   - `favorited_by("players/me")`: the player has a heart on this chart.
     ///   - `played_by("players/me")`: the player has played this chart.
-    ///   - `in_projection("projections/arcade")`: the projection has a song with it.
     ///   - `in_playlist("playlists/party-5e1c0b")`: a song with it is on the playlist.
     ///   - `in_playlist_of("players/me")`: a song with it is on a playlist of the player.
     ///   - `in_course("courses/-")`: the course names a song with it. A song that a rule can pick does not count.

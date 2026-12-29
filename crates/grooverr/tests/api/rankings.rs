@@ -5,15 +5,12 @@ use std::{fmt::Write as _, time::Duration};
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
-use crate::{
-    projections::songs_in,
-    support::{
-        TestServer, config as test_config,
-        files::{download_release, release_preview},
-        site::{FakeSite, Reply},
-        smo::{pack_ranges, smo_pack_site},
-        songs::TestSong,
-    },
+use crate::support::{
+    TestServer, config as test_config,
+    files::{download_release, release_preview},
+    site::{FakeSite, Reply},
+    smo::{pack_ranges, smo_pack_site},
+    songs::TestSong,
 };
 
 const ARROWCLOUD: &str = "indexers/arrowcloud";
@@ -1473,7 +1470,7 @@ async fn itgcontent_is_asked_again_after_ten_minutes() {
     assert_eq!(itgcontent.requests().len(), 4);
 }
 
-async fn ranking_project_server() -> (FakeSite, TestServer) {
+async fn ranking_catalog_server() -> (FakeSite, TestServer) {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(smo_pack_site("Pack One", 1)).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
@@ -1492,8 +1489,8 @@ async fn ranking_project_server() -> (FakeSite, TestServer) {
 }
 
 #[tokio::test]
-async fn from_a_ranking_to_a_projection() {
-    let (smo, server) = ranking_project_server().await;
+async fn from_a_ranking_to_the_catalog() {
+    let (smo, server) = ranking_catalog_server().await;
     let rankings = server
         .call("ListRankings", json!({"parent": "indexers/-"}))
         .await;
@@ -1565,15 +1562,6 @@ async fn from_a_ranking_to_a_projection() {
         )
         .await;
     assert_eq!(results(&none).len(), 0);
-
-    let projection = server
-        .project(json!({"filter": format!("pack == \"{pack_path}\"")}))
-        .await;
-    assert_eq!(projection["state"], "ACTIVE");
-    assert_eq!(
-        songs_in(&server.arcade()),
-        ["Pack One/First Song", "Pack One/Second Song"]
-    );
 }
 
 #[tokio::test]

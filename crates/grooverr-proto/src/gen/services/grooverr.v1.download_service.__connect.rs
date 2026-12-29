@@ -128,9 +128,6 @@ pub const DOWNLOAD_SERVICE_DELETE_DOWNLOAD_SPEC: ::connectrpc::Spec = ::connectr
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
 /// Get packs and songs into the catalog, from a release, a link or an upload, and follow the progress.
 ///
-/// A new song is not in a projection by itself, unless the filter of the projection asks for it. If a player wants it in
-/// the game, put it on a playlist that the filter asks for.
-///
 /// To upload an archive, send it as the body of `POST /uploads/{file_name}`, with the key or cookie of a
 /// call. The answer is the Download, as in GetDownload. Needs Editor.
 ///

@@ -576,7 +576,7 @@ pub mod chart {
     #[derive(::serde::Serialize, ::serde::Deserialize)]
     #[serde(default)]
     pub struct Steps {
-        /// The song. Playlists and projections work with songs.
+        /// The song.
         ///
         /// Field 1: `song`
         #[serde(

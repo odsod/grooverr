@@ -21,14 +21,10 @@ pub struct ProblemView<'a> {
     ///
     /// Field 3: `file`
     pub file: ::core::option::Option<&'a str>,
-    /// For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
+    /// For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
     ///
     /// Field 4: `folder`
     pub folder: ::core::option::Option<&'a str>,
-    /// For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`.
-    ///
-    /// Field 5: `missing_resource`
-    pub missing_resource: ::core::option::Option<&'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for ProblemView<'a> {
@@ -91,13 +87,6 @@ impl<'a> ::buffa::MessageView<'a> for ProblemView<'a> {
                 )?;
                 view.folder = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            5u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.missing_resource = Some(::buffa::types::borrow_str(&mut cur)?);
-            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -124,7 +113,6 @@ impl<'a> ::buffa::MessageView<'a> for ProblemView<'a> {
             message: self.message.map(|s| s.to_string()),
             file: self.file.map(|s| s.to_string()),
             folder: self.folder.map(|s| s.to_string()),
-            missing_resource: self.missing_resource.map(|s| s.to_string()),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -146,9 +134,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ProblemView<'a> {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.folder {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.missing_resource {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -173,9 +158,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ProblemView<'a> {
         }
         if let Some(ref v) = self.folder {
             ::buffa::types::put_string_field(4u32, v, buf);
-        }
-        if let Some(ref v) = self.missing_resource {
-            ::buffa::types::put_string_field(5u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -209,9 +191,6 @@ impl<'__a> ::serde::Serialize for ProblemView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.folder {
             __map.serialize_entry("folder", __v)?;
-        }
-        if let ::core::option::Option::Some(__v) = self.missing_resource {
-            __map.serialize_entry("missingResource", __v)?;
         }
         __map.end()
     }
@@ -325,19 +304,12 @@ impl ProblemOwnedView {
     pub fn file(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().file
     }
-    /// For `ORIGINAL_MISSING`, `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
+    /// For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the folder on the server.
     ///
     /// Field 4: `folder`
     #[must_use]
     pub fn folder(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().folder
-    }
-    /// For `UNRESOLVED_FILTER`: the path in the filter that is gone, such as `playlists/party-5e1c0b`.
-    ///
-    /// Field 5: `missing_resource`
-    #[must_use]
-    pub fn missing_resource(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().missing_resource
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<ProblemView<'static>>>

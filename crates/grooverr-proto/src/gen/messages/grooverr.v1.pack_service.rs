@@ -1079,8 +1079,7 @@ pub struct DeletePackRequest {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Also delete the songs in it, and remove them from all projections. Without this, a pack with songs is not
-    /// deleted.
+    /// Also delete the songs in it. Without this, a pack with songs is not deleted.
     ///
     /// Field 2: `force`
     #[serde(rename = "force", skip_serializing_if = "::core::option::Option::is_none")]

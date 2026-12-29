@@ -657,7 +657,7 @@ pub mod chart {
     /// steps are the same in all of them, so they are in the chart.
     #[derive(Clone, Debug, Default)]
     pub struct StepsView<'a> {
-        /// The song. Playlists and projections work with songs.
+        /// The song.
         ///
         /// Field 1: `song`
         pub song: ::core::option::Option<&'a str>,
@@ -1031,7 +1031,7 @@ pub mod chart {
         pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
             self.0.into_bytes()
         }
-        /// The song. Playlists and projections work with songs.
+        /// The song.
         ///
         /// Field 1: `song`
         #[must_use]

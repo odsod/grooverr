@@ -10,6 +10,34 @@ use serde_json::{Value as Json, json};
 
 use super::{TestServer, site::serve};
 
+/// The content of all files in a folder, by their paths in it. A folder has none.
+pub type Tree = BTreeMap<PathBuf, Option<Vec<u8>>>;
+
+pub fn tree(folder: &Path) -> Tree {
+    let mut found = Tree::new();
+    let mut folders = vec![folder.to_owned()];
+    while let Some(next) = folders.pop() {
+        for entry in fs::read_dir(next).into_iter().flatten() {
+            let path = entry.unwrap().path();
+            let content = path.is_file().then(|| fs::read(&path).unwrap());
+            if path.is_dir() {
+                folders.push(path.clone());
+            }
+            found.insert(path.strip_prefix(folder).unwrap().to_owned(), content);
+        }
+    }
+    found
+}
+
+/// The folders of the songs, such as `Pack/Song`.
+pub fn songs_in(folder: &Path) -> Vec<String> {
+    let files = tree(folder).into_keys();
+    let simfiles = files.filter(|file| file.ends_with("song.sm"));
+    simfiles
+        .map(|file| file.parent().unwrap().to_str().unwrap().to_owned())
+        .collect()
+}
+
 pub fn files_under(root: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
     let mut folders = vec![root.to_path_buf()];

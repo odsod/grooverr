@@ -105,21 +105,6 @@ CREATE TABLE origin (
 
 CREATE UNIQUE INDEX origin_folder ON origin (pack_folder, ifnull(song_folder, ''));
 
-CREATE TABLE projection (
-  path TEXT NOT NULL PRIMARY KEY,
-  display_name TEXT,
-  filter TEXT,
-  -- Not set if the files stay as they are published.
-  sync TEXT,
-  state TEXT NOT NULL,
-  -- Set by DeleteProjection. The row goes when the files are gone.
-  must_delete INTEGER NOT NULL DEFAULT 0,
-  problems TEXT NOT NULL DEFAULT '[]',
-  pending_song_count INTEGER NOT NULL DEFAULT 0,
-  create_time TEXT NOT NULL,
-  update_time TEXT NOT NULL
-) STRICT;
-
 CREATE TABLE sync_choice (
   pack_folder TEXT NOT NULL,
   -- Not set for a choice for the whole pack.

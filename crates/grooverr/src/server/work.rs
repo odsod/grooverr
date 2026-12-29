@@ -25,8 +25,6 @@ pub struct Signals {
     pub library_change: Signal,
     /// The folders of the players, and those for playlists and courses, must be read again.
     pub small_folders: Signal,
-    /// Something changed that can change what is in a projection.
-    pub projections: Signal,
     /// There is a download to do.
     pub downloads: Signal,
     /// The server stops. A worker looks at it after each small step.

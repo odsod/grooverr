@@ -23,7 +23,7 @@ use crate::server::error::{self, Error};
 /// Our half files end with this. The next start deletes those that a crash left.
 const HALF_FILE: &str = ".grooverr-part";
 
-/// Changes files. Whoever changes a playlist, a profile or a projection holds the lock from the first read to the last write.
+/// Changes files. Whoever changes files holds the lock from the first read to the last write.
 #[derive(Debug, Clone, Default)]
 pub struct Files {
     lock: Arc<Mutex<()>>,
@@ -189,16 +189,6 @@ impl FilesLock {
         }
     }
 
-    /// If a hard link to `file` can be made in `folder`. It makes one and deletes it.
-    #[must_use]
-    pub fn can_link(&self, file: &Path, folder: &Path) -> bool {
-        let link = folder.join(format!("link{HALF_FILE}"));
-        let linked = fs::hard_link(file, &link).is_ok();
-        // One that is left from a crash is deleted here too.
-        let deleted = fs::remove_file(&link).is_ok();
-        linked && deleted
-    }
-
     /// Deletes a folder with all that is in it. It does not follow links.
     ///
     /// # Errors
@@ -339,6 +329,23 @@ mod tests {
         fs::create_dir(folder.path().join("list.txt.grooverr-part")).unwrap();
         files.replace(&file, b"new").unwrap_err();
         assert_eq!(fs::read(&file).unwrap(), b"old");
+    }
+
+    #[tokio::test]
+    async fn a_complete_folder_takes_the_place_of_the_old_one() {
+        let folder = tempfile::tempdir().unwrap();
+        let from = folder.path().join("from");
+        let to = folder.path().join("to");
+        let aside = folder.path().join("aside");
+        fs::create_dir(&from).unwrap();
+        fs::write(from.join("new.txt"), "new").unwrap();
+        fs::create_dir(&to).unwrap();
+        fs::write(to.join("old.txt"), "old").unwrap();
+        let files = Files::default().lock().await;
+        files.move_into_place(&from, &to, &aside).unwrap();
+        assert_eq!(fs::read_to_string(to.join("new.txt")).unwrap(), "new");
+        assert_eq!(fs::read_to_string(aside.join("old.txt")).unwrap(), "old");
+        assert!(!from.exists());
     }
 
     #[tokio::test]

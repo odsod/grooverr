@@ -69,7 +69,7 @@ pub struct Activity {
     )]
     pub view: ::core::option::Option<::buffa::EnumValue<activity::View>>,
     /// All that it changed before it answered, such as a pack and each of its songs. What follows later is not here, such
-    /// as the songs that come into a projection: see its `state`. Only with the view `FULL`.
+    /// as the songs that a refresh finds: see its `state`. Only with the view `FULL`.
     ///
     /// Field 8: `changes`
     #[serde(

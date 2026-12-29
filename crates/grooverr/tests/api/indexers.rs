@@ -12,10 +12,9 @@ use std::{
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
-use crate::projections::songs_in;
 use crate::support::{
     TestServer, config as test_config,
-    files::{create_release, download_release, files_under, release_preview, wait_state},
+    files::{create_release, download_release, files_under, release_preview, songs_in, wait_state},
     site::{Asked, FakeSite, Reply},
     smo::{
         SiteData, SmoRow, catalog, detail_row, details, handler, pack_ranges, sample_archive,

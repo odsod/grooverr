@@ -144,7 +144,6 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Library> {
         state: Some(state.into()),
         problems,
         writable: row.get("writable")?,
-        supports_hardlinks: row.get("supports_hardlinks")?,
         pack_count: count("pack_count")?,
         song_count: count("song_count")?,
         pending_song_count: count("pending_song_count")?,
@@ -248,7 +247,6 @@ fn check_folder(config: &Config, libraries: &[String], folder: &str) -> Result<(
     }
     let ours = [
         &config.config_dir,
-        &config.projections_dir,
         &config.courses_dir,
         &config.playlists_dir,
         &config.profiles_dir,

@@ -287,7 +287,6 @@ pub struct ListSongsRequestView<'a> {
     /// - True or false: `has_lua`.
     /// - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
     /// - Questions about what uses the song, each with a path. `-` in it means any:
-    ///   - `in_projection("projections/arcade")`: its folder is in the projection.
     ///   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
     ///   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
     ///   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
@@ -308,8 +307,8 @@ pub struct ListSongsRequestView<'a> {
     /// - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
     /// - With a chart for feet, up to level 9:
     ///   `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level <= 9 && s.stats.hand_share <= 0.1)`
-    /// - In a projection, but on no playlist of a player and without a heart:
-    ///   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
+    /// - On no playlist of a player and without a heart:
+    ///   `!in_playlist_of("players/-") && !favorited_by("players/-")`
     /// - Songs that cannot be read: `problems.size() > 0`
     /// - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
     /// - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
@@ -661,7 +660,6 @@ impl ListSongsRequestOwnedView {
     /// - True or false: `has_lua`.
     /// - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
     /// - Questions about what uses the song, each with a path. `-` in it means any:
-    ///   - `in_projection("projections/arcade")`: its folder is in the projection.
     ///   - `in_library("libraries/packs-4f1c22")`: its files are in the library.
     ///   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
     ///   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
@@ -682,8 +680,8 @@ impl ListSongsRequestOwnedView {
     /// - Songs with steps for four arrows: `steps.exists(s, s.steps_type == "DANCE_SINGLE")`
     /// - With a chart for feet, up to level 9:
     ///   `steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level <= 9 && s.stats.hand_share <= 0.1)`
-    /// - In a projection, but on no playlist of a player and without a heart:
-    ///   `in_projection("projections/arcade") && !in_playlist_of("players/-") && !favorited_by("players/-")`
+    /// - On no playlist of a player and without a heart:
+    ///   `!in_playlist_of("players/-") && !favorited_by("players/-")`
     /// - Songs that cannot be read: `problems.size() > 0`
     /// - The same song with other steps: `display_name == "Get Lucky" && artist == "Daft Punk"`
     /// - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
