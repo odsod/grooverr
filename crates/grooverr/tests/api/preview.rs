@@ -107,6 +107,26 @@ async fn preview_ac1_notes_match_hand_times() {
     );
 }
 
+/// The game does not judge them, so they are only to look at.
+#[tokio::test]
+async fn preview_ac1_taps_in_a_fake_part_are_fake() {
+    let server = TestServer::start().await;
+    let folder = server.packs().join("Pack/Fakes");
+    fs::create_dir_all(&folder).unwrap();
+    let ssc = "\
+#VERSION:0.83;\n#TITLE:Fakes;\n#OFFSET:0;\n#BPMS:0=120;\n#FAKES:1=2;\n\
+#NOTEDATA:;\n#STEPSTYPE:dance-single;\n#DIFFICULTY:Hard;\n#METER:7;\n\
+#NOTES:\n1000\n1000\nM000\n1000\n;\n";
+    fs::write(folder.join("song.ssc"), ssc).unwrap();
+    server.refresh().await;
+    let songs = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    let path = format!("{}/preview", songs[0]["path"].as_str().unwrap());
+    let preview = server.call("GetSongPreview", json!({"path": path})).await;
+    let notes = preview["steps"][0]["notes"].as_array().unwrap();
+    let types = notes.iter().map(|note| &note["type"]).collect::<Vec<_>>();
+    assert_eq!(types, ["TAP", "FAKE", "MINE", "TAP"]);
+}
+
 #[tokio::test]
 async fn media_range_serves_audio_and_images() {
     let server = TestServer::start().await;

@@ -121,7 +121,11 @@ fn timed_notes(timing: &TimingData, notes: &[CachedParsedNote], lanes: usize) ->
             None => timing.get_time_for_beat_ns(beat),
         };
         let start = seconds(time_ns).max(0.0);
-        let kind = note_type(note.note_type);
+        let kind = match note_type(note.note_type) {
+            // The game does not judge it.
+            note::Type::TAP if timing.is_fake_at_beat(beat) => note::Type::FAKE,
+            kind => kind,
+        };
         let end = matches!(kind, note::Type::HOLD | note::Type::ROLL).then(|| {
             note.tail_row_index
                 .map(|row| usize::try_from(row).unwrap_or(usize::MAX))
