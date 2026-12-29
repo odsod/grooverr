@@ -4,6 +4,7 @@ pub mod songs;
 
 use std::{
     fmt,
+    net::SocketAddr,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -215,7 +216,13 @@ impl TestServer {
     /// The same server with the same users, after a stop and a start.
     pub async fn started_again(self) -> Self {
         let clients = [&self.admin, &self.editor, &self.member].map(Clone::clone);
-        let (running, folder) = self.restart().await;
+        let folder = self.stop().await;
+        Self::again(folder, clients).await
+    }
+
+    /// Starts a server that has users already.
+    pub async fn again(folder: TempDir, clients: [Client; 3]) -> Self {
+        let running = start(config(folder.path())).await.unwrap();
         let [admin, editor, member] = clients.map(|client| client.at(&running));
         Self {
             running,
@@ -321,9 +328,13 @@ impl Client {
 
     /// The same user on another server, such as after a restart.
     pub fn at(&self, running: &Running) -> Self {
+        self.at_address(running.address)
+    }
+
+    pub fn at_address(&self, address: SocketAddr) -> Self {
         Self {
-            headers: self.headers.clone(),
-            ..Self::new(running)
+            address: format!("http://{address}"),
+            ..self.clone()
         }
     }
 }

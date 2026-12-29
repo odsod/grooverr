@@ -2,10 +2,16 @@
 //!
 //! `mise run validate <folder>`. It only reads the folder. The report has names of songs, so it stays outside the repo.
 //!
-//! These are the steps 1 to 3, 6 and 7 of the ADR. Steps 4 and 5 need projections, which are not built yet.
+//! The files of the server are in a new folder in `TMPDIR`. It must be on the same disk as the folder, because the projections
+//! have all its songs as hard links.
+//!
+//! It starts itself again for two things: the judge can load only one folder in a process, and a server that is killed must be
+//! a process of its own.
 #![expect(clippy::unwrap_used, reason = "it uses the server of the tests")]
 #![expect(dead_code, reason = "the tests use more of it")]
 
+#[path = "validate/projections.rs"]
+mod projections;
 #[path = "../tests/api/support/mod.rs"]
 mod support;
 
@@ -39,9 +45,15 @@ const LENGTH_SLACK: f64 = 1.0;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let folder = std::env::args_os()
-        .nth(1)
-        .context("name the folder of the library")?;
+    let mut arguments = std::env::args_os().skip(1);
+    let folder = arguments.next().context("name the folder of the library")?;
+    if let Some(other) = arguments.next().map(PathBuf::from) {
+        return match folder.to_str() {
+            Some(projections::JUDGE) => projections::judge(&other),
+            Some(projections::SERVE) => projections::serve(&other).await,
+            _ => bail!("name only one folder"),
+        };
+    }
     let folder = PathBuf::from(folder).canonicalize()?;
     let mut differences = Vec::new();
 
@@ -71,7 +83,13 @@ async fn main() -> anyhow::Result<()> {
     let judged = deadsync_judge::load(&folder, cache.path())?;
     println!("Judge: {} packs in {:.1?}", judged.len(), start.elapsed());
     catalog.compare(&judged, &mut differences);
-    server.running.stop().await?;
+    if library.supports_hardlinks != Some(true) {
+        bail!(
+            "set TMPDIR to a folder on the disk of the library, so that projections need no space"
+        );
+    }
+    let server = projections::check_all(server, &folder, &judged, &mut differences).await?;
+    projections::check_kill(server, &folder, &judged, &mut differences).await?;
 
     let start = Instant::now();
     if files_of(&folder)? != before {
