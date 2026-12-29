@@ -52,7 +52,7 @@ pub struct FolderView<'a> {
     /// Field 5: `directory`
     pub directory: ::core::option::Option<&'a str>,
     /// Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be corrected, restored or
-    /// deleted.
+    /// deleted. Not set until Grooverr has looked at it for the first time.
     ///
     /// Field 6: `writable`
     pub writable: ::core::option::Option<bool>,
@@ -593,7 +593,7 @@ impl FolderOwnedView {
         self.0.reborrow().directory
     }
     /// Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be corrected, restored or
-    /// deleted.
+    /// deleted. Not set until Grooverr has looked at it for the first time.
     ///
     /// Field 6: `writable`
     #[must_use]

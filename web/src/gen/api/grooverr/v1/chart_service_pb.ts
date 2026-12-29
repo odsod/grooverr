@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/chart_service.proto.
  */
 export const file_grooverr_v1_chart_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch9ncm9vdmVyci92MS9jaGFydF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJDCg9HZXRDaGFydFJlcXVlc3QSMAoEcGF0aBgBIAEoCUIiukgDyAEBik8ZEhRncm9vdmVyci5kYW5jZS9jaGFydBoBAiLVAwoRTGlzdENoYXJ0c1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQES5QIKCG9yZGVyX2J5GAQgASgJQtICukjIAroBxAIKCG9yZGVyX2J5EqMBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgYXJ0aXN0YCwgYGxldmVsYCwgYGxlbmd0aF9zZWNvbmRzYCwgYGNyZWF0ZV90aW1lYCwgb3Igb25seSBgcmFuZG9tYBqRAXRoaXMubWF0Y2hlcygnXihyYW5kb218LT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZXZlbHxsZW5ndGhfc2Vjb25kc3xjcmVhdGVfdGltZSkoLCAqLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZXZlbHxsZW5ndGhfc2Vjb25kc3xjcmVhdGVfdGltZSkpKikkJymKTwMaAQEiegoSTGlzdENoYXJ0c1Jlc3BvbnNlEi4KB3Jlc3VsdHMYASADKAsyEi5ncm9vdmVyci52MS5DaGFydEIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAMrEBCgxDaGFydFNlcnZpY2USRwoIR2V0Q2hhcnQSHC5ncm9vdmVyci52MS5HZXRDaGFydFJlcXVlc3QaEi5ncm9vdmVyci52MS5DaGFydCIJkAIBirUYAggBElgKCkxpc3RDaGFydHMSHi5ncm9vdmVyci52MS5MaXN0Q2hhcnRzUmVxdWVzdBofLmdyb292ZXJyLnYxLkxpc3RDaGFydHNSZXNwb25zZSIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_chart]);
+  fileDesc("Ch9ncm9vdmVyci92MS9jaGFydF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJDCg9HZXRDaGFydFJlcXVlc3QSMAoEcGF0aBgBIAEoCUIiukgDyAEBik8ZEhRncm9vdmVyci5kYW5jZS9jaGFydBoBAiLmBAoRTGlzdENoYXJ0c1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQES9gMKCG9yZGVyX2J5GAQgASgJQuMDukjZA7oB1QMKCG9yZGVyX2J5EtgBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgYXJ0aXN0YCwgYGxldmVsYCwgYGxlbmd0aF9zZWNvbmRzYCwgYG1pbl9icG1gLCBgbWF4X2JwbWAsIGBzdGF0cy5wZWFrX25vdGVzX3Blcl9zZWNvbmRgLCBgY3JlYXRlX3RpbWVgLCBvciBvbmx5IGByYW5kb21gGu0BdGhpcy5tYXRjaGVzKCdeKHJhbmRvbXwtPyhkaXNwbGF5X25hbWV8YXJ0aXN0fGxldmVsfGxlbmd0aF9zZWNvbmRzfG1pbl9icG18bWF4X2JwbXxzdGF0c1suXXBlYWtfbm90ZXNfcGVyX3NlY29uZHxjcmVhdGVfdGltZSkoLCAqLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZXZlbHxsZW5ndGhfc2Vjb25kc3xtaW5fYnBtfG1heF9icG18c3RhdHNbLl1wZWFrX25vdGVzX3Blcl9zZWNvbmR8Y3JlYXRlX3RpbWUpKSopJCcpik8DGgEBInoKEkxpc3RDaGFydHNSZXNwb25zZRIuCgdyZXN1bHRzGAEgAygLMhIuZ3Jvb3ZlcnIudjEuQ2hhcnRCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoADKxAQoMQ2hhcnRTZXJ2aWNlEkcKCEdldENoYXJ0EhwuZ3Jvb3ZlcnIudjEuR2V0Q2hhcnRSZXF1ZXN0GhIuZ3Jvb3ZlcnIudjEuQ2hhcnQiCZACAYq1GAIIARJYCgpMaXN0Q2hhcnRzEh4uZ3Jvb3ZlcnIudjEuTGlzdENoYXJ0c1JlcXVlc3QaHy5ncm9vdmVyci52MS5MaXN0Q2hhcnRzUmVzcG9uc2UiCZACAYq1GAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_chart]);
 
 /**
  * The request of GetChart.
@@ -82,6 +82,7 @@ export type ListChartsRequest = Message<"grooverr.v1.ListChartsRequest"> & {
    *   find it.
    * - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
    * - Questions about what uses the chart, each with a path. `-` in it means any:
+   *   - `in_folder("folders/packs-4f1c22")`: a song with it has its files in the folder.
    *   - `in_song("packs/...")`: the song has it. `packs/itl-online-2024-e29c1c/songs/-` means any song of
    *     that pack.
    *   - `favorited_by("players/me")`: the player has a heart on this chart.
@@ -111,7 +112,7 @@ export type ListChartsRequest = Message<"grooverr.v1.ListChartsRequest"> & {
   filter: string;
 
   /**
-   * Fields to sort by, such as `-level`. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
+   * Fields to sort by, such as `-level`, or `stats.peak_notes_per_second` for the calmest first. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
    * `display_name` and `level` if not set.
    *
    * @generated from field: string order_by = 4;

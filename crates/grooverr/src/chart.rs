@@ -122,6 +122,12 @@ const ORDERS: &[Order] = &[
     ("artist", "song.artist COLLATE NOCASE"),
     ("level", "chart.level"),
     ("length_seconds", "song.length_seconds"),
+    ("min_bpm", "chart.min_bpm"),
+    ("max_bpm", "chart.max_bpm"),
+    (
+        "stats.peak_notes_per_second",
+        "chart.stats ->> '$.peakNotesPerSecond'",
+    ),
     ("create_time", "chart.create_time"),
 ];
 
