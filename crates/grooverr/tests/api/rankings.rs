@@ -5,10 +5,15 @@ use std::{fmt::Write as _, time::Duration};
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
-use crate::support::{
-    TestServer, config as test_config,
-    site::{FakeSite, Reply},
-    songs::TestSong,
+use crate::{
+    projections::songs_in,
+    support::{
+        TestServer, config as test_config,
+        files::{download_release, release_preview},
+        site::{FakeSite, Reply},
+        smo::{pack_ranges, smo_pack_site},
+        songs::TestSong,
+    },
 };
 
 const ARROWCLOUD: &str = "indexers/arrowcloud";
@@ -1466,4 +1471,107 @@ async fn itgcontent_is_asked_again_after_ten_minutes() {
         .await
         .unwrap();
     assert_eq!(itgcontent.requests().len(), 4);
+}
+
+async fn ranking_project_server() -> (FakeSite, TestServer) {
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let smo = FakeSite::start(smo_pack_site("Pack One", 1)).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
+    let server = server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &itl.url,
+        &smo.url,
+        &zenius.url,
+        |_| {},
+    )
+    .await;
+    (smo, server)
+}
+
+#[tokio::test]
+async fn from_a_ranking_to_a_projection() {
+    let (smo, server) = ranking_project_server().await;
+    let rankings = server
+        .call("ListRankings", json!({"parent": "indexers/-"}))
+        .await;
+    assert!(results(&rankings).iter().any(|r| r["path"] == RANKING));
+    let first_filter = "pack == null && size(releases) > 0";
+    let entries = server
+        .call(
+            "ListRankingEntries",
+            json!({"parent": RANKING, "filter": first_filter}),
+        )
+        .await;
+    let entries = results(&entries);
+    assert_eq!(entries.len(), 1);
+    let entry_path = entries[0]["path"].as_str().unwrap().to_owned();
+    let pack_release = "indexers/stepmania-online/releases/pack-1";
+    assert_eq!(entries[0]["releases"], json!([pack_release]));
+
+    let pack_filter = format!("pack_release == \"{pack_release}\"");
+    let request = json!({"parent": "indexers/-", "filter": pack_filter});
+    let songs = results(&server.call("ListReleases", request.clone()).await);
+    assert_eq!(songs.len(), 2);
+    assert!(songs.iter().all(|song| song.get("song").is_none()));
+    let song_path = songs[0]["path"].as_str().unwrap().to_owned();
+
+    let preview = release_preview(&server, &song_path).await;
+    assert_ne!(preview["steps"].as_array().unwrap().len(), 0);
+    let audio = preview["audioUrl"].as_str().unwrap();
+    let sound = server.member().get(audio).await;
+    assert_eq!(sound.status(), 200);
+    assert!(sound.bytes().await.unwrap().starts_with(b"RIFF"));
+    assert_eq!(server.list("ListPacks", json!({})).await.len(), 0);
+    let all_songs = json!({"parent": "packs/-"});
+    assert_eq!(server.list("ListSongs", all_songs).await.len(), 0);
+
+    let before = pack_ranges(&smo).len();
+    let done = download_release(&server, &song_path).await;
+    assert_eq!(done["state"], "SUCCEEDED");
+    assert_eq!(pack_ranges(&smo).len(), before);
+    let songs = results(&server.call("ListReleases", request).await);
+    let song = songs.iter().find(|s| s["path"] == song_path).unwrap();
+    let packs = server.list("ListPacks", json!({})).await;
+    let pack_path = packs[0]["path"].as_str().unwrap().to_owned();
+    let known = server.list("ListSongs", json!({"parent": "packs/-"})).await;
+    assert_eq!(song["song"], known[0]["path"]);
+    assert_eq!(song["pack"], pack_path);
+
+    let done = download_release(&server, pack_release).await;
+    assert_eq!(done["state"], "SUCCEEDED");
+    let songs = server
+        .list(
+            "ListSongs",
+            json!({"parent": pack_path, "include_copies": true}),
+        )
+        .await;
+    let mut titles = songs
+        .iter()
+        .map(|song| song["displayName"].as_str().unwrap().to_owned())
+        .collect::<Vec<_>>();
+    titles.sort();
+    assert_eq!(titles, ["First Song", "Second Song"]);
+    let entry = server
+        .call("GetRankingEntry", json!({"path": entry_path}))
+        .await;
+    assert_eq!(entry["pack"], pack_path);
+    let none = server
+        .call(
+            "ListRankingEntries",
+            json!({"parent": RANKING, "filter": first_filter}),
+        )
+        .await;
+    assert_eq!(results(&none).len(), 0);
+
+    let projection = server
+        .project(json!({"filter": format!("pack == \"{pack_path}\"")}))
+        .await;
+    assert_eq!(projection["state"], "ACTIVE");
+    assert_eq!(
+        songs_in(&server.arcade()),
+        ["Pack One/First Song", "Pack One/Second Song"]
+    );
 }

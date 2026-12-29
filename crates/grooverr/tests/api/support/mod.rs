@@ -2,6 +2,7 @@
 
 pub mod files;
 pub mod site;
+pub mod smo;
 pub mod songs;
 
 use std::{

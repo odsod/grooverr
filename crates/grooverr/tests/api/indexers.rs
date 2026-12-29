@@ -1,7 +1,6 @@
 //! Indexers and releases, against a fake `StepManiaOnline`.
 
 use std::{
-    fmt::Write as _,
     fs,
     sync::{
         Arc,
@@ -15,8 +14,12 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
-    files::{files_under, wait_state},
+    files::{create_release, download_release, files_under, release_preview, wait_state},
     site::{Asked, FakeSite, Reply},
+    smo::{
+        SiteData, SmoRow, catalog, detail_row, details, handler, pack_ranges, sample_archive,
+        smo_alpha_site, smo_alpha_site_with, smo_pack_page,
+    },
     songs::{TestSong, song_zip, zip_tree, zip_with},
 };
 
@@ -25,170 +28,6 @@ const ZENIUS: &str = "indexers/zenius-i-vanisher";
 const RELEASE: &str = "indexers/stepmania-online/releases/pack-1";
 const ZENIUS_PACK: &str = "indexers/zenius-i-vanisher/releases/pack-10";
 const ZENIUS_SONG: &str = "indexers/zenius-i-vanisher/releases/song-101";
-
-#[derive(Clone)]
-struct SiteData {
-    catalog: String,
-    details: String,
-    credit: String,
-    title: String,
-    archive: Vec<u8>,
-    pages: Vec<(String, String)>,
-}
-
-impl Default for SiteData {
-    fn default() -> Self {
-        Self {
-            catalog: catalog(&[
-                (1, "Alpha", 2, 1000, "null"),
-                (2, "Beta", 5, 2000, "itg"),
-                (3, "Gamma", 1, 500, "n/a"),
-            ]),
-            details: details(&[
-                detail_row(2, "Beta", 5, 2000, 2026, 12, 2),
-                detail_row(1, "Alpha", 2, 1000, 2026, 12, 1),
-                detail_row(3, "Gamma", 1, 500, 2026, 11, 30),
-            ]),
-            credit: r#"{"results":[]}"#.to_owned(),
-            title: r#"{"results":[]}"#.to_owned(),
-            archive: song_zip("Alpha", &["One", "Two"]),
-            pages: Vec::new(),
-        }
-    }
-}
-
-fn catalog(rows: &[(u64, &str, i32, u64, &str)]) -> String {
-    let mut text =
-        String::from("ID, Pack Name, Song Count, Size, Sync, PackType, Substyle, Min Version\n");
-    for (id, name, count, size, sync) in rows {
-        let _ = writeln!(
-            text,
-            "{id}, \"{name}\", {count}, {size}, {sync}, pad, technical, Stepmania 5"
-        );
-    }
-    text
-}
-
-fn detail_row(
-    id: u64,
-    name: &str,
-    count: i32,
-    size: u64,
-    year: i32,
-    month: i32,
-    day: i32,
-) -> String {
-    let date = format!("{year:04}-{month:02}-{day:02}");
-    format!(
-        r#"["<span></span>","<a href=\"/pack/{id}\">{name}</a>","<span data-sort=\"{size}\">x</span>","<span>{count}</span>","<span></span>","<span>{date}</span>","<a></a>"]"#
-    )
-}
-
-fn details(rows: &[String]) -> String {
-    format!(r#"{{"data":[{}]}}"#, rows.join(","))
-}
-
-fn handler(data: SiteData) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
-    move |path| {
-        if path == "/api/packs" {
-            Reply::ok(data.catalog.clone())
-        } else if path.starts_with("/api/packs/datatables") {
-            Reply::ok(data.details.clone())
-        } else if path.starts_with("/api/search/") {
-            if path.contains("type=credit") {
-                Reply::ok(data.credit.clone())
-            } else {
-                Reply::ok(data.title.clone())
-            }
-        } else if path.starts_with("/download/pack/") {
-            Reply::ok(data.archive.clone())
-        } else if let Some((_, body)) = data.pages.iter().find(|(page, _)| page == path) {
-            Reply::ok(body.clone())
-        } else {
-            Reply::status(404)
-        }
-    }
-}
-
-struct SmoRow<'a> {
-    id: u64,
-    title: &'a str,
-    artist: Option<&'a str>,
-    length: &'a str,
-    bpm: &'a str,
-    credit: &'a str,
-    styles: &'a str,
-    meters: &'a str,
-}
-
-fn smo_pack_page(name: &str, rows: &[SmoRow<'_>]) -> String {
-    let mut body = String::new();
-    for row in rows {
-        let artist = row.artist.map_or_else(String::new, |artist| {
-            format!(r#"<span class="small translatable text-gray-400">{artist}</span>"#)
-        });
-        let styles = row
-            .styles
-            .split(',')
-            .map(|style| format!("&#x27;{}&#x27;", style.trim()))
-            .collect::<Vec<_>>()
-            .join(", ");
-        write!(
-            body,
-            r#"<tr><td><img src="/media/images/nobanner.png"></td>
-            <td><a href="/song/{id}">{title}</a>{artist}</td>
-            <td></td><td>{length}</td><td>{bpm}</td><td>{credit}</td>
-            <td data-sort="[{styles}]"></td><td>{meters}</td></tr>"#,
-            id = row.id,
-            title = row.title,
-            length = row.length,
-            bpm = row.bpm,
-            credit = row.credit,
-            meters = row.meters,
-        )
-        .unwrap();
-    }
-    format!(
-        r#"<html><body><h5 class="card-title mb-0 text-truncate">{name}</h5>
-        <h5 class="card-title">2026-12-29</h5><table>{body}</table></body></html>"#
-    )
-}
-
-fn smo_tab(style: &str, charts: &[(&str, i32)]) -> String {
-    let mut labels = String::new();
-    for (difficulty, level) in charts {
-        write!(
-            labels,
-            r#"<label class="
-             btn btn-sm
-             " for="button-0">
-             {difficulty} {level}
-            </label>"#
-        )
-        .unwrap();
-    }
-    format!(
-        r#"<div class="tab-content" id="{style}StyleContent">
-        <div class="tab-pane p-0 fade show" id="{style}" role="tablist">{labels}</div></div>"#
-    )
-}
-
-fn smo_song_page(
-    title: &str,
-    artist: &str,
-    pack_id: u64,
-    pack_name: &str,
-    tabs: &[String],
-) -> String {
-    format!(
-        r#"<html><body>
-        <a class="btn btn-link" href="/pack/{pack_id}"><span class="me-2">←</span>Back to {pack_name}</a>
-        <a href="/download/pack/{pack_id}/">Download Pack</a>
-        <h5 class="card-title mb-0 d-flex align-items-center">{title} - {artist}</h5>
-        <label>Outside 99</label>{tabs}</body></html>"#,
-        tabs = tabs.concat()
-    )
-}
 
 async fn server_with(site: &FakeSite, adjust: impl FnOnce(&mut Config)) -> TestServer {
     let folder = tempfile::tempdir().unwrap();
@@ -201,14 +40,6 @@ async fn server_with(site: &FakeSite, adjust: impl FnOnce(&mut Config)) -> TestS
 
 async fn server_for(site: &FakeSite) -> TestServer {
     server_with(site, |_| {}).await
-}
-
-async fn create_release(server: &TestServer, release: &str) -> Json {
-    server
-        .editor()
-        .call("CreateDownload", json!({"download": {"release": release}}))
-        .await
-        .unwrap()
 }
 
 fn results(answer: &Json) -> Vec<Json> {
@@ -405,7 +236,7 @@ async fn five_requests_go_at_once_and_the_sixth_waits() {
     ]
     .into();
     let client =
-        grooverr_indexers::Client::new(reqwest::Client::new(), sites, Duration::from_millis(100));
+        grooverr_indexers::Client::new(reqwest::Client::new(), sites, Duration::from_millis(400));
     let start = std::time::Instant::now();
     let mut tasks = tokio::task::JoinSet::new();
     for _ in 0..6 {
@@ -424,16 +255,16 @@ async fn five_requests_go_at_once_and_the_sixth_waits() {
     times.sort();
     assert_eq!(times.len(), 6, "{times:?}");
     assert!(
-        times[4].duration_since(times[0]) < Duration::from_millis(50),
+        times[4].duration_since(times[0]) < Duration::from_millis(200),
         "the first five go out at once: {times:?}"
     );
     assert!(
-        times[5].duration_since(times[0]) >= Duration::from_millis(80),
+        times[5].duration_since(times[0]) >= Duration::from_millis(350),
         "the sixth waits: {times:?}"
     );
     let other = second.times()[0];
     assert!(
-        other.duration_since(start) < Duration::from_millis(50),
+        other.duration_since(start) < Duration::from_millis(200),
         "another site does not wait: {other:?}, {times:?}"
     );
 }
@@ -1285,59 +1116,6 @@ async fn discovery_ac5_song_then_pack_from_indexer_same_files() {
     assert_eq!(one_then_pack, pack_at_once);
 }
 
-fn smo_alpha_site() -> impl Fn(&str) -> Reply + Send + Sync + 'static {
-    smo_alpha_site_with(None)
-}
-
-fn smo_alpha_site_with(archive: Option<Vec<u8>>) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
-    let pack_page = smo_pack_page(
-        "Alpha",
-        &[
-            SmoRow {
-                id: 91,
-                title: "First Song",
-                artist: Some("Artist One"),
-                length: "1:52",
-                bpm: "150-190",
-                credit: "Charter One",
-                styles: "dance-single, dance-double",
-                meters: "3, 9",
-            },
-            SmoRow {
-                id: 92,
-                title: "Second Song",
-                artist: None,
-                length: "2:00",
-                bpm: "131",
-                credit: "",
-                styles: "dance-single",
-                meters: "4, 17",
-            },
-        ],
-    );
-    let song_page = smo_song_page(
-        "First Song",
-        "Artist One",
-        1,
-        "Alpha",
-        &[
-            smo_tab("dance-single", &[("Beginner", 3), ("Challenge", 12)]),
-            smo_tab("dance-double", &[("Hard", 9)]),
-        ],
-    );
-    let mut data = SiteData {
-        pages: vec![
-            ("/pack/1".to_owned(), pack_page),
-            ("/song/91".to_owned(), song_page),
-        ],
-        ..SiteData::default()
-    };
-    if let Some(archive) = archive {
-        data.archive = archive;
-    }
-    handler(data)
-}
-
 async fn smo_alpha() -> (FakeSite, TestServer) {
     let site = FakeSite::start(smo_alpha_site()).await;
     let server = server_for(&site).await;
@@ -1756,20 +1534,6 @@ async fn list_alpha_songs(server: &TestServer) {
         .unwrap();
 }
 
-async fn download_song(server: &TestServer, song: &str) -> Json {
-    let made = create_release(server, song).await;
-    let path = made["path"].as_str().unwrap().to_owned();
-    wait_state(server, &path, "SUCCEEDED").await
-}
-
-fn pack_ranges(site: &FakeSite) -> Vec<Option<String>> {
-    site.asked()
-        .into_iter()
-        .filter(|asked| asked.path == "/download/pack/1/")
-        .map(|asked| asked.range)
-        .collect()
-}
-
 #[tokio::test]
 async fn stepmania_song_download_makes_a_zip_of_one_folder() {
     let archive = song_zip("Alpha", &["First Song", "Second Song"]);
@@ -1777,7 +1541,7 @@ async fn stepmania_song_download_makes_a_zip_of_one_folder() {
     server.refresh().await;
     list_alpha_songs(&server).await;
     let song = "indexers/stepmania-online/releases/song-91";
-    download_song(&server, song).await;
+    download_release(&server, song).await;
     assert!(server.packs().join("Alpha/First Song/song.sm").is_file());
     assert!(!server.packs().join("Alpha/Second Song").exists());
     let ranges = pack_ranges(&site);
@@ -1792,9 +1556,9 @@ async fn stepmania_second_song_of_a_pack_asks_one_range() {
     let (site, server) = smo_alpha_with(archive).await;
     server.refresh().await;
     list_alpha_songs(&server).await;
-    download_song(&server, "indexers/stepmania-online/releases/song-91").await;
+    download_release(&server, "indexers/stepmania-online/releases/song-91").await;
     let after_first = pack_ranges(&site).len();
-    download_song(&server, "indexers/stepmania-online/releases/song-92").await;
+    download_release(&server, "indexers/stepmania-online/releases/song-92").await;
     let ranges = pack_ranges(&site);
     assert_eq!(ranges.len(), after_first + 1, "{ranges:?}");
     assert_eq!(ranges[0].as_deref(), Some("bytes=-1048576"));
@@ -1914,33 +1678,9 @@ async fn stepmania_two_songs_at_once_ask_the_end_once() {
     );
 }
 
-async fn release_preview(server: &TestServer, release: &str) -> Json {
-    server
-        .member()
-        .call(
-            "GetReleasePreview",
-            json!({"path": format!("{release}/preview")}),
-        )
-        .await
-        .unwrap()
-}
-
-fn sample_alpha_archive() -> Vec<u8> {
-    let tmp = tempfile::tempdir().unwrap();
-    let folder = tmp.path().join("Alpha");
-    TestSong::new("First Song").write(&folder);
-    TestSong::new("Second Song").write(&folder);
-    let simfile = folder.join("First Song/song.sm");
-    let text = fs::read_to_string(&simfile)
-        .unwrap()
-        .replace("#BPMS:", "#SAMPLESTART:0.5;\n#SAMPLELENGTH:1.0;\n#BPMS:");
-    fs::write(&simfile, text).unwrap();
-    zip_tree(tmp.path())
-}
-
 #[tokio::test]
 async fn discovery_ac8_preview_then_download_asks_no_file() {
-    let (site, server) = smo_alpha_with(sample_alpha_archive()).await;
+    let (site, server) = smo_alpha_with(sample_archive("Alpha")).await;
     server.refresh().await;
     list_alpha_songs(&server).await;
     let song = "indexers/stepmania-online/releases/song-91";
@@ -1962,7 +1702,7 @@ async fn discovery_ac8_preview_then_download_asks_no_file() {
         .filter(|asked| asked.path == "/download/pack/1/")
         .count();
     assert_eq!(before, 2, "{:?}", site.asked());
-    download_song(&server, song).await;
+    download_release(&server, song).await;
     let after = site
         .asked()
         .iter()
@@ -1997,7 +1737,7 @@ async fn preview_ac5_preview_adds_nothing_to_catalog() {
 
 #[tokio::test]
 async fn preview_ac4_listing_songs_fetches_no_preview() {
-    let (site, server) = smo_alpha_with(sample_alpha_archive()).await;
+    let (site, server) = smo_alpha_with(sample_archive("Alpha")).await;
     list_alpha_songs(&server).await;
     assert!(
         !site
@@ -2138,7 +1878,7 @@ async fn discovery_ac5_stepmania_song_then_pack_same_files() {
     let (_, server) = smo_alpha_with(archive.clone()).await;
     server.refresh().await;
     list_alpha_songs(&server).await;
-    download_song(&server, "indexers/stepmania-online/releases/song-91").await;
+    download_release(&server, "indexers/stepmania-online/releases/song-91").await;
     let made = create_release(&server, RELEASE).await;
     let path = made["path"].as_str().unwrap().to_owned();
     wait_state(&server, &path, "SUCCEEDED").await;
