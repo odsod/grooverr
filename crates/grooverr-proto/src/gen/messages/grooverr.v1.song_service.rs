@@ -246,7 +246,7 @@ pub struct ListSongsRequest {
     ///   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
     ///   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
     ///   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
-    ///   - `favorited_by("players/me")`: the player has a heart on one of its charts. A heart on its pack
+    ///   - `favorited_by("players/me")`: the player has a heart on one of its charts, or on one of a copy. A heart on its pack
     /// ```text
     /// does not count.
     /// ```
