@@ -7,7 +7,12 @@ const items = [
 ];
 
 export default (
-  <SortableList items={items} onMove={() => {}} onRemove={() => {}}>
-    {({ name }) => <p className="truncate py-3">{name}</p>}
-  </SortableList>
+  <div className="grid gap-4">
+    <SortableList items={items} onMove={() => {}} onRemove={() => {}}>
+      {({ name }) => <p className="truncate py-3">{name}</p>}
+    </SortableList>
+    <SortableList items={items.slice(1)} onMove={undefined}>
+      {({ name }) => <p className="truncate py-3">{name}</p>}
+    </SortableList>
+  </div>
 );

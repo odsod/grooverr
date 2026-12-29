@@ -4,8 +4,10 @@ const TYPES = ["all", "packs", "songs"] as const;
 export type DiscoverSearch = {
   q?: string | undefined;
   show?: (typeof TYPES)[number] | undefined;
-  /** The path of a ranking, or `new`. */
+  /** The site whose popular packs show, or `new`. */
   list?: string | undefined;
+  /** The path of the ranking of popular packs that a person chose. */
+  ranking?: string | undefined;
   /** The release of the open pack. */
   pack?: string | undefined;
   /** The list in which it is open, because a pack can be in two. */
@@ -15,13 +17,22 @@ export type DiscoverSearch = {
 };
 
 /** Reads the address. What makes no sense in it is left out. */
-export function readDiscoverSearch({ q, show, list, pack, from, song }: Record<string, unknown>): DiscoverSearch {
+export function readDiscoverSearch({
+  q,
+  show,
+  list,
+  ranking,
+  pack,
+  from,
+  song,
+}: Record<string, unknown>): DiscoverSearch {
   const type = TYPES.find((each) => each === show);
   return {
     // The router reads `?q=303` as a number.
     ...((typeof q === "string" || typeof q === "number") && q !== "" && { q: String(q) }),
     ...(type && { show: type }),
     ...(typeof list === "string" && { list }),
+    ...(typeof ranking === "string" && { ranking }),
     ...(typeof pack === "string" && { pack }),
     ...(typeof from === "string" && { from }),
     ...(typeof song === "string" && { song }),

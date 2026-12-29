@@ -16,6 +16,7 @@ const pack = (id: string, displayName: string, songCount: number): Release => ({
   type: "PACK",
   songCount,
   sizeBytes: "45000000",
+  readTime: "2026-03-01T12:00:00Z",
 });
 
 const SONGS: Release[] = ["Silver Kite", "Slow Lantern"].map((displayName, index) => ({
@@ -40,6 +41,14 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
   if (!Array.isArray(indexers)) throw new Error("no indexers");
   for (const { path } of indexers) await call("IndexerService/UpdateIndexer", { path, indexer: { enabled: false } });
 
+  // For the page they are on.
+  await page.route("**/grooverr.v1.IndexerService/ListIndexers", async (route) => {
+    const answered: { results: object[] } = await (await route.fetch()).json();
+    return route.fulfill({
+      json: { ...answered, results: answered.results.map((site) => ({ ...site, enabled: true })) },
+    });
+  });
+
   const lantern = { ...pack("pack-1", "Lantern Nights", 2), copyReleases: [`${ZIV}/pack-7`] };
   const packs = [lantern, pack("pack-2", "Copper Garden", 12)];
   const on = (method: string, handler: (route: Route, request: Record<string, unknown>) => unknown) =>
@@ -47,18 +56,28 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
       await handler(route, route.request().postDataJSON());
     });
   await on("RankingService/ListRankings", (route) =>
-    answer({ results: [{ path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 }] })(route),
+    answer({
+      results: [
+        { path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 },
+        { path: `${POPULAR}-week`, displayName: "Popular packs this week", entryType: "PACK", entryCount: 1 },
+      ],
+    })(route),
   );
   const entry = { displayName: "Lantern Nights", type: "PACK", position: 1, songCount: 2 };
-  await on("RankingEntryService/ListRankingEntries", (route) =>
+  await on("RankingEntryService/ListRankingEntries", (route, { parent }) =>
     answer({
-      results: [{ ...entry, path: `${POPULAR}/entries/1`, releases: [lantern.path, ...lantern.copyReleases] }],
+      results: [
+        parent === POPULAR
+          ? { ...entry, displayName: "Copper Garden", path: `${POPULAR}/entries/2`, releases: [packs[1]?.path] }
+          : { ...entry, path: `${POPULAR}-week/entries/1`, releases: [lantern.path, ...lantern.copyReleases] },
+      ],
       totalSize: 1,
     })(route),
   );
   await on("ReleaseService/ListReleases", (route, { filter }) => {
     if (String(filter).startsWith("pack_release")) return answer({ results: SONGS, totalSize: 2 })(route);
-    if (!String(filter).startsWith("search")) return answer({ results: packs, totalSize: 2 })(route);
+    if (!String(filter).startsWith("search"))
+      return answer({ results: packs, totalSize: packs.length, unreachable })(route);
     const words = /"(.*)"/.exec(String(filter))?.[1]?.toLowerCase() ?? "";
     const results = [...packs, ...SONGS].filter((each) => each.displayName.toLowerCase().includes(words));
     return answer({ results, totalSize: results.length, unreachable: ["indexers/zenius-i-vanisher"] })(route);
@@ -66,6 +85,13 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
   await on("ReleaseService/GetRelease", (route, { path }) =>
     answer(SONGS.find((song) => song.path === path) ?? {})(route),
   );
+
+  const unreachable: string[] = [];
+  const refreshed: unknown[] = [];
+  await on("IndexerService/RefreshIndexer", (route, { path }) => {
+    refreshed.push(path);
+    return answer({ path })(route);
+  });
 
   // A queue whose downloads go one step further with each look at it.
   const steps = [
@@ -93,7 +119,13 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
     download.step += 1;
     return answer({ results, totalSize: 1 })(route);
   });
-  return { wanted: () => download?.release };
+  return {
+    /** The release that a person chose to get. */
+    wanted: () => download?.release,
+    refreshed: () => refreshed,
+    addPack: (name: string) => packs.push(pack(`pack-${packs.length + 1}`, name, 5)),
+    failOn: (site: string) => unreachable.push(site),
+  };
 }
 
 /** A zip file without compression, as small as the format allows. */

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { quote } from "@/api/filter";
 import { formatBpm, formatLength, UNKNOWN } from "@/charts/format";
 import { HeartButton } from "@/components/heart-button";
-import { LevelChip } from "@/components/level-chip";
+import { LevelChoice } from "@/components/level-choice";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
@@ -22,7 +22,7 @@ type ChartDetailsProps = {
   heart: boolean;
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
   onAdd: (song: Song, chart: Chart) => void;
-  onOpen: (chart: Chart) => void;
+  onOpen: (chart: string) => void;
   onClose: () => void;
 };
 
@@ -78,6 +78,10 @@ type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
 export function ChartCard(props: ChartCardProps) {
   const { chart, song, others, isPlaying, onPlay, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole } = props;
   const { stats } = chart;
+  const levels = others.flatMap((other) => {
+    const steps = other.steps.find(({ song: path }) => path === song?.path) ?? other.steps[0];
+    return steps ? [{ chart: other.path, difficulty: steps.difficulty, level: steps.level }] : [];
+  });
   const facts = [
     ["Pack", song?.packDisplayName],
     ["BPM", formatBpm(chart)],
@@ -128,23 +132,9 @@ export function ChartCard(props: ChartCardProps) {
         </Button>
       </div>
       <div className="flex items-start gap-1">
-        <ul className="flex flex-1 flex-wrap gap-1">
-          {others.map((other) => {
-            const steps = other.steps.find(({ song: path }) => path === song?.path) ?? other.steps[0];
-            return (
-              <li key={other.path}>
-                <button
-                  type="button"
-                  aria-current={other.path === chart.path}
-                  onClick={() => onOpen(other)}
-                  className="cursor-pointer rounded-md border-2 border-transparent p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-ring"
-                >
-                  {steps && <LevelChip difficulty={steps.difficulty} level={steps.level} />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex-1">
+          <LevelChoice levels={levels} chosen={chart.path} onChoose={onOpen} />
+        </div>
         <Button
           variant="ghost"
           aria-expanded={isWhole}

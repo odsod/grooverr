@@ -34,7 +34,7 @@ function madeUpSteps(chart: string, columnCount: number): Steps {
 const singles = madeUpSteps("charts/1", 4);
 const doubles = madeUpSteps("charts/2", 8);
 const bar = { title: "Neon Harbor", artist: "Kite Parade", onToggle: nothing, onArrows: nothing, onClose: nothing };
-const lanes = { onLevel: nothing, onHide: nothing, playback };
+const lanes = { onLevel: nothing, playback };
 
 export default (
   <div className="grid gap-4">

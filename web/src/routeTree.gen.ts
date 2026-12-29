@@ -18,6 +18,7 @@ import { Route as AppScoresRouteImport } from './routes/_app.scores'
 import { Route as AppPicksIndexRouteImport } from './routes/_app.picks.index'
 import { Route as AppPicksHeartsRouteImport } from './routes/_app.picks.hearts'
 import { Route as AppSettingsLibraryRouteImport } from './routes/_app.settings.library'
+import { Route as AppSettingsSitesRouteImport } from './routes/_app.settings.sites'
 import { Route as AppPicksCoursesCourseRouteImport } from './routes/_app.picks.courses.$course'
 import { Route as AppPicksPlaylistsPlaylistRouteImport } from './routes/_app.picks.playlists.$playlist'
 
@@ -65,6 +66,11 @@ const AppSettingsLibraryRoute = AppSettingsLibraryRouteImport.update({
   path: '/settings/library',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsSitesRoute = AppSettingsSitesRouteImport.update({
+  id: '/settings/sites',
+  path: '/settings/sites',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPicksCoursesCourseRoute = AppPicksCoursesCourseRouteImport.update({
   id: '/picks/courses/$course',
   path: '/picks/courses/$course',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/settings/library': typeof AppSettingsLibraryRoute
+  '/settings/sites': typeof AppSettingsSitesRoute
   '/picks/': typeof AppPicksIndexRoute
   '/picks/courses/$course': typeof AppPicksCoursesCourseRoute
   '/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/scores': typeof AppScoresRoute
   '/picks/hearts': typeof AppPicksHeartsRoute
   '/settings/library': typeof AppSettingsLibraryRoute
+  '/settings/sites': typeof AppSettingsSitesRoute
   '/picks': typeof AppPicksIndexRoute
   '/picks/courses/$course': typeof AppPicksCoursesCourseRoute
   '/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/_app/scores': typeof AppScoresRoute
   '/_app/picks/hearts': typeof AppPicksHeartsRoute
   '/_app/settings/library': typeof AppSettingsLibraryRoute
+  '/_app/settings/sites': typeof AppSettingsSitesRoute
   '/_app/picks/': typeof AppPicksIndexRoute
   '/_app/picks/courses/$course': typeof AppPicksCoursesCourseRoute
   '/_app/picks/playlists/$playlist': typeof AppPicksPlaylistsPlaylistRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/scores'
     | '/picks/hearts'
     | '/settings/library'
+    | '/settings/sites'
     | '/picks/'
     | '/picks/courses/$course'
     | '/picks/playlists/$playlist'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/scores'
     | '/picks/hearts'
     | '/settings/library'
+    | '/settings/sites'
     | '/picks'
     | '/picks/courses/$course'
     | '/picks/playlists/$playlist'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/_app/scores'
     | '/_app/picks/hearts'
     | '/_app/settings/library'
+    | '/_app/settings/sites'
     | '/_app/picks/'
     | '/_app/picks/courses/$course'
     | '/_app/picks/playlists/$playlist'
@@ -226,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsLibraryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/sites': {
+      id: '/_app/settings/sites'
+      path: '/settings/sites'
+      fullPath: '/settings/sites'
+      preLoaderRoute: typeof AppSettingsSitesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/picks/courses/$course': {
       id: '/_app/picks/courses/$course'
       path: '/picks/courses/$course'
@@ -249,6 +268,7 @@ interface AppRouteChildren {
   AppScoresRoute: typeof AppScoresRoute
   AppPicksHeartsRoute: typeof AppPicksHeartsRoute
   AppSettingsLibraryRoute: typeof AppSettingsLibraryRoute
+  AppSettingsSitesRoute: typeof AppSettingsSitesRoute
   AppPicksIndexRoute: typeof AppPicksIndexRoute
   AppPicksCoursesCourseRoute: typeof AppPicksCoursesCourseRoute
   AppPicksPlaylistsPlaylistRoute: typeof AppPicksPlaylistsPlaylistRoute
@@ -260,6 +280,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppScoresRoute: AppScoresRoute,
   AppPicksHeartsRoute: AppPicksHeartsRoute,
   AppSettingsLibraryRoute: AppSettingsLibraryRoute,
+  AppSettingsSitesRoute: AppSettingsSitesRoute,
   AppPicksIndexRoute: AppPicksIndexRoute,
   AppPicksCoursesCourseRoute: AppPicksCoursesCourseRoute,
   AppPicksPlaylistsPlaylistRoute: AppPicksPlaylistsPlaylistRoute,

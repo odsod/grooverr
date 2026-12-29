@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { Segments } from "@/components/segments";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 const STYLES = {
@@ -8,6 +9,8 @@ const STYLES = {
   doubles: { name: "Doubles", stepsType: StepsType.DANCE_DOUBLE },
 } as const;
 export type PlayStyle = keyof typeof STYLES;
+
+const OPTIONS = (["singles", "doubles"] as const).map((value) => ({ value, name: STYLES[value].name }));
 
 const KEY = "style";
 
@@ -32,19 +35,5 @@ export function PlayStyleSwitch() {
     // The open chart is of the other style.
     void navigate({ to: ".", search: (old) => ({ ...old, style, chart: undefined }), replace: true });
   };
-  return (
-    <fieldset aria-label="Style" className="flex w-fit rounded-md border border-input bg-card p-0.5">
-      {(["singles", "doubles"] as const).map((style) => (
-        <button
-          key={style}
-          type="button"
-          aria-pressed={style === chosen}
-          onClick={() => choose(style)}
-          className="h-7.5 cursor-pointer rounded-sm px-2.5 font-display text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-        >
-          {STYLES[style].name}
-        </button>
-      ))}
-    </fieldset>
-  );
+  return <Segments label="Style" options={OPTIONS} value={chosen} onChange={choose} />;
 }

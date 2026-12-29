@@ -7,7 +7,7 @@ import { GetButton } from "@/discover/get-button";
 import { type Offer, ofRelease, siteOf } from "@/discover/offer";
 import { SiteBadge } from "@/discover/site-badge";
 import type { Wanted } from "@/discover/use-downloads";
-import { usePackReleaseSongs, useSites } from "@/discover/use-releases";
+import { usePackReleaseSongs, useSiteNames } from "@/discover/use-releases";
 
 /** What is open, and how to open or get something else. */
 export type Opened = {
@@ -96,7 +96,7 @@ export function SongOffers({ offers, withSites = false, song, onSong, onGet }: S
 }
 
 function OfferText({ offer: { name, releases, about }, withSites }: { offer: Offer; withSites: boolean }) {
-  const nameOf = useSites();
+  const nameOf = useSiteNames();
   return (
     <>
       <span className="block truncate font-medium">{name}</span>

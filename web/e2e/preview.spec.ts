@@ -67,7 +67,7 @@ test("hear a song and see its arrows, also on another page", async ({ page, groo
   await place.fill("12");
   await expect.poll(now).toBeGreaterThan(12);
   await arrows.getByLabel("Speed of the arrows").selectOption("C700");
-  await arrows.getByRole("button", { name: "Hide the arrows" }).click();
+  await bar.getByRole("button", { name: "Arrows" }).click();
   await expect(arrows).toBeHidden();
 
   // The arrows cover the panel on a phone. They follow to a level that is opened there.
@@ -117,7 +117,7 @@ test("listen through a pack, with one press for each song", async ({ page, groov
   await expect(bar).toBeHidden();
 
   await page.getByRole("button", { name: "Play this chart" }).click();
-  await page.getByRole("button", { name: "Hide the arrows" }).click();
+  await bar.getByRole("button", { name: "Arrows" }).click();
   await songs.getByRole("button", { name: /^Glass Runner/ }).click();
   await expect(bar).toContainText("Glass Runner");
   await isOpen("Hard 12");

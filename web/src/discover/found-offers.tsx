@@ -32,7 +32,7 @@ export function FoundOffers({ q, show, onShow, ...opened }: FoundOffersProps) {
         <ResultTabs tabs={tabs} value={show} onChange={onShow} />
         {/* What was found before stays until the sites answer. */}
         {isFetching && <span className="animate-pulse text-muted-foreground">Asking the sites…</span>}
-        <Unreachable sites={data.unreachable} />
+        <Unreachable sites={data.unreachable} read={data.results} />
       </div>
       {packs.length + songs.length === 0 ? (
         <Notice title="Nothing found">No site has a pack or a song with these words.</Notice>

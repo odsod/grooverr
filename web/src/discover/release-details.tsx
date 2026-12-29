@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { GetButton } from "@/discover/get-button";
 import { ofRelease, siteOf } from "@/discover/offer";
 import type { Wanted } from "@/discover/use-downloads";
-import { useRelease, useSites } from "@/discover/use-releases";
+import { useRelease, useSiteNames } from "@/discover/use-releases";
 import type { Release } from "@/gen/api/grooverr/v1/release_pb";
 import { usePlayStyle } from "@/songs/play-style";
 
@@ -18,7 +18,7 @@ type ReleaseDetailsProps = { path: string; onGet: (wanted: Wanted) => void; onCl
 /** A song that a site has: what is known about it, and how to get only this one. */
 export function ReleaseDetails({ path, onGet, onClose }: ReleaseDetailsProps) {
   const { data: release, error } = useRelease(path);
-  const nameOf = useSites();
+  const nameOf = useSiteNames();
   return (
     <section
       aria-label={release?.displayName ?? "Song"}

@@ -1,9 +1,7 @@
-import { XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { LevelChip } from "@/components/level-chip";
+import { LevelChoice } from "@/components/level-choice";
 import { Select } from "@/components/select";
-import { Button } from "@/components/ui/button";
 import type { Steps } from "@/gen/api/grooverr/v1/steps_pb";
 import { draw } from "@/preview/draw";
 import type { Playback } from "@/preview/playback";
@@ -20,33 +18,14 @@ type LanesProps = {
   levels: Steps[];
   onLevel: (chart: string) => void;
   playback: Pick<Playback, "now">;
-  onHide: () => void;
 };
 
 /** The arrows, which go up to their targets with the music. */
-export function Lanes({ steps, levels, onLevel, playback, onHide }: LanesProps) {
+export function Lanes({ steps, levels, onLevel, playback }: LanesProps) {
   const [speed, setSpeed] = useState(() => readSpeed(localStorage.getItem(KEY)));
   return (
     <section aria-label="Arrows" className="flex h-full flex-col gap-2 border-l bg-card p-3 text-card-foreground">
-      <div className="flex items-start gap-1">
-        <ul className="flex flex-1 flex-wrap gap-1">
-          {levels.map(({ chart, difficulty, level }) => (
-            <li key={chart}>
-              <button
-                type="button"
-                aria-current={chart === steps?.chart}
-                onClick={() => onLevel(chart)}
-                className="cursor-pointer rounded-md border-2 border-transparent p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-ring"
-              >
-                <LevelChip difficulty={difficulty} level={level} />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Button variant="ghost" size="icon" aria-label="Hide the arrows" onClick={onHide}>
-          <XIcon />
-        </Button>
-      </div>
+      <LevelChoice levels={levels} chosen={steps?.chart} onChoose={onLevel} />
       {steps ? (
         <Arrows steps={steps} speed={speed} playback={playback} />
       ) : (

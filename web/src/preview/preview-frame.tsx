@@ -39,7 +39,7 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
           <aside
             className={cn(
               "max-md:absolute max-md:inset-0 max-md:z-30",
-              (steps?.columnCount ?? 4) > 5 ? "md:w-120" : "md:w-72",
+              (steps?.columnCount ?? 4) > 5 ? "md:w-120" : "md:w-80",
             )}
           >
             <Lanes
@@ -47,7 +47,6 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
               levels={levels}
               onLevel={(chart) => show({ song: previewed.song, chart })}
               playback={playback}
-              onHide={() => setArrows(false)}
             />
           </aside>
         )}
