@@ -115,15 +115,19 @@ impl CourseService for App {
             .db
             .read(move |conn| files::known(conn, &root, &wanted))
             .await?;
-        if etag.is_some_and(|etag| etag != known.etag) {
-            let error = error::etag_mismatch(&known.path);
-            // Somebody changed the file a moment ago. The client must get that when it asks again.
-            self.db
-                .write(&Caller::server(), move |tx, _| files::save(tx, &known))
-                .await?;
+        let known_etag = known.etag.clone();
+        let current = blocking(move || files::read_again(&known)).await?;
+        if etag.is_some_and(|etag| etag != current.etag) {
+            let error = error::etag_mismatch(&current.path);
+            if current.etag != known_etag {
+                // Somebody changed the file a moment ago. The client must get that when it asks again.
+                self.db
+                    .write(&Caller::server(), move |tx, _| files::save(tx, &current))
+                    .await?;
+            }
             return Err(error.into());
         }
-        if let Some(problem) = known.course.problems.first() {
+        if let Some(problem) = current.course.problems.first() {
             return Err(error::blocked_by_problem(problem.clone()).into());
         }
         let songs = if fields.iter().any(|field| field == "entries") {
@@ -136,16 +140,18 @@ impl CourseService for App {
         };
         let (changed, changed_fields) = blocking(move || {
             let (bytes, changed_fields) =
-                course_core::update(&known.bytes, &course, &fields, &songs)
+                course_core::update(&current.bytes, &course, &fields, &songs)
                     .map_err(fields_error)?;
-            let changed = files::write(&files, known, &bytes)?;
+            let changed = files::write(&files, current, &bytes)?;
             Ok::<_, Error>((changed, changed_fields))
         })
         .await?;
         let updated = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            files::save(tx, &changed)?;
-            let name = changed.course.display_name.as_deref().unwrap_or_default();
-            changes.update(&changed.path, name, changed_fields);
+            if changed.etag != known_etag {
+                files::save(tx, &changed)?;
+                let name = changed.course.display_name.as_deref().unwrap_or_default();
+                changes.update(&changed.path, name, changed_fields);
+            }
             get(tx, &changed.path)
         });
         let updated = updated.await?;

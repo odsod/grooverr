@@ -12,7 +12,7 @@ use grooverr_core::{
 };
 use grooverr_deadsync::course::banner;
 use grooverr_proto::v1::{Course, Problem, course::entry::Pick};
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::App,
@@ -31,6 +31,8 @@ use crate::{
 /// The key of the problems of the server with the courses.
 const PROBLEMS: &str = "courses";
 
+const KNOWN: &str = "SELECT path, file, file_size, file_time, etag, display_name FROM course";
+
 /// A course and its file.
 #[derive(Debug, Clone)]
 pub(crate) struct OnDisk {
@@ -44,7 +46,9 @@ pub(crate) struct OnDisk {
     file_size: i64,
     file_time: String,
     pub(crate) etag: String,
+    /// Only its name if the file was not read yet.
     pub(crate) course: Course,
+    /// Empty if they were not read from the file yet.
     pub(crate) bytes: Vec<u8>,
     banner: Option<String>,
     background: Option<String>,
@@ -60,45 +64,44 @@ pub(crate) fn path_of(relative_file: &str) -> String {
     format!("courses/{}", from_name_and(stem, relative_file))
 }
 
+/// What the index has, by path.
+type Known = HashMap<String, OnDisk>;
+
 /// What the index has of one course, without its entries.
-struct Old {
-    file: String,
-    file_size: i64,
-    file_time: String,
-}
-
-/// What the index has of each course, without its entries.
-type Known = HashMap<String, Old>;
-
-/// Reads one course file as it is now.
 ///
 /// # Errors
 ///
-/// `NOT_FOUND` if the course or its file is gone, or `BLOCKED_BY_PROBLEM` if the file cannot be read.
+/// `NOT_FOUND`.
 pub(crate) fn known(conn: &Connection, root: &Path, path: &str) -> Result<OnDisk, Error> {
-    let relative = conn
-        .query_row("SELECT file FROM course WHERE path = ?", [path], |row| {
-            row.get::<_, String>(0)
-        })
-        .optional()?
-        .ok_or_else(|| error::not_found(path))?;
-    let file = root.join(&relative);
-    load(&file, root, path.to_owned(), relative).map_err(|error| wrong(&file, path, &error))
+    let sql = format!("{KNOWN} WHERE path = ?");
+    let course = conn.query_row(&sql, [path], |row| from_row(row, root));
+    course.optional()?.ok_or_else(|| error::not_found(path))
 }
 
-fn known_all(conn: &Connection) -> Result<Known, Error> {
-    let mut courses = conn.prepare_cached("SELECT path, file, file_size, file_time FROM course")?;
-    let courses = courses.query_map([], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            Old {
-                file: row.get(1)?,
-                file_size: row.get(2)?,
-                file_time: row.get(3)?,
-            },
-        ))
-    })?;
+fn known_all(conn: &Connection, root: &Path) -> Result<Known, Error> {
+    let mut courses = conn.prepare_cached(KNOWN)?;
+    let courses = courses.query_map([], |row| Ok((row.get("path")?, from_row(row, root)?)))?;
     Ok(courses.collect::<Result<_, _>>()?)
+}
+
+fn from_row(row: &Row<'_>, root: &Path) -> rusqlite::Result<OnDisk> {
+    let relative = row.get::<_, String>("file")?;
+    Ok(OnDisk {
+        path: row.get("path")?,
+        file: root.join(&relative),
+        relative,
+        root: root.to_owned(),
+        file_size: row.get("file_size")?,
+        file_time: row.get("file_time")?,
+        etag: row.get("etag")?,
+        course: Course {
+            display_name: row.get("display_name")?,
+            ..Course::default()
+        },
+        bytes: Vec::new(),
+        banner: None,
+        background: None,
+    })
 }
 
 /// What is different in the files.
@@ -119,9 +122,11 @@ struct Read {
 ///
 /// If the database cannot be used.
 pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
-    let read = |conn: &Connection| Ok((known_all(conn)?, created::list(conn, "courses")?));
-    let (known, made) = app.db.read(read).await?;
     let root = app.config.courses_dir.clone();
+    let folder = root.clone();
+    let read =
+        move |conn: &Connection| Ok((known_all(conn, &folder)?, created::list(conn, "courses")?));
+    let (known, made) = app.db.read(read).await?;
     let read = blocking(move || Ok(read_all(&root, &known, &made))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         let other_problems = small_files::set_problems(tx, PROBLEMS, &read.problems)?;
@@ -152,17 +157,15 @@ fn read_all(root: &Path, known: &Known, made: &[String]) -> Read {
     let had_some = !known.is_empty() || !made.is_empty();
     if had_some && !root.is_dir() {
         let what = "is gone, but had courses before. Is its disk there";
-        read.keep(root, root, known, what);
+        read.keep(root, known, what);
     }
     read
 }
 
 impl Read {
     /// Nobody knows what is in the folder now, so the index keeps what it has.
-    fn keep(&mut self, folder: &Path, root: &Path, known: &Known, what: &str) {
-        let theirs = known
-            .iter()
-            .filter(|(_, old)| root.join(&old.file).starts_with(folder));
+    fn keep(&mut self, folder: &Path, known: &Known, what: &str) {
+        let theirs = known.iter().filter(|(_, old)| old.file.starts_with(folder));
         self.present.extend(theirs.map(|(path, _)| path.clone()));
         let problem = problems::storage_failed(&folder.display().to_string(), what);
         self.problems.push(problem);
@@ -174,7 +177,7 @@ fn read_folder(folder: &Path, root: &Path, known: &Known, read_so_far: &mut Read
     let files = match list(folder) {
         Ok(files) => files.unwrap_or_default(),
         Err(error) => {
-            return read_so_far.keep(folder, root, known, &format!("cannot be read: {error}"));
+            return read_so_far.keep(folder, known, &format!("cannot be read: {error}"));
         }
     };
     for file in files {
@@ -208,7 +211,7 @@ fn read_file(
     let cannot = |error: io::Error| format!("cannot be read: {error}");
     let metadata = fs::metadata(file).map_err(cannot)?;
     let same = known.get(&path).is_some_and(|old| {
-        old.file == relative
+        old.file == file
             && old.file_size == size_of(&metadata)
             && old.file_time == time::of_file(&metadata)
     });
@@ -270,19 +273,15 @@ fn parse_bytes(
     }
 }
 
-/// Reads a course file again, as it is now.
+/// Reads a course file as it is now.
 ///
 /// # Errors
 ///
 /// `NOT_FOUND` if the file went away, or `BLOCKED_BY_PROBLEM` if it cannot be read.
 pub(crate) fn read_again(known: &OnDisk) -> Result<OnDisk, Error> {
-    load(
-        &known.file,
-        &known.root,
-        known.path.clone(),
-        known.relative.clone(),
-    )
-    .map_err(|error| wrong(&known.file, &known.path, &error))
+    let (path, relative) = (known.path.clone(), known.relative.clone());
+    load(&known.file, &known.root, path, relative)
+        .map_err(|error| wrong(&known.file, &known.path, &error))
 }
 
 fn wrong(file: &Path, path: &str, error: &io::Error) -> Error {
