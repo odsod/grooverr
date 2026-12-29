@@ -200,22 +200,6 @@ impl TestServer {
         let folder = self.stop().await;
         (start(config(folder.path())).await.unwrap(), folder)
     }
-
-    /// The table `activity`, the oldest first: each method, and what it changed, such as `CREATE users/ann`.
-    pub async fn activity(&self) -> Vec<(String, Vec<String>)> {
-        let read = |conn: &rusqlite::Connection| {
-            let sql = "SELECT method, (SELECT group_concat(type || ' ' || resource, ',' ORDER BY position) FROM activity_change
-                WHERE activity = activity.id) FROM activity ORDER BY id";
-            let mut calls = conn.prepare(sql)?;
-            let calls = calls.query_map([], |row| {
-                let changes = row.get::<_, Option<String>>(1)?.unwrap_or_default();
-                let changes = changes.split(',').filter(|change| !change.is_empty());
-                Ok((row.get(0)?, changes.map(ToOwned::to_owned).collect()))
-            })?;
-            Ok(calls.collect::<Result<_, _>>()?)
-        };
-        self.running.app.db.read(read).await.unwrap()
-    }
 }
 
 impl Client {

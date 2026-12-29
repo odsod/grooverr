@@ -252,6 +252,37 @@ fn writes(server: &TestServer, player: &str, song: &str) -> Vec<(&'static str, J
     writes.collect()
 }
 
+/// All activities, the newest first, as the Admin sees them.
+async fn activities(server: &TestServer) -> Vec<(String, Vec<String>)> {
+    let answer = server
+        .admin()
+        .call(
+            "ListActivities",
+            json!({"view": "FULL", "max_page_size": 1000}),
+        )
+        .await
+        .unwrap();
+    let results = answer["results"].as_array().cloned().unwrap_or_default();
+    results
+        .into_iter()
+        .map(|activity| {
+            let method = activity["method"].as_str().unwrap_or_default().to_owned();
+            let changes = activity["changes"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .map(|change| {
+                    let kind = change["type"].as_str().unwrap();
+                    let resource = change["resource"].as_str().unwrap();
+                    format!("{kind} {resource}")
+                })
+                .collect();
+            (method, changes)
+        })
+        .collect()
+}
+
 #[tokio::test]
 async fn every_write_makes_an_activity() {
     let server = TestServer::start().await;
@@ -261,10 +292,12 @@ async fn every_write_makes_an_activity() {
     let song = server.list("ListSongs", json!({"parent": "packs/-"})).await;
     let writes = writes(&server, &player, song[0]["path"].as_str().unwrap());
     for (method, request, expected) in &writes {
-        let before = server.activity().await.len();
+        let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;
         answer.unwrap_or_else(|failure| panic!("{method}: {failure}"));
-        let mut after = server.activity().await.split_off(before);
+        let mut after = activities(&server).await;
+        assert_eq!(after.len(), before + 1, "{method}");
+        let mut after = vec![after.remove(0)];
         for change in after.iter_mut().flat_map(|(_, changes)| changes) {
             let known = expected
                 .iter()
@@ -314,7 +347,8 @@ fn filter_comments() -> Vec<(String, String)> {
 }
 
 /// The lists that are built. The others follow with their services, and this list goes away with the last one.
-const FILTERS: [&str; 5] = [
+const FILTERS: [&str; 6] = [
+    "ListActivities",
     "ListCharts",
     "ListPacks",
     "ListPlaylists",

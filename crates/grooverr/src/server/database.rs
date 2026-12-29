@@ -474,6 +474,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn activity_older_than_a_year_is_removed() {
+        let folder = tempfile::tempdir().unwrap();
+        let db = open(folder.path()).unwrap();
+        let mut conn = Connection::open(folder.path().join("grooverr.db")).unwrap();
+        let tx = conn.transaction().unwrap();
+        let schema = Schema::load().unwrap();
+        let caller = Caller::user(
+            "CreatePlaylist".to_owned(),
+            crate::server::caller::SignedIn {
+                user: "users/alice".to_owned(),
+                role: grooverr_proto::v1::Role::MEMBER,
+                player: None,
+                login: None,
+            },
+        );
+        let mut old = Changes::default();
+        old.create("playlists/old", "Old");
+        add_activity(&tx, &schema, &caller, &old).unwrap();
+        tx.execute(
+            "UPDATE activity SET create_time = '1970-01-01T00:00:00.000Z'",
+            [],
+        )
+        .unwrap();
+        let mut kept = Changes::default();
+        kept.create("playlists/kept", "Kept");
+        add_activity(&tx, &schema, &caller, &kept).unwrap();
+        let activities = tx
+            .query_row("SELECT count(*) FROM activity", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap();
+        let changes = tx
+            .query_row("SELECT count(*) FROM activity_change", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .unwrap();
+        let resource = tx
+            .query_row("SELECT resource FROM activity_change", [], |row| {
+                row.get::<_, String>(0)
+            })
+            .unwrap();
+        assert_eq!(
+            (activities, changes, resource.as_str()),
+            (1, 1, "playlists/kept")
+        );
+        drop(db);
+    }
+
+    #[tokio::test]
     async fn a_panic_does_not_lose_a_connection() {
         let folder = tempfile::tempdir().unwrap();
         let db = open(folder.path()).unwrap();

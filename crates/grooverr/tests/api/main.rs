@@ -7,6 +7,7 @@
     reason = "a test stops at the first thing that is not as expected"
 )]
 
+mod activity;
 mod catalog;
 mod existing_library;
 mod players;
