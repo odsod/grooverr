@@ -221,6 +221,41 @@ test("make a course from a playlist, add a level to it, and delete it", async ({
   await expect(page.getByRole("link", { name: "Friday" })).toBeHidden();
 });
 
+test("a change of a course does not wait for a slow read, and all of them are kept", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const { results: songs } = await grooverr.call("SongService/ListSongs", { parent: "packs/-" });
+  const entries = ["Paper Comet", "Neon Harbor"].map((name) => ({ song: find(songs, name).path, difficulty: "HARD" }));
+  const { path } = await grooverr.call("CourseService/CreateCourse", { course: { displayName: "Friday", entries } });
+  const saved = async () => JSON.stringify(await grooverr.call("CourseService/GetCourse", { path }));
+  await page.goto(`/picks/${String(path)}`);
+  await logIn(page);
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByLabel("Level of Neon Harbor")).toBeVisible();
+
+  // From here, the page gets no charts.
+  await page.route("**/grooverr.v1.ChartService/ListCharts", () => {});
+  await page.getByRole("button", { name: "Add a surprise" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add" }).click();
+  await expect.poll(saved).toContain("minLevel");
+  await page.getByRole("button", { name: "Remove Any song" }).click();
+  await expect.poll(saved).not.toContain("minLevel");
+  await page.getByRole("button", { name: "Remove Paper Comet" }).click();
+  await expect.poll(saved).not.toContain("Paper Comet");
+
+  // A new name while a change of the songs is on its way.
+  await page.route("**/grooverr.v1.CourseService/UpdateCourse", async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Name and lives" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Saturday");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect.poll(saved).toMatch(/Saturday.*Paper Comet/);
+});
+
 test("change the order, the levels, the songs and the lives of a course", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await addPicks(grooverr);

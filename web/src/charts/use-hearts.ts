@@ -51,9 +51,9 @@ export function useHearts() {
         return next;
       });
     },
+    // Nothing waits for these reads, or a slow one would hold back the next change.
     onSettled: () => {
-      if (queryClient.isMutating() === 1) return queryClient.invalidateQueries({ queryKey: HEARTS });
-      return undefined;
+      if (queryClient.isMutating() === 1) void queryClient.invalidateQueries({ queryKey: HEARTS });
     },
   });
 

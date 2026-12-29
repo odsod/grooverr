@@ -45,8 +45,8 @@ export function CourseMenu({ course }: { course: Course }) {
 }
 
 function Rules({ course, onDone }: { course: Course; onDone: () => void }) {
-  const { displayName, lifeCount, endless } = course;
-  const save = useChangeRules(course);
+  const { path, displayName, lifeCount, endless } = course;
+  const save = useChangeRules(path);
   const problem = nameProblem(save.error, "course");
   return (
     <DialogContent title="Name and lives">

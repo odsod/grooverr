@@ -98,9 +98,10 @@ export function useWritePlaylist(path: string) {
     // Only the `etag`, because a newer change can show already.
     onSuccess: ({ etag }) =>
       queryClient.setQueryData<Playlist>(key, (old) => old && change(PlaylistSchema, old, { etag })),
-    onSettled: async () => {
-      if (queryClient.isMutating({ mutationKey: key }) > 1) return;
-      await queryClient.invalidateQueries({ queryKey: PLAYLISTS });
+    // Nothing waits for these reads, or a slow one would hold back the next change.
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: key }) === 1)
+        void queryClient.invalidateQueries({ queryKey: PLAYLISTS });
     },
   });
 }
@@ -143,10 +144,10 @@ export function usePlaylistsWith({ path: song, copySongs }: Song) {
         return next;
       });
     },
+    // Nothing waits for these reads, or a slow one would hold back the next change.
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey: PLAYLISTS }) === 1)
-        return queryClient.invalidateQueries({ queryKey: PLAYLISTS });
-      return undefined;
+        void queryClient.invalidateQueries({ queryKey: PLAYLISTS });
     },
   });
   return { paths: query.data, error: mark.error ?? query.error, change: mark.mutate };
