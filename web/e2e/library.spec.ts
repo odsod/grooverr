@@ -13,7 +13,7 @@ test.use({
   },
 });
 
-test("go from series to pack to song, and find the same after a reload", async ({ page, grooverr }) => {
+test("go from series to pack to song, and find the same after a reload", async ({ page, grooverr, isMobile }) => {
   await grooverr.setUp();
   await page.goto("/");
   await logIn(page);
@@ -25,6 +25,11 @@ test("go from series to pack to song, and find the same after a reload", async (
   await expect(songs).toHaveCount(2);
   await songs.getByRole("button", { name: "Paper Comet" }).click();
   const details = page.getByRole("region", { name: "Paper Comet" });
+  if (isMobile) {
+    // The panel starts small there, and leaves its place to the list.
+    await expect(details.getByText("10 Late Pack")).toBeHidden();
+    await details.getByRole("button", { name: "More" }).click();
+  }
   await expect(details.getByText("10 Late Pack")).toBeVisible();
   await details.getByRole("button", { name: "Heart on this chart" }).click();
   const count = async () => (await grooverr.call("FavoriteService/ListFavorites", { parent: "players/me" })).totalSize;

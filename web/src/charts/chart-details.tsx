@@ -1,5 +1,7 @@
 import { useQuery } from "@connectrpc/connect-query";
-import { PlusIcon, XIcon } from "lucide-react";
+import { cn } from "cn";
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
 import { quote } from "@/api/filter";
 import { formatBpm, formatLength, UNKNOWN } from "@/charts/format";
@@ -23,6 +25,8 @@ type ChartDetailsProps = {
 
 /** Reads the open chart, its song, and the other charts of the song. */
 export function ChartDetails({ path, onClose, ...rest }: ChartDetailsProps) {
+  // Here and not in the card, so that it stays when a person compares the levels of a song.
+  const [isWhole, setIsWhole] = useState(false);
   const chart = useQuery(ChartService.method.getChart, { path });
   const song = chart.data?.steps[0]?.song;
   const enabled = song !== undefined;
@@ -40,8 +44,18 @@ export function ChartDetails({ path, onClose, ...rest }: ChartDetailsProps) {
         }
       />
     );
-  if (!chart.data) return <div className="h-48 animate-pulse rounded-lg bg-muted" />;
-  return <ChartCard chart={chart.data} song={songData} others={others?.results ?? []} onClose={onClose} {...rest} />;
+  if (!chart.data) return <div className="h-28 animate-pulse md:h-48 rounded-lg bg-muted" />;
+  return (
+    <ChartCard
+      chart={chart.data}
+      song={songData}
+      others={others?.results ?? []}
+      onClose={onClose}
+      isWhole={isWhole}
+      onWhole={setIsWhole}
+      {...rest}
+    />
+  );
 }
 
 type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
@@ -50,10 +64,14 @@ type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
   song: Song | undefined;
   /** All charts of the song, with this one. */
   others: Chart[];
+  /** On a phone, the banner and the numbers show only then, so that the list keeps its place. */
+  isWhole: boolean;
+  onWhole: (isWhole: boolean) => void;
 };
 
 /** One chart: its banner, the other levels of the song, and its numbers. */
-export function ChartCard({ chart, song, others, heart, onHeart, onAdd, onOpen, onClose }: ChartCardProps) {
+export function ChartCard(props: ChartCardProps) {
+  const { chart, song, others, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole } = props;
   const { stats } = chart;
   const facts = [
     ["Pack", song?.packDisplayName],
@@ -67,7 +85,12 @@ export function ChartCard({ chart, song, others, heart, onHeart, onAdd, onOpen, 
   ] as const;
   return (
     <section aria-label={chart.displayName} className="grid gap-3 rounded-lg border bg-card p-3 text-card-foreground">
-      <div className="grid h-24 place-items-center md:aspect-[418/164] md:h-auto overflow-hidden rounded-md bg-muted">
+      <div
+        className={cn(
+          "grid h-24 place-items-center overflow-hidden rounded-md bg-muted md:aspect-[418/164] md:h-auto",
+          !isWhole && "max-md:hidden",
+        )}
+      >
         {song?.bannerUrl ? (
           <img src={song.bannerUrl} alt="" className="size-full object-cover" />
         ) : (
@@ -96,24 +119,35 @@ export function ChartCard({ chart, song, others, heart, onHeart, onAdd, onOpen, 
           <XIcon />
         </Button>
       </div>
-      <ul className="flex flex-wrap gap-1">
-        {others.map((other) => {
-          const steps = other.steps.find(({ song: path }) => path === song?.path) ?? other.steps[0];
-          return (
-            <li key={other.path}>
-              <button
-                type="button"
-                aria-current={other.path === chart.path}
-                onClick={() => onOpen(other)}
-                className="cursor-pointer rounded-md border-2 border-transparent p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-ring"
-              >
-                {steps && <LevelChip difficulty={steps.difficulty} level={steps.level} />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+      <div className="flex items-start gap-1">
+        <ul className="flex flex-1 flex-wrap gap-1">
+          {others.map((other) => {
+            const steps = other.steps.find(({ song: path }) => path === song?.path) ?? other.steps[0];
+            return (
+              <li key={other.path}>
+                <button
+                  type="button"
+                  aria-current={other.path === chart.path}
+                  onClick={() => onOpen(other)}
+                  className="cursor-pointer rounded-md border-2 border-transparent p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-ring"
+                >
+                  {steps && <LevelChip difficulty={steps.difficulty} level={steps.level} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <Button
+          variant="ghost"
+          aria-expanded={isWhole}
+          className="text-muted-foreground md:hidden"
+          onClick={() => onWhole(!isWhole)}
+        >
+          {isWhole ? "Less" : "More"}
+          {isWhole ? <ChevronDownIcon /> : <ChevronUpIcon />}
+        </Button>
+      </div>
+      <dl className={cn("grid grid-cols-[auto_1fr] gap-x-4 gap-y-1", !isWhole && "max-md:hidden")}>
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-muted-foreground">{name}</dt>

@@ -68,7 +68,8 @@ flowchart LR
 ### One song looks the same everywhere
 
 - **A row is a song, with all its levels.** Only the table of charts has a row for each level.
-- **What is open shows in one panel,** at the side on a computer and below the list on a phone. The list stays.
+- **What is open shows in one panel,** at the side on a computer and below the list on a phone. The list stays. On a phone it
+  starts small, and "More" shows the rest.
 - **Preview, heart and plus are always together there.** The heart is one press, for the open level. The plus opens a list of playlists and
   courses. A playlist gets the song, and a course gets the open level.
 - **A preview plays in a bar at the bottom,** and goes on while the person opens other pages.
