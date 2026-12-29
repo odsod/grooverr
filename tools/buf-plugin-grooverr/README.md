@@ -69,7 +69,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | What can be created has a `create_time`                                                          | `CREATE_TIME`                                           |
 | What can be updated has an `update_time`                                                         | `UPDATE_TIME`. If a file still knows a time: a judgment |
 | A create says which fields must be there                                                         | `CREATE_REQUEST`                                        |
-| Pages of at most 1000, `total_size`, and what a `filter` and `order_by` support                  | `LIST_CALL`, AEP 158                                    |
+| Pages of at most 1000, `total_size`, what a `filter` supports, and a rule for `order_by`         | `LIST_CALL`, AEP 158                                    |
 | What a list leaves out comes with a `view`, and never with a `read_mask`                         | `READ_MASK`                                             |
 | A resource with a `view` says which one it has, and below it are the fields that only `FULL` has | `VIEW`                                                  |
 | One field of each `oneof` must be set                                                            | `ONEOF_REQUIRED`                                        |
@@ -82,7 +82,7 @@ Without a name before it, a rule is ours and has `GROOVERR_` before its name.
 | Each number has a rule for its valid values, and is finite                                       | `NUMBER_RULES`. If the values are right: a judgment     |
 | A path is in the pattern of what the field refers to                                             | No: the server, with the schema                         |
 | A comment does not repeat the format of a path                                                   | A judgment                                              |
-| Each method says who can call it, and its comment says the same                                  | `ACCESS`. If it is the right role: a judgment           |
+| Each method says who can call it, and its comment does not repeat it                             | `ACCESS`. If it is the right role: a judgment           |
 | Errors say all that is wrong, and how to go on                                                   | No: what the server does                                |
 | Unknown fields are errors, and both forms of a name work                                         | No: what the server does                                |
 | IDs are readable, and made as in ADR-0022                                                        | No: what the server does                                |

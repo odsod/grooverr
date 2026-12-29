@@ -12,7 +12,6 @@ import "grooverr/v1/session.proto";
 // their own sessions, and an Admin those of all.
 service SessionService {
   // Gets a session.
-  // Needs Member for your own, and Admin for others.
   rpc GetSession(GetSessionRequest) returns (Session) {
     option (access).by_owner = {
       own: MEMBER
@@ -21,7 +20,6 @@ service SessionService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Lists the sessions of a user, the newest first.
-  // Needs Member for your own, and Admin for others.
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
     option (access).by_owner = {
       own: MEMBER
@@ -30,12 +28,11 @@ service SessionService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Logs in. The answer sets a cookie, and the browser sends it with each call. A wrong name or password fails with
-  // `WRONG_PASSWORD`. Needs no login.
+  // `WRONG_PASSWORD`.
   rpc CreateSession(CreateSessionRequest) returns (Session) {
     option (access).public = true;
   }
   // Logs out. `users/me/sessions/current` is this browser.
-  // Needs Member for your own, and Admin for others.
   rpc DeleteSession(DeleteSessionRequest) returns (google.protobuf.Empty) {
     option (access).by_owner = {
       own: MEMBER

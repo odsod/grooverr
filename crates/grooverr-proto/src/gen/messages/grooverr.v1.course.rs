@@ -133,7 +133,7 @@ pub struct Course {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub background_url: ::core::option::Option<::buffa::alloc::string::String>,
-    /// What is played, in order. At most 2000.
+    /// What is played, in order.
     ///
     /// Field 15: `entries`
     #[serde(

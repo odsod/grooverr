@@ -912,9 +912,8 @@ pub struct UpdateCourseRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub course: ::buffa::MessageField<Course, ::buffa::Inline<Course>>,
-    /// The fields to write: `display_name`, `translit_title`, `scripter`, `description`, `levels`,
-    /// `life_count`, `endless` or `entries`. If not set, those that `course` has. `entries` and `levels` replace all
-    /// of them. To go back to the life bar, name `life_count` here and leave it out of `course`.
+    /// The fields to write. If not set, those that `course` has. `entries` and `levels` replace all of them. To go back to
+    /// the life bar, name `life_count` here and leave it out of `course`.
     ///
     /// Field 3: `update_mask`
     #[serde(

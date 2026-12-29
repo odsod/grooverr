@@ -169,7 +169,6 @@ pub const SESSION_SERVICE_DELETE_SESSION_SPEC: ::connectrpc::Spec = ::connectrpc
 #[allow(clippy::type_complexity)]
 pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// Gets a session.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -193,7 +192,6 @@ pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Lists the sessions of a user, the newest first.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -217,7 +215,7 @@ pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Logs in. The answer sets a cookie, and the browser sends it with each call. A wrong name or password fails with
-    /// `WRONG_PASSWORD`. Needs no login.
+    /// `WRONG_PASSWORD`.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -241,7 +239,6 @@ pub trait SessionService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Logs out. `users/me/sessions/current` is this browser.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

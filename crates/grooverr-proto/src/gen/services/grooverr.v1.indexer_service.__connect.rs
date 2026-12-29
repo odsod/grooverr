@@ -214,7 +214,6 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Turns an indexer on or off, or sets its cookie. A cookie for an indexer without `accepts_cookie` is an error.
-    /// Needs Admin.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -237,8 +236,8 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Asks the site one time now, also if it is off or suspended, and answers when it is done: `state`
-    /// says if it works. Use it after a new cookie. Needs Admin.
+    /// Asks the site one time now, also if it is off or suspended, and answers when it is done: `state` says if it works.
+    /// Use it after a new cookie.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

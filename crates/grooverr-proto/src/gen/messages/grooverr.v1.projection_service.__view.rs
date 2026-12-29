@@ -1498,8 +1498,8 @@ pub struct UpdateProjectionRequestView<'a> {
     pub projection: ::buffa::MessageFieldView<
         super::super::__buffa::view::ProjectionView<'a>,
     >,
-    /// The fields to write: `display_name`, `filter` or `sync`. If not set, those that `projection` has. To go
-    /// back to the published sync, name `sync` here and leave it out of `projection`.
+    /// The fields to write. If not set, those that `projection` has. To go back to the published sync, name `sync` here
+    /// and leave it out of `projection`.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1838,8 +1838,8 @@ impl UpdateProjectionRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::ProjectionView<'_>> {
         &self.0.reborrow().projection
     }
-    /// The fields to write: `display_name`, `filter` or `sync`. If not set, those that `projection` has. To go
-    /// back to the published sync, name `sync` here and leave it out of `projection`.
+    /// The fields to write. If not set, those that `projection` has. To go back to the published sync, name `sync` here
+    /// and leave it out of `projection`.
     ///
     /// Field 3: `update_mask`
     #[must_use]

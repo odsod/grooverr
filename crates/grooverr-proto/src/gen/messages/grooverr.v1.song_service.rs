@@ -269,10 +269,7 @@ pub struct ListSongsRequest {
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-create_time`. Supported: `display_name`, `artist`, `pack_display_name`, `length_seconds`,
-    /// `min_bpm`, `max_bpm` and `create_time`. Or only `random`, which stays the same on all pages.
-    /// By `display_name` if not set.
+    /// Fields to sort by, such as `-create_time`. `random` stays the same on all pages. By `display_name` if not set.
     ///
     /// Field 5: `order_by`
     #[serde(
@@ -901,7 +898,7 @@ pub struct UpdateSongRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub song: ::buffa::MessageField<Song, ::buffa::Inline<Song>>,
-    /// The fields to write. Only `sync_choice` can be written, and it is the default.
+    /// The fields to write. `sync_choice` if not set.
     ///
     /// Field 3: `update_mask`
     #[serde(

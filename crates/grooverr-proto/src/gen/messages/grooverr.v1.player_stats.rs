@@ -26,7 +26,7 @@ pub struct PlayerStats {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub levels: ::buffa::alloc::vec::Vec<player_stats::Level>,
-    /// The artists with most hearts and plays, at most ten.
+    /// The artists with most hearts and plays.
     ///
     /// Field 3: `top_artists`
     #[serde(

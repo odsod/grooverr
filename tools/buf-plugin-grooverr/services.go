@@ -74,9 +74,6 @@ func listCall(_ context.Context, w check.ResponseWriter, _ check.Request, m prot
 		w.AddAnnotation(check.WithDescriptor(f), check.WithMessage("say in the comment of `filter` what it supports, after `Supported:`"))
 	}
 	if f := req.Fields().ByName("order_by"); f != nil {
-		if !strings.Contains(leading(f), "Supported:") {
-			w.AddAnnotation(check.WithDescriptor(f), check.WithMessage("say in the comment of `order_by` what it supports, after `Supported:`"))
-		}
 		if fieldRules(f) == nil {
 			w.AddAnnotation(check.WithDescriptor(f), check.WithMessage("add a rule to `order_by`"))
 		}

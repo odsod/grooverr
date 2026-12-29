@@ -105,7 +105,7 @@ message Course {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
-  // What is played, in order. At most 2000.
+  // What is played, in order.
   repeated Entry entries = 15 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).repeated.max_items = 2000

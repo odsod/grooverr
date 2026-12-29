@@ -21,7 +21,6 @@ service FavoriteService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   // Sets a heart. If it is set already, nothing changes.
-  // Needs Member for your own, and Editor for others.
   rpc CreateFavorite(CreateFavoriteRequest) returns (Favorite) {
     option (access).by_owner = {
       own: MEMBER
@@ -30,7 +29,6 @@ service FavoriteService {
     option idempotency_level = IDEMPOTENT;
   }
   // Sets many hearts, such as one for each chart of a song: all or none.
-  // Needs Member for your own, and Editor for others.
   rpc BatchCreateFavorites(BatchCreateFavoritesRequest) returns (BatchCreateFavoritesResponse) {
     option (access).by_owner = {
       own: MEMBER
@@ -39,7 +37,6 @@ service FavoriteService {
     option idempotency_level = IDEMPOTENT;
   }
   // Clears a heart.
-  // Needs Member for your own, and Editor for others.
   rpc DeleteFavorite(DeleteFavoriteRequest) returns (google.protobuf.Empty) {
     option (access).by_owner = {
       own: MEMBER
@@ -47,7 +44,6 @@ service FavoriteService {
     };
   }
   // Clears many hearts: all or none.
-  // Needs Member for your own, and Editor for others.
   rpc BatchDeleteFavorites(BatchDeleteFavoritesRequest) returns (google.protobuf.Empty) {
     option (access).by_owner = {
       own: MEMBER
@@ -134,7 +130,7 @@ message BatchCreateFavoritesRequest {
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
     (buf.validate.field).required = true
   ];
-  // One for each, with the same parent as here. At most 1000.
+  // One for each, with the same parent as here.
   repeated CreateFavoriteRequest requests = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true,
@@ -171,7 +167,7 @@ message BatchDeleteFavoritesRequest {
     (aep.api.field_info).resource_reference_child_type = "grooverr.dance/favorite",
     (buf.validate.field).required = true
   ];
-  // The favorites. At most 1000.
+  // The favorites.
   repeated string paths = 2 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/favorite",

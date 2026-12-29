@@ -81,9 +81,7 @@ message ListReleasesRequest {
   // - Those that can have steps between 9 and 11, and that the catalog does not have:
   //   `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,
-  // the best match first.
+  // Fields to sort by, such as `-publish_time`. If not set, the best match first.
   string order_by = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {

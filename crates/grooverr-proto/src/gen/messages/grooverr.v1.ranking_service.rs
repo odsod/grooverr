@@ -240,8 +240,7 @@ pub struct ListRankingsRequest {
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-update_time`. Supported: `display_name` and `update_time`. By `display_name` if not set.
+    /// Fields to sort by, such as `-update_time`. By `display_name` if not set.
     ///
     /// Field 5: `order_by`
     #[serde(

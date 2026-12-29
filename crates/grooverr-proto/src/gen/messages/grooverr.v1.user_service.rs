@@ -1138,8 +1138,8 @@ pub struct UpdateUserRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub user: ::buffa::MessageField<User, ::buffa::Inline<User>>,
-    /// The fields to write: `display_name` or `password`. If not set, those that `user` has. To take the password away, name
-    /// it here and leave it out of `user`.
+    /// The fields to write. If not set, those that `user` has. To take the password away, name it here and leave it out of
+    /// `user`.
     ///
     /// Field 3: `update_mask`
     #[serde(
@@ -1412,8 +1412,8 @@ pub struct UpdateUserAccessRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub user_access: ::buffa::MessageField<UserAccess, ::buffa::Inline<UserAccess>>,
-    /// The fields to write: `role` or `player`. If not set, those that `user_access` has. To take the player away, name it
-    /// here and leave it out of `user_access`.
+    /// The fields to write. If not set, those that `user_access` has. To take the player away, name it here and leave it
+    /// out of `user_access`.
     ///
     /// Field 3: `update_mask`
     #[serde(

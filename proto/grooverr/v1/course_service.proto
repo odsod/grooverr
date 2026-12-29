@@ -24,18 +24,18 @@ service CourseService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name. Needs Editor.
+  // Makes a course, as a new `.crs` file with its name. Fails if there is one with this file name.
   rpc CreateCourse(CreateCourseRequest) returns (Course) {
     option (access).role = EDITOR;
   }
-  // Changes a course. What the API cannot write stays in the file, such as its banner. What belongs to an entry,
-  // such as `MODS`, stays with the same `song` or `rule`, also in a new order. The file keeps its
-  // name, so the course keeps its path and its scores. Needs Editor.
+  // Changes a course. What the API cannot write stays in the file, such as its banner. What belongs to an entry, such
+  // as `MODS`, stays with the same `song` or `rule`, also in a new order. The file keeps its name, so the course keeps
+  // its path and its scores.
   rpc UpdateCourse(UpdateCourseRequest) returns (Course) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes the file of a course. This cannot be taken back. The songs and the scores stay. Needs Editor.
+  // Deletes the file of a course. This cannot be taken back. The songs and the scores stay.
   rpc DeleteCourse(DeleteCourseRequest) returns (google.protobuf.Empty) {
     option (access).role = EDITOR;
   }
@@ -109,9 +109,8 @@ message UpdateCourseRequest {
     message: "the course must have the `etag` that you read. GetCourse gives it"
     expression: "has(this.course.etag)"
   };
-  // The fields to write: `display_name`, `translit_title`, `scripter`, `description`, `levels`,
-  // `life_count`, `endless` or `entries`. If not set, those that `course` has. `entries` and `levels` replace all
-  // of them. To go back to the life bar, name `life_count` here and leave it out of `course`.
+  // The fields to write. If not set, those that `course` has. `entries` and `levels` replace all of them. To go back to
+  // the life bar, name `life_count` here and leave it out of `course`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {

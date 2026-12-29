@@ -27,14 +27,13 @@ service PlayerService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name.
-  // To link a user to it, set `player` with UpdateUserAccess. Needs Admin.
+  // Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name. To
+  // link a user to it, set `player` with UpdateUserAccess.
   rpc CreatePlayer(CreatePlayerRequest) returns (Player) {
     option (access).role = ADMIN;
   }
   // Changes the name or the initials of a player. The path and all that the player has stay. A new name does not change
   // the initials. Fails if another player has the name. Two players can have the same initials.
-  // Needs Member for your own, and Editor for others.
   rpc UpdatePlayer(UpdatePlayerRequest) returns (Player) {
     option (access).by_owner = {
       own: MEMBER
@@ -112,8 +111,8 @@ message UpdatePlayerRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write: `display_name` or `initials`. If not set, those that `player` has. To make the initials from
-  // the name again, name `initials` here and leave it out of `player`. The name cannot be cleared.
+  // The fields to write. If not set, those that `player` has. To make the initials from the name again, name `initials`
+  // here and leave it out of `player`. The name cannot be cleared.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {

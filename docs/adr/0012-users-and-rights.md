@@ -58,8 +58,8 @@ Proposed
 - **One step before all methods checks it,** so no method has a check of its own. First it checks the login and the lowest
   role, before it reads the request. Then it looks at whose it is: from the paths in the request, or for a
   playlist from the database. A batch is refused if one of its paths is not allowed.
-- **A method without the option is refused,** and `buf lint` fails for it. `buf lint` also checks that the comment says the
-  same as the option.
+- **A method without the option is refused,** and `buf lint` fails for it. The comment does not repeat it, and `buf lint`
+  checks that too.
 - **The rest is a rule of the method,** and is in its comment: such as that the last Admin must keep the role.
 - **What a user can do is a resource of its own,** `users/{id}/access`, with `role` and `player`. Only an Admin changes it.
   So a user can change all that can be written in `User`, and no field needs a role of its own. `User` shows both, but only

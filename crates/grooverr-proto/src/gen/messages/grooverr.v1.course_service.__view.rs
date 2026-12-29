@@ -1189,9 +1189,8 @@ pub struct UpdateCourseRequestView<'a> {
     ///
     /// Field 2: `course`
     pub course: ::buffa::MessageFieldView<super::super::__buffa::view::CourseView<'a>>,
-    /// The fields to write: `display_name`, `translit_title`, `scripter`, `description`, `levels`,
-    /// `life_count`, `endless` or `entries`. If not set, those that `course` has. `entries` and `levels` replace all
-    /// of them. To go back to the life bar, name `life_count` here and leave it out of `course`.
+    /// The fields to write. If not set, those that `course` has. `entries` and `levels` replace all of them. To go back to
+    /// the life bar, name `life_count` here and leave it out of `course`.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1530,9 +1529,8 @@ impl UpdateCourseRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::CourseView<'_>> {
         &self.0.reborrow().course
     }
-    /// The fields to write: `display_name`, `translit_title`, `scripter`, `description`, `levels`,
-    /// `life_count`, `endless` or `entries`. If not set, those that `course` has. `entries` and `levels` replace all
-    /// of them. To go back to the life bar, name `life_count` here and leave it out of `course`.
+    /// The fields to write. If not set, those that `course` has. `entries` and `levels` replace all of them. To go back to
+    /// the life bar, name `life_count` here and leave it out of `course`.
     ///
     /// Field 3: `update_mask`
     #[must_use]

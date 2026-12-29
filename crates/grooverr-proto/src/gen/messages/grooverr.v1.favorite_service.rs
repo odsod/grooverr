@@ -1023,7 +1023,7 @@ pub struct BatchCreateFavoritesRequest {
     /// Field 1: `parent`
     #[serde(rename = "parent", skip_serializing_if = "::core::option::Option::is_none")]
     pub parent: ::core::option::Option<::buffa::alloc::string::String>,
-    /// One for each, with the same parent as here. At most 1000.
+    /// One for each, with the same parent as here.
     ///
     /// Field 2: `requests`
     #[serde(
@@ -1646,7 +1646,7 @@ pub struct BatchDeleteFavoritesRequest {
     /// Field 1: `parent`
     #[serde(rename = "parent", skip_serializing_if = "::core::option::Option::is_none")]
     pub parent: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The favorites. At most 1000.
+    /// The favorites.
     ///
     /// Field 2: `paths`
     #[serde(

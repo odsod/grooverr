@@ -1138,8 +1138,8 @@ pub struct UpdateProjectionRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub projection: ::buffa::MessageField<Projection, ::buffa::Inline<Projection>>,
-    /// The fields to write: `display_name`, `filter` or `sync`. If not set, those that `projection` has. To go
-    /// back to the published sync, name `sync` here and leave it out of `projection`.
+    /// The fields to write. If not set, those that `projection` has. To go back to the published sync, name `sync` here
+    /// and leave it out of `projection`.
     ///
     /// Field 3: `update_mask`
     #[serde(

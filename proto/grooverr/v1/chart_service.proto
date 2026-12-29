@@ -88,9 +88,7 @@ message ListChartsRequest {
   // - Level 9 without crossovers:
   //   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && steps.exists(s, s.level == 9)`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-level`. Supported: `display_name`, `artist`, `level`, `length_seconds` and `create_time`. Or only
-  // `random`, which stays the same on all pages. `level` is the lowest one in `steps`. By
+  // Fields to sort by, such as `-level`. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
   // `display_name` and `level` if not set.
   string order_by = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,

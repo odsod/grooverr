@@ -173,7 +173,6 @@ pub const API_KEY_SERVICE_DELETE_API_KEY_SPEC: ::connectrpc::Spec = ::connectrpc
 #[allow(clippy::type_complexity)]
 pub trait ApiKeyService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// Gets an API key, without its `secret_value`. `users/me/api-keys/current` is the key of this call.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -197,7 +196,6 @@ pub trait ApiKeyService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Lists the API keys of a user, by name.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -221,7 +219,6 @@ pub trait ApiKeyService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Makes an API key. The answer has the `secret_value`, only this once.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -245,7 +242,6 @@ pub trait ApiKeyService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Deletes an API key. It stops working at once.
-    /// Needs Member for your own, and Admin for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

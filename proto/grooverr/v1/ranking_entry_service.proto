@@ -66,8 +66,7 @@ message ListRankingEntriesRequest {
   // - Charts of an event that the catalog has, at level 9 to 11: `chart != null && level >= 9 && level <= 11`
   // - The first ten: `position <= 10`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-score`. Supported: `position`, `score`, `play_count`, `player_count`, `level` and `display_name`. By `position` if not set.
+  // Fields to sort by, such as `-score`. By `position` if not set.
   string order_by = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {

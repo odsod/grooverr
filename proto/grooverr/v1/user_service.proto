@@ -34,13 +34,12 @@ service UserService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Makes a user, who is a Member with no player. To change that, call UpdateUserAccess.
-  // Needs Admin. The first user needs no login: it must have a password, and is always Admin.
+  // Makes a user, who is a Member with no player. To change that, call UpdateUserAccess. The first user needs no login:
+  // it must have a password, and is always Admin.
   rpc CreateUser(CreateUserRequest) returns (User) {
     option (access).role = ADMIN;
   }
   // Changes the name or the password of a user.
-  // Needs Member for your own, and Admin for others.
   //
   // A key cannot change a password: log in first. A new password ends all other sessions of the user. The last Admin
   // must keep a password.
@@ -51,12 +50,12 @@ service UserService {
     };
     option idempotency_level = IDEMPOTENT;
   }
-  // Changes what a user can do, and which player they are. The last Admin must keep the role. Needs Admin.
+  // Changes what a user can do, and which player they are. The last Admin must keep the role.
   rpc UpdateUserAccess(UpdateUserAccessRequest) returns (UserAccess) {
     option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes a user. The player and their lists stay. The last Admin cannot be deleted. Needs Admin.
+  // Deletes a user. The player and their lists stay. The last Admin cannot be deleted.
   rpc DeleteUser(DeleteUserRequest) returns (google.protobuf.Empty) {
     option (access).role = ADMIN;
   }
@@ -132,8 +131,8 @@ message UpdateUserRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write: `display_name` or `password`. If not set, those that `user` has. To take the password away, name
-  // it here and leave it out of `user`.
+  // The fields to write. If not set, those that `user` has. To take the password away, name it here and leave it out of
+  // `user`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
@@ -158,8 +157,8 @@ message UpdateUserAccessRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write: `role` or `player`. If not set, those that `user_access` has. To take the player away, name it
-  // here and leave it out of `user_access`.
+  // The fields to write. If not set, those that `user_access` has. To take the player away, name it here and leave it
+  // out of `user_access`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {

@@ -245,8 +245,7 @@ pub struct ListRankingEntriesRequest {
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-score`. Supported: `position`, `score`, `play_count`, `player_count`, `level` and `display_name`. By `position` if not set.
+    /// Fields to sort by, such as `-score`. By `position` if not set.
     ///
     /// Field 5: `order_by`
     #[serde(

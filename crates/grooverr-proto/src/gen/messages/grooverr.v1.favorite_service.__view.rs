@@ -1314,7 +1314,7 @@ pub struct BatchCreateFavoritesRequestView<'a> {
     ///
     /// Field 1: `parent`
     pub parent: ::core::option::Option<&'a str>,
-    /// One for each, with the same parent as here. At most 1000.
+    /// One for each, with the same parent as here.
     ///
     /// Field 2: `requests`
     pub requests: ::buffa::RepeatedView<
@@ -1587,7 +1587,7 @@ impl BatchCreateFavoritesRequestOwnedView {
     pub fn parent(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().parent
     }
-    /// One for each, with the same parent as here. At most 1000.
+    /// One for each, with the same parent as here.
     ///
     /// Field 2: `requests`
     #[must_use]
@@ -2192,7 +2192,7 @@ pub struct BatchDeleteFavoritesRequestView<'a> {
     ///
     /// Field 1: `parent`
     pub parent: ::core::option::Option<&'a str>,
-    /// The favorites. At most 1000.
+    /// The favorites.
     ///
     /// Field 2: `paths`
     pub paths: ::buffa::RepeatedView<'a, &'a str>,
@@ -2439,7 +2439,7 @@ impl BatchDeleteFavoritesRequestOwnedView {
     pub fn parent(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().parent
     }
-    /// The favorites. At most 1000.
+    /// The favorites.
     ///
     /// Field 2: `paths`
     #[must_use]

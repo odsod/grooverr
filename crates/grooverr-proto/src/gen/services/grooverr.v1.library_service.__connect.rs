@@ -223,9 +223,9 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Adds a folder with songs to the catalog. The answer comes at once, with the state `CREATING`:
-    /// `pending_song_count` is the progress. Fails if the folder is not there or cannot be read, or if it is in another
-    /// folder of Grooverr or has one in it. In a container, first mount the folder. Needs Admin.
+    /// Adds a folder with songs to the catalog. The answer comes at once, with the state `CREATING`: `pending_song_count`
+    /// is the progress. Fails if the folder is not there or cannot be read, or if it is in another folder of Grooverr or
+    /// has one in it. In a container, first mount the folder.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -249,9 +249,9 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Looks through a library, and reads what is new or changed. The answer comes at once, with the state `UPDATING`:
-    /// `pending_song_count` is the progress. The projections follow by themselves. Grooverr also does this by itself, so it
-    /// is only needed if a change does not show, such as on a network disk, or after a correction of what made it
-    /// `FAILED`. If it is at work already, nothing changes. Needs Member.
+    /// `pending_song_count` is the progress. The projections follow by themselves. Grooverr also does this by itself, so
+    /// it is only needed if a change does not show, such as on a network disk, or after a correction of what made it
+    /// `FAILED`. If it is at work already, nothing changes.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -274,9 +274,9 @@ pub trait LibraryService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Takes a library out of the catalog. Its files stay as they are. Its songs leave the catalog and the projections, and
-    /// come back if the folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved
-    /// until then. Needs Admin.
+    /// Takes a library out of the catalog. Its files stay as they are. Its songs leave the catalog and the projections,
+    /// and come back if the folder is added again. Hearts, scores and playlists stay, but what they refer to is unresolved
+    /// until then.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

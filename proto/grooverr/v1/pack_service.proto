@@ -23,12 +23,12 @@ service PackService {
   }
   // Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
   // projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The
-  // path of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
+  // path of the pack stays. A heart on a series is unresolved when no pack has its name any more.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Deletes the original files of a pack. This cannot be taken back. Needs Admin.
+  // Deletes the original files of a pack. This cannot be taken back.
   rpc DeletePack(DeletePackRequest) returns (google.protobuf.Empty) {
     option (access).role = ADMIN;
   }
@@ -78,10 +78,8 @@ message ListPacksRequest {
   // - For the dance pad, added this month:
   //   `"DANCE_SINGLE" in steps_types && create_time >= timestamp("2026-12-01T00:00:00Z")`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-create_time`. Supported: `display_name`, `sort_title`, `year`, `song_count` and `create_time`.
-  // `sort_title` is the order of the game: a pack without one has its `display_name` there. By
-  // `display_name` if not set.
+  // Fields to sort by, such as `-create_time`. `sort_title` is the order of the game: a pack without one has its
+  // `display_name` there. By `display_name` if not set.
   string order_by = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
@@ -115,8 +113,8 @@ message UpdatePackRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write: `display_name`, `series_display_name`, `year` or `sync_choice`. If not set, those that
-  // `pack` has. To go back to what is published, name a field here and leave it out of `pack`.
+  // The fields to write. If not set, those that `pack` has. To go back to what is published, name a field here and
+  // leave it out of `pack`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {

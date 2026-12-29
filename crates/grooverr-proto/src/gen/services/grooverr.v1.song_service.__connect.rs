@@ -264,7 +264,7 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Chooses the sync of a song. Needs Editor.
+    /// Chooses the sync of a song.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -288,8 +288,8 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Deletes the original files of a song, such as one that cannot be read, and removes it from all projections. This
-    /// cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of
-    /// the projection asks for. Needs Admin.
+    /// cannot be taken back. Copies in other packs stay. To only take it out of the game, change what the filter of the
+    /// projection asks for.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

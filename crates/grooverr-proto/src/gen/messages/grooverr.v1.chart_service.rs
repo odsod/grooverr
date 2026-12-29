@@ -269,9 +269,7 @@ pub struct ListChartsRequest {
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-level`. Supported: `display_name`, `artist`, `level`, `length_seconds` and `create_time`. Or only
-    /// `random`, which stays the same on all pages. `level` is the lowest one in `steps`. By
+    /// Fields to sort by, such as `-level`. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
     /// `display_name` and `level` if not set.
     ///
     /// Field 4: `order_by`

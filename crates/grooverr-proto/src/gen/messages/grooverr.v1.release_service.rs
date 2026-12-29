@@ -248,9 +248,7 @@ pub struct ListReleasesRequest {
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-    /// `-publish_time`. Supported: `display_name`, `song_count`, `size_bytes` and `publish_time`. If not set,
-    /// the best match first.
+    /// Fields to sort by, such as `-publish_time`. If not set, the best match first.
     ///
     /// Field 5: `order_by`
     #[serde(

@@ -78,7 +78,7 @@ pub struct CourseView<'a> {
     ///
     /// Field 14: `background_url`
     pub background_url: ::core::option::Option<&'a str>,
-    /// What is played, in order. At most 2000.
+    /// What is played, in order.
     ///
     /// Field 15: `entries`
     pub entries: ::buffa::RepeatedView<
@@ -782,7 +782,7 @@ impl CourseOwnedView {
     pub fn background_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().background_url
     }
-    /// What is played, in order. At most 2000.
+    /// What is played, in order.
     ///
     /// Field 15: `entries`
     #[must_use]

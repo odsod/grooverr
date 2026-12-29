@@ -1281,7 +1281,7 @@ pub struct UpdatePlaylistRequestView<'a> {
     pub playlist: ::buffa::MessageFieldView<
         super::super::__buffa::view::PlaylistView<'a>,
     >,
-    /// The fields to write. Only `sections` can be written, and it is the default.
+    /// The fields to write. `sections` if not set.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1620,7 +1620,7 @@ impl UpdatePlaylistRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::PlaylistView<'_>> {
         &self.0.reborrow().playlist
     }
-    /// The fields to write. Only `sections` can be written, and it is the default.
+    /// The fields to write. `sections` if not set.
     ///
     /// Field 3: `update_mask`
     #[must_use]
@@ -2533,7 +2533,7 @@ pub struct BatchAddPlaylistSongsRequestView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// One for each song, with the same path as here. At most 1000.
+    /// One for each song, with the same path as here.
     ///
     /// Field 2: `requests`
     pub requests: ::buffa::RepeatedView<
@@ -2806,7 +2806,7 @@ impl BatchAddPlaylistSongsRequestOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// One for each song, with the same path as here. At most 1000.
+    /// One for each song, with the same path as here.
     ///
     /// Field 2: `requests`
     #[must_use]
@@ -3147,7 +3147,7 @@ pub struct BatchRemovePlaylistSongsRequestView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// One for each song, with the same path as here. At most 1000.
+    /// One for each song, with the same path as here.
     ///
     /// Field 2: `requests`
     pub requests: ::buffa::RepeatedView<
@@ -3422,7 +3422,7 @@ impl BatchRemovePlaylistSongsRequestOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// One for each song, with the same path as here. At most 1000.
+    /// One for each song, with the same path as here.
     ///
     /// Field 2: `requests`
     #[must_use]

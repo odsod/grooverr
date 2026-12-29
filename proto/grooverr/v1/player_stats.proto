@@ -53,7 +53,7 @@ message PlayerStats {
     google.protobuf.Timestamp last_play_time = 6;
   }
 
-  // The artists with most hearts and plays, at most ten.
+  // The artists with most hearts and plays.
   repeated string top_artists = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated = {

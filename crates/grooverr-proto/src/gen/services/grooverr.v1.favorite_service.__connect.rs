@@ -280,7 +280,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Sets a heart. If it is set already, nothing changes.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -304,7 +303,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Sets many hearts, such as one for each chart of a song: all or none.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -328,7 +326,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Clears a heart.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -352,7 +349,6 @@ pub trait FavoriteService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Clears many hearts: all or none.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

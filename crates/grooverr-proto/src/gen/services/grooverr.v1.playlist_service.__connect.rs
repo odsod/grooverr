@@ -285,9 +285,8 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Makes a playlist. Fails if the player has one with the same name. One for everybody is compared only with others for
-    /// everybody.
-    /// Needs Member for your own, and Editor for others.
+    /// Makes a playlist. Fails if the player has one with the same name. One for everybody is compared only with others
+    /// for everybody.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -311,7 +310,6 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Writes all sections of a playlist, such as for a new order.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -334,9 +332,8 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Gives a playlist another name, and so another path. A projection with the old path in its filter is
-    /// `FAILED` and keeps its songs, until its filter is corrected.
-    /// Needs Member for your own, and Editor for others.
+    /// Gives a playlist another name, and so another path. A projection with the old path in its filter is `FAILED` and
+    /// keeps its songs, until its filter is corrected.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -360,7 +357,6 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Deletes a playlist. The songs stay in the catalog.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -383,9 +379,8 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Adds a song at the end of a section. If it is on the list already, nothing changes.
-    /// A projection whose filter asks for the list gets the song too.
-    /// Needs Member for your own, and Editor for others.
+    /// Adds a song at the end of a section. If it is on the list already, nothing changes. A projection whose filter asks
+    /// for the list gets the song too.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -409,7 +404,6 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Adds many songs, in order: all or none.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -432,9 +426,8 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Removes a song from a playlist. If it is not there, nothing changes. It stays in the catalog,
-    /// but can leave a projection.
-    /// Needs Member for your own, and Editor for others.
+    /// Removes a song from a playlist. If it is not there, nothing changes. It stays in the catalog, but can leave a
+    /// projection.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -458,7 +451,6 @@ pub trait PlaylistService: ::std::marker::Send + ::std::marker::Sync + 'static {
         >,
     > + ::std::marker::Send;
     /// Removes many songs from a playlist: all or none.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

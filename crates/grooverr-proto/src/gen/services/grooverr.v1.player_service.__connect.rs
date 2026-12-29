@@ -285,8 +285,8 @@ pub trait PlayerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name.
-    /// To link a user to it, set `player` with UpdateUserAccess. Needs Admin.
+    /// Makes a player: a new profile for the game, with its normal options. Fails if there is one with the same name. To
+    /// link a user to it, set `player` with UpdateUserAccess.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -311,7 +311,6 @@ pub trait PlayerService: ::std::marker::Send + ::std::marker::Sync + 'static {
     > + ::std::marker::Send;
     /// Changes the name or the initials of a player. The path and all that the player has stay. A new name does not change
     /// the initials. Fails if another player has the name. Two players can have the same initials.
-    /// Needs Member for your own, and Editor for others.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

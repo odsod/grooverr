@@ -215,7 +215,7 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
     > + ::std::marker::Send;
     /// Corrects the name, series or year of a pack, or chooses its sync. The original files stay as they are: each
     /// projection gets the new values in its own `Pack.ini`. So a game that reads the originals does not see them. The
-    /// path of the pack stays. A heart on a series is unresolved when no pack has its name any more. Needs Editor.
+    /// path of the pack stays. A heart on a series is unresolved when no pack has its name any more.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -238,7 +238,7 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Deletes the original files of a pack. This cannot be taken back. Needs Admin.
+    /// Deletes the original files of a pack. This cannot be taken back.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

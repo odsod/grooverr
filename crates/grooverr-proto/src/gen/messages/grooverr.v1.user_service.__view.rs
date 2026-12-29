@@ -1463,8 +1463,8 @@ pub struct UpdateUserRequestView<'a> {
     ///
     /// Field 2: `user`
     pub user: ::buffa::MessageFieldView<super::super::__buffa::view::UserView<'a>>,
-    /// The fields to write: `display_name` or `password`. If not set, those that `user` has. To take the password away, name
-    /// it here and leave it out of `user`.
+    /// The fields to write. If not set, those that `user` has. To take the password away, name it here and leave it out of
+    /// `user`.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -1797,8 +1797,8 @@ impl UpdateUserRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::UserView<'_>> {
         &self.0.reborrow().user
     }
-    /// The fields to write: `display_name` or `password`. If not set, those that `user` has. To take the password away, name
-    /// it here and leave it out of `user`.
+    /// The fields to write. If not set, those that `user` has. To take the password away, name it here and leave it out of
+    /// `user`.
     ///
     /// Field 3: `update_mask`
     #[must_use]
@@ -1853,8 +1853,8 @@ pub struct UpdateUserAccessRequestView<'a> {
     pub user_access: ::buffa::MessageFieldView<
         super::super::__buffa::view::UserAccessView<'a>,
     >,
-    /// The fields to write: `role` or `player`. If not set, those that `user_access` has. To take the player away, name it
-    /// here and leave it out of `user_access`.
+    /// The fields to write. If not set, those that `user_access` has. To take the player away, name it here and leave it
+    /// out of `user_access`.
     ///
     /// Field 3: `update_mask`
     pub update_mask: ::buffa::MessageFieldView<
@@ -2193,8 +2193,8 @@ impl UpdateUserAccessRequestOwnedView {
     ) -> &::buffa::MessageFieldView<super::super::__buffa::view::UserAccessView<'_>> {
         &self.0.reborrow().user_access
     }
-    /// The fields to write: `role` or `player`. If not set, those that `user_access` has. To take the player away, name it
-    /// here and leave it out of `user_access`.
+    /// The fields to write. If not set, those that `user_access` has. To take the player away, name it here and leave it
+    /// out of `user_access`.
     ///
     /// Field 3: `update_mask`
     #[must_use]

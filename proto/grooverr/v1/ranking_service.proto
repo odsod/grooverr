@@ -64,8 +64,7 @@ message ListRankingsRequest {
   // - Lists of packs: `entry_type == "PACK"`
   // - Events that are not over: `start_time != null && (end_time == null || end_time > timestamp("2026-12-29T00:00:00Z"))`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, with `,` between them and `-` before one for the highest first, such as
-  // `-update_time`. Supported: `display_name` and `update_time`. By `display_name` if not set.
+  // Fields to sort by, such as `-update_time`. By `display_name` if not set.
   string order_by = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
