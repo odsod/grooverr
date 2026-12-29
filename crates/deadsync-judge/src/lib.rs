@@ -14,6 +14,10 @@ use std::{
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
 use deadsync_chart::{SongData, SyncPref};
+use deadsync_score::{
+    LOCAL_SCORE_VERSION, LocalScoreEntry, ScoreProfilePaths, grade_from_itg, grade_to_code,
+    write_local_score_entry_for_profile,
+};
 use deadsync_simfile::{
     app_runtime::{ScanPaths, init_paths, scan_and_load_songs_with_progress_counts},
     playlist::{PlaylistSongSource, build_playlist_song_lookup, for_each_playlist_section},
@@ -176,4 +180,119 @@ fn music_length(music: &Path) -> Result<f32, String> {
         mp3_info_silence: true,
     };
     file_length_seconds(music, options)
+}
+
+/// A score file to write, as a test of the files that the game writes. Values in percent are 0 to 100.
+#[derive(Debug, Clone)]
+pub struct ScoreFile {
+    /// When it was played, in milliseconds since the Unix epoch.
+    pub played_at_ms: i64,
+    /// The score, in percent.
+    pub score_percent: f64,
+    /// The EX score, in percent.
+    pub ex_score_percent: f64,
+    /// The hard EX score, in percent.
+    pub hard_ex_score_percent: f64,
+    /// The grade as `ITGmania` names it, such as `Tier01` or `Failed`.
+    pub grade: &'static str,
+    /// How far into the music the player failed, in seconds. Not set when they passed.
+    pub fail_seconds: Option<f32>,
+    /// The speed of the music.
+    pub music_rate: f32,
+    /// Fantastic, Excellent, Great, Decent, Way Off, Miss.
+    pub judgments: [u32; 6],
+    /// Holds held, and all holds.
+    pub holds: [u32; 2],
+    /// Rolls held, and all rolls.
+    pub rolls: [u32; 2],
+    /// Mines avoided, and all mines.
+    pub mines: [u32; 2],
+    /// Hands hit.
+    pub hands: u32,
+}
+
+impl Default for ScoreFile {
+    fn default() -> Self {
+        Self {
+            played_at_ms: 1_767_225_600_000,
+            score_percent: 99.0,
+            ex_score_percent: 0.0,
+            hard_ex_score_percent: 0.0,
+            grade: "Tier01",
+            fail_seconds: None,
+            music_rate: 1.0,
+            judgments: [100, 0, 0, 0, 0, 0],
+            holds: [0, 0],
+            rolls: [0, 0],
+            mines: [0, 0],
+            hands: 0,
+        }
+    }
+}
+
+/// Writes one local score file with DeadSync's own encoder, as the game does. Gives its path.
+///
+/// # Errors
+///
+/// If the grade is not known, or the file cannot be written.
+pub fn write_score(profile: &Path, hash: &str, score: &ScoreFile) -> io::Result<PathBuf> {
+    let grade = grade_from_itg(score.grade).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("there is no grade `{}`", score.grade),
+        )
+    })?;
+    let mut entry = LocalScoreEntry {
+        version: LOCAL_SCORE_VERSION,
+        played_at_ms: score.played_at_ms,
+        music_rate: score.music_rate,
+        score_percent: score.score_percent / 100.0,
+        grade_code: grade_to_code(grade),
+        lamp_index: None,
+        lamp_judge_count: None,
+        ex_score_percent: score.ex_score_percent,
+        hard_ex_score_percent: score.hard_ex_score_percent,
+        judgment_counts: score.judgments,
+        holds_held: score.holds[0],
+        holds_total: score.holds[1],
+        rolls_held: score.rolls[0],
+        rolls_total: score.rolls[1],
+        mines_avoided: score.mines[0],
+        mines_total: score.mines[1],
+        hands_achieved: score.hands,
+        fail_time: score.fail_seconds,
+        beat0_time_ns: 0,
+        replay: Vec::new(),
+    };
+    let paths = ScoreProfilePaths::new(profile);
+    let written = write_local_score_entry_for_profile(&paths, hash, &mut entry)
+        .map_err(|error| io::Error::other(format!("{error:?}")))?;
+    Ok(written.path)
+}
+
+/// The favorites of a profile, read by DeadSync's own code.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct JudgedFavorites {
+    /// The hashes of the charts.
+    pub charts: std::collections::BTreeSet<String>,
+    /// The names of the packs.
+    pub packs: std::collections::BTreeSet<String>,
+    /// The names of the series.
+    pub series: std::collections::BTreeSet<String>,
+}
+
+/// Reads the favorite files of a profile as DeadSync does.
+#[must_use]
+pub fn favorites(profile: &Path) -> JudgedFavorites {
+    JudgedFavorites {
+        charts: deadsync_profile::load_favorites_dir(profile)
+            .into_iter()
+            .collect(),
+        packs: deadsync_profile::load_favorited_packs_dir(profile)
+            .into_iter()
+            .collect(),
+        series: deadsync_profile::load_favorited_series_dir(profile)
+            .into_iter()
+            .collect(),
+    }
 }

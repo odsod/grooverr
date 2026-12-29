@@ -12,10 +12,12 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+buffa-types.workspace = true
 deadlib-audio-decode.workspace = true
 deadsync-chart.workspace = true
 deadsync-profile.workspace = true
 deadsync-rules.workspace = true
+deadsync-score.workspace = true
 deadsync-simfile.workspace = true
 rssp.workspace = true
 grooverr-core.workspace = true

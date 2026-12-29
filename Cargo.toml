@@ -53,6 +53,7 @@ deadlib-audio-decode = { git = "https://github.com/pnn64/deadsync", rev = "c0bff
 deadsync-chart = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-profile = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-rules = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
+deadsync-score = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 deadsync-simfile = { git = "https://github.com/pnn64/deadsync", rev = "c0bff877" }
 rssp = { git = "https://github.com/pnn64/rssp", branch = "main" }
 

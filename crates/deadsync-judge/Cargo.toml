@@ -14,4 +14,6 @@ workspace = true
 [dependencies]
 deadlib-audio-decode.workspace = true
 deadsync-chart.workspace = true
+deadsync-profile.workspace = true
+deadsync-score.workspace = true
 deadsync-simfile.workspace = true

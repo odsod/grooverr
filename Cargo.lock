@@ -590,6 +590,8 @@ version = "0.0.0"
 dependencies = [
  "deadlib-audio-decode",
  "deadsync-chart",
+ "deadsync-profile",
+ "deadsync-score",
  "deadsync-simfile",
 ]
 
@@ -946,10 +948,12 @@ dependencies = [
 name = "grooverr-deadsync"
 version = "0.0.0"
 dependencies = [
+ "buffa-types",
  "deadlib-audio-decode",
  "deadsync-chart",
  "deadsync-profile",
  "deadsync-rules",
+ "deadsync-score",
  "deadsync-simfile",
  "grooverr-core",
  "grooverr-proto",
