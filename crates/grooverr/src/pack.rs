@@ -122,8 +122,9 @@ pub struct OnDisk {
     pub folder_time: String,
     /// When `Pack.ini` last changed, if there is one.
     pub ini_time: Option<String>,
-    /// The banner, relative to the directory of the folder.
-    pub banner: Option<String>,
+    /// The path of the folder that has the banner, and the file relative to its directory. DeadSync takes the banner from any
+    /// folder that has the pack.
+    pub banner: Option<(String, String)>,
     /// The background, relative to the directory of the folder.
     pub background: Option<String>,
 }
@@ -297,13 +298,13 @@ pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
 ///
 /// If the database cannot be read.
 pub fn media_file(conn: &Connection, path: &str, kind: &str) -> Result<Option<MediaFile>, Error> {
-    let file = match kind {
-        "banner" => "pack.banner",
-        "background" => "pack.background",
+    let (folder, file) = match kind {
+        "banner" => ("pack.banner_folder", "pack.banner"),
+        "background" => ("pack.folder", "pack.background"),
         _ => return Ok(None),
     };
     let sql = format!(
-        "SELECT folder.directory, {file} FROM pack JOIN folder ON folder.path = pack.folder WHERE pack.path = ?"
+        "SELECT folder.directory, {file} FROM pack JOIN folder ON folder.path = {folder} WHERE pack.path = ?"
     );
     let found = conn.query_row(&sql, [path], media::from_row).optional()?;
     Ok(found.flatten())
@@ -389,12 +390,12 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .unwrap_or(&found.folder_time);
     let sql = "INSERT INTO pack (path, folder_name, folder, place, folder_time, display_name, translit_title,
             sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
-            problems, incomplete, page_url, create_time, update_time)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, NULL, NULL, ?5, ?18)
+            problems, incomplete, page_url, create_time, update_time, banner_folder)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, NULL, NULL, ?5, ?18, ?19)
         ON CONFLICT (path) DO UPDATE SET folder = ?3, place = ?4, folder_time = ?5, display_name = ?6,
             translit_title = ?7, sort_title = ?8, series_folder_name = ?9, series = ?10,
             series_display_name = ?11, year = ?12, sync = ?13, corrected = ?14, banner = ?15, background = ?16,
-            problems = ?17, update_time = ?18";
+            problems = ?17, update_time = ?18, banner_folder = ?19";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
@@ -414,10 +415,11 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
                 .unwrap_or(Sync::SYNC_UNKNOWN)
         ),
         pack.corrected.unwrap_or_default(),
-        found.banner,
+        found.banner.as_ref().map(|(_, file)| file),
         found.background,
         problems::to_json(&pack.problems)?,
         update_time,
+        found.banner.as_ref().map(|(folder, _)| folder),
     ])?;
     let sql = "UPDATE song_text SET pack = ?1
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";

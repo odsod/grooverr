@@ -77,7 +77,7 @@ message Folder {
     }
   ];
   // Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be corrected, restored or
-  // deleted.
+  // deleted. Not set until Grooverr has looked at it for the first time.
   bool writable = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // How many packs are in it. One that is also in another folder counts in both.
   int32 pack_count = 7 [

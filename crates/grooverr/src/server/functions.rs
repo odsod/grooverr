@@ -93,6 +93,11 @@ pub const CHART: &[Function] = &[
         sql: "chart.id IN (SELECT chart FROM steps WHERE instr(artist_text, ?) > 0)",
     },
     path(
+        "in_folder",
+        "folder",
+        "chart.id IN (SELECT steps.chart FROM song JOIN steps ON steps.song = song.id WHERE song.folder GLOB ?)",
+    ),
+    path(
         "in_song",
         "song",
         "chart.id IN (SELECT steps.chart FROM song JOIN steps ON steps.song = song.id WHERE song.path GLOB ?)",
@@ -137,6 +142,7 @@ pub const CHART: &[Function] = &[
 /// For `ListPacks`.
 pub const PACK: &[Function] = &[
     words("has_words(pack.display_name || ' ' || pack.folder_name, ?)"),
+    path("in_folder", "folder", "pack.id IN (SELECT pack FROM song WHERE song.folder GLOB ?)"),
     path(
         "favorited_by",
         "player",

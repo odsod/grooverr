@@ -276,6 +276,7 @@ pub struct ListPacksRequestView<'a> {
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
+    /// - `in_folder("folders/packs-4f1c22")`: the folder has songs of the pack. A pack can be in two.
     /// - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
     ///   player.
     /// - True or false: `incomplete`, `corrected`.
@@ -585,6 +586,7 @@ impl ListPacksRequestOwnedView {
     /// - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
     /// - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
+    /// - `in_folder("folders/packs-4f1c22")`: the folder has songs of the pack. A pack can be in two.
     /// - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
     ///   player.
     /// - True or false: `incomplete`, `corrected`.

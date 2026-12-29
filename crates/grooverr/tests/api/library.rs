@@ -225,6 +225,83 @@ async fn a_folder_can_come_and_go() {
     assert!(directory.join("Pack/Song/song.sm").exists());
 }
 
+#[tokio::test]
+async fn a_pack_in_two_folders_is_found_by_both_and_keeps_its_banner() {
+    let server = TestServer::start().await;
+    let first = server.packs().join("Pack");
+    let second = server.packs().with_file_name("second");
+    TestSong::new("One").write(&first);
+    TestSong::new("Two").write(&second.join("Pack"));
+    TestSong::new("Other").write(&second.join("Other"));
+    fs::write(first.join("Pack.ini"), "[Group]\nVersion=1\nBanner=b.png\n").unwrap();
+    fs::write(first.join("b.png"), b"banner").unwrap();
+    fs::write(second.join("Pack/Pack.ini"), "[Group]\nVersion=1\n").unwrap();
+    let request = json!({"folder": {"directory": second}});
+    server.admin().call("CreateFolder", request).await.unwrap();
+    server.refresh().await;
+
+    let folders = server.folders().await;
+    for (folder, packs) in folders.iter().zip([vec!["Pack"], vec!["Other", "Pack"]]) {
+        let filter = format!("in_folder(\"{}\")", text(folder, "path"));
+        let found = server.list("ListPacks", json!({"filter": filter})).await;
+        let names = found.iter().map(|pack| text(pack, "displayName"));
+        assert_eq!(names.collect::<Vec<_>>(), packs);
+        let charts = server.list("ListCharts", json!({"filter": filter})).await;
+        let expected = server
+            .list("ListSongs", json!({"parent": "packs/-", "filter": filter}))
+            .await;
+        assert_eq!(charts.is_empty(), expected.is_empty());
+        for chart in charts {
+            // The songs have the same steps, so a chart can also name one of the other folder.
+            let mut steps = chart["steps"].as_array().unwrap().iter();
+            let is_there = |steps: &Json| expected.iter().any(|song| song["path"] == steps["song"]);
+            assert!(steps.any(is_there), "{chart}");
+        }
+    }
+
+    // The folder that was added last has the `Pack.ini` that counts, also right after a change.
+    let packs = server
+        .list("ListPacks", json!({"filter": "display_name == \"Pack\""}))
+        .await;
+    let request = json!({"path": packs[0]["path"], "pack": {"seriesDisplayName": "Series"}});
+    let pack = server.editor().call("UpdatePack", request).await.unwrap();
+    assert_eq!(pack["seriesDisplayName"], "Series");
+    let banner = server.member().get(&text(&pack, "bannerUrl")).await;
+    assert_eq!(banner.bytes().await.unwrap().as_ref(), b"banner");
+}
+
+#[tokio::test]
+async fn charts_can_be_sorted_by_notes_and_bpm() {
+    let server = TestServer::start().await;
+    for (name, bpm) in [("Slow", "90"), ("Fast", "180"), ("Middle", "120")] {
+        TestSong::new(name).write(&server.packs().join("Pack"));
+        let file = server.packs().join("Pack").join(name).join("song.sm");
+        let simfile = fs::read_to_string(&file).unwrap();
+        let start = simfile.find("#BPMS:").unwrap();
+        let end = start + simfile[start..].find(';').unwrap();
+        let changed = format!("{}#BPMS:0.000={bpm}{}", &simfile[..start], &simfile[end..]);
+        fs::write(file, changed).unwrap();
+    }
+    server.refresh().await;
+    for (order, field) in [
+        ("min_bpm", "minBpm"),
+        ("-max_bpm", "maxBpm"),
+        ("-stats.peak_notes_per_second", "peakNotesPerSecond"),
+    ] {
+        let charts = server.list("ListCharts", json!({"orderBy": order})).await;
+        let values = charts.iter().map(|chart| {
+            let value = chart.get(field).unwrap_or(&chart["stats"][field]);
+            value.as_f64().unwrap()
+        });
+        let mut values = values.collect::<Vec<_>>();
+        assert!(values.first() != values.last(), "{order}: {values:?}");
+        if order.starts_with('-') {
+            values.reverse();
+        }
+        assert!(values.is_sorted(), "{order}: {values:?}");
+    }
+}
+
 fn text(json: &Json, field: &str) -> String {
     json[field].as_str().unwrap_or_default().to_owned()
 }

@@ -18,7 +18,8 @@ CREATE TABLE folder_state (
   -- A client asked for a refresh, and none has started since.
   must_refresh INTEGER NOT NULL DEFAULT 0,
   problems TEXT NOT NULL DEFAULT '[]',
-  writable INTEGER NOT NULL DEFAULT 0,
+  -- Not set until the first look at it.
+  writable INTEGER,
   -- What is in its directory, also if another folder has the same.
   pack_count INTEGER NOT NULL DEFAULT 0,
   song_count INTEGER NOT NULL DEFAULT 0,
@@ -49,6 +50,8 @@ CREATE TABLE pack (
   corrected INTEGER NOT NULL DEFAULT 0,
   incomplete INTEGER,
   page_url TEXT,
+  -- The banner can come from another folder than the rest.
+  banner_folder TEXT,
   banner TEXT,
   background TEXT,
   problems TEXT NOT NULL DEFAULT '[]',

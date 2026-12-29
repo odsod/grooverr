@@ -4,7 +4,7 @@
 //! each directory.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     fs,
     io::ErrorKind,
     path::{Path, PathBuf},
@@ -69,8 +69,6 @@ struct Found {
 /// A song to read, with the name of its folder.
 type Todo = (song::OnDisk, String);
 
-type SongRow = (String, String, String, String, Option<String>, bool);
-
 /// Brings the index up to date with all folders. Only one runs at a time, and another waits for it.
 ///
 /// It ends early, and without an error, when the server stops.
@@ -109,6 +107,10 @@ async fn refresh(app: &App) -> Result<(), Error> {
     Ok(())
 }
 
+/// All folders, in the order in which the scan reads them.
+const FOLDERS: &str = "SELECT path, directory, EXISTS (SELECT 1 FROM song WHERE song.folder = folder.path) FROM folder
+    ORDER BY create_time, path";
+
 /// From here on, a client that asks for a refresh gets one more.
 fn begin(conn: &Connection) -> Result<Vec<Known>, Error> {
     conn.execute(
@@ -116,9 +118,7 @@ fn begin(conn: &Connection) -> Result<Vec<Known>, Error> {
             SET must_refresh = 0, problems = '[]', state = iif(refresh_time IS NULL, ?, ?)",
         [State::CREATING, State::CREATING, State::UPDATING].map(row::name),
     )?;
-    let sql = "SELECT path, directory, EXISTS (SELECT 1 FROM song WHERE song.folder = folder.path) FROM folder
-        ORDER BY create_time, path";
-    let mut known = conn.prepare(sql)?;
+    let mut known = conn.prepare(FOLDERS)?;
     let known = known.query_map([], |row| {
         Ok(Known {
             path: row.get(0)?,
@@ -249,9 +249,9 @@ fn on_disk(looked: Vec<Looked>, scanned: Scan, folders: &[(String, PathBuf)]) ->
             .flatten()
             .and_then(|file| fs::metadata(file).ok())
             .map(|about| time::of_file(&about));
-        let relative = |image: Option<PathBuf>| relative_in(at.directory, &image?);
-        let banner = relative(banner);
-        let background = relative(background);
+        let banner = banner.and_then(|file| place(&file, folders));
+        let banner = banner.map(|at| (at.folder.to_owned(), at.place));
+        let background = background.and_then(|file| relative_in(at.directory, &file));
         packs.push((
             pack::OnDisk {
                 pack,
@@ -526,45 +526,36 @@ pub(crate) async fn reload_pack(
         .db
         .read(move |conn| {
             let old_pack = pack::get(conn, &wanted)?;
-            let (folder_path, directory, place): (String, String, String) = conn.query_row(
-                "SELECT folder.path, folder.directory, pack.place
-                    FROM pack JOIN folder ON folder.path = pack.folder WHERE pack.path = ?",
-                [&wanted],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-            )?;
-            let mut folders = vec![(folder_path, PathBuf::from(&directory))];
-            let mut pack_dirs = vec![PathBuf::from(&directory).join(&place)];
-            let mut songs = conn.prepare(
-                "SELECT song.path, folder.path, folder.directory, song.place, song.sync, song.corrected
-                    FROM song JOIN folder ON folder.path = song.folder
-                    WHERE song.pack = (SELECT id FROM pack WHERE path = ?) ORDER BY song.path",
-            )?;
-            let songs = songs.query_map([&wanted], |row| -> rusqlite::Result<SongRow> {
-                Ok((
-                    row.get(0)?,
-                    row.get(1)?,
-                    row.get(2)?,
-                    row.get(3)?,
-                    row.get(4)?,
-                    row.get(5)?,
-                ))
+            // In the order of a refresh, because the last one counts. The pack can also be in a folder that has none of the
+            // songs that are used.
+            let mut folders = conn.prepare(FOLDERS)?;
+            let folders = folders.query_map([], |row| {
+                Ok((row.get(0)?, PathBuf::from(row.get::<_, String>(1)?)))
             })?;
+            let folders = folders.collect::<Result<Vec<(String, PathBuf)>, _>>()?;
+            let place = "SELECT place FROM pack WHERE path = ?";
+            let mut places =
+                BTreeSet::from([conn.query_row(place, [&wanted], |row| row.get::<_, String>(0))?]);
+            let mut songs = conn.prepare(
+                "SELECT path, place, sync, corrected FROM song
+                    WHERE pack = (SELECT id FROM pack WHERE path = ?)",
+            )?;
+            let mut songs = songs.query([&wanted])?;
             let mut old_songs = HashMap::new();
-            for song in songs {
-                let (path, folder_path, directory, place, sync, corrected) = song?;
-                let directory = PathBuf::from(directory);
-                if !folders.iter().any(|(known, _)| known == &folder_path) {
-                    folders.push((folder_path, directory.clone()));
-                }
-                let place = Path::new(&place);
-                if let Some(parent) = place.parent() {
-                    let pack_dir = directory.join(parent);
-                    if !pack_dirs.contains(&pack_dir) {
-                        pack_dirs.push(pack_dir);
-                    }
-                }
-                old_songs.insert(path, (sync, corrected));
+            while let Some(song) = songs.next()? {
+                let place = song.get::<_, String>("place")?;
+                let pack = Path::new(&place).parent().and_then(Path::to_str);
+                places.extend(pack.map(ToOwned::to_owned));
+                old_songs.insert(
+                    song.get("path")?,
+                    (song.get("sync")?, song.get("corrected")?),
+                );
             }
+            let pack_dirs = folders
+                .iter()
+                .flat_map(|(_, directory)| places.iter().map(|place| directory.join(place)))
+                .filter(|directory| directory.is_dir())
+                .collect::<Vec<_>>();
             Ok((folders, pack_dirs, old_pack, old_songs))
         })
         .await?;
@@ -698,4 +689,34 @@ fn finish(conn: &Connection) -> Result<(), Error> {
         ],
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::{
+        folder,
+        server::{database::Db, schema::Schema},
+    };
+
+    #[tokio::test]
+    async fn nobody_knows_if_a_folder_is_writable_before_the_first_look() {
+        let data = tempfile::tempdir().unwrap();
+        let db = Db::open(data.path(), Arc::new(Schema::load().unwrap())).unwrap();
+        let directory = data.path().to_str().unwrap().to_owned();
+        let check = move |tx: &rusqlite::Transaction<'_>, _: &mut Changes| {
+            tx.execute(
+                "INSERT INTO folder (path, directory, create_time) VALUES ('folders/a', ?, ?)",
+                [directory, time::now()],
+            )?;
+            let known = begin(tx)?;
+            assert_eq!(folder::get(tx, "folders/a")?.writable, None);
+            compare(tx, look(known), None)?;
+            assert_eq!(folder::get(tx, "folders/a")?.writable, Some(true));
+            Ok(())
+        };
+        db.write(&Caller::server(), check).await.unwrap();
+    }
 }

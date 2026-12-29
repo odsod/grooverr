@@ -72,7 +72,7 @@ pub struct Folder {
     )]
     pub directory: ::core::option::Option<::buffa::alloc::string::String>,
     /// Grooverr can write in it. If not, it takes no downloads, and its packs and songs cannot be corrected, restored or
-    /// deleted.
+    /// deleted. Not set until Grooverr has looked at it for the first time.
     ///
     /// Field 6: `writable`
     #[serde(

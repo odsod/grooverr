@@ -240,6 +240,7 @@ pub struct ListChartsRequest {
     ///   find it.
     /// - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Questions about what uses the chart, each with a path. `-` in it means any:
+    ///   - `in_folder("folders/packs-4f1c22")`: a song with it has its files in the folder.
     ///   - `in_song("packs/...")`: the song has it. `packs/itl-online-2024-e29c1c/songs/-` means any song of
     /// ```text
     /// that pack.
@@ -269,7 +270,7 @@ pub struct ListChartsRequest {
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, such as `-level`. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
+    /// Fields to sort by, such as `-level`, or `stats.peak_notes_per_second` for the calmest first. `random` stays the same on all pages. `level` is the lowest one in `steps`. By
     /// `display_name` and `level` if not set.
     ///
     /// Field 4: `order_by`
