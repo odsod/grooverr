@@ -10,16 +10,15 @@ use serde_json::{Value as Json, json};
 use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
 
 /// The methods that write and are not built yet. This list only gets shorter.
-const NOT_BUILT: [&str; 8] = [
-    "CreateCourse",
+const NOT_BUILT: [&str; 5] = [
     "CreateDownload",
-    "DeleteCourse",
     "DeleteDownload",
     "RetryDownload",
     "TestIndexer",
-    "UpdateCourse",
     "UpdateIndexer",
 ];
+
+const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
 
 #[tokio::test]
 async fn every_method_refuses_nobody() {
@@ -153,6 +152,9 @@ fn writes(
         "{player}/favorites/chart-{}",
         chart.strip_prefix("charts/").unwrap()
     );
+    let new_course = format!("courses/{}", id::from_name_and("Weekend", "Weekend.crs"));
+    let existing_course = format!("courses/{}", id::from_name_and("Existing", "Existing.crs"));
+    let existing_etag = &id::sha256(EXISTING_COURSE.as_bytes())[..16];
     let writes = [
         (
             "CreateSession",
@@ -240,6 +242,21 @@ fn writes(
             "DeletePlaylist",
             json!({"path": goal}),
             &format!("DELETE {goal}"),
+        ),
+        (
+            "CreateCourse",
+            json!({"course": {"display_name": "Weekend", "entries": [{"song": song, "difficulty": "HARD"}]}}),
+            &format!("CREATE {new_course}"),
+        ),
+        (
+            "UpdateCourse",
+            json!({"path": existing_course, "course": {"etag": existing_etag, "display_name": "Existing Two"}, "updateMask": "display_name"}),
+            &format!("UPDATE {existing_course}"),
+        ),
+        (
+            "DeleteCourse",
+            json!({"path": existing_course}),
+            &format!("DELETE {existing_course}"),
         ),
         (
             "CreateProjection",
@@ -360,6 +377,10 @@ async fn every_write_makes_an_activity() {
     TestSong::new("Song").write(&server.packs().join("Pack"));
     TestSong::new("Doomed").write(&server.packs().join("Doomed Pack"));
     server.refresh().await;
+    let courses = server.folder().join("courses");
+    fs::create_dir_all(&courses).unwrap();
+    fs::write(courses.join("Existing.crs"), EXISTING_COURSE).unwrap();
+    server.read_small_folders().await;
     let songs = server
         .list(
             "ListSongs",
