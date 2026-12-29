@@ -151,16 +151,16 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub song_count: ::core::option::Option<i32>,
-    /// The steps types of its charts.
+    /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
     ///
-    /// Field 16: `steps_types`
+    /// Field 16: `steps_type_counts`
     #[serde(
-        rename = "stepsTypes",
-        alias = "steps_types",
-        with = "::buffa::json_helpers::repeated_enum",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+        rename = "stepsTypeCounts",
+        alias = "steps_type_counts",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
-    pub steps_types: ::buffa::alloc::vec::Vec<::buffa::EnumValue<StepsType>>,
+    pub steps_type_counts: ::buffa::alloc::vec::Vec<pack::StepsTypeCount>,
     /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
     ///
     /// Field 17: `incomplete`
@@ -219,7 +219,7 @@ impl ::core::fmt::Debug for Pack {
             .field("sync", &self.sync)
             .field("corrected", &self.corrected)
             .field("song_count", &self.song_count)
-            .field("steps_types", &self.steps_types)
+            .field("steps_type_counts", &self.steps_type_counts)
             .field("incomplete", &self.incomplete)
             .field("page_url", &self.page_url)
             .field("banner_url", &self.banner_url)
@@ -515,13 +515,13 @@ impl ::buffa::Message for Pack {
         if let Some(v) = self.song_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if !self.steps_types.is_empty() {
-            let payload: u64 = self
-                .steps_types
-                .iter()
-                .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
-                .sum::<u64>();
-            size += 2u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        for v in &self.steps_type_counts {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
         }
         if self.incomplete.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
@@ -605,16 +605,13 @@ impl ::buffa::Message for Pack {
         if let Some(v) = self.song_count {
             ::buffa::types::put_int32_field(15u32, v, buf);
         }
-        if !self.steps_types.is_empty() {
-            let payload: u64 = self
-                .steps_types
-                .iter()
-                .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
-                .sum::<u64>();
-            ::buffa::types::put_len_delimited_header(16u32, payload, buf);
-            for v in &self.steps_types {
-                ::buffa::types::encode_int32(v.to_i32(), buf);
-            }
+        for v in &self.steps_type_counts {
+            ::buffa::types::put_len_delimited_header(
+                16u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
         }
         if let Some(v) = self.incomplete {
             ::buffa::types::put_bool_field(17u32, v, buf);
@@ -804,42 +801,16 @@ impl ::buffa::Message for Pack {
                 );
             }
             16u32 => {
-                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
-                    let len = ::buffa::encoding::decode_varint(buf)?;
-                    let len = usize::try_from(len)
-                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
-                    if buf.remaining() < len {
-                        return ::core::result::Result::Err(
-                            ::buffa::DecodeError::UnexpectedEof,
-                        );
-                    }
-                    self.steps_types.reserve(len);
-                    let mut limited = buf.take(len);
-                    while limited.has_remaining() {
-                        self.steps_types
-                            .push(
-                                ::buffa::EnumValue::from(
-                                    ::buffa::types::decode_int32_packed(&mut limited)?,
-                                ),
-                            );
-                    }
-                    let leftover = limited.remaining();
-                    if leftover > 0 {
-                        limited.advance(leftover);
-                    }
-                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
-                    self.steps_types
-                        .push(
-                            ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
-                        );
-                } else {
-                    return ::core::result::Result::Err(
-                        ::buffa::encoding::wire_type_mismatch(
-                            tag,
-                            ::buffa::encoding::WireType::LengthDelimited,
-                        ),
-                    );
-                }
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.steps_type_counts.push(elem);
             }
             17u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -909,7 +880,7 @@ impl ::buffa::Message for Pack {
         self.sync = ::core::option::Option::None;
         self.corrected = ::core::option::Option::None;
         self.song_count = ::core::option::Option::None;
-        self.steps_types.clear();
+        self.steps_type_counts.clear();
         self.incomplete = ::core::option::Option::None;
         self.page_url = ::core::option::Option::None;
         self.banner_url = ::core::option::Option::None;
@@ -946,3 +917,243 @@ pub const __PACK_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_
     from_json: ::buffa::type_registry::any_from_json::<Pack>,
     is_wkt: false,
 };
+pub mod pack {
+    #[allow(unused_imports)]
+    use super::*;
+    /// How many songs have charts of one steps type.
+    #[derive(Clone, PartialEq, Default)]
+    #[derive(::serde::Serialize, ::serde::Deserialize)]
+    #[serde(default)]
+    pub struct StepsTypeCount {
+        /// The steps type.
+        ///
+        /// Field 1: `steps_type`
+        #[serde(
+            rename = "stepsType",
+            alias = "steps_type",
+            with = "::buffa::json_helpers::opt_enum",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub steps_type: ::core::option::Option<::buffa::EnumValue<super::StepsType>>,
+        /// How many songs.
+        ///
+        /// Field 2: `song_count`
+        #[serde(
+            rename = "songCount",
+            alias = "song_count",
+            with = "::buffa::json_helpers::opt_int32",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub song_count: ::core::option::Option<i32>,
+        #[serde(skip)]
+        #[doc(hidden)]
+        pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    }
+    impl ::core::fmt::Debug for StepsTypeCount {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.debug_struct("StepsTypeCount")
+                .field("steps_type", &self.steps_type)
+                .field("song_count", &self.song_count)
+                .finish()
+        }
+    }
+    impl StepsTypeCount {
+        /// Protobuf type URL for this message, for use with `Any::pack` and
+        /// `Any::unpack_if`.
+        ///
+        /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+        pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Pack.StepsTypeCount";
+    }
+    impl StepsTypeCount {
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::steps_type`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_steps_type(
+            mut self,
+            value: impl Into<::buffa::EnumValue<super::StepsType>>,
+        ) -> Self {
+            self.steps_type = Some(value.into());
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::song_count`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_song_count(mut self, value: i32) -> Self {
+            self.song_count = Some(value);
+            self
+        }
+    }
+    ::buffa::impl_default_instance!(StepsTypeCount);
+    impl ::buffa_descriptor::reflect::Reflectable for StepsTypeCount {
+        /// Bridge-mode reflective handle: encodes `self` and decodes
+        /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+        /// against the package's embedded descriptor pool.
+        ///
+        /// # Performance
+        ///
+        /// One full encode/decode round-trip plus a heap allocation per
+        /// call. Hold onto the returned handle for repeated field reads
+        /// rather than calling `reflect()` per field.
+        ///
+        /// # Panics
+        ///
+        /// Panics if the embedded `FileDescriptorSet` is malformed or
+        /// `Self::FULL_NAME` is not registered. Both indicate codegen
+        /// emitted inconsistent output, not consumer misuse — except
+        /// when this type was re-exported from a different
+        /// `buffa-build` invocation, whose pool is a different
+        /// instance. Each `generate_reflection(true)` codegen run
+        /// embeds its own pool; do not mix `reflect()` calls across
+        /// independently-generated crates.
+        fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+            let pool = __buffa::reflect::descriptor_pool();
+            let idx = pool
+                .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                        < Self as ::buffa::MessageName > ::FULL_NAME,
+                    )
+                });
+            ::buffa_descriptor::reflect::ReflectCow::Owned(
+                ::buffa::alloc::boxed::Box::new(
+                    ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                        self,
+                        ::buffa::alloc::sync::Arc::clone(pool),
+                        idx,
+                    ),
+                ),
+            )
+        }
+    }
+    impl ::buffa_descriptor::reflect::ReflectElement for StepsTypeCount {
+        /// Bridge-mode element reflection: each call snapshots this
+        /// element through [`Reflectable::reflect`]
+        /// (one encode/decode round-trip plus an allocation).
+        ///
+        /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+            ::buffa_descriptor::reflect::ValueRef::Message(
+                ::buffa_descriptor::reflect::Reflectable::reflect(self),
+            )
+        }
+    }
+    impl ::buffa::MessageName for StepsTypeCount {
+        const PACKAGE: &'static str = "grooverr.v1";
+        const NAME: &'static str = "Pack.StepsTypeCount";
+        const FULL_NAME: &'static str = "grooverr.v1.Pack.StepsTypeCount";
+        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Pack.StepsTypeCount";
+    }
+    impl ::buffa::Message for StepsTypeCount {
+        /// Returns the total encoded size in bytes.
+        ///
+        /// Accumulates in `u64` (which cannot overflow for in-memory
+        /// data) and saturates to `u32` at return, so a message whose
+        /// encoded size exceeds the 2 GiB protobuf limit yields a value
+        /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+        /// points reject, never a silently wrapped size.
+        #[allow(clippy::let_and_return)]
+        fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            let mut size = 0u64;
+            if let Some(ref v) = self.steps_type {
+                size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+            }
+            if let Some(v) = self.song_count {
+                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+            }
+            size += self.__buffa_unknown_fields.encoded_len() as u64;
+            ::buffa::saturate_size(size)
+        }
+        fn write_to(
+            &self,
+            _cache: &mut ::buffa::SizeCache,
+            buf: &mut impl ::buffa::EncodeSink,
+        ) {
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            if let Some(ref v) = self.steps_type {
+                ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
+            }
+            if let Some(v) = self.song_count {
+                ::buffa::types::put_int32_field(2u32, v, buf);
+            }
+            self.__buffa_unknown_fields.write_to(buf);
+        }
+        fn merge_field(
+            &mut self,
+            tag: ::buffa::encoding::Tag,
+            buf: &mut impl ::buffa::bytes::Buf,
+            ctx: ::buffa::DecodeContext<'_>,
+        ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+            #[allow(unused_imports)]
+            use ::buffa::bytes::Buf as _;
+            #[allow(unused_imports)]
+            use ::buffa::Enumeration as _;
+            match tag.field_number() {
+                1u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.steps_type = ::core::option::Option::Some(
+                        ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                    );
+                }
+                2u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.song_count = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(buf)?,
+                    );
+                }
+                _ => {
+                    self.__buffa_unknown_fields
+                        .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                }
+            }
+            ::core::result::Result::Ok(())
+        }
+        fn clear(&mut self) {
+            self.steps_type = ::core::option::Option::None;
+            self.song_count = ::core::option::Option::None;
+            self.__buffa_unknown_fields.clear();
+        }
+    }
+    impl ::buffa::ExtensionSet for StepsTypeCount {
+        const PROTO_FQN: &'static str = "grooverr.v1.Pack.StepsTypeCount";
+        fn unknown_fields(&self) -> &::buffa::UnknownFields {
+            &self.__buffa_unknown_fields
+        }
+        fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+            &mut self.__buffa_unknown_fields
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for StepsTypeCount {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    #[doc(hidden)]
+    pub const __STEPS_TYPE_COUNT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+        type_url: "type.googleapis.com/grooverr.v1.Pack.StepsTypeCount",
+        to_json: ::buffa::type_registry::any_to_json::<StepsTypeCount>,
+        from_json: ::buffa::type_registry::any_from_json::<StepsTypeCount>,
+        is_wkt: false,
+    };
+    #[doc(inline)]
+    pub use super::__buffa::view::pack::StepsTypeCountView;
+    #[doc(inline)]
+    pub use super::__buffa::view::pack::StepsTypeCountOwnedView;
+}

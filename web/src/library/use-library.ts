@@ -41,7 +41,10 @@ export function useLibrary() {
 /** Only the packs that have charts of a style. */
 export function ofStyle(groups: PackGroup[], stepsType: StepsType): PackGroup[] {
   return groups
-    .map((group) => ({ ...group, packs: group.packs.filter((pack) => pack.stepsTypes.includes(stepsType)) }))
+    .map((group) => ({
+      ...group,
+      packs: group.packs.filter((pack) => pack.stepsTypeCounts.some((each) => each.stepsType === stepsType)),
+    }))
     .filter((group) => group.packs.length > 0);
 }
 

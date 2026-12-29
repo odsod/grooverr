@@ -133,6 +133,17 @@ pub struct Course {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub background_url: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The length of the music of all songs together, without those that the game skips. Not set if a rule picks a song, or
+    /// the length of one is unknown.
+    ///
+    /// Field 16: `length_seconds`
+    #[serde(
+        rename = "lengthSeconds",
+        alias = "length_seconds",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub length_seconds: ::core::option::Option<i32>,
     /// What is played, in order.
     ///
     /// Field 15: `entries`
@@ -163,6 +174,7 @@ impl ::core::fmt::Debug for Course {
             .field("endless", &self.endless)
             .field("banner_url", &self.banner_url)
             .field("background_url", &self.background_url)
+            .field("length_seconds", &self.length_seconds)
             .field("entries", &self.entries)
             .finish()
     }
@@ -267,6 +279,13 @@ impl Course {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.background_url = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::length_seconds`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_length_seconds(mut self, value: i32) -> Self {
+        self.length_seconds = Some(value);
         self
     }
 }
@@ -414,6 +433,9 @@ impl ::buffa::Message for Course {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.length_seconds {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -493,6 +515,9 @@ impl ::buffa::Message for Course {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if let Some(v) = self.length_seconds {
+            ::buffa::types::put_int32_field(16u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -675,6 +700,15 @@ impl ::buffa::Message for Course {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.entries.push(elem);
             }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.length_seconds = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -698,6 +732,7 @@ impl ::buffa::Message for Course {
         self.banner_url = ::core::option::Option::None;
         self.background_url = ::core::option::Option::None;
         self.entries.clear();
+        self.length_seconds = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1045,6 +1080,26 @@ pub mod course {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub gain_seconds: ::core::option::Option<i32>,
+        /// The length of the music of `song`. Not set for a rule, or if it is unknown.
+        ///
+        /// Field 11: `length_seconds`
+        #[serde(
+            rename = "lengthSeconds",
+            alias = "length_seconds",
+            with = "::buffa::json_helpers::opt_int32",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub length_seconds: ::core::option::Option<i32>,
+        /// The charts of `song` that fit `difficulty` or the levels. There can be one for each steps type, and the game takes
+        /// the one for how the player stands. Empty for a rule, or if the song has none that fits.
+        ///
+        /// Field 12: `charts`
+        #[serde(
+            rename = "charts",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+            deserialize_with = "::buffa::json_helpers::null_as_default"
+        )]
+        pub charts: ::buffa::alloc::vec::Vec<super::course::entry::Chart>,
         #[serde(flatten)]
         pub pick: ::core::option::Option<super::__buffa::oneof::course::entry::Pick>,
         #[serde(skip)]
@@ -1061,6 +1116,8 @@ pub mod course {
                 .field("modifiers", &self.modifiers)
                 .field("gain_life_count", &self.gain_life_count)
                 .field("gain_seconds", &self.gain_seconds)
+                .field("length_seconds", &self.length_seconds)
+                .field("charts", &self.charts)
                 .field("pick", &self.pick)
                 .finish()
         }
@@ -1129,6 +1186,13 @@ pub mod course {
         ///Sets [`Self::gain_seconds`] to `Some(value)`, consuming and returning `self`.
         pub fn with_gain_seconds(mut self, value: i32) -> Self {
             self.gain_seconds = Some(value);
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::length_seconds`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_length_seconds(mut self, value: i32) -> Self {
+            self.length_seconds = Some(value);
             self
         }
     }
@@ -1202,7 +1266,7 @@ pub mod course {
         /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
         /// points reject, never a silently wrapped size.
         #[allow(clippy::let_and_return)]
-        fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
             #[allow(unused_imports)]
             use ::buffa::Enumeration as _;
             let mut size = 0u64;
@@ -1240,12 +1304,23 @@ pub mod course {
             if let Some(v) = self.gain_seconds {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
+            if let Some(v) = self.length_seconds {
+                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+            }
+            for v in &self.charts {
+                let __slot = __cache.reserve();
+                let inner_size = v.compute_size(__cache);
+                __cache.set(__slot, inner_size);
+                size
+                    += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                        + inner_size as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
         fn write_to(
             &self,
-            _cache: &mut ::buffa::SizeCache,
+            __cache: &mut ::buffa::SizeCache,
             buf: &mut impl ::buffa::EncodeSink,
         ) {
             #[allow(unused_imports)]
@@ -1283,6 +1358,17 @@ pub mod course {
             }
             if let Some(v) = self.gain_seconds {
                 ::buffa::types::put_int32_field(10u32, v, buf);
+            }
+            if let Some(v) = self.length_seconds {
+                ::buffa::types::put_int32_field(11u32, v, buf);
+            }
+            for v in &self.charts {
+                ::buffa::types::put_len_delimited_header(
+                    12u32,
+                    u64::from(__cache.consume_next()),
+                    buf,
+                );
+                v.write_to(__cache, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -1399,6 +1485,27 @@ pub mod course {
                         ::buffa::types::decode_int32(buf)?,
                     );
                 }
+                11u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.length_seconds = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(buf)?,
+                    );
+                }
+                12u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    let mut elem = ::core::default::Default::default();
+                    ctx.register_element_memory(
+                        ::buffa::__private::element_footprint(&elem),
+                    )?;
+                    ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                    self.charts.push(elem);
+                }
                 _ => {
                     self.__buffa_unknown_fields
                         .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1415,6 +1522,8 @@ pub mod course {
             self.modifiers = ::core::option::Option::None;
             self.gain_life_count = ::core::option::Option::None;
             self.gain_seconds = ::core::option::Option::None;
+            self.length_seconds = ::core::option::Option::None;
+            self.charts.clear();
             self.__buffa_unknown_fields.clear();
         }
     }
@@ -1465,6 +1574,12 @@ pub mod course {
                     > = None;
                     let mut __f_gain_seconds: ::core::option::Option<
                         ::core::option::Option<i32>,
+                    > = None;
+                    let mut __f_length_seconds: ::core::option::Option<
+                        ::core::option::Option<i32>,
+                    > = None;
+                    let mut __f_charts: ::core::option::Option<
+                        ::buffa::alloc::vec::Vec<super::course::entry::Chart>,
                     > = None;
                     let mut __oneof_pick: ::core::option::Option<
                         super::__buffa::oneof::course::entry::Pick,
@@ -1583,6 +1698,44 @@ pub mod course {
                                     map.next_value_seed(_S)?
                                 });
                             }
+                            "lengthSeconds" | "length_seconds" => {
+                                __f_length_seconds = Some({
+                                    struct _S;
+                                    impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                        type Value = ::core::option::Option<i32>;
+                                        fn deserialize<D: ::serde::Deserializer<'de>>(
+                                            self,
+                                            d: D,
+                                        ) -> ::core::result::Result<
+                                            ::core::option::Option<i32>,
+                                            D::Error,
+                                        > {
+                                            ::buffa::json_helpers::opt_int32::deserialize(d)
+                                        }
+                                    }
+                                    map.next_value_seed(_S)?
+                                });
+                            }
+                            "charts" => {
+                                __f_charts = Some({
+                                    struct _S;
+                                    impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                        type Value = ::buffa::alloc::vec::Vec<
+                                            super::course::entry::Chart,
+                                        >;
+                                        fn deserialize<D: ::serde::Deserializer<'de>>(
+                                            self,
+                                            d: D,
+                                        ) -> ::core::result::Result<
+                                            ::buffa::alloc::vec::Vec<super::course::entry::Chart>,
+                                            D::Error,
+                                        > {
+                                            ::buffa::json_helpers::null_as_default(d)
+                                        }
+                                    }
+                                    map.next_value_seed(_S)?
+                                });
+                            }
                             "song" => {
                                 let v: ::core::option::Option<
                                     ::buffa::alloc::string::String,
@@ -1684,6 +1837,12 @@ pub mod course {
                     if let ::core::option::Option::Some(v) = __f_gain_seconds {
                         __r.gain_seconds = v;
                     }
+                    if let ::core::option::Option::Some(v) = __f_length_seconds {
+                        __r.length_seconds = v;
+                    }
+                    if let ::core::option::Option::Some(v) = __f_charts {
+                        __r.charts = v;
+                    }
                     __r.pick = __oneof_pick;
                     Ok(__r)
                 }
@@ -1714,8 +1873,323 @@ pub mod course {
     pub mod entry {
         #[allow(unused_imports)]
         use super::*;
+        /// A chart that the entry can play.
+        #[derive(Clone, PartialEq, Default)]
+        #[derive(::serde::Serialize, ::serde::Deserialize)]
+        #[serde(default)]
+        pub struct Chart {
+            /// The chart.
+            ///
+            /// Field 1: `chart`
+            #[serde(
+                rename = "chart",
+                skip_serializing_if = "::core::option::Option::is_none"
+            )]
+            pub chart: ::core::option::Option<::buffa::alloc::string::String>,
+            /// The game and the pads that it is for.
+            ///
+            /// Field 2: `steps_type`
+            #[serde(
+                rename = "stepsType",
+                alias = "steps_type",
+                with = "::buffa::json_helpers::opt_enum",
+                skip_serializing_if = "::core::option::Option::is_none"
+            )]
+            pub steps_type: ::core::option::Option<
+                ::buffa::EnumValue<super::super::StepsType>,
+            >,
+            /// The slot in the game.
+            ///
+            /// Field 3: `difficulty`
+            #[serde(
+                rename = "difficulty",
+                with = "::buffa::json_helpers::opt_enum",
+                skip_serializing_if = "::core::option::Option::is_none"
+            )]
+            pub difficulty: ::core::option::Option<
+                ::buffa::EnumValue<super::super::Difficulty>,
+            >,
+            /// The level in this song.
+            ///
+            /// Field 4: `level`
+            #[serde(
+                rename = "level",
+                with = "::buffa::json_helpers::opt_int32",
+                skip_serializing_if = "::core::option::Option::is_none"
+            )]
+            pub level: ::core::option::Option<i32>,
+            #[serde(skip)]
+            #[doc(hidden)]
+            pub __buffa_unknown_fields: ::buffa::UnknownFields,
+        }
+        impl ::core::fmt::Debug for Chart {
+            fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                f.debug_struct("Chart")
+                    .field("chart", &self.chart)
+                    .field("steps_type", &self.steps_type)
+                    .field("difficulty", &self.difficulty)
+                    .field("level", &self.level)
+                    .finish()
+            }
+        }
+        impl Chart {
+            /// Protobuf type URL for this message, for use with `Any::pack` and
+            /// `Any::unpack_if`.
+            ///
+            /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+            pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Course.Entry.Chart";
+        }
+        impl Chart {
+            #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+            #[inline]
+            ///Sets [`Self::chart`] to `Some(value)`, consuming and returning `self`.
+            pub fn with_chart(
+                mut self,
+                value: impl Into<::buffa::alloc::string::String>,
+            ) -> Self {
+                self.chart = Some(value.into());
+                self
+            }
+            #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+            #[inline]
+            ///Sets [`Self::steps_type`] to `Some(value)`, consuming and returning `self`.
+            pub fn with_steps_type(
+                mut self,
+                value: impl Into<::buffa::EnumValue<super::super::StepsType>>,
+            ) -> Self {
+                self.steps_type = Some(value.into());
+                self
+            }
+            #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+            #[inline]
+            ///Sets [`Self::difficulty`] to `Some(value)`, consuming and returning `self`.
+            pub fn with_difficulty(
+                mut self,
+                value: impl Into<::buffa::EnumValue<super::super::Difficulty>>,
+            ) -> Self {
+                self.difficulty = Some(value.into());
+                self
+            }
+            #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+            #[inline]
+            ///Sets [`Self::level`] to `Some(value)`, consuming and returning `self`.
+            pub fn with_level(mut self, value: i32) -> Self {
+                self.level = Some(value);
+                self
+            }
+        }
+        ::buffa::impl_default_instance!(Chart);
+        impl ::buffa_descriptor::reflect::Reflectable for Chart {
+            /// Bridge-mode reflective handle: encodes `self` and decodes
+            /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
+            /// against the package's embedded descriptor pool.
+            ///
+            /// # Performance
+            ///
+            /// One full encode/decode round-trip plus a heap allocation per
+            /// call. Hold onto the returned handle for repeated field reads
+            /// rather than calling `reflect()` per field.
+            ///
+            /// # Panics
+            ///
+            /// Panics if the embedded `FileDescriptorSet` is malformed or
+            /// `Self::FULL_NAME` is not registered. Both indicate codegen
+            /// emitted inconsistent output, not consumer misuse — except
+            /// when this type was re-exported from a different
+            /// `buffa-build` invocation, whose pool is a different
+            /// instance. Each `generate_reflection(true)` codegen run
+            /// embeds its own pool; do not mix `reflect()` calls across
+            /// independently-generated crates.
+            fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
+                let pool = __buffa::reflect::descriptor_pool();
+                let idx = pool
+                    .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
+                            < Self as ::buffa::MessageName > ::FULL_NAME,
+                        )
+                    });
+                ::buffa_descriptor::reflect::ReflectCow::Owned(
+                    ::buffa::alloc::boxed::Box::new(
+                        ::buffa_descriptor::reflect::DynamicMessage::from_message(
+                            self,
+                            ::buffa::alloc::sync::Arc::clone(pool),
+                            idx,
+                        ),
+                    ),
+                )
+            }
+        }
+        impl ::buffa_descriptor::reflect::ReflectElement for Chart {
+            /// Bridge-mode element reflection: each call snapshots this
+            /// element through [`Reflectable::reflect`]
+            /// (one encode/decode round-trip plus an allocation).
+            ///
+            /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
+            fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
+                ::buffa_descriptor::reflect::ValueRef::Message(
+                    ::buffa_descriptor::reflect::Reflectable::reflect(self),
+                )
+            }
+        }
+        impl ::buffa::MessageName for Chart {
+            const PACKAGE: &'static str = "grooverr.v1";
+            const NAME: &'static str = "Course.Entry.Chart";
+            const FULL_NAME: &'static str = "grooverr.v1.Course.Entry.Chart";
+            const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Course.Entry.Chart";
+        }
+        impl ::buffa::Message for Chart {
+            /// Returns the total encoded size in bytes.
+            ///
+            /// Accumulates in `u64` (which cannot overflow for in-memory
+            /// data) and saturates to `u32` at return, so a message whose
+            /// encoded size exceeds the 2 GiB protobuf limit yields a value
+            /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+            /// points reject, never a silently wrapped size.
+            #[allow(clippy::let_and_return)]
+            fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                let mut size = 0u64;
+                if let Some(ref v) = self.chart {
+                    size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+                }
+                if let Some(ref v) = self.steps_type {
+                    size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+                }
+                if let Some(ref v) = self.difficulty {
+                    size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+                }
+                if let Some(v) = self.level {
+                    size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+                }
+                size += self.__buffa_unknown_fields.encoded_len() as u64;
+                ::buffa::saturate_size(size)
+            }
+            fn write_to(
+                &self,
+                _cache: &mut ::buffa::SizeCache,
+                buf: &mut impl ::buffa::EncodeSink,
+            ) {
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                if let Some(ref v) = self.chart {
+                    ::buffa::types::put_string_field(1u32, v, buf);
+                }
+                if let Some(ref v) = self.steps_type {
+                    ::buffa::types::put_int32_field(2u32, v.to_i32(), buf);
+                }
+                if let Some(ref v) = self.difficulty {
+                    ::buffa::types::put_int32_field(3u32, v.to_i32(), buf);
+                }
+                if let Some(v) = self.level {
+                    ::buffa::types::put_int32_field(4u32, v, buf);
+                }
+                self.__buffa_unknown_fields.write_to(buf);
+            }
+            fn merge_field(
+                &mut self,
+                tag: ::buffa::encoding::Tag,
+                buf: &mut impl ::buffa::bytes::Buf,
+                ctx: ::buffa::DecodeContext<'_>,
+            ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+                #[allow(unused_imports)]
+                use ::buffa::bytes::Buf as _;
+                #[allow(unused_imports)]
+                use ::buffa::Enumeration as _;
+                match tag.field_number() {
+                    1u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        )?;
+                        ::buffa::types::merge_string(
+                            self
+                                .chart
+                                .get_or_insert_with(::buffa::alloc::string::String::new),
+                            buf,
+                        )?;
+                    }
+                    2u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        self.steps_type = ::core::option::Option::Some(
+                            ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                        );
+                    }
+                    3u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        self.difficulty = ::core::option::Option::Some(
+                            ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                        );
+                    }
+                    4u32 => {
+                        ::buffa::encoding::check_wire_type(
+                            tag,
+                            ::buffa::encoding::WireType::Varint,
+                        )?;
+                        self.level = ::core::option::Option::Some(
+                            ::buffa::types::decode_int32(buf)?,
+                        );
+                    }
+                    _ => {
+                        self.__buffa_unknown_fields
+                            .push(
+                                ::buffa::encoding::decode_unknown_field(tag, buf, ctx)?,
+                            );
+                    }
+                }
+                ::core::result::Result::Ok(())
+            }
+            fn clear(&mut self) {
+                self.chart = ::core::option::Option::None;
+                self.steps_type = ::core::option::Option::None;
+                self.difficulty = ::core::option::Option::None;
+                self.level = ::core::option::Option::None;
+                self.__buffa_unknown_fields.clear();
+            }
+        }
+        impl ::buffa::ExtensionSet for Chart {
+            const PROTO_FQN: &'static str = "grooverr.v1.Course.Entry.Chart";
+            fn unknown_fields(&self) -> &::buffa::UnknownFields {
+                &self.__buffa_unknown_fields
+            }
+            fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
+                &mut self.__buffa_unknown_fields
+            }
+        }
+        impl ::buffa::json_helpers::ProtoElemJson for Chart {
+            fn serialize_proto_json<S: ::serde::Serializer>(
+                v: &Self,
+                s: S,
+            ) -> ::core::result::Result<S::Ok, S::Error> {
+                ::serde::Serialize::serialize(v, s)
+            }
+            fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+                d: D,
+            ) -> ::core::result::Result<Self, D::Error> {
+                <Self as ::serde::Deserialize>::deserialize(d)
+            }
+        }
+        #[doc(hidden)]
+        pub const __CHART_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+            type_url: "type.googleapis.com/grooverr.v1.Course.Entry.Chart",
+            to_json: ::buffa::type_registry::any_to_json::<Chart>,
+            from_json: ::buffa::type_registry::any_from_json::<Chart>,
+            is_wkt: false,
+        };
         #[doc(inline)]
         pub use super::super::__buffa::oneof::course::entry::Pick;
+        #[doc(inline)]
+        pub use super::super::__buffa::view::course::entry::ChartView;
+        #[doc(inline)]
+        pub use super::super::__buffa::view::course::entry::ChartOwnedView;
         #[doc(inline)]
         pub use super::super::__buffa::view::oneof::course::entry::Pick as PickView;
     }

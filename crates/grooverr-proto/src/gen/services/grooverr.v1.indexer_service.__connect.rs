@@ -190,7 +190,7 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists indexers, by name.
+    /// Lists indexers, by `priority` and then by name.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -213,7 +213,7 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Turns an indexer on or off, or sets its cookie. A cookie for an indexer without `accepts_cookie` is an error.
+    /// Turns an indexer on or off, or sets its cookie or `priority`. A cookie for an indexer without `accepts_cookie` is an error.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

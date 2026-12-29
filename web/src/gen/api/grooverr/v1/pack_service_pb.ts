@@ -72,7 +72,8 @@ export type ListPacksRequest = Message<"grooverr.v1.ListPacksRequest"> & {
    * - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
    * - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
    * - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
-   * - List of names of values: `steps_types`. With `in` and `size()`.
+   * - `steps_type_counts.exists(c, ...)`: a steps type of the pack fits all that is asked. Inside: `c.steps_type`, the name
+   *   of a value, and `c.song_count`, a number.
    * - `in_folder("folders/packs-4f1c22")`: the folder has songs of the pack. A pack can be in two.
    * - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
    *   player.
@@ -84,7 +85,7 @@ export type ListPacksRequest = Message<"grooverr.v1.ListPacksRequest"> & {
    * Examples:
    * - The packs of a series: `series == "series/itl-59f606"`
    * - For the dance pad, added this month:
-   *   `"DANCE_SINGLE" in steps_types && create_time >= timestamp("2026-12-01T00:00:00Z")`
+   *   `steps_type_counts.exists(c, c.steps_type == "DANCE_SINGLE") && create_time >= timestamp("2026-12-01T00:00:00Z")`
    * - Packs that `Pack.ini` says have ITG sync: `sync == "ITG_SYNC"`
    * - Packs that Grooverr corrected: `corrected`
    *

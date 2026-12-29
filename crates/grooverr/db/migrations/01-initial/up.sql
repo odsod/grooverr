@@ -57,7 +57,8 @@ CREATE TABLE indexer (
   state TEXT NOT NULL,
   problems TEXT NOT NULL DEFAULT '[]',
   retry_time TEXT,
-  update_time TEXT
+  update_time TEXT,
+  priority INTEGER NOT NULL DEFAULT 25
 ) STRICT;
 
 CREATE TABLE download (

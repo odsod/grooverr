@@ -5,7 +5,7 @@
 /// CreateDownload gets what it found. ListRankings has their lists.
 ///
 /// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-/// comes with a new version of Grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
+/// comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
 /// login. To get songs from another site, use a link or an upload: see DownloadService.
 ///
 /// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
@@ -66,6 +66,11 @@ pub struct IndexerView<'a> {
     pub retry_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
+    /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
+    /// the first one that answers is the release, and the others are its `copy_releases`.
+    ///
+    /// Field 12: `priority`
+    pub priority: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for IndexerView<'a> {
@@ -82,6 +87,7 @@ impl<'a> ::core::fmt::Debug for IndexerView<'a> {
             .field("cookie", &::core::format_args!("[REDACTED]"))
             .field("has_cookie", &self.has_cookie)
             .field("retry_time", &self.retry_time)
+            .field("priority", &self.priority)
             .finish()
     }
 }
@@ -215,6 +221,13 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
                     }
                 }
             }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.priority = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -286,6 +299,7 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
                 }
                 None => ::buffa::MessageField::none(),
             },
+            priority: self.priority,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -344,6 +358,9 @@ impl<'a> ::buffa::ViewEncode<'a> for IndexerView<'a> {
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
+        }
+        if let Some(v) = self.priority {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -404,6 +421,9 @@ impl<'a> ::buffa::ViewEncode<'a> for IndexerView<'a> {
             );
             self.retry_time.write_to(__cache, buf);
         }
+        if let Some(v) = self.priority {
+            ::buffa::types::put_int32_field(12u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -461,6 +481,9 @@ impl<'__a> ::serde::Serialize for IndexerView<'__a> {
             if let ::core::option::Option::Some(__v) = self.retry_time.as_option() {
                 __map.serialize_entry("retryTime", __v)?;
             }
+        }
+        if let ::core::option::Option::Some(__v) = self.priority {
+            __map.serialize_entry("priority", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         __map.end()
     }
@@ -641,6 +664,14 @@ impl IndexerOwnedView {
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
     > {
         &self.0.reborrow().retry_time
+    }
+    /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
+    /// the first one that answers is the release, and the others are its `copy_releases`.
+    ///
+    /// Field 12: `priority`
+    #[must_use]
+    pub fn priority(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().priority
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<IndexerView<'static>>>

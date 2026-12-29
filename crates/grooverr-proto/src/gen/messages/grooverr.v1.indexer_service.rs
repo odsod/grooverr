@@ -719,7 +719,7 @@ pub struct UpdateIndexerRequest {
     )]
     pub indexer: ::buffa::MessageField<Indexer, ::buffa::Inline<Indexer>>,
     /// The fields to write. If not set, those that `indexer` has. To delete the cookie, name it here and leave it out of
-    /// `indexer`.
+    /// `indexer`. In the same way, `priority` becomes 25 again.
     ///
     /// Field 3: `update_mask`
     #[serde(

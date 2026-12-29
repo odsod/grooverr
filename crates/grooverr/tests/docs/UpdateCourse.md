@@ -11,6 +11,8 @@ its path and its scores.
 type CoursePath = string;
 /** `packs/{pack_id}/songs/{song_id}` */
 type SongPath = string;
+/** `charts/{chart_id}` */
+type ChartPath = string;
 
 /** The request of UpdateCourse. The course must have the `etag` that you read. GetCourse gives it. */
 interface UpdateCourseRequest {
@@ -68,6 +70,12 @@ interface Course {
   readonly bannerUrl?: string;
   /** The address of the background, as a path on this server. Not set if the course has none. Starts with "/". */
   readonly backgroundUrl?: string;
+  /**
+   * The length of the music of all songs together, without those that the game skips. Not set if a rule picks a song, or
+   * the length of one is unknown.
+   * 0 or more.
+   */
+  readonly lengthSeconds?: number;
   /** What is played, in order. At most 2000 items. */
   entries?: CourseEntry[];
 }
@@ -136,6 +144,13 @@ type CourseEntry = {
   gainLifeCount?: number;
   /** How many whole seconds the song gives, for a course against time (`GAINSECONDS`). 0 or more. */
   gainSeconds?: number;
+  /** The length of the music of `song`. Not set for a rule, or if it is unknown. 0 or more. */
+  readonly lengthSeconds?: number;
+  /**
+   * The charts of `song` that fit `difficulty` or the levels. There can be one for each steps type, and the game takes
+   * the one for how the player stands. Empty for a rule, or if the song has none that fits.
+   */
+  readonly charts?: CourseEntryChart[];
 } & (
   | {
       /** A song of the library. */
@@ -205,4 +220,30 @@ type Difficulty =
   | "CHALLENGE"
   /** An extra chart. A song can have many. */
   | "EDIT";
+
+/** A chart that the entry can play. */
+interface CourseEntryChart {
+  /** The chart. */
+  chart?: ChartPath;
+  /** The game and the pads that it is for. */
+  stepsType?: StepsType;
+  /** The slot in the game. */
+  difficulty?: Difficulty;
+  /** The level in this song. 0 or more. */
+  level?: number;
+}
+
+/**
+ * The game and the pads that steps are for: `StepsType` upstream, and `#STEPSTYPE` in a simfile. It has
+ * all types of StepMania, ITGmania and DeadSync. New ones can come.
+ * What each means: /docs/StepsType.
+ */
+type StepsType =
+  | "STEPS_TYPE_UNKNOWN" | "DANCE_SINGLE" | "DANCE_DOUBLE" | "DANCE_COUPLE" | "DANCE_ROUTINE" | "DANCE_SOLO"
+  | "DANCE_THREEPANEL" | "PUMP_SINGLE" | "PUMP_DOUBLE" | "PUMP_COUPLE" | "PUMP_ROUTINE" | "PUMP_HALFDOUBLE"
+  | "TECHNO_SINGLE4" | "TECHNO_SINGLE5" | "TECHNO_SINGLE8" | "TECHNO_DOUBLE4" | "TECHNO_DOUBLE5" | "TECHNO_DOUBLE8"
+  | "LIGHTS_CABINET" | "KB7_SINGLE" | "EZ2_SINGLE" | "EZ2_DOUBLE" | "EZ2_REAL" | "PARA_SINGLE" | "DS3DDX_SINGLE"
+  | "BM_SINGLE5" | "BM_VERSUS5" | "BM_DOUBLE5" | "BM_SINGLE7" | "BM_VERSUS7" | "BM_DOUBLE7" | "MANIAX_SINGLE"
+  | "MANIAX_DOUBLE" | "PNM_FIVE" | "PNM_NINE" | "KICKBOX_HUMAN" | "KICKBOX_QUADARM" | "KICKBOX_INSECT"
+  | "KICKBOX_ARACHNID";
 ```

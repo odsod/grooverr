@@ -15,12 +15,12 @@ service IndexerService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists indexers, by name.
+  // Lists indexers, by `priority` and then by name.
   rpc ListIndexers(ListIndexersRequest) returns (ListIndexersResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Turns an indexer on or off, or sets its cookie. A cookie for an indexer without `accepts_cookie` is an error.
+  // Turns an indexer on or off, or sets its cookie or `priority`. A cookie for an indexer without `accepts_cookie` is an error.
   rpc UpdateIndexer(UpdateIndexerRequest) returns (Indexer) {
     option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
@@ -78,13 +78,14 @@ message UpdateIndexerRequest {
     (buf.validate.field).required = true
   ];
   // The fields to write. If not set, those that `indexer` has. To delete the cookie, name it here and leave it out of
-  // `indexer`.
+  // `indexer`. In the same way, `priority` becomes 25 again.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
       in: [
         "enabled",
-        "cookie"
+        "cookie",
+        "priority"
       ]
     }
   ];

@@ -250,7 +250,12 @@ pub fn media_file(
 fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
     let sql = "SELECT entry.rule, entry.unresolved, entry.difficulty, entry.min_level, entry.max_level,
             entry.modifiers, entry.gain_life_count, entry.gain_seconds,
-            song.path AS song_path, song.display_name AS song_display_name
+            song.path AS song_path, song.display_name AS song_display_name, song.length_seconds,
+            (SELECT json_group_array(json_object('chart', chart.path, 'stepsType', chart.steps_type,
+                    'difficulty', steps.difficulty, 'level', steps.level) ORDER BY chart.steps_type, steps.level, steps.position)
+                FROM steps JOIN chart ON chart.id = steps.chart
+                WHERE steps.song = song.id AND (steps.difficulty = entry.difficulty
+                    OR steps.level BETWEEN entry.min_level AND entry.max_level)) AS charts
         FROM course JOIN course_entry entry ON entry.course = course.id
             LEFT JOIN song ON song.path = (
                 SELECT other.path FROM song other
@@ -262,7 +267,21 @@ fn with_entries(conn: &Connection, course: Course) -> Result<Course, Error> {
     let mut entries = conn.prepare_cached(sql)?;
     let rows = entries.query_map([course.path.as_deref().unwrap_or_default()], entry_from_row)?;
     let entries = rows.collect::<Result<Vec<_>, _>>()?;
-    Ok(Course { entries, ..course })
+    let length_seconds = length_of(&entries);
+    Ok(Course {
+        entries,
+        length_seconds,
+        ..course
+    })
+}
+
+/// The length of all songs, if it is known. The game skips a song that it does not have.
+fn length_of(entries: &[Entry]) -> Option<i32> {
+    entries
+        .iter()
+        .filter(|entry| !matches!(entry.pick, Some(Pick::UnresolvedSong(_))))
+        .map(|entry| entry.length_seconds)
+        .sum()
 }
 
 fn entry_from_row(row: &Row<'_>) -> rusqlite::Result<Entry> {
@@ -287,6 +306,8 @@ fn entry_from_row(row: &Row<'_>) -> rusqlite::Result<Entry> {
         modifiers: row.get("modifiers")?,
         gain_life_count: row.get("gain_life_count")?,
         gain_seconds: row.get("gain_seconds")?,
+        length_seconds: row.get("length_seconds")?,
+        charts: row::json(row, "charts")?.unwrap_or_default(),
         pick,
         ..Entry::default()
     })

@@ -25,8 +25,11 @@ use crate::{
     },
 };
 
-const SELECT: &str = "SELECT path, enabled, state, problems, retry_time, update_time,
+const SELECT: &str = "SELECT path, enabled, state, problems, retry_time, update_time, priority,
     cookie IS NOT NULL AS has_cookie FROM indexer";
+
+/// As in the table, and as in Sonarr.
+const DEFAULT_PRIORITY: i32 = 25;
 
 /// How many failures in a row an indexer had since the server started.
 #[derive(Debug, Clone, Default)]
@@ -253,6 +256,7 @@ pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> 
         cookie: None,
         has_cookie: Some(row.get("has_cookie")?),
         retry_time: row::time(row, "retry_time")?.into(),
+        priority: row.get("priority")?,
         ..Indexer::default()
     })
 }
@@ -271,7 +275,7 @@ pub(crate) fn get(conn: &Connection, path: &str) -> Result<Indexer, Error> {
     indexer.ok_or_else(|| error::not_found(path))
 }
 
-/// Reads all indexers that this version knows, by name.
+/// Reads all indexers that this version knows, by priority and then by name.
 pub(crate) fn list(conn: &Connection) -> Result<Vec<Indexer>, Error> {
     let mut statement = conn.prepare(SELECT)?;
     let mut rows = statement.query([])?;
@@ -283,8 +287,9 @@ pub(crate) fn list(conn: &Connection) -> Result<Vec<Indexer>, Error> {
         }
     }
     indexers.sort_by(|a, b| {
-        a.display_name
-            .cmp(&b.display_name)
+        a.priority
+            .cmp(&b.priority)
+            .then_with(|| a.display_name.cmp(&b.display_name))
             .then_with(|| a.path.cmp(&b.path))
     });
     Ok(indexers)
@@ -372,6 +377,13 @@ impl IndexerService for App {
                 let sql = "UPDATE indexer SET cookie = ? WHERE path = ? AND cookie IS NOT ?";
                 if tx.execute(sql, params![&value, &wanted, &value])? > 0 {
                     changed.push("cookie".to_owned());
+                }
+            }
+            if fields.iter().any(|field| field == "priority") {
+                let value = indexer.priority.unwrap_or(DEFAULT_PRIORITY);
+                let sql = "UPDATE indexer SET priority = ? WHERE path = ? AND priority IS NOT ?";
+                if tx.execute(sql, params![value, &wanted, value])? > 0 {
+                    changed.push("priority".to_owned());
                 }
             }
             if changed.is_empty() {

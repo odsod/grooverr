@@ -22,7 +22,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/pack.proto.
  */
 export const file_grooverr_v1_pack: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSLHBgoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgFIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgGIAEoCUIGik8DGgEDEhoKCnNvcnRfdGl0bGUYByABKAlCBopPAxoBAxIbCgtmb2xkZXJfbmFtZRgIIAEoCUIGik8DGgEDEi0KBnNlcmllcxgJIAEoCUIdik8aEhVncm9vdmVyci5kYW5jZS9zZXJpZXMaAQMSLgoTc2VyaWVzX2Rpc3BsYXlfbmFtZRgKIAEoCUIRukgIcgaItRgBEAGKTwMaAQESIgoSc2VyaWVzX2ZvbGRlcl9uYW1lGAsgASgJQgaKTwMaAQMSGwoEeWVhchgMIAEoBUINukgEGgIoAYpPAxoBARInCgRzeW5jGA0gASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IGik8DGgEDEhkKCWNvcnJlY3RlZBgOIAEoCEIGik8DGgEDEiEKCnNvbmdfY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSOwoLc3RlcHNfdHlwZXMYECADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEhoKCmluY29tcGxldGUYESABKAhCBopPAxoBAxIhCghwYWdlX3VybBgSIAEoCUIPukgGcgSQtRgBik8DGgEDEiIKCmJhbm5lcl91cmwYEyABKAlCDrpIBXIDOgEvik8DGgEDEiYKDmJhY2tncm91bmRfdXJsGBQgASgJQg66SAVyAzoBL4pPAxoBAzo2kk8zChNncm9vdmVyci5kYW5jZS9wYWNrEg9wYWNrcy97cGFja19pZH0aBHBhY2siBXBhY2tzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
+  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSKqBwoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgFIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgGIAEoCUIGik8DGgEDEhoKCnNvcnRfdGl0bGUYByABKAlCBopPAxoBAxIbCgtmb2xkZXJfbmFtZRgIIAEoCUIGik8DGgEDEi0KBnNlcmllcxgJIAEoCUIdik8aEhVncm9vdmVyci5kYW5jZS9zZXJpZXMaAQMSLgoTc2VyaWVzX2Rpc3BsYXlfbmFtZRgKIAEoCUIRukgIcgaItRgBEAGKTwMaAQESIgoSc2VyaWVzX2ZvbGRlcl9uYW1lGAsgASgJQgaKTwMaAQMSGwoEeWVhchgMIAEoBUINukgEGgIoAYpPAxoBARInCgRzeW5jGA0gASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IGik8DGgEDEhkKCWNvcnJlY3RlZBgOIAEoCEIGik8DGgEDEiEKCnNvbmdfY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSQwoRc3RlcHNfdHlwZV9jb3VudHMYECADKAsyIC5ncm9vdmVyci52MS5QYWNrLlN0ZXBzVHlwZUNvdW50QgaKTwMaAQMSGgoKaW5jb21wbGV0ZRgRIAEoCEIGik8DGgEDEiEKCHBhZ2VfdXJsGBIgASgJQg+6SAZyBJC1GAGKTwMaAQMSIgoKYmFubmVyX3VybBgTIAEoCUIOukgFcgM6AS+KTwMaAQMSJgoOYmFja2dyb3VuZF91cmwYFCABKAlCDrpIBXIDOgEvik8DGgEDGlkKDlN0ZXBzVHlwZUNvdW50EioKCnN0ZXBzX3R5cGUYASABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGUSGwoKc29uZ19jb3VudBgCIAEoBUIHukgEGgIoATo2kk8zChNncm9vdmVyci5kYW5jZS9wYWNrEg9wYWNrcy97cGFja19pZH0aBHBhY2siBXBhY2tzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
 
 /**
  * A folder of songs, as its maker published it. It is the unit in which songs are shared: a download brings one or
@@ -148,11 +148,11 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   songCount: number;
 
   /**
-   * The steps types of its charts.
+   * How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
    *
-   * @generated from field: repeated grooverr.v1.StepsType steps_types = 16;
+   * @generated from field: repeated grooverr.v1.Pack.StepsTypeCount steps_type_counts = 16;
    */
-  stepsTypes: StepsType[];
+  stepsTypeCounts: Pack_StepsTypeCount[];
 
   /**
    * Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
@@ -190,4 +190,32 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
  */
 export const PackSchema: GenMessage<Pack> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_pack, 0);
+
+/**
+ * How many songs have charts of one steps type.
+ *
+ * @generated from message grooverr.v1.Pack.StepsTypeCount
+ */
+export type Pack_StepsTypeCount = Message<"grooverr.v1.Pack.StepsTypeCount"> & {
+  /**
+   * The steps type.
+   *
+   * @generated from field: grooverr.v1.StepsType steps_type = 1;
+   */
+  stepsType: StepsType;
+
+  /**
+   * How many songs.
+   *
+   * @generated from field: int32 song_count = 2;
+   */
+  songCount: number;
+};
+
+/**
+ * Describes the message grooverr.v1.Pack.StepsTypeCount.
+ * Use `create(Pack_StepsTypeCountSchema)` to create a new message.
+ */
+export const Pack_StepsTypeCountSchema: GenMessage<Pack_StepsTypeCount> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack, 0, 0);
 

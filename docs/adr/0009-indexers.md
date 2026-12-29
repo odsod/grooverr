@@ -23,6 +23,8 @@ Proposed
 
 - **Grooverr has one indexer for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
   or off, and can store a cookie.
+- **An Admin says which site comes first,** with a `priority` from 1 to 50, as in Sonarr. If several have the same pack, the
+  first one that answers is the result.
 - Each has a test, and a state: it works, it waits after a failure, or a person must correct something.
 - **A site that only says what is good is an indexer too,** without releases: see [ADR-0030](0030-rankings.md).
 - What an indexer can do is not listed, except if it accepts the cookie of a login, so that the page asks for one only there. Each result says if it is a pack or a song, and if it has a preview.

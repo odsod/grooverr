@@ -88,6 +88,13 @@ async fn course_reads_deadsync_file() {
     assert_eq!(entries[0]["displayName"], "First");
     assert_eq!(entries[0]["difficulty"], "HARD");
     assert_eq!(entries[0]["modifiers"], "1.5x,showcourse");
+    let chart = server.list("ListCharts", json!({})).await.remove(0);
+    assert_eq!(entries[0]["lengthSeconds"], chart["lengthSeconds"]);
+    let fits = json!([{"chart": chart["path"], "stepsType": "DANCE_SINGLE", "difficulty": "HARD", "level": 7}]);
+    assert_eq!(entries[0]["charts"], fits);
+    assert_eq!(entries[2].get("charts"), None);
+    assert_eq!(course.get("lengthSeconds"), None, "a rule has no length");
+    assert_eq!(out["lengthSeconds"], chart["lengthSeconds"]);
     assert_eq!(entries[1]["unresolvedSong"], "Gone/Song");
     assert_eq!(entries[1]["difficulty"], "MEDIUM");
     assert_eq!(entries[1]["modifiers"], "nodifficult");

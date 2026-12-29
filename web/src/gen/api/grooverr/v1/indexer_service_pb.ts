@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/indexer_service.proto.
  */
 export const file_grooverr_v1_indexer_service: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9pbmRleGVyX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldEluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAiJXChNMaXN0SW5kZXhlcnNSZXF1ZXN0EiQKDW1heF9wYWdlX3NpemUYASABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgCIAEoCUIGik8DGgEBIn4KFExpc3RJbmRleGVyc1Jlc3BvbnNlEjAKB3Jlc3VsdHMYASADKAsyFC5ncm9vdmVyci52MS5JbmRleGVyQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAizwEKFFVwZGF0ZUluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAhIzCgdpbmRleGVyGAIgASgLMhQuZ3Jvb3ZlcnIudjEuSW5kZXhlckIMukgDyAEBik8DGgECEk4KC3VwZGF0ZV9tYXNrGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IdukgU4gEREgdlbmFibGVkEgZjb29raWWKTwMaAQEiSAoSVGVzdEluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAjLlAgoOSW5kZXhlclNlcnZpY2USTQoKR2V0SW5kZXhlchIeLmdyb292ZXJyLnYxLkdldEluZGV4ZXJSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuSW5kZXhlciIJkAIBirUYAggBEl4KDExpc3RJbmRleGVycxIgLmdyb292ZXJyLnYxLkxpc3RJbmRleGVyc1JlcXVlc3QaIS5ncm9vdmVyci52MS5MaXN0SW5kZXhlcnNSZXNwb25zZSIJkAIBirUYAggBElMKDVVwZGF0ZUluZGV4ZXISIS5ncm9vdmVyci52MS5VcGRhdGVJbmRleGVyUmVxdWVzdBoULmdyb292ZXJyLnYxLkluZGV4ZXIiCZACAoq1GAIIAxJPCgtUZXN0SW5kZXhlchIfLmdyb292ZXJyLnYxLlRlc3RJbmRleGVyUmVxdWVzdBoULmdyb292ZXJyLnYxLkluZGV4ZXIiCZACAoq1GAIIA2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_indexer]);
+  fileDesc("CiFncm9vdmVyci92MS9pbmRleGVyX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldEluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAiJXChNMaXN0SW5kZXhlcnNSZXF1ZXN0EiQKDW1heF9wYWdlX3NpemUYASABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgCIAEoCUIGik8DGgEBIn4KFExpc3RJbmRleGVyc1Jlc3BvbnNlEjAKB3Jlc3VsdHMYASADKAsyFC5ncm9vdmVyci52MS5JbmRleGVyQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAi2QEKFFVwZGF0ZUluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAhIzCgdpbmRleGVyGAIgASgLMhQuZ3Jvb3ZlcnIudjEuSW5kZXhlckIMukgDyAEBik8DGgECElgKC3VwZGF0ZV9tYXNrGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0Inukge4gEbEgdlbmFibGVkEgZjb29raWUSCHByaW9yaXR5ik8DGgEBIkgKElRlc3RJbmRleGVyUmVxdWVzdBIyCgRwYXRoGAEgASgJQiS6SAPIAQGKTxsSFmdyb292ZXJyLmRhbmNlL2luZGV4ZXIaAQIy5QIKDkluZGV4ZXJTZXJ2aWNlEk0KCkdldEluZGV4ZXISHi5ncm9vdmVyci52MS5HZXRJbmRleGVyUmVxdWVzdBoULmdyb292ZXJyLnYxLkluZGV4ZXIiCZACAYq1GAIIARJeCgxMaXN0SW5kZXhlcnMSIC5ncm9vdmVyci52MS5MaXN0SW5kZXhlcnNSZXF1ZXN0GiEuZ3Jvb3ZlcnIudjEuTGlzdEluZGV4ZXJzUmVzcG9uc2UiCZACAYq1GAIIARJTCg1VcGRhdGVJbmRleGVyEiEuZ3Jvb3ZlcnIudjEuVXBkYXRlSW5kZXhlclJlcXVlc3QaFC5ncm9vdmVyci52MS5JbmRleGVyIgmQAgKKtRgCCAMSTwoLVGVzdEluZGV4ZXISHy5ncm9vdmVyci52MS5UZXN0SW5kZXhlclJlcXVlc3QaFC5ncm9vdmVyci52MS5JbmRleGVyIgmQAgKKtRgCCANiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_indexer]);
 
 /**
  * The request of GetIndexer.
@@ -125,7 +125,7 @@ export type UpdateIndexerRequest = Message<"grooverr.v1.UpdateIndexerRequest"> &
 
   /**
    * The fields to write. If not set, those that `indexer` has. To delete the cookie, name it here and leave it out of
-   * `indexer`.
+   * `indexer`. In the same way, `priority` becomes 25 again.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 3;
    */
@@ -177,7 +177,7 @@ export const IndexerService: GenService<{
     output: typeof IndexerSchema;
   },
   /**
-   * Lists indexers, by name.
+   * Lists indexers, by `priority` and then by name.
    *
    * @generated from rpc grooverr.v1.IndexerService.ListIndexers
    */
@@ -187,7 +187,7 @@ export const IndexerService: GenService<{
     output: typeof ListIndexersResponseSchema;
   },
   /**
-   * Turns an indexer on or off, or sets its cookie. A cookie for an indexer without `accepts_cookie` is an error.
+   * Turns an indexer on or off, or sets its cookie or `priority`. A cookie for an indexer without `accepts_cookie` is an error.
    *
    * @generated from rpc grooverr.v1.IndexerService.UpdateIndexer
    */

@@ -9,6 +9,7 @@ import "google/protobuf/timestamp.proto";
 import "grooverr/v1/difficulty.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
+import "grooverr/v1/steps_type.proto";
 
 // Songs played in a row as one play, with one score, from a `.crs` file. Use it for a workout, a contest or a
 // marathon. For songs to choose from, use a Playlist.
@@ -104,6 +105,12 @@ message Course {
   string background_url = 14 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
+  ];
+  // The length of the music of all songs together, without those that the game skips. Not set if a rule picks a song, or
+  // the length of one is unknown.
+  int32 length_seconds = 16 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
   ];
   // What is played, in order.
   repeated Entry entries = 15 [
@@ -220,5 +227,25 @@ message Course {
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
       (buf.validate.field).int32.gte = 0
     ];
+    // The length of the music of `song`. Not set for a rule, or if it is unknown.
+    int32 length_seconds = 11 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (buf.validate.field).int32.gte = 0
+    ];
+    // The charts of `song` that fit `difficulty` or the levels. There can be one for each steps type, and the game takes
+    // the one for how the player stands. Empty for a rule, or if the song has none that fits.
+    repeated Chart charts = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+    // A chart that the entry can play.
+    message Chart {
+      // The chart.
+      string chart = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/chart"];
+      // The game and the pads that it is for.
+      StepsType steps_type = 2;
+      // The slot in the game.
+      Difficulty difficulty = 3;
+      // The level in this song.
+      int32 level = 4 [(buf.validate.field).int32.gte = 0];
+    }
   }
 }

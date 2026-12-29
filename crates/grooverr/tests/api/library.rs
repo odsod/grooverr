@@ -477,3 +477,35 @@ async fn songs_too_deep_in_a_pack_are_a_problem_of_the_pack() {
     server.admin().call("DeletePack", delete).await.unwrap();
     assert!(!pack.exists());
 }
+
+#[tokio::test]
+async fn a_pack_counts_its_songs_for_each_steps_type() {
+    let server = TestServer::start().await;
+    let single = ("dance-single", "Hard", 7, "1000\n0100\n0010\n0001");
+    let easy = ("dance-single", "Easy", 3, "0001\n0010\n0100\n1000");
+    let double = (
+        "dance-double",
+        "Hard",
+        8,
+        "10000000\n01000000\n00100000\n00010000",
+    );
+    let pack = server.packs().join("Both");
+    TestSong::new("One")
+        .with_charts(vec![single, easy, double])
+        .write(&pack);
+    TestSong::new("Two").with_charts(vec![easy]).write(&pack);
+    server.refresh().await;
+    let packs = server.list("ListPacks", json!({})).await;
+    let counts = json!([
+        {"stepsType": "DANCE_SINGLE", "songCount": 2},
+        {"stepsType": "DANCE_DOUBLE", "songCount": 1}
+    ]);
+    assert_eq!(packs[0]["stepsTypeCounts"], counts);
+    for (least, found) in [(1, 1), (2, 0)] {
+        let filter = format!(
+            r#"steps_type_counts.exists(c, c.steps_type == "DANCE_DOUBLE" && c.song_count >= {least})"#
+        );
+        let packs = server.list("ListPacks", json!({"filter": filter})).await;
+        assert_eq!(packs.len(), found, "{filter}");
+    }
+}

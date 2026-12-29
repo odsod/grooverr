@@ -19,7 +19,7 @@ use crate::{
     server::{
         caller::Caller,
         error::{self, Children, Error},
-        filter::{self, Field, Kind, Order, Table},
+        filter::{self, Field, Kind, List, Order, Table},
         functions, mask,
         media::{self, MediaFile},
         page::Page,
@@ -32,8 +32,12 @@ const SONG_COUNT: &str = "(SELECT count(*) FROM song WHERE song.pack = pack.id)"
 const CORRECTED: &str =
     "(pack.corrected OR EXISTS (SELECT 1 FROM song WHERE song.pack = pack.id AND song.corrected))";
 
-const STEPS_TYPES: &str = "(SELECT json_group_array(DISTINCT chart.steps_type) FROM song
-    JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id)";
+/// With the most songs first.
+const STEPS_TYPE_COUNTS: &str = "(SELECT json_group_array(json_object('stepsType', steps_type, 'songCount', song_count)
+        ORDER BY song_count DESC, steps_type)
+    FROM (SELECT chart.steps_type, count(DISTINCT song.id) AS song_count FROM song
+        JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id
+        GROUP BY chart.steps_type))";
 
 const TABLE: Table = Table {
     fields: &[
@@ -78,24 +82,30 @@ const TABLE: Table = Table {
             kind: Kind::Path(Some(("pack", "series"))),
         },
         Field {
-            name: "steps_types",
-            sql: STEPS_TYPES,
-            kind: Kind::Texts,
-        },
-        Field {
-            name: "steps_types.size()",
-            sql: "(SELECT count(DISTINCT chart.steps_type) FROM song JOIN steps ON steps.song = song.id
-                JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id)",
-            kind: Kind::Number,
-        },
-        Field {
             name: "incomplete",
             sql: "pack.incomplete",
             kind: Kind::Flag,
         },
     ],
     functions: functions::PACK,
-    lists: &[],
+    lists: &[List {
+        name: "steps_type_counts",
+        sql: "EXISTS (SELECT 1 FROM (SELECT chart.steps_type, count(DISTINCT song.id) AS song_count FROM song
+            JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id
+            GROUP BY chart.steps_type) AS counted WHERE {})",
+        fields: &[
+            Field {
+                name: "steps_type",
+                sql: "counted.steps_type",
+                kind: Kind::Name(filter::names::<StepsType>),
+            },
+            Field {
+                name: "song_count",
+                sql: "counted.song_count",
+                kind: Kind::Number,
+            },
+        ],
+    }],
 };
 
 const ORDERS: &[Order] = &[
@@ -268,7 +278,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         sync: row::value(row, "sync")?,
         corrected: row.get("has_corrected")?,
         song_count: row.get("song_count")?,
-        steps_types: row::values::<StepsType>(row, "steps_types")?,
+        steps_type_counts: row::json(row, "steps_type_counts")?.unwrap_or_default(),
         incomplete: row.get("incomplete")?,
         page_url: row.get("page_url")?,
         banner_url: url("banner")?,
@@ -286,7 +296,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
 /// `NOT_FOUND`.
 pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPES} AS steps_types, {CORRECTED} AS has_corrected FROM pack WHERE pack.path = ?"
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected FROM pack WHERE pack.path = ?"
     );
     let pack = conn.query_row(&sql, [path], from_row).optional()?;
     pack.ok_or_else(|| error::not_found(path))
@@ -322,7 +332,7 @@ fn list(
     let order = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
     let limit = page.limit();
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPES} AS steps_types, {CORRECTED} AS has_corrected FROM pack WHERE {}
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected FROM pack WHERE {}
             ORDER BY {order} {limit}",
         condition.sql
     );

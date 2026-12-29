@@ -13,7 +13,7 @@ import "grooverr/v1/rules.proto";
 // CreateDownload gets what it found. ListRankings has their lists.
 //
 // Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-// comes with a new version of Grooverr. An Admin turns an indexer on or off, and gives it a cookie if the site needs a
+// comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
 // login. To get songs from another site, use a link or an upload: see DownloadService.
 //
 // `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
@@ -88,4 +88,13 @@ message Indexer {
     message: "`retry_time` is set only in the state `SUSPENDED`"
     expression: "has(this.retry_time) == (this.state == 2)"
   };
+  // Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
+  // the first one that answers is the release, and the others are its `copy_releases`.
+  int32 priority = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 50
+    }
+  ];
 }
