@@ -69,7 +69,7 @@ Proposed
 | `projection`      | A projection                                            | ID, name, filter, sync, state, if it must be deleted, times ([ADR-0025](0025-building-projections.md)) |
 | `sync_choice`     | A choice by a person                                    | Pack, song, sync, time                                                                                 |
 | `pack_edit`       | A correction by a person                                | Pack, name, series, year, time                                                                         |
-| `player_edit`     | A heart or name that the game may overwrite             | Player, type, target or name, set or clear, time ([ADR-0005](0005-player-data.md))                     |
+| `player_edit`     | A heart or name that the game may overwrite             | Player, type, target or name, the name before, set or clear, time ([ADR-0005](0005-player-data.md))    |
 | `created`         | A course, playlist, player or favorite that a call made | Type, file or name, time                                                                               |
 | `activity`        | A call that wrote something                             | User, API key, method, time. Kept for a year                                                           |
 | `activity_change` | What an activity did to one resource                    | Activity, create, update or delete, path, name at that time, names of fields                           |

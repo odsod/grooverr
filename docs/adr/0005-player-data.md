@@ -47,7 +47,8 @@ The game can overwrite an edit that grooverr made while the player was active.
 - If the game writes a file without that edit, grooverr applies it again. The game writes its whole list after each change by the
   player, so another thing is different too.
 - **If that edit is the only difference, the player took it back in the game,** and it stays so.
-- New names and initials work the same way: while the player is active, the game writes the old ones back.
+- New names and initials work the same way: while the player is active, the game writes the old ones back. Any other name in the
+  file is a choice in the game, and stays.
 - Known limit: if the player removes that favorite and changes another one within 30 s, it comes back once.
 
 ## Alternatives considered

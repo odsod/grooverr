@@ -107,5 +107,7 @@ come first.
 
 Newest first.
 
+- 2026-12-29: Phase 2 has passed: the catalog, players and playlists. No difference with DeadSync for 20,000 songs.
+- 2026-12-29: Phase 1 has passed: the base, users, keys and sessions.
 - 2026-12-29: Phase 1 started.
 - 2026-12-28: Draft.
