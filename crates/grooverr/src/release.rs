@@ -2,7 +2,7 @@
 
 use std::{
     sync::{Arc, Mutex, PoisonError},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -281,54 +281,37 @@ impl ReleaseService for App {
             request.page_token.as_deref(),
             &[&parent, &filter, &order_by],
         )?;
-        let parent_for_read = parent.clone();
-        let filter_for_read = filter.clone();
-        let caller_for_read = caller.clone();
-        let (targets, condition) = self
-            .db
-            .read(move |conn| {
-                let all = if parent_for_read == "indexers/-" {
-                    let all = indexer::list(conn)?;
-                    all.into_iter()
-                        .filter(|indexer| indexer.enabled == Some(true))
-                        .collect::<Vec<_>>()
-                } else {
-                    vec![indexer::get(conn, &parent_for_read)?]
-                };
-                let condition =
-                    filter::compile(conn, &TABLE, &caller_for_read, Some(&filter_for_read))?;
-                let mut targets = Vec::new();
-                for indexer in all {
-                    let path = indexer.path.as_deref().unwrap_or_default().to_owned();
-                    let Some(id) = indexer::id_of(&path) else {
-                        continue;
-                    };
-                    let cookie = indexer::cookie(conn, &path)?;
-                    targets.push(Target {
-                        indexer,
-                        id,
-                        path,
-                        cookie,
-                    });
-                }
-                Ok((targets, condition))
-            })
-            .await?;
+        let read = move |conn: &Connection| {
+            let mut indexers = if parent == "indexers/-" {
+                indexer::list(conn)?
+            } else {
+                vec![indexer::get(conn, &parent)?]
+            };
+            indexers.retain(|indexer| indexer.enabled == Some(true));
+            let targets = indexers.into_iter().map(|indexer| {
+                let path = indexer.path.clone().unwrap_or_default();
+                let cookie = indexer::cookie(conn, &path)?;
+                Ok(Target {
+                    indexer,
+                    path,
+                    cookie,
+                })
+            });
+            let targets = targets.collect::<Result<Vec<_>, Error>>()?;
+            let condition = filter::compile(conn, &TABLE, &caller, Some(&filter))?;
+            Ok((targets, condition))
+        };
+        let (targets, condition) = self.db.read(read).await?;
         let want = condition
             .search
             .as_deref()
             .map_or(Want::Newest, Want::Search);
-        let (mut releases, mut unreachable) = ask_all(self, &targets, want).await?;
-        unreachable.sort();
-        unreachable.dedup();
-        let response = self
-            .db
-            .read(move |conn| {
-                decorate_all(conn, &mut releases)?;
-                list(conn, &releases, &condition, &order_by, &page, unreachable)
-            })
-            .await?;
-        Response::ok(response)
+        let (mut releases, unreachable) = ask_all(self, &targets, want).await?;
+        let read = move |conn: &Connection| {
+            decorate_all(conn, &mut releases)?;
+            list(conn, &releases, &condition, &order_by, &page, unreachable)
+        };
+        Response::ok(self.db.read(read).await?)
     }
 
     #[expect(
@@ -346,59 +329,47 @@ impl ReleaseService for App {
 
 struct Target {
     indexer: grooverr_proto::v1::Indexer,
-    id: &'static str,
     path: String,
     cookie: Option<String>,
 }
 
+/// Asks each site, one after the other. Gives the releases, and the indexers that did not answer or must not be asked now.
 async fn ask_all(
     app: &App,
     targets: &[Target],
     want: Want<'_>,
 ) -> Result<(Vec<Release>, Vec<String>), Error> {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| {
-            i64::try_from(duration.as_secs()).unwrap_or(i64::MAX)
-        });
+    let now = jiff::Timestamp::now().as_second();
     let mut releases = Vec::new();
     let mut unreachable = Vec::new();
-    for target in targets {
-        if target.indexer.enabled != Some(true) {
+    for Target {
+        indexer,
+        path,
+        cookie,
+    } in targets
+    {
+        let retry = indexer.retry_time.as_option();
+        let can_ask = match indexer.state.and_then(|state| state.as_known()) {
+            Some(State::FAILED) => false,
+            Some(State::SUSPENDED) => retry.is_none_or(|retry| retry.seconds <= now),
+            _ => true,
+        };
+        let id = indexer::id_of(path).filter(|_| can_ask);
+        let Some(id) = id else {
+            unreachable.push(path.clone());
             continue;
-        }
-        let state = target.indexer.state.and_then(|state| state.as_known());
-        let due = target
-            .indexer
-            .retry_time
-            .as_option()
-            .is_none_or(|retry| retry.seconds <= now);
-        match state {
-            Some(State::FAILED) => {
-                unreachable.push(target.path.clone());
-                continue;
-            }
-            Some(State::SUSPENDED) if !due => {
-                unreachable.push(target.path.clone());
-                continue;
-            }
-            _ => {}
-        }
-        let result = app
-            .indexers
-            .list(target.id, want, target.cookie.as_deref())
-            .await;
-        indexer::record(app, &target.path, result.as_ref().err()).await?;
-        match result {
-            Ok(found) => {
-                for release in found {
-                    app.releases.put(release.clone());
-                    releases.push(release);
-                }
-            }
-            Err(_) => unreachable.push(target.path.clone()),
+        };
+        let found = app.indexers.list(id, want, cookie.as_deref()).await;
+        indexer::record(app, path, found.as_ref().err()).await?;
+        match found {
+            Ok(found) => releases.extend(found),
+            Err(_) => unreachable.push(path.clone()),
         }
     }
+    for release in &releases {
+        app.releases.put(release.clone());
+    }
+    unreachable.sort();
     Ok((releases, unreachable))
 }
 
