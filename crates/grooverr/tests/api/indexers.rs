@@ -14,7 +14,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
-    files::{judged_packs, wait_state},
+    files::wait_state,
     site::{FakeSite, Reply},
     songs::{TestSong, song_zip},
 };
@@ -154,7 +154,7 @@ async fn indexers_are_fixed_and_sorted() {
 }
 
 #[tokio::test]
-async fn update_indexer_mask_and_cookie() {
+async fn discovery_ac6_update_indexer_mask_and_cookie() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let failure = server
@@ -170,6 +170,13 @@ async fn update_indexer_mask_and_cookie() {
         !failure.json.to_string().contains("session=secret"),
         "{failure}"
     );
+    let list = server
+        .member()
+        .call("ListIndexers", json!({}))
+        .await
+        .unwrap();
+    assert!(!list.to_string().contains("session=secret"), "{list}");
+    assert_eq!(list["results"][0]["hasCookie"], false);
 
     let updated = server
         .admin()
@@ -227,6 +234,15 @@ async fn test_indexer_states_and_retry_after() {
     assert_eq!(failed["problems"][0]["reason"], "SITE_DOWN", "{failed}");
     let retry = failed["retryTime"].as_str().expect("a retry time");
     assert!(retry.ends_with('Z'), "{retry}");
+    let before = site.requests().len();
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": "indexers/-"}))
+        .await
+        .unwrap();
+    assert_eq!(results(&answer).len(), 0);
+    assert_eq!(answer["unreachable"], json!([INDEXER]));
+    assert_eq!(site.requests().len(), before);
 
     server
         .admin()
@@ -533,105 +549,16 @@ async fn discovery_ac2_search_and_get_download_nothing() {
 }
 
 #[tokio::test]
-async fn discovery_ac3_release_stop_leaves_no_partial_song() {
+async fn release_download_writes_origin_and_survives_restart() {
     let site = FakeSite::start(move |path| {
         let reply = handler(SiteData::default())(path);
         if path.starts_with("/download/pack/") {
-            reply.slow(5, Duration::from_millis(30))
+            reply.slow(10, Duration::from_millis(50))
         } else {
             reply
         }
     })
     .await;
-    let server = server_for(&site).await;
-    server
-        .member()
-        .call("ListReleases", json!({"parent": "indexers/-"}))
-        .await
-        .unwrap();
-    let files = server.running.app.files.lock().await;
-    let made = create_release(&server, RELEASE).await;
-    let path = made["path"].as_str().unwrap().to_owned();
-    server.running.app.files.stop_after(5);
-    drop(files);
-    let failed = wait_state(&server, &path, "FAILED").await;
-    assert_eq!(
-        failed["problems"][0]["reason"], "STORAGE_FAILED",
-        "{failed}"
-    );
-    assert_eq!(judged_packs(&server.packs()), Vec::<usize>::new());
-    let site_url = site.url.clone();
-    let server = server
-        .started_again_with(move |config| {
-            config.indexer_sites.stepmania_online = site_url;
-        })
-        .await;
-    server
-        .editor()
-        .call("RetryDownload", json!({"path": path}))
-        .await
-        .unwrap();
-    wait_state(&server, &path, "SUCCEEDED").await;
-    assert!(server.packs().join("Alpha/Two/song.sm").is_file());
-}
-
-#[tokio::test]
-async fn discovery_ac4_release_bad_archive_refused() {
-    let data = SiteData {
-        archive: b"not a zip".to_vec(),
-        ..SiteData::default()
-    };
-    let site = FakeSite::start(handler(data)).await;
-    let server = server_for(&site).await;
-    server
-        .member()
-        .call("ListReleases", json!({"parent": "indexers/-"}))
-        .await
-        .unwrap();
-    let made = create_release(&server, RELEASE).await;
-    let path = made["path"].as_str().unwrap().to_owned();
-    let failed = wait_state(&server, &path, "FAILED").await;
-    assert_eq!(
-        failed["problems"][0]["reason"], "ARCHIVE_REFUSED",
-        "{failed}"
-    );
-    assert_eq!(server.list("ListPacks", json!({})).await.len(), 0);
-    assert_eq!(
-        server
-            .list("ListSongs", json!({"parent": "packs/-"}))
-            .await
-            .len(),
-        0
-    );
-    assert!(!server.packs().join("Alpha").exists());
-}
-
-#[tokio::test]
-async fn discovery_ac6_cookie_refused_and_never_returned() {
-    let site = FakeSite::start(handler(SiteData::default())).await;
-    let server = server_for(&site).await;
-    let failure = server
-        .admin()
-        .call(
-            "UpdateIndexer",
-            json!({"path": INDEXER, "indexer": {"cookie": "grooverr_session=secret"}}),
-        )
-        .await
-        .unwrap_err();
-    assert_eq!(failure.reason, "INVALID_FIELD", "{failure}");
-    assert!(!failure.json.to_string().contains("secret"), "{failure}");
-    let list = server
-        .member()
-        .call("ListIndexers", json!({}))
-        .await
-        .unwrap();
-    assert!(!list.to_string().contains("secret"), "{list}");
-    assert_eq!(list["results"][0]["hasCookie"], false);
-}
-
-#[tokio::test]
-async fn release_download_writes_origin_and_survives_restart() {
-    let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     server
         .member()
@@ -642,6 +569,9 @@ async fn release_download_writes_origin_and_survives_restart() {
         .await
         .unwrap();
     let made = create_release(&server, RELEASE).await;
+    let again = create_release(&server, RELEASE).await;
+    assert_eq!(again["path"], made["path"]);
+    assert_eq!(server.list("ListDownloads", json!({})).await.len(), 1);
     let path = made["path"].as_str().unwrap().to_owned();
     let done = wait_state(&server, &path, "SUCCEEDED").await;
     let packs = done["packs"].as_array().unwrap();

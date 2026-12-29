@@ -48,7 +48,7 @@ pub struct Sites {
 impl Default for Sites {
     fn default() -> Self {
         Self {
-            stepmania_online: "https://stepmaniaonline.net".to_owned(),
+            stepmania_online: INDEXERS[0].site_url.to_owned(),
         }
     }
 }
@@ -69,8 +69,6 @@ pub enum Want<'a> {
     Newest,
     /// Packs that match these words.
     Search(&'a str),
-    /// The songs of one pack release.
-    PackSongs(&'a str),
 }
 
 /// Why a call to a site failed.
@@ -156,8 +154,9 @@ impl Client {
         want: Want<'_>,
         cookie: Option<&str>,
     ) -> Result<Vec<Release>, Failure> {
+        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::list(self, want, cookie).await,
+            "stepmania-online" => stepmania_online::list(self, base, want, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -173,8 +172,9 @@ impl Client {
         release_id: &str,
         cookie: Option<&str>,
     ) -> Result<Release, Failure> {
+        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::get(self, release_id, cookie).await,
+            "stepmania-online" => stepmania_online::get(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -185,8 +185,9 @@ impl Client {
     ///
     /// If the site does not answer or its answer cannot be read.
     pub async fn test(&self, id: &str, cookie: Option<&str>) -> Result<(), Failure> {
+        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::test(self, cookie).await,
+            "stepmania-online" => stepmania_online::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -202,8 +203,9 @@ impl Client {
         release_id: &str,
         cookie: Option<&str>,
     ) -> Result<Download, Failure> {
+        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
         match id {
-            "stepmania-online" => stepmania_online::download(self, release_id, cookie).await,
+            "stepmania-online" => stepmania_online::download(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -221,12 +223,11 @@ impl Client {
 
     async fn get_response(
         &self,
-        id: &str,
+        base: &str,
         path: &str,
         cookie: Option<&str>,
         allow_not_found: bool,
     ) -> Result<reqwest::Response, Failure> {
-        let base = self.sites.base(id).ok_or(Failure::NotFound)?;
         let url = format!("{}{}", base.trim_end_matches('/'), path);
         self.wait_turn().await;
         let mut request = self.http.get(&url);
@@ -267,12 +268,12 @@ impl Client {
 
     async fn get_text(
         &self,
-        id: &str,
+        base: &str,
         path: &str,
         cookie: Option<&str>,
         max: usize,
     ) -> Result<String, Failure> {
-        let response = self.get_response(id, path, cookie, false).await?;
+        let response = self.get_response(base, path, cookie, false).await?;
         if response
             .content_length()
             .is_some_and(|size| size > max as u64)

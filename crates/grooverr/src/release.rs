@@ -5,32 +5,23 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use buffa::Enumeration;
-use cel::{
-    common::ast::{Expr, IdedExpr, LiteralValue, SourceInfo, operators},
-    parser::Parser,
-};
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
 use grooverr_indexers::{Failure, Info, Want};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
-    Problem, Release, ReleasePreview, ReleaseService, Sync, indexer::State, problem::Reason,
-    release::Type,
+    Problem, Release, ReleasePreview, ReleaseService, Sync, indexer::State, release::Type,
 };
 use rusqlite::{Connection, params_from_iter, types::Value};
-use serde_json::{Value as Json, json};
 
 use crate::{
     app::App,
-    indexer::{self, Outcome},
+    indexer,
     server::{
         caller::Caller,
         error::{self, Error},
         filter::{self, Argument, Condition, Field, Function, Kind, Order, Table, names},
         page::{self, Page},
-        prepare::to_snake_case,
-        time,
     },
 };
 
@@ -78,6 +69,9 @@ impl Cache {
     }
 }
 
+const PUBLISH_TIME: &str =
+    "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(release.value, '$.publishTime'))";
+
 const TABLE: Table = Table {
     fields: &[
         Field {
@@ -102,7 +96,7 @@ const TABLE: Table = Table {
         },
         Field {
             name: "publish_time",
-            sql: "json_extract(release.value, '$.publishTime')",
+            sql: PUBLISH_TIME,
             kind: Kind::Time,
         },
         Field {
@@ -117,7 +111,7 @@ const TABLE: Table = Table {
         },
         Field {
             name: "has_preview",
-            sql: "json_extract(release.value, '$.hasPreview')",
+            sql: "ifnull(json_extract(release.value, '$.hasPreview'), FALSE)",
             kind: Kind::Flag,
         },
         Field {
@@ -157,10 +151,7 @@ const ORDERS: [Order; 4] = [
         "size_bytes",
         "CAST(json_extract(release.value, '$.sizeBytes') AS INTEGER)",
     ),
-    (
-        "publish_time",
-        "json_extract(release.value, '$.publishTime')",
-    ),
+    ("publish_time", PUBLISH_TIME),
 ];
 
 /// Why a release could not be got from an indexer.
@@ -179,35 +170,9 @@ impl From<Error> for FetchError {
     }
 }
 
-pub(crate) fn failure_problem(failure: &Failure) -> Problem {
-    let (reason, message) = match failure {
-        Failure::NotFound => (
-            Reason::SITE_DOWN,
-            "The site does not have this release any more.".to_owned(),
-        ),
-        Failure::Down { message, .. } => (Reason::SITE_DOWN, message.clone()),
-        Failure::NeedsCookie => (
-            Reason::INDEXER_NEEDS_COOKIE,
-            "The site needs a login. Log in there in a browser, and set its cookie.".to_owned(),
-        ),
-        Failure::Changed(message) => (Reason::INDEXER_CHANGED, message.clone()),
-    };
-    Problem {
-        reason: Some(reason.into()),
-        message: Some(message),
-        ..Problem::default()
-    }
-}
-
 /// The path of the indexer that a release path belongs to.
 pub(crate) fn indexer_path(path: &str) -> Option<String> {
-    let rest = path.strip_prefix("indexers/")?;
-    let (id, release_id) = rest.split_once("/releases/")?;
-    if release_id.is_empty() || release_id.contains('/') {
-        return None;
-    }
-    grooverr_indexers::info(id)?;
-    Some(format!("indexers/{id}"))
+    parts(path).map(|(_, indexer_path, _)| indexer_path)
 }
 
 fn parts(path: &str) -> Option<(&'static Info, String, String)> {
@@ -220,23 +185,11 @@ fn parts(path: &str) -> Option<(&'static Info, String, String)> {
     Some((info, format!("indexers/{}", info.id), release_id.to_owned()))
 }
 
-async fn note(
-    app: &App,
-    indexer_path: &str,
-    current: &grooverr_proto::v1::Indexer,
-    outcome: Outcome,
-) -> Result<(), Error> {
-    let quiet = matches!(outcome, Outcome::Ok)
-        && current.state.and_then(|state| state.as_known()) == Some(State::ACTIVE)
-        && current.problems.is_empty()
-        && !current.retry_time.is_set();
-    if quiet {
-        app.retries.reset(indexer_path);
-        return Ok(());
+fn failure_error(failure: &Failure) -> FetchError {
+    match failure {
+        Failure::NotFound => FetchError::NotFound,
+        _ => FetchError::Site(Box::new(indexer::problem(failure))),
     }
-    let recorded = indexer::plan(app, indexer_path, outcome);
-    indexer::save(app, indexer_path, recorded).await?;
-    Ok(())
 }
 
 async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error> {
@@ -248,40 +201,25 @@ async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error>
         .await
 }
 
+async fn cookie(app: &App, path: &str) -> Result<Option<String>, Error> {
+    let path = path.to_owned();
+    app.db.read(move |conn| indexer::cookie(conn, &path)).await
+}
+
 async fn fetch_core(app: &App, path: &str) -> Result<Release, FetchError> {
     let (info, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
     if let Some(release) = app.releases.get(path) {
         return Ok(decorate_one(app, release).await?);
     }
-    let read_path = indexer_path.clone();
-    let (current, cookie) = app
-        .db
-        .read(move |conn| {
-            Ok((
-                indexer::get(conn, &read_path)?,
-                indexer::cookie(conn, &read_path)?,
-            ))
-        })
-        .await?;
-    match app
+    let cookie = cookie(app, &indexer_path).await?;
+    let result = app
         .indexers
         .get(info.id, &release_id, cookie.as_deref())
-        .await
-    {
-        Ok(release) => {
-            note(app, &indexer_path, &current, Outcome::Ok).await?;
-            app.releases.put(release.clone());
-            Ok(decorate_one(app, release).await?)
-        }
-        Err(failure) => {
-            let outcome = Outcome::from(failure.clone());
-            note(app, &indexer_path, &current, outcome).await?;
-            match failure {
-                Failure::NotFound => Err(FetchError::NotFound),
-                _ => Err(FetchError::Site(Box::new(failure_problem(&failure)))),
-            }
-        }
-    }
+        .await;
+    indexer::record(app, &indexer_path, result.as_ref().err()).await?;
+    let release = result.map_err(|failure| failure_error(&failure))?;
+    app.releases.put(release.clone());
+    Ok(decorate_one(app, release).await?)
 }
 
 /// Gets one release, from the cache or from its indexer.
@@ -303,40 +241,19 @@ pub(crate) async fn get_for_download(app: &App, path: &str) -> Result<Release, F
     fetch_core(app, path).await
 }
 
-/// Starts the download of one release for the worker, and records what the site did.
+/// Starts the download of one release for the worker.
 pub(crate) async fn download_for_worker(
     app: &App,
     path: &str,
 ) -> Result<grooverr_indexers::Download, FetchError> {
     let (info, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
-    let read_path = indexer_path.clone();
-    let (current, cookie) = app
-        .db
-        .read(move |conn| {
-            Ok((
-                indexer::get(conn, &read_path)?,
-                indexer::cookie(conn, &read_path)?,
-            ))
-        })
-        .await?;
-    match app
+    let cookie = cookie(app, &indexer_path).await?;
+    let result = app
         .indexers
         .download(info.id, &release_id, cookie.as_deref())
-        .await
-    {
-        Ok(download) => {
-            note(app, &indexer_path, &current, Outcome::Ok).await?;
-            Ok(download)
-        }
-        Err(failure) => {
-            let outcome = Outcome::from(failure.clone());
-            note(app, &indexer_path, &current, outcome).await?;
-            match failure {
-                Failure::NotFound => Err(FetchError::NotFound),
-                _ => Err(FetchError::Site(Box::new(failure_problem(&failure)))),
-            }
-        }
-    }
+        .await;
+    indexer::record(app, &indexer_path, result.as_ref().err()).await?;
+    result.map_err(|failure| failure_error(&failure))
 }
 
 #[expect(
@@ -401,14 +318,10 @@ impl ReleaseService for App {
                 Ok((targets, condition))
             })
             .await?;
-        let (search, pack_release) = search_and_pack(&filter)?;
-        let want = if let Some(words) = search.as_deref() {
-            Want::Search(words)
-        } else if let Some(path) = pack_release.as_deref() {
-            Want::PackSongs(path.rsplit('/').next().unwrap_or(path))
-        } else {
-            Want::Newest
-        };
+        let want = condition
+            .search
+            .as_deref()
+            .map_or(Want::Newest, Want::Search);
         let (mut releases, mut unreachable) = ask_all(self, &targets, want).await?;
         unreachable.sort();
         unreachable.dedup();
@@ -475,23 +388,19 @@ async fn ask_all(
             }
             _ => {}
         }
-        match app
+        let result = app
             .indexers
             .list(target.id, want, target.cookie.as_deref())
-            .await
-        {
+            .await;
+        indexer::record(app, &target.path, result.as_ref().err()).await?;
+        match result {
             Ok(found) => {
-                note(app, &target.path, &target.indexer, Outcome::Ok).await?;
                 for release in found {
                     app.releases.put(release.clone());
                     releases.push(release);
                 }
             }
-            Err(failure) => {
-                let outcome = Outcome::from(failure);
-                note(app, &target.path, &target.indexer, outcome).await?;
-                unreachable.push(target.path.clone());
-            }
+            Err(_) => unreachable.push(target.path.clone()),
         }
     }
     Ok((releases, unreachable))
@@ -505,8 +414,7 @@ fn list(
     page: &Page,
     unreachable: Vec<String>,
 ) -> Result<ListReleasesResponse, Error> {
-    let values = releases.iter().map(release_json).collect::<Vec<_>>();
-    let json = serde_json::to_string(&values).map_err(|error| error::internal(&error))?;
+    let json = serde_json::to_string(releases).map_err(|error| error::internal(&error))?;
     let count_sql = format!(
         "WITH release AS (SELECT value FROM json_each(?)) SELECT count(*) FROM release WHERE {}",
         condition.sql
@@ -554,48 +462,9 @@ fn list(
     })
 }
 
-fn release_json(release: &Release) -> Json {
-    let type_name = release
-        .r#type
-        .and_then(|value| value.as_known())
-        .map(|value| value.proto_name());
-    let sync = release
-        .published_sync
-        .and_then(|value| value.as_known())
-        .map(|value| value.proto_name());
-    let steps_types = release
-        .steps_types
-        .iter()
-        .filter_map(buffa::EnumValue::as_known)
-        .map(|value| value.proto_name())
-        .collect::<Vec<_>>();
-    let publish_time = release
-        .publish_time
-        .as_option()
-        .and_then(|time| jiff::Timestamp::from_second(time.seconds).ok())
-        .map(time::text);
-    json!({
-        "displayName": release.display_name,
-        "type": type_name,
-        "sizeBytes": release.size_bytes,
-        "stepsTypes": steps_types,
-        "publishedSync": sync,
-        "publishTime": publish_time,
-        "pack": release.pack,
-        "copyReleases": release.copy_releases,
-        "songCount": release.song_count,
-        "packRelease": release.pack_release,
-        "artist": release.artist,
-        "hasPreview": release.has_preview.unwrap_or(false),
-        "song": release.song,
-        "path": release.path,
-    })
-}
-
 #[derive(Debug, Clone)]
 struct PackRow {
     path: String,
-    folder_name: String,
     display_name: String,
     song_count: i64,
     incomplete: Option<bool>,
@@ -604,7 +473,6 @@ struct PackRow {
 #[derive(Debug, Clone)]
 struct OriginRow {
     pack_path: String,
-    song_folder: Option<String>,
     page_url: String,
 }
 
@@ -615,47 +483,21 @@ fn decorate_all(conn: &Connection, releases: &mut [Release]) -> Result<(), Error
     let packs = load_packs(conn)?;
     let origins = load_origins(conn)?;
     for release in releases {
-        decorate(&packs, &origins, conn, release)?;
+        decorate(&packs, &origins, release);
     }
     Ok(())
 }
 
-fn decorate(
-    packs: &[PackRow],
-    origins: &[OriginRow],
-    conn: &Connection,
-    release: &mut Release,
-) -> Result<(), Error> {
-    let known_type = release.r#type.and_then(|value| value.as_known());
-    match known_type {
-        Some(Type::PACK) => {
-            release.pack = matched_pack(
-                packs,
-                origins,
-                release.page_url.as_deref(),
-                release.display_name.as_deref(),
-                release.song_count,
-            );
-        }
-        Some(Type::SONG) => {
-            let origin = release.page_url.as_deref().and_then(|url| {
-                origins
-                    .iter()
-                    .find(|origin| origin.song_folder.is_some() && origin.page_url == url)
-            });
-            let pack_path = origin.map(|origin| origin.pack_path.clone());
-            let Some(pack_path) = pack_path else {
-                return Ok(());
-            };
-            let pack = packs.iter().find(|pack| pack.path == pack_path);
-            if let Some(pack) = pack {
-                release.pack = Some(pack.path.clone());
-                release.song = matching_song(conn, &pack.folder_name, release)?;
-            }
-        }
-        _ => {}
+fn decorate(packs: &[PackRow], origins: &[OriginRow], release: &mut Release) {
+    if release.r#type.and_then(|value| value.as_known()) == Some(Type::PACK) {
+        release.pack = matched_pack(
+            packs,
+            origins,
+            release.page_url.as_deref(),
+            release.display_name.as_deref(),
+            release.song_count,
+        );
     }
-    Ok(())
 }
 
 fn matched_pack(
@@ -666,9 +508,7 @@ fn matched_pack(
     song_count: Option<i32>,
 ) -> Option<String> {
     if let Some(url) = page_url
-        && let Some(origin) = origins
-            .iter()
-            .find(|origin| origin.song_folder.is_none() && origin.page_url == url)
+        && let Some(origin) = origins.iter().find(|origin| origin.page_url == url)
     {
         return Some(origin.pack_path.clone());
     }
@@ -684,14 +524,13 @@ fn matched_pack(
 }
 
 fn load_packs(conn: &Connection) -> Result<Vec<PackRow>, Error> {
-    let sql = "SELECT pack.path, pack.folder_name, pack.display_name, pack.incomplete,
+    let sql = "SELECT pack.path, pack.display_name, pack.incomplete,
             (SELECT count(*) FROM song WHERE song.pack = pack.id) AS song_count
         FROM pack ORDER BY pack.path";
     let mut statement = conn.prepare(sql)?;
     let rows = statement.query_map([], |row| {
         Ok(PackRow {
             path: row.get("path")?,
-            folder_name: row.get("folder_name")?,
             display_name: row.get("display_name")?,
             song_count: row.get("song_count")?,
             incomplete: row.get("incomplete")?,
@@ -701,158 +540,15 @@ fn load_packs(conn: &Connection) -> Result<Vec<PackRow>, Error> {
 }
 
 fn load_origins(conn: &Connection) -> Result<Vec<OriginRow>, Error> {
-    let sql = "SELECT pack.path, origin.song_folder, origin.page_url
+    let sql = "SELECT pack.path, origin.page_url
         FROM origin JOIN pack ON pack.folder_name = origin.pack_folder
-        WHERE origin.page_url IS NOT NULL ORDER BY pack.path";
+        WHERE origin.song_folder IS NULL AND origin.page_url IS NOT NULL ORDER BY pack.path";
     let mut statement = conn.prepare(sql)?;
     let rows = statement.query_map([], |row| {
         Ok(OriginRow {
             pack_path: row.get(0)?,
-            song_folder: row.get(1)?,
-            page_url: row.get(2)?,
+            page_url: row.get(1)?,
         })
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
-}
-
-fn matching_song(
-    conn: &Connection,
-    pack_folder: &str,
-    release: &Release,
-) -> Result<Option<String>, Error> {
-    let title = fold(release.display_name.as_deref().unwrap_or_default());
-    let artist = fold(release.artist.as_deref().unwrap_or_default());
-    let sql = "SELECT song.path, song.display_name, song.artist
-        FROM song JOIN pack ON pack.id = song.pack
-        WHERE pack.folder_name = ? ORDER BY song.path";
-    let mut statement = conn.prepare(sql)?;
-    let mut rows = statement.query([pack_folder])?;
-    while let Some(row) = rows.next()? {
-        let path = row.get::<_, String>(0)?;
-        let song_title = row.get::<_, Option<String>>(1)?.unwrap_or_default();
-        let song_artist = row.get::<_, Option<String>>(2)?.unwrap_or_default();
-        if fold(&song_title) == title && fold(&song_artist) == artist {
-            return Ok(Some(path));
-        }
-    }
-    Ok(None)
-}
-
-#[derive(Default)]
-struct Extract {
-    search: Option<String>,
-    pack: Option<String>,
-}
-
-fn search_and_pack(filter_text: &str) -> Result<(Option<String>, Option<String>), Error> {
-    if filter_text.trim().is_empty() {
-        return Ok((None, None));
-    }
-    let (expression, source) =
-        Parser::new()
-            .parse_with_source_info(filter_text)
-            .map_err(|error| {
-                error::invalid_filter(
-                    "filter",
-                    0,
-                    &format!("It cannot be read: {error}."),
-                    &filter::supported(&TABLE),
-                )
-            })?;
-    let mut extract = Extract::default();
-    walk_extract(&expression, &source, false, &mut extract)?;
-    Ok((extract.search, extract.pack))
-}
-
-fn walk_extract(
-    expression: &IdedExpr,
-    source: &SourceInfo,
-    bad: bool,
-    extract: &mut Extract,
-) -> Result<(), Error> {
-    match &expression.expr {
-        Expr::Call(call) => {
-            if call.target.is_none() && call.func_name == "search" {
-                if bad {
-                    return Err(extract_error(
-                        expression,
-                        source,
-                        "`search()` cannot be inside `||` or `!`.",
-                    ));
-                }
-                if extract.search.is_some() {
-                    return Err(extract_error(
-                        expression,
-                        source,
-                        "`search()` can be used only once.",
-                    ));
-                }
-                if let Some(Expr::Literal(LiteralValue::String(text))) =
-                    call.args.first().map(|argument| &argument.expr)
-                {
-                    extract.search = Some(text.inner().to_owned());
-                }
-            }
-            if call.func_name == operators::EQUALS
-                && call.args.len() == 2
-                && !bad
-                && extract.pack.is_none()
-            {
-                let left = &call.args[0];
-                let right = &call.args[1];
-                let text_of = |argument: &IdedExpr| match &argument.expr {
-                    Expr::Literal(LiteralValue::String(text)) => Some(text.inner().to_owned()),
-                    _ => None,
-                };
-                let pack = field_of(left)
-                    .filter(|field| field == "pack_release")
-                    .and_then(|_| text_of(right))
-                    .or_else(|| {
-                        field_of(right)
-                            .filter(|field| field == "pack_release")
-                            .and_then(|_| text_of(left))
-                    });
-                if let Some(path) = pack {
-                    extract.pack = Some(path);
-                }
-            }
-            let child_bad = bad
-                || matches!(
-                    call.func_name.as_str(),
-                    operators::LOGICAL_OR | operators::LOGICAL_NOT
-                );
-            for argument in &call.args {
-                walk_extract(argument, source, child_bad, extract)?;
-            }
-            if let Some(target) = &call.target {
-                walk_extract(target, source, child_bad, extract)?;
-            }
-        }
-        Expr::List(list) => {
-            for element in &list.elements {
-                walk_extract(element, source, bad, extract)?;
-            }
-        }
-        _ => {}
-    }
-    Ok(())
-}
-
-fn field_of(expression: &IdedExpr) -> Option<String> {
-    match &expression.expr {
-        Expr::Ident(name) => Some(to_snake_case(name)),
-        _ => None,
-    }
-}
-
-fn extract_error(expression: &IdedExpr, source: &SourceInfo, description: &str) -> Error {
-    let byte = source
-        .offset_for(expression.id)
-        .map_or(0, |(start, _)| start as usize);
-    let position = source
-        .source
-        .char_indices()
-        .take_while(|(start, _)| *start < byte)
-        .count();
-    error::invalid_filter("filter", position, description, &filter::supported(&TABLE))
 }

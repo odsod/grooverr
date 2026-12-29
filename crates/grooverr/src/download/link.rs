@@ -1,9 +1,11 @@
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
-use grooverr_proto::v1::download::State;
+use bytes::Bytes;
+use grooverr_indexers::{Download, Failure};
+use grooverr_proto::v1::{Problem, download::State};
 use rusqlite::params;
 use tokio_util::sync::CancellationToken;
 
@@ -13,6 +15,8 @@ use super::{
 };
 use crate::{
     app::App,
+    indexer,
+    release::{self, FetchError},
     server::{
         caller::Caller,
         error::{self, Error},
@@ -21,13 +25,38 @@ use crate::{
     },
 };
 
-pub(super) async fn download(
-    app: &App,
-    id: i64,
-    url: &str,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<PathBuf, Step> {
+trait Chunks {
+    type Error;
+
+    fn expected(&self) -> Option<u64>;
+    async fn next_chunk(&mut self) -> Result<Option<Bytes>, Self::Error>;
+}
+
+impl Chunks for reqwest::Response {
+    type Error = reqwest::Error;
+
+    fn expected(&self) -> Option<u64> {
+        self.content_length()
+    }
+
+    async fn next_chunk(&mut self) -> Result<Option<Bytes>, Self::Error> {
+        reqwest::Response::chunk(self).await
+    }
+}
+
+impl Chunks for Download {
+    type Error = Failure;
+
+    fn expected(&self) -> Option<u64> {
+        self.size()
+    }
+
+    async fn next_chunk(&mut self) -> Result<Option<Bytes>, Self::Error> {
+        Download::chunk(self).await
+    }
+}
+
+async fn prepare(app: &App, id: i64) -> Result<PathBuf, Step> {
     let Some(folder) = first_writable(app).await? else {
         let problem = app.db.read(no_writable_problem).await?;
         return Err(failed(State::Downloading, problem));
@@ -39,6 +68,17 @@ pub(super) async fn download(
     let root = library_root.clone();
     let files = app.files.unshared();
     blocking_step(move || at(files.create_dir(&dir), State::Downloading, &root)).await?;
+    Ok(archive)
+}
+
+pub(super) async fn download(
+    app: &App,
+    id: i64,
+    url: &str,
+    wake: &Signal,
+    stop: &CancellationToken,
+) -> Result<PathBuf, Step> {
+    let archive = prepare(app, id).await?;
     check(stop)?;
     let client = match reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(30))
@@ -49,7 +89,7 @@ pub(super) async fn download(
     };
     let request = client.get(url).send();
     tokio::pin!(request);
-    let response = loop {
+    let mut response = loop {
         tokio::select! {
             () = stop.cancelled() => return Err(Step::Stopped),
             result = &mut request => match result {
@@ -77,7 +117,84 @@ pub(super) async fn download(
             )),
         ));
     }
-    let expected = response.content_length();
+    receive(
+        app,
+        id,
+        &archive,
+        &mut response,
+        |error| site_down(format!("The site stopped sending the file: {error}.")),
+        wake,
+        stop,
+    )
+    .await?;
+    Ok(archive)
+}
+
+pub(super) async fn download_release(
+    app: &App,
+    id: i64,
+    path: &str,
+    declared_size: Option<i64>,
+    wake: &Signal,
+    stop: &CancellationToken,
+) -> Result<PathBuf, Step> {
+    let archive = prepare(app, id).await?;
+    check(stop)?;
+    if declared_size
+        .is_some_and(|size| u64::try_from(size).is_ok_and(|size| size > unpack::MAX_ARCHIVE_BYTES))
+    {
+        return Err(failed(State::Downloading, too_large()));
+    }
+    let request = release::download_for_worker(app, path);
+    tokio::pin!(request);
+    let mut download = loop {
+        tokio::select! {
+            () = stop.cancelled() => return Err(Step::Stopped),
+            result = &mut request => match result {
+                Ok(download) => break download,
+                Err(FetchError::NotFound) => {
+                    return Err(failed(
+                        State::Downloading,
+                        site_down(format!(
+                            "The site no longer has `{path}`. Delete this download."
+                        )),
+                    ));
+                }
+                Err(FetchError::Site(problem)) => {
+                    return Err(failed(State::Downloading, *problem));
+                }
+                Err(FetchError::Fault(error)) => return Err(Step::Fault(error)),
+            },
+            () = wake.woken() => {
+                if !row_active(app, id, State::Downloading).await? {
+                    return Err(Step::Stopped);
+                }
+            }
+        }
+    };
+    receive(
+        app,
+        id,
+        &archive,
+        &mut download,
+        |failure| indexer::problem(&failure),
+        wake,
+        stop,
+    )
+    .await?;
+    Ok(archive)
+}
+
+async fn receive<S: Chunks>(
+    app: &App,
+    id: i64,
+    archive: &Path,
+    source: &mut S,
+    map_error: impl Fn(S::Error) -> Problem,
+    wake: &Signal,
+    stop: &CancellationToken,
+) -> Result<(), Step> {
+    let expected = source.expected();
     if expected.is_some_and(|size| size > unpack::MAX_ARCHIVE_BYTES) {
         return Err(failed(State::Downloading, too_large()));
     }
@@ -86,19 +203,7 @@ pub(super) async fn download(
     {
         return Err(Step::Stopped);
     }
-    stream(app, id, response, expected, archive, wake, stop).await
-}
-
-async fn stream(
-    app: &App,
-    id: i64,
-    mut response: reqwest::Response,
-    expected: Option<u64>,
-    archive: PathBuf,
-    wake: &Signal,
-    stop: &CancellationToken,
-) -> Result<PathBuf, Step> {
-    let writer = FileWriter::start(archive.clone());
+    let writer = FileWriter::start(archive.to_path_buf());
     let mut downloaded = 0_u64;
     let mut failed_problem = None;
     let mut stopped = false;
@@ -113,7 +218,7 @@ async fn stream(
                 stopped = true;
                 break;
             }
-            result = response.chunk() => result,
+            result = source.next_chunk() => result,
             () = wake.woken() => {
                 if !row_active(app, id, State::Downloading).await? {
                     stopped = true;
@@ -142,9 +247,7 @@ async fn stream(
             }
             Ok(None) => break,
             Err(error) => {
-                failed_problem = Some(site_down(format!(
-                    "The site stopped sending the file: {error}."
-                )));
+                failed_problem = Some(map_error(error));
                 break;
             }
         }
@@ -171,17 +274,14 @@ async fn stream(
             if !set_progress(app, id, total, None, State::Downloading).await? {
                 return Err(Step::Stopped);
             }
-            Ok(archive)
+            Ok(())
         }
-        Ok(Err(cause)) => Err(failed(
-            State::Downloading,
-            storage_problem(&archive, &cause),
-        )),
+        Ok(Err(cause)) => Err(failed(State::Downloading, storage_problem(archive, &cause))),
         Err(error) => Err(Step::from(error::internal(&error))),
     }
 }
 
-pub(super) fn too_large() -> grooverr_proto::v1::Problem {
+pub(super) fn too_large() -> Problem {
     archive_refused(format!(
         "The archive of the link is larger than {} GiB.",
         unpack::MAX_ARCHIVE_BYTES / (1024 * 1024 * 1024)

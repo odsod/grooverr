@@ -52,89 +52,24 @@ impl Retries {
     }
 }
 
-/// What a call to the site did.
-#[derive(Debug)]
-pub(crate) enum Outcome {
-    Ok,
-    Down {
-        retry_after: Option<Duration>,
-        message: String,
-    },
-    NeedsCookie,
-    Changed(String),
+/// A problem for a release that a site failure stopped.
+pub(crate) fn problem(failure: &Failure) -> Problem {
+    let (reason, message) = match failure {
+        Failure::NotFound => (
+            Reason::SITE_DOWN,
+            "The site does not have this release any more.".to_owned(),
+        ),
+        Failure::Down { message, .. } => (Reason::SITE_DOWN, message.clone()),
+        Failure::NeedsCookie => (
+            Reason::INDEXER_NEEDS_COOKIE,
+            "The site needs a login. Log in there in a browser, and set its cookie.".to_owned(),
+        ),
+        Failure::Changed(message) => (Reason::INDEXER_CHANGED, message.clone()),
+    };
+    problem_of(reason, message)
 }
 
-impl From<Failure> for Outcome {
-    fn from(failure: Failure) -> Self {
-        match failure {
-            Failure::Down {
-                retry_after,
-                message,
-            } => Self::Down {
-                retry_after,
-                message,
-            },
-            Failure::NeedsCookie => Self::NeedsCookie,
-            Failure::Changed(message) => Self::Changed(message),
-            // The site answered, and the release is not there any more. The indexer works.
-            Failure::NotFound => Self::Ok,
-        }
-    }
-}
-
-/// What must be saved on the indexer after a call.
-#[derive(Debug)]
-pub(crate) struct Recorded {
-    pub(crate) state: State,
-    pub(crate) problems: Vec<Problem>,
-    pub(crate) retry_time: Option<String>,
-}
-
-/// Works out the state of an indexer after a call.
-pub(crate) fn plan(app: &App, path: &str, outcome: Outcome) -> Recorded {
-    match outcome {
-        Outcome::Ok => {
-            app.retries.reset(path);
-            Recorded {
-                state: State::ACTIVE,
-                problems: Vec::new(),
-                retry_time: None,
-            }
-        }
-        Outcome::Down {
-            retry_after,
-            message,
-        } => {
-            let wait = retry_after.unwrap_or_else(|| {
-                app.retries.next(
-                    path,
-                    app.config.indexer_backoff,
-                    app.config.indexer_retry_cap,
-                )
-            });
-            Recorded {
-                state: State::SUSPENDED,
-                problems: vec![problem(Reason::SITE_DOWN, message)],
-                retry_time: Some(time::from_now(wait)),
-            }
-        }
-        Outcome::NeedsCookie => Recorded {
-            state: State::FAILED,
-            problems: vec![problem(
-                Reason::INDEXER_NEEDS_COOKIE,
-                "The site needs a login. Log in there in a browser, and set its cookie.",
-            )],
-            retry_time: None,
-        },
-        Outcome::Changed(message) => Recorded {
-            state: State::FAILED,
-            problems: vec![problem(Reason::INDEXER_CHANGED, message)],
-            retry_time: None,
-        },
-    }
-}
-
-fn problem(reason: Reason, message: impl Into<String>) -> Problem {
+fn problem_of(reason: Reason, message: impl Into<String>) -> Problem {
     Problem {
         reason: Some(reason.into()),
         message: Some(message.into()),
@@ -142,30 +77,87 @@ fn problem(reason: Reason, message: impl Into<String>) -> Problem {
     }
 }
 
+/// The state of an indexer after a call. `None` and `NotFound` mean that the site worked.
+fn state_of(
+    app: &App,
+    path: &str,
+    failure: Option<&Failure>,
+) -> (State, Vec<Problem>, Option<String>) {
+    match failure {
+        None | Some(Failure::NotFound) => {
+            app.retries.reset(path);
+            (State::ACTIVE, Vec::new(), None)
+        }
+        Some(Failure::Down {
+            retry_after,
+            message,
+        }) => {
+            let wait = retry_after.unwrap_or_else(|| {
+                app.retries.next(
+                    path,
+                    app.config.indexer_backoff,
+                    app.config.indexer_retry_cap,
+                )
+            });
+            (
+                State::SUSPENDED,
+                vec![problem_of(Reason::SITE_DOWN, message)],
+                Some(time::from_now(wait)),
+            )
+        }
+        Some(Failure::NeedsCookie) => (
+            State::FAILED,
+            vec![problem_of(
+                Reason::INDEXER_NEEDS_COOKIE,
+                "The site needs a login. Log in there in a browser, and set its cookie.",
+            )],
+            None,
+        ),
+        Some(Failure::Changed(message)) => (
+            State::FAILED,
+            vec![problem_of(Reason::INDEXER_CHANGED, message)],
+            None,
+        ),
+    }
+}
+
 /// Saves the state when it is different. `update_time` stays, because a user did not change it.
-pub(crate) fn write(conn: &Connection, path: &str, recorded: &Recorded) -> Result<bool, Error> {
-    let problems = problem_list::to_json(&recorded.problems)?;
+fn save(
+    conn: &Connection,
+    path: &str,
+    state: State,
+    problems: &[Problem],
+    retry_time: Option<&str>,
+) -> Result<bool, Error> {
+    let problems = problem_list::to_json(problems)?;
     let changed = conn.execute(
         "UPDATE indexer SET state = ?, problems = ?, retry_time = ?
             WHERE path = ? AND (state IS NOT ? OR problems IS NOT ? OR retry_time IS NOT ?)",
         params![
-            row::name(recorded.state),
+            row::name(state),
             &problems,
-            recorded.retry_time.as_deref(),
+            retry_time,
             path,
-            row::name(recorded.state),
+            row::name(state),
             &problems,
-            recorded.retry_time.as_deref(),
+            retry_time,
         ],
     )? > 0;
     Ok(changed)
 }
 
 /// Saves the state of an indexer after a call, outside of a call of a user.
-pub(crate) async fn save(app: &App, path: &str, recorded: Recorded) -> Result<bool, Error> {
+pub(crate) async fn record(
+    app: &App,
+    path: &str,
+    failure: Option<&Failure>,
+) -> Result<bool, Error> {
+    let (state, problems, retry_time) = state_of(app, path, failure);
     let path = path.to_owned();
     app.db
-        .write(&Caller::server(), move |tx, _| write(tx, &path, &recorded))
+        .write(&Caller::server(), move |tx, _| {
+            save(tx, &path, state, &problems, retry_time.as_deref())
+        })
         .await
 }
 
@@ -359,16 +351,13 @@ impl IndexerService for App {
                 cookie(conn, &cookie_path)
             })
             .await?;
-        let outcome = match self.indexers.test(id, cookie.as_deref()).await {
-            Ok(()) => Outcome::Ok,
-            Err(failure) => Outcome::from(failure),
-        };
-        let recorded = plan(self, &path, outcome);
+        let failure = self.indexers.test(id, cookie.as_deref()).await.err();
+        let (state, problems, retry_time) = state_of(self, &path, failure.as_ref());
         let display_name = info_of(&path).map_or("", |info| info.display_name);
         let caller = Caller::of(&ctx);
         let wanted = path.clone();
         let updated = self.db.write(caller, move |tx, changes| {
-            if write(tx, &wanted, &recorded)? {
+            if save(tx, &wanted, state, &problems, retry_time.as_deref())? {
                 changes.update(
                     &wanted,
                     display_name,

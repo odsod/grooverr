@@ -110,6 +110,8 @@ pub struct Condition {
     pub values: Vec<Value>,
     /// The filter with real paths in place of `me`, for a filter that is saved and used later without a caller.
     pub filter: String,
+    /// The words of `search()`, if the filter has it.
+    pub search: Option<String>,
 }
 
 /// The names of all values of an enum, for [`Kind::Name`].
@@ -140,6 +142,7 @@ pub fn compile(
             sql: "TRUE".to_owned(),
             values: Vec::new(),
             filter: String::new(),
+            search: None,
         });
     }
     let (expression, source) = match Parser::new().parse_with_source_info(filter) {
@@ -164,6 +167,8 @@ pub fn compile(
         sql: String::new(),
         values: Vec::new(),
         replaced: Vec::new(),
+        search: None,
+        in_disjunction: false,
     };
     let fields = Scope {
         variable: None,
@@ -174,6 +179,7 @@ pub fn compile(
         sql,
         values,
         mut replaced,
+        search,
         ..
     } = compiler;
     let mut filter = filter.to_owned();
@@ -186,6 +192,7 @@ pub fn compile(
         sql,
         values,
         filter,
+        search,
     })
 }
 
@@ -234,6 +241,10 @@ struct Compiler<'a> {
     values: Vec<Value>,
     /// The places with `me`, and the real path.
     replaced: Vec<(RangeInclusive<usize>, String)>,
+    /// The words of `search()`, if it was used.
+    search: Option<String>,
+    /// True inside `||` or `!`, where `search()` may not be.
+    in_disjunction: bool,
 }
 
 impl Compiler<'_> {
@@ -271,12 +282,21 @@ impl Compiler<'_> {
             call.args.as_slice(),
         ) {
             (operators::LOGICAL_AND, None, [left, right]) => self.both(left, " AND ", right, scope),
-            (operators::LOGICAL_OR, None, [left, right]) => self.both(left, " OR ", right, scope),
+            (operators::LOGICAL_OR, None, [left, right]) => {
+                let old = self.in_disjunction;
+                self.in_disjunction = true;
+                let result = self.both(left, " OR ", right, scope);
+                self.in_disjunction = old;
+                result
+            }
             (operators::LOGICAL_NOT, None, [inner]) => {
                 self.push("NOT (");
-                self.condition(inner, scope)?;
+                let old = self.in_disjunction;
+                self.in_disjunction = true;
+                let result = self.condition(inner, scope);
+                self.in_disjunction = old;
                 self.push(")");
-                Ok(())
+                result
             }
             (operators::IN, None, [value, list]) => match &list.expr {
                 Expr::List(list) => self.is_in(value, &list.elements, scope),
@@ -439,6 +459,15 @@ impl Compiler<'_> {
                 argument,
                 &format!("`{name}()` needs a text that is not empty."),
             ));
+        }
+        if name == "search" {
+            if self.in_disjunction {
+                return Err(self.wrong(expression, "`search()` cannot be inside `||` or `!`."));
+            }
+            if self.search.is_some() {
+                return Err(self.wrong(expression, "`search()` can be used only once."));
+            }
+            self.search = Some(text.to_owned());
         }
         self.values.push(value.into());
         self.push(function.sql);

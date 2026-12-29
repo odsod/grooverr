@@ -3,7 +3,6 @@
 pub(crate) mod clean;
 pub(crate) mod commit;
 pub(crate) mod link;
-pub(crate) mod release_download;
 pub(crate) mod unpack;
 pub(crate) mod upload;
 pub(crate) mod worker;

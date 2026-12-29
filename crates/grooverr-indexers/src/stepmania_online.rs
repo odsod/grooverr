@@ -8,7 +8,6 @@ use grooverr_proto::v1::{Release, Sync, release::Type};
 use crate::{Client, Failure, Want};
 
 const ID: &str = "stepmania-online";
-const SITE_URL: &str = "https://stepmaniaonline.net";
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CATALOG_ROWS: usize = 20_000;
@@ -45,52 +44,58 @@ struct SearchResult {
 
 pub(crate) async fn list(
     client: &Client,
+    base: &str,
     want: Want<'_>,
     cookie: Option<&str>,
 ) -> Result<Vec<Release>, Failure> {
     match want {
-        Want::Newest => newest(client, cookie).await,
-        Want::Search(words) => search(client, words, cookie).await,
-        Want::PackSongs(_) => Ok(Vec::new()),
+        Want::Newest => newest(client, base, cookie).await,
+        Want::Search(words) => search(client, base, words, cookie).await,
     }
 }
 
 pub(crate) async fn get(
     client: &Client,
+    base: &str,
     release_id: &str,
     cookie: Option<&str>,
 ) -> Result<Release, Failure> {
     let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
-    let catalog = fetch_catalog(client, cookie).await?;
+    let catalog = fetch_catalog(client, base, cookie).await?;
     let pack = catalog
         .into_iter()
         .find(|pack| pack.id == id)
         .ok_or(Failure::NotFound)?;
-    Ok(release(client, &pack, None))
+    Ok(release(base, &pack, None))
 }
 
-pub(crate) async fn test(client: &Client, cookie: Option<&str>) -> Result<(), Failure> {
-    fetch_catalog(client, cookie).await.map(|_| ())
+pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
+    fetch_catalog(client, base, cookie).await.map(|_| ())
 }
 
 pub(crate) async fn download(
     client: &Client,
+    base: &str,
     release_id: &str,
     cookie: Option<&str>,
 ) -> Result<crate::Download, Failure> {
     let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
     let path = format!("/download/pack/{id}/");
-    let response = client.get_response(ID, &path, cookie, true).await?;
+    let response = client.get_response(base, &path, cookie, true).await?;
     Ok(crate::Download { response })
 }
 
-async fn newest(client: &Client, cookie: Option<&str>) -> Result<Vec<Release>, Failure> {
+async fn newest(
+    client: &Client,
+    base: &str,
+    cookie: Option<&str>,
+) -> Result<Vec<Release>, Failure> {
     let path = format!(
         "/api/packs/datatables?start=0&length={PAGE_LEN}&order%5B0%5D%5Bcolumn%5D=5&order%5B0%5D%5Bdir%5D=desc"
     );
-    let text = client.get_text(ID, &path, cookie, MAX_BODY_BYTES).await?;
+    let text = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
     let details = parse_details(&text).map_err(Failure::Changed)?;
-    let catalog = fetch_catalog(client, cookie).await?;
+    let catalog = fetch_catalog(client, base, cookie).await?;
     let mut by_id = catalog
         .into_iter()
         .map(|pack| (pack.id, pack))
@@ -114,20 +119,21 @@ async fn newest(client: &Client, cookie: Option<&str>) -> Result<Vec<Release>, F
                 None => continue,
             },
         };
-        releases.push(release(client, &pack, detail.date_added.as_deref()));
+        releases.push(release(base, &pack, detail.date_added.as_deref()));
     }
     Ok(releases)
 }
 
 async fn search(
     client: &Client,
+    base: &str,
     words: &str,
     cookie: Option<&str>,
 ) -> Result<Vec<Release>, Failure> {
-    let catalog = fetch_catalog(client, cookie).await?;
+    let catalog = fetch_catalog(client, base, cookie).await?;
     let credit_text = client
         .get_text(
-            ID,
+            base,
             &format!(
                 "/api/search/?query={}&type=credit&exact=0",
                 percent_encode(words)
@@ -139,7 +145,7 @@ async fn search(
     let credit = parse_search(&credit_text).map_err(Failure::Changed)?;
     let title_text = client
         .get_text(
-            ID,
+            base,
             &format!(
                 "/api/search/?query={}&type=title&exact=0",
                 percent_encode(words)
@@ -195,7 +201,7 @@ async fn search(
                     sync: None,
                 },
             };
-            Some(release(client, &pack, None))
+            Some(release(base, &pack, None))
         })
         .collect())
 }
@@ -271,19 +277,19 @@ fn catalog_for_result(catalog: &[Pack], result: &SearchResult) -> Option<Pack> {
     catalog.iter().find(|pack| pack.id == result.id).cloned()
 }
 
-async fn fetch_catalog(client: &Client, cookie: Option<&str>) -> Result<Vec<Pack>, Failure> {
+async fn fetch_catalog(
+    client: &Client,
+    base: &str,
+    cookie: Option<&str>,
+) -> Result<Vec<Pack>, Failure> {
     let text = client
-        .get_text(ID, "/api/packs", cookie, MAX_CATALOG_BYTES)
+        .get_text(base, "/api/packs", cookie, MAX_CATALOG_BYTES)
         .await?;
     parse_catalog(&text).map_err(Failure::Changed)
 }
 
-fn release(client: &Client, pack: &Pack, date_added: Option<&str>) -> Release {
-    let base = client
-        .sites
-        .base(ID)
-        .unwrap_or(SITE_URL)
-        .trim_end_matches('/');
+fn release(base: &str, pack: &Pack, date_added: Option<&str>) -> Release {
+    let base = base.trim_end_matches('/');
     Release {
         path: Some(format!("indexers/{ID}/releases/pack-{}", pack.id)),
         display_name: Some(pack.name.clone()),
