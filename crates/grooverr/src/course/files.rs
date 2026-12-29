@@ -129,7 +129,7 @@ struct Read {
 /// # Errors
 ///
 /// If the database cannot be used.
-pub async fn read_files(app: &App) -> Result<Found, Error> {
+pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
     let known = app.db.read(known_all).await?;
     let root = app.config.courses_dir.clone();
     let read = blocking(move || Ok(read_all(&root, &known))).await?;

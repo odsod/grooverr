@@ -2,6 +2,7 @@
 
 use std::{fs, os::unix::fs::PermissionsExt};
 
+use grooverr::{player, playlist};
 use serde_json::{Value as Json, json};
 
 use crate::{
@@ -185,10 +186,14 @@ async fn a_playlist_that_cannot_be_read_is_not_gone() {
 
     let profiles = server.folder().join("profiles");
     let away = server.folder().join("away");
+    let app = &server.running.app;
+    let players = app.db.read(player::folders).await.unwrap();
     fs::rename(&profiles, &away).unwrap();
     // The disk goes away after the players were read, and before their playlists.
-    let app = &server.running.app;
-    grooverr::playlist::read_files(app, true).await.unwrap();
+    let files = app.files.lock().await;
+    let read = playlist::read_files(app, &files, Some(&players)).await;
+    read.unwrap();
+    drop(files);
     assert_eq!(paths().await, before);
     fs::rename(&away, &profiles).unwrap();
 

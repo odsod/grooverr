@@ -13,7 +13,7 @@ use rusqlite::{Connection, Transaction, params};
 use super::{Change, path_of};
 use crate::{
     app::App,
-    player::{self, Folder},
+    player::Folder,
     server::{
         caller::Caller,
         created,
@@ -73,8 +73,6 @@ struct HeartEdit {
 
 /// What the index has of the hearts of all players.
 struct Known {
-    /// All players, in order of path.
-    players: Vec<Folder>,
     /// The hearts of the index, by player and kind.
     favorites: HashMap<HeartKey, BTreeSet<String>>,
     /// The edits of ours that the game has not taken, by player and kind.
@@ -234,18 +232,22 @@ pub(super) fn save_kind(
 
 /// Reads the favorite files of all players, and writes the index.
 ///
-/// Without `players_there`, the folder of the players is gone and nothing changes.
+/// Without `players`, their folder is gone and nothing changes.
 ///
 /// # Errors
 ///
 /// If the database cannot be used.
-pub async fn read_files(app: &App, files: &FilesLock, players_there: bool) -> Result<Found, Error> {
-    if !players_there {
+pub async fn read_files(
+    app: &App,
+    files: &FilesLock,
+    players: Option<&[Folder]>,
+) -> Result<Found, Error> {
+    let Some(players) = players.map(<[_]>::to_vec) else {
         return Ok(Found::default());
-    }
+    };
     let known = app.db.read(known).await?;
     let files = files.clone();
-    let read = move || Ok(read_all(&files, &known));
+    let read = move || Ok(read_all(&files, &players, &known));
     let plan = blocking(read).await?;
     let players = plan.players;
     let player_problems = plan.player_problems;
@@ -279,14 +281,13 @@ pub async fn read_files(app: &App, files: &FilesLock, players_there: bool) -> Re
     })
 }
 
-/// The players, their hearts, and their unfinished edits from the index.
+/// The hearts of the players, and their unfinished edits from the index.
 ///
 /// # Errors
 ///
 /// If the database cannot be read.
 fn known(conn: &Connection) -> Result<Known, Error> {
     let mut known = Known {
-        players: player::folders(conn)?,
         favorites: HashMap::new(),
         edits: HashMap::new(),
     };
@@ -325,11 +326,11 @@ fn known(conn: &Connection) -> Result<Known, Error> {
 }
 
 /// Reads every favorite file, and says what the index must change.
-fn read_all(files: &FilesLock, known: &Known) -> Plan {
+fn read_all(files: &FilesLock, all: &[Folder], known: &Known) -> Plan {
     let mut players = Vec::new();
     let mut player_problems = Vec::new();
     let mut changed = false;
-    for player in &known.players {
+    for player in all {
         let mut kinds = Vec::new();
         for kind in KINDS {
             let file = player.folder.join(file_name(kind));

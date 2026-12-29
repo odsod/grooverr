@@ -16,6 +16,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use super::path_of;
 use crate::{
     app::App,
+    player,
     server::{
         caller::Caller,
         created,
@@ -241,18 +242,28 @@ struct Read {
 
 /// Brings the playlists up to date with their files. The players must be up to date before.
 ///
-/// Without `players_there`, their folder is gone. Then only the playlists for everybody are read, and the index keeps the others.
+/// Without `players`, their folder is gone. Then only the playlists for everybody are read, and the index keeps the others.
 ///
 /// # Errors
 ///
 /// If the database cannot be used.
-pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> {
-    let read = move |conn: &Connection| folders_and_known(conn, players_there);
-    let (mut folders, known, made) = app.db.read(read).await?;
-    folders.push(Folder {
+pub async fn read_files(
+    app: &App,
+    _: &FilesLock,
+    players: Option<&[player::Folder]>,
+) -> Result<Found, Error> {
+    let players_there = players.is_some();
+    let read = move |conn: &Connection| known_and_made(conn, players_there);
+    let (known, made) = app.db.read(read).await?;
+    let theirs = players.unwrap_or_default().iter().map(|player| Folder {
+        player: Some(player.path.clone()),
+        folder: player.folder.clone(),
+    });
+    let everybody = Folder {
         player: None,
         folder: app.config.playlists_dir.clone(),
-    });
+    };
+    let folders = theirs.chain([everybody]).collect::<Vec<_>>();
     let read = blocking(move || Ok(read_all(&folders, &known, &made))).await?;
     let write = move |tx: &rusqlite::Transaction<'_>, _: &mut _| {
         let other_problems = small_files::set_problems(tx, PROBLEMS, &read.server_problems)?;
@@ -275,18 +286,7 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
     app.db.write(&Caller::server(), write).await
 }
 
-fn folders_and_known(
-    conn: &Connection,
-    players_there: bool,
-) -> Result<(Vec<Folder>, Known, Vec<String>), Error> {
-    let mut folders = conn.prepare_cached("SELECT path, folder FROM player WHERE ?")?;
-    let folders = folders.query_map([players_there], |row| {
-        Ok(Folder {
-            player: row.get(0)?,
-            folder: PathBuf::from(row.get::<_, String>(1)?),
-        })
-    })?;
-    let folders = folders.collect::<Result<_, _>>()?;
+fn known_and_made(conn: &Connection, players_there: bool) -> Result<(Known, Vec<String>), Error> {
     let mut known = conn
         .prepare_cached("SELECT path, file, file_time FROM playlist WHERE player IS NULL OR ?")?;
     let known = known.query_map([players_there], |row| {
@@ -299,7 +299,7 @@ fn folders_and_known(
     } else {
         Vec::new()
     };
-    Ok((folders, known.collect::<Result<_, _>>()?, made))
+    Ok((known.collect::<Result<_, _>>()?, made))
 }
 
 /// `made` are the playlists that calls made. The index can lack them after an upgrade.

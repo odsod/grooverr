@@ -1,7 +1,8 @@
 //! The small files that DeadSync and grooverr share: profiles, playlists, favorites, scores and courses.
 //!
 //! Somebody can change them at any time, and a network disk does not say so. So a worker looks at all of them every 30
-//! seconds. Each kind of file has a function that brings its part of the index up to date, and answers with this.
+//! seconds. Each kind of file has a function `read_files` that brings its part of the index up to date. It takes the lock, so
+//! that no call changes a file meanwhile, and the players if the files are theirs.
 
 use std::{
     ffi::OsStr,

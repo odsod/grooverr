@@ -167,14 +167,19 @@ impl App {
     /// If the database cannot be used.
     pub async fn read_small_folders(&self) -> Result<(), Error> {
         let files = self.files.lock().await;
-        let players = player::read_files(self, &files).await?;
+        let read = player::read_files(self, &files).await?;
         // If the folder of the players is gone, so are all their files. That is no change, so none of them are looked for.
+        let players = match read {
+            Some(_) => Some(self.db.read(player::folders).await?),
+            None => None,
+        };
+        let players = players.as_deref();
+        let mut found = read.unwrap_or_default();
+        found.add(playlist::read_files(self, &files, players).await?);
+        found.add(course::read_files(self, &files).await?);
+        found.add(favorite::read_files(self, &files, players).await?);
+        found.add(score::read_files(self, &files, players).await?);
         let players_there = players.is_some();
-        let mut found = players.unwrap_or_default();
-        found.add(playlist::read_files(self, players_there).await?);
-        found.add(course::read_files(self).await?);
-        found.add(favorite::read_files(self, &files, players_there).await?);
-        found.add(score::read_files(self, players_there).await?);
         let save = move |tx: &Transaction<'_>, _: &mut _| {
             if players_there {
                 player::save_problems(tx, &found.player_problems)?;
