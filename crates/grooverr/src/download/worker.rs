@@ -26,8 +26,8 @@ use super::{
 };
 use crate::{
     app::App,
-    indexer, library,
-    release::{self, FetchError},
+    indexer::{self, FetchError},
+    library, release,
     server::{
         caller::Caller, database::Changes, error::Error, problems, row, time, unpack,
         work::blocking,

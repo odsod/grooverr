@@ -11,19 +11,19 @@ use std::{
 use buffa::Message;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
-use grooverr_indexers::{Failure, Info, Want};
+use grooverr_indexers::{Info, Want};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
-    Problem, Release, ReleasePreview, ReleaseService, Sync, release::Type,
+    Release, ReleasePreview, ReleaseService, Sync, release::Type,
 };
 use rusqlite::Connection;
 
 use crate::{
     app::App,
-    indexer,
+    indexer::{self, FetchError},
     server::{
         caller::Caller,
-        error::{self, Error},
+        error::Error,
         filter::{self, Argument, Condition, Field, Function, Kind, Order, Table, names},
         page::Page,
     },
@@ -236,41 +236,6 @@ const ORDERS: [Order; 4] = [
     ("publish_time", PUBLISH_TIME),
 ];
 
-/// Why a release could not be got from an indexer.
-pub(crate) enum FetchError {
-    /// The site does not have it any more.
-    NotFound,
-    /// A site failure, as a problem for a download or an error for a call.
-    Site(Box<Problem>),
-    /// A fault of ours or of the database.
-    Fault(Error),
-}
-
-impl FetchError {
-    pub(crate) fn into_error(self, path: &str) -> Error {
-        match self {
-            Self::NotFound => error::not_found(path),
-            Self::Site(problem) => error::blocked_by_problem(*problem),
-            Self::Fault(error) => error,
-        }
-    }
-}
-
-impl From<Error> for FetchError {
-    fn from(error: Error) -> Self {
-        Self::Fault(error)
-    }
-}
-
-impl From<Failure> for FetchError {
-    fn from(failure: Failure) -> Self {
-        match failure {
-            Failure::NotFound => Self::NotFound,
-            _ => Self::Site(Box::new(indexer::problem(&failure))),
-        }
-    }
-}
-
 /// The path of an indexer that is on and has releases.
 pub(crate) fn release_parent(indexer: &grooverr_proto::v1::Indexer) -> Option<String> {
     if indexer.enabled != Some(true) {
@@ -305,29 +270,12 @@ async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error>
         .await
 }
 
-async fn cookie(app: &App, path: &str) -> Result<Option<String>, Error> {
-    let path = path.to_owned();
-    app.db.read(move |conn| indexer::cookie(conn, &path)).await
-}
-
-/// Gets every pack of an indexer that has releases, kept for 6 hours.
-pub(crate) async fn all_packs(app: &App, path: &str) -> Result<Option<Vec<Release>>, Error> {
-    if let Some(found) = app.releases.list(path, &Query::AllPacks) {
-        return Ok(Some(found));
-    }
-    let answer = indexer::ask(app, path, async |info, cookie| {
-        app.indexers
-            .list(info.id, Want::AllPacks, cookie.as_deref())
-            .await
-    })
-    .await?;
-    match answer {
-        Some(Ok(found)) => {
-            app.releases.put(path, Query::AllPacks, found.clone());
-            Ok(Some(found))
-        }
-        Some(Err(_)) | None => Ok(None),
-    }
+/// Gets every pack of the indexers that have releases, kept for 6 hours.
+pub(crate) async fn all_packs(
+    app: &App,
+    targets: &[String],
+) -> Result<(Vec<Release>, Vec<String>), Error> {
+    ask_all(app, targets, &Query::AllPacks).await
 }
 
 /// Gets one release, from the cache or from its indexer.
@@ -336,17 +284,17 @@ pub(crate) async fn fetch(app: &App, path: &str) -> Result<Release, FetchError> 
 }
 
 async fn fetch_with(app: &App, path: &str, details: bool) -> Result<Release, FetchError> {
-    let (info, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
+    let (_, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
     if let Some(release) = app.releases.get(path) {
         if !details || !needs_details(&release) {
             return Ok(decorate_one(app, release).await?);
         }
-        let detail = get_from_site(app, info, &indexer_path, &release_id).await?;
+        let detail = get_from_site(app, &indexer_path, &release_id).await?;
         let merged = merge_details(release, &detail);
         app.releases.put(path, Query::Newest, vec![merged.clone()]);
         return Ok(decorate_one(app, merged).await?);
     }
-    let release = get_from_site(app, info, &indexer_path, &release_id).await?;
+    let release = get_from_site(app, &indexer_path, &release_id).await?;
     app.releases.put(path, Query::Newest, vec![release.clone()]);
     Ok(decorate_one(app, release).await?)
 }
@@ -374,17 +322,15 @@ fn merge_details(mut cached: Release, detail: &Release) -> Release {
 
 async fn get_from_site(
     app: &App,
-    info: &Info,
     indexer_path: &str,
     release_id: &str,
 ) -> Result<Release, FetchError> {
-    let cookie = cookie(app, indexer_path).await?;
-    let result = app
-        .indexers
-        .get(info.id, release_id, cookie.as_deref())
-        .await;
-    indexer::record(app, indexer_path, result.as_ref().err()).await?;
-    result.map_err(FetchError::from)
+    indexer::ask(app, indexer_path, async |info, cookie| {
+        app.indexers
+            .get(info.id, release_id, cookie.as_deref())
+            .await
+    })
+    .await
 }
 
 /// Gets one release for a call.
@@ -405,10 +351,10 @@ pub(crate) async fn download(
     release: &Release,
 ) -> Result<grooverr_indexers::Download, FetchError> {
     let (_, indexer_path, _) = parts(path).ok_or(FetchError::NotFound)?;
-    let cookie = cookie(app, &indexer_path).await?;
-    let result = app.indexers.download(release, cookie.as_deref()).await;
-    indexer::record(app, &indexer_path, result.as_ref().err()).await?;
-    result.map_err(FetchError::from)
+    indexer::ask(app, &indexer_path, async |_, cookie| {
+        app.indexers.download(release, cookie.as_deref()).await
+    })
+    .await
 }
 
 #[expect(
@@ -511,13 +457,14 @@ async fn ask_all(
         let answer = indexer::ask(app, path, async |info, cookie| {
             app.indexers.list(info.id, want, cookie.as_deref()).await
         })
-        .await?;
+        .await;
         match answer {
-            Some(Ok(found)) => {
+            Ok(found) => {
                 app.releases.put(path, query.clone(), found.clone());
                 releases.extend(found);
             }
-            Some(Err(_)) | None => unreachable.push(path.clone()),
+            Err(FetchError::Fault(error)) => return Err(error),
+            Err(_) => unreachable.push(path.clone()),
         }
     }
     unreachable.sort();
@@ -532,15 +479,7 @@ fn list(
     page: &Page,
     unreachable: Vec<String>,
 ) -> Result<ListReleasesResponse, Error> {
-    let found = crate::server::list::read(
-        conn,
-        releases,
-        condition,
-        order_by,
-        "display_name",
-        &ORDERS,
-        page,
-    )?;
+    let found = crate::server::list::read(conn, releases, condition, order_by, &ORDERS, page)?;
     Ok(ListReleasesResponse {
         results: found.results,
         next_page_token: found.next_token,

@@ -9,7 +9,8 @@ use crate::server::{
     page::{Page, Rows},
 };
 
-/// Reads one page of `items` with the `condition` and `order_by` of a request.
+/// Reads one page of `items` with the `condition` and `order_by` of a request. An empty `order_by` keeps the order of
+/// `items`.
 ///
 /// # Errors
 ///
@@ -19,7 +20,6 @@ pub fn read<T: Clone + Serialize>(
     items: &[T],
     condition: &Condition,
     order_by: &str,
-    default_order: &str,
     orders: &[Order],
     page: &Page,
 ) -> Result<Rows<T>, Error> {
@@ -33,7 +33,7 @@ pub fn read<T: Clone + Serialize>(
     let order = if order_by.trim().is_empty() {
         "key".to_owned()
     } else {
-        filter::order(Some(order_by), default_order, orders, "", "key")
+        filter::order(Some(order_by.trim()), "", orders, "", "key")
     };
     let limit = page.limit();
     let sql = format!(

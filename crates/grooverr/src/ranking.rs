@@ -154,43 +154,24 @@ async fn enabled(app: &App, indexer_path: &str) -> Result<bool, Error> {
 }
 
 /// Reads all rankings of one site, from its cache or from the site.
-async fn load(app: &App, path: &str, info: &Info) -> Result<Vec<RankingList>, release::FetchError> {
-    let kept = info.rankings_kept.ok_or(release::FetchError::NotFound)?;
+async fn load(app: &App, path: &str, info: &Info) -> Result<Vec<RankingList>, indexer::FetchError> {
+    let kept = info.rankings_kept.ok_or(indexer::FetchError::NotFound)?;
     let mut cache = app.rankings.sites.lock().await;
     cache.retain(|cached| cached.at.elapsed() < cached.kept);
     if let Some(found) = cache.iter().rev().find(|cached| cached.path == path) {
         return Ok(found.lists.clone());
     }
-    let answer = indexer::ask(app, path, async |info, cookie| {
+    let lists = indexer::ask(app, path, async |info, cookie| {
         app.indexers.rankings(info.id, cookie.as_deref()).await
     })
     .await?;
-    match answer {
-        Some(Ok(lists)) => {
-            cache.push(Cached {
-                path: path.to_owned(),
-                lists: lists.clone(),
-                at: Instant::now(),
-                kept,
-            });
-            Ok(lists)
-        }
-        Some(Err(failure)) => Err(failure.into()),
-        None => {
-            let wanted = path.to_owned();
-            let problem = app
-                .db
-                .read(move |conn| {
-                    let indexer = indexer::get(conn, &wanted)?;
-                    Ok(indexer.problems.into_iter().next())
-                })
-                .await?;
-            Err(match problem {
-                Some(problem) => release::FetchError::Site(Box::new(problem)),
-                None => release::FetchError::NotFound,
-            })
-        }
-    }
+    cache.push(Cached {
+        path: path.to_owned(),
+        lists: lists.clone(),
+        at: Instant::now(),
+        kept,
+    });
+    Ok(lists)
 }
 
 /// One ranking of one site, from its cache or from the site.
@@ -217,7 +198,7 @@ async fn ask_rankings(app: &App, targets: &[String]) -> Result<(Vec<Ranking>, Ve
         };
         match load(app, path, info).await {
             Ok(lists) => rankings.extend(lists.into_iter().map(|list| list.ranking)),
-            Err(release::FetchError::Fault(error)) => return Err(error),
+            Err(indexer::FetchError::Fault(error)) => return Err(error),
             Err(_) => unreachable.push(path.clone()),
         }
     }
@@ -235,32 +216,21 @@ async fn release_packs(app: &App) -> Result<(HashMap<String, Vec<String>>, Vec<S
                 .collect::<Vec<_>>())
         })
         .await?;
+    let (releases, unreachable) = release::all_packs(app, &targets).await?;
     let mut by_name = HashMap::<String, Vec<String>>::new();
-    let mut unreachable = Vec::new();
-    for path in &targets {
-        match release::all_packs(app, path).await? {
-            Some(releases) => {
-                for release in releases {
-                    let pack =
-                        release.r#type.and_then(|kind| kind.as_known()) == Some(ReleaseType::PACK);
-                    let (Some(name), Some(release_path)) =
-                        (release.display_name.as_deref(), release.path)
-                    else {
-                        continue;
-                    };
-                    if pack {
-                        by_name.entry(fold(name)).or_default().push(release_path);
-                    }
-                }
-            }
-            None => unreachable.push(path.clone()),
+    for release in releases {
+        let pack = release.r#type.and_then(|kind| kind.as_known()) == Some(ReleaseType::PACK);
+        let (Some(name), Some(path)) = (release.display_name.as_deref(), release.path) else {
+            continue;
+        };
+        if pack {
+            by_name.entry(fold(name)).or_default().push(path);
         }
     }
     for paths in by_name.values_mut() {
         paths.sort();
         paths.dedup();
     }
-    unreachable.sort();
     Ok((by_name, unreachable))
 }
 
@@ -320,21 +290,6 @@ fn decorate_entries(
     Ok(())
 }
 
-async fn link_entries(
-    app: &App,
-    mut entries: Vec<RankingEntry>,
-) -> Result<(Vec<RankingEntry>, Vec<String>), Error> {
-    let (packs, unreachable) = release_packs(app).await?;
-    let entries = app
-        .db
-        .read(move |conn| {
-            decorate_entries(conn, &mut entries, &packs)?;
-            Ok(entries)
-        })
-        .await?;
-    Ok((entries, unreachable))
-}
-
 #[expect(
     refining_impl_trait,
     reason = "a method answers with its message, and nobody needs another type"
@@ -357,7 +312,10 @@ impl RankingService for App {
         let request = request.to_owned_message();
         let parent = request.parent.expect("required");
         let filter = request.filter.unwrap_or_default();
-        let order_by = request.order_by.unwrap_or_default();
+        let order_by = request
+            .order_by
+            .filter(|order| !order.trim().is_empty())
+            .unwrap_or_else(|| "display_name".to_owned());
         let caller = Caller::of(&ctx).clone();
         let page = Page::new(
             request.max_page_size,
@@ -389,7 +347,6 @@ impl RankingService for App {
                 &rankings,
                 &condition,
                 &order_by,
-                "display_name",
                 &RANKING_ORDERS,
                 &page,
             )?;
@@ -418,13 +375,21 @@ impl RankingEntryService for App {
         let path = request.to_owned_message().path.expect("required");
         let ranking_path = entry_ranking(&path).ok_or_else(|| error::not_found(&path))?;
         let list = ranking_list(self, &ranking_path).await?;
-        let entry = list
+        let mut entry = list
             .entries
             .into_iter()
             .find(|entry| entry.path.as_deref() == Some(path.as_str()))
             .ok_or_else(|| error::not_found(&path))?;
-        let (mut entries, _) = link_entries(self, vec![entry]).await?;
-        Response::ok(entries.remove(0))
+        if list.ranking.entry_type.and_then(|kind| kind.as_known()) == Some(EntryType::STEP_ARTIST)
+        {
+            return Response::ok(entry);
+        }
+        let (packs, _) = release_packs(self).await?;
+        let read = move |conn: &Connection| {
+            decorate_entries(conn, std::slice::from_mut(&mut entry), &packs)?;
+            Ok(entry)
+        };
+        Response::ok(self.db.read(read).await?)
     }
 
     async fn list_ranking_entries(
@@ -447,17 +412,19 @@ impl RankingEntryService for App {
             .read(move |conn| filter::compile(conn, &ENTRY_TABLE, &caller, Some(&filter)))
             .await?;
         let list = ranking_list(self, &parent).await?;
-        let (entries, unreachable) = link_entries(self, list.entries).await?;
+        let step_artist = list.ranking.entry_type.and_then(|kind| kind.as_known())
+            == Some(EntryType::STEP_ARTIST);
+        let mut entries = list.entries;
+        let (packs, unreachable) = if step_artist {
+            (HashMap::new(), Vec::new())
+        } else {
+            release_packs(self).await?
+        };
         let read = move |conn: &Connection| {
-            let found = list::read(
-                conn,
-                &entries,
-                &condition,
-                &order_by,
-                "position",
-                &ENTRY_ORDERS,
-                &page,
-            )?;
+            if !step_artist {
+                decorate_entries(conn, &mut entries, &packs)?;
+            }
+            let found = list::read(conn, &entries, &condition, &order_by, &ENTRY_ORDERS, &page)?;
             Ok(ListRankingEntriesResponse {
                 results: found.results,
                 next_page_token: found.next_token,

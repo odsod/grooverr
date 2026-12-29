@@ -79,6 +79,41 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
     problems::new(reason, message)
 }
 
+/// Why a release could not be got from an indexer, or a site could not be asked.
+pub(crate) enum FetchError {
+    /// The site does not have it any more.
+    NotFound,
+    /// A site failure, as a problem for a download or an error for a call.
+    Site(Box<Problem>),
+    /// A fault of ours or of the database.
+    Fault(Error),
+}
+
+impl FetchError {
+    pub(crate) fn into_error(self, path: &str) -> Error {
+        match self {
+            Self::NotFound => error::not_found(path),
+            Self::Site(problem) => error::blocked_by_problem(*problem),
+            Self::Fault(error) => error,
+        }
+    }
+}
+
+impl From<Error> for FetchError {
+    fn from(error: Error) -> Self {
+        Self::Fault(error)
+    }
+}
+
+impl From<Failure> for FetchError {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::NotFound => Self::NotFound,
+            _ => Self::Site(Box::new(problem(&failure))),
+        }
+    }
+}
+
 /// The state of an indexer after a call. Without a failure, or if only the release is gone, the site worked.
 fn state_of(
     app: &App,
@@ -149,7 +184,7 @@ pub(crate) async fn ask<T>(
     app: &App,
     path: &str,
     call: impl AsyncFnOnce(Info, Option<String>) -> Result<T, Failure>,
-) -> Result<Option<Result<T, Failure>>, Error> {
+) -> Result<T, FetchError> {
     let wanted = path.to_owned();
     let (indexer, cookie) = app
         .db
@@ -168,12 +203,19 @@ pub(crate) async fn ask<T>(
             .is_none_or(|retry| retry.seconds <= now),
         _ => true,
     };
-    let Some(info) = info_of(path).filter(|_| can_ask) else {
-        return Ok(None);
-    };
+    let info = info_of(path).ok_or(FetchError::NotFound)?;
+    if !can_ask {
+        return Err(indexer
+            .problems
+            .into_iter()
+            .next()
+            .map_or(FetchError::NotFound, |problem| {
+                FetchError::Site(Box::new(problem))
+            }));
+    }
     let result = call(*info, cookie).await;
     record(app, path, result.as_ref().err()).await?;
-    Ok(Some(result))
+    result.map_err(FetchError::from)
 }
 
 /// Makes the row of each indexer that this version knows, and keeps the rows that are there.

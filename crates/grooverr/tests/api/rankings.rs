@@ -1575,3 +1575,36 @@ async fn from_a_ranking_to_a_projection() {
         ["Pack One/First Song", "Pack One/Second Song"]
     );
 }
+
+#[tokio::test]
+async fn list_rankings_sorts_by_display_name_by_default() {
+    let (_site, server) = default_server().await;
+    let list = server
+        .call("ListRankings", json!({"parent": "indexers/-"}))
+        .await;
+    assert_eq!(paths(&list), vec![ITL_CHARTS, RANKING, WEEK, ITG_ARTISTS]);
+}
+
+#[tokio::test]
+async fn step_artists_do_not_ask_for_packs() {
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let smo = FakeSite::start(smo_handler(smo_catalog(&[(9, "Other Pack", 1)]))).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let itl = FakeSite::start(itl_handler(default_itl_body())).await;
+    let server = server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &itl.url,
+        &smo.url,
+        &zenius.url,
+        |_| {},
+    )
+    .await;
+    let answer = server
+        .call("ListRankingEntries", json!({"parent": ITG_ARTISTS}))
+        .await;
+    assert_eq!(results(&answer).len(), 1);
+    assert_eq!(smo.requests().len(), 0, "{:?}", smo.paths());
+    assert_eq!(zenius.requests().len(), 0, "{:?}", zenius.paths());
+}

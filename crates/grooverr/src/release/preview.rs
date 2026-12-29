@@ -13,10 +13,10 @@ use grooverr_proto::v1::{Release, ReleasePreview, problem::Reason};
 use tokio::{io::AsyncWriteExt, sync::Mutex};
 use tokio_util::sync::CancellationToken;
 
-use super::{FetchError, fetch, parts};
+use super::{fetch, parts};
 use crate::{
     app::App,
-    indexer,
+    indexer::{self, FetchError},
     server::{
         error::{self, Error, blocked_by_problem, storage_failed},
         files::relative_in,
