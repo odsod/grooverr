@@ -2,6 +2,7 @@
 
 use std::{
     fs::{self, File, OpenOptions, Permissions, TryLockError},
+    io,
     ops::Deref,
     os::unix::fs::{OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
@@ -25,6 +26,9 @@ use crate::server::{
     work::blocking,
 };
 
+/// The lasting tables, in steps. The number of a step is its place here, and that of the last one is the version of the database.
+const MIGRATIONS: &[M<'static>] =
+    &[M::up(include_str!("../../db/migrations/01-initial/up.sql")).foreign_key_check()];
 const INDEX: &str = include_str!("../../db/index.sql");
 /// Goes up when the code reads files in another way, such as with a new version of DeadSync. Then the index is made again.
 const INDEX_READER: u32 = 1;
@@ -38,8 +42,9 @@ const ACTIVITY_LIFE: Duration = Duration::from_hours(365 * 24);
 /// The database. A clone is the same database.
 #[derive(Debug, Clone)]
 pub struct Db {
-    writer: Arc<tokio::sync::Mutex<Connection>>,
+    /// They close before the writer, because the last one that closes puts `-wal` into the database, and a reader cannot.
     readers: Arc<Mutex<Vec<Connection>>>,
+    writer: Arc<tokio::sync::Mutex<Connection>>,
     free_readers: Arc<Semaphore>,
     schema: Arc<Schema>,
     /// Another grooverr cannot open the database until this is closed.
@@ -97,8 +102,8 @@ impl Db {
             .with_context(|| format!("cannot make {}", config_dir.display()))?;
         let lock = lock(config_dir)?;
         let file = config_dir.join("grooverr.db");
-        let writer =
-            open_writer(&file).with_context(|| format!("cannot open {}", file.display()))?;
+        let writer = open_writer(&file, MIGRATIONS)
+            .with_context(|| format!("cannot open {}", file.display()))?;
         let readers = (0..READERS)
             .map(|_| open_reader(&file))
             .collect::<Result<Vec<_>>>()?;
@@ -257,10 +262,68 @@ fn lock(config_dir: &Path) -> Result<File> {
     }
 }
 
-fn migrations() -> Migrations<'static> {
-    Migrations::new(vec![
-        M::up(include_str!("../../db/migrations/01-initial/up.sql")).foreign_key_check(),
-    ])
+/// Puts a copy from before an upgrade in the place of the database, and keeps the copy. What was changed since then is lost.
+///
+/// A name without a folder is one in `config_dir`.
+///
+/// # Errors
+///
+/// If grooverr runs, or this version cannot use the copy. Then the database is as before.
+pub fn restore(config_dir: &Path, copy: &Path) -> Result<()> {
+    let _lock = lock(config_dir)?;
+    let copy = config_dir.join(copy);
+    let file = config_dir.join("grooverr.db");
+    let new = config_dir.join("grooverr.db.new");
+    put_back(&copy, &new, &file, MIGRATIONS).with_context(|| {
+        // It can be there or not. The error to show is the first one.
+        let _ = fs::remove_file(&new);
+        format!("cannot put {} back", copy.display())
+    })
+}
+
+fn put_back(copy: &Path, new: &Path, file: &Path, migrations: &[M<'_>]) -> Result<()> {
+    if new.exists() {
+        fs::remove_file(new)?;
+    }
+    make_private(new)?;
+    io::copy(
+        &mut File::open(copy)?,
+        &mut OpenOptions::new().write(true).open(new)?,
+    )?;
+    let conn = Connection::open(new)?;
+    let version = version_of(&conn).context("it is not a database")?;
+    if version == 0 || version > migrations.len() {
+        bail!(
+            "it has the version {version}, and this grooverr knows 1 to {}",
+            migrations.len()
+        );
+    }
+    conn.close().map_err(|(_, error)| error)?;
+    File::open(new)?.sync_all()?;
+    // They are of the other database, and would break this one.
+    for beside in beside(file) {
+        if beside.exists() {
+            fs::remove_file(beside)?;
+        }
+    }
+    fs::rename(new, file)?;
+    Ok(())
+}
+
+/// The files that SQLite makes beside a database.
+fn beside(file: &Path) -> [PathBuf; 2] {
+    ["-wal", "-shm"].map(|end| {
+        let mut beside = file.as_os_str().to_owned();
+        beside.push(end);
+        beside.into()
+    })
+}
+
+/// The number of migrations that it has. 0 is a new one.
+fn version_of(conn: &Connection) -> rusqlite::Result<usize> {
+    conn.pragma_query_value(None, "user_version", |row| {
+        Ok(row.get::<_, u32>(0)? as usize)
+    })
 }
 
 /// Makes a file that only its owner can read, because it has the hashes of passwords. One that is there becomes so.
@@ -272,28 +335,32 @@ fn make_private(file: &Path) -> Result<()> {
 }
 
 /// The steps of ADR-0026, in their order.
-fn open_writer(file: &Path) -> Result<Connection> {
+fn open_writer(file: &Path, migrations: &[M<'_>]) -> Result<Connection> {
     // SQLite gives new files beside it, such as `-wal`, the same permissions. A crash can have left old ones.
     make_private(file)?;
-    for end in ["-wal", "-shm"] {
-        let mut beside = file.as_os_str().to_owned();
-        beside.push(end);
-        if Path::new(&beside).exists() {
-            make_private(Path::new(&beside))?;
+    for beside in beside(file) {
+        if beside.exists() {
+            make_private(&beside)?;
         }
     }
     let mut conn = Connection::open(file)?;
     add_functions(&conn)?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
-    let migrations = migrations();
-    let newest = i64::try_from(migrations_len())?;
-    let version = conn.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?;
+    let newest = migrations.len();
+    let version = version_of(&conn)?;
     if version > newest {
-        let copy = copy_file(file, newest);
+        let mut copies = (1..=newest).rev().map(|version| copy_file(file, version));
+        let go_back = copies.find(|copy| copy.exists()).map_or_else(
+            || "There is no copy that this one can use".to_owned(),
+            |copy| {
+                format!(
+                    "Or go back to the copy from before the upgrade, and lose what was changed since: `grooverr restore {}`",
+                    copy.display()
+                )
+            },
+        );
         bail!(
-            "a newer grooverr made it (version {version}, this one knows {newest}). Use that one again, or put the copy {} \
-             back",
-            copy.display()
+            "a newer grooverr made it (version {version}, this one knows {newest}). Use that one again. {go_back}"
         );
     }
     if version > 0 && version < newest {
@@ -301,18 +368,13 @@ fn open_writer(file: &Path) -> Result<Connection> {
     }
     // With them on, to make a table again would delete the rows that point to it, with no error.
     conn.pragma_update(None, "foreign_keys", false)?;
-    migrations
+    Migrations::from_slice(migrations)
         .to_latest(&mut conn)
         .context("the upgrade failed, and nothing was changed")?;
-    make_index(&mut conn).context("cannot make the index")?;
+    make_index(&mut conn, migrations).context("cannot make the index")?;
     conn.pragma_update(None, "foreign_keys", true)?;
     conn.execute("DELETE FROM server_problem", [])?;
     Ok(conn)
-}
-
-/// The number of migrations, which is the newest version.
-fn migrations_len() -> usize {
-    1
 }
 
 fn open_reader(file: &Path) -> Result<Connection> {
@@ -324,12 +386,12 @@ fn open_reader(file: &Path) -> Result<Connection> {
     Ok(conn)
 }
 
-fn copy_file(file: &Path, version: i64) -> PathBuf {
+fn copy_file(file: &Path, version: usize) -> PathBuf {
     file.with_file_name(format!("grooverr-{version:04}.db"))
 }
 
 /// Its name has the version, so a program that starts again and again replaces the same copy.
-fn copy(conn: &Connection, file: &Path, version: i64) -> Result<()> {
+fn copy(conn: &Connection, file: &Path, version: usize) -> Result<()> {
     let copy = copy_file(file, version);
     if copy.exists() {
         fs::remove_file(&copy)?;
@@ -357,7 +419,7 @@ fn copy(conn: &Connection, file: &Path, version: i64) -> Result<()> {
 }
 
 /// Drops all tables that are not lasting and makes them again, if `index.sql` or the reader has changed.
-fn make_index(conn: &mut Connection) -> Result<()> {
+fn make_index(conn: &mut Connection, migrations: &[M<'_>]) -> Result<()> {
     let version = format!("{INDEX_READER}-{}", sha256(INDEX.as_bytes()));
     let sql = "SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE name = 'index_version')";
     if conn.query_row(sql, [], |row| row.get(0))? {
@@ -369,7 +431,7 @@ fn make_index(conn: &mut Connection) -> Result<()> {
         }
     }
     let mut lasting = Connection::open_in_memory()?;
-    migrations().to_latest(&mut lasting)?;
+    Migrations::from_slice(migrations).to_latest(&mut lasting)?;
     let lasting = tables(&lasting)?;
     let tx = conn.transaction()?;
     // A virtual table comes first, and takes its own tables with it. So look again after each one.
@@ -427,6 +489,8 @@ fn words_of(text: &str) -> impl Iterator<Item = &str> {
 
 #[cfg(test)]
 mod tests {
+    use tempfile::TempDir;
+
     use super::*;
 
     fn open(folder: &Path) -> Result<Db> {
@@ -435,8 +499,106 @@ mod tests {
 
     #[test]
     fn migrations_are_right() {
-        migrations().validate().unwrap();
-        assert_eq!(migrations_len(), 1);
+        Migrations::from_slice(MIGRATIONS).validate().unwrap();
+    }
+
+    /// A database of the version before, with a user, and the migrations with one more.
+    fn before_an_upgrade(sql: &'static str) -> (TempDir, PathBuf, Vec<M<'static>>) {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("grooverr.db");
+        let conn = open_writer(&file, MIGRATIONS).unwrap();
+        conn.execute_batch(
+            "INSERT INTO user (path, role, create_time, update_time, access_update_time)
+                VALUES ('users/ann', 'ADMIN', '', '', '');
+            INSERT INTO api_key (path, user, display_name, role, secret_hash, create_time)
+                VALUES ('users/ann/apiKeys/1', 'users/ann', 'Key', 'ADMIN', 'hash', '');",
+        )
+        .unwrap();
+        let mut migrations = MIGRATIONS.to_vec();
+        migrations.push(M::up(sql).foreign_key_check());
+        (folder, file, migrations)
+    }
+
+    /// The version, the columns of the users, and how many users and keys there are.
+    fn state_of(conn: &Connection) -> (usize, String, i64, i64) {
+        let text = |sql| conn.query_row(sql, [], |row| row.get(0)).unwrap();
+        let count = |sql| conn.query_row(sql, [], |row| row.get(0)).unwrap();
+        (
+            version_of(conn).unwrap(),
+            text("SELECT group_concat(name) FROM pragma_table_info('user')"),
+            count("SELECT count(*) FROM user WHERE path = 'users/ann'"),
+            count("SELECT count(*) FROM api_key"),
+        )
+    }
+
+    #[test]
+    fn an_upgrade_keeps_the_data_and_its_copy_can_be_put_back() {
+        // The table is made again, which is the step that can delete the keys with no error.
+        let (folder, file, newer) = before_an_upgrade(
+            "CREATE TABLE new_user (path TEXT NOT NULL PRIMARY KEY, nickname TEXT) STRICT;
+            INSERT INTO new_user (path) SELECT path FROM user;
+            DROP TABLE user;
+            ALTER TABLE new_user RENAME TO user;",
+        );
+        let old = state_of(&Connection::open(&file).unwrap());
+        assert_eq!((old.0, old.2, old.3), (MIGRATIONS.len(), 1, 1));
+        let new = (old.0 + 1, "path,nickname".to_owned(), 1, 1);
+        assert_eq!(state_of(&open_writer(&file, &newer).unwrap()), new);
+        let copy = copy_file(&file, old.0);
+        assert_eq!(state_of(&Connection::open(&copy).unwrap()), old);
+
+        // The older program says how to go back, and does it.
+        let error = format!("{:#}", open(folder.path()).unwrap_err());
+        let command = format!("`grooverr restore {}`", copy.display());
+        assert!(error.contains(&command), "{error}");
+        // A hard stop can leave them.
+        for beside in beside(&file) {
+            fs::write(beside, "of the newer database").unwrap();
+        }
+        restore(folder.path(), &copy).unwrap();
+        let running = open(folder.path()).unwrap();
+        assert_eq!(state_of(&Connection::open(&file).unwrap()), old);
+        assert!(copy.exists());
+        let mode = fs::metadata(&file).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+
+        let error = restore(folder.path(), &copy).unwrap_err().to_string();
+        assert!(error.contains("another grooverr"), "{error}");
+        drop(running);
+    }
+
+    #[test]
+    fn a_failed_upgrade_changes_nothing() {
+        let (_folder, file, newer) = before_an_upgrade(
+            "ALTER TABLE user ADD COLUMN nickname TEXT;
+            DELETE FROM user;",
+        );
+        let old = state_of(&Connection::open(&file).unwrap());
+        let error = open_writer(&file, &newer).unwrap_err().to_string();
+        assert!(error.contains("the upgrade failed"), "{error}");
+        assert_eq!(state_of(&Connection::open(&file).unwrap()), old);
+        let copy = copy_file(&file, old.0);
+        assert_eq!(state_of(&Connection::open(copy).unwrap()), old);
+        open_writer(&file, MIGRATIONS).unwrap();
+    }
+
+    #[test]
+    fn what_is_not_a_copy_is_not_put_back() {
+        let (folder, file, newer) = before_an_upgrade("CREATE TABLE more (id INTEGER) STRICT;");
+        let old = state_of(&Connection::open(&file).unwrap());
+        let path = |name| folder.path().join(name);
+        fs::write(
+            path("text"),
+            "not a database, but long enough to look at".repeat(30),
+        )
+        .unwrap();
+        fs::write(path("empty"), "").unwrap();
+        drop(open_writer(&path("newer"), &newer).unwrap());
+        for name in ["text", "empty", "newer", "nothing"] {
+            restore(folder.path(), Path::new(name)).unwrap_err();
+            assert_eq!(state_of(&Connection::open(&file).unwrap()), old, "{name}");
+            assert!(!path("grooverr.db.new").exists(), "{name}");
+        }
     }
 
     #[test]
@@ -449,6 +611,16 @@ mod tests {
         open(folder.path()).unwrap();
     }
 
+    #[tokio::test]
+    async fn after_a_stop_all_is_in_one_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let db = open(folder.path()).unwrap();
+        db.read(|conn| Ok(version_of(conn)?)).await.unwrap();
+        drop(db);
+        let file = folder.path().join("grooverr.db");
+        assert_eq!(beside(&file).map(|beside| beside.exists()), [false; 2]);
+    }
+
     #[test]
     fn a_newer_database_is_refused() {
         let folder = tempfile::tempdir().unwrap();
@@ -458,7 +630,7 @@ mod tests {
         drop(conn);
         let error = format!("{:#}", open(folder.path()).unwrap_err());
         assert!(
-            error.contains("a newer grooverr") && error.contains("grooverr-0001.db"),
+            error.contains("a newer grooverr") && error.contains("There is no copy"),
             "{error}"
         );
     }

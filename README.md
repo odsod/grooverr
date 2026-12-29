@@ -31,6 +31,8 @@ There is no release and no web page yet. This builds the server from the source.
 - **Settings** are environment variables: [ADR-0018](docs/adr/0018-deployment.md#settings).
 - **Is it well?** `http://localhost:9481/ping` says if the server and its database work.
 - **Internet:** grooverr has no HTTPS. Put a proxy such as Caddy in front of it.
+- **Go back to an older version:** start it. It refuses the newer database, and shows the command that puts the copy from
+  before the upgrade back.
 - **Back up** `/data` and `/config`. Stop the server first, because a copy of a database in use can be broken.
 
 ## Docs

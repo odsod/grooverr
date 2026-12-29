@@ -1,9 +1,13 @@
 //! The program.
 
-use std::io::{self, IsTerminal};
+use std::{
+    env,
+    io::{self, IsTerminal},
+    path::Path,
+};
 
-use anyhow::{Context, Result};
-use grooverr::server::{config::Config, start::start};
+use anyhow::{Context, Result, bail};
+use grooverr::server::{config::Config, database::restore, start::start};
 use tokio::signal::unix::{SignalKind, signal};
 use tracing_subscriber::EnvFilter;
 
@@ -15,7 +19,18 @@ async fn main() -> Result<()> {
         .with_env_filter(log)
         .with_ansi(io::stdout().is_terminal())
         .init();
-    let running = start(Config::from_env()?).await?;
+    let config = Config::from_env()?;
+    let arguments = env::args_os().skip(1).collect::<Vec<_>>();
+    match arguments.as_slice() {
+        [] => {}
+        [command, copy] if command == "restore" => {
+            restore(&config.config_dir, Path::new(copy))?;
+            println!("The copy is in place. Start the grooverr of its version, or a newer one.");
+            return Ok(());
+        }
+        _ => bail!("start grooverr without arguments, or with `restore <copy>`"),
+    }
+    let running = start(config).await?;
     // Docker sends SIGTERM, and a terminal SIGINT.
     let mut terminate = signal(SignalKind::terminate()).context("cannot listen for a stop")?;
     tokio::select! {
