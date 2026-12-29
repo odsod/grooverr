@@ -14,7 +14,7 @@ use rusqlite::Transaction;
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    course, favorite, library, player, playlist, projection, score,
+    course, download, favorite, library, player, playlist, projection, score,
     server::{
         caller::Caller,
         config::Config,
@@ -132,12 +132,18 @@ impl App {
             let tries = Arc::clone(&tries);
             async move { projection::build::run(&app, &mut *tries.lock().await).await }
         };
+        let downloads = |app: Self| {
+            let wake = app.signals.downloads.clone();
+            let stop = app.signals.stop.clone();
+            async move { download::worker::run(app, wake, stop).await }
+        };
         let signals = &self.signals;
         vec![
             self.start_worker("refresh", &signals.refresh, refresh),
             self.start_worker("library changes", &signals.library_change, quiet),
             self.start_worker("small folders", &signals.small_folders, small),
             self.start_worker("projections", &signals.projections, projections),
+            self.start_worker("downloads", &signals.downloads, downloads),
         ]
     }
 
