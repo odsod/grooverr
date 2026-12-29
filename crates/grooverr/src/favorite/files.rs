@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeSet, HashMap},
     fs, io,
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use grooverr_deadsync::favorite::{file_name, parse_favorites, read_favorite, render_favorites};
@@ -27,16 +27,115 @@ use crate::{
 };
 
 const KINDS: [Type; 3] = [Type::CHART, Type::PACK, Type::SERIES];
-type Written = (Vec<(Type, BTreeSet<String>)>, Vec<(Type, String, bool)>);
 
+/// What a write changed in the files.
+pub(super) struct Written {
+    /// The hearts of each kind after the write.
+    pub(super) after: Vec<KindHearts>,
+    /// The hearts that were added or removed.
+    pub(super) moved: Vec<Change>,
+}
+
+/// The hearts of one kind after a write.
+pub(super) struct KindHearts {
+    /// The kind of heart.
+    pub(super) kind: Type,
+    /// The chart hashes, pack names or series names with a heart.
+    pub(super) targets: BTreeSet<String>,
+}
+
+/// A file to write, with what it had before so that an error can undo it.
+struct FileWrite {
+    /// The file to write.
+    file: PathBuf,
+    /// The bytes before the write, or `None` if the file was not there.
+    original: Option<Vec<u8>>,
+    /// The bytes to write.
+    bytes: Vec<u8>,
+}
+
+/// One player and one kind of heart.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct HeartKey {
+    /// The path of the player.
+    player: String,
+    /// The kind of heart.
+    kind: Type,
+}
+
+/// An edit of ours that the game has not taken yet.
+struct HeartEdit {
+    /// The chart hash, pack name or series name.
+    target: String,
+    /// True if we added the heart, false if we removed it.
+    set: bool,
+}
+
+/// What the index has of the hearts of all players.
+struct Known {
+    /// All players, in order of path.
+    players: Vec<Folder>,
+    /// The hearts of the index, by player and kind.
+    favorites: HashMap<HeartKey, BTreeSet<String>>,
+    /// The edits of ours that the game has not taken, by player and kind.
+    edits: HashMap<HeartKey, Vec<HeartEdit>>,
+}
+
+/// One row of a heart or an edit from the index.
+struct HeartRow {
+    /// The path of the player.
+    player: String,
+    /// The kind of heart.
+    kind: Type,
+    /// The chart hash, pack name or series name.
+    target: String,
+    /// `Some` for an edit, with its value, and `None` for a heart.
+    value: Option<String>,
+}
+
+/// What a read does to the hearts of one kind of one player.
+struct KindPlan {
+    /// The kind of heart.
+    kind: Type,
+    /// The hearts that the index should have.
+    targets: BTreeSet<String>,
+    /// The edits of ours that the game has taken, to delete from the index.
+    edits_done: Vec<String>,
+}
+
+/// What a read does to the hearts of one player.
+struct PlayerPlan {
+    /// The player.
+    player: Folder,
+    /// One plan for each kind that changes.
+    kinds: Vec<KindPlan>,
+}
+
+/// What a read of all favorite files does.
+struct Plan {
+    /// The players whose hearts change in the index.
+    players: Vec<PlayerPlan>,
+    /// What is wrong with the files of a player.
+    player_problems: Vec<(String, Problem)>,
+    /// True if a heart in the index changes.
+    changed: bool,
+}
+
+/// Writes the hearts that changed to their files, and says what the files have now.
+///
+/// # Errors
+///
+/// If a file cannot be read or written, or it is not UTF-8.
 pub(super) fn write_changes(
     files: &FilesLock,
     folder: &Path,
     changes: &[Change],
 ) -> Result<Written, Error> {
-    let (mut writes, mut moved, mut after) = (Vec::new(), Vec::new(), Vec::new());
+    let mut writes = Vec::new();
+    let mut moved = Vec::new();
+    let mut after = Vec::new();
     for kind in KINDS {
-        if !changes.iter().any(|(k, _, _)| *k == kind) {
+        if !changes.iter().any(|change| change.kind == kind) {
             continue;
         }
         let file = folder.join(file_name(kind));
@@ -45,44 +144,65 @@ pub(super) fn write_changes(
             read => Some(read.map_err(|error| error::storage_failed(folder, &error))?),
         };
         let before = match &original {
-            Some(bytes) => parse_favorites(
-                kind,
-                std::str::from_utf8(bytes).map_err(|_error| {
+            Some(bytes) => {
+                let text = std::str::from_utf8(bytes).map_err(|_error| {
                     let why = "cannot be read: it is not UTF-8";
-                    let file = file.display().to_string();
-                    error::blocked_by_problem(problems::invalid_file(&file, why))
-                })?,
-            ),
+                    let name = file.display().to_string();
+                    error::blocked_by_problem(problems::invalid_file(&name, why))
+                })?;
+                parse_favorites(kind, text)
+            }
             None => BTreeSet::new(),
         };
         let mut sets = before.clone();
-        for (_, target, set) in changes.iter().filter(|(k, _, _)| *k == kind) {
-            match set {
-                true => sets.insert(target.clone()),
-                false => sets.remove(target),
-            };
+        for change in changes {
+            if change.kind != kind {
+                continue;
+            }
+            if change.set {
+                sets.insert(change.target.clone());
+            } else {
+                sets.remove(&change.target);
+            }
         }
         for target in sets.symmetric_difference(&before) {
-            moved.push((kind, target.clone(), sets.contains(target)));
+            moved.push(Change {
+                kind,
+                target: target.clone(),
+                set: sets.contains(target),
+            });
         }
         if sets != before {
-            writes.push((file, original, render_favorites(kind, &sets)));
+            writes.push(FileWrite {
+                file,
+                original,
+                bytes: render_favorites(kind, &sets),
+            });
         }
-        after.push((kind, sets));
+        after.push(KindHearts {
+            kind,
+            targets: sets,
+        });
     }
-    for (place, (file, _, bytes)) in writes.iter().enumerate() {
-        if let Err(error) = files.replace(file, bytes) {
-            for (file, original, _) in writes[..place].iter().rev() {
-                let _ = match original {
-                    Some(bytes) => files.replace(file, bytes),
-                    None => files.delete(file),
+    for (place, write) in writes.iter().enumerate() {
+        if let Err(error) = files.replace(&write.file, &write.bytes) {
+            for earlier in writes[..place].iter().rev() {
+                let _ = match &earlier.original {
+                    Some(bytes) => files.replace(&earlier.file, bytes),
+                    None => files.delete(&earlier.file),
                 };
             }
             return Err(error::storage_failed(folder, &error));
         }
     }
-    Ok((after, moved))
+    Ok(Written { after, moved })
 }
+
+/// Saves the hearts of one kind of a player in the index, and removes the rows that are gone.
+///
+/// # Errors
+///
+/// If the database cannot be written.
 pub(super) fn save_kind(
     conn: &Connection,
     player: &Folder,
@@ -91,29 +211,27 @@ pub(super) fn save_kind(
 ) -> Result<(), Error> {
     let json = serde_json::to_string(&targets.iter().collect::<Vec<_>>())
         .map_err(|error| error::internal(&error))?;
-    let mut delete = conn.prepare_cached(
-        "DELETE FROM favorite WHERE player = ? AND type = ?
-        AND target NOT IN (SELECT value FROM json_each(?)) RETURNING path",
-    )?;
+    let sql = "DELETE FROM favorite
+        WHERE player = ? AND type = ?
+            AND target NOT IN (SELECT value FROM json_each(?))
+        RETURNING path";
+    let mut delete = conn.prepare_cached(sql)?;
     let gone = delete.query_map(params![player.id, row::name(kind), json], |row| {
         row.get::<_, String>(0)
     })?;
     for path in gone {
         created::remove(conn, &path?)?;
     }
-    let mut insert = conn.prepare_cached(
-        "INSERT OR IGNORE INTO favorite (player, type, target, path) VALUES (?, ?, ?, ?)",
-    )?;
+    let sql = "INSERT OR IGNORE INTO favorite (player, type, target, path)
+        VALUES (?, ?, ?, ?)";
+    let mut insert = conn.prepare_cached(sql)?;
     for target in targets {
         let path = path_of(&player.path, kind, target);
         insert.execute(params![player.id, row::name(kind), target, path])?;
     }
     Ok(())
 }
-type Map<T> = HashMap<(String, Type), T>;
-type Known = (Vec<Folder>, Map<BTreeSet<String>>, Map<Vec<(String, bool)>>);
-type KindPlan = (Type, BTreeSet<String>, Vec<String>);
-type Plan = (Vec<(Folder, Vec<KindPlan>)>, Vec<(String, Problem)>, bool);
+
 /// Reads the favorite files of all players, and writes the index.
 ///
 /// Without `players_there`, the folder of the players is gone and nothing changes.
@@ -127,8 +245,11 @@ pub async fn read_files(app: &App, files: &FilesLock, players_there: bool) -> Re
     }
     let known = app.db.read(known).await?;
     let files = files.clone();
-    let (players, player_problems, changed) =
-        blocking(move || Ok(read_all(&files, &known))).await?;
+    let read = move || Ok(read_all(&files, &known));
+    let plan = blocking(read).await?;
+    let players = plan.players;
+    let player_problems = plan.player_problems;
+    let changed = plan.changed;
     if !changed && players.is_empty() {
         return Ok(Found {
             changed: false,
@@ -136,13 +257,16 @@ pub async fn read_files(app: &App, files: &FilesLock, players_there: bool) -> Re
         });
     }
     let write = move |tx: &Transaction<'_>, _: &mut Changes| {
-        for (player, kinds) in &players {
-            for (kind, targets, edits_done) in kinds {
-                save_kind(tx, player, *kind, targets)?;
-                for target in edits_done {
-                    let sql =
-                        "DELETE FROM player_edit WHERE player = ? AND type = ? AND target = ?";
-                    tx.execute(sql, params![player.path, row::name(*kind), target])?;
+        for player in &players {
+            for kind in &player.kinds {
+                save_kind(tx, &player.player, kind.kind, &kind.targets)?;
+                for target in &kind.edits_done {
+                    let sql = "DELETE FROM player_edit
+                        WHERE player = ? AND type = ? AND target = ?";
+                    tx.execute(
+                        sql,
+                        params![player.player.path, row::name(kind.kind), target],
+                    )?;
                 }
             }
         }
@@ -154,54 +278,74 @@ pub async fn read_files(app: &App, files: &FilesLock, players_there: bool) -> Re
         player_problems,
     })
 }
+
+/// The players, their hearts, and their unfinished edits from the index.
+///
+/// # Errors
+///
+/// If the database cannot be read.
 fn known(conn: &Connection) -> Result<Known, Error> {
-    let mut known: Known = (player::folders(conn)?, HashMap::new(), HashMap::new());
-    let sql = "SELECT player.path, favorite.type, favorite.target, NULL FROM favorite JOIN player ON player.id = favorite.player UNION ALL SELECT player, type, target, value FROM player_edit WHERE type IN ('CHART', 'PACK', 'SERIES')";
-    let mut stmt = conn.prepare_cached(sql)?;
-    let rows = stmt.query_map([], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            row::known::<Type>(row, "type")?,
-            row.get::<_, String>(2)?,
-            row.get::<_, Option<String>>(3)?,
-        ))
+    let mut known = Known {
+        players: player::folders(conn)?,
+        favorites: HashMap::new(),
+        edits: HashMap::new(),
+    };
+    let sql = "SELECT player.path, favorite.type, favorite.target, NULL
+        FROM favorite
+            JOIN player ON player.id = favorite.player
+        UNION ALL
+        SELECT player, type, target, value
+        FROM player_edit
+        WHERE type IN ('CHART', 'PACK', 'SERIES')";
+    let mut rows = conn.prepare_cached(sql)?;
+    let rows = rows.query_map([], |row| {
+        Ok(HeartRow {
+            player: row.get(0)?,
+            kind: row::known::<Type>(row, "type")?,
+            target: row.get(2)?,
+            value: row.get(3)?,
+        })
     })?;
     for row in rows {
-        let (player, kind, target, value) = row?;
-        let key = (player, kind);
-        if let Some(value) = value {
-            known
-                .2
-                .entry(key)
-                .or_default()
-                .push((target, value == "SET"));
+        let row = row?;
+        let key = HeartKey {
+            player: row.player,
+            kind: row.kind,
+        };
+        if let Some(value) = row.value {
+            known.edits.entry(key).or_default().push(HeartEdit {
+                target: row.target,
+                set: value == "SET",
+            });
         } else {
-            known.1.entry(key).or_default().insert(target);
+            known.favorites.entry(key).or_default().insert(row.target);
         }
     }
     Ok(known)
 }
+
+/// Reads every favorite file, and says what the index must change.
 fn read_all(files: &FilesLock, known: &Known) -> Plan {
-    let (all_players, favorites, edits) = known;
-    let (mut players, mut player_problems, mut changed) = (Vec::new(), Vec::new(), false);
-    for player in all_players {
+    let mut players = Vec::new();
+    let mut player_problems = Vec::new();
+    let mut changed = false;
+    for player in &known.players {
         let mut kinds = Vec::new();
         for kind in KINDS {
             let file = player.folder.join(file_name(kind));
             let name = file.display().to_string();
-            let key = (player.path.clone(), kind);
-            let before = favorites.get(&key).cloned().unwrap_or_default();
+            let key = HeartKey {
+                player: player.path.clone(),
+                kind,
+            };
+            let before = known.favorites.get(&key).cloned().unwrap_or_default();
             let mut targets = match read_favorite(&player.folder, kind) {
                 Ok(set) => set,
                 Err(error) => {
                     let what = format!("cannot be read: {error}");
                     let problem = problems::invalid_file(&name, &what);
                     player_problems.push((player.path.clone(), problem));
-                    if before.is_empty() {
-                        continue;
-                    }
-                    changed = true;
-                    kinds.push((kind, BTreeSet::new(), Vec::new()));
+                    // Nobody knows what changed in the file, so the index keeps what it has.
                     continue;
                 }
             };
@@ -212,14 +356,15 @@ fn read_all(files: &FilesLock, known: &Known) -> Plan {
                     .symmetric_difference(&file_set)
                     .cloned()
                     .collect::<BTreeSet<_>>();
-                for (target, set) in edits.get(&key).into_iter().flatten() {
-                    if file_set.contains(target) == *set || diff.iter().all(|other| other == target)
+                for edit in known.edits.get(&key).into_iter().flatten() {
+                    if file_set.contains(&edit.target) == edit.set
+                        || diff.iter().all(|other| *other == edit.target)
                     {
-                        edits_done.push(target.clone());
-                    } else if *set {
-                        targets.insert(target.clone());
+                        edits_done.push(edit.target.clone());
+                    } else if edit.set {
+                        targets.insert(edit.target.clone());
                     } else {
-                        targets.remove(target);
+                        targets.remove(&edit.target);
                     }
                 }
                 if targets != file_set
@@ -234,12 +379,24 @@ fn read_all(files: &FilesLock, known: &Known) -> Plan {
             }
             changed |= targets != before;
             if targets != before || !edits_done.is_empty() {
-                kinds.push((kind, targets, edits_done));
+                kinds.push(KindPlan {
+                    kind,
+                    targets,
+                    edits_done,
+                });
             }
         }
-        if !kinds.is_empty() {
-            players.push((player.clone(), kinds));
+        // Asked after the reading: a disk that went away in between looks as if no file had a heart.
+        if !kinds.is_empty() && player.folder.is_dir() {
+            players.push(PlayerPlan {
+                player: player.clone(),
+                kinds,
+            });
         }
     }
-    (players, player_problems, changed)
+    Plan {
+        players,
+        player_problems,
+        changed,
+    }
 }

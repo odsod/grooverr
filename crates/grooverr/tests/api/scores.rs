@@ -11,13 +11,30 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{Client, PASSWORD, TestServer, config, hash_of, songs::TestSong};
 
-async fn with_song() -> (TestServer, String, PathBuf, String, String) {
+/// A server with a player, a song and its chart.
+struct SongSetup {
+    server: TestServer,
+    player: String,
+    folder: PathBuf,
+    song: String,
+    chart: String,
+}
+
+/// Starts a server with the player Ann and a song with one chart.
+async fn with_song() -> SongSetup {
     let server = TestServer::start().await;
     let (player, folder) = server.player("Ann", "users/member").await;
     let (song, chart) = server.song().await;
-    (server, player, folder, song, chart)
+    SongSetup {
+        server,
+        player,
+        folder,
+        song,
+        chart,
+    }
 }
 
+/// Writes three score files and one that cannot be read, and gives the path of the bad one.
 fn write_fixture(folder: &Path, hash: &str, start: i64) -> PathBuf {
     let mut score = ScoreFile {
         played_at_ms: start,
@@ -54,16 +71,16 @@ fn write_fixture(folder: &Path, hash: &str, start: i64) -> PathBuf {
     fs::write(&bad, b"not a score").unwrap();
     bad
 }
+
 #[tokio::test]
 async fn players_ac4_score_files_unchanged() {
-    let (server, _, folder, _, chart) = with_song().await;
+    let setup = with_song().await;
+    let server = &setup.server;
     let score = ScoreFile::default();
-    let file =
-        deadsync_judge::write_score(&folder, hash_of(&json!({"path": chart})), &score).unwrap();
-    let (before, time) = (
-        fs::read(&file).unwrap(),
-        fs::metadata(&file).unwrap().modified().unwrap(),
-    );
+    let hash = hash_of(&json!({"path": setup.chart})).to_owned();
+    let file = deadsync_judge::write_score(&setup.folder, &hash, &score).unwrap();
+    let before = fs::read(&file).unwrap();
+    let time = fs::metadata(&file).unwrap().modified().unwrap();
     server.read_small_folders().await;
     let scores = server
         .list("ListScores", json!({"parent": "players/me"}))
@@ -78,14 +95,17 @@ async fn players_ac4_score_files_unchanged() {
     assert_eq!(fs::read(&file).unwrap(), before);
     assert_eq!(fs::metadata(&file).unwrap().modified().unwrap(), time);
 }
+
 #[tokio::test]
 async fn players_ac5_favorites_scores_rebuilt() {
-    let (server, player, folder, _, chart) = with_song().await;
+    let setup = with_song().await;
+    let server = &setup.server;
     let score = ScoreFile::default();
-    deadsync_judge::write_score(&folder, hash_of(&json!({"path": chart})), &score).unwrap();
+    let hash = hash_of(&json!({"path": setup.chart})).to_owned();
+    deadsync_judge::write_score(&setup.folder, &hash, &score).unwrap();
     server.read_small_folders().await;
-    let fav = json!({"parent": "players/me", "favorite": {"chart": chart}});
-    server.call("CreateFavorite", fav).await;
+    let favorite = json!({"parent": "players/me", "favorite": {"chart": setup.chart}});
+    server.call("CreateFavorite", favorite).await;
     let list = json!({"playlist": {"display_name": "Mine", "player": "players/me"}});
     let playlist = server.call("CreatePlaylist", list).await["path"].clone();
     let favorite = server
@@ -97,7 +117,7 @@ async fn players_ac5_favorites_scores_rebuilt() {
         .await[0]["path"]
         .clone();
 
-    let folder = server.stop().await;
+    let folder = setup.server.stop().await;
     fs::remove_dir_all(folder.path().join("config")).unwrap();
     let running = start(config(folder.path())).await.unwrap();
     let nobody = Client::new(&running);
@@ -107,7 +127,10 @@ async fn players_ac5_favorites_scores_rebuilt() {
     refresh::run(&running.app).await.unwrap();
     running.app.read_small_folders().await.unwrap();
     for (method, expected) in [("ListFavorites", &favorite), ("ListScores", &score)] {
-        let answer = admin.call(method, json!({"parent": player})).await.unwrap();
+        let answer = admin
+            .call(method, json!({"parent": setup.player}))
+            .await
+            .unwrap();
         assert_eq!(answer["results"][0]["path"], *expected);
     }
     let playlists = admin.call("ListPlaylists", json!({})).await.unwrap();
@@ -117,23 +140,35 @@ async fn players_ac5_favorites_scores_rebuilt() {
 
 #[tokio::test]
 async fn scores_show_what_the_file_says() {
-    let (server, _, folder, song, chart) = with_song().await;
+    let setup = with_song().await;
+    let server = &setup.server;
     let course = "course-0123456789abcdef";
-    let bad = write_fixture(&folder, hash_of(&json!({"path": chart})), 1_767_225_600_000);
+    let hash = hash_of(&json!({"path": setup.chart})).to_owned();
+    let bad = write_fixture(&setup.folder, &hash, 1_767_225_600_000);
     server.read_small_folders().await;
     let scores = server
         .list("ListScores", json!({"parent": "players/me"}))
         .await;
     assert_eq!(scores.len(), 3);
-    let find = |key: &str, value: Json| scores.iter().find(|s| s[key] == value).unwrap();
+    let find = |key: &str, value: Json| scores.iter().find(|score| score[key] == value).unwrap();
     let passing = find("scorePercent", json!(95.5));
     let judgments = json!({
-        "fantasticCount": 100, "excellentCount": 20, "greatCount": 5, "decentCount": 2,
-        "wayOffCount": 1, "missCount": 3, "heldHoldCount": 8, "holdCount": 10,
-        "heldRollCount": 1, "rollCount": 2, "avoidedMineCount": 3, "mineCount": 4, "hitHandCount": 5
+        "fantasticCount": 100,
+        "excellentCount": 20,
+        "greatCount": 5,
+        "decentCount": 2,
+        "wayOffCount": 1,
+        "missCount": 3,
+        "heldHoldCount": 8,
+        "holdCount": 10,
+        "heldRollCount": 1,
+        "rollCount": 2,
+        "avoidedMineCount": 3,
+        "mineCount": 4,
+        "hitHandCount": 5
     });
-    assert_eq!(passing["chart"], json!(chart));
-    assert_eq!(passing["song"], json!(song));
+    assert_eq!(passing["chart"], json!(setup.chart));
+    assert_eq!(passing["song"], json!(setup.song));
     assert_eq!(passing["stepsType"], json!("DANCE_SINGLE"));
     assert_eq!(passing["level"], 7);
     assert_eq!(passing["grade"], "TIER05");
@@ -189,9 +224,16 @@ async fn catalog_ac11_played_by_other_charts() {
         server.list("ListCharts", json!({"filter": filter}))
     };
     let charts = list("").await;
-    let easy = charts.iter().find(|c| c["steps"][0]["level"] == 3).unwrap();
-    let hard = charts.iter().find(|c| c["steps"][0]["level"] == 7).unwrap();
-    deadsync_judge::write_score(&folder, hash_of(easy), &ScoreFile::default()).unwrap();
+    let easy = charts
+        .iter()
+        .find(|chart| chart["steps"][0]["level"] == 3)
+        .unwrap();
+    let hard = charts
+        .iter()
+        .find(|chart| chart["steps"][0]["level"] == 7)
+        .unwrap();
+    let hash = hash_of(easy).to_owned();
+    deadsync_judge::write_score(&folder, &hash, &ScoreFile::default()).unwrap();
     server.read_small_folders().await;
     assert_eq!(
         list(" && !played_by(\"players/me\")").await.first(),

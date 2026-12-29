@@ -38,7 +38,8 @@ const SELECT: &str = "SELECT score.path, score.type, score.hash, score.play_time
     chart.path AS chart_path, song.path AS song_path, song.display_name AS display_name,
     chart.steps_type, chart.level";
 
-const FROM: &str = "FROM score JOIN player ON player.id = score.player
+const FROM: &str = "FROM score
+    JOIN player ON player.id = score.player
     LEFT JOIN chart ON score.type = 'CHART' AND chart.path = 'charts/' || score.hash
     LEFT JOIN song ON song.id = chart.song";
 
@@ -240,35 +241,71 @@ impl ScoreService for App {
     }
 }
 
+/// The chart of a score, when the catalog has it.
+struct ChartInfo {
+    /// The path of the chart.
+    chart: String,
+    /// The path of the song.
+    song: String,
+    /// The steps type.
+    steps_type: buffa::EnumValue<StepsType>,
+    /// The level.
+    level: i32,
+}
+
+/// What a score is on, and the song fields that come with it.
+struct PlayedParts {
+    /// The chart or course that was played.
+    played: Played,
+    /// The path of the song, when the chart is resolved.
+    song: Option<String>,
+    /// The steps type, when the chart is resolved.
+    steps_type: Option<buffa::EnumValue<StepsType>>,
+    /// The level, when the chart is resolved.
+    level: Option<i32>,
+}
+
 /// One score as the API sends it.
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Score> {
     let kind = row::known::<Type>(row, "type")?;
     let hash: String = row.get("hash")?;
-    let chart = match (
-        row.get::<_, Option<String>>("chart_path")?,
-        row.get::<_, Option<String>>("song_path")?,
-        row::value::<StepsType>(row, "steps_type")?,
-        row.get::<_, Option<i32>>("level")?,
-    ) {
-        (Some(chart), Some(song), Some(steps_type), Some(level)) => {
-            Some((chart, song, steps_type, level))
-        }
+    let chart_path = row.get::<_, Option<String>>("chart_path")?;
+    let song_path = row.get::<_, Option<String>>("song_path")?;
+    let steps_type = row::value::<StepsType>(row, "steps_type")?;
+    let level = row.get::<_, Option<i32>>("level")?;
+    let chart = match (chart_path, song_path, steps_type, level) {
+        (Some(chart), Some(song), Some(steps_type), Some(level)) => Some(ChartInfo {
+            chart,
+            song,
+            steps_type,
+            level,
+        }),
         _ => None,
     };
-    let (played, song, steps_type, level) = match kind {
-        Type::COURSE => (Played::UnresolvedCourse(hash.clone()), None, None, None),
-        Type::CHART => match chart {
-            Some((chart, song, steps_type, level)) => (
-                Played::Chart(chart),
-                Some(song),
-                Some(steps_type),
-                Some(level),
-            ),
-            None => (Played::UnresolvedChart(hash.clone()), None, None, None),
+    let unresolved = |hash: &str, course: bool| PlayedParts {
+        played: if course {
+            Played::UnresolvedCourse(hash.to_owned())
+        } else {
+            Played::UnresolvedChart(hash.to_owned())
         },
-        Type::TYPE_UNSPECIFIED => (Played::UnresolvedChart(hash.clone()), None, None, None),
+        song: None,
+        steps_type: None,
+        level: None,
     };
-    let chart_resolved = matches!(played, Played::Chart(_));
+    let parts = match kind {
+        Type::COURSE => unresolved(&hash, true),
+        Type::CHART => match chart {
+            Some(chart) => PlayedParts {
+                played: Played::Chart(chart.chart),
+                song: Some(chart.song),
+                steps_type: Some(chart.steps_type),
+                level: Some(chart.level),
+            },
+            None => unresolved(&hash, false),
+        },
+        Type::TYPE_UNSPECIFIED => unresolved(&hash, false),
+    };
+    let chart_resolved = matches!(parts.played, Played::Chart(_));
     let display_name = if chart_resolved {
         row.get("display_name")?
     } else {
@@ -278,9 +315,9 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Score> {
         path: row.get("path")?,
         display_name,
         r#type: Some(kind.into()),
-        song,
-        steps_type,
-        level,
+        song: parts.song,
+        steps_type: parts.steps_type,
+        level: parts.level,
         score_percent: row.get("score_percent")?,
         ex_score_percent: row.get("ex_score_percent")?,
         hard_ex_score_percent: row.get("hard_ex_score_percent")?,
@@ -290,7 +327,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Score> {
         judgments: row::json::<Judgments>(row, "judgments")?.into(),
         music_rate: row.get("music_rate")?,
         play_time: row::time(row, "play_time")?.into(),
-        played: Some(played),
+        played: Some(parts.played),
         ..Score::default()
     })
 }
@@ -343,12 +380,33 @@ fn list(
     })
 }
 
+/// One play of a score, by hash and time.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct PlayKey {
+    /// The chart hash or course hash.
+    hash: String,
+    /// The time of the play, in milliseconds.
+    played_at_ms: i64,
+}
+
+/// One score row from the index.
+struct ScoreRow {
+    /// The path of the player.
+    player: String,
+    /// The chart hash or course hash.
+    hash: String,
+    /// The time of the play, as text.
+    play_time: String,
+    /// The path of the score in the API.
+    path: String,
+}
+
 /// What the index has of the scores of all players.
 #[derive(Default)]
 struct Known {
     players: Vec<Folder>,
-    /// The path of each score row, by player, hash and time of the play.
-    scores: HashMap<String, HashMap<(String, i64), String>>,
+    /// The path of each score row, by player and play.
+    scores: HashMap<String, HashMap<PlayKey, String>>,
 }
 
 /// A score that a file gave, before it is in the index.
@@ -378,12 +436,10 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
     }
     let known = app.db.read(known).await?;
     let plan = blocking(move || Ok(read_all(&known))).await?;
-    let Plan {
-        inserts,
-        deletes,
-        player_problems,
-    } = plan;
-    let changed = !inserts.is_empty() || !deletes.is_empty();
+    let changed = !plan.inserts.is_empty() || !plan.deletes.is_empty();
+    let inserts = plan.inserts;
+    let deletes = plan.deletes;
+    let player_problems = plan.player_problems;
     if !changed {
         return Ok(Found {
             changed: false,
@@ -406,37 +462,49 @@ pub async fn read_files(app: &App, players_there: bool) -> Result<Found, Error> 
     })
 }
 
+/// The players and the scores that the index has.
+///
+/// # Errors
+///
+/// If the database cannot be read.
 fn known(conn: &Connection) -> Result<Known, Error> {
     let mut known = Known {
         players: player::folders(conn)?,
         ..Known::default()
     };
     let sql = "SELECT player.path, score.hash, score.play_time, score.path
-        FROM score JOIN player ON player.id = score.player";
-    let mut scores = conn.prepare_cached(sql)?;
-    let scores = scores.query_map([], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-            row.get::<_, String>(3)?,
-        ))
+        FROM score
+            JOIN player ON player.id = score.player";
+    let mut statement = conn.prepare_cached(sql)?;
+    let scores = statement.query_map([], |row| {
+        Ok(ScoreRow {
+            player: row.get(0)?,
+            hash: row.get(1)?,
+            play_time: row.get(2)?,
+            path: row.get(3)?,
+        })
     })?;
     for score in scores {
-        let (player, hash, play_time, path) = score?;
-        let time = play_time
+        let score = score?;
+        let time = score
+            .play_time
             .parse::<jiff::Timestamp>()
             .map_err(|error| error::internal(&error))?;
         let played_at_ms = time.as_millisecond();
+        let key = PlayKey {
+            hash: score.hash,
+            played_at_ms,
+        };
         known
             .scores
-            .entry(player)
+            .entry(score.player)
             .or_default()
-            .insert((hash, played_at_ms), path);
+            .insert(key, score.path);
     }
     Ok(known)
 }
 
+/// Reads every score file, and says what the index must change.
 fn read_all(known: &Known) -> Plan {
     let mut plan = Plan {
         inserts: Vec::new(),
@@ -456,20 +524,20 @@ fn read_all(known: &Known) -> Plan {
             }
         };
         let existing = known.scores.get(&player.path);
-        let mut seen = BTreeMap::<(String, i64), PathBuf>::new();
+        let mut seen = BTreeMap::<PlayKey, PathBuf>::new();
         for (hash, played_at_ms, path) in scan {
-            seen.entry((hash, played_at_ms)).or_insert(path);
+            let key = PlayKey { hash, played_at_ms };
+            seen.entry(key).or_insert(path);
         }
         for (key, path) in &seen {
             if existing.is_some_and(|known| known.contains_key(key)) {
                 continue;
             }
-            let (hash, played_at_ms) = key;
-            match files::read_score_header(path, hash, *played_at_ms) {
+            match files::read_score_header(path, &key.hash, key.played_at_ms) {
                 Ok(score) => plan.inserts.push(FoundScore {
                     player: player.clone(),
-                    hash: hash.clone(),
-                    played_at_ms: *played_at_ms,
+                    hash: key.hash.clone(),
+                    played_at_ms: key.played_at_ms,
                     score,
                 }),
                 Err(error) => {
@@ -493,6 +561,7 @@ fn read_all(known: &Known) -> Plan {
     plan
 }
 
+/// Writes one score into the index.
 fn insert(conn: &Connection, found: &FoundScore) -> Result<(), Error> {
     let score = &found.score;
     let kind = score
@@ -519,8 +588,8 @@ fn insert(conn: &Connection, found: &FoundScore) -> Result<(), Error> {
         .map(serde_json::to_string)
         .transpose()
         .map_err(|error| error::internal(&error))?;
-    let sql =
-        "INSERT INTO score (path, player, type, hash, play_time, score_percent, ex_score_percent,
+    let sql = "INSERT INTO score
+        (path, player, type, hash, play_time, score_percent, ex_score_percent,
             hard_ex_score_percent, grade, passed, fail_offset_seconds, music_rate, judgments)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     conn.prepare_cached(sql)?.execute(params![

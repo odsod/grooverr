@@ -7,7 +7,17 @@ use serde_json::json;
 
 use crate::support::{TestServer, hash_of, songs::TestSong};
 
-async fn with_charts() -> (TestServer, PathBuf, String, String, String) {
+/// A server with a player and three charts.
+struct ChartsSetup {
+    server: TestServer,
+    folder: PathBuf,
+    easy: String,
+    hard: String,
+    other: String,
+}
+
+/// Starts a server with the player Ann and charts of level 3, 7 and 8.
+async fn with_charts() -> ChartsSetup {
     let server = TestServer::start().await;
     let (_, folder) = server.player("Ann", "users/member").await;
     let charts = vec![
@@ -27,13 +37,20 @@ async fn with_charts() -> (TestServer, PathBuf, String, String, String) {
     let hash = |level: i32| {
         let chart = all
             .iter()
-            .find(|c| c["steps"][0]["level"] == json!(level))
+            .find(|chart| chart["steps"][0]["level"] == json!(level))
             .unwrap();
         hash_of(chart).to_owned()
     };
-    (server, folder, hash(3), hash(7), hash(8))
+    ChartsSetup {
+        server,
+        folder,
+        easy: hash(3),
+        hard: hash(7),
+        other: hash(8),
+    }
 }
 
+/// Writes the plays of the three charts, including a failed play and a course.
 fn write_history(folder: &Path, easy: &str, hard: &str, other: &str) {
     let start = 1_767_225_600_000_i64;
     let mut score = ScoreFile::default();
@@ -62,19 +79,22 @@ fn write_history(folder: &Path, easy: &str, hard: &str, other: &str) {
     }
 }
 
+/// Starts a server with history and hearts on the three charts.
 async fn with_history() -> TestServer {
-    let (server, folder, easy, hard, other) = with_charts().await;
-    write_history(&folder, &easy, &hard, &other);
-    server.read_small_folders().await;
-    let requests = [easy, hard, other]
-        .map(|h| json!({"parent": "players/me", "favorite": {"chart": format!("charts/{h}")}}));
-    server
+    let setup = with_charts().await;
+    write_history(&setup.folder, &setup.easy, &setup.hard, &setup.other);
+    setup.server.read_small_folders().await;
+    let requests = [setup.easy, setup.hard, setup.other].map(
+        |hash| json!({"parent": "players/me", "favorite": {"chart": format!("charts/{hash}")}}),
+    );
+    setup
+        .server
         .call(
             "BatchCreateFavorites",
             json!({"parent": "players/me", "requests": requests}),
         )
         .await;
-    server
+    setup.server
 }
 
 #[tokio::test]
@@ -103,12 +123,12 @@ async fn player_stats_show_levels_and_tastes() {
         .await;
     let failed = scores
         .iter()
-        .find(|s| s["scorePercent"] == json!(50.0))
+        .find(|score| score["scorePercent"] == json!(50.0))
         .unwrap();
     assert_eq!(levels[1]["lastPlayTime"], failed["playTime"]);
     let course = scores
         .iter()
-        .find(|s| s["type"] == json!("COURSE"))
+        .find(|score| score["type"] == json!("COURSE"))
         .unwrap();
     assert_eq!(stats["lastPlayTime"], course["playTime"]);
     assert_eq!(stats["favoriteSongCount"], 2);

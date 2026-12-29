@@ -1,6 +1,6 @@
 //! Hearts, and the files that they are in.
 
-use std::{collections::BTreeSet, fs};
+use std::{collections::BTreeSet, fs, path::PathBuf};
 
 use serde_json::{Value as Json, json};
 
@@ -9,53 +9,70 @@ use crate::{
     support::{TestServer, hash_of, songs::TestSong},
 };
 
-async fn with_chart() -> (TestServer, String, std::path::PathBuf, String) {
+/// A server with a player and a chart.
+struct ChartSetup {
+    server: TestServer,
+    player: String,
+    folder: PathBuf,
+    chart: String,
+}
+
+/// Starts a server with the player Ann and a song with one chart.
+async fn with_chart() -> ChartSetup {
     let server = TestServer::start().await;
     let (player, folder) = server.player("Ann", "users/member").await;
     let (_, chart) = server.song().await;
-    (server, player, folder, chart)
+    ChartSetup {
+        server,
+        player,
+        folder,
+        chart,
+    }
 }
 
+/// A call that adds a heart to a chart, as the member.
 fn favorite(chart: &str) -> Json {
     json!({"parent": "players/me", "favorite": {"chart": chart}})
 }
 
 #[tokio::test]
 async fn players_ac2_favorite_kept_after_game_write() {
-    let (server, player, folder, chart) = with_chart().await;
-    let hash = hash_of(&json!({"path": chart})).to_owned();
-    let made = server.call("CreateFavorite", favorite(&chart)).await;
-    let path = format!("{player}/favorites/chart-{hash}");
+    let setup = with_chart().await;
+    let server = &setup.server;
+    let hash = hash_of(&json!({"path": setup.chart})).to_owned();
+    let made = server.call("CreateFavorite", favorite(&setup.chart)).await;
+    let path = format!("{}/favorites/chart-{hash}", setup.player);
     assert_eq!(made["path"], path);
-    let file = folder.join("favorites.txt");
+    let file = setup.folder.join("favorites.txt");
     assert_eq!(fs::read_to_string(&file).unwrap(), hash);
     let other = "aaaaaaaaaaaaaaaa";
     write_later(&file, &format!("{other}\n"));
     server.read_small_folders().await;
     let expected = BTreeSet::from([hash.clone(), other.to_owned()]);
-    assert_eq!(deadsync_judge::favorites(&folder).charts, expected);
+    assert_eq!(deadsync_judge::favorites(&setup.folder).charts, expected);
     let paths = server
         .list("ListFavorites", json!({"parent": "players/-"}))
         .await;
     let paths = paths
         .iter()
-        .map(|f| f["path"].as_str().unwrap())
+        .map(|favorite| favorite["path"].as_str().unwrap())
         .collect::<Vec<_>>();
     assert!(paths.contains(&path.as_str()));
-    assert!(paths.contains(&format!("{player}/favorites/chart-{other}").as_str()));
+    assert!(paths.contains(&format!("{}/favorites/chart-{other}", setup.player).as_str()));
 }
 
 #[tokio::test]
 async fn players_ac3_favorite_removed_in_game() {
-    let (server, _, folder, chart) = with_chart().await;
-    let made = server.call("CreateFavorite", favorite(&chart)).await;
-    write_later(&folder.join("favorites.txt"), "");
+    let setup = with_chart().await;
+    let server = &setup.server;
+    let made = server.call("CreateFavorite", favorite(&setup.chart)).await;
+    write_later(&setup.folder.join("favorites.txt"), "");
     server.read_small_folders().await;
     let failure = server
         .call_err("GetFavorite", json!({"path": made["path"]}))
         .await;
     assert_eq!(failure.reason, "NOT_FOUND");
-    assert!(deadsync_judge::favorites(&folder).charts.is_empty());
+    assert!(deadsync_judge::favorites(&setup.folder).charts.is_empty());
     assert_eq!(
         server
             .list("ListFavorites", json!({"parent": "players/me"}))
@@ -82,7 +99,7 @@ async fn players_ac7_heart_on_copies() {
     assert_eq!(charts.len(), 2);
     let requests = charts
         .iter()
-        .map(|c| favorite(c["path"].as_str().unwrap()))
+        .map(|chart| favorite(chart["path"].as_str().unwrap()))
         .collect::<Vec<_>>();
     let made = server
         .call(
@@ -94,13 +111,17 @@ async fn players_ac7_heart_on_copies() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|f| f["path"].clone())
+        .map(|favorite| favorite["path"].clone())
         .collect::<Vec<_>>();
     let file = folder.join("favorites.txt");
     let mut hashes = charts.iter().map(hash_of).collect::<Vec<_>>();
     hashes.sort_unstable();
     assert_eq!(fs::read_to_string(&file).unwrap(), hashes.join("\n"));
-    let liked = json!({"parent": "packs/-", "include_copies": true, "filter": "favorited_by(\"players/me\")"});
+    let liked = json!({
+        "parent": "packs/-",
+        "include_copies": true,
+        "filter": "favorited_by(\"players/me\")"
+    });
     assert_eq!(
         server.call("ListSongs", liked.clone()).await["totalSize"],
         2
@@ -149,14 +170,36 @@ async fn pack_and_series_hearts_are_in_their_files() {
 }
 
 #[tokio::test]
-async fn a_favorite_file_that_cannot_be_read_is_a_problem() {
-    let (server, _, folder, _) = with_chart().await;
-    fs::write(folder.join("favorites.txt"), [0xff, 0xfe]).unwrap();
+async fn a_favorite_file_that_cannot_be_read_keeps_its_hearts() {
+    let setup = with_chart().await;
+    let server = &setup.server;
+    let made = server.call("CreateFavorite", favorite(&setup.chart)).await;
+    let path = made["path"].clone();
+    let hash = hash_of(&json!({"path": setup.chart})).to_owned();
+    let file = setup.folder.join("favorites.txt");
+    fs::write(&file, [0xff, 0xfe]).unwrap();
     server.read_small_folders().await;
-    let player = server
+    let favorites = server
+        .list("ListFavorites", json!({"parent": "players/me"}))
+        .await;
+    assert_eq!(favorites.len(), 1);
+    assert_eq!(favorites[0]["path"], path);
+    let player_answer = server
         .call("GetPlayer", json!({"path": "players/me"}))
         .await;
-    assert_eq!(player["problems"][0]["reason"], "INVALID_FILE");
-    let file = folder.join("favorites.txt").display().to_string();
-    assert_eq!(player["problems"][0]["file"], file);
+    assert_eq!(player_answer["problems"][0]["reason"], "INVALID_FILE");
+    let file_name = file.display().to_string();
+    assert_eq!(player_answer["problems"][0]["file"], file_name);
+
+    fs::write(&file, hash).unwrap();
+    server.read_small_folders().await;
+    let favorites = server
+        .list("ListFavorites", json!({"parent": setup.player}))
+        .await;
+    assert_eq!(favorites.len(), 1);
+    assert_eq!(favorites[0]["path"], path);
+    let player_answer = server
+        .call("GetPlayer", json!({"path": "players/me"}))
+        .await;
+    assert_eq!(player_answer["problems"], Json::Null);
 }
