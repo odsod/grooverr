@@ -13,6 +13,7 @@ import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
+import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 type ChartDetailsProps = {
   path: string;
@@ -31,7 +32,9 @@ export function ChartDetails({ path, onClose, ...rest }: ChartDetailsProps) {
   const song = chart.data?.steps[0]?.song;
   const enabled = song !== undefined;
   const { data: songData } = useQuery(SongService.method.getSong, { path: song ?? "" }, { enabled });
-  const filter = `in_song(${quote(song ?? "")}) && steps_type == "DANCE_SINGLE"`;
+  // A level means something else in doubles, so the other charts are of the same kind.
+  const stepsType = StepsType[chart.data?.stepsType ?? StepsType.DANCE_SINGLE];
+  const filter = `in_song(${quote(song ?? "")}) && steps_type == "${stepsType}"`;
   const { data: others } = useQuery(ChartService.method.listCharts, { filter, orderBy: "level" }, { enabled });
   if (chart.error)
     return (

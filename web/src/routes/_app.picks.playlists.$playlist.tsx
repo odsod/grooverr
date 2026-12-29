@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
+import { ListSection } from "@/components/list-section";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -107,14 +108,9 @@ function PlaylistOf({ path }: { path: string }) {
         <ListBox>
           {sections.map((section, index) => (
             // Two sections can have the same heading.
-            <section key={index} aria-label={section.displayName || "Songs"}>
-              {section.displayName && (
-                <h2 className="sticky top-0 z-10 flex h-9 items-center border-b bg-secondary px-3 font-display text-base text-secondary-foreground">
-                  {section.displayName}
-                </h2>
-              )}
-              <ul>{section.entries.map(showEntry)}</ul>
-            </section>
+            <ListSection key={index} name={section.displayName}>
+              {section.entries.map(showEntry)}
+            </ListSection>
           ))}
         </ListBox>
       )}
