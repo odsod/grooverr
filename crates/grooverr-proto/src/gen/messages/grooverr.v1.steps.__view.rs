@@ -26,7 +26,7 @@ pub struct StepsView<'a> {
     ///
     /// Field 5: `column_count`
     pub column_count: ::core::option::Option<i32>,
-    /// The notes, in order of time.
+    /// The notes, in order of time, without those that the game jumps over in a warp.
     ///
     /// Field 6: `notes`
     pub notes: ::buffa::RepeatedView<
@@ -394,7 +394,7 @@ impl StepsOwnedView {
     pub fn column_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().column_count
     }
-    /// The notes, in order of time.
+    /// The notes, in order of time, without those that the game jumps over in a warp.
     ///
     /// Field 6: `notes`
     #[must_use]
@@ -443,11 +443,11 @@ pub mod steps {
         pub r#type: ::core::option::Option<
             ::buffa::EnumValue<super::super::super::steps::note::Type>,
         >,
-        /// When, from the start of the music. 0 if the simfile has it a few milliseconds before the music.
+        /// When, from the start of the music. Below 0 is before the music. Nothing is moved to 0.
         ///
         /// Field 2: `start_offset_seconds`
         pub start_offset_seconds: ::core::option::Option<f64>,
-        /// The end of a `HOLD` or `ROLL`, from the start of the music. Not set for the others.
+        /// The end of a `HOLD` or `ROLL`, from the start of the music. Below 0 is before the music. Not set for the others.
         ///
         /// Field 3: `end_offset_seconds`
         pub end_offset_seconds: ::core::option::Option<f64>,
@@ -459,6 +459,10 @@ pub mod steps {
         ///
         /// Field 5: `quantization`
         pub quantization: ::core::option::Option<i32>,
+        /// Only to look at: the game does not judge it. A note of each type can be one.
+        ///
+        /// Field 6: `fake`
+        pub fake: ::core::option::Option<bool>,
         pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
     }
     impl<'a> ::buffa::MessageView<'a> for NoteView<'a> {
@@ -534,6 +538,13 @@ pub mod steps {
                     )?;
                     view.quantization = Some(::buffa::types::decode_int32(&mut cur)?);
                 }
+                6u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    view.fake = Some(::buffa::types::decode_bool(&mut cur)?);
+                }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                     let span_len = before_tag.len() - cur.len();
@@ -567,6 +578,7 @@ pub mod steps {
                 end_offset_seconds: self.end_offset_seconds,
                 column: self.column,
                 quantization: self.quantization,
+                fake: self.fake,
                 __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
                 ..::core::default::Default::default()
             })
@@ -593,6 +605,9 @@ pub mod steps {
             if let Some(v) = self.quantization {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
+            if self.fake.is_some() {
+                size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -618,6 +633,9 @@ pub mod steps {
             }
             if let Some(v) = self.quantization {
                 ::buffa::types::put_int32_field(5u32, v, buf);
+            }
+            if let Some(v) = self.fake {
+                ::buffa::types::put_bool_field(6u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -667,6 +685,9 @@ pub mod steps {
                         "quantization",
                         &::buffa::json_helpers::ProtoJson(&__v),
                     )?;
+            }
+            if let ::core::option::Option::Some(__v) = self.fake {
+                __map.serialize_entry("fake", &__v)?;
             }
             __map.end()
         }
@@ -768,14 +789,14 @@ pub mod steps {
         > {
             self.0.reborrow().r#type
         }
-        /// When, from the start of the music. 0 if the simfile has it a few milliseconds before the music.
+        /// When, from the start of the music. Below 0 is before the music. Nothing is moved to 0.
         ///
         /// Field 2: `start_offset_seconds`
         #[must_use]
         pub fn start_offset_seconds(&self) -> ::core::option::Option<f64> {
             self.0.reborrow().start_offset_seconds
         }
-        /// The end of a `HOLD` or `ROLL`, from the start of the music. Not set for the others.
+        /// The end of a `HOLD` or `ROLL`, from the start of the music. Below 0 is before the music. Not set for the others.
         ///
         /// Field 3: `end_offset_seconds`
         #[must_use]
@@ -795,6 +816,13 @@ pub mod steps {
         #[must_use]
         pub fn quantization(&self) -> ::core::option::Option<i32> {
             self.0.reborrow().quantization
+        }
+        /// Only to look at: the game does not judge it. A note of each type can be one.
+        ///
+        /// Field 6: `fake`
+        #[must_use]
+        pub fn fake(&self) -> ::core::option::Option<bool> {
+            self.0.reborrow().fake
         }
     }
     impl ::core::convert::From<::buffa::OwnedView<NoteView<'static>>> for NoteOwnedView {

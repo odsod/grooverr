@@ -4792,7 +4792,7 @@ components:
           items:
             $ref: '#/components/schemas/grooverr.v1.Steps.Note'
           title: notes
-          description: The notes, in order of time.
+          description: The notes, in order of time, without those that the game jumps over in a warp.
       title: Steps
       additionalProperties: false
       description: |
@@ -4809,18 +4809,16 @@ components:
         startOffsetSeconds:
           type: number
           title: start_offset_seconds
-          minimum: 0
           format: double
           description: |
-            When, from the start of the music. 0 if the simfile has it a few milliseconds before the music.
+            When, from the start of the music. Below 0 is before the music. Nothing is moved to 0.
             double.finite = true
         endOffsetSeconds:
           type: number
           title: end_offset_seconds
-          minimum: 0
           format: double
           description: |
-            The end of a `HOLD` or `ROLL`, from the start of the music. Not set for the others.
+            The end of a `HOLD` or `ROLL`, from the start of the music. Below 0 is before the music. Not set for the others.
             double.finite = true
         column:
           type: integer
@@ -4843,6 +4841,10 @@ components:
             - 64
             - 192
           description: 'The part of the beat: 4 for a quarter note, 8 for an eighth, and so on. It gives the color.'
+        fake:
+          type: boolean
+          title: fake
+          description: 'Only to look at: the game does not judge it. A note of each type can be one.'
       title: Note
       additionalProperties: false
       description: |
@@ -4858,7 +4860,6 @@ components:
         - ROLL
         - MINE
         - LIFT
-        - FAKE
       description: The type of a note.
     grooverr.v1.StepsType:
       type: string

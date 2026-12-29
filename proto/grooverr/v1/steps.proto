@@ -21,7 +21,7 @@ message Steps {
   int32 level = 4 [(buf.validate.field).int32.gte = 0];
   // How many columns the steps type has.
   int32 column_count = 5 [(buf.validate.field).int32.gte = 1];
-  // The notes, in order of time.
+  // The notes, in order of time, without those that the game jumps over in a warp.
   repeated Note notes = 6;
 
   // One arrow.
@@ -43,20 +43,12 @@ message Steps {
       MINE = 4;
       // Leave the arrow.
       LIFT = 5;
-      // Only to look at.
-      FAKE = 6;
     }
 
-    // When, from the start of the music. 0 if the simfile has it a few milliseconds before the music.
-    double start_offset_seconds = 2 [(buf.validate.field).double = {
-      gte: 0
-      finite: true
-    }];
-    // The end of a `HOLD` or `ROLL`, from the start of the music. Not set for the others.
-    double end_offset_seconds = 3 [(buf.validate.field).double = {
-      gte: 0
-      finite: true
-    }];
+    // When, from the start of the music. Below 0 is before the music. Nothing is moved to 0.
+    double start_offset_seconds = 2 [(buf.validate.field).double.finite = true];
+    // The end of a `HOLD` or `ROLL`, from the start of the music. Below 0 is before the music. Not set for the others.
+    double end_offset_seconds = 3 [(buf.validate.field).double.finite = true];
     option (buf.validate.message).cel = {
       id: "note.end"
       message: "a `HOLD` or `ROLL` must have an `end_offset_seconds` that is not before its start, and no other note has one"
@@ -78,6 +70,8 @@ message Steps {
         192
       ]
     }];
+    // Only to look at: the game does not judge it. A note of each type can be one.
+    bool fake = 6;
   }
   option (buf.validate.message).cel = {
     id: "steps.columns"

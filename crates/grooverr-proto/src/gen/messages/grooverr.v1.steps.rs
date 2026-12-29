@@ -51,7 +51,7 @@ pub struct Steps {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub column_count: ::core::option::Option<i32>,
-    /// The notes, in order of time.
+    /// The notes, in order of time, without those that the game jumps over in a warp.
     ///
     /// Field 6: `notes`
     #[serde(
@@ -393,7 +393,7 @@ pub mod steps {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub r#type: ::core::option::Option<::buffa::EnumValue<super::steps::note::Type>>,
-        /// When, from the start of the music. 0 if the simfile has it a few milliseconds before the music.
+        /// When, from the start of the music. Below 0 is before the music. Nothing is moved to 0.
         ///
         /// Field 2: `start_offset_seconds`
         #[serde(
@@ -403,7 +403,7 @@ pub mod steps {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub start_offset_seconds: ::core::option::Option<f64>,
-        /// The end of a `HOLD` or `ROLL`, from the start of the music. Not set for the others.
+        /// The end of a `HOLD` or `ROLL`, from the start of the music. Below 0 is before the music. Not set for the others.
         ///
         /// Field 3: `end_offset_seconds`
         #[serde(
@@ -431,6 +431,14 @@ pub mod steps {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub quantization: ::core::option::Option<i32>,
+        /// Only to look at: the game does not judge it. A note of each type can be one.
+        ///
+        /// Field 6: `fake`
+        #[serde(
+            rename = "fake",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub fake: ::core::option::Option<bool>,
         #[serde(skip)]
         #[doc(hidden)]
         pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -443,6 +451,7 @@ pub mod steps {
                 .field("end_offset_seconds", &self.end_offset_seconds)
                 .field("column", &self.column)
                 .field("quantization", &self.quantization)
+                .field("fake", &self.fake)
                 .finish()
         }
     }
@@ -490,6 +499,13 @@ pub mod steps {
         ///Sets [`Self::quantization`] to `Some(value)`, consuming and returning `self`.
         pub fn with_quantization(mut self, value: i32) -> Self {
             self.quantization = Some(value);
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::fake`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_fake(mut self, value: bool) -> Self {
+            self.fake = Some(value);
             self
         }
     }
@@ -582,6 +598,9 @@ pub mod steps {
             if let Some(v) = self.quantization {
                 size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
             }
+            if self.fake.is_some() {
+                size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -606,6 +625,9 @@ pub mod steps {
             }
             if let Some(v) = self.quantization {
                 ::buffa::types::put_int32_field(5u32, v, buf);
+            }
+            if let Some(v) = self.fake {
+                ::buffa::types::put_bool_field(6u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -665,6 +687,15 @@ pub mod steps {
                         ::buffa::types::decode_int32(buf)?,
                     );
                 }
+                6u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.fake = ::core::option::Option::Some(
+                        ::buffa::types::decode_bool(buf)?,
+                    );
+                }
                 _ => {
                     self.__buffa_unknown_fields
                         .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -678,6 +709,7 @@ pub mod steps {
             self.end_offset_seconds = ::core::option::Option::None;
             self.column = ::core::option::Option::None;
             self.quantization = ::core::option::Option::None;
+            self.fake = ::core::option::Option::None;
             self.__buffa_unknown_fields.clear();
         }
     }
@@ -730,8 +762,6 @@ pub mod steps {
             MINE = 4i32,
             /// Leave the arrow.
             LIFT = 5i32,
-            /// Only to look at.
-            FAKE = 6i32,
         }
         impl Type {
             ///Idiomatic alias for [`Self::TYPE_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -752,9 +782,6 @@ pub mod steps {
             ///Idiomatic alias for [`Self::LIFT`]; `Debug` prints the variant name.
             #[allow(non_upper_case_globals)]
             pub const Lift: Self = Self::LIFT;
-            ///Idiomatic alias for [`Self::FAKE`]; `Debug` prints the variant name.
-            #[allow(non_upper_case_globals)]
-            pub const Fake: Self = Self::FAKE;
         }
         impl ::core::default::Default for Type {
             fn default() -> Self {
@@ -858,7 +885,6 @@ pub mod steps {
                     3i32 => ::core::option::Option::Some(Self::ROLL),
                     4i32 => ::core::option::Option::Some(Self::MINE),
                     5i32 => ::core::option::Option::Some(Self::LIFT),
-                    6i32 => ::core::option::Option::Some(Self::FAKE),
                     _ => ::core::option::Option::None,
                 }
             }
@@ -873,7 +899,6 @@ pub mod steps {
                     Self::ROLL => "ROLL",
                     Self::MINE => "MINE",
                     Self::LIFT => "LIFT",
-                    Self::FAKE => "FAKE",
                 }
             }
             fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -886,7 +911,6 @@ pub mod steps {
                     "ROLL" => ::core::option::Option::Some(Self::ROLL),
                     "MINE" => ::core::option::Option::Some(Self::MINE),
                     "LIFT" => ::core::option::Option::Some(Self::LIFT),
-                    "FAKE" => ::core::option::Option::Some(Self::FAKE),
                     _ => ::core::option::Option::None,
                 }
             }
@@ -898,7 +922,6 @@ pub mod steps {
                     Self::ROLL,
                     Self::MINE,
                     Self::LIFT,
-                    Self::FAKE,
                 ]
             }
         }

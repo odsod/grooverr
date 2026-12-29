@@ -120,18 +120,15 @@ fn timed_notes(timing: &TimingData, notes: &[CachedParsedNote], lanes: usize) ->
             Some(cursor) => timing.get_time_for_beat_ns_cached(beat, cursor),
             None => timing.get_time_for_beat_ns(beat),
         };
-        let start = seconds(time_ns).max(0.0);
-        let kind = match note_type(note.note_type) {
-            // The game does not judge it.
-            note::Type::TAP if timing.is_fake_at_beat(beat) => note::Type::FAKE,
-            kind => kind,
-        };
+        let start = seconds(time_ns);
+        let kind = note_type(note.note_type);
+        let fake = note.note_type == CachedNoteType::Fake || timing.is_fake_at_beat(beat);
         let end = matches!(kind, note::Type::HOLD | note::Type::ROLL).then(|| {
             note.tail_row_index
                 .map(|row| usize::try_from(row).unwrap_or(usize::MAX))
                 .and_then(|row| timing.get_beat_for_row(row))
                 .map_or(start, |tail_beat| {
-                    seconds(timing.get_time_for_beat_ns(tail_beat)).max(start)
+                    seconds(timing.get_time_for_beat_ns(tail_beat))
                 })
         });
         timed.push(steps::Note {
@@ -140,6 +137,7 @@ fn timed_notes(timing: &TimingData, notes: &[CachedParsedNote], lanes: usize) ->
             end_offset_seconds: end,
             column: Some(i32::from(note.column)),
             quantization: Some(quantization_from_beat(beat)),
+            fake: Some(fake),
             ..steps::Note::default()
         });
     }
@@ -153,12 +151,11 @@ fn timed_notes(timing: &TimingData, notes: &[CachedParsedNote], lanes: usize) ->
 
 fn note_type(note: CachedNoteType) -> note::Type {
     match note {
-        CachedNoteType::Tap => note::Type::TAP,
+        CachedNoteType::Tap | CachedNoteType::Fake => note::Type::TAP,
         CachedNoteType::Hold => note::Type::HOLD,
         CachedNoteType::Roll => note::Type::ROLL,
         CachedNoteType::Mine => note::Type::MINE,
         CachedNoteType::Lift => note::Type::LIFT,
-        CachedNoteType::Fake => note::Type::FAKE,
     }
 }
 
@@ -210,8 +207,7 @@ mod tests {
         let steps = read_preview(&file, 0.0).unwrap();
         let notes = &steps[0].notes;
         assert_eq!(notes.len(), 2);
-        assert_eq!(notes[0].r#type, Some(note::Type::TAP.into()));
-        assert_eq!(notes[1].r#type, Some(note::Type::FAKE.into()));
+        assert_eq!([notes[0].fake, notes[1].fake], [Some(false), Some(true)]);
         let starts = notes
             .iter()
             .map(|note| note.start_offset_seconds.unwrap())

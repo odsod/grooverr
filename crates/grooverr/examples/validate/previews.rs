@@ -20,8 +20,6 @@ use crate::{by_name, support::Client, within};
 const AT_ONCE: usize = 16;
 /// Both use the same code and 64 bits, but add the correction of the sync at another place.
 const TIME_SLACK: f64 = 0.000_002;
-/// The schema has 0 for a note that is before the music, and says that it is no more than this.
-const A_FEW_MILLISECONDS: f64 = 0.05;
 /// So many of the slowest are measured again, one by one.
 const SLOWEST: usize = 100;
 /// The part of the music that a browser needs to start.
@@ -44,11 +42,6 @@ struct Compared {
     took: Duration,
     charts: usize,
     notes: usize,
-    in_warps: usize,
-    /// Holds, rolls, mines and lifts that do not count. The schema cannot say it of them.
-    not_said: usize,
-    /// How long before the music the first note is, in seconds.
-    before: f64,
     differences: Vec<String>,
 }
 
@@ -74,20 +67,6 @@ pub async fn preview_ac1_notes_as_in_the_game(
         sum(|song| song.charts),
         sum(|song| song.notes),
         start.elapsed()
-    );
-    println!(
-        "In a warp, so not in a preview: {} notes",
-        sum(|song| song.in_warps)
-    );
-    println!(
-        "Fakes that are no tap, which a preview does not say: {}",
-        sum(|song| song.not_said)
-    );
-    let early = songs.iter().filter(|song| song.before > A_FEW_MILLISECONDS);
-    let early = early.count();
-    let most = songs.iter().map(|song| song.before).fold(0.0, f64::max);
-    println!(
-        "Songs with a note clearly before the music, where a preview says 0: {early}, at most {most:.3} s"
     );
     for song in &mut songs {
         differences.append(&mut song.differences);
@@ -131,12 +110,6 @@ async fn compare(client: Client, place: Place) -> anyhow::Result<Compared> {
             continue;
         };
         let (_, theirs) = theirs.remove(chart);
-        compared.in_warps += theirs.iter().filter(|note| note.warped).count();
-        let not_said = |note: &&JudgedNote| note.fake && note.kind != NoteType::Tap;
-        compared.not_said += theirs.iter().filter(not_said).count();
-        let first = theirs.iter().filter(|note| !note.warped);
-        let first = first.map(|note| note.start_seconds).fold(0.0, f64::min);
-        compared.before = compared.before.max(-first);
         let (ours, theirs) = (our_notes(&steps.notes), their_notes(&theirs));
         if ours.len() != theirs.len() {
             let (ours, theirs) = (ours.len(), theirs.len());
@@ -171,6 +144,7 @@ struct Shown {
     start: f64,
     column: i32,
     kind: Option<Type>,
+    fake: bool,
     end: Option<f64>,
 }
 
@@ -181,7 +155,7 @@ impl Shown {
             (Some(one), Some(other)) => near(one, other),
             (one, other) => one == other,
         };
-        (self.column, self.kind) == (other.column, other.kind)
+        (self.column, self.kind, self.fake) == (other.column, other.kind, other.fake)
             && near(self.start, other.start)
             && same_end
     }
@@ -192,28 +166,27 @@ fn our_notes(notes: &[Note]) -> Vec<Shown> {
         start: note.start_offset_seconds.unwrap_or(f64::NAN),
         column: note.column.unwrap_or(-1),
         kind: note.r#type.and_then(|value| value.as_known()),
+        fake: note.fake.unwrap_or_default(),
         end: note.end_offset_seconds,
     });
     in_order(notes.collect())
 }
 
-/// The schema has no time before the music, and no note that the game jumps over.
+/// Without those that the game jumps over, as the schema says.
 fn their_notes(notes: &[JudgedNote]) -> Vec<Shown> {
-    let notes = notes.iter().filter(|note| !note.warped).map(|note| {
-        let start = note.start_seconds.max(0.0);
-        Shown {
-            start,
-            column: i32::try_from(note.column).unwrap_or(i32::MAX),
-            kind: Some(match note.kind {
-                NoteType::Tap if note.fake => Type::FAKE,
-                NoteType::Tap | NoteType::Fake => Type::TAP,
-                NoteType::Hold => Type::HOLD,
-                NoteType::Roll => Type::ROLL,
-                NoteType::Mine => Type::MINE,
-                NoteType::Lift => Type::LIFT,
-            }),
-            end: note.end_seconds.map(|end| end.max(start)),
-        }
+    let notes = notes.iter().filter(|note| !note.warped);
+    let notes = notes.map(|note| Shown {
+        start: note.start_seconds,
+        column: i32::try_from(note.column).unwrap_or(i32::MAX),
+        kind: Some(match note.kind {
+            NoteType::Tap | NoteType::Fake => Type::TAP,
+            NoteType::Hold => Type::HOLD,
+            NoteType::Roll => Type::ROLL,
+            NoteType::Mine => Type::MINE,
+            NoteType::Lift => Type::LIFT,
+        }),
+        fake: note.fake,
+        end: note.end_seconds,
     });
     in_order(notes.collect())
 }

@@ -72,7 +72,11 @@ async fn preview_ac1_notes_match_hand_times() {
     near(found[0].3.unwrap(), 2.5);
     assert_eq!((found[1].0, found[1].1), ("TAP", 3));
     near(found[1].2, 2.5);
-    assert_eq!((found[2].0, found[2].1), ("FAKE", 0));
+    assert_eq!((found[2].0, found[2].1), ("TAP", 0));
+    assert_eq!(
+        (&hard[1]["fake"], &hard[2]["fake"]),
+        (&json!(false), &json!(true))
+    );
     near(found[2].2, 3.0);
     assert_eq!((found[3].0, found[3].1), ("TAP", 3));
     near(found[3].2, 3.25);
@@ -100,21 +104,21 @@ async fn preview_ac1_notes_match_hand_times() {
     let hold = hard.iter().find(|note| note["type"] == "HOLD").unwrap();
     near(hold["endOffsetSeconds"].as_f64().unwrap(), 2.509);
     near(
-        hard.iter().find(|note| note["type"] == "FAKE").unwrap()["startOffsetSeconds"]
+        hard.iter().find(|note| note["fake"] == true).unwrap()["startOffsetSeconds"]
             .as_f64()
             .unwrap(),
         3.009,
     );
 }
 
-/// The game does not judge them, so they are only to look at.
+/// And the first is before the music.
 #[tokio::test]
-async fn preview_ac1_taps_in_a_fake_part_are_fake() {
+async fn preview_ac1_notes_in_a_fake_part_are_fake() {
     let server = TestServer::start().await;
     let folder = server.packs().join("Pack/Fakes");
     fs::create_dir_all(&folder).unwrap();
     let ssc = "\
-#VERSION:0.83;\n#TITLE:Fakes;\n#OFFSET:0;\n#BPMS:0=120;\n#FAKES:1=2;\n\
+#VERSION:0.83;\n#TITLE:Fakes;\n#OFFSET:2;\n#BPMS:0=120;\n#FAKES:1=2;\n\
 #NOTEDATA:;\n#STEPSTYPE:dance-single;\n#DIFFICULTY:Hard;\n#METER:7;\n\
 #NOTES:\n1000\n1000\nM000\n1000\n;\n";
     fs::write(folder.join("song.ssc"), ssc).unwrap();
@@ -123,8 +127,17 @@ async fn preview_ac1_taps_in_a_fake_part_are_fake() {
     let path = format!("{}/preview", songs[0]["path"].as_str().unwrap());
     let preview = server.call("GetSongPreview", json!({"path": path})).await;
     let notes = preview["steps"][0]["notes"].as_array().unwrap();
-    let types = notes.iter().map(|note| &note["type"]).collect::<Vec<_>>();
-    assert_eq!(types, ["TAP", "FAKE", "MINE", "TAP"]);
+    let notes = notes
+        .iter()
+        .map(|note| (&note["type"], &note["fake"], &note["startOffsetSeconds"]));
+    let notes = notes.map(|note| json!(note)).collect::<Vec<_>>();
+    let expected = [
+        json!(["TAP", false, -2.0]),
+        json!(["TAP", true, -1.5]),
+        json!(["MINE", true, -1.0]),
+        json!(["TAP", false, -0.5]),
+    ];
+    assert_eq!(notes, expected);
 }
 
 #[tokio::test]
