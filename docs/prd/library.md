@@ -1,6 +1,6 @@
 # PRD: Library
 
-- Status: Draft
+- Status: Accepted
 - Updated: 2026-12-29
 - Design: [ADR-0004](../adr/0004-original-files.md),
   [ADR-0010](../adr/0010-sync-correction.md),

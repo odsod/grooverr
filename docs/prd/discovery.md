@@ -1,6 +1,6 @@
 # PRD: Discovery
 
-- Status: Draft
+- Status: Accepted
 - Updated: 2026-12-29
 - Design: [ADR-0009](../adr/0009-indexers.md),
   [ADR-0030](../adr/0030-rankings.md),

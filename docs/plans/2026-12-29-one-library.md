@@ -1,6 +1,6 @@
 # Plan: One library that keeps its originals
 
-- Status: Done
+- Status: Done 2026-12-29
 - Design: [ADR-0004](../adr/0004-original-files.md), [ADR-0010](../adr/0010-sync-correction.md),
   [ADR-0025](../adr/0025-refreshing-the-library.md), [library](../prd/library.md)
 
@@ -25,4 +25,4 @@ One commit each, in this order.
 
 ## Open questions
 
-- A person must see one corrected pack in the game (level 4 of [ADR-0029](../adr/0029-validation.md)).
+- None. To see a corrected pack in the game is level 4 of [ADR-0029](../adr/0029-validation.md), which a person does before a release.

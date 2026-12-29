@@ -1,6 +1,6 @@
 # PRD: Players
 
-- Status: Draft
+- Status: Accepted
 - Updated: 2026-12-28
 - Design: [ADR-0005](../adr/0005-player-data.md),
   [ADR-0006](../adr/0006-file-sync-is-external.md),

@@ -75,4 +75,4 @@ alike. All are welcome, but there is no guarantee if or when one is read or fixe
   [ADR-0002](docs/adr/0002-high-level-architecture.md).
 - The things in it and how they relate: [`docs/domain-model.md`](docs/domain-model.md).
 - The evidence behind the design: [`docs/research/`](docs/research/).
-- What is open and what is next: [`docs/plans/`](docs/plans/).
+- What is open and what is next: the [board](https://github.com/odsod/grooverr/issues/views/MDQ6VmlldzQ2NzQz). Larger work has a plan in [`docs/plans/`](docs/plans/).
