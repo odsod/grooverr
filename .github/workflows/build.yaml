@@ -61,7 +61,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker build --build-arg "GROOVERR_VERSION=${VERSION:-0.0.0}" --tag grooverr .
+      # This builder can push without a tag. It keeps what it has built, so the push below is the image of the test.
+      - run: docker buildx create --use
+      - run: docker buildx build --build-arg "GROOVERR_VERSION=${VERSION:-0.0.0}" --tag grooverr --load .
         env:
           VERSION: ${{ needs.build.outputs.version }}
       - run: tools/test-image.sh grooverr
@@ -71,10 +73,11 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           arch=$(dpkg --print-architecture)
-          image=ghcr.io/$GITHUB_REPOSITORY:$VERSION-$arch
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          docker tag grooverr "$image"
-          docker push "$image"
+          # Only a digest, because the tags are for both architectures together. `release` sets them.
+          docker buildx build --build-arg "GROOVERR_VERSION=$VERSION" --provenance=false --metadata-file image.json \
+            --output "type=image,name=ghcr.io/$GITHUB_REPOSITORY,push-by-digest=true,name-canonical=true,push=true" .
+          jq --raw-output '."containerimage.digest"' image.json > "digest-$arch"
           container=$(docker create grooverr)
           docker cp "$container:/usr/local/bin/grooverr" .
           tar --create --gzip --file "grooverr-$VERSION-linux-$arch.tar.gz" grooverr LICENSE
@@ -82,7 +85,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.runner }}
-          path: grooverr-*.tar.gz
+          path: |
+            grooverr-*.tar.gz
+            digest-*
           if-no-files-found: error
 
   # The one check that a pull request needs to be merged, because not each one builds all images.
@@ -117,6 +122,7 @@ jobs:
       - run: |
           image=ghcr.io/$GITHUB_REPOSITORY
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
-          docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" "$image:$VERSION-amd64" "$image:$VERSION-arm64"
+          docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" \
+            "$image@$(cat digest-amd64)" "$image@$(cat digest-arm64)"
           sha256sum grooverr-*.tar.gz > SHA256SUMS
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes grooverr-*.tar.gz SHA256SUMS
