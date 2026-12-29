@@ -8,6 +8,7 @@ export const shortcuts = defineAppHotkeys({
   nextPage: { hotkey: "PageDown", meta: { name: "Ten down" } },
   previousPage: { hotkey: "PageUp", meta: { name: "Ten up" } },
   first: { hotkey: "Home", meta: { name: "First song or chart" } },
+  preview: { hotkey: "P", meta: { name: "Play or pause the chart" } },
   heart: { hotkey: "F", meta: { name: "Heart on the chart" } },
   close: { hotkey: "Escape", meta: { name: "Close the chart" } },
   help: { hotkey: "?", meta: { name: "All shortcuts" } },

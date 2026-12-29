@@ -1,6 +1,6 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { cn } from "cn";
-import { ChevronDownIcon, ChevronUpIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import { quote } from "@/api/filter";
@@ -17,6 +17,8 @@ import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 type ChartDetailsProps = {
   path: string;
+  isPlaying: boolean;
+  onPlay: () => void;
   heart: boolean;
   onHeart: ((chart: Chart, on: boolean) => void) | undefined;
   onAdd: (song: Song, chart: Chart) => void;
@@ -74,7 +76,7 @@ type ChartCardProps = Omit<ChartDetailsProps, "path"> & {
 
 /** One chart: its banner, the other levels of the song, and its numbers. */
 export function ChartCard(props: ChartCardProps) {
-  const { chart, song, others, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole } = props;
+  const { chart, song, others, isPlaying, onPlay, heart, onHeart, onAdd, onOpen, onClose, isWhole, onWhole } = props;
   const { stats } = chart;
   const facts = [
     ["Pack", song?.packDisplayName],
@@ -105,6 +107,9 @@ export function ChartCard(props: ChartCardProps) {
           <h2 className="font-display text-xl wrap-anywhere">{chart.displayName}</h2>
           <p className="text-muted-foreground">{chart.artist}</p>
         </div>
+        <Button size="icon" aria-label={isPlaying ? "Pause this chart" : "Play this chart"} onClick={onPlay}>
+          {isPlaying ? <PauseIcon /> : <PlayIcon />}
+        </Button>
         {onHeart && <HeartButton on={heart} name="this chart" onClick={() => onHeart(chart, !heart)} />}
         {song && (
           <Button
