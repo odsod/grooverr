@@ -253,6 +253,7 @@ pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> 
         site_url: Some(info.site_url.to_owned()),
         enabled: row.get("enabled")?,
         accepts_cookie: Some(info.accepts_cookie),
+        has_releases: Some(info.has_releases),
         cookie: None,
         has_cookie: Some(row.get("has_cookie")?),
         retry_time: row::time(row, "retry_time")?.into(),

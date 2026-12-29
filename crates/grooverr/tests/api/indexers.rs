@@ -90,6 +90,7 @@ async fn indexers_are_fixed_and_sorted() {
         assert_eq!(indexer["enabled"], true);
         assert_eq!(indexer["acceptsCookie"], false);
         assert_eq!(indexer["hasCookie"], false);
+        assert_eq!(indexer["hasReleases"], [INDEXER, ZENIUS].contains(&path));
         let got = server.call("GetIndexer", json!({"path": path})).await;
         assert_eq!(&got, indexer);
     }
