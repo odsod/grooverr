@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://github.com/Prowlarr/Prowlarr
+sources:
+  - https://github.com/Prowlarr/Prowlarr
+  - https://github.com/Prowlarr/Indexers
 ---
 
 # Prowlarr

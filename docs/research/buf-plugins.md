@@ -1,5 +1,8 @@
 ---
 date: 2026-12-28
+sources:
+  - https://buf.build/docs/bsr/checks/plugins/
+  - https://github.com/bufbuild/bufplugin-go
 ---
 
 # buf check plugins

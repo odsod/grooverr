@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/astral-sh/ruff
+sources:
+  - https://github.com/astral-sh/ruff
 ---
 
 # Ruff

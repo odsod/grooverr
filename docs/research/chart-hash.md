@@ -1,5 +1,7 @@
 ---
 date: 2026-12-28
+sources:
+  - https://github.com/pnn64/deadsync
 ---
 
 # Chart hash

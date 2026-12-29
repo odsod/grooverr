@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://protovalidate.com
+sources:
+  - https://protovalidate.com
 ---
 
 # Protovalidate

@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://itgdb.net
+sources:
+  - https://itgdb.net
 ---
 
 # ITGdb

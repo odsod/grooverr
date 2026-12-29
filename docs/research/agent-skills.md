@@ -1,6 +1,10 @@
 ---
 date: 2026-12-29
-source: https://agentskills.io
+sources:
+  - https://agentskills.io
+  - https://github.com/cloudflare/agent-skills-discovery-rfc
+  - https://github.com/vercel-labs/skills
+  - https://github.com/vercel-labs/agent-browser
 ---
 
 # Agent Skills

@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/Sonarr/Sonarr
+sources:
+  - https://github.com/Sonarr/Sonarr
 ---
 
 # Sonarr

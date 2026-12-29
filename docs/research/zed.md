@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/zed-industries/zed
+sources:
+  - https://github.com/zed-industries/zed
 ---
 
 # Zed

@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: http://mirror.reenigne.net/simfiles/
+sources:
+  - http://mirror.reenigne.net/simfiles/
 ---
 
 # reenigne mirror

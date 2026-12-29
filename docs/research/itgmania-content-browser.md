@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/GRosewood/itgmania-content-browser
+sources:
+  - https://github.com/GRosewood/itgmania-content-browser
 ---
 
 # ITGmania Content Browser

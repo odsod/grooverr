@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/rust-lang/crates.io
+sources:
+  - https://github.com/rust-lang/crates.io
 ---
 
 # crates.io

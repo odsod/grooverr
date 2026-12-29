@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://osu.ppy.sh
+sources:
+  - https://osu.ppy.sh
+  - https://github.com/ppy/osu
 ---
 
 # osu!

@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://connectrpc.com
+sources:
+  - https://connectrpc.com
+  - https://github.com/connectrpc/connect-rust
 ---
 
 # ConnectRPC

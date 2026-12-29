@@ -1,6 +1,7 @@
 ---
 date: 2026-12-29
-source: https://zenius-i-vanisher.com
+sources:
+  - https://zenius-i-vanisher.com
 ---
 
 # Zenius-I-vanisher

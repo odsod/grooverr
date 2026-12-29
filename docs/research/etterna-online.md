@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://etternaonline.com
+sources:
+  - https://etternaonline.com
 ---
 
 # Etterna Online

@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/pnn64/deadsync
+sources:
+  - https://github.com/pnn64/deadsync
 ---
 
 # DeadSync: profiles

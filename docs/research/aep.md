@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://aep.dev
+sources:
+  - https://aep.dev
+  - https://github.com/aep-dev/aeps
 ---
 
 # AEP

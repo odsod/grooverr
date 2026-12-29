@@ -1,5 +1,9 @@
 ---
 date: 2026-12-28
+sources:
+  - https://github.com/pnn64/deadsync
+  - https://github.com/pnn64/rssp
+  - https://github.com/itgmania/itgmania
 ---
 
 # The songs folder

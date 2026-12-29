@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://github.com/rust-lang/rust-analyzer
+sources:
+  - https://github.com/rust-lang/rust-analyzer
+  - https://rust-analyzer.github.io/book/contributing/style.html
 ---
 
 # rust-analyzer

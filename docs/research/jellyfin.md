@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://github.com/jellyfin/jellyfin
+sources:
+  - https://github.com/jellyfin/jellyfin
+  - https://github.com/jellyfin/jellyfin-packaging
 ---
 
 # Jellyfin

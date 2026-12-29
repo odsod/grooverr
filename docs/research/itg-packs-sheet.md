@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://itgpacks.com
+sources:
+  - https://itgpacks.com
 ---
 
 # ITG Packs Release Spreadsheet

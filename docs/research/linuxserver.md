@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://www.linuxserver.io
+sources:
+  - https://www.linuxserver.io
+  - https://github.com/linuxserver/docker-sonarr
 ---
 
 # LinuxServer.io images

@@ -1,6 +1,8 @@
 ---
 date: 2026-12-28
-source: https://lidarr.audio
+sources:
+  - https://lidarr.audio
+  - https://github.com/Lidarr/Lidarr
 ---
 
 # Lidarr

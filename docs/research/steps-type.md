@@ -1,5 +1,10 @@
 ---
 date: 2026-12-28
+sources:
+  - https://github.com/stepmania/stepmania
+  - https://github.com/itgmania/itgmania
+  - https://github.com/pnn64/deadsync
+  - https://github.com/pnn64/rssp
 ---
 
 # StepsType

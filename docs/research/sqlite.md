@@ -1,6 +1,9 @@
 ---
 date: 2026-12-28
-source: https://www.sqlite.org
+sources:
+  - https://www.sqlite.org/howtocorrupt.html
+  - https://www.sqlite.org/lang_vacuum.html
+  - https://www.sqlite.org/lang_altertable.html
 ---
 
 # SQLite

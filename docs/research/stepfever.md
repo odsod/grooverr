@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/religa/stepfever
+sources:
+  - https://github.com/religa/stepfever
 ---
 
 # StepFever

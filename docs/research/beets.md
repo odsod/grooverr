@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://beets.io
+sources:
+  - https://beets.io
 ---
 
 # beets

@@ -31,14 +31,14 @@ PRD. The order of a playlist is PRD. Its file format is ADR.
 
 Each PRD, ADR, plan and research note starts with YAML that says its state, so that a tool can search it. New text does not repeat it.
 
-| Key       | In                  | Is                                                                                     |
-| --------- | ------------------- | -------------------------------------------------------------------------------------- |
-| `status`  | PRD, ADR, plan      | One of the values of its kind below, in lower case                                     |
-| `date`    | ADR, research       | When it was decided, or first studied                                                  |
-| `updated` | PRD                 | The last change of what it promises                                                    |
-| `done`    | Plan that has ended | When it was done or dropped                                                            |
-| `design`  | PRD, plan           | The documents that it builds on, as paths from its folder                              |
-| `source`  | Research            | The site or repo of the subject, if it has one. The version and method are in the text |
+| Key       | In                  | Is                                                                                                      |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `status`  | PRD, ADR, plan      | One of the values of its kind below, in lower case                                                      |
+| `date`    | ADR, research       | When it was decided, or first studied                                                                   |
+| `updated` | PRD                 | The last change of what it promises                                                                     |
+| `done`    | Plan that has ended | When it was done or dropped                                                                             |
+| `design`  | PRD, plan           | The documents that it builds on, as paths from its folder                                               |
+| `sources` | Research            | A list of the sites, repos and pages that it was read from. The versions and the method are in the text |
 
 - To find the active plans: `rg -l '^status: active' docs/plans`.
 - The domain model has none, because it has no state. The AEPs are copies.
@@ -117,7 +117,7 @@ Alternatives considered, Consequences.
   overview. A part is a part of the subject, such as `deadsync-profiles.md`, not one of our
   features.
 - Extend the file of a subject that has one. Say what was not checked.
-- Frontmatter: `date` and `source`. Name the version or commit, and a method that others can repeat.
+- Frontmatter: `date` and `sources`. Name the version or commit, and a method that others can repeat.
 - Do not change old findings. Add a section with a new date.
 
 ## Plan

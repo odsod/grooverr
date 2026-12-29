@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://github.com/qdrant/qdrant
+sources:
+  - https://github.com/qdrant/qdrant
 ---
 
 # Qdrant

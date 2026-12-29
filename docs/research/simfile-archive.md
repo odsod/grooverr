@@ -1,6 +1,7 @@
 ---
 date: 2026-12-28
-source: https://simfilearchive.dev
+sources:
+  - https://simfilearchive.dev
 ---
 
 # Simfile Archive

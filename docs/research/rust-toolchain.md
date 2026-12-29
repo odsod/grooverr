@@ -1,5 +1,10 @@
 ---
 date: 2026-12-28
+sources:
+  - https://blog.rust-lang.org/2025/09/01/rust-lld-on-1.90.0-stable
+  - https://nnethercote.github.io/perf-book/build-configuration.html
+  - https://goals.rust-lang.org/2026/roadmap-fast-builds.html
+  - https://nexte.st
 ---
 
 # Rust toolchain
