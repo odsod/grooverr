@@ -23,6 +23,11 @@ use crate::{
 /// `song` is the one with its first steps.
 const FROM: &str = "FROM chart JOIN song ON song.id = chart.song";
 
+const STEP_ARTISTS: &str = "COALESCE((SELECT json_group_array(step_artist) FROM (
+    SELECT DISTINCT link.step_artist FROM credit_step_artist link
+    WHERE link.text IN (fold(ifnull(steps.credit, '')), fold(ifnull(steps.description, '')), fold(ifnull(steps.chart_name, '')))
+    ORDER BY link.step_artist)), '[]')";
+
 const FIELDS: &[Field] = &[
     Field {
         name: "path",
@@ -113,6 +118,11 @@ const TABLE: Table = Table {
                 sql: "steps.has_attacks",
                 kind: Kind::Flag,
             },
+            Field {
+                name: "step_artists",
+                sql: STEP_ARTISTS,
+                kind: Kind::Texts,
+            },
         ],
     }],
 };
@@ -202,11 +212,13 @@ pub fn get(conn: &Connection, path: &str) -> Result<Chart, Error> {
 }
 
 fn with_steps(conn: &Connection, chart: Chart) -> Result<Chart, Error> {
-    let sql =
-        "SELECT song.path AS song_path, steps.* FROM chart JOIN steps ON steps.chart = chart.id
+    let sql = format!(
+        "SELECT song.path AS song_path, steps.*, {STEP_ARTISTS} AS step_artists
+        FROM chart JOIN steps ON steps.chart = chart.id
             JOIN song ON song.id = steps.song
-        WHERE chart.path = ? ORDER BY steps.level, song.path, steps.position";
-    let mut steps = conn.prepare_cached(sql)?;
+        WHERE chart.path = ? ORDER BY steps.level, song.path, steps.position"
+    );
+    let mut steps = conn.prepare_cached(&sql)?;
     let steps = steps.query_map([&chart.path], |row| {
         Ok(Steps {
             song: row.get("song_path")?,
@@ -217,6 +229,7 @@ fn with_steps(conn: &Connection, chart: Chart) -> Result<Chart, Error> {
             chart_name: row.get("chart_name")?,
             display_bpm: row.get("display_bpm")?,
             has_attacks: row.get("has_attacks")?,
+            step_artists: row::json(row, "step_artists")?.unwrap_or_default(),
             ..Steps::default()
         })
     })?;

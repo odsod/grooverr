@@ -697,6 +697,10 @@ pub mod chart {
         ///
         /// Field 8: `has_attacks`
         pub has_attacks: ::core::option::Option<bool>,
+        /// The step artists that `credit`, `description` or `chart_name` names, if a site knows them.
+        ///
+        /// Field 9: `step_artists`
+        pub step_artists: ::buffa::RepeatedView<'a, &'a str>,
         pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
     }
     impl<'a> ::buffa::MessageView<'a> for StepsView<'a> {
@@ -789,6 +793,17 @@ pub mod chart {
                     )?;
                     view.has_attacks = Some(::buffa::types::decode_bool(&mut cur)?);
                 }
+                9u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                    ctx.register_element_memory(
+                        ::buffa::__private::element_footprint(&__elem),
+                    )?;
+                    view.step_artists.push(__elem);
+                }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                     let span_len = before_tag.len() - cur.len();
@@ -825,6 +840,7 @@ pub mod chart {
                 chart_name: self.chart_name.map(|s| s.to_string()),
                 display_bpm: self.display_bpm.map(|s| s.to_string()),
                 has_attacks: self.has_attacks,
+                step_artists: self.step_artists.iter().map(|s| s.to_string()).collect(),
                 __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
                 ..::core::default::Default::default()
             })
@@ -860,6 +876,9 @@ pub mod chart {
             if self.has_attacks.is_some() {
                 size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
             }
+            for v in &self.step_artists {
+                size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -894,6 +913,9 @@ pub mod chart {
             }
             if let Some(v) = self.has_attacks {
                 ::buffa::types::put_bool_field(8u32, v, buf);
+            }
+            for v in &self.step_artists {
+                ::buffa::types::put_string_field(9u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -939,6 +961,9 @@ pub mod chart {
             }
             if let ::core::option::Option::Some(__v) = self.has_attacks {
                 __map.serialize_entry("hasAttacks", &__v)?;
+            }
+            if !self.step_artists.is_empty() {
+                __map.serialize_entry("stepArtists", &*self.step_artists)?;
             }
             __map.end()
         }
@@ -1096,6 +1121,13 @@ pub mod chart {
         #[must_use]
         pub fn has_attacks(&self) -> ::core::option::Option<bool> {
             self.0.reborrow().has_attacks
+        }
+        /// The step artists that `credit`, `description` or `chart_name` names, if a site knows them.
+        ///
+        /// Field 9: `step_artists`
+        #[must_use]
+        pub fn step_artists(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+            &self.0.reborrow().step_artists
         }
     }
     impl ::core::convert::From<::buffa::OwnedView<StepsView<'static>>>

@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use grooverr_indexers::{Failure, INDEXERS, Info};
+use grooverr_indexers::{Failure, INDEXERS, Info, packs_sheet};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::Mutex;
@@ -98,8 +98,8 @@ async fn saved<T: DeserializeOwned + Send + 'static>(
     let since = time::before_now(app.config.site_cache);
     let read = move |conn: &Connection| {
         let sql = format!(
-            "SELECT answer, NOT ({GOOD}) FROM site_answer JOIN indexer ON indexer.path = site_answer.indexer
-                WHERE site_answer.indexer = ? AND query = ?"
+            "SELECT answer, NOT ({GOOD}) FROM site_answer JOIN indexer ON indexer.path = site_answer.source
+                WHERE site_answer.source = ? AND query = ?"
         );
         answer(conn, &sql, [&since, &indexer, &query])
     };
@@ -116,9 +116,11 @@ pub(crate) async fn release<T: DeserializeOwned + Send + 'static>(
     let since = time::before_now(app.config.site_cache);
     let read = move |conn: &Connection| {
         let sql = format!(
-            "SELECT item.value, NOT ({GOOD}) FROM site_answer JOIN indexer ON indexer.path = site_answer.indexer,
-                    json_each(answer) AS item
-                WHERE site_answer.indexer = ? AND query NOT IN ('{ALL_PACKS}', 'rankings') AND item.value ->> 'path' = ?
+            "SELECT item.value, NOT ({GOOD}) FROM site_answer JOIN indexer ON indexer.path = site_answer.source,
+                    json_each(site_answer.answer, '$.releases') AS item
+                WHERE site_answer.source = ? AND query NOT IN ('{ALL_PACKS}', 'rankings')
+                    AND json_type(site_answer.answer, '$.releases') = 'array'
+                    AND item.value ->> 'path' = ?
                 ORDER BY read_time DESC LIMIT 1"
         );
         answer(conn, &sql, [&since, &indexer, &path])
@@ -148,12 +150,16 @@ fn answer<T: DeserializeOwned>(
 }
 
 fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<(), Error> {
+    let keep = format!(
+        "'all-packs', 'rankings', 'newest', '{}'",
+        packs_sheet::QUERY
+    );
     tx.execute(
-        "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ('all-packs', 'rankings', 'newest')",
+        &format!("DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep})"),
         [time::before_now(KEPT)],
     )?;
     tx.execute(
-        "INSERT OR REPLACE INTO site_answer (indexer, query, answer, read_time) VALUES (?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO site_answer (source, query, answer, read_time) VALUES (?, ?, ?, ?)",
         params![indexer, query, json, time::now()],
     )?;
     Ok(())
@@ -164,14 +170,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_lists_of_all_packs_rankings_and_newest_stay() {
+    fn the_lists_of_all_packs_rankings_newest_and_sheet_stay() {
         let mut conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(
-            "CREATE TABLE site_answer (indexer TEXT, query TEXT, answer TEXT, read_time TEXT,
-                PRIMARY KEY (indexer, query));",
+            "CREATE TABLE site_answer (source TEXT, query TEXT, answer TEXT, read_time TEXT,
+                PRIMARY KEY (source, query));",
         )
         .unwrap();
-        for query in ["all-packs", "rankings", "newest", "release:pack-1"] {
+        for query in ["all-packs", "rankings", "newest", "sheet", "release:pack-1"] {
             conn.execute(
                 "INSERT INTO site_answer VALUES ('indexers/a', ?1, '[]', '2000-01-01T00:00:00.000Z')",
                 [query],
@@ -188,6 +194,9 @@ mod tests {
             .unwrap()
             .collect::<Result<Vec<_>, _>>()
             .unwrap();
-        assert_eq!(kept, ["all-packs", "newest", "rankings", "search:x"]);
+        assert_eq!(
+            kept,
+            ["all-packs", "newest", "rankings", "search:x", "sheet"]
+        );
     }
 }

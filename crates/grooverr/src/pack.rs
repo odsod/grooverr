@@ -42,6 +42,31 @@ const STEPS_TYPE_COUNTS: &str = "(SELECT json_group_array(json_object('stepsType
         JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id
         GROUP BY chart.steps_type))";
 
+/// The publication that is this pack, by slug, exact name and song count (ADR-0037).
+macro_rules! publication_of_pack {
+    () => {
+        "(SELECT publication.path FROM publication
+            WHERE publication.slug = pack.slug
+            ORDER BY (publication.search = pack.folded_name) DESC,
+                (CAST(json_extract(publication.value, '$.songCount') AS INTEGER) IS NOT NULL
+                    AND CAST(json_extract(publication.value, '$.songCount') AS INTEGER)
+                        = (SELECT count(*) FROM song WHERE song.pack = pack.id)) DESC,
+                publication.path LIMIT 1)"
+    };
+}
+pub(crate) use publication_of_pack;
+
+/// The event of a pack, by the longest name that fits (ADR-0038).
+const EVENT_OF_PACK: &str = crate::event::event_of!("pack.slug");
+
+/// The tags of the publication that is this pack (ADR-0037).
+const PACK_TAGS: &str = concat!(
+    "COALESCE((SELECT COALESCE(json_extract(publication.value, '$.tags'), '[]')
+        FROM publication WHERE publication.path = ",
+    publication_of_pack!(),
+    "), '[]')"
+);
+
 const TABLE: Table = Table {
     fields: &[
         Field {
@@ -88,6 +113,16 @@ const TABLE: Table = Table {
             name: "incomplete",
             sql: "pack.incomplete",
             kind: Kind::Flag,
+        },
+        Field {
+            name: "event",
+            sql: EVENT_OF_PACK,
+            kind: Kind::Path(Some(("event", "path"))),
+        },
+        Field {
+            name: "tags",
+            sql: PACK_TAGS,
+            kind: Kind::Texts,
         },
     ],
     functions: functions::PACK,
@@ -297,6 +332,8 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         banner_url: url("banner")?,
         background_url: url("background")?,
         problems: row::problems(row)?,
+        event: row.get("event")?,
+        tags: row::json(row, "tags")?.unwrap_or_default(),
         path: Some(path),
         ..Pack::default()
     })
@@ -326,7 +363,7 @@ pub fn series_texts(conn: &Connection) -> Result<HashMap<String, String>, Error>
 /// `NOT_FOUND`.
 pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected FROM pack WHERE pack.path = ?"
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE pack.path = ?"
     );
     let pack = conn.query_row(&sql, [path], from_row).optional()?;
     pack.ok_or_else(|| error::not_found(path))
@@ -368,7 +405,7 @@ fn list(
     let order = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
     let limit = page.limit();
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected FROM pack WHERE {}
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE {}
             ORDER BY {order} {limit}",
         condition.sql
     );
@@ -437,12 +474,12 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .unwrap_or(&found.folder_time);
     let sql = "INSERT INTO pack (path, folder_name, place, folder_time, display_name, translit_title,
             sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
-            problems, incomplete, page_url, create_time, update_time, series_position, folded_name)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18, ?19)
+            problems, incomplete, page_url, create_time, update_time, series_position, folded_name, slug)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18, ?19, ?20)
         ON CONFLICT (path) DO UPDATE SET place = ?3, folder_time = ?4, display_name = ?5,
             translit_title = ?6, sort_title = ?7, series_folder_name = ?8, series = ?9,
             series_display_name = ?10, year = ?11, sync = ?12, corrected = ?13, banner = ?14, background = ?15,
-            problems = ?16, update_time = ?17, series_position = ?18, folded_name = ?19";
+            problems = ?16, update_time = ?17, series_position = ?18, folded_name = ?19, slug = ?20";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
@@ -467,6 +504,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         update_time,
         series_position,
         fold(&display_name),
+        id::from_name_alone(&display_name),
     ])?;
     let sql = "UPDATE song_text SET pack = ?1
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";

@@ -62,12 +62,6 @@ const TABLE: Table = Table {
             sql: STEPS_TYPES,
             kind: Kind::Texts,
         },
-        Field {
-            name: "steps_types.size()",
-            sql: "(SELECT count(DISTINCT chart.steps_type) FROM pack JOIN song ON song.pack = pack.id
-                JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE pack.series = series.path)",
-            kind: Kind::Number,
-        },
     ],
     functions: functions::SERIES,
     lists: &[],

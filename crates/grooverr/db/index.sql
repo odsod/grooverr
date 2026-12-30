@@ -36,6 +36,8 @@ CREATE TABLE pack (
   display_name TEXT NOT NULL,
   -- The name without capitals and accents, for publication lookups.
   folded_name TEXT NOT NULL,
+  -- The slug of the name, for publications and events.
+  slug TEXT NOT NULL,
   translit_title TEXT,
   sort_title TEXT,
   series_folder_name TEXT,
@@ -60,6 +62,7 @@ CREATE TABLE pack (
 
 CREATE INDEX pack_series ON pack (series);
 CREATE INDEX pack_folded_name ON pack (folded_name);
+CREATE INDEX pack_slug ON pack (slug);
 
 CREATE TABLE song (
   id INTEGER PRIMARY KEY,
@@ -268,6 +271,45 @@ CREATE TABLE score (
 
 CREATE INDEX score_hash ON score (hash);
 
+-- An event, joined from the spreadsheet and our corrections (ADR-0038). It is made again from the saved answers.
+CREATE TABLE event (
+  path TEXT NOT NULL PRIMARY KEY,
+  -- The JSON of `Event`, without its state. That is worked out at each read.
+  value TEXT NOT NULL,
+  -- `display_name` without capitals and accents, for `search()`.
+  search TEXT NOT NULL,
+  -- The slug of its name.
+  slug TEXT NOT NULL,
+  -- Still going on, whatever the dates say. From our short list of corrections.
+  ongoing INTEGER NOT NULL DEFAULT 0
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX event_slug ON event (slug);
+
+-- A step artist, joined from the sites and the spreadsheet (ADR-0039). It is made again from the saved answers.
+CREATE TABLE step_artist (
+  path TEXT NOT NULL PRIMARY KEY,
+  -- The JSON of `StepArtist`.
+  value TEXT NOT NULL,
+  -- Its names, without capitals and accents, for `search()`.
+  search TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+-- The names of each step artist, by their slugs, to link rankings and credits.
+CREATE TABLE step_artist_name (
+  slug TEXT NOT NULL PRIMARY KEY,
+  step_artist TEXT NOT NULL REFERENCES step_artist (path) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+
+-- What a text of the library names, if every part is a known step artist.
+CREATE TABLE credit_step_artist (
+  text TEXT NOT NULL,
+  step_artist TEXT NOT NULL REFERENCES step_artist (path) ON DELETE CASCADE,
+  PRIMARY KEY (text, step_artist)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX credit_step_artist_artist ON credit_step_artist (step_artist);
+
 -- A pack as its makers published it, joined from the sites that are on (ADR-0037). It is made again from the saved answers.
 CREATE TABLE publication (
   path TEXT NOT NULL PRIMARY KEY,
@@ -275,9 +317,13 @@ CREATE TABLE publication (
   value TEXT NOT NULL,
   -- `display_name` without capitals and accents, for `search()`.
   search TEXT NOT NULL,
+  -- The slug of `display_name`, for the link to a pack and to an event.
+  slug TEXT NOT NULL,
   -- A JSON list of the paths of the indexers that offer or rank it.
   indexers TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
+
+CREATE INDEX publication_slug ON publication (slug);
 
 CREATE TABLE publication_ranking (
   publication TEXT NOT NULL REFERENCES publication (path) ON DELETE CASCADE,

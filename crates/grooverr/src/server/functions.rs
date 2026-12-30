@@ -217,6 +217,19 @@ pub const PUBLICATION: &[Function] = &[
         number: true,
         order: None,
     },
+    Function {
+        name: "has_songs_by",
+        arguments: [
+            Some(Argument::ExactPath("step_artist", "path")),
+            None,
+            None,
+        ],
+        sql: "publication.slug IN (SELECT name_slug(pack.value) FROM site_answer, json_each(site_answer.answer) AS pack
+            WHERE site_answer.source = 'indexers/stepmania-online'
+              AND site_answer.query = 'credit:' || substr(?, length('step-artists/') + 1))",
+        number: false,
+        order: None,
+    },
 ];
 
 /// For `ListPlaylists`.

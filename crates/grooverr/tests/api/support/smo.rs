@@ -75,7 +75,7 @@ pub fn handler(data: SiteData) -> impl Fn(&str) -> Reply + Send + Sync + 'static
             Reply::ok(data.pack_list.clone())
         } else if path.starts_with("/api/packs/datatables") {
             Reply::ok(data.details.clone())
-        } else if path.starts_with("/api/search/") {
+        } else if path.starts_with("/api/search/?query=") {
             if path.contains("type=credit") {
                 Reply::ok(data.credit.clone())
             } else {

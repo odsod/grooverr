@@ -48,9 +48,6 @@ const CHUNKS: usize = 8;
 const PACKS: &str = "COALESCE((SELECT json_group_array(pack.path ORDER BY pack.path)
     FROM download_pack JOIN pack ON pack.folder_name = download_pack.pack_folder COLLATE NOCASE
     WHERE download_pack.download = download.id), '[]')";
-const PACK_COUNT: &str = "(SELECT count(*) FROM download_pack
-    JOIN pack ON pack.folder_name = download_pack.pack_folder COLLATE NOCASE
-    WHERE download_pack.download = download.id)";
 const SONG: &str = "(SELECT song.path FROM song JOIN pack ON pack.id = song.pack
     WHERE download.song_folder IS NOT NULL
         AND song.folder_name = download.song_folder COLLATE NOCASE
@@ -107,11 +104,6 @@ const TABLE: Table = Table {
             name: "packs",
             sql: PACKS,
             kind: Kind::Texts,
-        },
-        Field {
-            name: "packs.size()",
-            sql: PACK_COUNT,
-            kind: Kind::Number,
         },
     ],
     functions: &[],

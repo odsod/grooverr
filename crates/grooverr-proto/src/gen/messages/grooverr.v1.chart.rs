@@ -651,6 +651,16 @@ pub mod chart {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub has_attacks: ::core::option::Option<bool>,
+        /// The step artists that `credit`, `description` or `chart_name` names, if a site knows them.
+        ///
+        /// Field 9: `step_artists`
+        #[serde(
+            rename = "stepArtists",
+            alias = "step_artists",
+            skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+            deserialize_with = "::buffa::json_helpers::null_as_default"
+        )]
+        pub step_artists: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
         #[serde(skip)]
         #[doc(hidden)]
         pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -666,6 +676,7 @@ pub mod chart {
                 .field("chart_name", &self.chart_name)
                 .field("display_bpm", &self.display_bpm)
                 .field("has_attacks", &self.has_attacks)
+                .field("step_artists", &self.step_artists)
                 .finish()
         }
     }
@@ -850,6 +861,9 @@ pub mod chart {
             if self.has_attacks.is_some() {
                 size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
             }
+            for v in &self.step_artists {
+                size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -883,6 +897,9 @@ pub mod chart {
             }
             if let Some(v) = self.has_attacks {
                 ::buffa::types::put_bool_field(8u32, v, buf);
+            }
+            for v in &self.step_artists {
+                ::buffa::types::put_string_field(9u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -984,6 +1001,17 @@ pub mod chart {
                         ::buffa::types::decode_bool(buf)?,
                     );
                 }
+                9u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::LengthDelimited,
+                    )?;
+                    let __elem = ::buffa::types::decode_string(buf)?;
+                    ctx.register_element_memory(
+                        ::buffa::__private::element_footprint(&__elem),
+                    )?;
+                    self.step_artists.push(__elem);
+                }
                 _ => {
                     self.__buffa_unknown_fields
                         .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -1000,6 +1028,7 @@ pub mod chart {
             self.chart_name = ::core::option::Option::None;
             self.display_bpm = ::core::option::Option::None;
             self.has_attacks = ::core::option::Option::None;
+            self.step_artists.clear();
             self.__buffa_unknown_fields.clear();
         }
     }

@@ -105,6 +105,8 @@ pub enum Argument {
     /// The path of a resource by its table and column, such as `("playlist", "path")`. The SQL compares it with `GLOB`,
     /// because a `-` in it means any.
     Path(&'static str, &'static str),
+    /// The exact path of a resource by its table and column, without `-` as any.
+    ExactPath(&'static str, &'static str),
     /// Words to search for, for FTS5. The start of a word is enough.
     Words,
     /// Text without capitals and accents.
@@ -141,6 +143,8 @@ pub struct Condition {
     pub exact_paths: Vec<(&'static str, String)>,
     /// The order that a function sets as the default, such as `in_ranking()`.
     pub order: Option<DefaultOrder>,
+    /// The step artist whose credits the filter asks a site for, if it has `has_songs_by()`.
+    pub credit: Option<String>,
 }
 
 /// The default order of a list, from a function such as `in_ranking()`.
@@ -183,6 +187,7 @@ pub fn compile(
             search: None,
             exact_paths: Vec::new(),
             order: None,
+            credit: None,
         });
     }
     let (expression, source) = match Parser::new().parse_with_source_info(filter) {
@@ -210,6 +215,7 @@ pub fn compile(
         search: None,
         exact_paths: Vec::new(),
         order: None,
+        credit: None,
         in_ranking: false,
         in_disjunction: false,
     };
@@ -225,6 +231,7 @@ pub fn compile(
         search,
         exact_paths,
         order,
+        credit,
         ..
     } = compiler;
     let mut filter = filter.to_owned();
@@ -240,6 +247,7 @@ pub fn compile(
         search,
         exact_paths,
         order,
+        credit,
     })
 }
 
@@ -250,11 +258,13 @@ fn unsupported(table: &Table, position: usize, description: &str) -> Error {
 /// All that can stand in a filter, as in the comments of the schema.
 #[must_use]
 pub fn supported(table: &Table) -> Vec<String> {
-    let mut all = table
-        .fields
-        .iter()
-        .map(|field| field.name.to_owned())
-        .collect::<Vec<_>>();
+    let mut all = Vec::new();
+    for field in table.fields {
+        all.push(field.name.to_owned());
+        if matches!(field.kind, Kind::Texts) {
+            all.push(format!("{}.size()", field.name));
+        }
+    }
     all.extend(
         table
             .functions
@@ -270,6 +280,13 @@ pub fn supported(table: &Table) -> Vec<String> {
         format!("{}.exists() with {}", list.name, fields.join(" and "))
     }));
     all
+}
+
+struct FoundField {
+    name: String,
+    static_name: &'static str,
+    sql: String,
+    kind: Kind,
 }
 
 /// The names that count at one place in the filter.
@@ -294,6 +311,8 @@ struct Compiler<'a> {
     exact_paths: Vec<(&'static str, String)>,
     /// The default order that a function set.
     order: Option<DefaultOrder>,
+    /// The step artist whose credits the filter asks a site for.
+    credit: Option<String>,
     /// True if `in_ranking()` was used.
     in_ranking: bool,
     /// True inside `||` or `!`, where `search()` may not be.
@@ -398,11 +417,12 @@ impl Compiler<'_> {
     ) -> Result<(), Error> {
         let field = self.field(left, scope);
         let function = self.number_function(left, scope);
-        let (sql, kind, name, extra_values, is_function) = match (field, function) {
+        let (sql, kind, name, exact_name, extra_values, is_function) = match (field, function) {
             (Ok(field), _) => (
-                field.sql.to_owned(),
+                field.sql,
                 field.kind,
                 field.name,
+                field.static_name,
                 Vec::new(),
                 false,
             ),
@@ -413,6 +433,7 @@ impl Compiler<'_> {
                 (
                     function.sql.to_owned(),
                     Kind::Number,
+                    name.to_owned(),
                     function.name,
                     values,
                     true,
@@ -426,7 +447,7 @@ impl Compiler<'_> {
             _ if !equal && !matches!(kind, Kind::Number | Kind::Time) => {
                 return Err(self.wrong(right, &format!("`{name}` has no order: use `==` or `!=`.")));
             }
-            _ => self.value(name, kind, right)?,
+            _ => self.value(&name, kind, right)?,
         };
         if !is_function
             && !self.in_disjunction
@@ -435,7 +456,7 @@ impl Compiler<'_> {
             && matches!(kind, Kind::Path(None))
             && let Value::Text(text) = &value
         {
-            self.exact_paths.push((name, text.clone()));
+            self.exact_paths.push((exact_name, text.clone()));
         }
         let null = matches!(value, Value::Null);
         self.values.extend(extra_values);
@@ -468,7 +489,7 @@ impl Compiler<'_> {
             return Err(self.wrong(value, &format!("`{}` does not support `in`.", field.name)));
         }
         for item in items {
-            let item = self.value(field.name, field.kind, item)?;
+            let item = self.value(&field.name, field.kind, item)?;
             self.values.push(item);
         }
         let marks = vec!["?"; items.len()].join(", ");
@@ -569,6 +590,14 @@ impl Compiler<'_> {
             self.in_ranking = true;
         }
         let values = self.function_values(&name, function, arguments)?;
+        if name == "has_songs_by" {
+            if self.credit.is_some() {
+                return Err(self.wrong(expression, "`has_songs_by()` can be used only once."));
+            }
+            if let Some(Value::Text(path)) = values.first() {
+                self.credit = Some(path.clone());
+            }
+        }
         if let Some((sql, times)) = function.order
             && (self.order.is_none() || name == "in_ranking")
         {
@@ -621,6 +650,11 @@ impl Compiler<'_> {
             let value = match argument {
                 Argument::Path(table, column) => {
                     self.path_argument(argument_expression, name, Some((table, column)))?
+                }
+                Argument::ExactPath(table, column) => {
+                    let text = self.text_argument(argument_expression, name, "a path in quotes")?;
+                    let real = self.path(argument_expression, text, Some((table, column)))?;
+                    real.into()
                 }
                 Argument::Words => {
                     let text = self.text_argument(argument_expression, name, "words in quotes")?;
@@ -718,7 +752,7 @@ impl Compiler<'_> {
         Ok(())
     }
 
-    fn field(&self, expression: &IdedExpr, scope: &Scope) -> Result<&'static Field, Error> {
+    fn field(&self, expression: &IdedExpr, scope: &Scope) -> Result<FoundField, Error> {
         let Some(name) = name_of(expression) else {
             return Err(self.wrong(expression, "On the left must be a field."));
         };
@@ -728,8 +762,30 @@ impl Compiler<'_> {
                 .and_then(|name| name.strip_prefix('.')),
             None => Some(name.as_str()),
         };
-        let field = in_scope.and_then(|name| scope.fields.iter().find(|field| field.name == name));
-        field.ok_or_else(|| self.wrong(expression, &format!("There is no field `{name}` here.")))
+        let in_scope = in_scope
+            .ok_or_else(|| self.wrong(expression, &format!("There is no field `{name}` here.")))?;
+        if let Some(field) = scope.fields.iter().find(|field| field.name == in_scope) {
+            return Ok(FoundField {
+                name: field.name.to_owned(),
+                static_name: field.name,
+                sql: field.sql.to_owned(),
+                kind: field.kind,
+            });
+        }
+        if let Some(base) = in_scope.strip_suffix(".size()")
+            && let Some(field) = scope
+                .fields
+                .iter()
+                .find(|field| field.name == base && matches!(field.kind, Kind::Texts))
+        {
+            return Ok(FoundField {
+                name: name.clone(),
+                static_name: field.name,
+                sql: format!("json_array_length({})", field.sql),
+                kind: Kind::Number,
+            });
+        }
+        Err(self.wrong(expression, &format!("There is no field `{name}` here.")))
     }
 
     fn value(&mut self, name: &str, kind: Kind, expression: &IdedExpr) -> Result<Value, Error> {
@@ -993,11 +1049,6 @@ mod tests {
                 name: "tags",
                 sql: "song.tags",
                 kind: Kind::Texts,
-            },
-            Field {
-                name: "tags.size()",
-                sql: "json_array_length(song.tags)",
-                kind: Kind::Number,
             },
         ],
         functions: &[

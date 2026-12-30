@@ -48,6 +48,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [ChartService](/docs/ChartService): Find something to play: charts by level, patterns, hearts, or what a player has not played.
 - [CourseService](/docs/CourseService): Make and change courses: songs played in a row.
 - [DownloadService](/docs/DownloadService): Get packs and songs into the library, from a release, a link or an upload, and follow the progress.
+- [EventService](/docs/EventService): Find the events that people play in, now and before.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [IndexerService](/docs/IndexerService): Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
@@ -63,4 +64,5 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
 - [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
+- [StepArtistService](/docs/StepArtistService): Find those who make steps.
 - [UserService](/docs/UserService): Manage the people and agents that use Grooverr, and what each one can do.

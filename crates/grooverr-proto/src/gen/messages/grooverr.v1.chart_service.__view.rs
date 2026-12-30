@@ -280,7 +280,7 @@ pub struct ListChartsRequestView<'a> {
     /// - Songs and levels: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.level` as a
     ///   number, `s.difficulty` and `s.song` with `==`, `!=` and `in`, `s.song` also with `startsWith()`,
     ///   `s.credit`, `s.description` and `s.chart_name` with `==`, `!=`, `in`, `contains()` and `startsWith()`, and
-    ///   `s.has_attacks` as true or false.
+    ///   `s.has_attacks` as true or false. `s.step_artists` with `in` and `size()`.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, and all numbers of `stats`, such as
     ///   `stats.jump_count` and `stats.patterns.candle_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///   `stats != null` finds those that DeadSync can play. A count that is not set is `null`, so `== 0` does not
@@ -307,7 +307,8 @@ pub struct ListChartsRequestView<'a> {
     /// - The charts of some songs, such as a page of ListSongs:
     ///   `steps.exists(s, s.song in ["packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"])`
     /// - At level 7 in a pack: `steps.exists(s, s.level == 7 && s.song.startsWith("packs/itl-online-2024-e29c1c/"))`
-    /// - By a step artist, also with others: `has_step_artist("lama")`
+    /// - By a step artist that a site knows: `steps.exists(s, "step-artists/..." in s.step_artists)`
+    /// - By a name in the text, also with others: `has_step_artist("lama")`
     /// - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
     /// - For feet and not for a keyboard: `stats.hand_share <= 0.1`
     /// - Level 9 without crossovers:
@@ -614,7 +615,7 @@ impl ListChartsRequestOwnedView {
     /// - Songs and levels: `steps.exists(s, ...)`, true if one of them fits all of it. In it: `s.level` as a
     ///   number, `s.difficulty` and `s.song` with `==`, `!=` and `in`, `s.song` also with `startsWith()`,
     ///   `s.credit`, `s.description` and `s.chart_name` with `==`, `!=`, `in`, `contains()` and `startsWith()`, and
-    ///   `s.has_attacks` as true or false.
+    ///   `s.has_attacks` as true or false. `s.step_artists` with `in` and `size()`.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, and all numbers of `stats`, such as
     ///   `stats.jump_count` and `stats.patterns.candle_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///   `stats != null` finds those that DeadSync can play. A count that is not set is `null`, so `== 0` does not
@@ -641,7 +642,8 @@ impl ListChartsRequestOwnedView {
     /// - The charts of some songs, such as a page of ListSongs:
     ///   `steps.exists(s, s.song in ["packs/itl-online-2024-e29c1c/songs/get-lucky-c86adc"])`
     /// - At level 7 in a pack: `steps.exists(s, s.level == 7 && s.song.startsWith("packs/itl-online-2024-e29c1c/"))`
-    /// - By a step artist, also with others: `has_step_artist("lama")`
+    /// - By a step artist that a site knows: `steps.exists(s, "step-artists/..." in s.step_artists)`
+    /// - By a name in the text, also with others: `has_step_artist("lama")`
     /// - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
     /// - For feet and not for a keyboard: `stats.hand_share <= 0.1`
     /// - Level 9 without crossovers:

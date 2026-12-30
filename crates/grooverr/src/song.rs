@@ -328,9 +328,9 @@ pub const TABLE: Table = Table {
             kind: Kind::Flag,
         },
         Field {
-            name: "problems.size()",
-            sql: "json_array_length(song.problems)",
-            kind: Kind::Number,
+            name: "problems",
+            sql: "song.problems",
+            kind: Kind::Texts,
         },
     ],
     functions: functions::SONG,

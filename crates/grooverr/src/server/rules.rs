@@ -47,6 +47,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetChartRequest
         GetCourseRequest
         GetDownloadRequest
+        GetEventRequest
         GetFavoriteRequest
         GetLibraryRequest
         GetHealthIssueRequest
@@ -65,6 +66,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetSessionRequest
         GetSongPreviewRequest
         GetSongRequest
+        GetStepArtistRequest
         GetUserAccessRequest
         GetUserRequest
         ListActivitiesRequest
@@ -72,6 +74,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListChartsRequest
         ListCoursesRequest
         ListDownloadsRequest
+        ListEventsRequest
         ListFavoritesRequest
         ListHealthIssuesRequest
         ListIndexersRequest
@@ -86,6 +89,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListSeriesRequest
         ListSessionsRequest
         ListSongsRequest
+        ListStepArtistsRequest
         ListUsersRequest
         OrderSeriesRequest
         RefreshIndexerRequest

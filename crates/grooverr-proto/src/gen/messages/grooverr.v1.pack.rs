@@ -198,6 +198,21 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub background_url: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The event that it belongs to, by its name. Not set if there is none.
+    ///
+    /// Field 21: `event`
+    #[serde(rename = "event", skip_serializing_if = "::core::option::Option::is_none")]
+    pub event: ::core::option::Option<::buffa::alloc::string::String>,
+    /// What the sites call it, such as `technical`: the tags of its publication. Empty if no site says. To see all that the sites know
+    /// about it, use `pack == "packs/..."` in the filter of ListPublications.
+    ///
+    /// Field 22: `tags`
+    #[serde(
+        rename = "tags",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub tags: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -225,6 +240,8 @@ impl ::core::fmt::Debug for Pack {
             .field("page_url", &self.page_url)
             .field("banner_url", &self.banner_url)
             .field("background_url", &self.background_url)
+            .field("event", &self.event)
+            .field("tags", &self.tags)
             .finish()
     }
 }
@@ -379,6 +396,16 @@ impl Pack {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.background_url = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::event`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_event(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.event = Some(value.into());
         self
     }
 }
@@ -536,6 +563,12 @@ impl ::buffa::Message for Pack {
         if let Some(ref v) = self.background_url {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.event {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.tags {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -625,6 +658,12 @@ impl ::buffa::Message for Pack {
         }
         if let Some(ref v) = self.background_url {
             ::buffa::types::put_string_field(20u32, v, buf);
+        }
+        if let Some(ref v) = self.event {
+            ::buffa::types::put_string_field(21u32, v, buf);
+        }
+        for v in &self.tags {
+            ::buffa::types::put_string_field(22u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -858,6 +897,27 @@ impl ::buffa::Message for Pack {
                     buf,
                 )?;
             }
+            21u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.event.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
+            22u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.tags.push(__elem);
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -886,6 +946,8 @@ impl ::buffa::Message for Pack {
         self.page_url = ::core::option::Option::None;
         self.banner_url = ::core::option::Option::None;
         self.background_url = ::core::option::Option::None;
+        self.event = ::core::option::Option::None;
+        self.tags.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

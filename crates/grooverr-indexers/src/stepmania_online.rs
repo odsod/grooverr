@@ -159,6 +159,28 @@ async fn newest(
     Ok(releases)
 }
 
+pub(crate) async fn credit(
+    client: &Client,
+    base: &str,
+    name: &str,
+    cookie: Option<&str>,
+) -> Result<Vec<String>, Failure> {
+    let text = client
+        .get_text(
+            base,
+            // Without `exact`, "Ele" also finds "Electro".
+            &format!(
+                "/api/search/?query={}&type=credit&exact=1",
+                percent_encode(name)
+            ),
+            cookie,
+            MAX_BODY_BYTES,
+        )
+        .await?;
+    let found = parse_search(&text).map_err(Failure::Changed)?;
+    Ok(found.into_iter().filter_map(|result| result.name).collect())
+}
+
 async fn search(
     client: &Client,
     base: &str,

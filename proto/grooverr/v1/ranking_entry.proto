@@ -9,8 +9,8 @@ import "buf/validate/validate.proto";
 // One line of a ranking: a pack, a song or a step artist, with its place and its numbers.
 //
 // `pack` or `song` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
-// both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
-// ListCharts.
+// both are empty, search with its name in ListReleases. For a step artist, use `step_artist` in the filter of
+// ListPublications.
 message RankingEntry {
   option (aep.api.resource) = {
     type: "grooverr.dance/ranking-entry"
@@ -101,6 +101,16 @@ message RankingEntry {
     id: "ranking_entry.releases"
     message: "an entry of the type `STEP_ARTIST` has no `releases`"
     expression: "this.type != 3 || this.releases.size() == 0"
+  };
+  // For `STEP_ARTIST`: the step artist.
+  string step_artist = 16 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/step-artist"
+  ];
+  option (buf.validate.message).cel = {
+    id: "ranking_entry.step_artist"
+    message: "`step_artist` is only for an entry of the type `STEP_ARTIST`"
+    expression: "this.type == 3 || !has(this.step_artist)"
   };
   // How often it was played in each week, oldest first. Each number is for 7 days. The last one is the last 7 days.
   // Empty if the site does not say.

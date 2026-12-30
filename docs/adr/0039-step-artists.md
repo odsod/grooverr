@@ -36,9 +36,9 @@ date: 2026-12-30
 
 ### Which packs are theirs
 
-- **Those where a site names them as an author, or where more than half of the songs are theirs.** The packs with fewer of their songs come after, as "also in".
-- When somebody opens a step artist, Grooverr asks StepManiaOnline for the credit, and saves the answer.
-- That search finds parts of names too, and does not say which credit it found. So for a short name, "also in" can be wrong.
+- **Those where a site or the spreadsheet names them as an author.** The packs with only some of their songs come after, as "also in".
+- When somebody opens a step artist, Grooverr asks StepManiaOnline for the credit, once for each known spelling, and saves the answer.
+- **It asks for the whole credit.** The search for a part finds "Ele" in "Electro". So "also in" lacks the songs that somebody made together with others.
 
 ### What this replaces
 

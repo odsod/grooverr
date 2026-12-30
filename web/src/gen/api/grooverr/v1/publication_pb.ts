@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication.proto.
  */
 export const file_grooverr_v1_publication: GenFile = /*@__PURE__*/
-  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEi/AQKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSOwoLc3RlcHNfdHlwZXMYCSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEjYKBmxldmVscxgKIAMoCzIeLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uLkxldmVsQgaKTwMaAQMSOgoPcmFua2luZ19lbnRyaWVzGAsgAygLMhkuZ3Jvb3ZlcnIudjEuUmFua2luZ0VudHJ5QgaKTwMaAQMaaQoFTGV2ZWwSKgoKc3RlcHNfdHlwZRgBIAEoDjIWLmdyb292ZXJyLnYxLlN0ZXBzVHlwZRIWCgVsZXZlbBgCIAEoBUIHukgEGgIoABIcCgtjaGFydF9jb3VudBgDIAEoBUIHukgEGgIoATpZkk9WChpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhIdcHVibGljYXRpb25zL3twdWJsaWNhdGlvbl9pZH0aC3B1YmxpY2F0aW9uIgxwdWJsaWNhdGlvbnNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_steps_type]);
+  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEiiQYKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSKwoFZXZlbnQYByABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQaAQMSQAoMc3RlcF9hcnRpc3RzGAggAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSOwoLc3RlcHNfdHlwZXMYCSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEjYKBmxldmVscxgKIAMoCzIeLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uLkxldmVsQgaKTwMaAQMSHAoEdGFncxgMIAMoCUIOukgFkgECGAGKTwMaAQMSOgoPcmFua2luZ19lbnRyaWVzGAsgAygLMhkuZ3Jvb3ZlcnIudjEuUmFua2luZ0VudHJ5QgaKTwMaAQMaaQoFTGV2ZWwSKgoKc3RlcHNfdHlwZRgBIAEoDjIWLmdyb292ZXJyLnYxLlN0ZXBzVHlwZRIWCgVsZXZlbBgCIAEoBUIHukgEGgIoABIcCgtjaGFydF9jb3VudBgDIAEoBUIHukgEGgIoATpZkk9WChpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhIdcHVibGljYXRpb25zL3twdWJsaWNhdGlvbl9pZH0aC3B1YmxpY2F0aW9uIgxwdWJsaWNhdGlvbnNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_ranking_entry, file_grooverr_v1_steps_type]);
 
 /**
  * A pack as its makers published it, joined from all sites that are on. It is the catalogue: what there is, and what is popular.
@@ -78,6 +78,20 @@ export type Publication = Message<"grooverr.v1.Publication"> & {
   publishTime?: Timestamp | undefined;
 
   /**
+   * The event that it belongs to. Not set if there is none.
+   *
+   * @generated from field: string event = 7;
+   */
+  event: string;
+
+  /**
+   * Those who made it: a site names them as its authors, or more than half of its songs are theirs. Empty if no site says.
+   *
+   * @generated from field: repeated string step_artists = 8;
+   */
+  stepArtists: string[];
+
+  /**
    * The steps types of its charts. Empty if no site says.
    *
    * @generated from field: repeated grooverr.v1.StepsType steps_types = 9;
@@ -90,6 +104,15 @@ export type Publication = Message<"grooverr.v1.Publication"> & {
    * @generated from field: repeated grooverr.v1.Publication.Level levels = 10;
    */
   levels: Publication_Level[];
+
+  /**
+   * What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
+   * `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
+   * sites own the words, so others are possible. Empty if no site says.
+   *
+   * @generated from field: repeated string tags = 12;
+   */
+  tags: string[];
 
   /**
    * Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or

@@ -60,7 +60,7 @@ date: 2026-12-28
 | `api_key`         | A key                                                   | User, name, key hash, role, last use                                                                |
 | `session`         | A login in a browser                                    | User, token hash, browser, start, end                                                               |
 | `indexer`         | An indexer                                              | ID, on or off, cookie, time of the last edit, state, problems, when to try again                    |
-| `site_answer`     | What a site answered to one question                    | Indexer, question, answer, when it was read. Kept for 30 days                                       |
+| `site_answer`     | What a source answered to one question                  | Source, question, answer, when it was read. Kept for 30 days                                        |
 | `download`        | An item in the queue                                    | Type, release, link or file, state, bytes, problems, packs, song, user, times                       |
 | `origin`          | Where a pack or song came from                          | Pack, song, page on the web, time, whole pack or not, sync that the indexer states                  |
 | `player_edit`     | A heart or name that the game may overwrite             | Player, type, target or name, the name before, set or clear, time ([ADR-0005](0005-player-data.md)) |

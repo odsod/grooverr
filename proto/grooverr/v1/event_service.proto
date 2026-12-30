@@ -1,0 +1,68 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/access.proto";
+import "grooverr/v1/event.proto";
+
+// Find the events that people play in, now and before.
+service EventService {
+  // Gets an event.
+  rpc GetEvent(GetEventRequest) returns (Event) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Finds events, such as those that are on now. Current ones are first, then those to come, then the others, the newest first.
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// The request of GetEvent.
+message GetEventRequest {
+  // The event.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/event",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of ListEvents.
+message ListEventsRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Which events to list, as a CEL expression.
+  //
+  // Supported:
+  // - `search("words")`: events with all of these words in the name.
+  // - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+  // - Names of values: `state`. With `==`, `!=` and `in`.
+  // - Numbers: `year`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+  //
+  // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
+  // supported.
+  //
+  // Examples:
+  // - What is on now: `state == "CURRENT"`
+  // - By name and year: `search("itl") && year == 2026`
+  string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListEvents.
+message ListEventsResponse {
+  // One page of results.
+  repeated Event results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}

@@ -38,6 +38,14 @@ pub struct PublicationView<'a> {
     pub publish_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
+    /// The event that it belongs to. Not set if there is none.
+    ///
+    /// Field 7: `event`
+    pub event: ::core::option::Option<&'a str>,
+    /// Those who made it: a site names them as its authors, or more than half of its songs are theirs. Empty if no site says.
+    ///
+    /// Field 8: `step_artists`
+    pub step_artists: ::buffa::RepeatedView<'a, &'a str>,
     /// The steps types of its charts. Empty if no site says.
     ///
     /// Field 9: `steps_types`
@@ -52,6 +60,12 @@ pub struct PublicationView<'a> {
         'a,
         super::super::__buffa::view::publication::LevelView<'a>,
     >,
+    /// What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
+    /// `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
+    /// sites own the words, so others are possible. Empty if no site says.
+    ///
+    /// Field 12: `tags`
+    pub tags: ::buffa::RepeatedView<'a, &'a str>,
     /// Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
     /// added.
     ///
@@ -141,6 +155,13 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                     }
                 }
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.event = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -151,6 +172,17 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
                 view.releases.push(__elem);
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.step_artists.push(__elem);
             }
             9u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
@@ -200,6 +232,17 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                             __sub_ctx,
                         )?,
                     );
+            }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.tags.push(__elem);
             }
             11u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -257,12 +300,15 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                 }
                 None => ::buffa::MessageField::none(),
             },
+            event: self.event.map(|s| s.to_string()),
+            step_artists: self.step_artists.iter().map(|s| s.to_string()).collect(),
             steps_types: self.steps_types.to_vec(),
             levels: self
                 .levels
                 .iter()
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+            tags: self.tags.iter().map(|s| s.to_string()).collect(),
             ranking_entries: self
                 .ranking_entries
                 .iter()
@@ -302,6 +348,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.event {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.step_artists {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         if !self.steps_types.is_empty() {
             let payload: u64 = self
                 .steps_types
@@ -325,6 +377,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
+        }
+        for v in &self.tags {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -360,6 +415,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
             );
             self.publish_time.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.event {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
+        for v in &self.step_artists {
+            ::buffa::types::put_string_field(8u32, v, buf);
+        }
         if !self.steps_types.is_empty() {
             let payload: u64 = self
                 .steps_types
@@ -386,6 +447,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        for v in &self.tags {
+            ::buffa::types::put_string_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -428,6 +492,12 @@ impl<'__a> ::serde::Serialize for PublicationView<'__a> {
                 __map.serialize_entry("publishTime", __v)?;
             }
         }
+        if let ::core::option::Option::Some(__v) = self.event {
+            __map.serialize_entry("event", __v)?;
+        }
+        if !self.step_artists.is_empty() {
+            __map.serialize_entry("stepArtists", &*self.step_artists)?;
+        }
         if !self.steps_types.is_empty() {
             __map
                 .serialize_entry(
@@ -437,6 +507,9 @@ impl<'__a> ::serde::Serialize for PublicationView<'__a> {
         }
         if !self.levels.is_empty() {
             __map.serialize_entry("levels", &*self.levels)?;
+        }
+        if !self.tags.is_empty() {
+            __map.serialize_entry("tags", &*self.tags)?;
         }
         if !self.ranking_entries.is_empty() {
             __map.serialize_entry("rankingEntries", &*self.ranking_entries)?;
@@ -580,6 +653,20 @@ impl PublicationOwnedView {
     > {
         &self.0.reborrow().publish_time
     }
+    /// The event that it belongs to. Not set if there is none.
+    ///
+    /// Field 7: `event`
+    #[must_use]
+    pub fn event(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().event
+    }
+    /// Those who made it: a site names them as its authors, or more than half of its songs are theirs. Empty if no site says.
+    ///
+    /// Field 8: `step_artists`
+    #[must_use]
+    pub fn step_artists(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().step_artists
+    }
     /// The steps types of its charts. Empty if no site says.
     ///
     /// Field 9: `steps_types`
@@ -600,6 +687,15 @@ impl PublicationOwnedView {
         super::super::__buffa::view::publication::LevelView<'_>,
     > {
         &self.0.reborrow().levels
+    }
+    /// What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
+    /// `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
+    /// sites own the words, so others are possible. Empty if no site says.
+    ///
+    /// Field 12: `tags`
+    #[must_use]
+    pub fn tags(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().tags
     }
     /// Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
     /// added.

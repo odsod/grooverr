@@ -6,6 +6,7 @@ mod itgcontent;
 mod itgdb;
 mod link;
 mod pack_archive;
+pub mod packs_sheet;
 mod reenigne;
 mod simfile_archive;
 mod stepmania_online;
@@ -56,6 +57,26 @@ pub struct Info {
     pub packs: Packs,
     /// If it has rankings.
     pub has_rankings: bool,
+}
+
+/// What a site's list of packs gives, with tags outside the API of `Release`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct PackList {
+    /// The releases of the list.
+    #[serde(default)]
+    pub releases: Vec<Release>,
+    /// Tags of packs, by the path of their release.
+    #[serde(default)]
+    pub tags: HashMap<String, Vec<String>>,
+}
+
+impl From<Vec<Release>> for PackList {
+    fn from(releases: Vec<Release>) -> Self {
+        Self {
+            releases,
+            tags: HashMap::new(),
+        }
+    }
 }
 
 /// All rankings of one site, with their entries.
@@ -158,10 +179,12 @@ pub type Sites = HashMap<&'static str, String>;
 /// The real addresses.
 #[must_use]
 pub fn sites() -> Sites {
-    INDEXERS
+    let mut sites = INDEXERS
         .iter()
         .map(|info| (info.id, info.base_url.to_owned()))
-        .collect()
+        .collect::<Sites>();
+    sites.insert(packs_sheet::ID, packs_sheet::BASE_URL.to_owned());
+    sites
 }
 
 /// What a search asks an indexer for.
@@ -331,15 +354,43 @@ impl Client {
         id: &str,
         want: Want<'_>,
         cookie: Option<&str>,
-    ) -> Result<Vec<Release>, Failure> {
+    ) -> Result<PackList, Failure> {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
-            stepmania_online::ID => stepmania_online::list(self, base, want, cookie).await,
-            zenius_i_vanisher::ID => zenius_i_vanisher::list(self, base, want, cookie).await,
-            etterna_online::ID => etterna_online::list(self, base, want, cookie).await,
+            stepmania_online::ID => stepmania_online::list(self, base, want, cookie)
+                .await
+                .map(PackList::from),
+            zenius_i_vanisher::ID => zenius_i_vanisher::list(self, base, want, cookie)
+                .await
+                .map(PackList::from),
+            etterna_online::ID => etterna_online::list(self, base, want, cookie)
+                .await
+                .map(PackList::from),
             itgdb::ID => itgdb::list(self, base, want, cookie).await,
-            reenigne::ID => reenigne::list(self, base, want, cookie).await,
-            simfile_archive::ID => simfile_archive::list(self, base, want, cookie).await,
+            reenigne::ID => reenigne::list(self, base, want, cookie)
+                .await
+                .map(PackList::from),
+            simfile_archive::ID => simfile_archive::list(self, base, want, cookie)
+                .await
+                .map(PackList::from),
+            _ => Err(Failure::NotFound),
+        }
+    }
+
+    /// Searches `StepManiaOnline` for the names of the packs where a credit is this name.
+    ///
+    /// # Errors
+    ///
+    /// If the site does not answer, or its answer cannot be read.
+    pub async fn credit(
+        &self,
+        id: &str,
+        name: &str,
+        cookie: Option<&str>,
+    ) -> Result<Vec<String>, Failure> {
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
+        match id {
+            stepmania_online::ID => stepmania_online::credit(self, base, name, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -458,6 +509,7 @@ impl Client {
         Ok(self
             .list(id, Want::Pack(pack_release_id), cookie)
             .await?
+            .releases
             .into_iter()
             .filter_map(|release| release.display_name)
             .collect())
