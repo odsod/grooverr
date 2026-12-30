@@ -152,7 +152,12 @@ test("change the order, the songs and the headings of a playlist, and take it ba
   await expect(page.getByText("Moved Glass Runner")).toBeVisible();
   await expect.poll(saved).toMatch(/Glass Runner.*Calm end/);
 
-  await page.getByLabel("Heading Calm end").fill("Slow end");
+  // Again if the text did not get in: for 50 ms after a drop, the library of the list clears each selection. A person is slower.
+  const calmEnd = page.getByLabel("Heading Calm end");
+  await expect(async () => {
+    await calmEnd.fill("Slow end");
+    await expect(calmEnd).toHaveValue("Slow end", { timeout: 100 });
+  }).toPass();
   await page.keyboard.press("Enter");
   await expect.poll(saved).toContain("Slow end");
   // The line whose song is gone can go too, and come back as it was.
