@@ -10,11 +10,10 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
 use grooverr_indexers::{PackList, Packs, RankingList, packs_sheet};
 use grooverr_proto::v1::{
-    GetPublicationRequest, ListPublicationsRequest, ListPublicationsResponse, Publication,
-    PublicationService, StepArtist,
+    GetPublicationRequest, GetPublicationStatsRequest, ListPublicationsRequest,
+    ListPublicationsResponse, Publication, PublicationService, PublicationStats, StepArtist,
 };
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::de::DeserializeOwned;
 
 use crate::{
     app::App,
@@ -33,7 +32,7 @@ use crate::{
     step_artist,
 };
 
-pub(crate) use worker::{State, run};
+pub(crate) use worker::{State, run, unreachable};
 
 /// Makes the event, step artist and publication tables again from the saved answers, in one transaction.
 pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
@@ -48,7 +47,7 @@ pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
 }
 
 fn load_sheet(conn: &Connection) -> Result<Option<packs_sheet::Sheet>, Error> {
-    saved(conn, packs_sheet::ID, packs_sheet::QUERY)
+    answer::saved(conn, packs_sheet::ID, packs_sheet::QUERY)
 }
 
 fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
@@ -63,14 +62,14 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
         let Some(info) = indexer::info_of(&path) else {
             continue;
         };
-        let all = saved::<PackList>(conn, &path, answer::ALL_PACKS)?.unwrap_or_default();
+        let all = answer::saved::<PackList>(conn, &path, answer::ALL_PACKS)?.unwrap_or_default();
         let newest = if info.packs == Packs::None {
             PackList::default()
         } else {
-            saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default()
+            answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default()
         };
         let rankings = if info.has_rankings {
-            saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default()
+            answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -86,21 +85,6 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
         });
     }
     Ok(sites)
-}
-
-fn saved<T: DeserializeOwned>(
-    conn: &Connection,
-    source: &str,
-    query: &str,
-) -> Result<Option<T>, Error> {
-    let json = conn
-        .query_row(
-            "SELECT answer FROM site_answer WHERE source = ? AND query = ?",
-            [source, query],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?;
-    Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
 }
 
 fn replace(
@@ -218,12 +202,76 @@ const PACK: &str = concat!(
             pack.path LIMIT 1)"
 );
 
+/// A publication as the join of songs needs it.
+pub(crate) struct SongPublication {
+    pub(crate) path: String,
+    pub(crate) display_name: Option<String>,
+    pub(crate) slug: String,
+    pub(crate) search: String,
+    pub(crate) releases: Vec<String>,
+    pub(crate) pack: Option<String>,
+}
+
+/// Reads publications for the join of songs, or one of them.
+pub(crate) fn song_publications(
+    conn: &Connection,
+    only: Option<&str>,
+) -> Result<Vec<SongPublication>, Error> {
+    let sql = if only.is_some() {
+        format!(
+            "SELECT publication.path, publication.value, publication.slug, publication.search, {PACK} AS pack FROM publication WHERE publication.path = ?"
+        )
+    } else {
+        format!(
+            "SELECT publication.path, publication.value, publication.slug, publication.search, {PACK} AS pack FROM publication"
+        )
+    };
+    let read = |row: &rusqlite::Row<'_>| -> rusqlite::Result<(String, String, String, String, Option<String>)> {
+        Ok((
+            row.get(0)?,
+            row.get(1)?,
+            row.get(2)?,
+            row.get(3)?,
+            row.get(4)?,
+        ))
+    };
+    let mut statement = conn.prepare(&sql)?;
+    let rows = if let Some(only) = only {
+        statement
+            .query_map([only], read)?
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        statement
+            .query_map([], read)?
+            .collect::<Result<Vec<_>, _>>()?
+    };
+    let mut found = Vec::with_capacity(rows.len());
+    for (path, value, slug, search, pack) in rows {
+        let publication: Publication =
+            serde_json::from_str(&value).map_err(|error| error::internal(&error))?;
+        found.push(SongPublication {
+            path,
+            display_name: publication.display_name,
+            slug,
+            search,
+            releases: publication.releases,
+            pack,
+        });
+    }
+    Ok(found)
+}
+
 const fn field(name: &'static str, sql: &'static str, kind: Kind) -> Field {
     Field { name, sql, kind }
 }
 
 const TABLE: Table = Table {
     fields: &[
+        field(
+            "path",
+            "publication.path",
+            Kind::Path(Some(("publication", "path"))),
+        ),
         field("display_name", DISPLAY_NAME, Kind::Text),
         field("song_count", SONG_COUNT, Kind::Number),
         field("publish_time", PUBLISH_TIME, Kind::Time),
@@ -412,5 +460,14 @@ impl PublicationService for App {
         }
         let read = move |conn: &Connection| list(conn, &condition, &order_by, &page, &since, extra);
         Response::ok(self.db.read(read).await?)
+    }
+
+    async fn get_publication_stats(
+        &self,
+        _: RequestContext,
+        request: ServiceRequest<'_, GetPublicationStatsRequest>,
+    ) -> ServiceResult<PublicationStats> {
+        let path = request.to_owned_message().path.expect("required");
+        Response::ok(crate::publication_stats::get(self, &path).await?)
     }
 }

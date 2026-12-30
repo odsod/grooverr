@@ -1,0 +1,85 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/ranking_entry.proto";
+import "grooverr/v1/release.proto";
+
+// A song in a publication. Use it to see what is in a pack, or to get one song of it.
+//
+// Not all songs are here, because the sites give them only for one pack at a time: those of a pack that somebody opened, those in a
+// ranking, and those that a search found. To get one, give the first of `releases` to CreateDownload. It comes into the library in its pack.
+message PublicationSong {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/publication-song"
+    singular: "publication-song"
+    plural: "publication-songs"
+    pattern: "publications/{publication_id}/songs/{song_id}"
+    parent: "grooverr.dance/publication"
+  };
+  // The ID is the title and the artist in small Latin letters, with `-` between words.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The title.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The artist. Not set if no site says.
+  string artist = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The sites that offer it, best first. Give one to CreateDownload.
+  repeated string releases = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/release",
+    (buf.validate.field).repeated = {
+      min_items: 1
+      unique: true
+    }
+  ];
+  // The song of the library that it is. Not set if the library does not have it.
+  string song = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song"
+  ];
+  // Its steps. Empty if no site says.
+  repeated Release.Steps steps = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Those who made the steps. Empty if no site says.
+  repeated string step_artists = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/step-artist",
+    (buf.validate.field).repeated.unique = true
+  ];
+  // The length of the music. Not set if no site says.
+  int32 length_seconds = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The lowest tempo, in beats per minute. Not set if no site says.
+  double min_bpm = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
+  // The highest tempo, in beats per minute.
+  double max_bpm = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
+  option (buf.validate.message).cel = {
+    id: "bpm.range"
+    message: "`max_bpm` must not be lower than `min_bpm`"
+    expression: "has(this.min_bpm) == has(this.max_bpm) && this.min_bpm <= this.max_bpm"
+  };
+  // What to hear and see before a download, with GetReleasePreview. Not set if no site can give it. If `song` is set, use
+  // GetSongPreview: it asks no site.
+  string release_preview = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/release-preview"
+  ];
+  // Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
+  repeated RankingEntry ranking_entries = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

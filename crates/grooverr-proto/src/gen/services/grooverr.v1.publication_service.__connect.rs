@@ -14,6 +14,14 @@ pub type OwnedListPublicationsRequestView = ::buffa::view::OwnedView<
 pub type OwnedListPublicationsResponseView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::ListPublicationsResponseView<'static>,
 >;
+///Shorthand for `OwnedView<GetPublicationStatsRequestView<'static>>`.
+pub type OwnedGetPublicationStatsRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::GetPublicationStatsRequestView<'static>,
+>;
+///Shorthand for `OwnedView<PublicationStatsView<'static>>`.
+pub type OwnedPublicationStatsView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::PublicationStatsView<'static>,
+>;
 impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Publication>
 for crate::messages::grooverr::v1::__buffa::view::PublicationView<'_> {
     fn encode(
@@ -82,6 +90,40 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::PublicationStats>
+for crate::messages::grooverr::v1::__buffa::view::PublicationStatsView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::PublicationStats>
+for ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::PublicationStatsView<'static>,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const PUBLICATION_SERVICE_SERVICE_NAME: &str = "grooverr.v1.PublicationService";
 /// Static [`Spec`](::connectrpc::Spec) for the `GetPublication` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -93,6 +135,12 @@ pub const PUBLICATION_SERVICE_GET_PUBLICATION_SPEC: ::connectrpc::Spec = ::conne
 /// Static [`Spec`](::connectrpc::Spec) for the `ListPublications` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const PUBLICATION_SERVICE_LIST_PUBLICATIONS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.PublicationService/ListPublications",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
+/// Static [`Spec`](::connectrpc::Spec) for the `GetPublicationStats` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PUBLICATION_SERVICE_GET_PUBLICATION_STATS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.PublicationService/GetPublicationStats",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
@@ -196,6 +244,30 @@ pub trait PublicationService: ::std::marker::Send + ::std::marker::Sync + 'stati
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
+    /// Counts the plays of each chart in the last 7 days. Call it only for a pack that somebody chose, and never for a whole list,
+    /// because it asks the site for a list of plays.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn get_publication_stats<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::GetPublicationStatsRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::PublicationStats,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
 }
 /// Extension trait for registering a service implementation with a Router.
 ///
@@ -286,6 +358,35 @@ impl<S: PublicationService> PublicationServiceExt for S {
                 },
             )
             .with_spec(PUBLICATION_SERVICE_LIST_PUBLICATIONS_SPEC)
+            .route_view_idempotent(
+                PUBLICATION_SERVICE_SERVICE_NAME,
+                "GetPublicationStats",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::GetPublicationStatsRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::GetPublicationStatsRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.get_publication_stats(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::messages::grooverr::v1::PublicationStats,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(PUBLICATION_SERVICE_GET_PUBLICATION_STATS_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -354,6 +455,12 @@ impl<T: PublicationService> ::connectrpc::Dispatcher for PublicationServiceServe
                         .with_spec(PUBLICATION_SERVICE_LIST_PUBLICATIONS_SPEC),
                 )
             }
+            "GetPublicationStats" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
+                        .with_spec(PUBLICATION_SERVICE_GET_PUBLICATION_STATS_SPEC),
+                )
+            }
             _ => ::std::option::Option::None,
         }
     }
@@ -409,6 +516,28 @@ impl<T: PublicationService> ::connectrpc::Dispatcher for PublicationServiceServe
                         .await?
                         .encode::<
                             crate::messages::grooverr::v1::ListPublicationsResponse,
+                        >(format)
+                })
+            }
+            "GetPublicationStats" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::GetPublicationStatsRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::GetPublicationStatsRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::GetPublicationStatsRequest,
+                    >::from_parts(&req, &body);
+                    svc.get_publication_stats(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::messages::grooverr::v1::PublicationStats,
                         >(format)
                 })
             }
@@ -631,6 +760,51 @@ where
                 &self.transport,
                 &self.config,
                 PUBLICATION_SERVICE_LIST_PUBLICATIONS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the GetPublicationStats RPC. Sends a request to /grooverr.v1.PublicationService/GetPublicationStats.
+    pub async fn get_publication_stats(
+        &self,
+        request: crate::messages::grooverr::v1::GetPublicationStatsRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PublicationStatsView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.get_publication_stats_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the GetPublicationStats RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn get_publication_stats_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::GetPublicationStatsRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PublicationStatsView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                PUBLICATION_SERVICE_GET_PUBLICATION_STATS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

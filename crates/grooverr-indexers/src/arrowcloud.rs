@@ -1,12 +1,16 @@
 //! `ArrowCloud`. Its pack ranking comes from the same API as DeadSync.
 
-use std::{cmp::Reverse, collections::HashMap};
+use std::{
+    cmp::Reverse,
+    collections::{HashMap, HashSet},
+    time::SystemTime,
+};
 
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{
     Ranking, RankingEntry, StepsType, publication::Level, ranking_entry::Type,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{Client, Failure, RankingList, number, parse_json, timestamp};
 
@@ -143,6 +147,7 @@ pub(crate) async fn rankings(
         ),
         entries: popular,
         levels,
+        releases: HashMap::new(),
     };
     let week = RankingList {
         ranking: Ranking {
@@ -157,6 +162,7 @@ pub(crate) async fn rankings(
         },
         entries: week,
         levels: HashMap::new(),
+        releases: HashMap::new(),
     };
     Ok(vec![popular, week])
 }
@@ -247,6 +253,212 @@ fn entry(
         weekly_player_counts,
         ..RankingEntry::default()
     }
+}
+
+/// The counts of the recent plays of one pack.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Plays {
+    /// Since when it counts.
+    pub start_time: Option<Timestamp>,
+    /// Until when it counts: when Grooverr asked the site.
+    pub end_time: Option<Timestamp>,
+    /// The charts that were played, the most played first.
+    pub charts: Vec<PlayCount>,
+}
+
+/// The counts of the plays of one chart.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PlayCount {
+    /// The hash of the chart.
+    pub hash: String,
+    /// The title of the song.
+    pub title: String,
+    /// The level. Not set if the site does not say.
+    pub level: Option<i32>,
+    /// How many plays.
+    pub play_count: i32,
+    /// How many people played it.
+    pub player_count: i32,
+}
+
+const PLAYS_PAGE: usize = 100;
+const PLAYS_MAX: usize = 1000;
+const PLAYS_MAX_PAGES: usize = 1000;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecentPlays {
+    #[serde(default)]
+    data: Vec<Play>,
+    #[serde(default)]
+    meta: PlaysMeta,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct PlaysMeta {
+    #[serde(default)]
+    has_next_page: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Play {
+    chart: PlayChart,
+    user: PlayUser,
+    created_at: String,
+}
+
+#[derive(Deserialize)]
+struct PlayChart {
+    hash: String,
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    meter: Option<i32>,
+}
+
+#[derive(Deserialize)]
+struct PlayUser {
+    #[serde(deserialize_with = "player_id")]
+    id: String,
+}
+
+/// Reads a player ID as text, without ever putting it in an error.
+fn player_id<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<String, D::Error> {
+    struct Id;
+    impl serde::de::Visitor<'_> for Id {
+        type Value = String;
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a player ID")
+        }
+        fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<String, E> {
+            Ok(v.to_owned())
+        }
+        fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<String, E> {
+            Ok(v.to_string())
+        }
+        fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<String, E> {
+            Ok(v.to_string())
+        }
+    }
+    deserializer.deserialize_any(Id)
+}
+
+fn unreadable_plays() -> Failure {
+    Failure::Changed("The answer of ArrowCloud cannot be read.".to_owned())
+}
+
+fn parse_recent_plays(text: &str) -> Result<RecentPlays, Failure> {
+    // Never put the error text in the failure: it can contain a value from the answer.
+    serde_json::from_str(text).map_err(|_error| unreadable_plays())
+}
+
+fn jiff_time(time: &Timestamp) -> Option<jiff::Timestamp> {
+    let system = SystemTime::try_from(time.clone()).ok()?;
+    jiff::Timestamp::try_from(system).ok()
+}
+
+struct Counts {
+    title: String,
+    level: Option<i32>,
+    plays: i32,
+}
+
+pub(crate) async fn plays(
+    client: &Client,
+    base: &str,
+    pack_id: &str,
+    since: Timestamp,
+) -> Result<Plays, Failure> {
+    let since_time = jiff_time(&since).ok_or_else(unreadable_plays)?;
+    let mut counts = HashMap::<String, Counts>::new();
+    let mut players = HashSet::<(String, String)>::new();
+    let mut total = 0_usize;
+    let mut oldest: Option<Timestamp> = None;
+    for page in 1..=PLAYS_MAX_PAGES {
+        let path = format!("/pack/{pack_id}/recent-plays?page={page}&limit={PLAYS_PAGE}");
+        let text = client.get_text(base, &path, None, MAX_BODY_BYTES).await?;
+        let RecentPlays { data, meta } = parse_recent_plays(&text)?;
+        if data.is_empty() {
+            break;
+        }
+        let mut stop = false;
+        for play in data {
+            if total >= PLAYS_MAX {
+                stop = true;
+                break;
+            }
+            let created = play
+                .created_at
+                .parse::<jiff::Timestamp>()
+                .map_err(|_error| unreadable_plays())?;
+            if created < since_time {
+                stop = true;
+                break;
+            }
+            let created_time = timestamp(created).ok_or_else(unreadable_plays)?;
+            oldest = Some(match oldest {
+                Some(ref old)
+                    if (old.seconds, old.nanos) <= (created_time.seconds, created_time.nanos) =>
+                {
+                    old.clone()
+                }
+                _ => created_time,
+            });
+            let hash = play.chart.hash;
+            let level = play.chart.meter.filter(|meter| *meter >= 0);
+            let entry = counts.entry(hash.clone()).or_insert_with(|| Counts {
+                title: play.chart.title.clone().unwrap_or_default(),
+                level,
+                plays: 0,
+            });
+            if entry.title.is_empty()
+                && let Some(title) = play.chart.title
+            {
+                entry.title = title;
+            }
+            if entry.level.is_none() {
+                entry.level = level;
+            }
+            entry.plays += 1;
+            players.insert((hash, play.user.id));
+            total += 1;
+        }
+        if stop || total >= PLAYS_MAX || !meta.has_next_page {
+            break;
+        }
+    }
+    let mut player_counts = HashMap::<String, i32>::new();
+    for (hash, _) in &players {
+        *player_counts.entry(hash.clone()).or_default() += 1;
+    }
+    let mut charts = counts
+        .into_iter()
+        .map(|(hash, counts)| PlayCount {
+            title: counts.title,
+            level: counts.level,
+            play_count: counts.plays,
+            player_count: player_counts.get(&hash).copied().unwrap_or(0),
+            hash,
+        })
+        .collect::<Vec<_>>();
+    charts.sort_by(|a, b| {
+        b.play_count
+            .cmp(&a.play_count)
+            .then_with(|| a.title.cmp(&b.title))
+            .then_with(|| a.hash.cmp(&b.hash))
+    });
+    let start_time = if total >= PLAYS_MAX {
+        oldest.unwrap_or_else(|| since.clone())
+    } else {
+        since
+    };
+    Ok(Plays {
+        start_time: Some(start_time),
+        end_time: Some(Timestamp::now()),
+        charts,
+    })
 }
 
 fn levels_of(pack: &Entry) -> Vec<Level> {

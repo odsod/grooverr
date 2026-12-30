@@ -74,7 +74,7 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 - **Packs: the same name.** If the numbers of songs differ, it is still one pack, and each release shows its own.
 - If one site has two packs of one slug, the exact name tells them apart, and then the number of songs. If neither can, they stay two. The
   second then has a hash of its release behind the slug.
-- **Songs: in the same pack, the same title and artist,** or the same hash of a chart where a site gives it.
+- **Songs: in the same pack, the same title.** Sites write an artist in several ways, or leave it out. The artist only tells two songs apart if one site has both.
 - The same song in two packs is two songs, because the charts often differ.
 
 ### No database stands behind it

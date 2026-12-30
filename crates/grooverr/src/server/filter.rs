@@ -107,6 +107,8 @@ pub enum Argument {
     Path(&'static str, &'static str),
     /// The exact path of a resource by its table and column, without `-` as any.
     ExactPath(&'static str, &'static str),
+    /// A path that no table checks, with `-` as any, such as a ranking in a saved answer.
+    AnyPath,
     /// Words to search for, for FTS5. The start of a word is enough.
     Words,
     /// Text without capitals and accents.
@@ -145,6 +147,8 @@ pub struct Condition {
     pub order: Option<DefaultOrder>,
     /// The step artist whose credits the filter asks a site for, if it has `has_songs_by()`.
     pub credit: Option<String>,
+    /// The exact ranking path that `in_ranking()` names, if it has no `-` wildcard.
+    pub ranking: Option<String>,
 }
 
 /// The default order of a list, from a function such as `in_ranking()`.
@@ -188,6 +192,7 @@ pub fn compile(
             exact_paths: Vec::new(),
             order: None,
             credit: None,
+            ranking: None,
         });
     }
     let (expression, source) = match Parser::new().parse_with_source_info(filter) {
@@ -216,6 +221,7 @@ pub fn compile(
         exact_paths: Vec::new(),
         order: None,
         credit: None,
+        ranking: None,
         in_ranking: false,
         in_disjunction: false,
     };
@@ -232,6 +238,7 @@ pub fn compile(
         exact_paths,
         order,
         credit,
+        ranking,
         ..
     } = compiler;
     let mut filter = filter.to_owned();
@@ -248,6 +255,7 @@ pub fn compile(
         exact_paths,
         order,
         credit,
+        ranking,
     })
 }
 
@@ -313,6 +321,7 @@ struct Compiler<'a> {
     order: Option<DefaultOrder>,
     /// The step artist whose credits the filter asks a site for.
     credit: Option<String>,
+    ranking: Option<String>,
     /// True if `in_ranking()` was used.
     in_ranking: bool,
     /// True inside `||` or `!`, where `search()` may not be.
@@ -590,6 +599,12 @@ impl Compiler<'_> {
             self.in_ranking = true;
         }
         let values = self.function_values(&name, function, arguments)?;
+        if name == "in_ranking"
+            && let Some(Value::Text(pattern)) = values.first()
+            && !pattern.contains('*')
+        {
+            self.ranking = Some(pattern.clone());
+        }
         if name == "has_songs_by" {
             if self.credit.is_some() {
                 return Err(self.wrong(expression, "`has_songs_by()` can be used only once."));
@@ -656,6 +671,7 @@ impl Compiler<'_> {
                     let real = self.path(argument_expression, text, Some((table, column)))?;
                     real.into()
                 }
+                Argument::AnyPath => self.path_argument(argument_expression, name, None)?,
                 Argument::Words => {
                     let text = self.text_argument(argument_expression, name, "words in quotes")?;
                     text.split_whitespace()

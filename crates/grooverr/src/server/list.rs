@@ -30,10 +30,16 @@ pub fn read<T: Clone + Serialize>(
         "WITH item AS (SELECT value FROM json_each(?)) SELECT count(*) FROM item WHERE {}",
         condition.sql
     );
-    let order = if order_by.trim().is_empty() {
-        "key".to_owned()
+    let explicit = order_by.trim();
+    let (order, order_values) = if !explicit.is_empty() {
+        (
+            filter::order(Some(explicit), "", orders, "", "key"),
+            Vec::new(),
+        )
+    } else if let Some(default) = &condition.order {
+        (format!("{} ASC, key", default.sql), default.values.clone())
     } else {
-        filter::order(Some(order_by.trim()), "", orders, "", "key")
+        ("key".to_owned(), Vec::new())
     };
     let limit = page.limit();
     let sql = format!(
@@ -41,5 +47,5 @@ pub fn read<T: Clone + Serialize>(
         condition.sql
     );
     let from_row = |row: &Row<'_>| Ok(items[row.get::<_, u32>(0)? as usize].clone());
-    page.read(conn, &count, &sql, &values, from_row)
+    page.read_ordered(conn, &count, &sql, &values, &order_values, from_row)
 }

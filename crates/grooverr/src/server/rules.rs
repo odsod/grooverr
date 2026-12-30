@@ -55,6 +55,8 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetPackRequest
         GetPlayerRequest
         GetPublicationRequest
+        GetPublicationSongRequest
+        GetPublicationStatsRequest
         GetPlayerStatsRequest
         GetPlaylistRequest
         GetRankingEntryRequest
@@ -81,6 +83,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         ListPacksRequest
         ListPlayersRequest
         ListPublicationsRequest
+        ListPublicationSongsRequest
         ListPlaylistsRequest
         ListRankingEntriesRequest
         ListRankingsRequest
