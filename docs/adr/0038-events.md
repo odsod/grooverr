@@ -8,7 +8,7 @@ date: 2026-12-30
 ## Context
 
 - Players meet in events: for some time, people play the same packs and compare their scores. Most events have several packs, and some get more while they run.
-- [ADR-0035](0035-an-event-is-a-pack.md) says that an event is a pack. So nobody sees which packs belong together, or what is on now.
+- [ADR-0035](0035-an-event-is-a-pack.md) said that an event is a pack. So nobody sees which packs belong together, or what is on now.
 - No site lists all events with their packs and dates. The [spreadsheet of the community](../research/itg-packs-sheet.md) lists most events, with dates that are often
   open. Each event has a site of its own, in its own form.
 
@@ -44,9 +44,9 @@ date: 2026-12-30
 - An event is current if today is between its start and its end, or if our list says that it is still going on. Discover shows the current ones first, then the others by
   year.
 
-### What stays from ADR-0035
+### What still holds
 
-This replaces ADR-0035. These parts of it stay:
+From ADR-0035, which this replaces:
 
 - No event has an indexer.
 - A ranking is of packs, songs or step artists, and has no entries that are charts.
