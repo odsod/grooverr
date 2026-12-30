@@ -17,7 +17,8 @@ use crate::support::{
         create_link, files_under, get_download, judged_packs as judge, stopped_link, upload_good,
         upload_sources, visible_in_folder, wait_state,
     },
-    site::{serve, serve_chunks},
+    site::{FakeSite, Reply, serve, serve_chunks},
+    smo::smo_alpha_site_with,
     songs::{TestSong, bare_zip, song_zip, zip_tree, zip_with},
 };
 
@@ -383,6 +384,66 @@ async fn create_same_link_returns_existing() {
     let path = down["path"].as_str().unwrap().to_owned();
     let failed = wait_state(&server, &path, "FAILED").await;
     assert_eq!(failed["problems"][0]["reason"], "SITE_DOWN");
+}
+
+#[tokio::test]
+async fn a_pasted_pack_page_gets_the_pack_from_stepmaniaonline() {
+    let archive = song_zip("Alpha", &["First Song"]);
+    let site = FakeSite::start(smo_alpha_site_with(Some(archive))).await;
+    let server = TestServer::start().await;
+    let server = server
+        .started_again_with(|config| {
+            config
+                .indexer_sites
+                .insert("stepmania-online", site.url.clone());
+        })
+        .await;
+    let made = create_link(&server, "https://www.stepmaniaonline.net/pack/1").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let done = wait_state(&server, &path, "SUCCEEDED").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert!(server.packs().join("Alpha/First Song/song.sm").is_file());
+    assert!(
+        site.paths().iter().any(|path| path == "/download/pack/1/"),
+        "{:?}",
+        site.paths()
+    );
+}
+
+#[tokio::test]
+async fn a_link_to_mega_is_not_supported() {
+    let server = TestServer::start().await;
+    let made = create_link(&server, "https://mega.nz/file/abc#key").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+        "{failed}"
+    );
+    let message = failed["problems"][0]["message"].as_str().unwrap();
+    assert!(message.contains("mega.nz"), "{message}");
+    assert!(message.contains("upload"), "{message}");
+}
+
+#[tokio::test]
+async fn a_link_that_sends_a_web_page_is_not_supported() {
+    let site = FakeSite::start(|_| {
+        Reply::ok("<html><body>Sign in</body></html>")
+            .header("Content-Type", "text/html; charset=utf-8")
+    })
+    .await;
+    let server = TestServer::start().await;
+    let url = format!("{}/file.zip", site.url);
+    let made = create_link(&server, &url).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+        "{failed}"
+    );
+    let message = failed["problems"][0]["message"].as_str().unwrap();
+    assert!(message.contains("web page"), "{message}");
+    assert!(message.contains("upload"), "{message}");
 }
 
 #[tokio::test]

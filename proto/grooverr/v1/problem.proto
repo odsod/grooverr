@@ -48,6 +48,9 @@ message Problem {
     // a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
     // those songs into a pack of their own, in a folder.
     SONGS_IGNORED = 11;
+    // The link has no file, its host is not supported, or the host sent a web page instead of an archive. Do not try
+    // again. Open the link in a browser, get the file, and upload it.
+    LINK_UNSUPPORTED = 12;
   }
 
   // What is wrong, for a person, with the name of the folder or file.

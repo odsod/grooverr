@@ -65,7 +65,9 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
             Reason::SITE_DOWN,
             "The site does not have this release any more. Delete this download.".to_owned(),
         ),
-        Failure::Down { message, .. } => (Reason::SITE_DOWN, message.clone()),
+        Failure::Down { message, .. } | Failure::HostDown(message) => {
+            (Reason::SITE_DOWN, message.clone())
+        }
         Failure::NeedsCookie => (
             Reason::INDEXER_NEEDS_COOKIE,
             "The site needs a login. Log in there in a browser, and set its cookie.".to_owned(),
@@ -80,6 +82,7 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
             Reason::NOT_IN_ARCHIVE,
             format!("{message} Get the whole pack in its place."),
         ),
+        Failure::UnsupportedLink(message) => (Reason::LINK_UNSUPPORTED, message.clone()),
         Failure::Storage(message) => (Reason::STORAGE_FAILED, message.clone()),
     };
     problems::new(reason, message)
@@ -129,7 +132,12 @@ fn state_of(
     let failure = match failure {
         None
         | Some(
-            Failure::NotFound | Failure::NoArchive | Failure::NotInArchive(_) | Failure::Storage(_),
+            Failure::NotFound
+            | Failure::NoArchive
+            | Failure::NotInArchive(_)
+            | Failure::HostDown(_)
+            | Failure::UnsupportedLink(_)
+            | Failure::Storage(_),
         ) => {
             app.retries.reset(path);
             return (State::ACTIVE, Vec::new(), None);

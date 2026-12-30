@@ -117,7 +117,7 @@ async fn discovery_ac6_a_saved_cookie_is_in_no_answer_and_no_log() {
     let database = server.folder().join("config/grooverr.db");
     let conn = rusqlite::Connection::open(database).unwrap();
     let saved = conn.execute("UPDATE indexer SET cookie = ?", [COOKIE]);
-    assert_eq!(saved.unwrap(), 4);
+    assert_eq!(saved.unwrap(), 5);
 
     let release = format!("{SITE}/releases/pack-1");
     for (method, request) in [

@@ -14,6 +14,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
+    etterna::{EtternaPack, etterna_site},
     files::{download_release, release_preview},
     site::{FakeSite, Reply},
     smo::{pack_ranges, smo_pack_site},
@@ -28,6 +29,8 @@ const ZENIUS: &str = "indexers/zenius-i-vanisher";
 const ZIV_TOP_OFFICIAL: &str = "indexers/zenius-i-vanisher/rankings/top-official";
 const ZIV_TOP_USER: &str = "indexers/zenius-i-vanisher/rankings/top-user";
 const ITGCONTENT: &str = "indexers/itgcontent";
+const ETTERNA: &str = "indexers/etterna-online";
+const ETTERNA_POPULAR: &str = "indexers/etterna-online/rankings/popular-packs";
 const ITG_ARTISTS: &str = "indexers/itgcontent/rankings/step-artists";
 
 fn numbers(last: u64) -> Vec<u64> {
@@ -529,7 +532,10 @@ async fn releases_come_from_both_sites() {
         .await
         .unwrap();
     assert_eq!(paths(&answer), vec![format!("{RANKING}/entries/402")]);
-    assert_eq!(unreachable(&answer).len(), 0);
+    assert_eq!(
+        unreachable(&answer),
+        vec!["indexers/etterna-online".to_owned()]
+    );
     assert_eq!(
         results(&answer)[0]["releases"],
         json!([
@@ -744,7 +750,10 @@ async fn a_ranking_site_that_is_down_is_in_unreachable() {
         ]
     );
     assert_eq!(list["totalSize"], 3);
-    assert_eq!(unreachable(&list), vec![ARROWCLOUD.to_owned()]);
+    assert_eq!(
+        unreachable(&list),
+        vec![ARROWCLOUD.to_owned(), "indexers/etterna-online".to_owned()]
+    );
     let failure = server
         .member()
         .call("GetRanking", json!({"path": RANKING}))
@@ -780,7 +789,10 @@ async fn a_release_site_that_is_down_keeps_the_entries() {
         .await
         .unwrap();
     assert_eq!(results(&answer).len(), 4);
-    assert_eq!(unreachable(&answer), vec![SMO.to_owned()]);
+    assert_eq!(
+        unreachable(&answer),
+        vec!["indexers/etterna-online".to_owned(), SMO.to_owned()]
+    );
     let one = results(&answer)
         .into_iter()
         .find(|entry| entry["displayName"] == "Pack One")
@@ -1639,6 +1651,124 @@ async fn list_rankings_sorts_by_display_name_by_default() {
     assert_eq!(
         paths(&list),
         vec![ZIV_TOP_OFFICIAL, RANKING, WEEK, ITG_ARTISTS, ZIV_TOP_USER]
+    );
+}
+
+#[tokio::test]
+async fn etterna_lists_popular_packs_and_links_names() {
+    let etterna = etterna_site(
+        vec![EtternaPack {
+            id: 7,
+            name: "Shared Pack".to_owned(),
+            file_name: "Shared Pack.zip".to_owned(),
+            song_count: 2,
+            play_count: 100,
+            size: "2.00 MB".to_owned(),
+            songs: Vec::new(),
+        }],
+        Vec::new(),
+    )
+    .await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Shared Pack", 2)]))).await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [
+        ("etterna-online", etterna.url.clone()),
+        ("stepmania-online", smo.url.clone()),
+    ]
+    .into();
+    let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    let list = server
+        .member()
+        .call("ListRankings", json!({"parent": ETTERNA}))
+        .await
+        .unwrap();
+    assert_eq!(paths(&list), vec![ETTERNA_POPULAR]);
+    let ranking = &results(&list)[0];
+    assert_eq!(ranking["displayName"], "Popular packs");
+    assert_eq!(ranking["entryType"], "PACK");
+    assert_eq!(ranking["entryCount"], 1);
+    assert_eq!(ranking["pageUrl"], "https://etternaonline.com/");
+    let entries = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": ETTERNA_POPULAR}))
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&entries),
+        vec![format!("{ETTERNA_POPULAR}/entries/7")]
+    );
+    let entry = &results(&entries)[0];
+    assert_eq!(entry["displayName"], "Shared Pack");
+    assert_eq!(entry["type"], "PACK");
+    assert_eq!(entry["playCount"], 100);
+    assert_eq!(entry["songCount"], 2);
+    let releases = entry["releases"].as_array().unwrap();
+    assert!(
+        releases
+            .iter()
+            .any(|path| path == "indexers/etterna-online/releases/pack-7"),
+        "{entry}"
+    );
+    assert!(
+        releases
+            .iter()
+            .any(|path| path == "indexers/stepmania-online/releases/pack-1"),
+        "{entry}"
+    );
+}
+
+#[tokio::test]
+async fn etterna_down_is_named_once_in_unreachable() {
+    let etterna = etterna_site(
+        vec![EtternaPack {
+            id: 7,
+            name: "Shared Pack".to_owned(),
+            file_name: "Shared Pack.zip".to_owned(),
+            song_count: 2,
+            play_count: 100,
+            size: "2.00 MB".to_owned(),
+            songs: Vec::new(),
+        }],
+        Vec::new(),
+    )
+    .await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Shared Pack", 2)]))).await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [
+        ("etterna-online", etterna.url.clone()),
+        ("stepmania-online", smo.url.clone()),
+    ]
+    .into();
+    let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    server
+        .member()
+        .call("ListRankings", json!({"parent": ETTERNA}))
+        .await
+        .unwrap();
+    let smo_url = smo.url.clone();
+    let down = "http://127.0.0.1:1".to_owned();
+    let down_for = down.clone();
+    let server = server
+        .started_again_with(move |config| {
+            config.indexer_sites =
+                [("etterna-online", down_for), ("stepmania-online", smo_url)].into();
+        })
+        .await;
+    let answer = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": ETTERNA_POPULAR}))
+        .await
+        .unwrap();
+    assert_eq!(results(&answer).len(), 1);
+    assert_eq!(
+        unreachable(&answer)
+            .iter()
+            .filter(|path| *path == ETTERNA)
+            .count(),
+        1,
+        "{answer}"
     );
 }
 

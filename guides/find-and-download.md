@@ -53,6 +53,7 @@ When it reaches an end state:
   - `SITE_DOWN` or `INDEXER_NEEDS_COOKIE`: call `RetryDownload` after the site recovers or an Admin fixes the cookie.
   - `NO_ARCHIVE`: list the pack's songs with `packRelease` and download them one by one.
   - `NOT_IN_ARCHIVE`: download the whole pack instead.
+  - `LINK_UNSUPPORTED`: do not retry. Give the person the link, to get the file in a browser and upload it.
   - `ARCHIVE_REFUSED` or `INDEXER_CHANGED`: do not retry; call `DeleteDownload` and use another source.
 
 ## 5. Tell the person how to see them

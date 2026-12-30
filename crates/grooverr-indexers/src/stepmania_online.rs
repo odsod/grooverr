@@ -106,22 +106,18 @@ pub(crate) async fn download(
     cookie: Option<&str>,
 ) -> Result<crate::Download, Failure> {
     let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
-    if let Some(id) = pack_id_of(release_id) {
-        let path = format!("/download/pack/{id}/");
-        let response = client.get_response(base, &path, cookie, true, None).await?;
-        return Ok(crate::Download::from(response));
+    if let Some(pack_id) = pack_id_of(release_id) {
+        let url = page_url(base, &format!("/download/pack/{pack_id}/"));
+        return client.download_url(&url).await;
     }
-    if song_id_of(release_id).is_some() {
-        let pack_path = release.pack_release.as_deref().ok_or(Failure::NotFound)?;
-        let (_, pack_release_id) = pack_path
-            .rsplit_once("/releases/")
-            .ok_or(Failure::NotFound)?;
-        let pack_id = pack_id_of(pack_release_id).ok_or(Failure::NotFound)?;
-        let title = release.display_name.as_deref().unwrap_or_default();
-        let file = crate::pack_archive::song_archive(client, base, pack_id, title, cookie).await?;
-        return crate::Download::file(file);
-    }
-    Err(Failure::NotFound)
+    let path = release.pack_release.as_deref().ok_or(Failure::NotFound)?;
+    let (_, pack_release_id) = path.rsplit_once("/releases/").ok_or(Failure::NotFound)?;
+    let pack_id = pack_id_of(pack_release_id).ok_or(Failure::NotFound)?;
+    let title = release.display_name.as_deref().unwrap_or_default();
+    let url = page_url(base, &format!("/download/pack/{pack_id}/"));
+    let file =
+        crate::pack_archive::song_archive(client, ID, pack_release_id, &url, title, cookie).await?;
+    crate::Download::file(file)
 }
 
 async fn newest(
