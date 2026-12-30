@@ -91,6 +91,14 @@ The base is `https://api.arrowcloud.dance`. All of these answered without a logi
 - The whole site has about 2,000 plays a day, by the dates in `/scores/recent`. That is about 11 MB in that list.
 - **Each play names its player and has their score.** Who only counts must drop them.
 
+### Events
+
+- **No address lists events.** Those of the site are written into its pages.
+- **Blue Shift** has `/blueshift`, with its charts and its results. The page says in a sentence that it ran from December 2025 to February 2026.
+- **In The Golf** has a site and an API of its own: `golf.arrowcloud.dance/api/courses`, without a login. For each of 7 courses it has the name, a description, a link to
+  the zip, and the hash and the par of each chart. It has no dates. Its page says that it starts in December with 3 or 4 packs, and that more follow.
+- StepManiaOnline had 12 packs whose names begin with `In The Golf`. The 5 that are not in the API have 9 songs each.
+
 ## Not checked
 
 - How often one can ask before the site refuses.

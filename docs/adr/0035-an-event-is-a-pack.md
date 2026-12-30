@@ -1,5 +1,6 @@
 ---
-status: proposed
+status: superseded
+superseded_by: 0038-events.md
 date: 2026-12-29
 ---
 
