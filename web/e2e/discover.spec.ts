@@ -9,7 +9,7 @@ test("see what is popular and new, look into a pack, and get it from another sit
   await page.goto("/library");
   await logIn(page);
   await page.getByRole("link", { name: "Discover" }).click();
-  const popular = page.getByRole("region", { name: "Popular" });
+  const popular = page.getByRole("region", { name: "Popular", exact: true });
   const fresh = page.getByRole("region", { name: "New" });
   await expect(popular.getByRole("button", { name: "Lantern Nights SMO" })).toBeVisible();
   await expect(fresh.getByRole("button", { name: /^Copper Garden/ })).toContainText("12 songs · 45 MB");
@@ -39,6 +39,39 @@ test("see what is popular and new, look into a pack, and get it from another sit
   await expect(popular.getByRole("button", { name: "Try Lantern Nights again" })).toBeVisible();
   await page.getByRole("button", { name: "Downloads, 1 failed" }).click();
   await expect(page.getByRole("dialog").getByText("The site does not answer.")).toBeVisible();
+});
+
+test("see popular songs, switch official and user, and get one song", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const sites = await useMadeUpSites(page, grooverr);
+  await page.goto("/discover");
+  await logIn(page);
+  const popular = page.getByRole("region", { name: "Popular", exact: true });
+  const songs = page.getByRole("region", { name: "Popular songs" });
+  await expect(songs.getByRole("heading")).toContainText("on Zenius-I-vanisher");
+  const official = songs.getByRole("button", { name: /^Sunset Arcade/ });
+  await expect(official).toContainText("Mira Vale · Lantern Nights · 48,920 downloads");
+  await expect(songs.getByRole("button", { name: /^Quiet Harbor/ })).toBeHidden();
+  await popular.getByRole("button", { name: "All time" }).click();
+  await songs.getByRole("button", { name: "User songs" }).click();
+  const user = songs.getByRole("button", { name: /^Quiet Harbor/ });
+  await expect(user).toBeVisible();
+  await expect(official).toBeHidden();
+  await expect(user).toContainText("Oda North · Copper Garden · 26,543 downloads");
+  // A choice in one list keeps the choice in the other.
+  await expect(popular.getByRole("button", { name: "All time" })).toHaveAttribute("aria-pressed", "true");
+  await expect(popular.getByRole("button", { name: /^Copper Garden/ })).toBeVisible();
+  await popular.getByRole("button", { name: "This week" }).click();
+  await expect(songs.getByRole("button", { name: "User songs" })).toHaveAttribute("aria-pressed", "true");
+  await user.click();
+  await expect(page.getByRole("region", { name: "Quiet Harbor" })).toContainText("Oda North");
+  await page.getByRole("button", { name: "All sites" }).click();
+  await page.getByRole("menuitemradio", { name: "Zenius-I-vanisher" }).click();
+  await expect(songs.getByRole("button", { name: "User songs" })).toHaveAttribute("aria-pressed", "true");
+  await expect(user).toBeVisible();
+  await expect(popular).toBeHidden();
+  await songs.getByRole("button", { name: "Get Quiet Harbor" }).click();
+  await expect.poll(sites.wanted).toBe("indexers/zenius-i-vanisher/releases/song-7");
 });
 
 test("a search asks all sites, and says which one does not answer", async ({ page, grooverr }) => {
@@ -129,7 +162,7 @@ test("look at one site only", async ({ page, grooverr }) => {
   await useMadeUpSites(page, grooverr);
   await page.goto("/discover");
   await logIn(page);
-  await expect(page.getByRole("region", { name: "Popular" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Popular", exact: true })).toBeVisible();
   const asked = page.waitForRequest(
     (request) =>
       request.url().endsWith("ReleaseService/ListReleases") &&
@@ -138,12 +171,12 @@ test("look at one site only", async ({ page, grooverr }) => {
   await page.getByRole("button", { name: "All sites" }).click();
   await page.getByRole("menuitemradio", { name: "Zenius-I-vanisher" }).click();
   await asked;
-  // The ranking is of a site without files.
-  await expect(page.getByRole("region", { name: "Popular" })).toBeHidden();
+  // ArrowCloud is not the chosen site.
+  await expect(page.getByRole("region", { name: "Popular", exact: true })).toBeHidden();
   await expect(page.getByRole("region", { name: "New" })).toBeVisible();
   await page.getByRole("button", { name: "Zenius-I-vanisher" }).click();
   await page.getByRole("menuitemradio", { name: "All sites" }).click();
-  await expect(page.getByRole("region", { name: "Popular" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Popular", exact: true })).toBeVisible();
 });
 
 test("put a new pack on a playlist at once", async ({ page, grooverr }) => {
@@ -152,7 +185,7 @@ test("put a new pack on a playlist at once", async ({ page, grooverr }) => {
   const { path } = await grooverr.call("PlaylistService/CreatePlaylist", { playlist: { displayName: "Party" } });
   await page.goto("/discover");
   await logIn(page);
-  await page.getByRole("button", { name: "Downloads" }).click();
+  await page.getByRole("button", { name: "Downloads", exact: true }).click();
   const files = { "Tide Pack/Slow Tide/song.sm": SLOW_TIDE };
   await page
     .locator("input[type=file]")
@@ -177,7 +210,7 @@ test("a zip file comes into the library, and one without songs says why not", as
   await logIn(page);
   await expect(page.getByRole("status")).toHaveText("1 pack");
   await page.getByRole("link", { name: "Discover" }).click();
-  await page.getByRole("button", { name: "Downloads" }).click();
+  await page.getByRole("button", { name: "Downloads", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const send = (name: string, files: Record<string, string>) =>
     dialog.locator("input[type=file]").setInputFiles({ name, mimeType: "application/zip", buffer: zipOf(files) });

@@ -237,15 +237,17 @@ fn link_entry(
         }
         _ => {}
     }
-    let pack_name = match kind {
-        Some(EntryType::PACK) => entry.display_name.as_deref(),
-        Some(EntryType::SONG) => entry.pack_display_name.as_deref(),
-        _ => None,
-    };
-    entry.releases = pack_name
-        .and_then(|name| packs.get(&fold(name)))
-        .cloned()
-        .unwrap_or_default();
+    if entry.releases.is_empty() {
+        let pack_name = match kind {
+            Some(EntryType::PACK) => entry.display_name.as_deref(),
+            Some(EntryType::SONG) => entry.pack_display_name.as_deref(),
+            _ => None,
+        };
+        entry.releases = pack_name
+            .and_then(|name| packs.get(&fold(name)))
+            .cloned()
+            .unwrap_or_default();
+    }
     Ok(())
 }
 
@@ -353,7 +355,11 @@ impl RankingEntryService for App {
         {
             return Response::ok(entry);
         }
-        let (packs, _) = release_packs(self).await?;
+        let packs = if entry.releases.is_empty() {
+            release_packs(self).await?.0
+        } else {
+            HashMap::new()
+        };
         let read = move |conn: &Connection| {
             decorate_entries(conn, std::slice::from_mut(&mut entry), &packs)?;
             Ok(entry)
@@ -384,10 +390,11 @@ impl RankingEntryService for App {
         let step_artist = list.ranking.entry_type.and_then(|kind| kind.as_known())
             == Some(EntryType::STEP_ARTIST);
         let mut entries = list.entries;
-        let (packs, mut unreachable) = if step_artist {
-            (HashMap::new(), Vec::new())
-        } else {
+        let needs_packs = !step_artist && entries.iter().any(|entry| entry.releases.is_empty());
+        let (packs, mut unreachable) = if needs_packs {
             release_packs(self).await?
+        } else {
+            (HashMap::new(), Vec::new())
         };
         if old && let Some((_, indexer_path)) = ranking_parts(&parent) {
             unreachable.push(indexer_path);

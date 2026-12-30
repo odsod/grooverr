@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { expect, test } from "vitest";
 
 import { ofEntry, ofRelease, siteOf, size } from "@/discover/offer";
-import { RankingEntrySchema } from "@/gen/api/grooverr/v1/ranking_entry_pb";
+import { RankingEntry_Type, RankingEntrySchema } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import { ReleaseSchema } from "@/gen/api/grooverr/v1/release_pb";
 
 test("a song is in the library only if the song is, and not if its pack is", () => {
@@ -19,6 +19,23 @@ test("a line of a ranking without files is no offer", () => {
     releases,
     about: "1 song",
   });
+});
+
+test("a song of a ranking shows its artist, pack and downloads", () => {
+  const entry = create(RankingEntrySchema, {
+    type: RankingEntry_Type.SONG,
+    displayName: "Top Song",
+    artist: "Bob",
+    packDisplayName: "Pack One",
+    score: 1200,
+    releases: ["indexers/a/releases/song-1"],
+  });
+  expect(ofEntry(entry)).toMatchObject({
+    name: "Top Song",
+    releases: ["indexers/a/releases/song-1"],
+    about: "Bob · Pack One · 1,200 downloads",
+  });
+  expect(ofEntry(create(RankingEntrySchema, { displayName: "Gone" }))).toBeUndefined();
 });
 
 test("releases and rankings say their site", () => {

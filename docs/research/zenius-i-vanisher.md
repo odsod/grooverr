@@ -29,6 +29,8 @@ HTML pages under `/v5.2/`. We found no API. No login was needed.
 | --------------------------------------------- | ----------------------------------------- |
 | `simfiles.php?category=latest-user`           | Latest songs, with artist, category, age  |
 | `simfiles.php?category=simfiles`              | All categories, in `<option>` values      |
+| `simfiles.php?category=top-official`          | The official songs with most downloads    |
+| `simfiles.php?category=top-user`              | The same for the songs of users           |
 | `POST simfiles_search_ajax.php`               | Songs that match `songtitle`/`songartist` |
 | `viewsimfilecategory.php?categoryid=<id>`     | The songs of a category                   |
 | `viewsimfile.php?simfileid=<id>`              | One song: BPM, files, levels              |
@@ -48,3 +50,5 @@ HTML pages under `/v5.2/`. We found no API. No login was needed.
   such as `10.6 hours ago`, `1.9 days ago` and `1.5 weeks ago`. So it shows which packs got a song in the last days, and not which are new.
 - `robots.txt` disallows all agents except Googlebot.
 - A song download has no byte ranges: a request for 100 bytes gave the whole file (one song, 2026-12-29).
+- **The two top lists** (2026-12-29) have 100 songs each, with title, artist, category and number of downloads, the most first. The numbers are of all
+  time. The first official song had 48,920, and the first of a user 26,543.

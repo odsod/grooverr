@@ -106,9 +106,10 @@ pub struct RankingEntry {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub pack_display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Where to download it, from all indexers that are on. For `SONG`: the pack that it is in, if the site names it.
-    /// Packs are found by name, so an empty list does not mean that no indexer has it. Compare `song_count` with that of the
-    /// release to be sure that it is the same pack.
+    /// Where to download it. For `PACK`: from all indexers that are on. For `SONG`: the song itself if the site of the
+    /// ranking has it, else the pack that it is in, from all indexers that are on. Packs are found by name, so an empty
+    /// list does not mean that no indexer has it. Compare `song_count` with that of the release to be sure that it is the
+    /// same pack.
     ///
     /// Field 13: `releases`
     #[serde(
