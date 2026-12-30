@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Push the image for the processor of this computer, and pack its program"
+#MISE hide=true
+#MISE depends=["check:image"]
+# CI runs it on each kind of processor, with the VERSION. `release:publish` needs what it writes to `target/release-files`.
+set -euo pipefail
+
+arch=$(docker version --format '{{.Server.Arch}}')
+files=target/release-files
+mkdir -p "$files"
+# The builder has kept what `check:image` built, so this is the image of the test. It gets no tag: those are for all processors
+# together.
+docker buildx build --build-arg "GROOVERR_VERSION=$VERSION" --provenance=false --metadata-file target/image.json \
+    --output "type=image,name=ghcr.io/$GITHUB_REPOSITORY,push-by-digest=true,name-canonical=true,push=true" .
+jq --raw-output '."containerimage.digest"' target/image.json >"$files/digest-$arch"
+container=$(docker create grooverr)
+docker cp "$container:/usr/local/bin/grooverr" target/image-program
+docker rm "$container" >/dev/null
+tar --create --gzip --file "$files/grooverr-$VERSION-linux-$arch.tar.gz" \
+    --transform 's|.*/image-program|grooverr|' target/image-program LICENSE

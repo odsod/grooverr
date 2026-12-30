@@ -1,59 +1,45 @@
-# The checks of `mise run build` that a change needs (ADR-0041), and the image. On `main` it also makes a release (ADR-0018).
+# The checks of `mise run build` that a change needs (ADR-0041). `mise.toml` says what each one reads and needs.
 name: build
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Only an older run of the same pull request. On `main`, a run that has started goes on.
+  # Not `github.workflow`: for a call, that is the name of the caller.
+  group: build-${{ github.ref }}
+  # Only an older run of the same pull request.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  # A pull request needs this name to be merged.
+  ci:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    outputs:
-      images: ${{ steps.plan.outputs.images }}
-      version: ${{ steps.version.outputs.version }}
+    env:
+      # On `main` all of them, if more than documents has changed since the last release.
+      TASKS: "${{ github.event_name == 'pull_request' && 'check:* ::: test ::: test:web' || 'build ::: check:docs' }}"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # `tools/plan-ci.sh` compares with the base of a pull request, or with the last release.
+          # To compare with the base of the pull request, or with the last release.
           fetch-depth: 0
-      - id: version
-        if: github.event_name == 'push'
-        run: |
-          tags=$(git ls-remote --tags origin)
-          echo "version=$(tools/next-version.sh <<< "$tags")" >> "$GITHUB_OUTPUT"
+      # Each tool comes when a task runs it. That takes seconds, so there is no cache of them.
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+          cache: false
+      # A pull request has its base from GitHub.
+      - if: github.event_name != 'pull_request'
+        run: echo "MISE_AFFECTED_BASE=$(git describe --tags --abbrev=0 --match 'v*')" >> "$GITHUB_ENV"
       - id: plan
-        # With `pipefail`, so that a failure counts.
-        shell: bash
-        run: tools/plan-ci.sh "$GITHUB_EVENT_NAME" | tee --append "$GITHUB_OUTPUT"
-      # The code of DeadSync links with them.
-      - if: steps.plan.outputs.rust == 'true'
-        run: sudo apt-get update && sudo apt-get install --yes libdbus-1-3 libxcb1-dev
-      # Before the cache, which has a key of the configuration of Cargo too.
-      - if: steps.plan.outputs.rust == 'true'
-        run: tools/fetch-deadsync.sh
-      - if: steps.plan.outputs.rust == 'true'
+        run: echo "tasks=$(mise run --affected --affected-json $TASKS | jq --compact-output '[.tasks[] | .name, .dependencies[]?.name]')" >> "$GITHUB_OUTPUT"
+      - if: contains(fromJSON(steps.plan.outputs.tasks), 'setup:rust')
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # The browser that runs the flows of the page, with the libraries of the system that it needs.
-      - if: steps.plan.outputs.browser == 'true'
-        run: mise run web:install && mise exec -- playwright install --with-deps --only-shell chromium
-      # Not `build`: of a group, mise runs all or nothing. First the quick ones, as `build` does.
-      - run: mise run $AFFECTED 'check:*'
-        env:
-          AFFECTED: ${{ steps.plan.outputs.affected }}
-      - run: 'mise run $AFFECTED test ::: test:web'
-        env:
-          AFFECTED: ${{ steps.plan.outputs.affected }}
+      - run: mise run --affected $TASKS
       # What the page did in a flow that failed. Open one with `playwright show-trace`.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -62,84 +48,3 @@ jobs:
           path: web/test-results
           if-no-files-found: ignore
           retention-days: 14
-
-  image:
-    needs: build
-    if: needs.build.outputs.images != '[]'
-    permissions:
-      contents: read
-      packages: write
-    strategy:
-      matrix:
-        # arm64 builds for itself, because to emulate it is very slow.
-        runner: ${{ fromJSON(needs.build.outputs.images) }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # This builder can push without a tag. It keeps what it has built, so the push below is the image of the test.
-      - run: docker buildx create --use
-      - run: docker buildx build --build-arg "GROOVERR_VERSION=${VERSION:-0.0.0}" --tag grooverr --load .
-        env:
-          VERSION: ${{ needs.build.outputs.version }}
-      - run: tools/test-image.sh grooverr
-      - if: github.event_name == 'push'
-        env:
-          VERSION: ${{ needs.build.outputs.version }}
-          TOKEN: ${{ github.token }}
-        run: |
-          arch=$(dpkg --print-architecture)
-          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-          # Only a digest, because the tags are for both architectures together. `release` sets them.
-          docker buildx build --build-arg "GROOVERR_VERSION=$VERSION" --provenance=false --metadata-file image.json \
-            --output "type=image,name=ghcr.io/$GITHUB_REPOSITORY,push-by-digest=true,name-canonical=true,push=true" .
-          jq --raw-output '."containerimage.digest"' image.json > "digest-$arch"
-          container=$(docker create grooverr)
-          docker cp "$container:/usr/local/bin/grooverr" .
-          tar --create --gzip --file "grooverr-$VERSION-linux-$arch.tar.gz" grooverr LICENSE
-      - if: github.event_name == 'push'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ matrix.runner }}
-          path: |
-            grooverr-*.tar.gz
-            digest-*
-          if-no-files-found: error
-
-  # The one check that a pull request needs to be merged, because not each one builds the images.
-  ci:
-    if: always()
-    needs: [build, image]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      # Without images to build, that job and the release are skipped. After a failed build it is too, so both count.
-      - run: '[[ "$BUILD $IMAGE" == "success success" || "$BUILD $IMAGE" == "success skipped" ]]'
-        env:
-          BUILD: ${{ needs.build.result }}
-          IMAGE: ${{ needs.image.result }}
-
-  # Only if both images work. The release comes last, so one that is there is complete.
-  release:
-    if: github.event_name == 'push'
-    needs: [build, image]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      packages: write
-    env:
-      VERSION: ${{ needs.build.outputs.version }}
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          merge-multiple: true
-      - run: |
-          image=ghcr.io/$GITHUB_REPOSITORY
-          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
-          docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" \
-            "$image@$(cat digest-amd64)" "$image@$(cat digest-arm64)"
-          sha256sum grooverr-*.tar.gz > SHA256SUMS
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes grooverr-*.tar.gz SHA256SUMS

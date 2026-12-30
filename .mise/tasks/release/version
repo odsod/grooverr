@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="The version of the next release: year, month, and a number that starts at 1 in each month"
+#MISE hide=true
+#MISE sources=["@group:release"]
+#MISE outputs=[]
+# With `--affected` it prints nothing if only documents have changed, and then there is no release (ADR-0041).
+set -euo pipefail
+
+month=$(date --utc +%Y.%-m)
+last=$(git tag --list "v$month.*" | sed "s|^v$month\.||" | sort --numeric-sort | tail --lines=1)
+echo "$month.$((${last:-0} + 1))"

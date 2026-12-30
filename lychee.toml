@@ -1,0 +1,5 @@
+# The check of the links in the documents (`mise run check:docs`). Not as arguments: mise reads `--offline` too, and then does not
+# install lychee.
+offline = true
+include_fragments = "anchor-only"
+no_progress = true
