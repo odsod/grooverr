@@ -14,11 +14,16 @@ go = "1.27.5"
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
 "aqua:EmbarkStudios/cargo-deny" = "0.22.3"
 "cargo:cargo-machete" = "0.10.1"
+# The links between the documents.
+"aqua:lycheeverse/lychee" = "0.24.2"
 # For the web page (ADR-0015). `web/package.json` has the rest.
 node = "26.15.1"
 pnpm = "12.31.0"
 
 # The four commands of ADR-0017, and those that need more than the repo.
+#
+# Each check has the files that it reads as `sources`, from its own `dir`, and CI runs those that a change touches (ADR-0041).
+# With `outputs = []` it always runs on a developer computer.
 
 [tasks.check]
 description = "Generate the code, and check that all compiles and is in order (5 s)"
@@ -29,6 +34,8 @@ run = [
 
 [tasks.test]
 description = "Run the tests, or those with a name: `mise run test players` (10 s)"
+sources = ["crates/**", "guides/**", "skills/**", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
+outputs = []
 run = "cargo nextest run --locked --workspace --cargo-quiet --status-level=fail --final-status-level=slow"
 
 [tasks.dev]
@@ -42,7 +49,7 @@ run = [
   # First, because `check` would correct it.
   { task = "check:generated" },
   { task = "check" },
-  { tasks = ["test", "test:web", "check:licenses", "check:unused"] },
+  { tasks = ["test", "test:web", "check:licenses", "check:unused", "check:docs"] },
 ]
 
 [tasks.validate]
@@ -70,6 +77,8 @@ run = [
 
 [tasks."check:generated"]
 description = "Check that the code in the repo is what the schema gives"
+sources = ["proto/**", "buf.*", "crates/grooverr-proto/**", "web/src/gen/**", "web/package.json", "web/pnpm-lock.yaml"]
+outputs = []
 depends = ["web:install"]
 run = [
   "rm -rf target/generated",
@@ -82,29 +91,52 @@ run = [
 
 [tasks."check:schema"]
 description = "Check the schema"
+sources = ["proto/**", "buf.*", "tools/buf-plugin-grooverr/**"]
+outputs = []
 run = ["buf format --diff --exit-code", "buf lint"]
 
 [tasks."check:plugin"]
 description = "Check and test the lint rules for our conventions"
+sources = ["**", "../../buf.*", "../../proto/**", "../../docs/adr/**"]
+outputs = []
 dir = "tools/buf-plugin-grooverr"
 # `-count=1`: the tests read the docs and the schema, and Go does not see when those change.
 run = ["test -z \"$(gofmt -l .)\"", "go vet .", "go test -count=1 ."]
 
 [tasks."check:format"]
 description = "Check the form of the code"
+sources = ["crates/**", "*.toml"]
+outputs = []
 run = "cargo fmt --check"
 
 [tasks."check:rust"]
 description = "Compile the code and run the lints"
+sources = ["crates/**", "guides/**", "skills/**", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
+outputs = []
 run = "cargo clippy --locked --quiet --workspace --all-targets -- --deny warnings"
 
 [tasks."check:licenses"]
 description = "Check the licenses and known faults of what we use"
+sources = ["crates/**/Cargo.toml", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
+outputs = []
 run = "cargo deny --log-level error check"
 
 [tasks."check:unused"]
 description = "Find libraries that nothing uses"
+sources = ["crates/**", "*.toml"]
+outputs = []
 run = "cargo machete"
+
+[tasks."check:docs"]
+description = "Check the form of the documents, and the links between them"
+# Also what they link to.
+sources = ["**/*.md", "docs/**", "proto/**", "tools/**", "web/**", "!@gitignore"]
+outputs = []
+depends = ["web:install"]
+run = [
+  "oxfmt --check docs guides skills tools *.md",
+  "lychee --offline --include-fragments --no-progress --quiet docs guides skills tools web/AGENTS.md *.md",
+]
 
 # The web page.
 
@@ -148,6 +180,8 @@ run = ["cargo build --quiet --package grooverr", "playwright test --config scree
 
 [tasks."check:web"]
 description = "Check the types, lints, form and style of the web page, and run its unit tests"
+sources = ["**", "!@gitignore"]
+outputs = []
 depends = ["web:install"]
 dir = "web"
 # `vitest` first: it also makes `routeTree.gen.ts`, which the types need.
@@ -155,6 +189,8 @@ run = ["vitest run --reporter=dot --silent", "tsc", "oxlint --quiet", "oxfmt --c
 
 [tasks."test:web"]
 description = "Run the flows of a person through the web page, on a computer and a phone screen"
+sources = ["**", "../crates/**", "../guides/**", "../skills/**", "../*.toml", "../Cargo.lock", "../tools/fetch-deadsync.sh", "!@gitignore"]
+outputs = []
 depends = ["web:build"]
 dir = "web"
 run = [

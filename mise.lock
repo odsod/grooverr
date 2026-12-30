@@ -13,6 +13,17 @@ url = "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/carg
 url_api = "https://api.github.com/repos/EmbarkStudios/cargo-deny/releases/assets/826466119"
 tree = "v1-sha256:82864739f62d798181a731b8d396bca746dd25d9baf4eaa1110a184b397272d9"
 
+[[tools."aqua:lycheeverse/lychee"]]
+version = "0.24.2"
+backend = "aqua:lycheeverse/lychee"
+specifiers = ["0.24.2"]
+
+[tools."aqua:lycheeverse/lychee"."platforms.linux-x64"]
+checksum = "sha256:1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"
+url = "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/lycheeverse/lychee/releases/assets/409959156"
+tree = "v1-sha256:69c0ab6cce8bf68b4d7f4e283b19dc459b6ee6b1ff245ae02c269329f2ae3b12"
+
 [[tools."aqua:nextest-rs/nextest/cargo-nextest"]]
 version = "0.9.154"
 backend = "aqua:nextest-rs/nextest/cargo-nextest"
