@@ -3,8 +3,11 @@
 mod arrowcloud;
 mod etterna_online;
 mod itgcontent;
+mod itgdb;
 mod link;
 mod pack_archive;
+mod reenigne;
+mod simfile_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
 
@@ -20,11 +23,23 @@ use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
 use grooverr_proto::v1::{Ranking, RankingEntry, Release};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as AsyncMutex;
 
 use pack_archive::PackEnd;
+
+/// How much of the packs of a site Grooverr can list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Packs {
+    /// The site has only rankings.
+    None,
+    /// Its packs can be searched, but the full list takes too many requests.
+    Searched,
+    /// Its full list of packs takes only a few requests.
+    All,
+}
 
 /// What Grooverr knows about one indexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,8 +54,8 @@ pub struct Info {
     pub base_url: &'static str,
     /// If it can use the cookie of a login.
     pub accepts_cookie: bool,
-    /// If it has releases to list and get.
-    pub has_releases: bool,
+    /// What packs it offers.
+    pub packs: Packs,
     /// If it has rankings.
     pub has_rankings: bool,
 }
@@ -62,7 +77,7 @@ pub const INDEXERS: &[Info] = &[
         site_url: "https://stepmaniaonline.net/",
         base_url: "https://stepmaniaonline.net/",
         accepts_cookie: false,
-        has_releases: true,
+        packs: Packs::All,
         has_rankings: false,
     },
     Info {
@@ -71,7 +86,7 @@ pub const INDEXERS: &[Info] = &[
         site_url: "https://zenius-i-vanisher.com/",
         base_url: "https://zenius-i-vanisher.com/v5.2/",
         accepts_cookie: false,
-        has_releases: true,
+        packs: Packs::All,
         has_rankings: true,
     },
     Info {
@@ -80,7 +95,7 @@ pub const INDEXERS: &[Info] = &[
         site_url: "https://arrowcloud.dance/",
         base_url: "https://api.arrowcloud.dance/",
         accepts_cookie: false,
-        has_releases: false,
+        packs: Packs::None,
         has_rankings: true,
     },
     Info {
@@ -89,7 +104,7 @@ pub const INDEXERS: &[Info] = &[
         site_url: "https://itgcontent.net/",
         base_url: "https://itgcontent.net/",
         accepts_cookie: false,
-        has_releases: false,
+        packs: Packs::None,
         has_rankings: true,
     },
     Info {
@@ -98,8 +113,35 @@ pub const INDEXERS: &[Info] = &[
         site_url: "https://etternaonline.com/",
         base_url: "https://api.etternaonline.com/",
         accepts_cookie: false,
-        has_releases: true,
+        packs: Packs::All,
         has_rankings: true,
+    },
+    Info {
+        id: itgdb::ID,
+        display_name: "ITGdb",
+        site_url: "https://itgdb.net/",
+        base_url: "https://itgdb.net/",
+        accepts_cookie: false,
+        packs: Packs::Searched,
+        has_rankings: false,
+    },
+    Info {
+        id: reenigne::ID,
+        display_name: "reenigne mirror",
+        site_url: "http://mirror.reenigne.net/simfiles/",
+        base_url: "http://mirror.reenigne.net/simfiles/",
+        accepts_cookie: false,
+        packs: Packs::All,
+        has_rankings: false,
+    },
+    Info {
+        id: simfile_archive::ID,
+        display_name: "Simfile Archive",
+        site_url: "https://simfilearchive.dev/",
+        base_url: "https://simfilearchive.dev/",
+        accepts_cookie: false,
+        packs: Packs::All,
+        has_rankings: false,
     },
 ];
 
@@ -294,6 +336,9 @@ impl Client {
             stepmania_online::ID => stepmania_online::list(self, base, want, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::list(self, base, want, cookie).await,
             etterna_online::ID => etterna_online::list(self, base, want, cookie).await,
+            itgdb::ID => itgdb::list(self, base, want, cookie).await,
+            reenigne::ID => reenigne::list(self, base, want, cookie).await,
+            simfile_archive::ID => simfile_archive::list(self, base, want, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -314,6 +359,9 @@ impl Client {
             stepmania_online::ID => stepmania_online::get(self, base, release_id, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::get(self, base, release_id, cookie).await,
             etterna_online::ID => etterna_online::get(self, base, release_id, cookie).await,
+            itgdb::ID => itgdb::get(self, base, release_id, cookie).await,
+            reenigne::ID => reenigne::get(self, base, release_id, cookie).await,
+            simfile_archive::ID => simfile_archive::get(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -331,6 +379,9 @@ impl Client {
             arrowcloud::ID => arrowcloud::test(self, base, cookie).await,
             itgcontent::ID => itgcontent::test(self, base, cookie).await,
             etterna_online::ID => etterna_online::test(self, base, cookie).await,
+            itgdb::ID => itgdb::test(self, base, cookie).await,
+            reenigne::ID => reenigne::test(self, base, cookie).await,
+            simfile_archive::ID => simfile_archive::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -374,6 +425,9 @@ impl Client {
             stepmania_online::ID => stepmania_online::download(self, base, release, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::download(self, base, release).await,
             etterna_online::ID => etterna_online::download(self, base, release, cookie).await,
+            itgdb::ID => itgdb::download(self, base, release, cookie).await,
+            reenigne::ID => reenigne::download(self, release).await,
+            simfile_archive::ID => simfile_archive::download(self, release).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -386,6 +440,11 @@ impl Client {
     pub async fn download_url(&self, url: &str) -> Result<Download, Failure> {
         let response = self.file(url, None).await?;
         Ok(Download::from(response))
+    }
+
+    /// The direct address of a file for a link (ADR-0036).
+    pub(crate) fn resolve_link(&self, link: &str) -> Result<String, Failure> {
+        link::resolve(link, &self.sites)
     }
 
     /// The titles of the songs of one pack, from its indexer.
@@ -624,6 +683,12 @@ pub(crate) fn song_id_of(release_id: &str) -> Option<u64> {
     release_id.strip_prefix("song-")?.parse().ok()
 }
 
+pub(crate) fn song_ref(release_id: &str) -> Option<(u64, u64)> {
+    let rest = release_id.strip_prefix("song-")?;
+    let (pack_id, song_id) = rest.split_once('-')?;
+    Some((pack_id.parse().ok()?, song_id.parse().ok()?))
+}
+
 pub(crate) fn selector(value: &str) -> Selector {
     Selector::parse(value).expect("the selector is valid")
 }
@@ -660,6 +725,15 @@ pub(crate) fn numbers(text: &str) -> Vec<&str> {
     text.split(|character: char| !(character.is_ascii_digit() || character == '.'))
         .filter(|part| !part.is_empty())
         .collect()
+}
+
+/// Reads a number that is zero or more, and rounds it.
+pub(crate) fn rounded(text: &str) -> Option<i32> {
+    let value = text.trim().parse::<f64>().ok()?;
+    if !value.is_finite() || value < 0.0 {
+        return None;
+    }
+    value.round().to_string().parse().ok()
 }
 
 /// Reads a tempo, such as `150-190` or `131`, as the lowest and highest.
@@ -716,21 +790,19 @@ pub(crate) fn number<T: TryInto<i32>>(value: T) -> i32 {
     value.try_into().unwrap_or(i32::MAX)
 }
 
+/// If a name has each of the words, without capitals and accents.
+pub(crate) fn name_matches(name: &str, words: &str) -> bool {
+    let name = grooverr_core::text::fold(name);
+    words
+        .split_whitespace()
+        .all(|word| name.contains(&grooverr_core::text::fold(word)))
+}
+
 pub(crate) fn percent_encode(value: &str) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut out = String::with_capacity(value.len());
-    for &byte in value.as_bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(byte as char);
-            }
-            b' ' => out.push_str("%20"),
-            _ => {
-                out.push('%');
-                out.push(HEX[usize::from(byte >> 4)] as char);
-                out.push(HEX[usize::from(byte & 0x0f)] as char);
-            }
-        }
-    }
-    out
+    const ENCODED: &AsciiSet = &NON_ALPHANUMERIC
+        .remove(b'-')
+        .remove(b'_')
+        .remove(b'.')
+        .remove(b'~');
+    utf8_percent_encode(value, ENCODED).to_string()
 }

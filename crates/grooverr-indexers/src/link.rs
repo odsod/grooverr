@@ -11,7 +11,14 @@ const DRIVE_HOSTS: &[&str] = &[
     "docs.google.com",
     "drive.usercontent.google.com",
 ];
-const MEGA_HOSTS: &[&str] = &["mega.nz", "www.mega.nz", "mega.co.nz", "www.mega.co.nz"];
+const UNSUPPORTED_HOSTS: &[&str] = &[
+    "mega.nz",
+    "www.mega.nz",
+    "mega.co.nz",
+    "www.mega.co.nz",
+    "mediafire.com",
+    "www.mediafire.com",
+];
 
 /// Turns a link into the direct address of a file.
 pub(crate) fn resolve(url: &str, sites: &Sites) -> Result<String, Failure> {
@@ -24,7 +31,7 @@ pub(crate) fn resolve(url: &str, sites: &Sites) -> Result<String, Failure> {
         )));
     }
     let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
-    if MEGA_HOSTS.contains(&host.as_str()) {
+    if UNSUPPORTED_HOSTS.contains(&host.as_str()) {
         return Err(unsupported(format!(
             "The link is to a host that Grooverr does not read. The link is on `{host}`."
         )));
@@ -159,11 +166,13 @@ mod tests {
     }
 
     #[test]
-    fn folders_and_mega_are_not_supported() {
+    fn folders_mega_and_mediafire_are_not_supported() {
         for url in [
             "https://drive.google.com/drive/folders/abc",
             "https://mega.nz/file/abc",
             "https://mega.co.nz/#!abc",
+            "https://www.mediafire.com/file/abc/Pack.zip/file",
+            "https://mediafire.com/file/abc/Pack.zip/file",
         ] {
             assert!(
                 matches!(resolve(url, &sites()), Err(Failure::UnsupportedLink(_))),
