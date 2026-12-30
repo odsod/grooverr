@@ -74,3 +74,5 @@ date: 2026-12-30
 - A new check needs its `sources`, or it runs each time.
 - A new library can break the image without a change of the `Dockerfile`. The merge into `main` finds it, and then there is no release.
 - A new tool needs `lazy`, or each check waits for it.
+
+- This line is only a try of CI.
