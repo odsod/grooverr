@@ -398,8 +398,9 @@ impl RankingEntryService for App {
         };
         if old && let Some((_, indexer_path)) = ranking_parts(&parent) {
             unreachable.push(indexer_path);
-            unreachable.sort();
         }
+        unreachable.sort();
+        unreachable.dedup();
         let read = move |conn: &Connection| {
             if !step_artist {
                 decorate_entries(conn, &mut entries, &packs)?;

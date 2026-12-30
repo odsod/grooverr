@@ -5,6 +5,7 @@ design:
   - ../adr/0009-indexers.md
   - ../adr/0030-rankings.md
   - ../adr/0035-an-event-is-a-pack.md
+  - ../adr/0036-files-on-another-host.md
   - ../adr/0033-places-and-patterns.md
   - ../adr/0004-original-files.md
 ---
@@ -30,6 +31,7 @@ design:
 - Get one song, where the indexer offers it → only that song is downloaded. Its
   pack shows as incomplete, and can be completed later.
 - Paste a link or upload an archive → it goes through the same queue.
+- Paste a link to a pack on StepManiaOnline, or to a file on Google Drive or Dropbox → Grooverr gets the file behind it.
 - A new pack is in the game after the sync and the next start or reload. The player can put its songs on a list at once.
 - Open a pack in the results → its songs with their levels show, where the indexer offers them. Each can be
   played as a preview, or downloaded by itself.
@@ -45,6 +47,7 @@ design:
 - A site needs a login → the indexer says so, and asks for a cookie.
 - A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
+- A link has no file that Grooverr can get, such as one to Mega or to a web page → the queue says so, and to get the file in a browser and upload it.
 - An archive has no songs, or is not safe to open → it stays in the queue with the
   reason, and nothing is added to the library.
 - The server restarts during a download → the item is still in the queue.

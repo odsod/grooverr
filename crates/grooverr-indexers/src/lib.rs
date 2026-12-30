@@ -1,7 +1,9 @@
 //! The websites that have songs, and how to ask them.
 
 mod arrowcloud;
+mod etterna_online;
 mod itgcontent;
+mod link;
 mod pack_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
@@ -90,6 +92,15 @@ pub const INDEXERS: &[Info] = &[
         has_releases: false,
         has_rankings: true,
     },
+    Info {
+        id: etterna_online::ID,
+        display_name: "Etterna Online",
+        site_url: "https://etternaonline.com/",
+        base_url: "https://api.etternaonline.com/",
+        accepts_cookie: false,
+        has_releases: true,
+        has_rankings: true,
+    },
 ];
 
 /// Find the information of an indexer by its ID.
@@ -143,6 +154,10 @@ pub enum Failure {
     NoArchive,
     /// The song is not a single folder in the archive of its pack.
     NotInArchive(String),
+    /// A host of a file did not answer, or refused the file for now.
+    HostDown(String),
+    /// The link has no file, its host is not supported, or it gave a web page.
+    UnsupportedLink(String),
     /// A file of Grooverr could not be used.
     Storage(String),
 }
@@ -278,6 +293,7 @@ impl Client {
         match id {
             stepmania_online::ID => stepmania_online::list(self, base, want, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::list(self, base, want, cookie).await,
+            etterna_online::ID => etterna_online::list(self, base, want, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -297,6 +313,7 @@ impl Client {
         match id {
             stepmania_online::ID => stepmania_online::get(self, base, release_id, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::get(self, base, release_id, cookie).await,
+            etterna_online::ID => etterna_online::get(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -313,6 +330,7 @@ impl Client {
             zenius_i_vanisher::ID => zenius_i_vanisher::test(self, base, cookie).await,
             arrowcloud::ID => arrowcloud::test(self, base, cookie).await,
             itgcontent::ID => itgcontent::test(self, base, cookie).await,
+            etterna_online::ID => etterna_online::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -332,6 +350,7 @@ impl Client {
             arrowcloud::ID => arrowcloud::rankings(self, base, cookie).await,
             zenius_i_vanisher::ID => zenius_i_vanisher::rankings(self, base, cookie).await,
             itgcontent::ID => itgcontent::rankings(self, base, cookie).await,
+            etterna_online::ID => etterna_online::rankings(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -353,22 +372,43 @@ impl Client {
         let base = self.sites.get(info.id).ok_or(Failure::NotFound)?;
         match info.id {
             stepmania_online::ID => stepmania_online::download(self, base, release, cookie).await,
-            zenius_i_vanisher::ID => zenius_i_vanisher::download(self, base, release, cookie).await,
+            zenius_i_vanisher::ID => zenius_i_vanisher::download(self, base, release).await,
+            etterna_online::ID => etterna_online::download(self, base, release, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
 
-    async fn pack_end(
+    /// Starts the download of a link (ADR-0036).
+    ///
+    /// # Errors
+    ///
+    /// If the link is not supported, its host does not answer, or it gives no file.
+    pub async fn download_url(&self, url: &str) -> Result<Download, Failure> {
+        let response = self.file(url, None).await?;
+        Ok(Download::from(response))
+    }
+
+    /// The titles of the songs of one pack, from its indexer.
+    pub(crate) async fn pack_titles(
         &self,
-        base: &str,
-        pack_id: u64,
+        id: &str,
+        pack_release_id: &str,
         cookie: Option<&str>,
-    ) -> Result<PackEnd, Failure> {
+    ) -> Result<Vec<String>, Failure> {
+        Ok(self
+            .list(id, Want::Pack(pack_release_id), cookie)
+            .await?
+            .into_iter()
+            .filter_map(|release| release.display_name)
+            .collect())
+    }
+
+    async fn pack_end(&self, url: &str) -> Result<PackEnd, Failure> {
         let mut ends = self.pack_ends.lock().await;
-        if let Some(end) = ends.iter().find(|end| end.pack_id == pack_id) {
+        if let Some(end) = ends.iter().find(|end| end.url == url) {
             return Ok(end.clone());
         }
-        let end = pack_archive::fetch_pack_end(self, base, pack_id, cookie).await?;
+        let end = pack_archive::fetch_pack_end(self, url).await?;
         ends.push(end.clone());
         if ends.len() > 4 {
             ends.remove(0);
@@ -376,28 +416,23 @@ impl Client {
         Ok(end)
     }
 
-    async fn forget_pack_end(&self, pack_id: u64) {
-        self.pack_ends
-            .lock()
-            .await
-            .retain(|end| end.pack_id != pack_id);
+    async fn forget_pack_end(&self, url: &str) {
+        self.pack_ends.lock().await.retain(|end| end.url != url);
     }
 
-    async fn wait_for_request(&self, base: &str) {
-        self.limiter.until_key_ready(&base.to_owned()).await;
+    async fn wait_for_request(&self, url: &str) {
+        self.limiter.until_key_ready(&authority(url)).await;
     }
 
-    async fn get_response(
+    async fn get_url(
         &self,
-        base: &str,
-        path: &str,
+        url: &str,
         cookie: Option<&str>,
         allow_not_found: bool,
         range: Option<&str>,
     ) -> Result<reqwest::Response, Failure> {
-        let url = format!("{}{}", base.trim_end_matches('/'), path);
-        self.wait_for_request(base).await;
-        let mut request = self.http.get(&url);
+        self.wait_for_request(url).await;
+        let mut request = self.http.get(url);
         if let Some(cookie) = cookie {
             request = request.header(reqwest::header::COOKIE, cookie);
         }
@@ -409,6 +444,45 @@ impl Client {
             return Err(Failure::NotInArchive(
                 "The site does not send parts of the archive.".to_owned(),
             ));
+        }
+        Ok(response)
+    }
+
+    async fn get_response(
+        &self,
+        base: &str,
+        path: &str,
+        cookie: Option<&str>,
+        allow_not_found: bool,
+        range: Option<&str>,
+    ) -> Result<reqwest::Response, Failure> {
+        let url = format!("{}{}", base.trim_end_matches('/'), path);
+        self.get_url(&url, cookie, allow_not_found, range).await
+    }
+
+    async fn file(&self, link: &str, range: Option<&str>) -> Result<reqwest::Response, Failure> {
+        let host = reqwest::Url::parse(link)
+            .ok()
+            .and_then(|url| url.host_str().map(ToOwned::to_owned))
+            .unwrap_or_else(|| link.to_owned());
+        let url = link::resolve(link, &self.sites)?;
+        let response = self
+            .get_url(&url, None, false, range)
+            .await
+            .map_err(|failure| file_failure(failure, &host))?;
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default();
+        if content_type
+            .trim_start()
+            .to_ascii_lowercase()
+            .starts_with("text/html")
+        {
+            return Err(link::unsupported(format!(
+                "The link on `{host}` gave a web page instead of an archive."
+            )));
         }
         Ok(response)
     }
@@ -427,7 +501,7 @@ impl Client {
             .map(|(name, value)| format!("{}={}", percent_encode(name), percent_encode(value)))
             .collect::<Vec<_>>()
             .join("&");
-        self.wait_for_request(base).await;
+        self.wait_for_request(&url).await;
         let mut request = self
             .http
             .post(&url)
@@ -489,6 +563,31 @@ impl Client {
     ) -> Result<String, Failure> {
         let response = self.get_response(base, path, cookie, false, None).await?;
         read_text(response, max).await
+    }
+}
+
+fn file_failure(failure: Failure, host: &str) -> Failure {
+    match failure {
+        Failure::Down { message, .. } => Failure::HostDown(message),
+        Failure::NotFound | Failure::NeedsCookie | Failure::Changed(_) => {
+            link::unsupported(format!("The link on `{host}` did not give a file."))
+        }
+        Failure::HostDown(_)
+        | Failure::UnsupportedLink(_)
+        | Failure::NotInArchive(_)
+        | Failure::NoArchive
+        | Failure::Storage(_) => failure,
+    }
+}
+
+fn authority(url: &str) -> String {
+    let Ok(parsed) = reqwest::Url::parse(url) else {
+        return url.to_owned();
+    };
+    let host = parsed.host_str().unwrap_or_default();
+    match parsed.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_owned(),
     }
 }
 

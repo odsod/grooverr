@@ -14,6 +14,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
+    etterna::{EtternaPack, etterna_site},
     files::{create_release, download_release, files_under, release_preview, songs_in, wait_state},
     site::{Asked, FakeSite, Reply},
     smo::{
@@ -25,6 +26,7 @@ use crate::support::{
 
 const INDEXER: &str = "indexers/stepmania-online";
 const ZENIUS: &str = "indexers/zenius-i-vanisher";
+const ETTERNA: &str = "indexers/etterna-online";
 const RELEASE: &str = "indexers/stepmania-online/releases/pack-1";
 const ZENIUS_PACK: &str = "indexers/zenius-i-vanisher/releases/pack-10";
 const ZENIUS_SONG: &str = "indexers/zenius-i-vanisher/releases/song-101";
@@ -40,6 +42,49 @@ async fn server_with(site: &FakeSite, adjust: impl FnOnce(&mut Config)) -> TestS
 
 async fn server_for(site: &FakeSite) -> TestServer {
     server_with(site, |_| {}).await
+}
+
+fn etterna_pack(
+    id: u64,
+    name: &str,
+    file_name: &str,
+    song_count: i32,
+    play_count: i64,
+    size: &str,
+    songs: Vec<Json>,
+) -> EtternaPack {
+    EtternaPack {
+        id,
+        name: name.to_owned(),
+        file_name: file_name.to_owned(),
+        song_count,
+        play_count,
+        size: size.to_owned(),
+        songs,
+    }
+}
+
+fn etterna_song(id: u64, name: &str, pack_id: u64, pack_name: &str, keys: i32) -> Json {
+    json!({
+        "id": id,
+        "name": name,
+        "artist": "Mira Vale",
+        "author": "Charter One",
+        "min_bpm": "150.00",
+        "max_bpm": "185.00",
+        "length": "122.00",
+        "difficulties": [{"name": "Challenge", "msd": "24.7", "keys": keys}],
+        "packs": [{"id": pack_id, "name": pack_name}],
+    })
+}
+
+async fn etterna_server(packs: Vec<EtternaPack>, archive: Vec<u8>) -> (FakeSite, TestServer) {
+    let site = etterna_site(packs, archive).await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [("etterna-online", site.url.clone())].into();
+    let running = start(config).await.unwrap();
+    (site.clone(), TestServer::with(running, folder).await)
 }
 
 fn results(answer: &Json) -> Vec<Json> {
@@ -58,13 +103,14 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 4);
+    assert_eq!(list.len(), 5);
     let expected = [
         (
             "indexers/arrowcloud",
             "ArrowCloud",
             "https://arrowcloud.dance/",
         ),
+        (ETTERNA, "Etterna Online", "https://etternaonline.com/"),
         (INDEXER, "StepManiaOnline", "https://stepmaniaonline.net/"),
         (
             ZENIUS,
@@ -85,11 +131,328 @@ async fn indexers_are_fixed_and_sorted() {
         assert_eq!(indexer["enabled"], true);
         assert_eq!(indexer["acceptsCookie"], false);
         assert_eq!(indexer["hasCookie"], false);
-        assert_eq!(indexer["hasReleases"], [INDEXER, ZENIUS].contains(&path));
+        assert_eq!(
+            indexer["hasReleases"],
+            [INDEXER, ZENIUS, ETTERNA].contains(&path)
+        );
         let got = server.call("GetIndexer", json!({"path": path})).await;
         assert_eq!(&got, indexer);
     }
     assert_eq!(site.requests().len(), 0);
+}
+
+#[tokio::test]
+async fn etterna_lists_newest_packs_and_asks_nothing_twice() {
+    let pack = |id, name, file| etterna_pack(id, name, file, 2, 10, "2.00 MB", vec![]);
+    let packs = vec![
+        pack(2, "#774 Pack", "%23774 Pack.zip"),
+        pack(1, "Alpha Pack", "Alpha Pack.zip"),
+    ];
+    let (site, server) = etterna_server(packs, song_zip("Alpha Pack", &["First Song"])).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": ETTERNA}))
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [
+            "indexers/etterna-online/releases/pack-2".to_owned(),
+            "indexers/etterna-online/releases/pack-1".to_owned(),
+        ]
+    );
+    let first = &results(&answer)[0];
+    assert_eq!(first["displayName"], "#774 Pack");
+    assert_eq!(first["pageUrl"], "https://etternaonline.com/packs/2");
+    assert_eq!(first["songCount"], 2);
+    assert_eq!(first["sizeBytes"], "2097152");
+    assert!(first.get("publishTime").is_none(), "{first}");
+    assert_eq!(site.paths()[0], "/api/packs?limit=200&sort=-date");
+    let asked = site.requests().len();
+    let new_packs = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": ETTERNA,
+                "filter": "type == \"PACK\" && pack == null",
+                "order_by": "-publish_time",
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&new_packs),
+        [
+            "indexers/etterna-online/releases/pack-2".to_owned(),
+            "indexers/etterna-online/releases/pack-1".to_owned(),
+        ]
+    );
+    let again = server
+        .member()
+        .call("ListReleases", json!({"parent": ETTERNA}))
+        .await
+        .unwrap();
+    assert_eq!(again, answer);
+    assert_eq!(site.requests().len(), asked);
+}
+
+#[tokio::test]
+async fn etterna_search_uses_filter_and_limit() {
+    let alpha = etterna_pack(
+        1,
+        "Alpha Pack",
+        "Alpha Pack.zip",
+        1,
+        10,
+        "2.00 MB",
+        vec![etterna_song(101, "Song One", 1, "Alpha Pack", 4)],
+    );
+    let beta = etterna_pack(
+        2,
+        "Beta Pack",
+        "Beta Pack.zip",
+        1,
+        20,
+        "1.00 MB",
+        vec![etterna_song(201, "Song Two", 2, "Beta Pack", 4)],
+    );
+    let (site, server) =
+        etterna_server(vec![alpha, beta], song_zip("Alpha Pack", &["Song One"])).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": ETTERNA, "filter": "search(\"alpha\")"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(paths(&answer), ["indexers/etterna-online/releases/pack-1"]);
+    let asked = site.paths();
+    assert!(
+        asked[0].contains("filter[search]=alpha") || asked[0].contains("filter%5Bsearch%5D=alpha"),
+        "{asked:?}"
+    );
+    assert!(asked[0].contains("limit=200"), "{asked:?}");
+}
+
+#[tokio::test]
+async fn etterna_lists_songs_with_fields_and_no_levels() {
+    let pack = etterna_pack(
+        1,
+        "Alpha Pack",
+        "Alpha Pack.zip",
+        2,
+        10,
+        "2.00 MB",
+        vec![
+            etterna_song(101, "First Song", 1, "Alpha Pack", 4),
+            etterna_song(102, "Second Song", 1, "Alpha Pack", 8),
+        ],
+    );
+    let (_site, server) = etterna_server(vec![pack], song_zip("Alpha Pack", &["First Song"])).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/etterna-online/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [
+            "indexers/etterna-online/releases/song-1-101".to_owned(),
+            "indexers/etterna-online/releases/song-1-102".to_owned(),
+        ]
+    );
+    let first = &results(&answer)[0];
+    assert_eq!(first["displayName"], "First Song");
+    assert_eq!(first["artist"], "Mira Vale");
+    assert_eq!(first["credit"], "Charter One");
+    assert_eq!(first["minBpm"], json!(150.0));
+    assert_eq!(first["maxBpm"], json!(185.0));
+    assert_eq!(first["lengthSeconds"], 122);
+    assert_eq!(first["packDisplayName"], "Alpha Pack");
+    assert_eq!(
+        first["packRelease"],
+        "indexers/etterna-online/releases/pack-1"
+    );
+    assert_eq!(first["stepsTypes"], json!(["DANCE_SINGLE"]));
+    assert_eq!(first["steps"].as_array().unwrap().len(), 1);
+    assert_eq!(first["steps"][0]["difficulty"], "CHALLENGE");
+    assert!(first["steps"][0].get("level").is_none(), "{}", first);
+    let second = &results(&answer)[1];
+    assert!(second.get("stepsTypes").is_none(), "{}", second);
+    assert!(second.get("steps").is_none(), "{}", second);
+}
+
+#[tokio::test]
+async fn etterna_songs_read_all_pages() {
+    let songs = (0..501)
+        .map(|index| etterna_song(1000 + index, "Song", 1, "Alpha Pack", 4))
+        .collect::<Vec<_>>();
+    let pack = etterna_pack(1, "Alpha Pack", "Alpha Pack.zip", 501, 10, "2.00 MB", songs);
+    let (site, server) = etterna_server(vec![pack], song_zip("Alpha Pack", &["Song"])).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/etterna-online/releases/pack-1\"",
+                "max_page_size": 1000,
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(results(&answer).len(), 501);
+    let paths = site.paths();
+    assert_eq!(
+        paths
+            .iter()
+            .filter(|path| path.contains("/api/packs/1/songs?limit=500"))
+            .count(),
+        2,
+        "{paths:?}"
+    );
+}
+
+#[tokio::test]
+async fn etterna_get_pack_song_and_missing() {
+    let pack = etterna_pack(
+        1,
+        "Alpha Pack",
+        "Alpha Pack.zip",
+        1,
+        10,
+        "2.00 MB",
+        vec![etterna_song(101, "First Song", 1, "Alpha Pack", 4)],
+    );
+    let (_site, server) = etterna_server(vec![pack], song_zip("Alpha Pack", &["First Song"])).await;
+    let got = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/etterna-online/releases/pack-1"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(got["displayName"], "Alpha Pack");
+    assert_eq!(got["pageUrl"], "https://etternaonline.com/packs/1");
+    let song = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/etterna-online/releases/song-1-101"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(song["displayName"], "First Song");
+    assert_eq!(song["type"], "SONG");
+    let missing = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/etterna-online/releases/pack-99"}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(missing.reason, "NOT_FOUND", "{missing}");
+}
+
+#[tokio::test]
+async fn etterna_pack_download_and_song_then_pack_are_the_same_files() {
+    let archive = song_zip("Alpha Pack", &["First Song", "Second Song"]);
+    let packs = || {
+        vec![etterna_pack(
+            1,
+            "Alpha Pack",
+            "Alpha Pack.zip",
+            2,
+            10,
+            "2.00 MB",
+            vec![
+                etterna_song(101, "First Song", 1, "Alpha Pack", 4),
+                etterna_song(102, "Second Song", 1, "Alpha Pack", 4),
+            ],
+        )]
+    };
+    let (_site, at_once) = etterna_server(packs(), archive.clone()).await;
+    at_once.refresh().await;
+    let pack = "indexers/etterna-online/releases/pack-1";
+    let done = download_release(&at_once, pack).await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    let files = files_under(&at_once.packs());
+    assert!(
+        at_once
+            .packs()
+            .join("Alpha Pack/First Song/song.sm")
+            .is_file()
+    );
+
+    let (_site, song_then_pack) = etterna_server(packs(), archive).await;
+    song_then_pack.refresh().await;
+    let done = download_release(
+        &song_then_pack,
+        "indexers/etterna-online/releases/song-1-101",
+    )
+    .await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    let done = download_release(&song_then_pack, pack).await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert_eq!(files_under(&song_then_pack.packs()), files);
+}
+
+#[tokio::test]
+async fn etterna_download_encodes_raw_spaces_beside_hash() {
+    let pack = etterna_pack(
+        2,
+        "#774 Pack",
+        "%23774 Pack.zip",
+        1,
+        10,
+        "1.00 MB",
+        vec![etterna_song(201, "One", 2, "#774 Pack", 4)],
+    );
+    let (site, server) = etterna_server(vec![pack], song_zip("#774 Pack", &["One"])).await;
+    let done = download_release(&server, "indexers/etterna-online/releases/pack-2").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert!(server.packs().join("#774 Pack/One/song.sm").is_file());
+    let paths = site.paths();
+    assert!(
+        paths.iter().any(|path| path == "/ranked/%23774%20Pack.zip"),
+        "{paths:?}"
+    );
+}
+
+#[tokio::test]
+async fn etterna_changed_answer_is_indexer_changed() {
+    let site = FakeSite::start(|_| Reply::ok("not json")).await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [("etterna-online", site.url.clone())].into();
+    let running = start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": ETTERNA}))
+        .await
+        .unwrap();
+    assert_eq!(answer["unreachable"], json!([ETTERNA]));
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ETTERNA}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "FAILED", "{indexer}");
+    assert_eq!(
+        indexer["problems"][0]["reason"], "INDEXER_CHANGED",
+        "{indexer}"
+    );
 }
 
 #[tokio::test]
@@ -180,7 +543,7 @@ async fn test_indexer_states_and_retry_after() {
         .await
         .unwrap();
     assert_eq!(results(&answer).len(), 0);
-    assert_eq!(answer["unreachable"], json!([INDEXER, ZENIUS]));
+    assert_eq!(answer["unreachable"], json!([ETTERNA, INDEXER, ZENIUS]));
     assert_eq!(site.requests().len(), before);
 
     server
@@ -631,7 +994,7 @@ async fn an_indexer_that_is_down_is_named() {
         .unwrap();
     assert_eq!(results(&answer).len(), 0);
     assert_eq!(answer["totalSize"], 0);
-    assert_eq!(answer["unreachable"], json!([INDEXER, ZENIUS]));
+    assert_eq!(answer["unreachable"], json!([ETTERNA, INDEXER, ZENIUS]));
     let indexer = server
         .member()
         .call("GetIndexer", json!({"path": INDEXER}))
@@ -968,6 +1331,30 @@ async fn zenius_pack_download_follows_redirect_and_reads_size() {
 }
 
 #[tokio::test]
+async fn zenius_song_file_that_fails_leaves_the_indexer_active() {
+    let zenius = zenius_handler(ZeniusData::new());
+    let site = FakeSite::start_asked(move |asked| match asked.path.as_str() {
+        "/download.php?type=ddrsimfile&simfileid=101" => page("<p>Not now</p>".to_owned()),
+        _ => zenius(asked),
+    })
+    .await;
+    let server = zenius_server(&site).await;
+    let made = create_release(&server, ZENIUS_SONG).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+        "{failed}"
+    );
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ZENIUS}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+}
+
+#[tokio::test]
 async fn zenius_pack_without_download_pack_stays_active() {
     let site = FakeSite::start_asked(zenius_handler(ZeniusData::new())).await;
     let server = zenius_server(&site).await;
@@ -1049,7 +1436,7 @@ async fn discovery_ac1_one_indexer_down_keeps_others() {
         .unwrap();
     assert!(has_path(&answer, ZENIUS_SONG), "{answer}");
     assert!(has_path(&answer, ZENIUS_PACK), "{answer}");
-    assert_eq!(answer["unreachable"], json!([INDEXER]), "{answer}");
+    assert_eq!(answer["unreachable"], json!([ETTERNA, INDEXER]), "{answer}");
     let down = server
         .member()
         .call("GetIndexer", json!({"path": INDEXER}))
@@ -1547,6 +1934,35 @@ async fn list_alpha_songs(server: &TestServer) {
         )
         .await
         .unwrap();
+}
+
+#[tokio::test]
+async fn a_pack_file_that_fails_leaves_indexer_active() {
+    let works = handler(SiteData::default());
+    let site = FakeSite::start(move |path| {
+        if path.starts_with("/download/pack/") {
+            page("<html><body>A web page</body></html>".to_owned())
+        } else {
+            works(path)
+        }
+    })
+    .await;
+    let server = server_for(&site).await;
+    server.refresh().await;
+    let made = create_release(&server, RELEASE).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+        "{failed}"
+    );
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+    assert!(indexer.get("problems").is_none(), "{indexer}");
 }
 
 #[tokio::test]
@@ -2103,7 +2519,10 @@ async fn stepmania_not_found_on_a_range_stays_active() {
         let made = create_release(&server, "indexers/stepmania-online/releases/song-91").await;
         let path = made["path"].as_str().unwrap().to_owned();
         let failed = wait_state(&server, &path, "FAILED").await;
-        assert_eq!(failed["problems"][0]["reason"], "SITE_DOWN", "{failed}");
+        assert_eq!(
+            failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+            "{failed}"
+        );
         let indexer = server
             .member()
             .call("GetIndexer", json!({"path": INDEXER}))
@@ -2112,6 +2531,28 @@ async fn stepmania_not_found_on_a_range_stays_active() {
         assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
         let _ = server.stop().await;
     }
+}
+
+#[tokio::test]
+async fn a_song_file_that_is_not_zip_leaves_indexer_active() {
+    let site = FakeSite::start(smo_alpha_site_with(Some(b"Rar!".to_vec()))).await;
+    let server = server_for(&site).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let made = create_release(&server, "indexers/stepmania-online/releases/song-91").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+        "{failed}"
+    );
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+    assert!(indexer.get("problems").is_none(), "{indexer}");
 }
 
 /// A site that works until `down` is set to 1, and has another pack from 2 on.

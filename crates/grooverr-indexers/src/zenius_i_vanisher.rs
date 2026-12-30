@@ -125,7 +125,6 @@ pub(crate) async fn download(
     client: &Client,
     base: &str,
     release: &Release,
-    cookie: Option<&str>,
 ) -> Result<crate::Download, Failure> {
     let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
     let (path, is_pack) = if let Some(id) = pack_id_of(release_id) {
@@ -138,22 +137,10 @@ pub(crate) async fn download(
     } else {
         return Err(Failure::NotFound);
     };
-    let response = client.get_response(base, &path, cookie, true, None).await?;
-    let content_type = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or_default();
-    if content_type.starts_with("text/html") {
-        return if is_pack {
-            Err(Failure::NoArchive)
-        } else {
-            Err(Failure::Changed(
-                "The site sent a page in place of the song archive.".to_owned(),
-            ))
-        };
+    match client.download_url(&page_url(base, &path)).await {
+        Err(Failure::UnsupportedLink(_)) if is_pack => Err(Failure::NoArchive),
+        download => download,
     }
-    Ok(crate::Download::from(response))
 }
 
 async fn search(

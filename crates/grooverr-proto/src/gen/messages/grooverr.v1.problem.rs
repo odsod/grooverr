@@ -347,6 +347,9 @@ pub mod problem {
         /// a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
         /// those songs into a pack of their own, in a folder.
         SONGS_IGNORED = 11i32,
+        /// The link has no file, its host is not supported, or the host sent a web page instead of an archive. Do not try
+        /// again. Open the link in a browser, get the file, and upload it.
+        LINK_UNSUPPORTED = 12i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -385,6 +388,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::SONGS_IGNORED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const SongsIgnored: Self = Self::SONGS_IGNORED;
+        ///Idiomatic alias for [`Self::LINK_UNSUPPORTED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const LinkUnsupported: Self = Self::LINK_UNSUPPORTED;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -492,6 +498,7 @@ pub mod problem {
                 9i32 => ::core::option::Option::Some(Self::NO_ARCHIVE),
                 10i32 => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
                 11i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
+                12i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
                 _ => ::core::option::Option::None,
             }
         }
@@ -512,6 +519,7 @@ pub mod problem {
                 Self::NO_ARCHIVE => "NO_ARCHIVE",
                 Self::NOT_IN_ARCHIVE => "NOT_IN_ARCHIVE",
                 Self::SONGS_IGNORED => "SONGS_IGNORED",
+                Self::LINK_UNSUPPORTED => "LINK_UNSUPPORTED",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -532,6 +540,9 @@ pub mod problem {
                 "NO_ARCHIVE" => ::core::option::Option::Some(Self::NO_ARCHIVE),
                 "NOT_IN_ARCHIVE" => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
                 "SONGS_IGNORED" => ::core::option::Option::Some(Self::SONGS_IGNORED),
+                "LINK_UNSUPPORTED" => {
+                    ::core::option::Option::Some(Self::LINK_UNSUPPORTED)
+                }
                 _ => ::core::option::Option::None,
             }
         }
@@ -549,6 +560,7 @@ pub mod problem {
                 Self::NO_ARCHIVE,
                 Self::NOT_IN_ARCHIVE,
                 Self::SONGS_IGNORED,
+                Self::LINK_UNSUPPORTED,
             ]
         }
     }

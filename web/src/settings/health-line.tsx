@@ -43,6 +43,10 @@ const WORDS: Record<Problem_Reason, Words> = {
     title: "The game leaves out songs",
     help: "All other songs of the pack work. If you want these too, move them into a pack of their own.",
   },
+  [Problem_Reason.LINK_UNSUPPORTED]: {
+    title: "A link does not give a file",
+    help: "Open the link in a browser, get the file, and upload it.",
+  },
 };
 
 /** One thing that is wrong, what to do, and the way there. */

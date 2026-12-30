@@ -29,17 +29,9 @@ const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
 /// Gets the file of a link.
 pub(super) async fn from_url(app: &App, id: i64, url: &str) -> Result<PathBuf, Halt> {
-    let response = while_active(app, id, app.web.get(url).send()).await?;
-    let response = response
-        .map_err(|error| site_down(&format!("The site of the link did not answer: {error}.")))?;
-    let status = response.status();
-    if !status.is_success() {
-        let status = status.as_u16();
-        return Err(site_down(&format!(
-            "The site of the link answered with status {status}."
-        )));
-    }
-    receive(app, id, response.into()).await
+    let download = while_active(app, id, app.indexers.download_url(url)).await?;
+    let download = download.map_err(|failure| failed(indexer::problem(&failure)))?;
+    receive(app, id, download).await
 }
 
 /// Gets the file of a release, and saves what the site says about it.

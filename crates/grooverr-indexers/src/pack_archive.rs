@@ -11,7 +11,7 @@ use grooverr_core::text::fold;
 use reqwest::header::CONTENT_RANGE;
 use zip::{ZipArchive, ZipWriter};
 
-use crate::{Client, Failure, Want, stepmania_online, temporary_file};
+use crate::{Client, Failure, link::unsupported, temporary_file};
 
 const TAIL_BYTES: u64 = 1024 * 1024;
 const LARGE_TAIL_BYTES: u64 = 16 * 1024 * 1024;
@@ -23,7 +23,7 @@ const MAX_OTHER_FOLDERS: usize = 5;
 /// The end of a pack archive that was kept for the next song of that pack.
 #[derive(Debug, Clone)]
 pub(crate) struct PackEnd {
-    pub(crate) pack_id: u64,
+    pub(crate) url: String,
     pub(crate) total: u64,
     pub(crate) bytes: Arc<Vec<u8>>,
 }
@@ -99,22 +99,14 @@ impl Seek for PartsReader {
     }
 }
 
-pub(crate) async fn fetch_pack_end(
-    client: &Client,
-    base: &str,
-    pack_id: u64,
-    cookie: Option<&str>,
-) -> Result<PackEnd, Failure> {
-    let path = format!("/download/pack/{pack_id}/");
+pub(crate) async fn fetch_pack_end(client: &Client, url: &str) -> Result<PackEnd, Failure> {
     for wanted in [TAIL_BYTES, LARGE_TAIL_BYTES] {
         let range = format!("bytes=-{wanted}");
-        let response = client
-            .get_response(base, &path, cookie, true, Some(&range))
-            .await?;
+        let response = client.file(url, Some(&range)).await?;
         let mut bytes = Vec::new();
         let total = read_range(response, &range, &mut bytes).await?;
         let end = PackEnd {
-            pack_id,
+            url: url.to_owned(),
             total,
             bytes: Arc::new(bytes),
         };
@@ -122,7 +114,9 @@ pub(crate) async fn fetch_pack_end(
             return Ok(end);
         }
         if wanted == LARGE_TAIL_BYTES || total <= wanted {
-            return Err(Failure::Changed("The pack end cannot be read.".into()));
+            return Err(unsupported(format!(
+                "The link on `{url}` does not give a ZIP archive."
+            )));
         }
     }
     unreachable!("the last tail attempt returns")
@@ -144,7 +138,7 @@ async fn read_range(
     out: &mut impl Write,
 ) -> Result<u64, Failure> {
     let wrong =
-        || Failure::Changed("The site sent another part of the pack than asked for.".into());
+        || Failure::NotInArchive("The host sent another part of the pack than asked for.".into());
     let header = response
         .headers()
         .get(CONTENT_RANGE)
@@ -162,9 +156,10 @@ async fn read_range(
     }
     let expected = end - start + 1;
     let mut bytes = 0_u64;
-    while let Some(chunk) = response.chunk().await.map_err(|error| Failure::Down {
-        retry_after: None,
-        message: format!("The site stopped sending its part of the pack: {error}."),
+    while let Some(chunk) = response.chunk().await.map_err(|error| {
+        Failure::HostDown(format!(
+            "The host stopped sending its part of the pack: {error}."
+        ))
     })? {
         bytes += chunk.len() as u64;
         if bytes > expected {
@@ -180,38 +175,32 @@ async fn read_range(
     Ok(total)
 }
 
-async fn fetch_span(
-    client: &Client,
-    base: &str,
-    path: &str,
-    cookie: Option<&str>,
-    range: &str,
-    total: u64,
-) -> Result<File, Failure> {
-    let response = client
-        .get_response(base, path, cookie, true, Some(range))
-        .await?;
+async fn fetch_span(client: &Client, url: &str, range: &str, total: u64) -> Result<File, Failure> {
+    let response = client.file(url, Some(range)).await?;
     let mut span = tempfile::tempfile().map_err(|error| temporary_file(&error))?;
     if read_range(response, range, &mut span).await? != total {
-        return Err(Failure::Changed("The pack changed on the site.".into()));
+        return Err(unsupported("The pack changed on the site."));
     }
     Ok(span)
 }
 
-/// The archive of one song, made from the parts of the pack that have it.
+/// The archive of one song, made from the parts of the pack at `url` that have it. The indexer `id` knows the pack as
+/// `pack_release_id`.
 pub(crate) async fn song_archive(
     client: &Client,
-    base: &str,
-    pack_id: u64,
+    id: &str,
+    pack_release_id: &str,
+    url: &str,
     title: &str,
     cookie: Option<&str>,
 ) -> Result<File, Failure> {
-    let end = client.pack_end(base, pack_id, cookie).await?;
-    match find_song(client, base, &end, title, cookie).await {
-        Err(Failure::Changed(_)) => {
-            client.forget_pack_end(pack_id).await;
-            let end = client.pack_end(base, pack_id, cookie).await?;
-            find_song(client, base, &end, title, cookie).await
+    let end = client.pack_end(url).await?;
+    match find_song(client, id, pack_release_id, &end, title, cookie).await {
+        // The pack can have another file since its end was kept.
+        Err(Failure::UnsupportedLink(_)) => {
+            client.forget_pack_end(url).await;
+            let end = client.pack_end(url).await?;
+            find_song(client, id, pack_release_id, &end, title, cookie).await
         }
         found => found,
     }
@@ -221,7 +210,8 @@ pub(crate) async fn song_archive(
 /// have the name of no song of the pack.
 async fn find_song(
     client: &Client,
-    base: &str,
+    id: &str,
+    pack_release_id: &str,
     end: &PackEnd,
     title: &str,
     cookie: Option<&str>,
@@ -239,16 +229,16 @@ async fn find_song(
         )));
     }
     for folder in named {
-        let song = pack.fetch_folder(client, base, folder, cookie).await?;
+        let song = pack.fetch_folder(client, folder).await?;
         if has_title(client, &song, title)? {
             return Ok(song);
         }
     }
-    let pack_release = format!("pack-{}", end.pack_id);
-    let songs = stepmania_online::list(client, base, Want::Pack(&pack_release), cookie).await?;
-    let titles = songs
+    let titles = client
+        .pack_titles(id, pack_release_id, cookie)
+        .await?
         .iter()
-        .filter_map(|song| song.display_name.as_deref().map(normalized_name))
+        .map(|title| normalized_name(title))
         .collect::<HashSet<_>>();
     let others = folders
         .iter()
@@ -256,7 +246,7 @@ async fn find_song(
         .collect::<Vec<_>>();
     if others.len() <= MAX_OTHER_FOLDERS {
         for folder in others {
-            let song = pack.fetch_folder(client, base, folder, cookie).await?;
+            let song = pack.fetch_folder(client, folder).await?;
             if has_title(client, &song, title)? {
                 return Ok(song);
             }
@@ -293,7 +283,7 @@ fn not_in_archive(message: impl Into<String>) -> Failure {
 }
 
 fn zip_failure(error: impl std::fmt::Display) -> Failure {
-    Failure::Changed(format!("The archive of the pack cannot be read: {error}."))
+    unsupported(format!("The archive of the pack cannot be read: {error}."))
 }
 
 struct ArchiveEntry {
@@ -329,13 +319,7 @@ impl<'a> Pack<'a> {
     }
 
     /// Gets one folder from the site, as an archive of its own.
-    async fn fetch_folder(
-        &self,
-        client: &Client,
-        base: &str,
-        folder: &str,
-        cookie: Option<&str>,
-    ) -> Result<File, Failure> {
+    async fn fetch_folder(&self, client: &Client, folder: &str) -> Result<File, Failure> {
         let prefix = format!("{folder}/");
         let files = self
             .entries
@@ -358,9 +342,8 @@ impl<'a> Pack<'a> {
                 MAX_SONG_ARCHIVE_BYTES / (1024 * 1024)
             )));
         }
-        let path = format!("/download/pack/{}/", self.end.pack_id);
         let range = format!("bytes={start}-{}", end_offset - 1);
-        let span = fetch_span(client, base, &path, cookie, &range, self.end.total).await?;
+        let span = fetch_span(client, &self.end.url, &range, self.end.total).await?;
         let reader = PartsReader::new(self.end, Some((start, length, span)));
         let mut archive = ZipArchive::new(reader).map_err(zip_failure)?;
         let mut writer =
