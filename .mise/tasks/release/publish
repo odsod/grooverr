@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Give the images their tags, and make the release with its programs"
+#MISE hide=true
+#MISE dir="target/release-files"
+# The release comes last, so one that is there is complete.
+set -euo pipefail
+
+image=ghcr.io/$GITHUB_REPOSITORY
+docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" \
+    "$image@$(cat digest-amd64)" "$image@$(cat digest-arm64)"
+sha256sum grooverr-*.tar.gz >SHA256SUMS
+gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes grooverr-*.tar.gz SHA256SUMS

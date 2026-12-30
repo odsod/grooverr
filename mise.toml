@@ -1,29 +1,42 @@
 [env]
 _.path = ["web/node_modules/.bin"]
 
+[settings]
+# For `input_groups`, below.
+experimental = true
+
 [tools]
-buf = "1.76.0"
-go = "1.27.5"
-"go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep" = "0.1.0"
+# All are lazy: each is installed when something runs it for the first time (ADR-0041). `lazy_bins` are its programs.
+buf = { version = "1.76.0", lazy = true }
+go = { version = "1.27.5", lazy = true }
+"go:github.com/aep-dev/aep-monorepo/api-linter/cmd/buf-plugin-aep" = { version = "0.1.0", lazy = true, lazy_bins = ["buf-plugin-aep"] }
+"aqua:nextest-rs/nextest/cargo-nextest" = { version = "0.9.154", lazy = true, lazy_bins = ["cargo-nextest"] }
+"aqua:EmbarkStudios/cargo-deny" = { version = "0.22.3", lazy = true, lazy_bins = ["cargo-deny"] }
+"github:bnjbvr/cargo-machete" = { version = "0.10.1", lazy = true, lazy_bins = ["cargo-machete"] }
+# The links between the documents.
+"aqua:lycheeverse/lychee" = { version = "0.24.2", lazy = true, lazy_bins = ["lychee"] }
+# For the web page (ADR-0015). `web/package.json` has the rest.
+node = { version = "26.15.1", lazy = true }
+pnpm = { version = "12.31.0", lazy = true }
 # Rust itself is in `rust-toolchain.toml`. The plugins that generate code must have the versions of `buffa` and
 # `connectrpc` in `Cargo.toml`.
-"cargo:protoc-gen-buffa" = "0.9.2"
-"cargo:protoc-gen-buffa-packaging" = "0.9.2"
-"cargo:connectrpc-codegen" = "0.10.0"
-"cargo:protoc-gen-protovalidate-buffa" = "0.13.2"
-"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.154"
-"aqua:EmbarkStudios/cargo-deny" = "0.22.3"
-"cargo:cargo-machete" = "0.10.1"
-# The links between the documents.
-"aqua:lycheeverse/lychee" = "0.24.2"
-# For the web page (ADR-0015). `web/package.json` has the rest.
-node = "26.15.1"
-pnpm = "12.31.0"
+protoc-gen-buffa = { version = "0.9.2", lazy = true, lazy_bins = ["protoc-gen-buffa"], matching_regex = "^protoc-gen-buffa-v", bin = "protoc-gen-buffa" }
+protoc-gen-buffa-packaging = { version = "0.9.2", lazy = true, lazy_bins = ["protoc-gen-buffa-packaging"], matching_regex = "^protoc-gen-buffa-packaging-v", bin = "protoc-gen-buffa-packaging" }
+"github:connectrpc/connect-rust" = { version = "0.10.0", lazy = true, lazy_bins = ["protoc-gen-connect-rust"], bin = "protoc-gen-connect-rust" }
+"github:mathematic-inc/protovalidate-buffa" = { version = "0.13.2", lazy = true, lazy_bins = ["protoc-gen-protovalidate-buffa"], version_prefix = "protoc-gen-protovalidate-buffa-v" }
+
+[tool_alias]
+protoc-gen-buffa = "github:anthropics/buffa"
+protoc-gen-buffa-packaging = "github:anthropics/buffa"
+
+[task_config.input_groups]
+# These can change what each check does. mise knows that `mise.toml` does.
+ci = [".github/**", "mise.lock"]
 
 # The four commands of ADR-0017, and those that need more than the repo.
 #
 # Each check has the files that it reads as `sources`, from its own `dir`, and CI runs those that a change touches (ADR-0041).
-# With `outputs = []` it always runs on a developer computer.
+# With `outputs = []` it always runs on a developer computer. What it needs that mise does not install is a task in its `depends`.
 
 [tasks.check]
 description = "Generate the code, and check that all compiles and is in order (5 s)"
@@ -34,8 +47,11 @@ run = [
 
 [tasks.test]
 description = "Run the tests, or those with a name: `mise run test players` (10 s)"
-sources = ["crates/**", "guides/**", "skills/**", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
+sources = ["@group:ci", "crates/**", "guides/**", "skills/**", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
 outputs = []
+depends = ["setup:rust"]
+# The quick ones first, also when CI names each of them.
+wait_for = ["check:*"]
 run = "cargo nextest run --locked --workspace --cargo-quiet --status-level=fail --final-status-level=slow"
 
 [tasks.dev]
@@ -45,6 +61,10 @@ raw = true
 
 [tasks.build]
 description = "Everything that must be right before a push (60 s)"
+# More than documents: on `main`, CI then runs all of it.
+sources = ["**", "!docs/**", "!/*.md"]
+outputs = []
+depends = ["setup:rust"]
 run = [
   # First, because `check` would correct it.
   { task = "check:generated" },
@@ -77,7 +97,7 @@ run = [
 
 [tasks."check:generated"]
 description = "Check that the code in the repo is what the schema gives"
-sources = ["proto/**", "buf.*", "crates/grooverr-proto/**", "web/src/gen/**", "web/package.json", "web/pnpm-lock.yaml"]
+sources = ["@group:ci", "proto/**", "buf.*", "crates/grooverr-proto/**", "web/src/gen/**", "web/package.json", "web/pnpm-lock.yaml"]
 outputs = []
 depends = ["web:install"]
 run = [
@@ -91,13 +111,13 @@ run = [
 
 [tasks."check:schema"]
 description = "Check the schema"
-sources = ["proto/**", "buf.*", "tools/buf-plugin-grooverr/**"]
+sources = ["@group:ci", "proto/**", "buf.*", "tools/buf-plugin-grooverr/**"]
 outputs = []
 run = ["buf format --diff --exit-code", "buf lint"]
 
 [tasks."check:plugin"]
 description = "Check and test the lint rules for our conventions"
-sources = ["**", "../../buf.*", "../../proto/**", "../../docs/adr/**"]
+sources = ["@group:ci", "**", "../../buf.*", "../../proto/**", "../../docs/adr/**"]
 outputs = []
 dir = "tools/buf-plugin-grooverr"
 # `-count=1`: the tests read the docs and the schema, and Go does not see when those change.
@@ -105,37 +125,49 @@ run = ["test -z \"$(gofmt -l .)\"", "go vet .", "go test -count=1 ."]
 
 [tasks."check:format"]
 description = "Check the form of the code"
-sources = ["crates/**", "*.toml"]
+sources = ["@group:ci", "crates/**", "*.toml"]
 outputs = []
 run = "cargo fmt --check"
 
 [tasks."check:rust"]
 description = "Compile the code and run the lints"
-sources = ["crates/**", "guides/**", "skills/**", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
+sources = ["@group:ci", "crates/**", "guides/**", "skills/**", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
 outputs = []
+depends = ["setup:rust"]
 run = "cargo clippy --locked --quiet --workspace --all-targets -- --deny warnings"
 
 [tasks."check:licenses"]
 description = "Check the licenses and known faults of what we use"
-sources = ["crates/**/Cargo.toml", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
+sources = ["@group:ci", "crates/**/Cargo.toml", "*.toml", "Cargo.lock", "tools/fetch-deadsync.sh"]
 outputs = []
+depends = ["setup:rust"]
 run = "cargo deny --log-level error check"
 
 [tasks."check:unused"]
 description = "Find libraries that nothing uses"
-sources = ["crates/**", "*.toml"]
+sources = ["@group:ci", "crates/**", "*.toml"]
 outputs = []
 run = "cargo machete"
 
 [tasks."check:docs"]
 description = "Check the form of the documents, and the links between them"
 # Also what they link to.
-sources = ["**/*.md", "docs/**", "proto/**", "tools/**", "web/**", "!@gitignore"]
+sources = ["@group:ci", "**/*.md", "docs/**", "proto/**", "tools/**", "web/**", "!@gitignore"]
 outputs = []
 depends = ["web:install"]
 run = [
   "oxfmt --check docs guides skills tools *.md",
-  "lychee --offline --include-fragments --no-progress --quiet docs guides skills tools web/AGENTS.md *.md",
+  "lychee --quiet docs guides skills tools web/AGENTS.md *.md",
+]
+
+[tasks."setup:rust"]
+description = "What the code of DeadSync needs on a computer of CI: its crates without the songs, and the libraries that it links with"
+hide = true
+skip_if = '[ -z "$CI" ] || [ -d ~/.cargo/deadsync ]'
+run = [
+  "sudo apt-get update --quiet=2",
+  "sudo apt-get install --yes --quiet=2 libdbus-1-3 libxcb1-dev",
+  "tools/fetch-deadsync.sh",
 ]
 
 # The web page.
@@ -180,7 +212,7 @@ run = ["cargo build --quiet --package grooverr", "playwright test --config scree
 
 [tasks."check:web"]
 description = "Check the types, lints, form and style of the web page, and run its unit tests"
-sources = ["**", "!@gitignore"]
+sources = ["@group:ci", "**", "!@gitignore"]
 outputs = []
 depends = ["web:install"]
 dir = "web"
@@ -189,13 +221,14 @@ run = ["vitest run --reporter=dot --silent", "tsc", "oxlint --quiet", "oxfmt --c
 
 [tasks."test:web"]
 description = "Run the flows of a person through the web page, on a computer and a phone screen"
-sources = ["**", "../crates/**", "../guides/**", "../skills/**", "../*.toml", "../Cargo.lock", "../tools/fetch-deadsync.sh", "!@gitignore"]
+sources = ["@group:ci", "**", "../crates/**", "../guides/**", "../skills/**", "../*.toml", "../Cargo.lock", "../tools/fetch-deadsync.sh", "!@gitignore"]
 outputs = []
-depends = ["web:build"]
+depends = ["setup:rust", "web:build"]
+wait_for = ["check:*"]
 dir = "web"
 run = [
   "cargo build --locked --quiet --package grooverr",
   # Only the first time it gets a browser.
-  "playwright install --only-shell chromium",
+  "playwright install --only-shell ${CI:+--with-deps} chromium",
   "playwright test",
 ]

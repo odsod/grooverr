@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Build the image, and check that it starts"
+#MISE sources=["Dockerfile"]
+#MISE outputs=[]
+set -euo pipefail
+
+docker buildx build --build-arg "GROOVERR_VERSION=${VERSION:-0.0.0}" --tag grooverr --load .
+tools/test-image.sh grooverr

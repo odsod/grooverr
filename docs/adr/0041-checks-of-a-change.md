@@ -19,8 +19,21 @@ date: 2026-12-30
   it is needed.
 - A check without `sources` runs for each change, and a change of `mise.toml` or of the workflow runs all.
 - **`outputs = []` on each,** so that mise never leaves a check out on a developer computer because its files look the same.
-- CI names the checks, and not the group `build`: mise runs all of a group, or nothing.
-- **Tools that no check needs are not installed.** Most of the time goes there.
+- For a pull request, CI names the checks, and not the group `build`: mise runs all of a group, or nothing.
+
+### A check gets what it needs when it runs
+
+- **Each tool is `lazy` in `mise.toml`:** mise installs it when something runs it for the first time. So a change of a document gets three tools, and no check has a list of them.
+- **Tools come as ready-made files where their makers have them.** Then all of them take seconds, and CI has no cache of tools that can be old or missing.
+- **What mise cannot install is a task that the check depends on,** such as the crates of DeadSync. CI needs no steps for it.
+- Only the compiled Rust code has a cache. CI gets it if a check that runs needs it.
+
+### The logic is in mise, and not in the workflows
+
+- **A workflow has only what GitHub must do:** the computers, the rights, the login, the files between jobs and the cache. All else is a task, which a developer can read and run too.
+- **`build.yaml` is one job, `ci`,** for pull requests and for the release. It is the check that a pull request must pass.
+- **`release.yaml` runs for each merge into `main`:** first `build.yaml`, then the images, then the release, all of the same commit and with one version.
+- **A pull request builds the image only if the `Dockerfile` changes,** and only for amd64.
 
 ### On a developer computer nothing changes
 
@@ -47,6 +60,10 @@ date: 2026-12-30
 
 - mise then picks whole parts. But our checks cross the parts: the flows of the page need the server too. It is worth it for many parts with tools of their own.
 
+### A script that plans what CI does
+
+- We had one. It held a second list of paths and of what each check needs, and all tools were installed before it ran.
+
 ### Only the tests that a change touches
 
 - It saves more, and needs scripts of our own that can be wrong. All tests of the server take seconds.
@@ -55,3 +72,5 @@ date: 2026-12-30
 
 - A list of `sources` that lacks a file can let a fault into a pull request. The merge into `main` runs all checks, and finds it before the release.
 - A new check needs its `sources`, or it runs each time.
+- A new library can break the image without a change of the `Dockerfile`. The merge into `main` finds it, and then there is no release.
+- A new tool needs `lazy`, or each check waits for it.
