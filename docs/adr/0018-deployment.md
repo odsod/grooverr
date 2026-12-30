@@ -29,7 +29,8 @@ date: 2026-12-28
 - GitHub Actions builds everything, from the same commit, after `mise run build` passes.
 - **Images** go to `ghcr.io`, for `amd64` and `arm64`. **Program files** for Linux go to
   the release page of the repo, with checksums.
-- **Each merge into `main` is a release,** with no step by hand. A merge that comes while an older one waits for its turn can share its
+- **A merge into `main` is a release,** with no step by hand. For the exception, see
+  [ADR-0041](0041-checks-of-a-change.md#a-release-needs-a-change-in-grooverr). A merge that comes while an older one waits for its turn can share its
   release.
 - **The version is the date:** year, month and a number that starts at 1 in each month, such as `2026.12.3`. The tag in the repo is
   `v2026.12.3`. It is a valid semantic version, so all tools can sort it.
