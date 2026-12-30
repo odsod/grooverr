@@ -88,10 +88,7 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
 - A song with no known pack goes to `packs/Singles/`, wherever it came from. The same
   loose song can be on several sites, so one pack per site would split and repeat
   them. The database has the page that each came from.
-- **All archives follow one rule.** The folders with simfiles are the songs, all as `Song/` or all as `Pack/Song/`.
-  - `Pack/Song/` gives the name of the pack folder.
-  - `Song/` does not. Then the release gives it: its own name for a pack, and the name of its pack for a song. A link or an
-    upload has no release, so its song goes into `Singles`.
+- How the songs are found in an archive: see [ADR-0040](0040-archives.md#one-rule-for-the-layout).
 
 ### Access and load
 
