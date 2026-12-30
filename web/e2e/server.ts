@@ -112,7 +112,16 @@ export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Groover
 
 /** The program says in its log on which port it runs. */
 async function start(folder: string, port: string): Promise<{ process: ChildProcess; url: string }> {
-  const env = { GROOVERR_CONFIG_DIR: join(folder, "config"), GROOVERR_DATA_DIR: folder, GROOVERR_PORT: port };
+  // No test asks a real site: nothing is read in the background, and nothing answers at the proxy.
+  const nowhere = "http://127.0.0.1:9";
+  const env = {
+    GROOVERR_CONFIG_DIR: join(folder, "config"),
+    GROOVERR_DATA_DIR: folder,
+    GROOVERR_PORT: port,
+    GROOVERR_CATALOGUE: "off",
+    HTTP_PROXY: nowhere,
+    HTTPS_PROXY: nowhere,
+  };
   const child = spawn(PROGRAM, { env, stdio: ["ignore", "pipe", "inherit"] });
   const lines: string[] = [];
   for await (const line of createInterface({ input: child.stdout })) {

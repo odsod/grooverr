@@ -56,10 +56,7 @@ pub(crate) async fn list(
             let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
             Ok(fetch_pack_page(client, base, id, cookie).await?.songs)
         }
-        Want::AllPacks => {
-            // The site shows its packs in dozens of pages, so rankings do not name its releases (ADR-0036).
-            Ok(Vec::new())
-        }
+        Want::AllPacks => all_packs(client, base, cookie).await,
     }
 }
 
@@ -107,6 +104,33 @@ pub(crate) async fn download(
         crate::pack_archive::song_archive(client, ID, &pack_release_id, &link, title, cookie)
             .await?;
     crate::Download::file(file)
+}
+
+/// Reads the pages of the pack list, to the last one that the site links to.
+async fn all_packs(
+    client: &Client,
+    base: &str,
+    cookie: Option<&str>,
+) -> Result<Vec<Release>, Failure> {
+    let mut seen = HashSet::new();
+    let mut releases = Vec::new();
+    for page in 1.. {
+        let path = format!("/pack_search/?q=&search_by=name&page={page}");
+        let html = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
+        for release in parse_list(&html, base).map_err(Failure::Changed)? {
+            if seen.insert(release.path.clone()) {
+                releases.push(release);
+            }
+        }
+        // A page after the last is an error of the site.
+        if !html.contains(&format!("page={}\"", page + 1)) {
+            break;
+        }
+    }
+    if releases.is_empty() {
+        return Err(Failure::Changed("ITGdb has no packs.".to_owned()));
+    }
+    Ok(releases)
 }
 
 async fn newest(

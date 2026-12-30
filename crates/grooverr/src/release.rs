@@ -128,8 +128,10 @@ const TABLE: Table = Table {
     ],
     functions: &[Function {
         name: "search",
-        argument: Argument::Words,
+        arguments: [Some(Argument::Words), None, None],
         sql: "? IS NOT NULL",
+        number: false,
+        order: None,
     }],
     lists: &[],
 };
@@ -353,32 +355,40 @@ impl ReleaseService for App {
     }
 }
 
+/// Asks one site for one kind of release list, or takes its saved answer.
+pub(crate) async fn ask_one(
+    app: &App,
+    path: &str,
+    want: Want<'_>,
+) -> Result<answer::Answer<Vec<Release>>, FetchError> {
+    let query = match want {
+        Want::Newest => answer::NEWEST.to_owned(),
+        Want::Search(words) => format!("search:{words}"),
+        Want::Pack(id) => format!("pack:{id}"),
+        Want::AllPacks => answer::ALL_PACKS.to_owned(),
+    };
+    answer::get(app, path, &query, async |info, cookie| {
+        let client = &app.indexers;
+        let mut found = client.list(info.id, want, cookie.as_deref()).await?;
+        let now = Timestamp::now();
+        for release in &mut found {
+            release.read_time = now.clone().into();
+        }
+        Ok(found)
+    })
+    .await
+}
+
 /// Asks one site after the other, or takes its saved answer. Gives the releases, and the indexers that did not answer or must not be asked now.
 async fn ask_all(
     app: &App,
     targets: &[String],
     want: Want<'_>,
 ) -> Result<(Vec<Release>, Vec<String>), Error> {
-    let query = match want {
-        Want::Newest => "newest".to_owned(),
-        Want::Search(words) => format!("search:{words}"),
-        Want::Pack(id) => format!("pack:{id}"),
-        Want::AllPacks => answer::ALL_PACKS.to_owned(),
-    };
     let mut releases = Vec::new();
     let mut unreachable = Vec::new();
     for path in targets {
-        let answer = answer::get(app, path, &query, async |info, cookie| {
-            let client = &app.indexers;
-            let mut found = client.list(info.id, want, cookie.as_deref()).await?;
-            let now = Timestamp::now();
-            for release in &mut found {
-                release.read_time = now.clone().into();
-            }
-            Ok(found)
-        })
-        .await;
-        match answer {
+        match ask_one(app, path, want).await {
             Ok(answer) => {
                 releases.extend(answer.value);
                 if answer.old {

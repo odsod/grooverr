@@ -26,6 +26,7 @@ One pull request each, in this order.
 2. **Events and step artists** ([#90](https://github.com/odsod/grooverr/issues/90)): the spreadsheet, two short lists of corrections, and the links from packs, steps and rankings.
 3. **Songs and stats** ([#91](https://github.com/odsod/grooverr/issues/91)): `PublicationSongService` and `GetPublicationStats`.
 4. **Discover** ([#92](https://github.com/odsod/grooverr/issues/92)): the page and the guide. The lists for each site go away, with `copy_releases` and the releases of a ranking entry.
+5. **The original pack of a song** ([#96](https://github.com/odsod/grooverr/issues/96)): `Song.publications`, by the hashes of its charts, so that songs in a folder of one's own also show what the catalogue knows.
 
 After step 3 and after step 4, agents that know only the skill get 10 tasks, as in [ADR-0031](../adr/0031-documentation-for-agents.md#checks). After step 4, somebody walks through the page with real data.
 
@@ -44,4 +45,6 @@ After step 3 and after step 4, agents that know only the skill get 10 tasks, as 
 
 Newest first.
 
+- 2026-12-30: Added: `Publication.tags`, `Pack.publication` and `Pack.tags` in step 2, and step 5.
+- 2026-12-30: The first run on the real sites had 10,863 packs from 8 sites, and lists in under 50 ms. It showed that only the first page of ITGdb was read, and that the date of a site can be its last change.
 - 2026-12-30: The plan is written, and the schema is reviewed.

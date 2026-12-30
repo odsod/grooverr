@@ -51,12 +51,13 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 | Measured by one site    | Score, plays, players, downloads                                   | Stays in the entry of the ranking. Never added up, and never a mean of several |
 
 - **Unknown is not zero.** A fact that no site has is not set, and a filter on it does not match.
+- **The date is the earliest that any site says.** Some sites give the day of their last change, and then an old pack looks new.
 
 ### When two are the same
 
 - **Packs: the same name.** If the numbers of songs differ, it is still one pack, and each release shows its own.
-- If one site has two packs of one name, the number of songs tells them apart. If it cannot, they stay two. The second then has a
-  hash of its release behind the slug.
+- If one site has two packs of one slug, the exact name tells them apart, and then the number of songs. If neither can, they stay two. The
+  second then has a hash of its release behind the slug.
 - **Songs: in the same pack, the same title and artist,** or the same hash of a chart where a site gives it.
 - The same song in two packs is two songs, because the charts often differ.
 

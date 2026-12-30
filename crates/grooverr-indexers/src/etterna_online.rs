@@ -227,7 +227,11 @@ pub(crate) async fn rankings(
         page_url: Some(SITE.to_owned()),
         ..Ranking::default()
     };
-    Ok(vec![crate::RankingList { ranking, entries }])
+    Ok(vec![crate::RankingList {
+        ranking,
+        entries,
+        levels: std::collections::HashMap::new(),
+    }])
 }
 
 async fn pack_page(

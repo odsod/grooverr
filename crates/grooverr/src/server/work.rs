@@ -27,6 +27,8 @@ pub struct Signals {
     pub small_folders: Signal,
     /// There is a download to do.
     pub downloads: Signal,
+    /// The catalogue may need to be made again.
+    pub catalogue: Signal,
     /// The server stops. A worker looks at it after each small step.
     pub stop: CancellationToken,
 }

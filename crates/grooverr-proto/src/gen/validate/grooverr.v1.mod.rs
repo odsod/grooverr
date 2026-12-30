@@ -26,6 +26,8 @@ include!("grooverr.v1.player_stats.rs");
 include!("grooverr.v1.playlist.rs");
 include!("grooverr.v1.playlist_service.rs");
 include!("grooverr.v1.problem.rs");
+include!("grooverr.v1.publication.rs");
+include!("grooverr.v1.publication_service.rs");
 include!("grooverr.v1.ranking.rs");
 include!("grooverr.v1.ranking_entry.rs");
 include!("grooverr.v1.ranking_entry_service.rs");

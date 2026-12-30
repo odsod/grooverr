@@ -1,9 +1,11 @@
 //! `ArrowCloud`. Its pack ranking comes from the same API as DeadSync.
 
-use std::cmp::Reverse;
+use std::{cmp::Reverse, collections::HashMap};
 
 use buffa_types::google::protobuf::Timestamp;
-use grooverr_proto::v1::{Ranking, RankingEntry, ranking_entry::Type};
+use grooverr_proto::v1::{
+    Ranking, RankingEntry, StepsType, publication::Level, ranking_entry::Type,
+};
 use serde::Deserialize;
 
 use crate::{Client, Failure, RankingList, number, parse_json, timestamp};
@@ -42,6 +44,25 @@ struct Entry {
     popularity_updated_at: Option<String>,
     #[serde(default)]
     popularity_trend: Option<Trend>,
+    #[serde(default)]
+    difficulty: Option<Difficulty>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Difficulty {
+    #[serde(default)]
+    steps_type: String,
+    #[serde(default)]
+    bars: Vec<Bar>,
+}
+
+#[derive(Deserialize)]
+struct Bar {
+    #[serde(default)]
+    meter: Option<i32>,
+    #[serde(default)]
+    total: i32,
 }
 
 #[derive(Deserialize)]
@@ -103,6 +124,15 @@ pub(crate) async fn rankings(
             )
         })
         .collect::<Vec<_>>();
+    let levels = packs
+        .iter()
+        .zip(&popular)
+        .filter_map(|(pack, entry)| {
+            let levels = levels_of(pack);
+            let path = entry.path.clone()?;
+            (!levels.is_empty()).then_some((path, levels))
+        })
+        .collect::<HashMap<_, _>>();
     let popular = RankingList {
         ranking: ranking(
             POPULAR,
@@ -112,6 +142,7 @@ pub(crate) async fn rankings(
             popular.len(),
         ),
         entries: popular,
+        levels,
     };
     let week = RankingList {
         ranking: Ranking {
@@ -125,6 +156,7 @@ pub(crate) async fn rankings(
             )
         },
         entries: week,
+        levels: HashMap::new(),
     };
     Ok(vec![popular, week])
 }
@@ -215,4 +247,27 @@ fn entry(
         weekly_player_counts,
         ..RankingEntry::default()
     }
+}
+
+fn levels_of(pack: &Entry) -> Vec<Level> {
+    let Some(difficulty) = pack.difficulty.as_ref() else {
+        return Vec::new();
+    };
+    let steps_type = grooverr_core::steps_type::from_simfile(&difficulty.steps_type);
+    if steps_type == StepsType::STEPS_TYPE_UNKNOWN {
+        return Vec::new();
+    }
+    difficulty
+        .bars
+        .iter()
+        .filter_map(|bar| {
+            let meter = bar.meter.filter(|meter| *meter >= 0)?;
+            (bar.total > 0).then(|| Level {
+                steps_type: Some(steps_type.into()),
+                level: Some(meter),
+                chart_count: Some(bar.total),
+                ..Level::default()
+            })
+        })
+        .collect()
 }

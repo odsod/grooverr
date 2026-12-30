@@ -78,9 +78,28 @@ impl Page {
         values: &[Value],
         from_row: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
     ) -> Result<Rows<T>, Error> {
+        self.read_ordered(conn, count, select, values, &[], from_row)
+    }
+
+    /// As [`read`](Self::read), with extra values for the order of the select.
+    ///
+    /// # Errors
+    ///
+    /// If the database cannot be read.
+    pub fn read_ordered<T>(
+        &self,
+        conn: &Connection,
+        count: &str,
+        select: &str,
+        values: &[Value],
+        order_values: &[Value],
+        from_row: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
+    ) -> Result<Rows<T>, Error> {
         let total = conn.query_row(count, params_from_iter(values), |row| row.get(0))?;
+        let mut all = values.to_vec();
+        all.extend_from_slice(order_values);
         let mut rows = conn.prepare(select)?;
-        let rows = rows.query_map(params_from_iter(values), from_row)?;
+        let rows = rows.query_map(params_from_iter(all), from_row)?;
         Ok(Rows {
             results: rows.collect::<Result<_, _>>()?,
             next_token: Some(self.next_token(total)),

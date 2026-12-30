@@ -218,9 +218,9 @@ export const IndexerService: GenService<{
     output: typeof IndexerSchema;
   },
   /**
-   * Asks a site again for what Grooverr has saved of it, such as its newest packs and its rankings. The answer comes at once: from now on, the
-   * next list asks the site, and not what was saved. Without it, a list asks the site again after a day. If the site
-   * is down, what was saved is still there.
+   * Asks a site again for what Grooverr has saved of it, such as its newest packs and its rankings. The background
+   * catalogue worker reads the full lists and the rankings at once. Without it, the worker reads them again after a day.
+   * If the site is down, what was saved is still there.
    *
    * @generated from rpc grooverr.v1.IndexerService.RefreshIndexer
    */

@@ -3,28 +3,40 @@
 //! They are here and not in the module of their list, because they ask for resources that come after it (ADR-0016). Those for
 //! songs also find copies, if a player thinks of all copies as one song (ADR-0020).
 
-use crate::server::filter::{Argument, Function};
+use grooverr_proto::v1::StepsType;
+
+use crate::server::filter::{Argument, Function, names};
+
+const fn one(argument: Argument) -> [Option<Argument>; 3] {
+    [Some(argument), None, None]
+}
 
 const fn path(name: &'static str, table: &'static str, sql: &'static str) -> Function {
     Function {
         name,
-        argument: Argument::Path(table),
+        arguments: one(Argument::Path(table, "path")),
         sql,
+        number: false,
+        order: None,
     }
 }
 
 const fn words(sql: &'static str) -> Function {
     Function {
         name: "search",
-        argument: Argument::Folded,
+        arguments: one(Argument::Folded),
         sql,
+        number: false,
+        order: None,
     }
 }
 
 const SEARCH: Function = Function {
     name: "search",
-    argument: Argument::Words,
+    arguments: one(Argument::Words),
     sql: "song.id IN (SELECT rowid FROM song_text WHERE song_text MATCH ?)",
+    number: false,
+    order: None,
 };
 
 /// For `ListSongs`.
@@ -32,8 +44,10 @@ pub const SONG: &[Function] = &[
     SEARCH,
     Function {
         name: "has_step_artist",
-        argument: Argument::Folded,
+        arguments: one(Argument::Folded),
         sql: "song.id IN (SELECT song FROM steps WHERE instr(artist_text, ?) > 0)",
+        number: false,
+        order: None,
     },
     path(
         "in_playlist",
@@ -83,13 +97,17 @@ pub const SONG: &[Function] = &[
 pub const CHART: &[Function] = &[
     Function {
         name: "search",
-        argument: Argument::Words,
+        arguments: one(Argument::Words),
         sql: "chart.id IN (SELECT chart FROM steps WHERE song IN (SELECT rowid FROM song_text WHERE song_text MATCH ?))",
+        number: false,
+        order: None,
     },
     Function {
         name: "has_step_artist",
-        argument: Argument::Folded,
+        arguments: one(Argument::Folded),
         sql: "chart.id IN (SELECT chart FROM steps WHERE instr(artist_text, ?) > 0)",
+        number: false,
+        order: None,
     },
     path(
         "in_song",
@@ -153,6 +171,52 @@ pub const SERIES: &[Function] = &[
         "series.display_name IN (SELECT favorite.target FROM player
             JOIN favorite ON favorite.player = player.id AND favorite.type = 'SERIES' WHERE player.path GLOB ?)",
     ),
+];
+
+const CHART_COUNT: &str = "CASE WHEN json_extract(publication.value, '$.levels') IS NULL OR json_array_length(json_extract(publication.value, '$.levels')) = 0 THEN NULL ELSE COALESCE((SELECT sum(CAST(json_extract(item.value, '$.chartCount') AS INTEGER)) FROM json_each(json_extract(publication.value, '$.levels')) item WHERE CAST(json_extract(item.value, '$.level') AS INTEGER) BETWEEN ? AND ?), 0) END";
+
+const CHART_COUNT_TYPE: &str = "CASE WHEN json_extract(publication.value, '$.levels') IS NULL OR json_array_length(json_extract(publication.value, '$.levels')) = 0 THEN NULL ELSE COALESCE((SELECT sum(CAST(json_extract(item.value, '$.chartCount') AS INTEGER)) FROM json_each(json_extract(publication.value, '$.levels')) item WHERE json_extract(item.value, '$.stepsType') = ? AND CAST(json_extract(item.value, '$.level') AS INTEGER) BETWEEN ? AND ?), 0) END";
+
+/// For `ListPublications`.
+pub const PUBLICATION: &[Function] = &[
+    Function {
+        name: "search",
+        arguments: one(Argument::Folded),
+        sql: "has_words(publication.search, ?)",
+        number: false,
+        order: Some((
+            "CASE WHEN publication.search = ? THEN 0 WHEN instr(publication.search, ?) > 0 THEN 1 ELSE 2 END",
+            2,
+        )),
+    },
+    Function {
+        name: "in_ranking",
+        arguments: one(Argument::Path("publication_ranking", "ranking")),
+        sql: "publication.path IN (SELECT publication_ranking.publication FROM publication_ranking WHERE publication_ranking.ranking GLOB ?)",
+        number: false,
+        order: Some((
+            "(SELECT MIN(publication_ranking.position) FROM publication_ranking WHERE publication_ranking.publication = publication.path AND publication_ranking.ranking GLOB ?)",
+            1,
+        )),
+    },
+    Function {
+        name: "chart_count",
+        arguments: [Some(Argument::Number), Some(Argument::Number), None],
+        sql: CHART_COUNT,
+        number: true,
+        order: None,
+    },
+    Function {
+        name: "chart_count",
+        arguments: [
+            Some(Argument::Name(names::<StepsType>)),
+            Some(Argument::Number),
+            Some(Argument::Number),
+        ],
+        sql: CHART_COUNT_TYPE,
+        number: true,
+        order: None,
+    },
 ];
 
 /// For `ListPlaylists`.

@@ -553,6 +553,7 @@ fn tables(conn: &Connection) -> rusqlite::Result<Vec<String>> {
 /// Our own functions for SQL:
 ///
 /// - `has_words(text, words)`: each word is the start of one in the text, as in FTS5. For short lists, such as packs.
+/// - `fold(text)`: the text without capitals and accents, as in filters.
 /// - `shuffle(id, seed)`: a number that looks random, and is the same for the same seed. For `order_by: "random"`.
 fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
@@ -563,6 +564,10 @@ fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
         );
         let found = |word: &str| words_of(&text).any(|other| other.starts_with(word));
         Ok(words_of(&words).all(found))
+    })?;
+    conn.create_scalar_function("fold", 1, flags, |values| {
+        let text = values.get_raw(0).as_str()?;
+        Ok(fold(text))
     })?;
     conn.create_scalar_function("shuffle", 2, flags, |values| {
         let (id, seed) = (values.get::<i64>(0)?, values.get::<i64>(1)?);

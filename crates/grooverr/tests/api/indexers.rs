@@ -2853,6 +2853,78 @@ async fn itgdb_search_keeps_the_order_of_the_site() {
     );
 }
 
+#[tokio::test]
+async fn itgdb_all_packs_reads_to_the_last_page() {
+    let site = FakeSite::start_asked(|asked| {
+        let nav = r#"<a href="/pack_search/">Search</a>
+            <a href="/pack_search/?q=&search_by=name&page=1">1</a>
+            <a href="/pack_search/?q=&search_by=name&page=2">2</a>
+            <a href="/pack_search/?q=&search_by=name&page=3">3</a>
+            <a href="/pack_search/?q=&search_by=name&page=4">4</a>"#;
+        let page = |rows| Reply::ok(format!("{}{nav}", itgdb::pack_list(rows)));
+        match asked.path.as_str() {
+            "/pack_search/?q=&search_by=name&page=1" => page(&[(1, "ITG Pack", "Dec 25, 2026", 1)]),
+            "/pack_search/?q=&search_by=name&page=2" => {
+                page(&[(2, "Other Pack", "Dec 25, 2026", 1)])
+            }
+            "/pack_search/?q=&search_by=name&page=3" => {
+                page(&[(3, "Third Pack", "Dec 25, 2026", 1)])
+            }
+            "/pack_search/?q=&search_by=name&page=4" => {
+                page(&[(4, "Fourth Pack", "Dec 25, 2026", 1)])
+            }
+            _ => Reply::status(404),
+        }
+    })
+    .await;
+    let arrowcloud = FakeSite::start(|_| {
+        Reply::ok(
+            json!({
+                "data": [{
+                    "id": 401,
+                    "name": "ITG Pack",
+                    "simfileCount": 1,
+                    "popularity": 1.0,
+                    "popularityUpdatedAt": "2026-12-29T00:00:00.000Z",
+                }],
+                "meta": {"page": 1, "limit": 100, "total": 1, "totalPages": 1, "hasNextPage": false},
+            })
+            .to_string(),
+        )
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [
+        ("arrowcloud", arrowcloud.url.clone()),
+        ("itgdb", site.url.clone()),
+    ]
+    .into();
+    let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    let answer = server
+        .member()
+        .call(
+            "ListRankingEntries",
+            json!({"parent": "indexers/arrowcloud/rankings/popular-packs"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        results(&answer)[0]["releases"],
+        json!(["indexers/itgdb/releases/pack-1"]),
+        "{answer}"
+    );
+    assert_eq!(
+        site.paths(),
+        [
+            "/pack_search/?q=&search_by=name&page=1",
+            "/pack_search/?q=&search_by=name&page=2",
+            "/pack_search/?q=&search_by=name&page=3",
+            "/pack_search/?q=&search_by=name&page=4",
+        ]
+    );
+}
+
 fn itgdb_level_pack() -> String {
     itgdb::pack_page(
         "Alpha Pack",

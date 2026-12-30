@@ -50,6 +50,8 @@ pub struct Config {
     pub indexer_retry_cap: Duration,
     /// How long the answer of a site is good.
     pub site_cache: Duration,
+    /// If the catalogue worker reads the full lists of the sites in the background.
+    pub catalogue: bool,
 }
 
 impl Config {
@@ -90,6 +92,7 @@ impl Config {
             indexer_backoff: Duration::from_mins(1),
             indexer_retry_cap: Duration::from_hours(24),
             site_cache: site_cache(env::var("GROOVERR_SITE_CACHE_HOURS").ok().as_deref())?,
+            catalogue: catalogue(env::var("GROOVERR_CATALOGUE").ok().as_deref())?,
         })
     }
 }
@@ -100,6 +103,15 @@ fn site_cache(hours: Option<&str>) -> Result<Duration> {
     let hours = hours.filter(|hours| (1..=720).contains(hours));
     let hours = hours.context("GROOVERR_SITE_CACHE_HOURS must be a whole number from 1 to 720")?;
     Ok(Duration::from_hours(hours))
+}
+
+/// If the sites are read in the background.
+fn catalogue(value: Option<&str>) -> Result<bool> {
+    match value {
+        None | Some("on") => Ok(true),
+        Some("off") => Ok(false),
+        Some(_) => anyhow::bail!("GROOVERR_CATALOGUE must be `on` or `off`"),
+    }
 }
 
 /// The two folders that have all others, if no variable moves them.

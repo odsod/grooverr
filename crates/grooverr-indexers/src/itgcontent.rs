@@ -106,7 +106,11 @@ fn step_artists(authors: &Authors, update_time: Option<Timestamp>) -> RankingLis
         page_url: Some(SITE.to_owned()),
         ..Ranking::default()
     };
-    RankingList { ranking, entries }
+    RankingList {
+        ranking,
+        entries,
+        levels: std::collections::HashMap::new(),
+    }
 }
 
 fn rip_list(rip: &Rip) -> RankingList {
@@ -138,7 +142,11 @@ fn rip_list(rip: &Rip) -> RankingList {
         page_url: Some(SITE.to_owned()),
         ..Ranking::default()
     };
-    RankingList { ranking, entries }
+    RankingList {
+        ranking,
+        entries,
+        levels: std::collections::HashMap::new(),
+    }
 }
 
 fn rip_description(rip: &Rip) -> String {

@@ -54,6 +54,7 @@ const MODULES: &[&str] = &[
     "indexer",
     "release",
     "ranking",
+    "publication",
     "download",
     "health_issue",
     "activity",

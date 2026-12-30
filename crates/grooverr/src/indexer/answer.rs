@@ -23,6 +23,9 @@ const KEPT: Duration = Duration::from_hours(30 * 24);
 /// The query that gives the bare list of all packs.
 pub(crate) const ALL_PACKS: &str = "all-packs";
 
+/// The query that gives the newest packs.
+pub(crate) const NEWEST: &str = "newest";
+
 /// An answer is good if it is not older than the setting, and if nobody asked for a new one since.
 const GOOD: &str = "read_time > ? AND read_time > ifnull(indexer.refresh_time, '')";
 
@@ -45,6 +48,8 @@ pub(crate) struct Answer<T> {
     pub(crate) value: T,
     /// It should be asked again.
     pub(crate) old: bool,
+    /// It was asked now and saved.
+    pub(crate) fresh: bool,
 }
 
 /// Gives the saved answer if it is good, or asks the site and saves what it says. If the site cannot be asked, the old answer is
@@ -73,7 +78,11 @@ pub(crate) async fn get<T: Serialize + DeserializeOwned + Send + 'static>(
             let (indexer, query) = (indexer.to_owned(), query.to_owned());
             let write = move |tx: &Transaction<'_>, _: &mut _| save(tx, &indexer, &query, &json);
             app.db.write(&Caller::server(), write).await?;
-            Ok(Answer { value, old: false })
+            Ok(Answer {
+                value,
+                old: false,
+                fresh: true,
+            })
         }
         Err(FetchError::Site(problem)) => old.ok_or(FetchError::Site(problem)),
         Err(error) => Err(error),
@@ -130,13 +139,17 @@ fn answer<T: DeserializeOwned>(
         .optional()?;
     Ok(row.and_then(|(json, old)| {
         let value = serde_json::from_str(&json).ok()?;
-        Some(Answer { value, old })
+        Some(Answer {
+            value,
+            old,
+            fresh: false,
+        })
     }))
 }
 
 fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<(), Error> {
     tx.execute(
-        "DELETE FROM site_answer WHERE read_time < ?",
+        "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ('all-packs', 'rankings', 'newest')",
         [time::before_now(KEPT)],
     )?;
     tx.execute(
@@ -144,4 +157,37 @@ fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<
         params![indexer, query, json, time::now()],
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_lists_of_all_packs_rankings_and_newest_stay() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE site_answer (indexer TEXT, query TEXT, answer TEXT, read_time TEXT,
+                PRIMARY KEY (indexer, query));",
+        )
+        .unwrap();
+        for query in ["all-packs", "rankings", "newest", "release:pack-1"] {
+            conn.execute(
+                "INSERT INTO site_answer VALUES ('indexers/a', ?1, '[]', '2000-01-01T00:00:00.000Z')",
+                [query],
+            )
+            .unwrap();
+        }
+        let tx = conn.transaction().unwrap();
+        save(&tx, "indexers/a", "search:x", "[]").unwrap();
+        let mut statement = tx
+            .prepare("SELECT query FROM site_answer ORDER BY query")
+            .unwrap();
+        let kept = statement
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert_eq!(kept, ["all-packs", "newest", "rankings", "search:x"]);
+    }
 }

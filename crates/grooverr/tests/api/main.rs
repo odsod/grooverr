@@ -21,6 +21,7 @@ mod log;
 mod players;
 mod playlists;
 mod preview;
+mod publications;
 mod rankings;
 mod schema;
 mod scores;
