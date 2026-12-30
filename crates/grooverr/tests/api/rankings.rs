@@ -618,6 +618,43 @@ async fn releases_come_from_both_sites() {
 }
 
 #[tokio::test]
+async fn rankings_do_not_ask_itgdb_for_all_packs() {
+    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
+    let itgdb = FakeSite::start(|_| Reply::status(500)).await;
+    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
+    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
+    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
+    let server = server_with_all(
+        &arrowcloud.url,
+        &itgcontent.url,
+        &smo.url,
+        &zenius.url,
+        |config| {
+            config.indexer_sites.insert("itgdb", itgdb.url.clone());
+        },
+    )
+    .await;
+    let tested = server
+        .admin()
+        .call("TestIndexer", json!({"path": "indexers/itgdb"}))
+        .await
+        .unwrap();
+    assert_eq!(tested["state"], "SUSPENDED", "{tested}");
+    let asked = itgdb.requests().len();
+    let answer = server
+        .member()
+        .call("ListRankingEntries", json!({"parent": RANKING}))
+        .await
+        .unwrap();
+    assert_eq!(results(&answer).len(), 4);
+    assert_eq!(itgdb.requests().len(), asked, "{:?}", itgdb.paths());
+    assert!(
+        !unreachable(&answer).contains(&"indexers/itgdb".to_owned()),
+        "{answer}"
+    );
+}
+
+#[tokio::test]
 async fn filters_orders_and_pages_read_every_example() {
     let (_site, server) = default_server().await;
     let list = |filter: &str, order: &str, size: i32, token: &str| {

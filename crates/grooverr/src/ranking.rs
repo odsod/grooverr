@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
-use grooverr_indexers::{Info, RankingList};
+use grooverr_indexers::{Info, Packs, RankingList};
 use grooverr_proto::v1::{
     GetRankingEntryRequest, GetRankingRequest, ListRankingEntriesRequest,
     ListRankingEntriesResponse, ListRankingsRequest, ListRankingsResponse, Ranking, RankingEntry,
@@ -203,6 +203,7 @@ async fn release_packs(app: &App) -> Result<(HashMap<String, Vec<String>>, Vec<S
             Ok(indexer::list(conn)?
                 .into_iter()
                 .filter_map(|indexer| release::release_parent(&indexer))
+                .filter(|path| indexer::info_of(path).is_some_and(|info| info.packs == Packs::All))
                 .collect::<Vec<_>>())
         })
         .await?;

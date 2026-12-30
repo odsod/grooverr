@@ -3,6 +3,7 @@ const SHORT = new Map([
   ["StepManiaOnline", "SMO"],
   ["Zenius-I-vanisher", "ZIv"],
   ["Etterna Online", "EO"],
+  ["ITGdb", "ITG"],
 ]);
 
 /** Which site has it, so short that it fits on a phone. */

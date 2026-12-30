@@ -16,10 +16,11 @@ use crate::support::{
     TestServer, config as test_config,
     etterna::{EtternaPack, etterna_site},
     files::{create_release, download_release, files_under, release_preview, songs_in, wait_state},
+    itgdb::{self, ItgdbData},
     site::{Asked, FakeSite, Reply},
     smo::{
         SiteData, SmoRow, detail_row, details, handler, pack_list, pack_ranges, sample_archive,
-        smo_alpha_site, smo_alpha_site_with, smo_pack_page,
+        smo_alpha_site, smo_alpha_site_with, smo_pack_page, smo_pack_site,
     },
     songs::{TestSong, song_zip, zip_tree, zip_with},
 };
@@ -27,6 +28,7 @@ use crate::support::{
 const INDEXER: &str = "indexers/stepmania-online";
 const ZENIUS: &str = "indexers/zenius-i-vanisher";
 const ETTERNA: &str = "indexers/etterna-online";
+const ITGDB: &str = "indexers/itgdb";
 const RELEASE: &str = "indexers/stepmania-online/releases/pack-1";
 const ZENIUS_PACK: &str = "indexers/zenius-i-vanisher/releases/pack-10";
 const ZENIUS_SONG: &str = "indexers/zenius-i-vanisher/releases/song-101";
@@ -87,6 +89,19 @@ async fn etterna_server(packs: Vec<EtternaPack>, archive: Vec<u8>) -> (FakeSite,
     (site.clone(), TestServer::with(running, folder).await)
 }
 
+async fn itgdb_server(site: &FakeSite) -> TestServer {
+    itgdb_server_with(site, |_| {}).await
+}
+
+async fn itgdb_server_with(site: &FakeSite, adjust: impl FnOnce(&mut Config)) -> TestServer {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [("itgdb", site.url.clone())].into();
+    adjust(&mut config);
+    let running = start(config).await.unwrap();
+    TestServer::with(running, folder).await
+}
+
 fn results(answer: &Json) -> Vec<Json> {
     answer["results"].as_array().cloned().unwrap_or_default()
 }
@@ -103,7 +118,7 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 5);
+    assert_eq!(list.len(), 6);
     let expected = [
         (
             "indexers/arrowcloud",
@@ -111,6 +126,7 @@ async fn indexers_are_fixed_and_sorted() {
             "https://arrowcloud.dance/",
         ),
         (ETTERNA, "Etterna Online", "https://etternaonline.com/"),
+        (ITGDB, "ITGdb", "https://itgdb.net/"),
         (INDEXER, "StepManiaOnline", "https://stepmaniaonline.net/"),
         (
             ZENIUS,
@@ -133,7 +149,7 @@ async fn indexers_are_fixed_and_sorted() {
         assert_eq!(indexer["hasCookie"], false);
         assert_eq!(
             indexer["hasReleases"],
-            [INDEXER, ZENIUS, ETTERNA].contains(&path)
+            [INDEXER, ZENIUS, ETTERNA, ITGDB].contains(&path)
         );
         let got = server.call("GetIndexer", json!({"path": path})).await;
         assert_eq!(&got, indexer);
@@ -543,7 +559,10 @@ async fn test_indexer_states_and_retry_after() {
         .await
         .unwrap();
     assert_eq!(results(&answer).len(), 0);
-    assert_eq!(answer["unreachable"], json!([ETTERNA, INDEXER, ZENIUS]));
+    assert_eq!(
+        answer["unreachable"],
+        json!([ETTERNA, ITGDB, INDEXER, ZENIUS])
+    );
     assert_eq!(site.requests().len(), before);
 
     server
@@ -994,7 +1013,10 @@ async fn an_indexer_that_is_down_is_named() {
         .unwrap();
     assert_eq!(results(&answer).len(), 0);
     assert_eq!(answer["totalSize"], 0);
-    assert_eq!(answer["unreachable"], json!([ETTERNA, INDEXER, ZENIUS]));
+    assert_eq!(
+        answer["unreachable"],
+        json!([ETTERNA, ITGDB, INDEXER, ZENIUS])
+    );
     let indexer = server
         .member()
         .call("GetIndexer", json!({"path": INDEXER}))
@@ -1436,7 +1458,11 @@ async fn discovery_ac1_one_indexer_down_keeps_others() {
         .unwrap();
     assert!(has_path(&answer, ZENIUS_SONG), "{answer}");
     assert!(has_path(&answer, ZENIUS_PACK), "{answer}");
-    assert_eq!(answer["unreachable"], json!([ETTERNA, INDEXER]), "{answer}");
+    assert_eq!(
+        answer["unreachable"],
+        json!([ETTERNA, ITGDB, INDEXER]),
+        "{answer}"
+    );
     let down = server
         .member()
         .call("GetIndexer", json!({"path": INDEXER}))
@@ -2704,4 +2730,569 @@ async fn new_packs_of_zenius_are_those_that_changed_last() {
     assert_eq!(paths(&answer), [ZENIUS_PACK, second], "{answer}");
     assert_eq!(answer["results"][0]["displayName"], "First Pack");
     assert_eq!(site.paths(), ["/simfiles.php?category=latest-user"]);
+}
+
+#[tokio::test]
+async fn itgdb_lists_newest_packs_with_dates_and_counts() {
+    let newest = itgdb::pack_list(&[
+        (2175, "Secret Stepfile Santa 2026", "Dec 25, 2026", 103),
+        (935, "140BPM Stamina Files", "2010", 3),
+    ]);
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest,
+        search: itgdb::pack_list(&[]),
+        pages: Vec::new(),
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": ITGDB}))
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [
+            "indexers/itgdb/releases/pack-2175".to_owned(),
+            "indexers/itgdb/releases/pack-935".to_owned(),
+        ]
+    );
+    let first = &results(&answer)[0];
+    assert_eq!(first["displayName"], "Secret Stepfile Santa 2026");
+    assert_eq!(first["type"], "PACK");
+    assert_eq!(first["songCount"], 103);
+    assert_eq!(first["pageUrl"], format!("{}/packs/2175/", site.url));
+    assert!(
+        first["publishTime"]
+            .as_str()
+            .unwrap()
+            .starts_with("2026-12-25T00:00:00"),
+        "{first}"
+    );
+    let second = &results(&answer)[1];
+    assert_eq!(second["displayName"], "140BPM Stamina Files");
+    assert_eq!(second["songCount"], 3);
+    assert!(second.get("publishTime").is_none(), "{second}");
+    assert_eq!(
+        site.paths(),
+        ["/pack_search/?q=&search_by=name&order_by=upload_date&order_dir=desc"]
+    );
+    let asked = site.requests().len();
+    let again = server
+        .member()
+        .call("ListReleases", json!({"parent": ITGDB}))
+        .await
+        .unwrap();
+    assert_eq!(again, answer);
+    assert_eq!(site.requests().len(), asked);
+}
+
+#[tokio::test]
+async fn itgdb_search_keeps_the_order_of_the_site() {
+    let search = itgdb::pack_list(&[
+        (2, "Beta Alpha", "2012", 4),
+        (1, "Alpha Pack", "Dec 1, 2020", 2),
+    ]);
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[]),
+        search,
+        pages: Vec::new(),
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": ITGDB, "filter": "search(\"alpha pack\")"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [
+            "indexers/itgdb/releases/pack-2".to_owned(),
+            "indexers/itgdb/releases/pack-1".to_owned(),
+        ]
+    );
+    assert_eq!(
+        site.paths(),
+        ["/pack_search/?q=alpha%20pack&search_by=name"]
+    );
+}
+
+fn itgdb_level_pack() -> String {
+    itgdb::pack_page(
+        "Alpha Pack",
+        "Dec 25, 2026",
+        &[("Download", "https://files.example.test/alpha.zip")],
+        &[
+            itgdb::song(101, "First Song", "(Remix)", "Artist One", "117.6", "150")
+                .singles(&[(0, 2), (1, 4), (2, 5), (3, 7), (4, 9), (5, 11)])
+                .doubles(&[(0, 3), (1, 5), (2, 8), (3, 10), (4, 12)]),
+            itgdb::song(102, "Second Song", "", "Artist Two", "120.0", "131.5")
+                .singles(&[])
+                .doubles(&[]),
+        ],
+    )
+}
+
+#[tokio::test]
+async fn itgdb_lists_songs_with_levels() {
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[(1, "Alpha Pack", "Dec 25, 2026", 2)]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![("/packs/1/".to_owned(), itgdb_level_pack())],
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/itgdb/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [
+            "indexers/itgdb/releases/song-1-101".to_owned(),
+            "indexers/itgdb/releases/song-1-102".to_owned(),
+        ]
+    );
+    let first = &results(&answer)[0];
+    assert_eq!(first["displayName"], "First Song");
+    assert_eq!(first["artist"], "Artist One");
+    assert_eq!(first["lengthSeconds"], 118);
+    assert_eq!(first["minBpm"], json!(150.0));
+    assert_eq!(first["maxBpm"], json!(150.0));
+    assert_eq!(first["minLevel"], 2);
+    assert_eq!(first["maxLevel"], 12);
+    assert_eq!(first["hasPreview"], true);
+    assert_eq!(first["packDisplayName"], "Alpha Pack");
+    assert_eq!(first["packRelease"], "indexers/itgdb/releases/pack-1");
+    assert_eq!(first["stepsTypes"], json!(["DANCE_SINGLE", "DANCE_DOUBLE"]));
+    assert!(first["pageUrl"].as_str().unwrap().ends_with("/songs/101/"));
+    let steps = first["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 11);
+    assert_eq!(
+        steps
+            .iter()
+            .map(|step| {
+                (
+                    step["stepsType"].as_str().unwrap(),
+                    step["difficulty"].as_str().unwrap(),
+                    step["level"].as_i64().unwrap(),
+                )
+            })
+            .collect::<Vec<_>>(),
+        [
+            ("DANCE_SINGLE", "BEGINNER", 2),
+            ("DANCE_SINGLE", "EASY", 4),
+            ("DANCE_SINGLE", "MEDIUM", 5),
+            ("DANCE_SINGLE", "HARD", 7),
+            ("DANCE_SINGLE", "CHALLENGE", 9),
+            ("DANCE_SINGLE", "EDIT", 11),
+            ("DANCE_DOUBLE", "EASY", 3),
+            ("DANCE_DOUBLE", "MEDIUM", 5),
+            ("DANCE_DOUBLE", "HARD", 8),
+            ("DANCE_DOUBLE", "CHALLENGE", 10),
+            ("DANCE_DOUBLE", "EDIT", 12),
+        ]
+    );
+    let second = &results(&answer)[1];
+    assert_eq!(second["displayName"], "Second Song");
+    assert_eq!(second["artist"], "Artist Two");
+    assert_eq!(second["lengthSeconds"], 120);
+    assert_eq!(second["minBpm"], json!(131.5));
+    assert_eq!(second["maxBpm"], json!(131.5));
+    assert!(second.get("steps").is_none(), "{second}");
+    assert!(second.get("stepsTypes").is_none(), "{second}");
+    assert!(second.get("minLevel").is_none(), "{second}");
+    assert_eq!(site.paths(), ["/packs/1/"]);
+}
+
+#[tokio::test]
+async fn itgdb_get_pack_song_and_missing() {
+    let pack = itgdb::pack_page(
+        "Alpha Pack",
+        "Dec 25, 2026",
+        &[("Download", "https://files.example.test/alpha.zip")],
+        &[
+            itgdb::song(101, "First Song", "", "Artist One", "117", "150")
+                .singles(&[(1, 4)])
+                .doubles(&[]),
+        ],
+    );
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![("/packs/1/".to_owned(), pack)],
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let got = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/itgdb/releases/pack-1"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(got["displayName"], "Alpha Pack");
+    assert_eq!(got["type"], "PACK");
+    assert_eq!(got["songCount"], 1);
+    assert_eq!(got["pageUrl"], format!("{}/packs/1/", site.url));
+    assert!(
+        got["publishTime"]
+            .as_str()
+            .unwrap()
+            .starts_with("2026-12-25T00:00:00")
+    );
+    let song = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/itgdb/releases/song-1-101"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(song["displayName"], "First Song");
+    assert_eq!(song["minLevel"], 4);
+    assert_eq!(song["maxLevel"], 4);
+    let missing_pack = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/itgdb/releases/pack-99"}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(missing_pack.reason, "NOT_FOUND", "{missing_pack}");
+    let missing_song = server
+        .member()
+        .call(
+            "GetRelease",
+            json!({"path": "indexers/itgdb/releases/song-1-999"}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(missing_song.reason, "NOT_FOUND", "{missing_song}");
+}
+
+#[tokio::test]
+async fn itgdb_pack_without_a_usable_link_has_no_preview() {
+    let mega = itgdb::pack_page(
+        "Mega Pack",
+        "2012",
+        &[("Download", "https://mega.nz/file/abc")],
+        &[
+            itgdb::song(101, "First Song", "", "Artist One", "117", "150")
+                .singles(&[])
+                .doubles(&[]),
+        ],
+    );
+    let bare = itgdb::pack_page(
+        "Bare Pack",
+        "2012",
+        &[],
+        &[
+            itgdb::song(201, "Second Song", "", "Artist Two", "117", "150")
+                .singles(&[])
+                .doubles(&[]),
+        ],
+    );
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![
+            ("/packs/1/".to_owned(), mega),
+            ("/packs/2/".to_owned(), bare),
+        ],
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let songs = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/itgdb/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(results(&songs)[0]["hasPreview"], false, "{songs}");
+    let made = create_release(&server, "indexers/itgdb/releases/pack-1").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+        "{failed}"
+    );
+    let message = failed["problems"][0]["message"].as_str().unwrap();
+    assert!(message.contains("https://mega.nz/file/abc"), "{message}");
+    assert!(message.contains("upload"), "{message}");
+    let made = create_release(&server, "indexers/itgdb/releases/pack-2").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "LINK_UNSUPPORTED",
+        "{failed}"
+    );
+    let message = failed["problems"][0]["message"].as_str().unwrap();
+    assert!(message.contains("no download link"), "{message}");
+    assert!(message.contains("upload"), "{message}");
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ITGDB}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+    assert!(indexer.get("problems").is_none(), "{indexer}");
+}
+
+#[tokio::test]
+async fn itgdb_two_links_take_the_first_supported_one() {
+    let archive = song_zip("Direct Pack", &["One"]);
+    let archive_for = archive.clone();
+    let files = FakeSite::start(move |_| Reply::ok(archive_for.clone())).await;
+    let direct = format!("{}/pack.zip", files.url);
+    let mediafire = "https://www.mediafire.com/file/x/Pack.zip/file";
+    let pack = itgdb::pack_page(
+        "Direct Pack",
+        "Dec 25, 2026",
+        &[("Download", mediafire), ("Mirror", &direct)],
+        &[itgdb::song(101, "One", "", "Artist One", "117", "150")
+            .singles(&[])
+            .doubles(&[])],
+    );
+    let drive = "https://drive.google.com/file/d/abc/view?usp=sharing";
+    let other = itgdb::pack_page(
+        "Drive Pack",
+        "Dec 25, 2026",
+        &[("Download", mediafire), ("Mirror", drive)],
+        &[itgdb::song(201, "Two", "", "Artist Two", "117", "150")
+            .singles(&[])
+            .doubles(&[])],
+    );
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![
+            ("/packs/1/".to_owned(), pack),
+            ("/packs/2/".to_owned(), other),
+        ],
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let done = download_release(&server, "indexers/itgdb/releases/pack-1").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert!(server.packs().join("Direct Pack/One/song.sm").is_file());
+    assert!(
+        files.paths().iter().any(|path| path == "/pack.zip"),
+        "{:?}",
+        files.paths()
+    );
+    let drive_pack = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/itgdb/releases/pack-2\"",
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(results(&drive_pack)[0]["hasPreview"], true);
+}
+
+#[tokio::test]
+async fn itgdb_pack_from_a_fake_stepmaniaonline_downloads() {
+    let smo = FakeSite::start(smo_pack_site("My Pack", 4518)).await;
+    let pack = itgdb::pack_page(
+        "My Pack",
+        "Dec 25, 2026",
+        &[("Download", "https://stepmaniaonline.net/pack/4518")],
+        &[
+            itgdb::song(101, "First Song", "", "Artist One", "117", "150")
+                .singles(&[])
+                .doubles(&[]),
+        ],
+    );
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![("/packs/1/".to_owned(), pack)],
+    })
+    .await;
+    let smo_url = smo.url.clone();
+    let server = itgdb_server_with(&site, |config| {
+        config.indexer_sites.insert("stepmania-online", smo_url);
+    })
+    .await;
+    let done = download_release(&server, "indexers/itgdb/releases/pack-1").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert!(server.packs().join("My Pack/First Song/song.sm").is_file());
+    assert!(
+        smo.paths()
+            .iter()
+            .any(|path| path == "/download/pack/4518/"),
+        "{:?}",
+        smo.paths()
+    );
+}
+
+#[tokio::test]
+async fn itgdb_song_then_pack_are_the_same_files() {
+    let archive = song_zip("Pack One", &["First Song", "Second Song"]);
+    let archive_for = archive.clone();
+    let files = FakeSite::start(move |_| Reply::ok(archive_for.clone())).await;
+    let link = format!("{}/pack.zip", files.url);
+    let page = || {
+        itgdb::pack_page(
+            "Pack One",
+            "Dec 25, 2026",
+            &[("Download Pack One (new sync)", &link)],
+            &[
+                itgdb::song(
+                    101,
+                    "First Song",
+                    "(Winter Mix)",
+                    "Artist One",
+                    "117",
+                    "150",
+                )
+                .singles(&[])
+                .doubles(&[]),
+                itgdb::song(102, "Second Song", "", "Artist Two", "120", "150")
+                    .singles(&[])
+                    .doubles(&[]),
+            ],
+        )
+    };
+    let data = || ItgdbData {
+        newest: itgdb::pack_list(&[]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![("/packs/1/".to_owned(), page())],
+    };
+
+    let site = itgdb::itgdb_site(data()).await;
+    let song_then_pack = itgdb_server(&site).await;
+    let done = download_release(&song_then_pack, "indexers/itgdb/releases/song-1-101").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    let done = download_release(&song_then_pack, "indexers/itgdb/releases/pack-1").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    let after_song = files_under(&song_then_pack.packs());
+
+    let site = itgdb::itgdb_site(data()).await;
+    let at_once = itgdb_server(&site).await;
+    let done = download_release(&at_once, "indexers/itgdb/releases/pack-1").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert_eq!(files_under(&at_once.packs()), after_song);
+}
+
+#[tokio::test]
+async fn itgdb_changed_page_is_indexer_changed() {
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: "<html><body>changed page</body></html>".to_owned(),
+        search: itgdb::pack_list(&[]),
+        pages: vec![(
+            "/packs/1/".to_owned(),
+            "<html><body>changed pack</body></html>".to_owned(),
+        )],
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": ITGDB}))
+        .await
+        .unwrap();
+    assert!(results(&answer).is_empty(), "{answer}");
+    assert_eq!(answer["unreachable"], json!([ITGDB]), "{answer}");
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ITGDB}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "FAILED", "{indexer}");
+    assert_eq!(
+        indexer["problems"][0]["reason"], "INDEXER_CHANGED",
+        "{indexer}"
+    );
+
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[(1, "Alpha Pack", "Dec 25, 2026", 1)]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![(
+            "/packs/1/".to_owned(),
+            "<html><body>changed pack</body></html>".to_owned(),
+        )],
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let songs = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": "pack_release == \"indexers/itgdb/releases/pack-1\"",
+            }),
+        )
+        .await
+        .unwrap();
+    assert!(results(&songs).is_empty(), "{songs}");
+    assert_eq!(songs["unreachable"], json!([ITGDB]), "{songs}");
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ITGDB}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "FAILED", "{indexer}");
+    assert_eq!(
+        indexer["problems"][0]["reason"], "INDEXER_CHANGED",
+        "{indexer}"
+    );
+}
+
+#[tokio::test]
+async fn itgdb_file_host_down_leaves_itgdb_active() {
+    let down = FakeSite::start(|_| Reply::status(503).header("Retry-After", "60")).await;
+    let link = format!("{}/pack.zip", down.url);
+    let pack = itgdb::pack_page(
+        "Down Pack",
+        "Dec 25, 2026",
+        &[("Download", &link)],
+        &[
+            itgdb::song(101, "First Song", "", "Artist One", "117", "150")
+                .singles(&[])
+                .doubles(&[]),
+        ],
+    );
+    let site = itgdb::itgdb_site(ItgdbData {
+        newest: itgdb::pack_list(&[]),
+        search: itgdb::pack_list(&[]),
+        pages: vec![("/packs/1/".to_owned(), pack)],
+    })
+    .await;
+    let server = itgdb_server(&site).await;
+    let made = create_release(&server, "indexers/itgdb/releases/pack-1").await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(failed["problems"][0]["reason"], "SITE_DOWN", "{failed}");
+    let indexer = server
+        .member()
+        .call("GetIndexer", json!({"path": ITGDB}))
+        .await
+        .unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+    assert!(indexer.get("problems").is_none(), "{indexer}");
 }

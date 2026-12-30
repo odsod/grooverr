@@ -8,7 +8,7 @@ use buffa::Message;
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
-use grooverr_indexers::{Info, Want};
+use grooverr_indexers::{Info, Packs, Want};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Release, ReleasePreview, ReleaseService, Sync, release::Type,
@@ -157,7 +157,7 @@ pub(crate) fn release_parent(indexer: &grooverr_proto::v1::Indexer) -> Option<St
     }
     let path = indexer.path.clone()?;
     indexer::info_of(&path)
-        .is_some_and(|info| info.has_releases)
+        .is_some_and(|info| info.packs != Packs::None)
         .then_some(path)
 }
 

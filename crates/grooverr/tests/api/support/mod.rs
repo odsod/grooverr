@@ -2,6 +2,7 @@
 
 pub mod etterna;
 pub mod files;
+pub mod itgdb;
 pub mod site;
 pub mod smo;
 pub mod songs;
@@ -82,6 +83,7 @@ pub fn config(folder: &Path) -> Config {
             ("arrowcloud", "http://127.0.0.1:1".to_owned()),
             ("itgcontent", "http://127.0.0.1:1".to_owned()),
             ("etterna-online", "http://127.0.0.1:1".to_owned()),
+            ("itgdb", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
         indexer_delay: Duration::from_nanos(1),

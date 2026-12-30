@@ -9,7 +9,7 @@ use std::{
 };
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_indexers::{Failure, INDEXERS, Info};
+use grooverr_indexers::{Failure, INDEXERS, Info, Packs};
 use grooverr_proto::v1::{
     GetIndexerRequest, Indexer, IndexerService, ListIndexersRequest, ListIndexersResponse, Problem,
     RefreshIndexerRequest, TestIndexerRequest, UpdateIndexerRequest, indexer::State,
@@ -264,7 +264,7 @@ pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> 
         site_url: Some(info.site_url.to_owned()),
         enabled: row.get("enabled")?,
         accepts_cookie: Some(info.accepts_cookie),
-        has_releases: Some(info.has_releases),
+        has_releases: Some(info.packs != Packs::None),
         cookie: None,
         has_cookie: Some(row.get("has_cookie")?),
         retry_time: row::time(row, "retry_time")?.into(),

@@ -7,7 +7,9 @@ use grooverr_proto::v1::{
 };
 use serde::Deserialize;
 
-use crate::{Client, Failure, Want, link, number, pack_id_of, parse_json, percent_encode};
+use crate::{
+    Client, Failure, Want, link, number, pack_id_of, parse_json, percent_encode, song_ref,
+};
 
 pub(crate) const ID: &str = "etterna-online";
 const SITE: &str = "https://etternaonline.com/";
@@ -339,17 +341,11 @@ fn song_release(song: &Song, pack_id: u64) -> Release {
         credit: non_empty(song.author.as_deref()),
         min_bpm: song.min_bpm.as_deref().and_then(bpm),
         max_bpm: song.max_bpm.as_deref().and_then(bpm),
-        length_seconds: song.length.as_deref().and_then(length_seconds),
+        length_seconds: song.length.as_deref().and_then(crate::rounded),
         has_preview: Some(true),
         steps,
         ..Release::default()
     }
-}
-
-fn song_ref(release_id: &str) -> Option<(u64, u64)> {
-    let rest = release_id.strip_prefix("song-")?;
-    let (pack_id, song_id) = rest.split_once('-')?;
-    Some((pack_id.parse().ok()?, song_id.parse().ok()?))
 }
 
 fn difficulty_of(value: &str) -> Option<Difficulty> {
@@ -374,14 +370,6 @@ fn non_empty(value: Option<&str>) -> Option<String> {
 fn bpm(text: &str) -> Option<f64> {
     let value = text.trim().parse::<f64>().ok()?;
     (value.is_finite() && value >= 0.0).then_some(value)
-}
-
-fn length_seconds(text: &str) -> Option<i32> {
-    let value = text.trim().parse::<f64>().ok()?;
-    if !value.is_finite() || value < 0.0 {
-        return None;
-    }
-    value.round().to_string().parse::<i32>().ok()
 }
 
 fn size_bytes(text: &str) -> Option<i64> {
