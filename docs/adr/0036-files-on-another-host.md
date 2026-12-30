@@ -46,10 +46,9 @@ date: 2026-12-29
 - **The limit of requests is for each host,** and not for each indexer. A pack of ITGdb that is on StepManiaOnline counts there.
 - **No cookie goes with a request for a file.** No site with releases needs one.
 
-### Rankings do not ask ITGdb for all its packs
+### The full list of ITGdb
 
-- It shows its list in dozens of pages. That is not "a few requests" ([ADR-0030](0030-rankings.md#consequences)), and somebody would wait for it.
-- So an entry of a ranking does not name a release of ITGdb. A search finds it.
+- See [ADR-0037](0037-one-catalogue.md#reading-the-sites).
 
 ## Alternatives considered
 

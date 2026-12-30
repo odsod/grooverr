@@ -1,10 +1,11 @@
 ---
 status: accepted
-updated: 2026-12-29
+updated: 2026-12-30
 design:
   - ../adr/0009-indexers.md
   - ../adr/0030-rankings.md
-  - ../adr/0035-an-event-is-a-pack.md
+  - ../adr/0037-one-catalogue.md
+  - ../adr/0038-events.md
   - ../adr/0036-files-on-another-host.md
   - ../adr/0033-places-and-patterns.md
   - ../adr/0004-original-files.md
@@ -81,7 +82,6 @@ design:
 
 ### Not planned
 
-- A list for each event. An event is a pack, and a search finds it ([ADR-0035](../adr/0035-an-event-is-a-pack.md)).
 - A wanted list, or automatic download of new packs
   ([ADR-0009](../adr/0009-indexers.md)).
 - Upload packs to a site.

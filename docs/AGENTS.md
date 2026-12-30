@@ -100,6 +100,10 @@ Alternatives considered, Consequences.
 - **Status:** `proposed` → `accepted` → `superseded` or `deprecated`. A superseded one also has
   `superseded_by: NNNN-<slug>.md`. Edit a proposed ADR freely. Change only the status of an accepted
   one. Never delete one.
+- **A superseded ADR keeps only its frontmatter, its title and a link to the new one,** so that a search finds no old
+  decisions. The new one says again what still holds. The old text is in the history of the file.
+- **If a new ADR replaces only a part of an accepted one,** cut that part from the old one, and put a link to the new one in its place. This is the
+  only change to its text.
 - A change that contradicts an accepted ADR needs a new ADR and the maintainer's
   approval first.
 

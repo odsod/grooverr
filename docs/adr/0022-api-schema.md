@@ -220,10 +220,10 @@ DeadSync uses both, and so do we:
   - The replay of a score: large, and only for the game.
   - Of a player: weight, birth year, calories and heart rate, which are private, and the options, which the game changes
     ([ADR-0005](0005-player-data.md)).
-- **A step artist is a question, not a field.** Simfiles have no fixed place for it: it can be in the credit, the
+- **The text about a step artist stays as it is.** Simfiles have no fixed place for it: it can be in the credit, the
   description or the chart name ([research](../research/step-artist.md)). So the steps have all three as they are, and
-  the filter `has_step_artist("name")` looks in all of them. There is no resource for it: upstream has no ID or list,
-  and to tell who is meant would be a guess.
+  the filter `has_step_artist("name")` looks in all of them. Who is meant: see
+  [ADR-0039](0039-step-artists.md).
 - **Notes are in the steps of a preview, and not in the chart.** Their times depend on the offset and stops of the
   song, which are not in the hash. A song that an indexer offers often has no chart in the library, and has a preview.
 - A chart has the title and artist of its first song: a list of charts can be read by itself, and sorted by them.
