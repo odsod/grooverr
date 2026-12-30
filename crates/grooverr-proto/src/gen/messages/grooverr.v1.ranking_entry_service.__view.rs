@@ -284,8 +284,8 @@ pub struct ListRankingEntriesRequestView<'a> {
     /// - Paths: `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
     ///   set.
     /// - List of paths: `releases`. With `in` and `size()`.
-    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and
-    ///   `>=`.
+    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `weekly_play_counts.size()`,
+    ///   `weekly_player_counts.size()`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -616,8 +616,8 @@ impl ListRankingEntriesRequestOwnedView {
     /// - Paths: `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
     ///   set.
     /// - List of paths: `releases`. With `in` and `size()`.
-    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and
-    ///   `>=`.
+    /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `weekly_play_counts.size()`,
+    ///   `weekly_player_counts.size()`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.

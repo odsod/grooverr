@@ -5,6 +5,7 @@ import { ErrorNotice } from "@/components/notice";
 import { Loading } from "@/components/page";
 import { GetButton } from "@/discover/get-button";
 import { type Offer, ofRelease, siteOf } from "@/discover/offer";
+import { columnsOf, PopularityHeadings, PopularityOf } from "@/discover/popularity";
 import { SiteBadge } from "@/discover/site-badge";
 import type { Wanted } from "@/discover/use-downloads";
 import { usePackReleaseSongs, useSiteNames } from "@/discover/use-releases";
@@ -26,32 +27,37 @@ const OPEN =
 
 /** Packs that open to their songs, as in the library. */
 export function PackOffers({ offers, ...opened }: Opened & { offers: Offer[] }) {
+  const columns = columnsOf(offers);
   return (
-    <ul>
-      {offers.map((offer) => {
-        const [release] = offer.releases;
-        const isOpen = release === opened.pack;
-        return (
-          <li key={release}>
-            <div className={cn(ROW, isOpen && "bg-accent")}>
-              <ChevronRightIcon className={cn("size-4 shrink-0 transition-transform", isOpen && "rotate-90")} />
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => opened.onPack(isOpen ? undefined : release)}
-                className={OPEN}
-              >
-                <OfferText offer={offer} withSites />
-              </button>
-              <span className="relative">
-                <GetButton offer={offer} onGet={opened.onGet} />
-              </span>
-            </div>
-            {isOpen && <SongsOf {...opened} pack={release} />}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <PopularityHeadings {...columns} />
+      <ul>
+        {offers.map((offer) => {
+          const [release] = offer.releases;
+          const isOpen = release === opened.pack;
+          return (
+            <li key={release}>
+              <div className={cn(ROW, isOpen && "bg-accent")}>
+                <ChevronRightIcon className={cn("size-4 shrink-0 transition-transform", isOpen && "rotate-90")} />
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => opened.onPack(isOpen ? undefined : release)}
+                  className={OPEN}
+                >
+                  <OfferText offer={offer} withSites />
+                </button>
+                <PopularityOf offer={offer} {...columns} />
+                <span className="relative">
+                  <GetButton offer={offer} onGet={opened.onGet} />
+                </span>
+              </div>
+              {isOpen && <SongsOf {...opened} pack={release} />}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -95,14 +101,15 @@ export function SongOffers({ offers, withSites = false, song, onSong, onGet }: S
   );
 }
 
-function OfferText({ offer: { name, releases, about }, withSites }: { offer: Offer; withSites: boolean }) {
+function OfferText({ offer: { name, releases, about, aboutShort }, withSites }: { offer: Offer; withSites: boolean }) {
   const nameOf = useSiteNames();
   return (
     <>
       <span className="block truncate font-medium">{name}</span>
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {withSites && releases.map((release) => <SiteBadge key={release} name={nameOf(siteOf(release))} />)}
-        <span className="truncate">{about}</span>
+        <span className="truncate md:hidden">{aboutShort}</span>
+        <span className="hidden truncate md:inline">{about}</span>
       </span>
     </>
   );

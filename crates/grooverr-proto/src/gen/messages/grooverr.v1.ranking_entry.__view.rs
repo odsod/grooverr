@@ -66,6 +66,16 @@ pub struct RankingEntryView<'a> {
     ///
     /// Field 13: `releases`
     pub releases: ::buffa::RepeatedView<'a, &'a str>,
+    /// How often it was played in each week, oldest first. Each number is for 7 days. The last one is the last 7 days.
+    /// Empty if the site does not say.
+    ///
+    /// Field 14: `weekly_play_counts`
+    pub weekly_play_counts: ::buffa::RepeatedView<'a, i32>,
+    /// How many people played it in each week, oldest first. Each number is for 7 days. The last one is the last 7
+    /// days. Empty if the site does not say.
+    ///
+    /// Field 15: `weekly_player_counts`
+    pub weekly_player_counts: ::buffa::RepeatedView<'a, i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for RankingEntryView<'a> {
@@ -195,6 +205,46 @@ impl<'a> ::buffa::MessageView<'a> for RankingEntryView<'a> {
                 )?;
                 view.releases.push(__elem);
             }
+            14u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                    ::buffa::types::extend_packed_int32(
+                        payload,
+                        view.weekly_play_counts.as_mut_vec(),
+                        ::buffa::encoding::count_varints(payload),
+                    )?;
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    view.weekly_play_counts
+                        .push(::buffa::types::decode_int32(&mut cur)?);
+                } else {
+                    return Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
+            15u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                    ::buffa::types::extend_packed_int32(
+                        payload,
+                        view.weekly_player_counts.as_mut_vec(),
+                        ::buffa::encoding::count_varints(payload),
+                    )?;
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    view.weekly_player_counts
+                        .push(::buffa::types::decode_int32(&mut cur)?);
+                } else {
+                    return Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -230,6 +280,8 @@ impl<'a> ::buffa::MessageView<'a> for RankingEntryView<'a> {
             artist: self.artist.map(|s| s.to_string()),
             pack_display_name: self.pack_display_name.map(|s| s.to_string()),
             releases: self.releases.iter().map(|s| s.to_string()).collect(),
+            weekly_play_counts: self.weekly_play_counts.to_vec(),
+            weekly_player_counts: self.weekly_player_counts.to_vec(),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -280,6 +332,22 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingEntryView<'a> {
         for v in &self.releases {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if !self.weekly_play_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_play_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
+        if !self.weekly_player_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_player_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -329,6 +397,28 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingEntryView<'a> {
         }
         for v in &self.releases {
             ::buffa::types::put_string_field(13u32, v, buf);
+        }
+        if !self.weekly_play_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_play_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(14u32, payload, buf);
+            for &v in &self.weekly_play_counts {
+                ::buffa::types::encode_int32(v, buf);
+            }
+        }
+        if !self.weekly_player_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_player_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(15u32, payload, buf);
+            for &v in &self.weekly_player_counts {
+                ::buffa::types::encode_int32(v, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -393,6 +483,20 @@ impl<'__a> ::serde::Serialize for RankingEntryView<'__a> {
         }
         if !self.releases.is_empty() {
             __map.serialize_entry("releases", &*self.releases)?;
+        }
+        if !self.weekly_play_counts.is_empty() {
+            __map
+                .serialize_entry(
+                    "weeklyPlayCounts",
+                    &::buffa::json_helpers::RepeatedJson(&self.weekly_play_counts),
+                )?;
+        }
+        if !self.weekly_player_counts.is_empty() {
+            __map
+                .serialize_entry(
+                    "weeklyPlayerCounts",
+                    &::buffa::json_helpers::RepeatedJson(&self.weekly_player_counts),
+                )?;
         }
         __map.end()
     }
@@ -581,6 +685,22 @@ impl RankingEntryOwnedView {
     #[must_use]
     pub fn releases(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().releases
+    }
+    /// How often it was played in each week, oldest first. Each number is for 7 days. The last one is the last 7 days.
+    /// Empty if the site does not say.
+    ///
+    /// Field 14: `weekly_play_counts`
+    #[must_use]
+    pub fn weekly_play_counts(&self) -> &::buffa::RepeatedView<'_, i32> {
+        &self.0.reborrow().weekly_play_counts
+    }
+    /// How many people played it in each week, oldest first. Each number is for 7 days. The last one is the last 7
+    /// days. Empty if the site does not say.
+    ///
+    /// Field 15: `weekly_player_counts`
+    #[must_use]
+    pub fn weekly_player_counts(&self) -> &::buffa::RepeatedView<'_, i32> {
+        &self.0.reborrow().weekly_player_counts
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<RankingEntryView<'static>>>

@@ -88,6 +88,16 @@ const ENTRY_TABLE: Table = Table {
         json_field!("play_count", "playCount", Kind::Number),
         json_field!("player_count", "playerCount", Kind::Number),
         json_field!("song_count", "songCount", Kind::Number),
+        Field {
+            name: "weekly_play_counts.size()",
+            sql: "json_array_length(COALESCE(json_extract(value, '$.weeklyPlayCounts'), '[]'))",
+            kind: Kind::Number,
+        },
+        Field {
+            name: "weekly_player_counts.size()",
+            sql: "json_array_length(COALESCE(json_extract(value, '$.weeklyPlayerCounts'), '[]'))",
+            kind: Kind::Number,
+        },
     ],
     functions: &[],
     lists: &[],
