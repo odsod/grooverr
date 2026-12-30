@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-30
 ---
 
@@ -25,7 +25,8 @@ date: 2026-12-30
 - **A publication is a pack as its makers published it.** A release is what one site offers of it, and a pack is what the library has. A person only reads "pack".
 - **The catalogue is worked out from the saved answers,** and can be made again at any time. Nobody edits it.
 - Paths: `publications/{id}` and `publications/{id}/songs/{id}`. `pack` and `song` say what the library has.
-- **Discover and agents use the catalogue.** To get something, a client names it, and Grooverr takes the best release. Or the client names the release.
+- **Discover and agents use the catalogue.** Its releases come best first, so to get something, a client gives the first one to
+  CreateDownload.
 - **A pack is in the catalogue if at least one site offers it.** A site that only ranks adds facts, and no packs. So there is no list of wanted packs: what is in the
   catalogue can be got, or has a link for a person to follow.
 - A new site needs only its reader.
@@ -34,7 +35,9 @@ date: 2026-12-30
 
 Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) follow the same rules:
 
-- **The name is the identity.** Two names are the same without case, spaces, signs and accents, and the ID is made from that.
+- **The name is the identity, and the ID is its slug:** `G. Rosewood` is `g-rosewood`. Names with the same slug are the same thing. So case, signs and accents do not
+  count, and spaces do. A name of only signs has its hash.
+- The slug has no hash behind it and is not cut, as other IDs are ([ADR-0022](0022-api-schema.md#ids)): two spellings must give one ID.
 - **They are worked out from saved answers,** and nobody edits them.
 - **The library links to them,** and is never changed by them. The link is made at each read.
 - **What the sites lack or get wrong is a short list in this repo,** put on top of the answers. A kind gets such a list only when it needs one.
@@ -52,7 +55,8 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 ### When two are the same
 
 - **Packs: the same name.** If the numbers of songs differ, it is still one pack, and each release shows its own.
-- If one site has two packs of one name, the number of songs tells them apart. If it cannot, they stay two.
+- If one site has two packs of one name, the number of songs tells them apart. If it cannot, they stay two. The second then has a
+  hash of its release behind the slug.
 - **Songs: in the same pack, the same title and artist,** or the same hash of a chart where a site gives it.
 - The same song in two packs is two songs, because the charts often differ.
 
@@ -82,7 +86,8 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 ### Plays of a chart
 
-- **`publications/{id}/plays` is a singleton,** read only when somebody opens a pack. For each chart it has the plays and the number of players of the last 7 days.
+- **`publications/{id}/stats` is a singleton,** read only when somebody opens a pack. For each site that has them, it has the plays and the number of
+  players of each chart in the last 7 days. The numbers of two sites stay apart.
 - [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 1,000. A pack with more is counted over a shorter time, and
   `start_time` says since when.
 - This is the only use of a list of plays ([ADR-0030](0030-rankings.md#no-data-about-players)). **Grooverr counts and forgets:** no name, ID or score of a
@@ -92,6 +97,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 - **Grooverr reads the full list of packs of each site that is on once a day,** in the background, within the limits of [ADR-0009](0009-indexers.md#access-and-load). Until now it did so
   only when somebody looked.
+- This is one more worker of [ADR-0028](0028-background-work.md). It works out the catalogue again when an answer has changed.
 - So [ITGdb](../research/itgdb.md) is in the catalogue like the others. Its list is dozens of pages, and nobody waits for it.
 - A site that is down keeps its old answer, and is named.
 

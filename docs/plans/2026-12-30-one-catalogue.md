@@ -1,0 +1,47 @@
+---
+status: active
+design:
+  - ../adr/0037-one-catalogue.md
+  - ../adr/0038-events.md
+  - ../adr/0039-step-artists.md
+  - ../prd/discovery.md
+---
+
+# Plan: One catalogue in Discover
+
+## Goal
+
+- Discover and the API show one catalogue over all sites, with levels, plays, events and step artists. An agent that has only the skill can use it.
+
+## Scope
+
+- **In:** publications, their songs and stats, events, step artists, the page, the guide for agents, and tries with the real sites.
+- **Out:** a wanted list, automatic downloads, scores of events, profiles of players in Discover, and a copy of the spreadsheet in Grooverr.
+
+## Steps
+
+One pull request each, in this order.
+
+1. **Packs of the catalogue** ([#89](https://github.com/odsod/grooverr/issues/89)): the worker that reads the sites, the full lists that stay, joining, `GetPublication` and `ListPublications`.
+2. **Events and step artists** ([#90](https://github.com/odsod/grooverr/issues/90)): the spreadsheet, two short lists of corrections, and the links from packs, steps and rankings.
+3. **Songs and stats** ([#91](https://github.com/odsod/grooverr/issues/91)): `PublicationSongService` and `GetPublicationStats`.
+4. **Discover** ([#92](https://github.com/odsod/grooverr/issues/92)): the page and the guide. The lists for each site go away, with `copy_releases` and the releases of a ranking entry.
+
+After step 3 and after step 4, agents that know only the skill get 10 tasks, as in [ADR-0031](../adr/0031-documentation-for-agents.md#checks). After step 4, somebody walks through the page with real data.
+
+## Open questions
+
+- None.
+
+## Done when
+
+- `mise run build` passes for each step, and `mise run criteria` shows each criterion of the PRD as proven.
+- **Real sites:** the catalogue is read once. A second start makes no request for the same lists. A list of the whole catalogue takes less than 200 ms (median of 20).
+- **Agents:** 18 of 20 runs are right for each of three kinds of agents, none invents a pack, and the median of failed calls is at most 1.
+- **Page:** each flow works on a computer and on a phone, in light and dark, and with the keyboard only.
+
+## Progress log
+
+Newest first.
+
+- 2026-12-30: The plan is written, and the schema is reviewed.

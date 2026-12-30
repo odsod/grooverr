@@ -79,6 +79,14 @@ In 3,652 `.ssc` files of the same collection, with 14,096 charts (some files are
 - **ITGdb** names the authors of a pack in its list.
 - **The spreadsheet of the community** has them for 1,194 of 2,058 packs, and 189 of these say "Various". It names 81 of the 300, and 14 of the first 20.
 
+### Names as slugs
+
+- The 300 names of itgcontent.net and those in the index of the spreadsheet are 712 names, and 697 slugs. We read all 14 that were joined as the same name, such as
+  `Spooty` and `Spooty!`.
+- Without spaces, three more pairs would join, such as `D.Vogan` and `DVogan`.
+- Of 10,638 names of packs on StepManiaOnline and Zenius-I-vanisher, 39 slugs joined several. Without spaces it would be 20 more. Of 356 packs of ArrowCloud, 345 are
+  found by slug, and 346 without spaces.
+
 ## Sources
 
 - [NotesLoaderSM.cpp](https://github.com/itgmania/itgmania/blob/release/src/NotesLoaderSM.cpp) and
