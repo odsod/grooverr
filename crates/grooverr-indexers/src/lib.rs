@@ -31,7 +31,7 @@ use tokio::sync::Mutex as AsyncMutex;
 
 use pack_archive::PackEnd;
 
-pub use arrowcloud::{PlayCount, Plays};
+pub use arrowcloud::{Hashes, PlayCount, Plays};
 
 /// How much of the packs of a site Grooverr can list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +84,7 @@ impl From<Vec<Release>> for PackList {
 }
 
 /// All rankings of one site, with their entries.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RankingList {
     /// The ranking.
     pub ranking: Ranking,
@@ -96,6 +96,9 @@ pub struct RankingList {
     /// Where to get each song, by the path of its entry. Only some sites give them.
     #[serde(default)]
     pub releases: HashMap<String, Vec<String>>,
+    /// The date on which each pack last changed, by its ID. Only some sites give them.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub pack_updates: HashMap<String, String>,
 }
 
 /// All indexers that this version of Grooverr has.
@@ -419,6 +422,19 @@ impl Client {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
             arrowcloud::ID => arrowcloud::plays(self, base, pack_id, since).await,
+            _ => Err(Failure::NotFound),
+        }
+    }
+
+    /// Reads the chart hashes of one pack of `ArrowCloud`.
+    ///
+    /// # Errors
+    ///
+    /// If the site does not answer or its answer cannot be read.
+    pub async fn hashes(&self, id: &str, pack_id: &str) -> Result<Vec<String>, Failure> {
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
+        match id {
+            arrowcloud::ID => arrowcloud::hashes(self, base, pack_id).await,
             _ => Err(Failure::NotFound),
         }
     }

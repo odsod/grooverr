@@ -335,3 +335,12 @@ CREATE TABLE publication_ranking (
 ) STRICT, WITHOUT ROWID;
 
 CREATE INDEX publication_ranking_ranking ON publication_ranking (ranking, position);
+
+-- The chart hashes of each publication, from the packs of ArrowCloud (ADR-0037). It is made again with the publications.
+CREATE TABLE chart_publication (
+  hash TEXT NOT NULL,
+  publication TEXT NOT NULL REFERENCES publication (path) ON DELETE CASCADE,
+  PRIMARY KEY (hash, publication)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX chart_publication_publication ON chart_publication (publication);

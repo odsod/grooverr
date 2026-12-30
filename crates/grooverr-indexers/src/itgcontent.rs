@@ -111,6 +111,7 @@ fn step_artists(authors: &Authors, update_time: Option<Timestamp>) -> RankingLis
         entries,
         levels: std::collections::HashMap::new(),
         releases: std::collections::HashMap::new(),
+        ..RankingList::default()
     }
 }
 
@@ -148,6 +149,7 @@ fn rip_list(rip: &Rip) -> RankingList {
         entries,
         levels: std::collections::HashMap::new(),
         releases: std::collections::HashMap::new(),
+        ..RankingList::default()
     }
 }
 

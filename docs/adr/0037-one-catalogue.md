@@ -94,6 +94,22 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
   is too much for the sites.
 - A song comes from its own file, or out of the archive of its pack. The client does not see a difference.
 
+### The pack that a song is from
+
+- **A song of the library names the packs that have the same chart, by the hash of its charts, and never by its title.** The same music can have
+  another title in a folder of one's own, and two songs with one title can have other charts.
+- **The hashes of a pack of ArrowCloud are read from `/simfiles?packId=<id>`.** The list of its packs and their `updatedAt` comes from the
+  answer that its rankings already get, and is not asked again. The songs of a pack are read only when its `updatedAt` is not the one that
+  was saved. Each pack is saved as `hashes:<id>`, with its `updatedAt` and its hashes only. A pack that the list no longer has loses its
+  answer.
+- The table is made again with the publications, once at the end of a reading and not after each pack.
+- **The API has no new field for it.** `Song` comes before `Publication` in the order of resources (ADR-0022). A client asks with a filter:
+  `ListPublications` has `has_song("packs/.../songs/...")`, and `ListSongs` has `in_publication("publications/...")`.
+- Without an order, `has_song()` gives the oldest `publish_time` first, because that is most likely the original pack. A date that no site
+  knows comes last. The page calls it "Found in", because the original is a guess.
+- **What it leaves out:** packs that ArrowCloud does not have. A song that moves to another pack, or gets other charts, is known after the
+  next reading of that pack.
+
 ### Filter and sort
 
 - By site: `"indexers/arrowcloud" in indexers`. By library: `pack == null`.

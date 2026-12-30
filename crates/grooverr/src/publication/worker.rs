@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use grooverr_indexers::{Packs, Want, packs_sheet};
+use grooverr_indexers::{Hashes, Packs, RankingList, Want, packs_sheet};
 use grooverr_proto::v1::Indexer;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -22,6 +22,8 @@ use crate::{
 };
 
 use super::rebuild;
+
+const ARROWCLOUD: &str = "indexers/arrowcloud";
 
 /// The indexers that failed, or whose saved answer is old.
 pub(crate) fn unreachable(conn: &Connection, since: &str) -> Result<Vec<String>, Error> {
@@ -85,6 +87,90 @@ async fn fetch_site(app: &App, indexer: &Indexer) -> Result<bool, Error> {
         fresh |= fresh_answer(ranking::load(app, path, info).await)?;
     }
     Ok(fresh)
+}
+
+async fn remove_missing(
+    app: &App,
+    packs: &HashMap<String, String>,
+    saved: &HashMap<String, Hashes>,
+) -> Result<bool, Error> {
+    let remove = saved
+        .keys()
+        .filter(|id| !packs.contains_key(*id))
+        .map(|id| format!("hashes:{id}"))
+        .collect::<Vec<_>>();
+    if remove.is_empty() {
+        return Ok(false);
+    }
+    app.db
+        .write(&Caller::server(), move |tx, _| {
+            for query in remove {
+                tx.execute(
+                    "DELETE FROM site_answer WHERE source = ? AND query = ?",
+                    params![ARROWCLOUD, query],
+                )?;
+            }
+            Ok(())
+        })
+        .await?;
+    Ok(true)
+}
+
+async fn read_hashes(app: &App, arrowcloud: bool) -> Result<(), Error> {
+    if !arrowcloud {
+        return Ok(());
+    }
+    let (rankings, saved) = app
+        .db
+        .read(|conn| {
+            let rankings = answer::saved::<Vec<RankingList>>(conn, ARROWCLOUD, "rankings")?
+                .unwrap_or_default();
+            Ok((rankings, super::load_hashes(conn)?))
+        })
+        .await?;
+    let Some(packs) = rankings
+        .into_iter()
+        .find_map(|list| (!list.pack_updates.is_empty()).then_some(list.pack_updates))
+    else {
+        return Ok(());
+    };
+    let mut changed = remove_missing(app, &packs, &saved).await?;
+    for (id, updated_at) in packs {
+        if saved
+            .get(&id)
+            .is_some_and(|old| old.updated_at == updated_at)
+        {
+            continue;
+        }
+        let result = indexer::ask(app, ARROWCLOUD, async |info, _cookie| {
+            let hashes = app.indexers.hashes(info.id, &id).await?;
+            Ok(Hashes {
+                updated_at: updated_at.clone(),
+                hashes,
+            })
+        })
+        .await;
+        match result {
+            Ok(hashes) => {
+                answer::remember(app, ARROWCLOUD, &format!("hashes:{id}"), &hashes).await?;
+                changed = true;
+            }
+            Err(FetchError::Site(problem)) => {
+                tracing::warn!(
+                    %id,
+                    ?problem,
+                    "the chart hashes of a pack could not be read; the old answer stays"
+                );
+                break;
+            }
+            Err(FetchError::NotFound) => {}
+            Err(FetchError::Fault(error)) => return Err(error),
+        }
+    }
+    if changed {
+        app.db.write(&Caller::server(), |tx, _| rebuild(tx)).await?;
+    }
+    Ok(())
 }
 
 /// Fetches all sites side by side. Each one writes the tables again when it brought something new.
@@ -197,6 +283,9 @@ pub(crate) async fn run(app: &App, state: &Mutex<State>) -> Result<Option<Durati
         app.db.write(&Caller::server(), |tx, _| rebuild(tx)).await?;
     }
     let sheet_due = sheet_due && !sheet_is_fresh(app).await?;
+    let read_hashes_due = indexers
+        .iter()
+        .any(|indexer| indexer.path.as_deref() == Some(ARROWCLOUD));
     // To read all pages of a site can take minutes.
     tokio::select! {
         () = app.signals.stop.cancelled() => return Ok(None),
@@ -206,7 +295,9 @@ pub(crate) async fn run(app: &App, state: &Mutex<State>) -> Result<Option<Durati
                 let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
                 state.sheet_failed = (!read).then(std::time::Instant::now);
             }
-            fetch_sites(app, indexers).await
+            fetch_sites(app, indexers).await?;
+            read_hashes(app, read_hashes_due).await?;
+            Ok::<(), Error>(())
         } => result?,
     }
     let mut wait = next_wait(app).await?;

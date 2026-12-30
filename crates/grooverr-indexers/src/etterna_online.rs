@@ -232,6 +232,7 @@ pub(crate) async fn rankings(
         entries,
         levels: std::collections::HashMap::new(),
         releases: std::collections::HashMap::new(),
+        ..crate::RankingList::default()
     }])
 }
 

@@ -18,6 +18,7 @@ pub(crate) const ID: &str = "arrowcloud";
 const SITE: &str = "https://arrowcloud.dance/";
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PAGES: usize = 20;
+const HASHES_MAX_PAGES: usize = 100;
 const POPULAR: &str = "popular-packs";
 const WEEK: &str = "popular-packs-week";
 
@@ -38,11 +39,43 @@ struct Meta {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct Simfiles {
+    #[serde(default)]
+    data: Vec<Simfile>,
+    #[serde(default)]
+    meta: Meta,
+}
+
+#[derive(Deserialize)]
+struct Simfile {
+    #[serde(default)]
+    charts: Vec<SimfileChart>,
+}
+
+#[derive(Deserialize)]
+struct SimfileChart {
+    hash: String,
+}
+
+/// The chart hashes of one pack, as an answer of `hashes:<id>`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Hashes {
+    /// The date that the pack had when its hashes were read.
+    pub updated_at: String,
+    /// The hashes of its charts, with each hash once.
+    pub hashes: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Entry {
     id: u64,
     name: String,
     #[serde(default)]
     simfile_count: Option<i32>,
+    #[serde(default)]
+    updated_at: Option<String>,
     popularity: f64,
     #[serde(default)]
     popularity_updated_at: Option<String>,
@@ -128,6 +161,13 @@ pub(crate) async fn rankings(
             )
         })
         .collect::<Vec<_>>();
+    let pack_updates = packs
+        .iter()
+        .filter_map(|pack| {
+            let updated_at = pack.updated_at.as_deref()?;
+            (!updated_at.is_empty()).then(|| (pack.id.to_string(), updated_at.to_owned()))
+        })
+        .collect::<HashMap<_, _>>();
     let levels = packs
         .iter()
         .zip(&popular)
@@ -148,6 +188,7 @@ pub(crate) async fn rankings(
         entries: popular,
         levels,
         releases: HashMap::new(),
+        pack_updates,
     };
     let week = RankingList {
         ranking: Ranking {
@@ -163,6 +204,7 @@ pub(crate) async fn rankings(
         entries: week,
         levels: HashMap::new(),
         releases: HashMap::new(),
+        pack_updates: HashMap::new(),
     };
     Ok(vec![popular, week])
 }
@@ -189,6 +231,34 @@ async fn fetch_packs(
         ));
     }
     Ok(packs)
+}
+
+/// Reads the chart hashes of one pack, page after page.
+pub(crate) async fn hashes(
+    client: &Client,
+    base: &str,
+    pack_id: &str,
+) -> Result<Vec<String>, Failure> {
+    let mut seen = HashSet::new();
+    let mut hashes = Vec::new();
+    for page in 1..=HASHES_MAX_PAGES {
+        let path = format!("/simfiles?packId={pack_id}&page={page}&limit=100");
+        let text = client.get_text(base, &path, None, MAX_BODY_BYTES).await?;
+        let answer: Simfiles = parse_json(&text, "ArrowCloud")?;
+        let count = answer.data.len();
+        for simfile in answer.data {
+            for chart in simfile.charts {
+                let hash = chart.hash.trim();
+                if !hash.is_empty() && seen.insert(hash.to_owned()) {
+                    hashes.push(hash.to_owned());
+                }
+            }
+        }
+        if count == 0 || !answer.meta.has_next_page {
+            break;
+        }
+    }
+    Ok(hashes)
 }
 
 fn newest_update(packs: &[Entry]) -> Option<Timestamp> {

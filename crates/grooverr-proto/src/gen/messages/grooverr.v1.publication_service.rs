@@ -223,6 +223,8 @@ pub struct ListPublicationsRequest {
     /// - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
     /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
     ///   its order.
+    /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
+    ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
     /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
@@ -246,6 +248,7 @@ pub struct ListPublicationsRequest {
     /// - All packs of an event: `event == "events/itl-online-2026"`
     /// - Technical packs: `"technical" in tags`
     /// - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
+    /// - The packs that have a chart of a song of the library: `has_song("packs/my-pack/songs/my-song")`
     ///
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]

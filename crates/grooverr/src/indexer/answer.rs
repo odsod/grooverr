@@ -74,10 +74,7 @@ pub(crate) async fn get<T: Serialize + DeserializeOwned + Send + 'static>(
     };
     match indexer::ask(app, indexer, call).await {
         Ok(value) => {
-            let json = serde_json::to_string(&value).map_err(|error| error::internal(&error))?;
-            let (indexer, query) = (indexer.to_owned(), query.to_owned());
-            let write = move |tx: &Transaction<'_>, _: &mut _| save(tx, &indexer, &query, &json);
-            app.db.write(&Caller::server(), write).await?;
+            remember(app, indexer, query, &value).await?;
             Ok(Answer {
                 value,
                 old: false,
@@ -104,6 +101,20 @@ async fn load<T: DeserializeOwned + Send + 'static>(
         answer(conn, &sql, [&since, &indexer, &query])
     };
     app.db.read(read).await
+}
+
+/// Saves an answer that was asked for another reason than the age of the old one.
+pub(crate) async fn remember<T: Serialize>(
+    app: &App,
+    indexer: &str,
+    query: &str,
+    value: &T,
+) -> Result<(), Error> {
+    let json = serde_json::to_string(value).map_err(|error| error::internal(&error))?;
+    let (indexer, query) = (indexer.to_owned(), query.to_owned());
+    let write = move |tx: &Transaction<'_>, _: &mut _| save(tx, &indexer, &query, &json);
+    app.db.write(&Caller::server(), write).await?;
+    Ok(())
 }
 
 /// Reads one saved answer of a source, without asking whether it is old.
@@ -191,7 +202,9 @@ fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<
         packs_sheet::QUERY
     );
     tx.execute(
-        &format!("DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep})"),
+        &format!(
+            "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'hashes:%'"
+        ),
         [time::before_now(KEPT)],
     )?;
     tx.execute(
@@ -213,7 +226,14 @@ mod tests {
                 PRIMARY KEY (source, query));",
         )
         .unwrap();
-        for query in ["all-packs", "rankings", "newest", "sheet", "release:pack-1"] {
+        for query in [
+            "all-packs",
+            "rankings",
+            "newest",
+            "sheet",
+            "release:pack-1",
+            "hashes:1",
+        ] {
             conn.execute(
                 "INSERT INTO site_answer VALUES ('indexers/a', ?1, '[]', '2000-01-01T00:00:00.000Z')",
                 [query],
@@ -232,7 +252,14 @@ mod tests {
             .unwrap();
         assert_eq!(
             kept,
-            ["all-packs", "newest", "rankings", "search:x", "sheet"]
+            [
+                "all-packs",
+                "hashes:1",
+                "newest",
+                "rankings",
+                "search:x",
+                "sheet",
+            ]
         );
     }
 }

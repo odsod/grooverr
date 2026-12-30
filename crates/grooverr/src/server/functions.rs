@@ -42,6 +42,14 @@ const SEARCH: Function = Function {
 /// For `ListSongs`.
 pub const SONG: &[Function] = &[
     SEARCH,
+    path(
+        "in_publication",
+        "publication",
+        "song.id IN (SELECT steps.song FROM chart_publication
+            JOIN chart ON chart.path = 'charts/' || chart_publication.hash
+            JOIN steps ON steps.chart = chart.id
+            WHERE chart_publication.publication GLOB ?)",
+    ),
     Function {
         name: "has_step_artist",
         arguments: one(Argument::Folded),
@@ -216,6 +224,21 @@ pub const PUBLICATION: &[Function] = &[
         sql: CHART_COUNT_TYPE,
         number: true,
         order: None,
+    },
+    Function {
+        name: "has_song",
+        arguments: one(Argument::ExactPath("song", "path")),
+        sql: "publication.path IN (SELECT chart_publication.publication FROM song
+            JOIN steps ON steps.song = song.id
+            JOIN chart ON chart.id = steps.chart
+            JOIN chart_publication ON chart_publication.hash = substr(chart.path, 8)
+            WHERE song.path = ?)",
+        number: false,
+        order: Some((
+            "(strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(publication.value, '$.publishTime')) IS NULL),
+                strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(publication.value, '$.publishTime'))",
+            0,
+        )),
     },
     Function {
         name: "has_songs_by",
