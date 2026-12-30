@@ -6,6 +6,7 @@ mod itgcontent;
 mod itgdb;
 mod link;
 mod pack_archive;
+mod reenigne;
 mod stepmania_online;
 mod zenius_i_vanisher;
 
@@ -21,6 +22,7 @@ use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
 use grooverr_proto::v1::{Ranking, RankingEntry, Release};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as AsyncMutex;
@@ -120,6 +122,15 @@ pub const INDEXERS: &[Info] = &[
         base_url: "https://itgdb.net/",
         accepts_cookie: false,
         packs: Packs::Searched,
+        has_rankings: false,
+    },
+    Info {
+        id: reenigne::ID,
+        display_name: "reenigne mirror",
+        site_url: "http://mirror.reenigne.net/simfiles/",
+        base_url: "http://mirror.reenigne.net/simfiles/",
+        accepts_cookie: false,
+        packs: Packs::All,
         has_rankings: false,
     },
 ];
@@ -316,6 +327,7 @@ impl Client {
             zenius_i_vanisher::ID => zenius_i_vanisher::list(self, base, want, cookie).await,
             etterna_online::ID => etterna_online::list(self, base, want, cookie).await,
             itgdb::ID => itgdb::list(self, base, want, cookie).await,
+            reenigne::ID => reenigne::list(self, base, want, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -337,6 +349,7 @@ impl Client {
             zenius_i_vanisher::ID => zenius_i_vanisher::get(self, base, release_id, cookie).await,
             etterna_online::ID => etterna_online::get(self, base, release_id, cookie).await,
             itgdb::ID => itgdb::get(self, base, release_id, cookie).await,
+            reenigne::ID => reenigne::get(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -355,6 +368,7 @@ impl Client {
             itgcontent::ID => itgcontent::test(self, base, cookie).await,
             etterna_online::ID => etterna_online::test(self, base, cookie).await,
             itgdb::ID => itgdb::test(self, base, cookie).await,
+            reenigne::ID => reenigne::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -399,6 +413,7 @@ impl Client {
             zenius_i_vanisher::ID => zenius_i_vanisher::download(self, base, release).await,
             etterna_online::ID => etterna_online::download(self, base, release, cookie).await,
             itgdb::ID => itgdb::download(self, base, release, cookie).await,
+            reenigne::ID => reenigne::download(self, release).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -761,21 +776,19 @@ pub(crate) fn number<T: TryInto<i32>>(value: T) -> i32 {
     value.try_into().unwrap_or(i32::MAX)
 }
 
+/// If a name has each of the words, without capitals and accents.
+pub(crate) fn name_matches(name: &str, words: &str) -> bool {
+    let name = grooverr_core::text::fold(name);
+    words
+        .split_whitespace()
+        .all(|word| name.contains(&grooverr_core::text::fold(word)))
+}
+
 pub(crate) fn percent_encode(value: &str) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut out = String::with_capacity(value.len());
-    for &byte in value.as_bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(byte as char);
-            }
-            b' ' => out.push_str("%20"),
-            _ => {
-                out.push('%');
-                out.push(HEX[usize::from(byte >> 4)] as char);
-                out.push(HEX[usize::from(byte & 0x0f)] as char);
-            }
-        }
-    }
-    out
+    const ENCODED: &AsciiSet = &NON_ALPHANUMERIC
+        .remove(b'-')
+        .remove(b'_')
+        .remove(b'.')
+        .remove(b'~');
+    utf8_percent_encode(value, ENCODED).to_string()
 }

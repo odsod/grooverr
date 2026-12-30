@@ -606,7 +606,10 @@ async fn releases_come_from_both_sites() {
     assert_eq!(paths(&answer), vec![format!("{RANKING}/entries/402")]);
     assert_eq!(
         unreachable(&answer),
-        vec!["indexers/etterna-online".to_owned()]
+        vec![
+            "indexers/etterna-online".to_owned(),
+            "indexers/reenigne".to_owned(),
+        ]
     );
     assert_eq!(
         results(&answer)[0]["releases"],
@@ -902,7 +905,11 @@ async fn a_release_site_that_is_down_keeps_the_entries() {
     assert_eq!(results(&answer).len(), 4);
     assert_eq!(
         unreachable(&answer),
-        vec!["indexers/etterna-online".to_owned(), SMO.to_owned()]
+        vec![
+            "indexers/etterna-online".to_owned(),
+            "indexers/reenigne".to_owned(),
+            SMO.to_owned(),
+        ]
     );
     let one = results(&answer)
         .into_iter()

@@ -37,7 +37,7 @@ To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 - Hear a song and see its arrows in the browser.
 - Make playlists and courses, and set hearts. They show in the game.
 - See your scores, and what got better.
-- Find packs on StepManiaOnline, Zenius-I-vanisher, Etterna Online and ITGdb, and download them.
+- Find packs on StepManiaOnline, Zenius-I-vanisher, Etterna Online, ITGdb and the reenigne mirror, and download them.
 - Do the same from a script or an agent. The API is documented on your own server, at `/docs`.
 
 ![Discover, with the songs of a pack and the levels of one song](docs/screenshots/discover.png)

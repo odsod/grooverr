@@ -1249,6 +1249,7 @@ dependencies = [
  "grooverr-core",
  "grooverr-proto",
  "jiff 1.1.1",
+ "percent-encoding",
  "reqwest",
  "scraper",
  "serde",

@@ -12,10 +12,13 @@ use std::{
 use grooverr::server::{config::Config, start::start};
 use serde_json::{Value as Json, json};
 
+use grooverr_core::id;
+
 use crate::support::{
     TestServer, config as test_config,
     etterna::{EtternaPack, etterna_site},
     files::{create_release, download_release, files_under, release_preview, songs_in, wait_state},
+    folder,
     itgdb::{self, ItgdbData},
     site::{Asked, FakeSite, Reply},
     smo::{
@@ -29,6 +32,7 @@ const INDEXER: &str = "indexers/stepmania-online";
 const ZENIUS: &str = "indexers/zenius-i-vanisher";
 const ETTERNA: &str = "indexers/etterna-online";
 const ITGDB: &str = "indexers/itgdb";
+const REENIGNE: &str = "indexers/reenigne";
 const RELEASE: &str = "indexers/stepmania-online/releases/pack-1";
 const ZENIUS_PACK: &str = "indexers/zenius-i-vanisher/releases/pack-10";
 const ZENIUS_SONG: &str = "indexers/zenius-i-vanisher/releases/song-101";
@@ -89,6 +93,14 @@ async fn etterna_server(packs: Vec<EtternaPack>, archive: Vec<u8>) -> (FakeSite,
     (site.clone(), TestServer::with(running, folder).await)
 }
 
+async fn reenigne_server(site: &FakeSite) -> TestServer {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [("reenigne", format!("{}/simfiles/", site.url))].into();
+    let running = start(config).await.unwrap();
+    TestServer::with(running, folder).await
+}
+
 async fn itgdb_server(site: &FakeSite) -> TestServer {
     itgdb_server_with(site, |_| {}).await
 }
@@ -118,7 +130,7 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 6);
+    assert_eq!(list.len(), 7);
     let expected = [
         (
             "indexers/arrowcloud",
@@ -138,6 +150,11 @@ async fn indexers_are_fixed_and_sorted() {
             "itgcontent.net",
             "https://itgcontent.net/",
         ),
+        (
+            REENIGNE,
+            "reenigne mirror",
+            "http://mirror.reenigne.net/simfiles/",
+        ),
     ];
     for (indexer, (path, name, site_url)) in list.iter().zip(expected) {
         assert_eq!(indexer["path"], path);
@@ -149,7 +166,7 @@ async fn indexers_are_fixed_and_sorted() {
         assert_eq!(indexer["hasCookie"], false);
         assert_eq!(
             indexer["hasReleases"],
-            [INDEXER, ZENIUS, ETTERNA, ITGDB].contains(&path)
+            [INDEXER, ZENIUS, ETTERNA, ITGDB, REENIGNE].contains(&path)
         );
         let got = server.call("GetIndexer", json!({"path": path})).await;
         assert_eq!(&got, indexer);
@@ -561,7 +578,7 @@ async fn test_indexer_states_and_retry_after() {
     assert_eq!(results(&answer).len(), 0);
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, INDEXER, ZENIUS])
+        json!([ETTERNA, ITGDB, REENIGNE, INDEXER, ZENIUS])
     );
     assert_eq!(site.requests().len(), before);
 
@@ -1015,7 +1032,7 @@ async fn an_indexer_that_is_down_is_named() {
     assert_eq!(answer["totalSize"], 0);
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, INDEXER, ZENIUS])
+        json!([ETTERNA, ITGDB, REENIGNE, INDEXER, ZENIUS])
     );
     let indexer = server
         .member()
@@ -1460,7 +1477,7 @@ async fn discovery_ac1_one_indexer_down_keeps_others() {
     assert!(has_path(&answer, ZENIUS_PACK), "{answer}");
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, INDEXER]),
+        json!([ETTERNA, ITGDB, REENIGNE, INDEXER]),
         "{answer}"
     );
     let down = server
@@ -3295,4 +3312,333 @@ async fn itgdb_file_host_down_leaves_itgdb_active() {
         .unwrap();
     assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
     assert!(indexer.get("problems").is_none(), "{indexer}");
+}
+
+fn reenigne_path(name: &str) -> String {
+    format!("indexers/reenigne/releases/pack-{}", id::from_name(name))
+}
+
+#[tokio::test]
+async fn reenigne_lists_newest_packs_with_dates_sizes_and_names() {
+    let page = folder::page(&[
+        folder::Row {
+            href: "%231%20Extra-Terrestrial%20Secret%20Training%20Box.zip",
+            text: "#1 Extra-Terrestrial Secret Training Box.zip",
+            date: "12-Jun-2025 03:52",
+            size: "194849003",
+        },
+        folder::Row {
+            href: "%23774%20CONVERT%20PRIVATE%20PACK.zip",
+            text: "#774 CONVERT PRIVATE PACK.zip",
+            date: "13-Sep-2025 16:11",
+            size: "9004379606",
+        },
+        folder::Row {
+            href: "Old%20Pack.zip",
+            text: "Old Pack.zip",
+            date: "07-Nov-2016 04:41",
+            size: "123",
+        },
+        folder::Row {
+            href: "readme.txt",
+            text: "readme.txt",
+            date: "01-Jan-2020 00:00",
+            size: "5",
+        },
+    ]);
+    let site = folder::site(page).await;
+    let server = reenigne_server(&site).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": REENIGNE}))
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [
+            reenigne_path("#774 CONVERT PRIVATE PACK"),
+            reenigne_path("#1 Extra-Terrestrial Secret Training Box"),
+            reenigne_path("Old Pack"),
+        ]
+    );
+    let first = &results(&answer)[0];
+    assert_eq!(first["displayName"], "#774 CONVERT PRIVATE PACK");
+    assert_eq!(first["type"], "PACK");
+    assert_eq!(first["sizeBytes"], "9004379606");
+    assert!(first.get("songCount").is_none(), "{first}");
+    assert!(
+        first["publishTime"]
+            .as_str()
+            .unwrap()
+            .starts_with("2025-09-13T16:11:00"),
+        "{first}"
+    );
+    assert_eq!(
+        first["pageUrl"],
+        format!(
+            "{}/simfiles/%23774%20CONVERT%20PRIVATE%20PACK.zip",
+            site.url
+        )
+    );
+    assert_eq!(site.paths(), ["/simfiles/"]);
+    let asked = site.requests().len();
+    let again = server
+        .member()
+        .call("ListReleases", json!({"parent": REENIGNE}))
+        .await
+        .unwrap();
+    assert_eq!(again, answer);
+    assert_eq!(site.requests().len(), asked);
+}
+
+#[tokio::test]
+async fn reenigne_newest_takes_only_two_hundred() {
+    let lines = (1..=205)
+        .map(|index| {
+            let date = format!("01-Jan-2024 {:02}:{:02}", index / 60, index % 60);
+            (format!("Pack%20{index:03}.zip"), date)
+        })
+        .collect::<Vec<_>>();
+    let rows = lines
+        .iter()
+        .map(|(href, date)| folder::Row {
+            href,
+            text: href,
+            date,
+            size: "10",
+        })
+        .collect::<Vec<_>>();
+    let page = folder::page(&rows);
+    let site = folder::site(page).await;
+    let server = reenigne_server(&site).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": REENIGNE, "max_page_size": 1000}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(results(&answer).len(), 200);
+    assert_eq!(answer["totalSize"], 200);
+    assert_eq!(results(&answer)[0]["displayName"], "Pack 205");
+    assert_eq!(results(&answer)[199]["displayName"], "Pack 006");
+}
+
+#[tokio::test]
+async fn reenigne_search_matches_each_word_in_our_code() {
+    let page = folder::page(&[
+        folder::Row {
+            href: "Alpha%20Pack.zip",
+            text: "Alpha Pack.zip",
+            date: "01-Jan-2024 00:00",
+            size: "10",
+        },
+        folder::Row {
+            href: "Alpha%20Beta.zip",
+            text: "Alpha Beta.zip",
+            date: "02-Jan-2024 00:00",
+            size: "10",
+        },
+        folder::Row {
+            href: "Beta%20Pack.zip",
+            text: "Beta Pack.zip",
+            date: "03-Jan-2024 00:00",
+            size: "10",
+        },
+    ]);
+    let site = folder::site(page).await;
+    let server = reenigne_server(&site).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": REENIGNE, "filter": "search(\"alpha pack\")"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(paths(&answer), [reenigne_path("Alpha Pack")]);
+    assert_eq!(site.paths(), ["/simfiles/"]);
+    let asked = site.requests().len();
+    let again = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": REENIGNE, "filter": "search(\"alpha pack\")"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(again, answer);
+    assert_eq!(site.requests().len(), asked);
+}
+
+#[tokio::test]
+async fn reenigne_names_come_from_href_with_hash_percent_and_full_length() {
+    let long = "A Very Long Pack Name That Goes On And On";
+    let href = format!(
+        "{}%20And%20On.zip",
+        "A%20Very%20Long%20Pack%20Name%20That%20Goes%20On"
+    );
+    let page = folder::page(&[
+        folder::Row {
+            href: "%23Hash%20%25Percent.zip",
+            text: "#Hash %Percent.zip",
+            date: "01-Jan-2024 00:00",
+            size: "10",
+        },
+        folder::Row {
+            href: &href,
+            text: "A Very Long Pack Name That Goes On ..&gt;",
+            date: "02-Jan-2024 00:00",
+            size: "20",
+        },
+    ]);
+    let site = folder::site(page).await;
+    let server = reenigne_server(&site).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": REENIGNE}))
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [reenigne_path(long), reenigne_path("#Hash %Percent")]
+    );
+    assert_eq!(results(&answer)[0]["displayName"], long);
+    assert_eq!(results(&answer)[1]["displayName"], "#Hash %Percent");
+}
+
+#[tokio::test]
+async fn reenigne_downloads_a_pack() {
+    let archive = song_zip("Alpha Pack", &["First Song"]);
+    let page = folder::page(&[folder::Row {
+        href: "Alpha%20Pack.zip",
+        text: "Alpha Pack.zip",
+        date: "01-Jan-2024 00:00",
+        size: "10",
+    }]);
+    let archive_for = archive.clone();
+    let site = FakeSite::start(move |path| {
+        if path == "/simfiles/" {
+            Reply::ok(page.clone())
+        } else if path == "/simfiles/Alpha%20Pack.zip" {
+            Reply::ok(archive_for.clone()).header("Content-Type", "application/zip")
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let server = reenigne_server(&site).await;
+    let listed = server
+        .member()
+        .call("ListReleases", json!({"parent": REENIGNE}))
+        .await
+        .unwrap();
+    let pack = &results(&listed)[0];
+    let path = pack["path"].as_str().unwrap();
+    let done = download_release(&server, path).await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert!(
+        server
+            .packs()
+            .join("Alpha Pack/First Song/song.sm")
+            .is_file()
+    );
+    // The list has the address of the file, so its page is not read again.
+    assert_eq!(site.paths(), ["/simfiles/", "/simfiles/Alpha%20Pack.zip"]);
+}
+
+#[tokio::test]
+async fn reenigne_pack_has_no_songs_and_get_finds_it() {
+    let page = folder::page(&[folder::Row {
+        href: "Alpha%20Pack.zip",
+        text: "Alpha Pack.zip",
+        date: "01-Jan-2024 00:00",
+        size: "10",
+    }]);
+    let site = folder::site(page).await;
+    let server = reenigne_server(&site).await;
+    let path = reenigne_path("Alpha Pack");
+    let songs = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": format!("pack_release == \"{path}\""),
+            }),
+        )
+        .await
+        .unwrap();
+    assert!(results(&songs).is_empty(), "{songs}");
+    assert!(songs.get("unreachable").is_none(), "{songs}");
+    assert!(site.requests().is_empty(), "{:?}", site.paths());
+    let got = server
+        .member()
+        .call("GetRelease", json!({"path": path}))
+        .await
+        .unwrap();
+    assert_eq!(got["displayName"], "Alpha Pack");
+    assert_eq!(got["sizeBytes"], "10");
+}
+
+#[tokio::test]
+async fn reenigne_changed_page_is_indexer_changed() {
+    for body in [
+        "<html><body>other page</body></html>",
+        "<html><body><pre><a href=\"../\">../</a></pre></body></html>",
+    ] {
+        let body = body.to_owned();
+        let site = folder::site(body).await;
+        let server = reenigne_server(&site).await;
+        let answer = server
+            .member()
+            .call("ListReleases", json!({"parent": REENIGNE}))
+            .await
+            .unwrap();
+        assert!(results(&answer).is_empty(), "{answer}");
+        assert_eq!(answer["unreachable"], json!([REENIGNE]), "{answer}");
+        let indexer = server
+            .member()
+            .call("GetIndexer", json!({"path": REENIGNE}))
+            .await
+            .unwrap();
+        assert_eq!(indexer["state"], "FAILED", "{indexer}");
+        assert_eq!(
+            indexer["problems"][0]["reason"], "INDEXER_CHANGED",
+            "{indexer}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn reenigne_same_pack_as_stepmaniaonline_is_one_result() {
+    let page = folder::page(&[folder::Row {
+        href: "Shared%20Pack.zip",
+        text: "Shared Pack.zip",
+        date: "01-Jan-2024 00:00",
+        size: "10",
+    }]);
+    let reenigne = folder::site(page).await;
+    let smo = FakeSite::start(smo_pack_site("Shared Pack", 1)).await;
+    let reenigne_url = format!("{}/simfiles/", reenigne.url);
+    let smo_url = smo.url.clone();
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [("reenigne", reenigne_url), ("stepmania-online", smo_url)].into();
+    let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": "indexers/-"}))
+        .await
+        .unwrap();
+    assert_eq!(results(&answer).len(), 1, "{answer}");
+    assert_eq!(results(&answer)[0]["displayName"], "Shared Pack");
+    assert!(
+        results(&answer)[0]["copyReleases"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(reenigne_path("Shared Pack"))),
+        "{answer}"
+    );
 }

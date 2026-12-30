@@ -4,6 +4,7 @@ const SHORT = new Map([
   ["Zenius-I-vanisher", "ZIv"],
   ["Etterna Online", "EO"],
   ["ITGdb", "ITG"],
+  ["reenigne mirror", "RM"],
 ]);
 
 /** Which site has it, so short that it fits on a phone. */
