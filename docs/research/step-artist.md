@@ -67,6 +67,18 @@ In 3,652 `.ssc` files of the same collection, with 14,096 charts (some files are
 - The credit belongs to the steps in one song, not to the chart, because the same chart can have another one in
   another pack.
 
+## On the sites (2026-12-30)
+
+- **itgcontent.net** has 300 step artists in `/booster/authors.json`: name, score, number of packs, how many are popular on ArrowCloud now, and the date of the last. By
+  its [documentation](https://github.com/GRosewood/itgmania-content-browser) they released a pack in the last two years, and those with popular packs come first. The name
+  is the only ID. It has no list of their packs.
+- **StepManiaOnline** finds packs by credit: `/api/search/?type=credit&q=<name>`. The answer has the ID, name and number of songs of each pack, and the titles of the
+  songs that match, but not the credit. It took 1 to 5 s.
+  - It finds parts of names: `Exschwas` gave the same 141 packs as `Exschwasion`.
+  - For 14 of the 300 names, from the first to the last, each had at least one pack with more than half of the songs. The first had 7 of 141, the tenth 23 of 272.
+- **ITGdb** names the authors of a pack in its list.
+- **The spreadsheet of the community** has them for 1,194 of 2,058 packs, and 189 of these say "Various". It names 81 of the 300, and 14 of the first 20.
+
 ## Sources
 
 - [NotesLoaderSM.cpp](https://github.com/itgmania/itgmania/blob/release/src/NotesLoaderSM.cpp) and

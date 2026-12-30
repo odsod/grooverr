@@ -30,19 +30,28 @@ date: 2026-12-30
   catalogue can be got, or has a link for a person to follow.
 - A new site needs only its reader.
 
+### One way to join
+
+Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) follow the same rules:
+
+- **The name is the identity.** Two names are the same without case, spaces, signs and accents, and the ID is made from that.
+- **They are worked out from saved answers,** and nobody edits them.
+- **The library links to them,** and is never changed by them. The link is made at each read.
+- **What the sites lack or get wrong is a short list in this repo,** put on top of the answers. A kind gets such a list only when it needs one.
+
 ### Three kinds of facts
 
-| Kind                    | Such as                                              | Rule                                                                           |
-| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Of the pack or song     | Name, number of songs, levels, artist, length, tempo | One value: that of the first site that knows it, in the order of the Admin     |
-| Of the copy on one site | Size, page, date, if it has a file                   | Stays in the release                                                           |
-| Measured by one site    | Score, plays, players, downloads                     | Stays in the entry of the ranking. Never added up, and never a mean of several |
+| Kind                    | Such as                                                            | Rule                                                                           |
+| ----------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Of the pack or song     | Name, number of songs, levels, step artists, artist, length, tempo | One value: that of the first site that knows it, in the order of the Admin     |
+| Of the copy on one site | Size, page, date, if it has a file                                 | Stays in the release                                                           |
+| Measured by one site    | Score, plays, players, downloads                                   | Stays in the entry of the ranking. Never added up, and never a mean of several |
 
 - **Unknown is not zero.** A fact that no site has is not set, and a filter on it does not match.
 
 ### When two are the same
 
-- **Packs: the same name,** without case, spaces and signs. If the numbers of songs differ, it is still one pack, and each release shows its own.
+- **Packs: the same name.** If the numbers of songs differ, it is still one pack, and each release shows its own.
 - If one site has two packs of one name, the number of songs tells them apart. If it cannot, they stay two.
 - **Songs: in the same pack, the same title and artist,** or the same hash of a chart where a site gives it.
 - The same song in two packs is two songs, because the charts often differ.
@@ -67,6 +76,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 ### Filter and sort
 
 - By site: `"indexers/arrowcloud" in indexers`. By library: `pack == null`.
+- By event and by step artist, as in the library.
 - By level: `chart_count(9, 11) >= 10` finds packs with at least 10 charts at the levels 9 to 11.
 - By name, date, number of songs, or **the order of one ranking**. A client names the ranking, because the numbers of two sites cannot be compared.
 

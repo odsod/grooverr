@@ -49,7 +49,7 @@ date: 2026-12-29
   - Grooverr asks each indexer once for its full list of packs, and saves it. It does not search for each entry.
   - A pack is found by its name. For a song, it is the pack that it is in, if the site names it.
   - If an indexer fails, the entries are still there, and `unreachable` names it.
-- **A step artist has no resource** ([ADR-0022](0022-api-schema.md#songs-and-charts)). The name goes into the filter `has_step_artist()`.
+- **A step artist is linked too:** see [ADR-0039](0039-step-artists.md).
 
 | Question                                 | Calls                                                                                 |
 | ---------------------------------------- | ------------------------------------------------------------------------------------- |
