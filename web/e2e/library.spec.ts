@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { logIn, test } from "./server.ts";
-import { useMadeUpSites } from "./sites.ts";
+import { makeUpSites } from "./sites.ts";
 
 test.use({
   songs: {
@@ -107,7 +107,7 @@ test("a search finds packs and songs, and its end shows the library again", asyn
 
 test("a search in the library goes on in Discover", async ({ page, grooverr }) => {
   await grooverr.setUp();
-  await useMadeUpSites(page, grooverr);
+  await makeUpSites(page, grooverr);
   await page.goto("/library?q=lantern&show=songs");
   await logIn(page);
   await page.getByRole("link", { name: "Look for “lantern” in Discover" }).click();
@@ -127,6 +127,23 @@ test("filters work without words, and a search that finds nothing says so", asyn
   await expect(page.getByRole("tab", { name: "Songs 4" })).toBeVisible();
   await page.getByRole("tab", { name: "Charts 8" }).click();
   await expect(page.getByTestId("charts").getByRole("listitem")).toHaveCount(8);
+});
+
+test("an event and a tag that no pack has together find nothing, also no charts", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  await makeUpSites(page, grooverr);
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("button", { name: "Event" }).click();
+  await page.getByRole("menuitemradio", { name: "Lantern Cup 2026" }).click();
+  await page.getByRole("tab", { name: "Charts 2" }).click();
+  await page.getByRole("button", { name: "Tag" }).click();
+  await page.getByRole("menuitemradio", { name: "mods" }).click();
+  await expect(page.getByText("None fits the search.")).toBeVisible();
+  await page.getByRole("tab", { name: "All" }).click();
+  await expect(page.getByText("No pack or song fits the search.")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("the table of charts sorts by a column, and turns the order around", async ({ page, grooverr }) => {

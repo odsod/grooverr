@@ -1,14 +1,14 @@
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import type { LibrarySearch } from "@/library/search";
+import type { SongSearch } from "@/library/search";
 import { useFoundSongs } from "@/library/use-found-songs";
 import { SongRow } from "@/songs/song-row";
 import { useSongKeys } from "@/songs/use-song-keys";
 
 const SONGS_AT_ONCE = 100;
 
-type SongResultsProps = { search: LibrarySearch; onOpen: (chart: string) => void };
+type SongResultsProps = { search: SongSearch; onOpen: (chart: string) => void };
 
 /** The songs of all packs that fit a search. */
 export function SongResults({ search, onOpen }: SongResultsProps) {

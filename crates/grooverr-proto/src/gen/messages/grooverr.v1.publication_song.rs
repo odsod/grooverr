@@ -28,7 +28,8 @@ pub struct PublicationSong {
     /// Field 3: `artist`
     #[serde(rename = "artist", skip_serializing_if = "::core::option::Option::is_none")]
     pub artist: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The sites that offer it, best first. Give one to CreateDownload.
+    /// The sites that offer it, best first. Give one to CreateDownload. If no site offers the song by itself, these are the releases of its
+    /// whole pack, the same as those of the publication.
     ///
     /// Field 4: `releases`
     #[serde(

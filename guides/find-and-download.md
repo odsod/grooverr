@@ -11,34 +11,54 @@ For a pack or song name, search the library before you ask external sites:
 - `ListPacks` with `filter: 'search("...")'`
 - `ListSongs` with `parent: "packs/-"` and `filter: 'search("...")'`
 
+A pack of the library has the `event` and the `tags` that the sites know. So `ListPacks` with `filter: 'event == "events/..."'` or `'"stream" in tags'` finds what the
+person has already. For its plays, step artists and date, use `ListPublications` with `filter: 'pack == "packs/..."'`.
+
 If the library already has the song or complete pack, stop and tell the person. A pack with `incomplete: true` is missing songs; you can complete it by downloading it again.
 
 If the person gave a direct archive URL, skip to step 3.
 
-## 2. Search indexers
+## 2. Search the catalogue
 
-If the person asks for something good and names nothing, start with a ranking: `/docs/ListRankings,ListRankingEntries`. With the filter `pack == null && size(releases) > 0`, a ranking of packs gives those that the library does not have and that can be downloaded.
+The catalogue has the packs of all sites, once each. A pack there is a publication.
 
-Page: `/docs/ListReleases,GetRelease,GetReleasePreview,GetIndexer`
+Page: `/docs/ListPublications,ListPublicationSongs,GetPublicationStats,GetReleasePreview,GetIndexer`
 
-Call `ListReleases` with `parent: "indexers/-"` and `filter: 'search("...")'`.
+For a name:
 
-- On a `SONG` release, check `song` (`pack` only means its pack is in the library). On a `PACK` release, check `pack`; if it is set, call `GetPack` to see if `incomplete` is true.
-- Check `unreachable`: if an indexer failed, call `GetIndexer` to see why and tell the person. The other results are still valid.
-- To see the songs inside a pack without downloading it, call `ListReleases` with `filter: 'packRelease == "indexers/.../releases/..."'`. Call `GetRelease` on a song release if you need its full `steps`.
-- If a person wants to hear or see a song first, call `GetReleasePreview` with the path of the song release and `/preview`. It can take some seconds, because the server gets the song from the site. A download of it after that asks the site for no file.
+- A pack: `ListPublications` with `filter: 'search("...")'`.
+- A song: `ListPublicationSongs` with `parent: "publications/-"` and `filter: 'search("...")'`.
+
+If the person asks for something good and names nothing, use `ListPublications` with one of these filters. Add `pack == null` to each, for what the library does not have:
+
+- What people play now: `in_ranking("indexers/.../rankings/...")`. `ListRankings` with `parent: "indexers/-"` has the paths. `rankingEntries` has the plays and the players.
+- For the level of the person: `chart_count(9, 11) >= 10`. It leaves out the packs whose levels no site knows. Say so, and do not search for those one by one, because each search asks the sites.
+- By kind: `"stream" in tags`. It leaves out the packs without tags.
+- Of an event: `event == "events/..."`. `ListEvents` has the paths.
+- By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
+
+For what you found:
+
+- If `pack` is set, the library has it. Call `GetPack` to see if `incomplete` is true. If `song` is set on a song, the library has that song.
+- A field that is not set is not known. It is not zero.
+- Check `unreachable`: if an indexer failed, call `GetIndexer` to see why and tell the person. What it said before is still in the results. If the catalogue is empty, the sites are not read yet: call `RefreshIndexer`, or try again after some minutes.
+- To see the songs of a pack without downloading it, call `ListPublicationSongs` with the publication as `parent`.
+- To see which songs of one pack people play now, call `GetPublicationStats`. Do not call it for each pack of a list, because it asks a site.
+- If a person wants to hear or see a song first, call `GetReleasePreview` with its `releasePreview`. It can take some seconds, because the server gets the song from the site. A download of it after that asks the site for no file.
 
 ## 3. Confirm before a large download
 
 `CreateDownload` needs the `Editor` role. If the server refuses for lack of rights, tell the person which release or URL to download.
 
-Before you download a whole pack or a large archive, check `sizeBytes` (a string in JSON) and `songCount`, and ask the person to confirm. Offer to download a single song instead when the pack lists song releases.
+Page: `/docs/GetRelease`
+
+Before you download a whole pack, call `GetRelease` with the first of its `releases`. Tell the person `sizeBytes` (a string in JSON) and `songCount`, and ask them to confirm. Offer a single song instead if `ListPublicationSongs` lists the songs.
 
 ## 4. Start and follow the download
 
 Page: `/docs/CreateDownload,GetDownload,RetryDownload,DeleteDownload`
 
-Call `CreateDownload` with either `release` or `url`:
+Call `CreateDownload` with either `release` or `url`. The first of `releases` is the best one:
 
 ```json
 { "download": { "release": "indexers/zenius-i-vanisher/releases/pack-1234" } }
@@ -51,10 +71,10 @@ When it reaches an end state:
 - `SUCCEEDED`: the songs are in the library. Use `song` (for one song) or `packs` with `ListSongs` (for a pack) to get their paths.
 - `FAILED`: nothing entered the library. Check `problems`:
   - `SITE_DOWN` or `INDEXER_NEEDS_COOKIE`: call `RetryDownload` after the site recovers or an Admin fixes the cookie.
-  - `NO_ARCHIVE`: list the pack's songs with `packRelease` and download them one by one.
+  - `NO_ARCHIVE`: list the songs with `ListPublicationSongs` and download them one by one.
   - `NOT_IN_ARCHIVE`: download the whole pack instead.
   - `LINK_UNSUPPORTED`: do not retry. Give the person the link, to get the file in a browser and upload it.
-  - `ARCHIVE_REFUSED` or `INDEXER_CHANGED`: do not retry; call `DeleteDownload` and use another source.
+  - `ARCHIVE_REFUSED` or `INDEXER_CHANGED`: do not retry; call `DeleteDownload` and use the next of `releases`.
 
 ## 5. Tell the person how to see them
 

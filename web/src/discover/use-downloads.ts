@@ -5,17 +5,18 @@ import { errorFromJson } from "@connectrpc/connect/protocol-connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 
-import type { Offer } from "@/discover/offer";
+import { isFromSites } from "@/api/from-sites";
 import { type Download, Download_State, DownloadSchema } from "@/gen/api/grooverr/v1/download_pb";
 import { DownloadService } from "@/gen/api/grooverr/v1/download_service_pb";
+import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
+import type { PublicationSong } from "@/gen/api/grooverr/v1/publication_song_pb";
+import { SITES } from "@/settings/use-sites";
 
 const DOWNLOADS = ["downloads"];
 /** As often as the API asks for. */
 const BUSY_MS = 2000;
 /** Older ones say nothing about what is on its way. */
 const NEWEST = 100;
-/** What comes from a site does not change because of a download. */
-const OF_SITES: unknown[] = ["downloads", "releases", "rankings", "indexers"];
 
 export function isAtWork({ state }: Download): boolean {
   return state === Download_State.PENDING || state === Download_State.DOWNLOADING || state === Download_State.IMPORTING;
@@ -40,7 +41,10 @@ export function useDownloadWatch() {
   const before = useRef(done);
   useEffect(() => {
     if (before.current !== undefined && done !== undefined && done > before.current)
-      void queryClient.invalidateQueries({ predicate: ({ queryKey }) => !OF_SITES.includes(queryKey[0]) });
+      // What comes from a site stays, so that no row goes away while somebody looks at it. Its button knows the download.
+      void queryClient.invalidateQueries({
+        predicate: (query) => !isFromSites(query) && ![DOWNLOADS[0], SITES[0]].includes(String(query.queryKey[0])),
+      });
     before.current = done;
   }, [done, queryClient]);
 }
@@ -86,11 +90,16 @@ export function useClear() {
   });
 }
 
-/** The newest download of an offer. That of its pack brings a song too. */
-export function downloadOf(downloads: Download[], { releases, packRelease }: Offer): Download | undefined {
-  const isOf = (wanted: string[]) =>
-    downloads.find(({ content }) => content.case === "release" && wanted.includes(content.value));
-  return isOf(releases) ?? (packRelease === "" ? undefined : isOf([packRelease]));
+/** What a person can get: a pack, or a song with its pack as far as that is known. */
+export type PackOrSong =
+  | { publication: Publication; song?: undefined }
+  | { publication: Publication | undefined; song: PublicationSong };
+
+/** The newest download of a pack or a song. That of its pack brings a song too. */
+export function downloadOf(downloads: Download[], { song, publication }: PackOrSong): Download | undefined {
+  const isOf = (releases: string[] = []) =>
+    downloads.find(({ content }) => content.case === "release" && releases.includes(content.value));
+  return isOf(song?.releases) ?? isOf(publication?.releases);
 }
 
 /** An upload is a normal HTTP call and not one of the API (ADR-0022). Its errors look the same. */

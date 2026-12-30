@@ -3,9 +3,8 @@
 
 /// One line of a ranking: a pack, a song or a step artist, with its place and its numbers.
 ///
-/// `pack` or `song` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
-/// both are empty, search with its name in ListReleases. For a step artist, use `step_artist` in the filter of
-/// ListPublications.
+/// `pack` or `song` says if the library has it. If both are empty, search with its name in ListPublications. For a
+/// step artist, use `step_artist` in the filter of ListPublications.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -106,21 +105,9 @@ pub struct RankingEntry {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub pack_display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Where to download it. For `PACK`: from all indexers that are on. For `SONG`: the song itself if the site of the
-    /// ranking has it, else the pack that it is in, from all indexers that are on. Packs are found by name, so an empty
-    /// list does not mean that no indexer has it. Compare `song_count` with that of the release to be sure that it is the
-    /// same pack.
-    ///
-    /// Field 13: `releases`
-    #[serde(
-        rename = "releases",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-        deserialize_with = "::buffa::json_helpers::null_as_default"
-    )]
-    pub releases: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     /// For `STEP_ARTIST`: the step artist.
     ///
-    /// Field 16: `step_artist`
+    /// Field 13: `step_artist`
     #[serde(
         rename = "stepArtist",
         alias = "step_artist",
@@ -168,7 +155,6 @@ impl ::core::fmt::Debug for RankingEntry {
             .field("song", &self.song)
             .field("artist", &self.artist)
             .field("pack_display_name", &self.pack_display_name)
-            .field("releases", &self.releases)
             .field("step_artist", &self.step_artist)
             .field("weekly_play_counts", &self.weekly_play_counts)
             .field("weekly_player_counts", &self.weekly_player_counts)
@@ -409,7 +395,7 @@ impl ::buffa::Message for RankingEntry {
         if let Some(ref v) = self.pack_display_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        for v in &self.releases {
+        if let Some(ref v) = self.step_artist {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if !self.weekly_play_counts.is_empty() {
@@ -427,9 +413,6 @@ impl ::buffa::Message for RankingEntry {
                 .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
                 .sum::<u64>();
             size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
-        }
-        if let Some(ref v) = self.step_artist {
-            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -477,7 +460,7 @@ impl ::buffa::Message for RankingEntry {
         if let Some(ref v) = self.pack_display_name {
             ::buffa::types::put_string_field(12u32, v, buf);
         }
-        for v in &self.releases {
+        if let Some(ref v) = self.step_artist {
             ::buffa::types::put_string_field(13u32, v, buf);
         }
         if !self.weekly_play_counts.is_empty() {
@@ -501,9 +484,6 @@ impl ::buffa::Message for RankingEntry {
             for &v in &self.weekly_player_counts {
                 ::buffa::types::encode_int32(v, buf);
             }
-        }
-        if let Some(ref v) = self.step_artist {
-            ::buffa::types::put_string_field(16u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -641,11 +621,12 @@ impl ::buffa::Message for RankingEntry {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                let __elem = ::buffa::types::decode_string(buf)?;
-                ctx.register_element_memory(
-                    ::buffa::__private::element_footprint(&__elem),
+                ::buffa::types::merge_string(
+                    self
+                        .step_artist
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
                 )?;
-                self.releases.push(__elem);
             }
             14u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
@@ -727,18 +708,6 @@ impl ::buffa::Message for RankingEntry {
                     );
                 }
             }
-            16u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                ::buffa::types::merge_string(
-                    self
-                        .step_artist
-                        .get_or_insert_with(::buffa::alloc::string::String::new),
-                    buf,
-                )?;
-            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -759,10 +728,9 @@ impl ::buffa::Message for RankingEntry {
         self.song = ::core::option::Option::None;
         self.artist = ::core::option::Option::None;
         self.pack_display_name = ::core::option::Option::None;
-        self.releases.clear();
+        self.step_artist = ::core::option::Option::None;
         self.weekly_play_counts.clear();
         self.weekly_player_counts.clear();
-        self.step_artist = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

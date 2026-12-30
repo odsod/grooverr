@@ -1,6 +1,7 @@
 import { quote } from "@/api/filter";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import type { PackGroup } from "@/library/use-library";
+import { type LevelRange, readLevel } from "@/songs/levels";
 
 const TYPES = ["all", "packs", "songs", "charts"] as const;
 
@@ -29,15 +30,17 @@ export type ChartSort = SortField | `-${SortField}`;
 const SORTS = FIELDS.flatMap((field): ChartSort[] => [field, `-${field}`]);
 
 /** What the address of the library says: what to search for, and what is open. */
-export type LibrarySearch = {
+export type LibrarySearch = LevelRange & {
   q?: string | undefined;
-  min?: number | undefined;
-  max?: number | undefined;
   bpm?: keyof typeof BPMS | undefined;
   length?: keyof typeof LENGTHS | undefined;
   played?: keyof typeof PLAYED | undefined;
   /** Only those with a heart. */
   heart?: true | undefined;
+  /** The path of the event that the pack belongs to. */
+  event?: string | undefined;
+  /** What the sites call the pack. */
+  tag?: string | undefined;
   /** Which type of result shows. It is there in each search, also in one without words. */
   show?: (typeof TYPES)[number] | undefined;
   sort?: ChartSort | undefined;
@@ -45,11 +48,9 @@ export type LibrarySearch = {
   chart?: string | undefined;
 };
 
-const HIGHEST_LEVEL = 99;
-
 /** Reads the address. What makes no sense in it is left out. */
 export function readLibrarySearch(search: Record<string, unknown>): LibrarySearch {
-  const { q, pack, chart } = search;
+  const { q, event, tag, pack, chart } = search;
   const bpm = keyOf(BPMS, search.bpm);
   const length = keyOf(LENGTHS, search.length);
   const played = keyOf(PLAYED, search.played);
@@ -66,6 +67,8 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
     ...(length && { length }),
     ...(played && { played }),
     ...(search.heart === true && { heart: true as const }),
+    ...(typeof event === "string" && { event }),
+    ...(typeof tag === "string" && { tag }),
     ...(show && { show }),
     ...(sort && { sort }),
     ...(typeof pack === "string" && { pack }),
@@ -94,28 +97,33 @@ function sharedFilters({ q, bpm, length, played, heart }: LibrarySearch): string
   ].filter((part) => typeof part === "string");
 }
 
-/** A level, or nothing if it is none. */
-function readLevel(value: unknown): number | undefined {
-  const level = value === "" || value === null ? Number.NaN : Number(value);
-  return Number.isInteger(level) && level >= 0 && level <= HIGHEST_LEVEL ? level : undefined;
-}
+/** A search with the paths of the packs to look in, because songs and charts do not know their event and tags. Not set for all. */
+export type SongSearch = LibrarySearch & { packs?: string[] | undefined };
 
 /** The charts of one style that fit the search, as the `filter` of ListCharts. */
-export function chartFilter(search: LibrarySearch, stepsType: StepsType): string {
-  const { min, max } = search;
+export function chartFilter(search: SongSearch, stepsType: StepsType): string {
+  const { min, max, packs } = search;
+  // `()` around no pack is not CEL.
+  if (packs?.length === 0) return "false";
   const parts = [`steps_type == "${StepsType[stepsType]}"`, ...sharedFilters(search)];
-  const levels = [min !== undefined && `s.level >= ${min}`, max !== undefined && `s.level <= ${max}`].filter(Boolean);
-  if (levels.length > 0) parts.push(`steps.exists(s, ${levels.join(" && ")})`);
+  const steps = [
+    min !== undefined && `s.level >= ${min}`,
+    max !== undefined && `s.level <= ${max}`,
+    packs && `(${packs.map((pack) => `s.song.startsWith(${quote(`${pack}/`)})`).join(" || ")})`,
+  ].filter(Boolean);
+  if (steps.length > 0) parts.push(`steps.exists(s, ${steps.join(" && ")})`);
   return parts.join(" && ");
 }
 
 /** The songs that fit the search, as the `filter` of ListSongs. One level that fits is enough. */
-export function songFilter(search: LibrarySearch, stepsType: StepsType): string {
-  const { min, max } = search;
+export function songFilter(search: SongSearch, stepsType: StepsType): string {
+  const { min, max, packs } = search;
   const steps = [`s.steps_type == "${StepsType[stepsType]}"`];
   if (min !== undefined) steps.push(`s.level >= ${min}`);
   if (max !== undefined) steps.push(`s.level <= ${max}`);
-  return [`steps.exists(s, ${steps.join(" && ")})`, ...sharedFilters(search)].join(" && ");
+  const parts = [`steps.exists(s, ${steps.join(" && ")})`, ...sharedFilters(search)];
+  if (packs) parts.push(`pack in [${packs.map(quote).join(", ")}]`);
+  return parts.join(" && ");
 }
 
 /** What each filter is without a choice. */
@@ -126,10 +134,21 @@ export const NO_FILTERS = {
   length: undefined,
   played: undefined,
   heart: undefined,
+  event: undefined,
+  tag: undefined,
 } satisfies LibrarySearch;
 
-export function hasFilter({ min, max, bpm, length, played, heart }: LibrarySearch): boolean {
+/** If it has a filter that is about songs and charts, so that no pack fits. */
+export function hasSongFilter({ min, max, bpm, length, played, heart }: LibrarySearch): boolean {
   return [min, max, bpm, length, played, heart].some((value) => value !== undefined);
+}
+
+export function hasPackFilter({ event, tag }: LibrarySearch): boolean {
+  return event !== undefined || tag !== undefined;
+}
+
+export function hasFilter(search: LibrarySearch): boolean {
+  return hasSongFilter(search) || hasPackFilter(search);
 }
 
 /** If the page shows what a search finds, and not the whole library. */
@@ -137,15 +156,19 @@ export function isSearch(search: LibrarySearch): boolean {
   return search.q !== undefined || search.show !== undefined || hasFilter(search);
 }
 
-/** The packs that have all words in their name or the name of their series, as `search()` of the API reads words. */
-export function findPacks(groups: PackGroup[], { q = "" }: LibrarySearch): PackGroup[] {
+/**
+ * The packs of the chosen event and tag that have all words in their name or the name of their series, as `search()` of the API reads
+ * words.
+ */
+export function findPacks(groups: PackGroup[], { q = "", event, tag }: LibrarySearch): PackGroup[] {
   const words = plain(q).split(/\s+/);
   return groups
     .map((group) => ({
       ...group,
       packs: group.packs.filter((pack) => {
         const name = plain(`${pack.displayName} ${group.path && group.name}`);
-        return words.every((word) => name.includes(word));
+        const fits = (event === undefined || pack.event === event) && (tag === undefined || pack.tags.includes(tag));
+        return fits && words.every((word) => name.includes(word));
       }),
     }))
     .filter((group) => group.packs.length > 0);

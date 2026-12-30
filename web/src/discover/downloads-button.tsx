@@ -89,7 +89,7 @@ function DownloadLine({ download, onClear }: { download: Download; onClear: (() 
         ))}
       </span>
       {state === Download_State.SUCCEEDED ? (
-        pack !== undefined && <InLibrary name={displayName} pack={pack} song={song} isSong={song !== ""} />
+        pack !== undefined && <InLibrary name={displayName} pack={pack} song={song || undefined} />
       ) : (
         <DownloadProgress download={download} />
       )}

@@ -23,8 +23,8 @@ use crate::support::{
     simfile_archive::{self, ArchivePack},
     site::{Asked, FakeSite, Reply},
     smo::{
-        SiteData, SmoRow, detail_row, details, handler, pack_list, pack_ranges, sample_archive,
-        smo_alpha_site, smo_alpha_site_with, smo_pack_page, smo_pack_site,
+        SiteData, SmoRow, handler, pack_list, pack_ranges, sample_archive, smo_alpha_site,
+        smo_alpha_site_with, smo_pack_page, smo_pack_site,
     },
     songs::{TestSong, song_zip, zip_tree, zip_with},
 };
@@ -1929,57 +1929,6 @@ async fn release_song_links_library_by_origin_page() {
     assert_eq!(song["song"], song_path, "{song}");
 }
 
-#[tokio::test]
-async fn list_releases_merges_packs_from_two_indexers() {
-    let stepmania = FakeSite::start(handler(SiteData {
-        pack_list: pack_list(&[(1, "Alpha", 2, 1000, "null")]),
-        details: details(&[detail_row(1, "Alpha", 2, 1000, 2026, 12, 1)]),
-        ..SiteData::default()
-    }))
-    .await;
-    let listing = r#"<html><body><select>
-        <option value="0">Select Simfile Category</option>
-        <option value="10">ALPHA</option>
-    </select></body></html>"#
-        .to_owned();
-    let empty = zenius_search("");
-    let zenius_data = ZeniusData {
-        listing,
-        search_title: empty.clone(),
-        search_artist: empty,
-        ..ZeniusData::new()
-    };
-    let zenius = FakeSite::start_asked(zenius_handler(zenius_data)).await;
-    let server = server_with_sites(&stepmania, &zenius, |_| {}).await;
-    let answer = server
-        .member()
-        .call(
-            "ListReleases",
-            json!({"parent": "indexers/-", "filter": "search(\"alpha\")"}),
-        )
-        .await
-        .unwrap();
-    assert_eq!(
-        paths(&answer),
-        vec!["indexers/stepmania-online/releases/pack-1".to_owned()]
-    );
-    assert_eq!(results(&answer)[0]["copyReleases"], json!([ZENIUS_PACK]));
-    assert_eq!(answer["totalSize"], 1);
-
-    let admin = server.admin();
-    let first = json!({"path": ZENIUS, "indexer": {"priority": 1}});
-    let updated = admin.call("UpdateIndexer", first).await.unwrap();
-    assert_eq!(updated["priority"], 1);
-    let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list[0]["path"], ZENIUS);
-    let ask = json!({"parent": "indexers/-", "filter": "search(\"alpha\")"});
-    let answer = server.member().call("ListReleases", ask).await.unwrap();
-    assert_eq!(paths(&answer), [ZENIUS_PACK]);
-    let clear = json!({"path": ZENIUS, "indexer": {}, "updateMask": "priority"});
-    let cleared = admin.call("UpdateIndexer", clear).await.unwrap();
-    assert_eq!(cleared["priority"], 25);
-}
-
 async fn list_alpha_songs(server: &TestServer) {
     server
         .member()
@@ -2853,78 +2802,6 @@ async fn itgdb_search_keeps_the_order_of_the_site() {
     );
 }
 
-#[tokio::test]
-async fn itgdb_all_packs_reads_to_the_last_page() {
-    let site = FakeSite::start_asked(|asked| {
-        let nav = r#"<a href="/pack_search/">Search</a>
-            <a href="/pack_search/?q=&search_by=name&page=1">1</a>
-            <a href="/pack_search/?q=&search_by=name&page=2">2</a>
-            <a href="/pack_search/?q=&search_by=name&page=3">3</a>
-            <a href="/pack_search/?q=&search_by=name&page=4">4</a>"#;
-        let page = |rows| Reply::ok(format!("{}{nav}", itgdb::pack_list(rows)));
-        match asked.path.as_str() {
-            "/pack_search/?q=&search_by=name&page=1" => page(&[(1, "ITG Pack", "Dec 25, 2026", 1)]),
-            "/pack_search/?q=&search_by=name&page=2" => {
-                page(&[(2, "Other Pack", "Dec 25, 2026", 1)])
-            }
-            "/pack_search/?q=&search_by=name&page=3" => {
-                page(&[(3, "Third Pack", "Dec 25, 2026", 1)])
-            }
-            "/pack_search/?q=&search_by=name&page=4" => {
-                page(&[(4, "Fourth Pack", "Dec 25, 2026", 1)])
-            }
-            _ => Reply::status(404),
-        }
-    })
-    .await;
-    let arrowcloud = FakeSite::start(|_| {
-        Reply::ok(
-            json!({
-                "data": [{
-                    "id": 401,
-                    "name": "ITG Pack",
-                    "simfileCount": 1,
-                    "popularity": 1.0,
-                    "popularityUpdatedAt": "2026-12-29T00:00:00.000Z",
-                }],
-                "meta": {"page": 1, "limit": 100, "total": 1, "totalPages": 1, "hasNextPage": false},
-            })
-            .to_string(),
-        )
-    })
-    .await;
-    let folder = tempfile::tempdir().unwrap();
-    let mut config = test_config(folder.path());
-    config.indexer_sites = [
-        ("arrowcloud", arrowcloud.url.clone()),
-        ("itgdb", site.url.clone()),
-    ]
-    .into();
-    let server = TestServer::with(start(config).await.unwrap(), folder).await;
-    let answer = server
-        .member()
-        .call(
-            "ListRankingEntries",
-            json!({"parent": "indexers/arrowcloud/rankings/popular-packs"}),
-        )
-        .await
-        .unwrap();
-    assert_eq!(
-        results(&answer)[0]["releases"],
-        json!(["indexers/itgdb/releases/pack-1"]),
-        "{answer}"
-    );
-    assert_eq!(
-        site.paths(),
-        [
-            "/pack_search/?q=&search_by=name&page=1",
-            "/pack_search/?q=&search_by=name&page=2",
-            "/pack_search/?q=&search_by=name&page=3",
-            "/pack_search/?q=&search_by=name&page=4",
-        ]
-    );
-}
-
 fn itgdb_level_pack() -> String {
     itgdb::pack_page(
         "Alpha Pack",
@@ -3696,38 +3573,6 @@ async fn reenigne_changed_page_is_indexer_changed() {
             "{indexer}"
         );
     }
-}
-
-#[tokio::test]
-async fn reenigne_same_pack_as_stepmaniaonline_is_one_result() {
-    let page = folder::page(&[folder::Row {
-        href: "Shared%20Pack.zip",
-        text: "Shared Pack.zip",
-        date: "01-Jan-2024 00:00",
-        size: "10",
-    }]);
-    let reenigne = folder::site(page).await;
-    let smo = FakeSite::start(smo_pack_site("Shared Pack", 1)).await;
-    let reenigne_url = format!("{}/simfiles/", reenigne.url);
-    let smo_url = smo.url.clone();
-    let folder = tempfile::tempdir().unwrap();
-    let mut config = test_config(folder.path());
-    config.indexer_sites = [("reenigne", reenigne_url), ("stepmania-online", smo_url)].into();
-    let server = TestServer::with(start(config).await.unwrap(), folder).await;
-    let answer = server
-        .member()
-        .call("ListReleases", json!({"parent": "indexers/-"}))
-        .await
-        .unwrap();
-    assert_eq!(results(&answer).len(), 1, "{answer}");
-    assert_eq!(results(&answer)[0]["displayName"], "Shared Pack");
-    assert!(
-        results(&answer)[0]["copyReleases"]
-            .as_array()
-            .unwrap()
-            .contains(&json!(reenigne_path("Shared Pack"))),
-        "{answer}"
-    );
 }
 
 fn simfile_archive_path(id: &str) -> String {

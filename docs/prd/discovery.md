@@ -76,9 +76,10 @@ design:
 12. **AC-12** With an indexer down, also after 30 days, its packs stay, and it is named. With it turned off, they go. _Check: system test._
 13. **AC-13** After the first reading, a list of all packs asks no site. _Check: system test._
 14. **AC-14** A pack of an event shows under it in Discover and in the library, also if it was there before. _Check: system test._
-15. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
+15. **AC-16** A filter by level leaves out packs whose levels are not known, and the page says so. _Check: system test._
+16. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
     a new start. _Check: system test._
-16. **AC-15** After the plays of a pack were counted, no name, ID or score of a player is in the database, a log or an answer. _Check: system test._
+17. **AC-15** After the plays of a pack were counted, no name, ID or score of a player is in the database, a log or an answer. _Check: system test._
 
 ## Boundaries
 

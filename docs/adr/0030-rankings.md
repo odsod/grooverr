@@ -45,15 +45,13 @@ date: 2026-12-29
 
 - **A pack or song is linked if the library has it.** The link is made at each read, so a new download shows at once. A pack is matched as for a release:
   by its name and number of songs.
-- **`releases` says where to get it,** from all indexers that are on. So the best packs that we lack, and can get, are one call.
-  - Grooverr asks each indexer once for its full list of packs, and saves it. It does not search for each entry.
-  - A pack is found by its name. For a song, it is the pack that it is in, if the site names it.
-  - If an indexer fails, the entries are still there, and `unreachable` names it.
+- **To get one, use the catalogue** ([ADR-0037](0037-one-catalogue.md)): ListPublications takes a ranking in its filter, and each publication has the
+  releases to give to CreateDownload.
 - **A step artist is linked too:** see [ADR-0039](0039-step-artists.md).
 
 | Question                                 | Calls                                                                                 |
 | ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| Which popular packs can we get?          | ListRankingEntries with `pack == null && size(releases) > 0`, then CreateDownload     |
+| Which popular packs can we get?          | ListPublications with `in_ranking("...") && pack == null`, then CreateDownload        |
 | What do we have of a liked step artist?  | ListRankingEntries, then ListCharts with `has_step_artist("...")`                     |
 | Which songs of a random pack do we have? | ListRankings with `entry_type == "SONG"`, then ListRankingEntries with `song != null` |
 

@@ -45,6 +45,18 @@ After step 3 and after step 4, agents that know only the skill get 10 tasks, as 
 
 Newest first.
 
+- 2026-12-30: The checks with agents pass. Three kinds of agents each got an address, a key and the skill, and 10 tasks on a copy of a server with the real catalogue. Eight
+  tasks ran twice and the two with a download once, so there are 18 runs for each kind. A script compared each answer with the API or with the library.
+
+  | Kind   | Round 1, right | Round 2, right | Median of calls | Median of failed calls |
+  | ------ | -------------: | -------------: | --------------: | ---------------------: |
+  | Claude |       13 of 18 |       17 of 18 |              14 |                      0 |
+  | agy    |       16 of 18 |       18 of 18 |              10 |                      0 |
+  | pi     |       17 of 18 |       18 of 18 |              15 |                      0 |
+
+  No agent invented a pack. Round 1 failed mostly for faults of the check itself: a key with a too low role, and right answers that the script did not accept. The miss in round 2
+  searched the sites once for each pack, about 5,000 times, and did not finish. The guide and the comment of `ListReleases` now say not to do that.
+
 - 2026-12-30: Added: `Publication.tags` and `Pack.tags` in step 2, and step 5.
 - 2026-12-30: The first run on the real sites had 10,863 packs from 8 sites, and lists in under 50 ms. It showed that only the first page of ITGdb was read, and that the date of a site can be its last change.
 - 2026-12-30: The plan is written, and the schema is reviewed.

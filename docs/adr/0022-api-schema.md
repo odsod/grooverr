@@ -245,9 +245,9 @@ DeadSync uses both, and so do we:
   changed since then, the call fails.
 - **Level and taste:** PlayerStats has them, so that nobody must read all scores to choose songs. It is not in Player,
   because it is calculated from scores and hearts, and changes with each play.
-- **Search in indexers** is ListReleases with the parent `indexers/-`. The same in several indexers is one result,
-  with the others in `copy_releases`. The answer names indexers that failed in `unreachable` (AEP-217), and
-  GetIndexer says why. The ID of a release is that of the indexer, so it can be looked up later.
+- **Search in indexers** is ListReleases with the parent `indexers/-`. The answer names indexers that failed in
+  `unreachable` (AEP-217), and GetIndexer says why. The ID of a release is that of the indexer, so it can be looked up
+  later. Discover searches the catalogue ([ADR-0037](0037-one-catalogue.md)).
 - **What is good** is in the rankings of the sites that say it ([ADR-0030](0030-rankings.md)). They are only to look at.
 - **The songs of a pack in an indexer** are releases of their own, with the pack in `pack_release`. So a person can
   hear and get one of them.

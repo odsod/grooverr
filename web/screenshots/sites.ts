@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 /** Answers in the place of the sites, with packs that nobody has made. No picture asks a real site. */
 const SMO = "indexers/stepmania-online/releases";
 const ZIV = "indexers/zenius-i-vanisher/releases";
-const RANKING = "indexers/arrowcloud/rankings/popular-packs";
+const RANKING = "indexers/arrowcloud/rankings/popular-packs-week";
 
 const PACKS = [
   ["Harbor Lights", 24, 312],
@@ -18,15 +18,40 @@ const PACKS = [
   ["Concrete Ballroom", 35, 520],
 ] as const;
 
-const release = ([displayName, songCount, megabytes]: (typeof PACKS)[number], index: number) => ({
-  path: `${index % 3 === 2 ? ZIV : SMO}/${index + 1}`,
-  displayName,
-  type: "PACK",
-  songCount,
-  sizeBytes: String(megabytes * 1_000_000),
-  readTime: new Date().toISOString(),
-});
-const RELEASES = PACKS.map(release);
+/** Always the same numbers of a pack, so that the pictures change only when the page does. */
+const publication = ([displayName, songCount]: (typeof PACKS)[number], index: number) => {
+  const middle = 6 + ((index * 5) % 9);
+  const plays = Math.round(900 / (index + 1.4));
+  const weeks = Array.from({ length: 12 }, (_, week) =>
+    Math.round((plays / 6) * (0.6 + week / 24 + 0.3 * Math.abs(Math.sin(week * 0.9 + index)))),
+  );
+  return {
+    path: `publications/${index + 1}`,
+    displayName,
+    releases: [`${index % 3 === 2 ? ZIV : SMO}/${index + 1}`],
+    songCount,
+    publishTime: "2026-11-20T12:00:00Z",
+    tags: [["stream", "technical"], ["all-around"], ["mods", "fun"]][index % 3],
+    levels: Array.from({ length: 9 }, (_, step) => ({
+      stepsType: "DANCE_SINGLE",
+      level: middle - 4 + step,
+      chartCount: Math.max(1, Math.round((songCount * (5 - Math.abs(step - 4))) / 8)),
+    })),
+    rankingEntries: [
+      {
+        path: `${RANKING}/entries/${index + 1}`,
+        displayName,
+        type: "PACK",
+        position: index + 1,
+        playCount: plays,
+        playerCount: weeks.at(-1),
+        weeklyPlayCounts: weeks.map((players) => players * 5),
+        weeklyPlayerCounts: weeks,
+      },
+    ],
+  };
+};
+const PUBLICATIONS = PACKS.map(publication);
 
 /** The songs of the pack that is open in the picture. */
 const SONGS = (
@@ -39,16 +64,14 @@ const SONGS = (
     ["Wake the Harbor", "Mira Vale", 145, 12],
   ] as const
 ).map(([displayName, artist, bpm, level], index) => ({
-  path: `${SMO}/song-${index + 1}`,
+  path: `publications/2/songs/${index + 1}`,
   displayName,
-  type: "SONG",
   artist,
-  packRelease: RELEASES[1]?.path,
-  packDisplayName: RELEASES[1]?.displayName,
+  releases: [`${SMO}/song-${index + 1}`],
   lengthSeconds: 98 + index * 7,
   minBpm: bpm,
   maxBpm: bpm,
-  hasPreview: true,
+  releasePreview: `${SMO}/song-${index + 1}/preview`,
   steps: ["BEGINNER", "EASY", "MEDIUM", "HARD", "CHALLENGE"].map((difficulty, slot) => ({
     stepsType: "DANCE_SINGLE",
     difficulty,
@@ -62,31 +85,18 @@ export async function useDemoSites(page: Page) {
   const on = (method: string, answer: (request: Record<string, unknown>) => object) =>
     page.route(`**/grooverr.v1.${method}`, (route) => route.fulfill({ json: answer(route.request().postDataJSON()) }));
   await on("RankingService/ListRankings", () =>
-    list([
-      { path: RANKING, displayName: "Popular packs", entryType: "PACK", entryCount: 5 },
-      {
-        path: `${RANKING}-week`,
-        displayName: "Popular packs this week",
-        entryType: "PACK",
-        entryCount: 5,
-        periodDays: 7,
-      },
-    ]),
+    list([{ path: RANKING, displayName: "Popular packs this week", entryType: "PACK", entryCount: 10, periodDays: 7 }]),
   );
-  await on("RankingEntryService/ListRankingEntries", ({ parent }) =>
-    list(
-      RELEASES.slice(0, 5).map(({ path, displayName, songCount }, index) => ({
-        path: `${String(parent)}/entries/${index + 1}`,
-        displayName,
-        type: "PACK",
-        position: index + 1,
-        songCount,
-        releases: [path],
-      })),
-    ),
+  await on("PublicationService/ListPublications", ({ filter }) =>
+    list(String(filter).startsWith("pack ==") && filter !== "pack == null" ? [] : PUBLICATIONS),
   );
-  await on("ReleaseService/ListReleases", ({ filter }) =>
-    list(String(filter).startsWith("pack_release") ? SONGS : RELEASES.slice(5)),
-  );
-  await on("ReleaseService/GetRelease", ({ path }) => SONGS.find((song) => song.path === path) ?? {});
+  await on("PublicationService/GetPublication", ({ path }) => PUBLICATIONS.find((each) => each.path === path) ?? {});
+  await on("PublicationService/GetPublicationStats", ({ path }) => ({
+    path,
+    indexerStats: [{ indexer: "indexers/arrowcloud", startTime: "2026-12-23T12:00:00Z", charts: [] }],
+  }));
+  await on("PublicationSongService/ListPublicationSongs", () => list(SONGS));
+  await on("PublicationSongService/GetPublicationSong", ({ path }) => SONGS.find((song) => song.path === path) ?? {});
+  await on("ReleaseService/GetRelease", ({ path }) => ({ path, type: "PACK", sizeBytes: "74000000" }));
+  await on("EventService/ListEvents", () => list([]));
 }

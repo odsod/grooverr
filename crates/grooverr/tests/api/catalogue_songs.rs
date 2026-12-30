@@ -545,15 +545,14 @@ async fn songs_from_two_sites_join_and_download_by_the_first_release() {
     );
     let first = &songs["results"][0];
     let releases = first["releases"].as_array().unwrap();
-    assert!(releases.len() >= 2, "{first}");
-    assert!(
-        releases[0].as_str().unwrap().contains("/releases/song-"),
-        "{first}"
-    );
-    assert!(
-        releases[1].as_str().unwrap().contains("/releases/song-"),
-        "{first}"
-    );
+    // Each site once, and no release of the whole pack.
+    assert_eq!(releases.len(), 2, "{first}");
+    for release in releases {
+        assert!(
+            release.as_str().unwrap().contains("/releases/song-"),
+            "{first}"
+        );
+    }
     let second = &songs["results"][1];
     assert_eq!(second["artist"], "Artist Two", "{second}");
 
@@ -789,10 +788,10 @@ async fn a_site_down_keeps_the_songs_of_the_other_and_is_named() {
         result_names(&answer).contains(&"First Song".to_owned()),
         "{answer}"
     );
-    assert!(
-        answer["unreachable"]
-            .as_array()
-            .is_some_and(|list| list.iter().any(|path| path == "indexers/etterna-online")),
+    // The other sites have no saved list either, but this pack is not from them.
+    assert_eq!(
+        answer["unreachable"],
+        json!(["indexers/etterna-online"]),
         "{answer}"
     );
 }

@@ -55,10 +55,6 @@ pub struct ReleaseView<'a> {
     ///
     /// Field 9: `pack`
     pub pack: ::core::option::Option<&'a str>,
-    /// The same pack or song in other indexers, if they were asked too.
-    ///
-    /// Field 10: `copy_releases`
-    pub copy_releases: ::buffa::RepeatedView<'a, &'a str>,
     /// For `PACK`: how many songs it has. Not set if the indexer does not say.
     ///
     /// Field 11: `song_count`
@@ -356,17 +352,6 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
                     );
                 }
             }
-            10u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let __elem = ::buffa::types::borrow_str(&mut cur)?;
-                ctx.register_element_memory(
-                    ::buffa::__private::element_footprint(&__elem),
-                )?;
-                view.copy_releases.push(__elem);
-            }
             14u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -435,7 +420,6 @@ impl<'a> ::buffa::MessageView<'a> for ReleaseView<'a> {
             },
             page_url: self.page_url.map(|s| s.to_string()),
             pack: self.pack.map(|s| s.to_string()),
-            copy_releases: self.copy_releases.iter().map(|s| s.to_string()).collect(),
             song_count: self.song_count,
             pack_release: self.pack_release.map(|s| s.to_string()),
             pack_display_name: self.pack_display_name.map(|s| s.to_string()),
@@ -499,9 +483,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.pack {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        for v in &self.copy_releases {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(v) = self.song_count {
@@ -606,9 +587,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ReleaseView<'a> {
         }
         if let Some(ref v) = self.pack {
             ::buffa::types::put_string_field(9u32, v, buf);
-        }
-        for v in &self.copy_releases {
-            ::buffa::types::put_string_field(10u32, v, buf);
         }
         if let Some(v) = self.song_count {
             ::buffa::types::put_int32_field(11u32, v, buf);
@@ -720,9 +698,6 @@ impl<'__a> ::serde::Serialize for ReleaseView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.pack {
             __map.serialize_entry("pack", __v)?;
-        }
-        if !self.copy_releases.is_empty() {
-            __map.serialize_entry("copyReleases", &*self.copy_releases)?;
         }
         if let ::core::option::Option::Some(__v) = self.song_count {
             __map.serialize_entry("songCount", &::buffa::json_helpers::ProtoJson(&__v))?;
@@ -941,13 +916,6 @@ impl ReleaseOwnedView {
     #[must_use]
     pub fn pack(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().pack
-    }
-    /// The same pack or song in other indexers, if they were asked too.
-    ///
-    /// Field 10: `copy_releases`
-    #[must_use]
-    pub fn copy_releases(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().copy_releases
     }
     /// For `PACK`: how many songs it has. Not set if the indexer does not say.
     ///

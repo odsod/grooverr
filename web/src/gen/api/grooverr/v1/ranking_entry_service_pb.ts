@@ -73,7 +73,6 @@ export type ListRankingEntriesRequest = Message<"grooverr.v1.ListRankingEntriesR
    *   `startsWith()`. Capitals count.
    * - Paths: `pack`, `song`, `step_artist`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
    *   set.
-   * - List of paths: `releases`. With `in` and `size()`.
    * - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `weekly_play_counts.size()`,
    *   `weekly_player_counts.size()`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
    *
@@ -81,7 +80,7 @@ export type ListRankingEntriesRequest = Message<"grooverr.v1.ListRankingEntriesR
    * supported.
    *
    * Examples:
-   * - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+   * - Packs that the library does not have: `pack == null`
    * - The first ten: `position <= 10`
    *
    * @generated from field: string filter = 4;
@@ -131,8 +130,7 @@ export type ListRankingEntriesResponse = Message<"grooverr.v1.ListRankingEntries
   totalSize: number;
 
   /**
-   * The indexers that failed, such as `indexers/stepmania-online`. Their releases are missing in `releases`. GetIndexer says
-   * why. More kinds of paths can be added.
+   * The indexers that failed, such as the site of the ranking. GetIndexer says why. More kinds of paths can be added.
    *
    * @generated from field: repeated string unreachable = 4;
    */
@@ -163,7 +161,7 @@ export const RankingEntryService: GenService<{
     output: typeof RankingEntrySchema;
   },
   /**
-   * Lists what is in one ranking, what of it the library has, and where to download the rest.
+   * Lists what is in one ranking, and what of it the library has.
    *
    * @generated from rpc grooverr.v1.RankingEntryService.ListRankingEntries
    */

@@ -1,9 +1,13 @@
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { CompassIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { counted } from "@/components/counted";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
+import { PublicationFacts } from "@/discover/publication-facts";
+import { usePublicationOf } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
@@ -46,8 +50,31 @@ export function PackRow({ pack, isOpen, onToggle, chart, onChart }: PackRowProps
         {pack.year > 0 && <span className="hidden text-muted-foreground tabular-nums md:block">{pack.year}</span>}
         <span className="text-muted-foreground tabular-nums">{counted(songsOfStyle(pack, stepsType), "song")}</span>
       </button>
-      {isOpen && <PackSongs pack={pack} chart={chart} onChart={onChart} />}
+      {isOpen && (
+        <div className="border-l-4 border-primary">
+          <OfSites pack={pack.path} />
+          <PackSongs pack={pack} chart={chart} onChart={onChart} />
+        </div>
+      )}
     </li>
+  );
+}
+
+/** What the sites know about the pack, and the way to it in Discover. Nothing if none has it. */
+function OfSites({ pack }: { pack: string }) {
+  const publication = usePublicationOf(pack);
+  if (!publication) return null;
+  const { path, displayName } = publication;
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 border-b p-3">
+      <PublicationFacts publication={publication} />
+      <Button asChild variant="ghost" className="h-8 px-2 text-primary">
+        <Link to="/discover" search={{ q: displayName, show: "packs", pack: path }}>
+          <CompassIcon />
+          In Discover
+        </Link>
+      </Button>
+    </div>
   );
 }
 
@@ -70,7 +97,7 @@ function PackSongs({ pack, chart, onChart }: Pick<PackRowProps, "pack" | "chart"
   if (!songs)
     return <div className="animate-pulse bg-muted" style={{ height: `${songsOfStyle(pack, stepsType) * 3}rem` }} />;
   return (
-    <ul aria-label={`Songs of ${pack.displayName}`} className="border-l-4 border-primary">
+    <ul aria-label={`Songs of ${pack.displayName}`}>
       {songs.map(({ song, charts }) => (
         <SongRow key={song.path} song={song} charts={charts} open={chart} onOpen={onChart} />
       ))}

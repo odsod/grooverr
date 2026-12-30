@@ -122,8 +122,8 @@ export type Indexer = Message<"grooverr.v1.Indexer"> & {
   retryTime?: Timestamp | undefined;
 
   /**
-   * Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
-   * the first one that answers is the release, and the others are its `copy_releases`.
+   * Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
+   * first site that knows it, and orders the releases from it.
    *
    * @generated from field: int32 priority = 12;
    */

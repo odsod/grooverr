@@ -50,7 +50,8 @@ export type PublicationSong = Message<"grooverr.v1.PublicationSong"> & {
   artist: string;
 
   /**
-   * The sites that offer it, best first. Give one to CreateDownload.
+   * The sites that offer it, best first. Give one to CreateDownload. If no site offers the song by itself, these are the releases of its
+   * whole pack, the same as those of the publication.
    *
    * @generated from field: repeated string releases = 4;
    */

@@ -14,7 +14,7 @@ service RankingEntryService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Lists what is in one ranking, what of it the library has, and where to download the rest.
+  // Lists what is in one ranking, and what of it the library has.
   rpc ListRankingEntries(ListRankingEntriesRequest) returns (ListRankingEntriesResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -53,7 +53,6 @@ message ListRankingEntriesRequest {
   //   `startsWith()`. Capitals count.
   // - Paths: `pack`, `song`, `step_artist`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
   //   set.
-  // - List of paths: `releases`. With `in` and `size()`.
   // - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `weekly_play_counts.size()`,
   //   `weekly_player_counts.size()`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   //
@@ -61,7 +60,7 @@ message ListRankingEntriesRequest {
   // supported.
   //
   // Examples:
-  // - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+  // - Packs that the library does not have: `pack == null`
   // - The first ten: `position <= 10`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // Fields to sort by, such as `-score`. By `position` if not set.
@@ -83,7 +82,6 @@ message ListRankingEntriesResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
-  // The indexers that failed, such as `indexers/stepmania-online`. Their releases are missing in `releases`. GetIndexer says
-  // why. More kinds of paths can be added.
+  // The indexers that failed, such as the site of the ranking. GetIndexer says why. More kinds of paths can be added.
   repeated string unreachable = 4 [(buf.validate.field).repeated.unique = true];
 }

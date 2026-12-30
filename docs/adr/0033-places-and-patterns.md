@@ -33,12 +33,12 @@ flowchart LR
 
 ### The places
 
-| Place        | Shows                                                                                  | Choice beside the title |
-| ------------ | -------------------------------------------------------------------------------------- | ----------------------- |
-| **Library**  | Series, their packs, and the songs of the open pack, all in one list                   |                         |
-| **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody        | The player              |
-| **Scores**   | The plays of a player, what got better, and how many were passed at each level         | The player              |
-| **Discover** | Popular packs, new packs and events that the library lacks. A search goes to all sites | All sites, or one       |
+| Place        | Shows                                                                                               | Choice beside the title |
+| ------------ | --------------------------------------------------------------------------------------------------- | ----------------------- |
+| **Library**  | Series, their packs, and the songs of the open pack, all in one list                                |                         |
+| **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody                     | The player              |
+| **Scores**   | The plays of a player, what got better, and how many were passed at each level                      | The player              |
+| **Discover** | Packs, songs and events of the [catalogue](0037-one-catalogue.md). A search finds what any site has | All sites, or one       |
 
 - **A series is a line that divides the packs.** It folds, as on the wheel. Only one pack is open at a time.
 - **Hearts are not a playlist.** They are charts and not songs, and nobody names, orders or deletes them.
@@ -61,8 +61,8 @@ flowchart LR
 - One field, and a button that opens the filters without any words.
 - **What it finds has tabs by type,** with how many there are. "All" shows the first few of each, and "View all" is the same as the tab.
 - **Charts have only their own tab.** In "All" they would be the same songs again. The tab is a table to compare and sort them.
-- Library and Discover search apart, because sites are slow and the library is not. A search in Library ends with a link to the same search in
-  Discover.
+- Library and Discover search apart, because one searches the library and one the catalogue. A search in Library ends with a link to the same
+  search in Discover.
 
 ### One song looks the same everywhere
 

@@ -1,21 +1,18 @@
 import { createClient } from "@connectrpc/connect";
 import { useTransport } from "@connectrpc/connect-query";
-import { type QueryClient, useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { LARGEST_PAGE } from "@/api/all-pages";
+import { isReadAgain } from "@/api/from-sites";
 import { change } from "@/api/message";
 import { type Indexer, IndexerSchema } from "@/gen/api/grooverr/v1/indexer_pb";
 import { IndexerService } from "@/gen/api/grooverr/v1/indexer_service_pb";
 
-const SITES = ["indexers"];
-/** What the sites have, and what they say is good. */
-const RELEASES = ["releases"];
-const RANKINGS = ["rankings"];
+export const SITES = ["indexers"];
 
 function invalidateFound(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: RELEASES });
-  void queryClient.invalidateQueries({ queryKey: RANKINGS });
+  void queryClient.invalidateQueries({ predicate: isReadAgain });
 }
 
 function useClient() {
@@ -37,14 +34,13 @@ export function useLookAgain() {
   const client = useClient();
   const queryClient = useQueryClient();
   const { data: sites = [] } = useSites();
-  const isReading = useIsFetching({ queryKey: RELEASES }) > 0;
   const { mutate, isPending, error } = useMutation({
     mutationFn: () =>
       Promise.all(sites.filter(({ enabled }) => enabled).map(({ path }) => client.refreshIndexer({ path }))),
-    // The lists ask the sites now, and this waits for none of them.
+    // Grooverr reads the sites now, and this waits for none of them.
     onSettled: () => invalidateFound(queryClient),
   });
-  return { lookAgain: () => mutate(), isLooking: isPending || isReading, error };
+  return { lookAgain: () => mutate(), isLooking: isPending, error };
 }
 
 /** Changes how Grooverr uses a site. */
