@@ -76,7 +76,7 @@ impl ::protovalidate_buffa::Validate for Ranking {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(11i32), field_name :
+                                    Some(9i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("period_days")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
@@ -132,7 +132,7 @@ impl ::protovalidate_buffa::Validate for Ranking {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
+                                    Some(7i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("page_url")), field_type :
                                     Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },
@@ -241,7 +241,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::RankingView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(11i32), field_name :
+                                    Some(9i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("period_days")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
@@ -297,7 +297,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::RankingView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
+                                    Some(7i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("page_url")), field_type :
                                     Some(::protovalidate_buffa::FieldType::String), key_type :
                                     None, value_type : None, subscript : None, },

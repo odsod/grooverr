@@ -7,22 +7,18 @@ import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
-import type { Difficulty } from "./difficulty_pb";
-import { file_grooverr_v1_difficulty } from "./difficulty_pb";
-import type { StepsType } from "./steps_type_pb";
-import { file_grooverr_v1_steps_type } from "./steps_type_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file grooverr/v1/ranking_entry.proto.
  */
 export const file_grooverr_v1_ranking_entry: GenFile = /*@__PURE__*/
-  fileDesc("Ch9ncm9vdmVyci92MS9yYW5raW5nX2VudHJ5LnByb3RvEgtncm9vdmVyci52MSKmDwoMUmFua2luZ0VudHJ5EhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI0CgR0eXBlGAMgASgOMh4uZ3Jvb3ZlcnIudjEuUmFua2luZ0VudHJ5LlR5cGVCBopPAxoBAxIfCghwb3NpdGlvbhgEIAEoBUINukgEGgIoAYpPAxoBAxIcCgVzY29yZRgFIAEoAUINukgEEgJAAYpPAxoBAxIhCgpwbGF5X2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiMKDHBsYXllcl9jb3VudBgHIAEoBUINukgEGgIoAIpPAxoBAxIpCgRwYWNrGAggASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgJIAEoBUINukgEGgIoAIpPAxoBAxIpCgRzb25nGAogASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQMSKwoFY2hhcnQYCyABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvY2hhcnQaAQMSNQoQdW5yZXNvbHZlZF9jaGFydBgMIAEoCUIbukgSchAyDl5bMC05YS1mXXsxNn0kik8DGgEDEjIKCnN0ZXBzX3R5cGUYDSABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCBopPAxoBAxIzCgpkaWZmaWN1bHR5GA4gASgOMhcuZ3Jvb3ZlcnIudjEuRGlmZmljdWx0eUIGik8DGgEDEhwKBWxldmVsGA8gASgFQg26SAQaAigAik8DGgEDEhYKBmFydGlzdBgQIAEoCUIGik8DGgEDEiEKEXBhY2tfZGlzcGxheV9uYW1lGBEgASgJQgaKTwMaAQMSOAoIcmVsZWFzZXMYEiADKAlCJrpIBZIBAhgBik8bEhZncm9vdmVyci5kYW5jZS9yZWxlYXNlGgEDIk4KBFR5cGUSFAoQVFlQRV9VTlNQRUNJRklFRBAAEggKBFBBQ0sQARIICgRTT05HEAISCQoFQ0hBUlQQAxIPCgtTVEVQX0FSVElTVBAEMAI6+wi6SN0HGpgBChdyYW5raW5nX2VudHJ5LnBhY2tfb25seRJAYHBhY2tgIGFuZCBgc29uZ19jb3VudGAgYXJlIG9ubHkgZm9yIGFuIGVudHJ5IG9mIHRoZSB0eXBlIGBQQUNLYBo7dGhpcy50eXBlID09IDEgfHwgIShoYXModGhpcy5wYWNrKSB8fCBoYXModGhpcy5zb25nX2NvdW50KSkabAoXcmFua2luZ19lbnRyeS5zb25nX29ubHkSLmBzb25nYCBpcyBvbmx5IGZvciBhbiBlbnRyeSBvZiB0aGUgdHlwZSBgU09OR2AaIXRoaXMudHlwZSA9PSAyIHx8ICFoYXModGhpcy5zb25nKRrRAQoTcmFua2luZ19lbnRyeS5jaGFydBJbYW4gZW50cnkgb2YgdGhlIHR5cGUgYENIQVJUYCBoYXMgZWl0aGVyIGBjaGFydGAgb3IgYHVucmVzb2x2ZWRfY2hhcnRgLCBhbmQgbm8gb3RoZXIgaGFzIG9uZRpdW2hhcyh0aGlzLmNoYXJ0KSwgaGFzKHRoaXMudW5yZXNvbHZlZF9jaGFydCldLmZpbHRlcih4LCB4KS5zaXplKCkgPT0gKHRoaXMudHlwZSA9PSAzID8gMSA6IDApGsIBChhyYW5raW5nX2VudHJ5LmNoYXJ0X29ubHkSUGBzdGVwc190eXBlYCwgYGRpZmZpY3VsdHlgIGFuZCBgbGV2ZWxgIGFyZSBvbmx5IGZvciBhbiBlbnRyeSBvZiB0aGUgdHlwZSBgQ0hBUlRgGlR0aGlzLnR5cGUgPT0gMyB8fCAhKGhhcyh0aGlzLnN0ZXBzX3R5cGUpIHx8IGhhcyh0aGlzLmRpZmZpY3VsdHkpIHx8IGhhcyh0aGlzLmxldmVsKSkauwEKGHJhbmtpbmdfZW50cnkubXVzaWNfb25seRJUYGFydGlzdGAgYW5kIGBwYWNrX2Rpc3BsYXlfbmFtZWAgYXJlIG9ubHkgZm9yIGFuIGVudHJ5IG9mIHRoZSB0eXBlIGBTT05HYCBvciBgQ0hBUlRgGkl0aGlzLnR5cGUgaW4gWzIsIDNdIHx8ICEoaGFzKHRoaXMuYXJ0aXN0KSB8fCBoYXModGhpcy5wYWNrX2Rpc3BsYXlfbmFtZSkpGnsKFnJhbmtpbmdfZW50cnkucmVsZWFzZXMSNGFuIGVudHJ5IG9mIHRoZSB0eXBlIGBTVEVQX0FSVElTVGAgaGFzIG5vIGByZWxlYXNlc2AaK3RoaXMudHlwZSAhPSA0IHx8IHRoaXMucmVsZWFzZXMuc2l6ZSgpID09IDCST5YBChxncm9vdmVyci5kYW5jZS9yYW5raW5nLWVudHJ5Ej5pbmRleGVycy97aW5kZXhlcl9pZH0vcmFua2luZ3Mve3JhbmtpbmdfaWR9L2VudHJpZXMve2VudHJ5X2lkfRoNcmFua2luZy1lbnRyeSIPcmFua2luZy1lbnRyaWVzKhZncm9vdmVyci5kYW5jZS9yYW5raW5nYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_difficulty, file_grooverr_v1_steps_type]);
+  fileDesc("Ch9ncm9vdmVyci92MS9yYW5raW5nX2VudHJ5LnByb3RvEgtncm9vdmVyci52MSKyCQoMUmFua2luZ0VudHJ5EhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI0CgR0eXBlGAMgASgOMh4uZ3Jvb3ZlcnIudjEuUmFua2luZ0VudHJ5LlR5cGVCBopPAxoBAxIfCghwb3NpdGlvbhgEIAEoBUINukgEGgIoAYpPAxoBAxIcCgVzY29yZRgFIAEoAUINukgEEgJAAYpPAxoBAxIhCgpwbGF5X2NvdW50GAYgASgFQg26SAQaAigAik8DGgEDEiMKDHBsYXllcl9jb3VudBgHIAEoBUINukgEGgIoAIpPAxoBAxIpCgRwYWNrGAggASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgJIAEoBUINukgEGgIoAIpPAxoBAxIpCgRzb25nGAogASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQMSFgoGYXJ0aXN0GAsgASgJQgaKTwMaAQMSIQoRcGFja19kaXNwbGF5X25hbWUYDCABKAlCBopPAxoBAxI4CghyZWxlYXNlcxgNIAMoCUImukgFkgECGAGKTxsSFmdyb292ZXJyLmRhbmNlL3JlbGVhc2UaAQMiQwoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASCAoEUEFDSxABEggKBFNPTkcQAhIPCgtTVEVQX0FSVElTVBADMAI6/QS6SN8DGpgBChdyYW5raW5nX2VudHJ5LnBhY2tfb25seRJAYHBhY2tgIGFuZCBgc29uZ19jb3VudGAgYXJlIG9ubHkgZm9yIGFuIGVudHJ5IG9mIHRoZSB0eXBlIGBQQUNLYBo7dGhpcy50eXBlID09IDEgfHwgIShoYXModGhpcy5wYWNrKSB8fCBoYXModGhpcy5zb25nX2NvdW50KSkaxAEKF3JhbmtpbmdfZW50cnkuc29uZ19vbmx5ElFgc29uZ2AsIGBhcnRpc3RgIGFuZCBgcGFja19kaXNwbGF5X25hbWVgIGFyZSBvbmx5IGZvciBhbiBlbnRyeSBvZiB0aGUgdHlwZSBgU09OR2AaVnRoaXMudHlwZSA9PSAyIHx8ICEoaGFzKHRoaXMuc29uZykgfHwgaGFzKHRoaXMuYXJ0aXN0KSB8fCBoYXModGhpcy5wYWNrX2Rpc3BsYXlfbmFtZSkpGnsKFnJhbmtpbmdfZW50cnkucmVsZWFzZXMSNGFuIGVudHJ5IG9mIHRoZSB0eXBlIGBTVEVQX0FSVElTVGAgaGFzIG5vIGByZWxlYXNlc2AaK3RoaXMudHlwZSAhPSAzIHx8IHRoaXMucmVsZWFzZXMuc2l6ZSgpID09IDCST5YBChxncm9vdmVyci5kYW5jZS9yYW5raW5nLWVudHJ5Ej5pbmRleGVycy97aW5kZXhlcl9pZH0vcmFua2luZ3Mve3JhbmtpbmdfaWR9L2VudHJpZXMve2VudHJ5X2lkfRoNcmFua2luZy1lbnRyeSIPcmFua2luZy1lbnRyaWVzKhZncm9vdmVyci5kYW5jZS9yYW5raW5nYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate]);
 
 /**
- * One line of a ranking: a pack, a song, a chart or a step artist, with its place and its numbers.
+ * One line of a ranking: a pack, a song or a step artist, with its place and its numbers.
  *
- * `pack`, `song` or `chart` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
+ * `pack` or `song` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
  * both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
  * ListCharts.
  *
@@ -30,7 +26,7 @@ export const file_grooverr_v1_ranking_entry: GenFile = /*@__PURE__*/
  */
 export type RankingEntry = Message<"grooverr.v1.RankingEntry"> & {
   /**
-   * The ID is that of the site, such as `304`, the chart hash, or the name of the step artist in the form of an ID.
+   * The ID is that of the site, such as `304`, or the name of the step artist in the form of an ID.
    *
    * @generated from field: string path = 1;
    */
@@ -58,7 +54,7 @@ export type RankingEntry = Message<"grooverr.v1.RankingEntry"> & {
   position: number;
 
   /**
-   * The number that the site gives it, such as its popularity or the points of an event. `description` of the ranking says
+   * The number that the site gives it, such as its popularity or its downloads. `description` of the ranking says
    * what it means. Compare it only inside one ranking. Not set if the site gives none.
    *
    * @generated from field: double score = 5;
@@ -101,61 +97,25 @@ export type RankingEntry = Message<"grooverr.v1.RankingEntry"> & {
   song: string;
 
   /**
-   * For `CHART`: the chart of the library that it is.
+   * For `SONG`: the artist of the music. Not set if the site does not say.
    *
-   * @generated from field: string chart = 11;
-   */
-  chart: string;
-
-  /**
-   * For `CHART`: set in place of `chart` if the library has no such chart. The chart hash from the site, such as
-   * `4084bc61acb512d3`.
-   *
-   * @generated from field: string unresolved_chart = 12;
-   */
-  unresolvedChart: string;
-
-  /**
-   * For `CHART`: the game and the pads of the steps. Not set if the site does not say.
-   *
-   * @generated from field: grooverr.v1.StepsType steps_type = 13;
-   */
-  stepsType: StepsType;
-
-  /**
-   * For `CHART`: the slot in the game. Not set if the site does not say.
-   *
-   * @generated from field: grooverr.v1.Difficulty difficulty = 14;
-   */
-  difficulty: Difficulty;
-
-  /**
-   * For `CHART`: the level. Not set if the site does not say.
-   *
-   * @generated from field: int32 level = 15;
-   */
-  level: number;
-
-  /**
-   * For `SONG` and `CHART`: the artist of the music. Not set if the site does not say.
-   *
-   * @generated from field: string artist = 16;
+   * @generated from field: string artist = 11;
    */
   artist: string;
 
   /**
-   * For `SONG` and `CHART`: the name of the pack that it is in on the site. Not set if the site does not say.
+   * For `SONG`: the name of the pack that it is in on the site. Not set if the site does not say.
    *
-   * @generated from field: string pack_display_name = 17;
+   * @generated from field: string pack_display_name = 12;
    */
   packDisplayName: string;
 
   /**
-   * Where to download it, from all indexers that are on. For `SONG` and `CHART`: the pack that it is in, if the site names it.
+   * Where to download it, from all indexers that are on. For `SONG`: the pack that it is in, if the site names it.
    * Packs are found by name, so an empty list does not mean that no indexer has it. Compare `song_count` with that of the
    * release to be sure that it is the same pack.
    *
-   * @generated from field: repeated string releases = 18;
+   * @generated from field: repeated string releases = 13;
    */
   releases: string[];
 };
@@ -195,18 +155,11 @@ export enum RankingEntry_Type {
   SONG = 2,
 
   /**
-   * A chart: one set of steps.
-   *
-   * @generated from enum value: CHART = 3;
-   */
-  CHART = 3,
-
-  /**
    * Somebody who makes steps.
    *
-   * @generated from enum value: STEP_ARTIST = 4;
+   * @generated from enum value: STEP_ARTIST = 3;
    */
-  STEP_ARTIST = 4,
+  STEP_ARTIST = 3,
 }
 
 /**

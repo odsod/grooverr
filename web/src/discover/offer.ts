@@ -44,17 +44,6 @@ export function ofEntry({ displayName, releases, pack, songCount }: RankingEntry
   return { name: displayName, releases: [first, ...others], packRelease: "", pack, song: "", about };
 }
 
-/** The packs of the charts of an event, the one with the most of them first. A site has files of packs, and not of charts. */
-export function ofEvent(entries: RankingEntry[]): Offer[] {
-  return [...Map.groupBy(entries, ({ releases: [first = ""] }) => first).values()]
-    .toSorted((a, b) => b.length - a.length)
-    .flatMap((charts) => {
-      const offer = charts[0] && ofEntry(charts[0]);
-      if (!offer || !charts[0]) return [];
-      return { ...offer, name: charts[0].packDisplayName, about: `${counted(charts.length, "chart")} of the event` };
-    });
-}
-
 /** The path of the site that a release or a ranking is on, such as `indexers/arrowcloud`. */
 export function siteOf(path: string): string {
   return path.split("/").slice(0, 2).join("/");

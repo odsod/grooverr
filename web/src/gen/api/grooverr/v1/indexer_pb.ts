@@ -36,8 +36,8 @@ export const file_grooverr_v1_indexer: GenFile = /*@__PURE__*/
  */
 export type Indexer = Message<"grooverr.v1.Indexer"> & {
   /**
-   * The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud`,
-   * `indexers/itgcontent` or `indexers/itl-online-2025`. More can be added, and ListIndexers has all of them.
+   * The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud` or
+   * `indexers/itgcontent`. More can be added, and ListIndexers has all of them.
    *
    * @generated from field: string path = 1;
    */

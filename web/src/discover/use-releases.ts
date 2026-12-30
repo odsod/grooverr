@@ -3,9 +3,9 @@ import { useTransport } from "@connectrpc/connect-query";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { allPages, LARGEST_PAGE } from "@/api/all-pages";
+import { LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
-import { ofEntry, ofEvent, ofRelease } from "@/discover/offer";
+import { ofEntry, ofRelease } from "@/discover/offer";
 import { RankingEntryService } from "@/gen/api/grooverr/v1/ranking_entry_service_pb";
 import { RankingService } from "@/gen/api/grooverr/v1/ranking_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
@@ -26,7 +26,7 @@ export function useSiteNames() {
   return (site: string) => data?.find(({ path }) => path === site)?.displayName ?? site.replace("indexers/", "");
 }
 
-/** The lists of packs that sites publish, such as the popular ones, and the charts of events. */
+/** The lists of packs that sites publish, such as the popular ones. */
 export function useRankings() {
   const transport = useTransport();
   const client = useMemo(() => createClient(RankingService, transport), [transport]);
@@ -35,7 +35,7 @@ export function useRankings() {
     staleTime: STALE_MS,
     queryFn: ({ signal }) =>
       client.listRankings(
-        { parent: "indexers/-", filter: 'entry_type == "PACK" || entry_type == "CHART"', maxPageSize: LARGEST_PAGE },
+        { parent: "indexers/-", filter: 'entry_type == "PACK"', maxPageSize: LARGEST_PAGE },
         { signal },
       ),
   });
@@ -44,14 +44,12 @@ export function useRankings() {
 export type PackList = {
   /** The path of a ranking, or `new`. */
   source: string;
-  /** The ranking has charts, and not packs. */
-  isEvent?: boolean;
   /** The only site to look at. */
   site?: string | undefined;
 };
 
 /** The packs of a ranking, or the new ones, that the library does not have and a site does. So many at a time. */
-export function useNewPacks({ source: list, isEvent = false, site = ALL_SITES }: PackList) {
+export function useNewPacks({ source: list, site = ALL_SITES }: PackList) {
   const transport = useTransport();
   const releases = useMemo(() => createClient(ReleaseService, transport), [transport]);
   const entries = useMemo(() => createClient(RankingEntryService, transport), [transport]);
@@ -66,15 +64,6 @@ export function useNewPacks({ source: list, isEvent = false, site = ALL_SITES }:
         const request = { ...page, parent: site, filter, orderBy: "-publish_time" };
         const { results, ...rest } = await releases.listReleases(request, { signal });
         return { ...rest, offers: results.map((release) => ofRelease(release)), read: results };
-      }
-      if (isEvent) {
-        // All at once, because the charts of a pack can be far apart in the list.
-        const filter = "chart == null && size(releases) > 0";
-        const charts = await allPages((pageToken) =>
-          entries.listRankingEntries({ parent: list, filter, maxPageSize: LARGEST_PAGE, pageToken }, { signal }),
-        );
-        const offers = ofEvent(charts);
-        return { offers, read: [], unreachable: [], totalSize: offers.length, nextPageToken: "" };
       }
       const request = { ...page, parent: list, filter: "pack == null && size(releases) > 0" };
       const { results, ...rest } = await entries.listRankingEntries(request, { signal });

@@ -124,19 +124,6 @@ test("ask the sites again, and see an old answer if one is down", async ({ page,
   ).toBeVisible();
 });
 
-test("an event shows the packs with its charts", async ({ page, grooverr }) => {
-  await grooverr.setUp();
-  const sites = await useMadeUpSites(page, grooverr);
-  await page.goto("/discover");
-  await logIn(page);
-  const event = page.getByRole("region", { name: "Event" });
-  await expect(event).toContainText("ITL Online 2025");
-  const packs = event.getByRole("button", { expanded: false });
-  await expect(packs).toHaveText([/Copper Garden.*2 charts of the event/, /Lantern Nights.*1 chart of the event/]);
-  await event.getByRole("button", { name: "Get Lantern Nights" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
-});
-
 test("look at one site only", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await useMadeUpSites(page, grooverr);

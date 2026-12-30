@@ -2,7 +2,6 @@
 
 mod arrowcloud;
 mod itgcontent;
-mod itl;
 mod pack_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
@@ -87,15 +86,6 @@ pub const INDEXERS: &[Info] = &[
         display_name: "itgcontent.net",
         site_url: "https://itgcontent.net/",
         base_url: "https://itgcontent.net/",
-        accepts_cookie: false,
-        has_releases: false,
-        has_rankings: true,
-    },
-    Info {
-        id: itl::ID,
-        display_name: "ITL Online 2025",
-        site_url: "https://itl2025.groovestats.com/",
-        base_url: "https://itl2025.groovestats.com/",
         accepts_cookie: false,
         has_releases: false,
         has_rankings: true,
@@ -323,7 +313,6 @@ impl Client {
             zenius_i_vanisher::ID => zenius_i_vanisher::test(self, base, cookie).await,
             arrowcloud::ID => arrowcloud::test(self, base, cookie).await,
             itgcontent::ID => itgcontent::test(self, base, cookie).await,
-            itl::ID => itl::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -342,7 +331,6 @@ impl Client {
         match id {
             arrowcloud::ID => arrowcloud::rankings(self, base, cookie).await,
             itgcontent::ID => itgcontent::rankings(self, base, cookie).await,
-            itl::ID => itl::rankings(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }

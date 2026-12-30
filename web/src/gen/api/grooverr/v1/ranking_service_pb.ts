@@ -72,7 +72,7 @@ export type ListRankingsRequest = Message<"grooverr.v1.ListRankingsRequest"> & {
    * - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Names of values: `entry_type`. With `==`, `!=` and `in`, such as `entry_type == "PACK"`.
    * - Numbers: `period_days`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
-   * - Time: `update_time`, `start_time`, `end_time`. With `==`, `!=`, `<`, `<=`, `>` and `>=`, and
+   * - Time: `update_time`. With `==`, `!=`, `<`, `<=`, `>` and `>=`, and
    *   `timestamp("2026-12-01T00:00:00Z")`. `null` finds those that are not set.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -81,7 +81,6 @@ export type ListRankingsRequest = Message<"grooverr.v1.ListRankingsRequest"> & {
    * Examples:
    * - Lists of packs: `entry_type == "PACK"`
    * - Packs that are popular now: `entry_type == "PACK" && period_days <= 7`
-   * - Events that are not over: `start_time != null && (end_time == null || end_time > timestamp("2026-12-29T00:00:00Z"))`
    *
    * @generated from field: string filter = 4;
    */
@@ -145,7 +144,7 @@ export const ListRankingsResponseSchema: GenMessage<ListRankingsResponse> = /*@_
   messageDesc(file_grooverr_v1_ranking_service, 2);
 
 /**
- * See which rankings the sites have, such as of popular packs, events or step artists. To see what is in a list, use
+ * See which rankings the sites have, such as of popular packs or step artists. To see what is in a list, use
  * RankingEntryService.
  *
  * @generated from service grooverr.v1.RankingService

@@ -4,6 +4,7 @@ updated: 2026-12-29
 design:
   - ../adr/0009-indexers.md
   - ../adr/0030-rankings.md
+  - ../adr/0035-an-event-is-a-pack.md
   - ../adr/0033-places-and-patterns.md
   - ../adr/0004-original-files.md
 ---
@@ -18,7 +19,7 @@ design:
 
 ## Behavior
 
-- Open Discover without a search → popular packs, new packs and events that the library lacks. Each list says which site it comes from.
+- Open Discover without a search → popular packs and new packs that the library lacks. Each list says which site it comes from.
 - Search → results from all enabled indexers in one list. Each result shows its
   indexer, size, number of songs if known, and whether the library has it.
 - The same pack in several indexers → one result that names each of them. A download uses the first in the order that an Admin
@@ -74,6 +75,7 @@ design:
 
 ### Not planned
 
+- A list for each event. An event is a pack, and a search finds it ([ADR-0035](../adr/0035-an-event-is-a-pack.md)).
 - A wanted list, or automatic download of new packs
   ([ADR-0009](../adr/0009-indexers.md)).
 - Upload packs to a site.
