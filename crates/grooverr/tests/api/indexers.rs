@@ -20,6 +20,7 @@ use crate::support::{
     files::{create_release, download_release, files_under, release_preview, songs_in, wait_state},
     folder,
     itgdb::{self, ItgdbData},
+    simfile_archive::{self, ArchivePack},
     site::{Asked, FakeSite, Reply},
     smo::{
         SiteData, SmoRow, detail_row, details, handler, pack_list, pack_ranges, sample_archive,
@@ -33,6 +34,7 @@ const ZENIUS: &str = "indexers/zenius-i-vanisher";
 const ETTERNA: &str = "indexers/etterna-online";
 const ITGDB: &str = "indexers/itgdb";
 const REENIGNE: &str = "indexers/reenigne";
+const SIMFILE_ARCHIVE: &str = "indexers/simfile-archive";
 const RELEASE: &str = "indexers/stepmania-online/releases/pack-1";
 const ZENIUS_PACK: &str = "indexers/zenius-i-vanisher/releases/pack-10";
 const ZENIUS_SONG: &str = "indexers/zenius-i-vanisher/releases/song-101";
@@ -101,6 +103,14 @@ async fn reenigne_server(site: &FakeSite) -> TestServer {
     TestServer::with(running, folder).await
 }
 
+async fn simfile_archive_server(site: &FakeSite) -> TestServer {
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [("simfile-archive", site.url.clone())].into();
+    let running = start(config).await.unwrap();
+    TestServer::with(running, folder).await
+}
+
 async fn itgdb_server(site: &FakeSite) -> TestServer {
     itgdb_server_with(site, |_| {}).await
 }
@@ -130,7 +140,7 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 7);
+    assert_eq!(list.len(), 8);
     let expected = [
         (
             "indexers/arrowcloud",
@@ -139,6 +149,11 @@ async fn indexers_are_fixed_and_sorted() {
         ),
         (ETTERNA, "Etterna Online", "https://etternaonline.com/"),
         (ITGDB, "ITGdb", "https://itgdb.net/"),
+        (
+            SIMFILE_ARCHIVE,
+            "Simfile Archive",
+            "https://simfilearchive.dev/",
+        ),
         (INDEXER, "StepManiaOnline", "https://stepmaniaonline.net/"),
         (
             ZENIUS,
@@ -166,7 +181,7 @@ async fn indexers_are_fixed_and_sorted() {
         assert_eq!(indexer["hasCookie"], false);
         assert_eq!(
             indexer["hasReleases"],
-            [INDEXER, ZENIUS, ETTERNA, ITGDB, REENIGNE].contains(&path)
+            [INDEXER, ZENIUS, ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE].contains(&path)
         );
         let got = server.call("GetIndexer", json!({"path": path})).await;
         assert_eq!(&got, indexer);
@@ -578,7 +593,7 @@ async fn test_indexer_states_and_retry_after() {
     assert_eq!(results(&answer).len(), 0);
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, REENIGNE, INDEXER, ZENIUS])
+        json!([ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER, ZENIUS])
     );
     assert_eq!(site.requests().len(), before);
 
@@ -1032,7 +1047,7 @@ async fn an_indexer_that_is_down_is_named() {
     assert_eq!(answer["totalSize"], 0);
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, REENIGNE, INDEXER, ZENIUS])
+        json!([ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER, ZENIUS])
     );
     let indexer = server
         .member()
@@ -1477,7 +1492,7 @@ async fn discovery_ac1_one_indexer_down_keeps_others() {
     assert!(has_path(&answer, ZENIUS_PACK), "{answer}");
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, REENIGNE, INDEXER]),
+        json!([ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER]),
         "{answer}"
     );
     let down = server
@@ -3641,4 +3656,268 @@ async fn reenigne_same_pack_as_stepmaniaonline_is_one_result() {
             .contains(&json!(reenigne_path("Shared Pack"))),
         "{answer}"
     );
+}
+
+fn simfile_archive_path(id: &str) -> String {
+    format!("indexers/simfile-archive/releases/pack-{id}")
+}
+
+fn archive_pack<'a>(
+    id: &'a str,
+    name: &'a str,
+    songs: i32,
+    file: &'a str,
+    bytes: i64,
+) -> ArchivePack<'a> {
+    ArchivePack {
+        id,
+        name,
+        songs,
+        file,
+        bytes,
+    }
+}
+
+#[tokio::test]
+async fn simfile_archive_lists_offered_packs_without_rar() {
+    let body = simfile_archive::catalog(&[
+        archive_pack(
+            "club-fantastic",
+            "Club Fantastic — Season 1 & Season 2",
+            32,
+            "files/club-fantastic-season-1-2.zip",
+            310_406_325,
+        ),
+        archive_pack(
+            "stepmix-1",
+            "StepMix 1.0",
+            98,
+            "files/stepmix-1.0.smzip",
+            268_129_068,
+        ),
+        archive_pack(
+            "stepmix-2",
+            "StepMix 2",
+            73,
+            "files/stepmix-2.rar",
+            182_945_382,
+        ),
+    ]);
+    let body_for = body.clone();
+    let site = FakeSite::start(move |path| {
+        if path == "/catalog.json" {
+            Reply::ok(body_for.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let server = simfile_archive_server(&site).await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": SIMFILE_ARCHIVE}))
+        .await
+        .unwrap();
+    assert_eq!(
+        paths(&answer),
+        [
+            simfile_archive_path("club-fantastic"),
+            simfile_archive_path("stepmix-1"),
+        ]
+    );
+    let first = &results(&answer)[0];
+    assert_eq!(first["displayName"], "Club Fantastic — Season 1 & Season 2");
+    assert_eq!(first["type"], "PACK");
+    assert_eq!(first["songCount"], 32);
+    assert_eq!(first["sizeBytes"], "310406325");
+    assert!(first.get("publishTime").is_none(), "{first}");
+    assert_eq!(
+        first["pageUrl"],
+        format!("{}/files/club-fantastic-season-1-2.zip", site.url)
+    );
+    let second = &results(&answer)[1];
+    assert_eq!(second["displayName"], "StepMix 1.0");
+    assert_eq!(second["songCount"], 98);
+    assert_eq!(second["sizeBytes"], "268129068");
+    assert_eq!(
+        second["pageUrl"],
+        format!("{}/files/stepmix-1.0.smzip", site.url)
+    );
+    assert_eq!(site.paths(), ["/catalog.json"]);
+    let asked = site.requests().len();
+    let again = server
+        .member()
+        .call("ListReleases", json!({"parent": SIMFILE_ARCHIVE}))
+        .await
+        .unwrap();
+    assert_eq!(again, answer);
+    assert_eq!(site.requests().len(), asked);
+}
+
+#[tokio::test]
+async fn simfile_archive_search_filters_names_in_our_code() {
+    let body = simfile_archive::catalog(&[
+        archive_pack(
+            "club-fantastic",
+            "Club Fantastic — Season 1 & Season 2",
+            32,
+            "files/club-fantastic.zip",
+            10,
+        ),
+        archive_pack(
+            "stepmania-5",
+            "StepMania 5 — default songs",
+            3,
+            "files/stepmania-5.zip",
+            10,
+        ),
+        archive_pack(
+            "stepmix-1",
+            "StepMix 1.0",
+            98,
+            "files/stepmix-1.0.smzip",
+            10,
+        ),
+        archive_pack("stepmix-2", "StepMix 2", 73, "files/stepmix-2.rar", 10),
+    ]);
+    let site = FakeSite::start(move |path| {
+        if path == "/catalog.json" {
+            Reply::ok(body.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let server = simfile_archive_server(&site).await;
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": SIMFILE_ARCHIVE, "filter": "search(\"stepmix\")"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(paths(&answer), [simfile_archive_path("stepmix-1")]);
+    let answer = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({"parent": SIMFILE_ARCHIVE, "filter": "search(\"FANTASTIC season\")"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(paths(&answer), [simfile_archive_path("club-fantastic")]);
+}
+
+#[tokio::test]
+async fn simfile_archive_downloads_an_smzip() {
+    let body = simfile_archive::catalog(&[archive_pack(
+        "stepmix-1",
+        "StepMix 1.0",
+        1,
+        "files/stepmix-1.0.smzip",
+        10,
+    )]);
+    let archive = song_zip("StepMix 1.0", &["First Song"]);
+    let archive_for = archive.clone();
+    let site = FakeSite::start(move |path| {
+        if path == "/catalog.json" {
+            Reply::ok(body.clone())
+        } else if path == "/files/stepmix-1.0.smzip" {
+            Reply::ok(archive_for.clone()).header("Content-Type", "application/zip")
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let server = simfile_archive_server(&site).await;
+    let listed = server
+        .member()
+        .call("ListReleases", json!({"parent": SIMFILE_ARCHIVE}))
+        .await
+        .unwrap();
+    let path = results(&listed)[0]["path"].as_str().unwrap().to_owned();
+    let done = download_release(&server, &path).await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert!(
+        server
+            .packs()
+            .join("StepMix 1.0/First Song/song.sm")
+            .is_file()
+    );
+    assert!(
+        site.paths()
+            .iter()
+            .any(|path| path == "/files/stepmix-1.0.smzip"),
+        "{:?}",
+        site.paths()
+    );
+}
+
+#[tokio::test]
+async fn simfile_archive_opening_a_pack_asks_no_site() {
+    let body = simfile_archive::catalog(&[archive_pack(
+        "stepmix-1",
+        "StepMix 1.0",
+        1,
+        "files/stepmix-1.0.smzip",
+        10,
+    )]);
+    let site = FakeSite::start(move |path| {
+        if path == "/catalog.json" {
+            Reply::ok(body.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let server = simfile_archive_server(&site).await;
+    let path = simfile_archive_path("stepmix-1");
+    let songs = server
+        .member()
+        .call(
+            "ListReleases",
+            json!({
+                "parent": "indexers/-",
+                "filter": format!("pack_release == \"{path}\""),
+            }),
+        )
+        .await
+        .unwrap();
+    assert!(results(&songs).is_empty(), "{songs}");
+    assert!(songs.get("unreachable").is_none(), "{songs}");
+    assert!(site.requests().is_empty(), "{:?}", site.paths());
+}
+
+#[tokio::test]
+async fn simfile_archive_changed_answer_is_indexer_changed() {
+    for body in ["not json", r#"{"format":1}"#, r#"{"format":1,"packs":[]}"#] {
+        let body = body.to_owned();
+        let site = FakeSite::start(move |path| {
+            if path == "/catalog.json" {
+                Reply::ok(body.clone())
+            } else {
+                Reply::status(404)
+            }
+        })
+        .await;
+        let server = simfile_archive_server(&site).await;
+        let answer = server
+            .member()
+            .call("ListReleases", json!({"parent": SIMFILE_ARCHIVE}))
+            .await
+            .unwrap();
+        assert!(results(&answer).is_empty(), "{answer}");
+        assert_eq!(answer["unreachable"], json!([SIMFILE_ARCHIVE]), "{answer}");
+        let indexer = server
+            .member()
+            .call("GetIndexer", json!({"path": SIMFILE_ARCHIVE}))
+            .await
+            .unwrap();
+        assert_eq!(indexer["state"], "FAILED", "{indexer}");
+        assert_eq!(
+            indexer["problems"][0]["reason"], "INDEXER_CHANGED",
+            "{indexer}"
+        );
+    }
 }

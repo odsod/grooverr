@@ -5,6 +5,7 @@ const SHORT = new Map([
   ["Etterna Online", "EO"],
   ["ITGdb", "ITG"],
   ["reenigne mirror", "RM"],
+  ["Simfile Archive", "SA"],
 ]);
 
 /** Which site has it, so short that it fits on a phone. */

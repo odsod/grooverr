@@ -7,6 +7,7 @@ mod itgdb;
 mod link;
 mod pack_archive;
 mod reenigne;
+mod simfile_archive;
 mod stepmania_online;
 mod zenius_i_vanisher;
 
@@ -129,6 +130,15 @@ pub const INDEXERS: &[Info] = &[
         display_name: "reenigne mirror",
         site_url: "http://mirror.reenigne.net/simfiles/",
         base_url: "http://mirror.reenigne.net/simfiles/",
+        accepts_cookie: false,
+        packs: Packs::All,
+        has_rankings: false,
+    },
+    Info {
+        id: simfile_archive::ID,
+        display_name: "Simfile Archive",
+        site_url: "https://simfilearchive.dev/",
+        base_url: "https://simfilearchive.dev/",
         accepts_cookie: false,
         packs: Packs::All,
         has_rankings: false,
@@ -328,6 +338,7 @@ impl Client {
             etterna_online::ID => etterna_online::list(self, base, want, cookie).await,
             itgdb::ID => itgdb::list(self, base, want, cookie).await,
             reenigne::ID => reenigne::list(self, base, want, cookie).await,
+            simfile_archive::ID => simfile_archive::list(self, base, want, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -350,6 +361,7 @@ impl Client {
             etterna_online::ID => etterna_online::get(self, base, release_id, cookie).await,
             itgdb::ID => itgdb::get(self, base, release_id, cookie).await,
             reenigne::ID => reenigne::get(self, base, release_id, cookie).await,
+            simfile_archive::ID => simfile_archive::get(self, base, release_id, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -369,6 +381,7 @@ impl Client {
             etterna_online::ID => etterna_online::test(self, base, cookie).await,
             itgdb::ID => itgdb::test(self, base, cookie).await,
             reenigne::ID => reenigne::test(self, base, cookie).await,
+            simfile_archive::ID => simfile_archive::test(self, base, cookie).await,
             _ => Err(Failure::NotFound),
         }
     }
@@ -414,6 +427,7 @@ impl Client {
             etterna_online::ID => etterna_online::download(self, base, release, cookie).await,
             itgdb::ID => itgdb::download(self, base, release, cookie).await,
             reenigne::ID => reenigne::download(self, release).await,
+            simfile_archive::ID => simfile_archive::download(self, release).await,
             _ => Err(Failure::NotFound),
         }
     }

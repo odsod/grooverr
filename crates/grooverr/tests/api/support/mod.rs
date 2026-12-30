@@ -4,6 +4,7 @@ pub mod etterna;
 pub mod files;
 pub mod folder;
 pub mod itgdb;
+pub mod simfile_archive;
 pub mod site;
 pub mod smo;
 pub mod songs;
@@ -86,6 +87,7 @@ pub fn config(folder: &Path) -> Config {
             ("etterna-online", "http://127.0.0.1:1".to_owned()),
             ("itgdb", "http://127.0.0.1:1".to_owned()),
             ("reenigne", "http://127.0.0.1:1".to_owned()),
+            ("simfile-archive", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
         indexer_delay: Duration::from_nanos(1),

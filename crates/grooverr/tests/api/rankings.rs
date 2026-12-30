@@ -609,6 +609,7 @@ async fn releases_come_from_both_sites() {
         vec![
             "indexers/etterna-online".to_owned(),
             "indexers/reenigne".to_owned(),
+            "indexers/simfile-archive".to_owned(),
         ]
     );
     assert_eq!(
@@ -908,6 +909,7 @@ async fn a_release_site_that_is_down_keeps_the_entries() {
         vec![
             "indexers/etterna-online".to_owned(),
             "indexers/reenigne".to_owned(),
+            "indexers/simfile-archive".to_owned(),
             SMO.to_owned(),
         ]
     );
