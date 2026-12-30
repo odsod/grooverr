@@ -75,14 +75,14 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - **`publications/{id}/plays` is a singleton,** read only when somebody opens a pack. For each chart it has the plays and the number of players of the last 7 days.
 - [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 1,000. A pack with more is counted over a shorter time, and
   `start_time` says since when.
-- This replaces "no list of plays" in [ADR-0030](0030-rankings.md#no-data-about-players), for this one use. **Grooverr counts and forgets:** no name, ID or score of a
+- This is the only use of a list of plays ([ADR-0030](0030-rankings.md#no-data-about-players)). **Grooverr counts and forgets:** no name, ID or score of a
   player is saved, logged or in an answer.
 
 ### Reading the sites
 
 - **Grooverr reads the full list of packs of each site that is on once a day,** in the background, within the limits of [ADR-0009](0009-indexers.md#access-and-load). Until now it did so
   only when somebody looked.
-- So [ITGdb](../research/itgdb.md) is in the catalogue like the others. This replaces what [ADR-0036](0036-files-on-another-host.md) says about it and rankings.
+- So [ITGdb](../research/itgdb.md) is in the catalogue like the others. Its list is dozens of pages, and nobody waits for it.
 - A site that is down keeps its old answer, and is named.
 
 ## Alternatives considered
