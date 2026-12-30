@@ -48,30 +48,44 @@ provenance = "minisign"
 tree = "v1-sha256:26d3e37b6b120aea7a5888d417454fb45dddff421b3878035c81451de2635b35"
 tree_source = "mise-versions"
 
-[[tools."cargo:cargo-machete"]]
+[[tools."github:bnjbvr/cargo-machete"]]
 version = "0.10.1"
-backend = "cargo:cargo-machete"
+backend = "github:bnjbvr/cargo-machete"
 specifiers = ["0.10.1"]
 
-[[tools."cargo:connectrpc-codegen"]]
+[tools."github:bnjbvr/cargo-machete"."platforms.linux-x64"]
+checksum = "sha256:785d381985140ffa172246d82089adeb7f2eb9c774d961c48f77a4494023afb5"
+checksum_source = "mise-versions"
+url = "https://github.com/bnjbvr/cargo-machete/releases/download/v0.10.1/cargo-machete-v0.10.1-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/bnjbvr/cargo-machete/releases/assets/752025688"
+tree = "v1-sha256:fcaf5bea71c6bf11780cb62c1ebd8695411dca0503a405133f8b5b0db1ecc84a"
+
+[[tools."github:connectrpc/connect-rust"]]
 version = "0.10.0"
-backend = "cargo:connectrpc-codegen"
+backend = "github:connectrpc/connect-rust"
 specifiers = ["0.10.0"]
 
-[[tools."cargo:protoc-gen-buffa"]]
-version = "0.9.2"
-backend = "cargo:protoc-gen-buffa"
-specifiers = ["0.9.2"]
+[tools."github:connectrpc/connect-rust"."platforms.linux-x64"]
+checksum = "sha256:7172fa9b0056309a3b45f78bdae65be3285f168895c18cc7b1c29197acf0bed3"
+url = "https://github.com/connectrpc/connect-rust/releases/download/v0.10.0/protoc-gen-connect-rust-v0.10.0-linux-x86_64"
+url_api = "https://api.github.com/repos/connectrpc/connect-rust/releases/assets/861256467"
+provenance = "github-attestations"
+tree = "v1-sha256:d5d058b45a09d74d04033d01a7a852d2beb92117fce50616f6bef64ae1eb9e93;options=6dbe57b6f3286a88"
 
-[[tools."cargo:protoc-gen-buffa-packaging"]]
-version = "0.9.2"
-backend = "cargo:protoc-gen-buffa-packaging"
-specifiers = ["0.9.2"]
-
-[[tools."cargo:protoc-gen-protovalidate-buffa"]]
+[[tools."github:mathematic-inc/protovalidate-buffa"]]
 version = "0.13.2"
-backend = "cargo:protoc-gen-protovalidate-buffa"
+backend = "github:mathematic-inc/protovalidate-buffa"
 specifiers = ["0.13.2"]
+
+[tools."github:mathematic-inc/protovalidate-buffa".options]
+version_prefix = "protoc-gen-protovalidate-buffa-v"
+
+[tools."github:mathematic-inc/protovalidate-buffa"."platforms.linux-x64"]
+checksum = "sha256:7f3dd2494317c0104ef66035e884e94527bb973a66fd1bc8a3cb459267b9d099"
+url = "https://github.com/mathematic-inc/protovalidate-buffa/releases/download/protoc-gen-protovalidate-buffa-v0.13.2/protoc-gen-protovalidate-buffa-0.13.2-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/mathematic-inc/protovalidate-buffa/releases/assets/927798295"
+provenance = "github-attestations"
+tree = "v1-sha256:dc410da4e52f93943a1c91ce357255ad7f144e24bd2466efe7baae0bd68a84a4;options=c3a79ec42ac5dff6"
 
 [[tools.go]]
 version = "1.27.5"
@@ -111,3 +125,33 @@ url = "https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-linux-x64.ta
 url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/937693412"
 provenance = "github-attestations"
 tree = "v1-sha256:19f601032ab58ae2760ffec778438e18da8092bf025816da4431fd567f1a7734"
+
+[[tools.protoc-gen-buffa]]
+version = "0.9.2"
+backend = "github:anthropics/buffa"
+specifiers = ["0.9.2"]
+
+[tools.protoc-gen-buffa.options]
+matching_regex = "^protoc-gen-buffa-v"
+
+[tools.protoc-gen-buffa."platforms.linux-x64"]
+checksum = "sha256:e8d87b0cc34beb5524835888da694901deeeccaefd834fd5c03300375b629688"
+url = "https://github.com/anthropics/buffa/releases/download/v0.9.2/protoc-gen-buffa-v0.9.2-linux-x86_64"
+url_api = "https://api.github.com/repos/anthropics/buffa/releases/assets/543354102"
+provenance = "github-attestations"
+tree = "v1-sha256:ad3de4685f2753e554d81554b9fa652c81c07f60a5772fece6c2f65c219b15e1;options=4856b1f0e0ff123e"
+
+[[tools.protoc-gen-buffa-packaging]]
+version = "0.9.2"
+backend = "github:anthropics/buffa"
+specifiers = ["0.9.2"]
+
+[tools.protoc-gen-buffa-packaging.options]
+matching_regex = "^protoc-gen-buffa-packaging-v"
+
+[tools.protoc-gen-buffa-packaging."platforms.linux-x64"]
+checksum = "sha256:965e5b7b2ef6847f6597d32565468a093d70ab82ee74c326ff5397b04d419161"
+url = "https://github.com/anthropics/buffa/releases/download/v0.9.2/protoc-gen-buffa-packaging-v0.9.2-linux-x86_64"
+url_api = "https://api.github.com/repos/anthropics/buffa/releases/assets/543354104"
+provenance = "github-attestations"
+tree = "v1-sha256:b013d1a58a5fd76fa5f09a69d9ead77f23f7a2aae450235e96a11f25d86bb468;options=ac2494b7eaa3c949"

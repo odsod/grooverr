@@ -1756,7 +1756,12 @@ func TestOrderMatchesADR(t *testing.T) {
 // build compiles with buf itself, so that the examples can use the same edition and imports as the schema.
 func build(t *testing.T, fileName, src string) *descriptorpb.FileDescriptorSet {
 	t.Helper()
-	dir := t.TempDir()
+	// Not `t.TempDir()`: its path has the name of the test, and `buf` reads a `#` in it as an option.
+	dir, err := os.MkdirTemp("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
 	lock, err := os.ReadFile("../../buf.lock")
 	if err != nil {
 		t.Fatal(err)
@@ -1768,8 +1773,8 @@ func build(t *testing.T, fileName, src string) *descriptorpb.FileDescriptorSet {
 		}
 	}
 	var stderr strings.Builder
-	cmd := exec.Command("buf", "build", "-o", "-#format=binpb")
-	cmd.Dir = dir
+	// Not from that folder, where mise does not know the version of `buf`.
+	cmd := exec.Command("buf", "build", dir, "-o", "-#format=binpb")
 	cmd.Stderr = &stderr
 	image, err := cmd.Output()
 	if err != nil {

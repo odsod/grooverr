@@ -1,0 +1,94 @@
+# Each merge into `main` that changes more than documents is a release (ADR-0018).
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A run that has started goes on, and the next one waits for it.
+concurrency: release
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yaml
+
+  # Once for all, so that both images have the same version. Without one there is nothing to release.
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+          cache: false
+      - id: version
+        run: |
+          base=$(git describe --tags --abbrev=0 --match 'v*')
+          version=$(mise run --affected --affected-base "$base" --output interleave --quiet release:version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: [build, version]
+    if: needs.version.outputs.version
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        # arm64 builds for itself, because to emulate it is very slow.
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+          cache: false
+      # This builder can push without a tag.
+      - run: docker buildx create --use
+      - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      - run: mise run release:image
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.runner }}
+          path: target/release-files
+          if-no-files-found: error
+
+  # Only if both images work.
+  publish:
+    needs: [version, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: target/release-files
+          merge-multiple: true
+      - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+      - run: mise run release:publish
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
