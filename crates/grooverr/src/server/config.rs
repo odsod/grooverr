@@ -50,8 +50,10 @@ pub struct Config {
     pub indexer_retry_cap: Duration,
     /// How long the answer of a site is good.
     pub site_cache: Duration,
-    /// If the catalogue worker reads the full lists of the sites in the background.
+    /// If the site workers read the full lists in the background.
     pub catalogue: bool,
+    /// How long the catalogue worker pauses after each join.
+    pub join_pause: Duration,
 }
 
 impl Config {
@@ -93,6 +95,7 @@ impl Config {
             indexer_retry_cap: Duration::from_hours(24),
             site_cache: site_cache(env::var("GROOVERR_SITE_CACHE_HOURS").ok().as_deref())?,
             catalogue: catalogue(env::var("GROOVERR_CATALOGUE").ok().as_deref())?,
+            join_pause: Duration::from_secs(10),
         })
     }
 }

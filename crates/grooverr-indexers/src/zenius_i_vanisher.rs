@@ -11,100 +11,104 @@ use grooverr_proto::v1::{
 use jiff::{SignedDuration, Timestamp};
 use scraper::{ElementRef, Html};
 
+use async_trait::async_trait;
+
 use crate::{
-    Client, Failure, RankingList, Want, element_text, fill_levels, href, id_after, number,
-    pack_id_of, page_url, parse_bpm, selector, song_id_of, timestamp,
+    Failure, Http, Indexer, Info, PackList, Provides, RankingList, Want, element_text, fill_levels,
+    href, id_after, number, pack_id_of, page_url, parse_bpm, selector, song_id_of, timestamp,
 };
 
 pub(crate) const ID: &str = "zenius-i-vanisher";
 const SITE: &str = "https://zenius-i-vanisher.com/v5.2/";
-const TOP_OFFICIAL: &str = "top-official";
-const TOP_USER: &str = "top-user";
-const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
 
-async fn page(
-    client: &Client,
-    base: &str,
-    path: &str,
-    cookie: Option<&str>,
-) -> Result<String, Failure> {
-    client.get_text(base, path, cookie, MAX_PAGE_BYTES).await
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "Zenius-I-vanisher",
+    site_url: "https://zenius-i-vanisher.com/",
+    base_url: SITE,
+    provides: &[Provides::RELEASES, Provides::RANKINGS],
+    song_archives: true,
+};
+
+pub(crate) struct ZeniusIvanisher(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(ZeniusIvanisher(http))
 }
 
-pub(crate) async fn list(
-    client: &Client,
-    base: &str,
-    want: Want<'_>,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
-    match want {
-        Want::Newest => {
-            let html = page(client, base, "/simfiles.php?category=latest-user", cookie).await?;
-            parse_latest(&html, base, Timestamp::now()).map_err(Failure::Changed)
-        }
-        Want::Search(words) => search(client, base, words, cookie).await,
-        Want::Pack(release_id) => {
-            let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
+#[async_trait]
+impl Indexer for ZeniusIvanisher {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        let http = &self.0;
+        let html = page(http, "/simfiles.php?category=latest-user").await?;
+        parse_latest(&html, http.base(), Timestamp::now())
+            .map(|_| ())
+            .map_err(Failure::Changed)
+    }
+
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        let http = &self.0;
+        let releases: Vec<Release> = (match want {
+            Want::Newest => {
+                let html = page(http, "/simfiles.php?category=latest-user").await?;
+                parse_latest(&html, http.base(), Timestamp::now()).map_err(Failure::Changed)
+            }
+            Want::Search(words) => search(http, words).await,
+            Want::Pack(release_id) => {
+                let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
+                let path = format!("/viewsimfilecategory.php?categoryid={id}");
+                let html = page(http, &path).await?;
+                let category = parse_category(&html, http.base(), id).map_err(Failure::Changed)?;
+                Ok(category.songs)
+            }
+            Want::AllPacks => {
+                let html = page(http, "/simfiles.php?category=simfiles").await?;
+                let categories = parse_listing(&html).map_err(Failure::Changed)?;
+                Ok(categories
+                    .into_iter()
+                    .map(|category| {
+                        pack_release(http.base(), category.id, &category.name, None, None)
+                    })
+                    .collect())
+            }
+        })?;
+        Ok(PackList::from(releases))
+    }
+
+    async fn get(&self, release_id: &str) -> Result<Release, Failure> {
+        let http = &self.0;
+        if let Some(id) = pack_id_of(release_id) {
             let path = format!("/viewsimfilecategory.php?categoryid={id}");
-            let html = page(client, base, &path, cookie).await?;
-            let category = parse_category(&html, base, id).map_err(Failure::Changed)?;
-            Ok(category.songs)
+            let html = page(http, &path).await?;
+            let category = parse_category(&html, http.base(), id).map_err(Failure::Changed)?;
+            return Ok(pack_release(
+                http.base(),
+                id,
+                &category.name,
+                category.size_bytes,
+                i32::try_from(category.songs.len()).ok(),
+            ));
         }
-        Want::AllPacks => {
-            let html = page(client, base, "/simfiles.php?category=simfiles", cookie).await?;
-            let categories = parse_listing(&html).map_err(Failure::Changed)?;
-            Ok(categories
-                .into_iter()
-                .map(|category| pack_release(base, category.id, &category.name, None, None))
-                .collect())
+        if let Some(id) = song_id_of(release_id) {
+            let path = format!("/viewsimfile.php?simfileid={id}");
+            let html = page(http, &path).await?;
+            return parse_song(&html, http.base(), id).map_err(Failure::Changed);
         }
+        Err(Failure::NotFound)
     }
-}
 
-pub(crate) async fn get(
-    client: &Client,
-    base: &str,
-    release_id: &str,
-    cookie: Option<&str>,
-) -> Result<Release, Failure> {
-    if let Some(id) = pack_id_of(release_id) {
-        let path = format!("/viewsimfilecategory.php?categoryid={id}");
-        let html = page(client, base, &path, cookie).await?;
-        let category = parse_category(&html, base, id).map_err(Failure::Changed)?;
-        return Ok(pack_release(
-            base,
-            id,
-            &category.name,
-            category.size_bytes,
-            i32::try_from(category.songs.len()).ok(),
-        ));
-    }
-    if let Some(id) = song_id_of(release_id) {
-        let path = format!("/viewsimfile.php?simfileid={id}");
-        let html = page(client, base, &path, cookie).await?;
-        return parse_song(&html, base, id).map_err(Failure::Changed);
-    }
-    Err(Failure::NotFound)
-}
-
-pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    let html = page(client, base, "/simfiles.php?category=latest-user", cookie).await?;
-    parse_latest(&html, base, Timestamp::now())
-        .map(|_| ())
-        .map_err(Failure::Changed)
-}
-
-pub(crate) async fn rankings(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<RankingList>, Failure> {
-    let mut lists = Vec::new();
-    for (id, display_name) in [(TOP_OFFICIAL, "Official songs"), (TOP_USER, "User songs")] {
-        let path = format!("/simfiles.php?category={id}");
-        let html = page(client, base, &path, cookie).await?;
-        let (entries, releases) = parse_top(&html, id).map_err(Failure::Changed)?;
-        let ranking = Ranking {
+    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
+        let http = &self.0;
+        let mut lists = Vec::new();
+        for (id, display_name) in [(TOP_OFFICIAL, "Official songs"), (TOP_USER, "User songs")] {
+            let path = format!("/simfiles.php?category={id}");
+            let html = page(http, &path).await?;
+            let (entries, releases) = parse_top(&html, id).map_err(Failure::Changed)?;
+            let ranking = Ranking {
             path: Some(format!("indexers/{ID}/rankings/{id}")),
             display_name: Some(display_name.to_owned()),
             description: Some(
@@ -116,71 +120,66 @@ pub(crate) async fn rankings(
             page_url: Some(format!("{SITE}simfiles.php?category={id}")),
             ..Ranking::default()
         };
-        lists.push(RankingList {
-            ranking,
-            entries,
-            levels: std::collections::HashMap::new(),
-            releases,
-            ..RankingList::default()
-        });
+            lists.push(RankingList {
+                ranking,
+                entries,
+                levels: std::collections::HashMap::new(),
+                releases,
+                ..RankingList::default()
+            });
+        }
+        Ok(lists)
     }
-    Ok(lists)
-}
 
-pub(crate) async fn download(
-    client: &Client,
-    base: &str,
-    release: &Release,
-) -> Result<crate::Download, Failure> {
-    let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
-    let (path, is_pack) = if let Some(id) = pack_id_of(release_id) {
-        (format!("/download.php?type=ddrpack&categoryid={id}"), true)
-    } else if let Some(id) = song_id_of(release_id) {
-        (
-            format!("/download.php?type=ddrsimfile&simfileid={id}"),
-            false,
-        )
-    } else {
-        return Err(Failure::NotFound);
-    };
-    match client.download_url(&page_url(base, &path)).await {
-        Err(Failure::UnsupportedLink(_)) if is_pack => Err(Failure::NoArchive),
-        download => download,
+    async fn download(&self, release: &Release) -> Result<crate::Download, Failure> {
+        let http = &self.0;
+        let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
+        let (path, is_pack) = if let Some(id) = pack_id_of(release_id) {
+            (format!("/download.php?type=ddrpack&categoryid={id}"), true)
+        } else if let Some(id) = song_id_of(release_id) {
+            (
+                format!("/download.php?type=ddrsimfile&simfileid={id}"),
+                false,
+            )
+        } else {
+            return Err(Failure::NotFound);
+        };
+        match http.download_url(&http.page_url(&path)).await {
+            Err(Failure::UnsupportedLink(_)) if is_pack => Err(Failure::NoArchive),
+            download => download,
+        }
     }
 }
 
-async fn search(
-    client: &Client,
-    base: &str,
-    words: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
+const TOP_OFFICIAL: &str = "top-official";
+const TOP_USER: &str = "top-user";
+const MAX_PAGE_BYTES: usize = 8 * 1024 * 1024;
+
+async fn page(http: &Http, path: &str) -> Result<String, Failure> {
+    http.get_text(path, MAX_PAGE_BYTES).await
+}
+
+async fn search(http: &Http, words: &str) -> Result<Vec<Release>, Failure> {
     let mut releases = Vec::new();
     let mut seen = HashSet::new();
     for (field, other) in [("songtitle", "songartist"), ("songartist", "songtitle")] {
         let fields = [(field, words.to_owned()), (other, String::new())];
-        let html = client
-            .post_form(
-                base,
-                "/simfiles_search_ajax.php",
-                &fields,
-                cookie,
-                MAX_PAGE_BYTES,
-            )
+        let html = http
+            .post_form("/simfiles_search_ajax.php", &fields, MAX_PAGE_BYTES)
             .await?;
-        for release in parse_search(&html, base).map_err(Failure::Changed)? {
+        for release in parse_search(&html, http.base()).map_err(Failure::Changed)? {
             if seen.insert(release.path.clone().unwrap_or_default()) {
                 releases.push(release);
             }
         }
     }
-    let html = page(client, base, "/simfiles.php?category=simfiles", cookie).await?;
+    let html = page(http, "/simfiles.php?category=simfiles").await?;
     let needle = words.to_lowercase();
     for category in parse_listing(&html).map_err(Failure::Changed)? {
         if !category.name.to_lowercase().contains(&needle) {
             continue;
         }
-        let release = pack_release(base, category.id, &category.name, None, None);
+        let release = pack_release(http.base(), category.id, &category.name, None, None);
         if seen.insert(release.path.clone().unwrap_or_default()) {
             releases.push(release);
         }

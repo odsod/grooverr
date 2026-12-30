@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::packs_sheet::{Sheet, is_nobody, split_names};
+use grooverr_indexers::{Sheet, is_nobody, split_names};
 use grooverr_proto::v1::{
     GetStepArtistRequest, ListStepArtistsRequest, ListStepArtistsResponse, Release, StepArtist,
     StepArtistService, ranking_entry::Type as EntryType, release::Type as ReleaseType,

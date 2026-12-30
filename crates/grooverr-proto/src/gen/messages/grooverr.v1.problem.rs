@@ -324,9 +324,9 @@ pub mod problem {
         /// A site does not answer, does not give the file, or asks to wait. For an indexer, try again after its `retry_time`, or
         /// use another one. For a link, try again later with RetryDownload, or get the file in another way and upload it.
         SITE_DOWN = 3i32,
-        /// A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
-        /// for UpdateIndexer.
-        INDEXER_NEEDS_COOKIE = 4i32,
+        /// A site refuses programs for now. Grooverr asks it again by itself after about a day: see its `retry_time`. Do not try again before. Use
+        /// another of the `releases`, or tell the person to get the file at its page in a browser, and to upload it.
+        INDEXER_BLOCKED = 4i32,
         /// A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a
         /// link, until there is a new version of Grooverr.
         INDEXER_CHANGED = 5i32,
@@ -364,9 +364,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::SITE_DOWN`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const SiteDown: Self = Self::SITE_DOWN;
-        ///Idiomatic alias for [`Self::INDEXER_NEEDS_COOKIE`]; `Debug` prints the variant name.
+        ///Idiomatic alias for [`Self::INDEXER_BLOCKED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
-        pub const IndexerNeedsCookie: Self = Self::INDEXER_NEEDS_COOKIE;
+        pub const IndexerBlocked: Self = Self::INDEXER_BLOCKED;
         ///Idiomatic alias for [`Self::INDEXER_CHANGED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const IndexerChanged: Self = Self::INDEXER_CHANGED;
@@ -490,7 +490,7 @@ pub mod problem {
                 1i32 => ::core::option::Option::Some(Self::INVALID_FILE),
                 2i32 => ::core::option::Option::Some(Self::STORAGE_FAILED),
                 3i32 => ::core::option::Option::Some(Self::SITE_DOWN),
-                4i32 => ::core::option::Option::Some(Self::INDEXER_NEEDS_COOKIE),
+                4i32 => ::core::option::Option::Some(Self::INDEXER_BLOCKED),
                 5i32 => ::core::option::Option::Some(Self::INDEXER_CHANGED),
                 6i32 => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 7i32 => ::core::option::Option::Some(Self::PLAYER_MISSING),
@@ -511,7 +511,7 @@ pub mod problem {
                 Self::INVALID_FILE => "INVALID_FILE",
                 Self::STORAGE_FAILED => "STORAGE_FAILED",
                 Self::SITE_DOWN => "SITE_DOWN",
-                Self::INDEXER_NEEDS_COOKIE => "INDEXER_NEEDS_COOKIE",
+                Self::INDEXER_BLOCKED => "INDEXER_BLOCKED",
                 Self::INDEXER_CHANGED => "INDEXER_CHANGED",
                 Self::ARCHIVE_REFUSED => "ARCHIVE_REFUSED",
                 Self::PLAYER_MISSING => "PLAYER_MISSING",
@@ -530,9 +530,7 @@ pub mod problem {
                 "INVALID_FILE" => ::core::option::Option::Some(Self::INVALID_FILE),
                 "STORAGE_FAILED" => ::core::option::Option::Some(Self::STORAGE_FAILED),
                 "SITE_DOWN" => ::core::option::Option::Some(Self::SITE_DOWN),
-                "INDEXER_NEEDS_COOKIE" => {
-                    ::core::option::Option::Some(Self::INDEXER_NEEDS_COOKIE)
-                }
+                "INDEXER_BLOCKED" => ::core::option::Option::Some(Self::INDEXER_BLOCKED),
                 "INDEXER_CHANGED" => ::core::option::Option::Some(Self::INDEXER_CHANGED),
                 "ARCHIVE_REFUSED" => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 "PLAYER_MISSING" => ::core::option::Option::Some(Self::PLAYER_MISSING),
@@ -552,7 +550,7 @@ pub mod problem {
                 Self::INVALID_FILE,
                 Self::STORAGE_FAILED,
                 Self::SITE_DOWN,
-                Self::INDEXER_NEEDS_COOKIE,
+                Self::INDEXER_BLOCKED,
                 Self::INDEXER_CHANGED,
                 Self::ARCHIVE_REFUSED,
                 Self::PLAYER_MISSING,

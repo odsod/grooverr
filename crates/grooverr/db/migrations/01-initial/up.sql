@@ -47,7 +47,6 @@ CREATE INDEX session_user ON session (user);
 CREATE TABLE indexer (
   path TEXT NOT NULL PRIMARY KEY,
   enabled INTEGER NOT NULL,
-  cookie TEXT,
   state TEXT NOT NULL,
   problems TEXT NOT NULL DEFAULT '[]',
   retry_time TEXT,
@@ -59,7 +58,7 @@ CREATE TABLE indexer (
 
 -- What a source answered. All of it can be lost, because the source can be asked again.
 CREATE TABLE site_answer (
-  -- An indexer path, `packs-sheet`, or another source of an answer. No reference, because not every source is an indexer.
+  -- An indexer path, or another source of an answer. No reference, because not every source is an indexer.
   source TEXT NOT NULL,
   -- `newest`, `search:<words>`, `pack:<id>`, `release:<id>`, `all-packs`, `rankings`, `credit:<slug>` or `sheet`.
   query TEXT NOT NULL,

@@ -2,11 +2,11 @@
 
 mod arrowcloud;
 mod etterna_online;
+mod itg_packs;
 mod itgcontent;
 mod itgdb;
 mod link;
 mod pack_archive;
-pub mod packs_sheet;
 mod reenigne;
 mod simfile_archive;
 mod stepmania_online;
@@ -16,13 +16,15 @@ use std::{
     collections::HashMap,
     io::{Read, Seek, SeekFrom},
     num::NonZeroU32,
-    sync::Arc,
+    sync::{Arc, Mutex as StdMutex},
     time::{Duration, SystemTime},
 };
 
+use async_trait::async_trait;
 use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
+pub use grooverr_proto::v1::indexer::Provides;
 use grooverr_proto::v1::{Ranking, RankingEntry, Release, publication::Level};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
@@ -32,15 +34,7 @@ use tokio::sync::Mutex as AsyncMutex;
 use pack_archive::PackEnd;
 
 pub use arrowcloud::{Hashes, PlayCount, Plays};
-
-/// How much of the packs of a site Grooverr can list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Packs {
-    /// The site has only rankings.
-    None,
-    /// Its full list of packs can be read in the background.
-    All,
-}
+pub use itg_packs::{QUERY as SHEET_QUERY, Sheet, SheetEvent, SheetPack, is_nobody, split_names};
 
 /// What Grooverr knows about one indexer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,14 +47,98 @@ pub struct Info {
     pub site_url: &'static str,
     /// The base address for requests, which can have a path.
     pub base_url: &'static str,
-    /// If it can use the cookie of a login.
-    pub accepts_cookie: bool,
-    /// What packs it offers.
-    pub packs: Packs,
-    /// If it has rankings.
-    pub has_rankings: bool,
+    /// What the site gives.
+    pub provides: &'static [Provides],
     /// If it has an archive for each song, as Zenius-I-vanisher does.
     pub song_archives: bool,
+}
+
+impl Info {
+    /// If this site gives this kind of thing.
+    #[must_use]
+    pub fn gives(&self, provides: Provides) -> bool {
+        self.provides.contains(&provides)
+    }
+}
+
+/// One site. What it does not give, it leaves out.
+#[async_trait]
+pub trait Indexer: Send + Sync {
+    /// What this site is and gives.
+    fn info(&self) -> &'static Info;
+    /// Asks if the site works.
+    async fn test(&self) -> Result<(), Failure>;
+    /// Lists releases for a search.
+    async fn list(&self, _want: Want<'_>) -> Result<PackList, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Gets one release.
+    async fn get(&self, _release_id: &str) -> Result<Release, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Starts a download of one release.
+    async fn download(&self, _release: &Release) -> Result<Download, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Reads all rankings of this site.
+    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Reads the chart hashes of one pack.
+    async fn charts(&self, _pack_id: &str) -> Result<Vec<String>, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Counts the recent plays of one pack.
+    async fn plays(&self, _pack_id: &str, _since: Timestamp) -> Result<Plays, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Finds the packs of one step artist.
+    async fn credit(&self, _name: &str) -> Result<Vec<String>, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Reads the spreadsheet of events, tags and step artists.
+    async fn sheet(&self) -> Result<Sheet, Failure> {
+        Err(Failure::NotFound)
+    }
+}
+
+/// The HTTP client for one site.
+#[derive(Debug)]
+pub(crate) struct Http {
+    client: Client,
+    base: String,
+}
+
+/// Makes one site from its client.
+pub(crate) type MakeIndexer = fn(Http) -> Box<dyn Indexer>;
+
+/// What a site is, and how it is made.
+pub(crate) static SITES: &[(&Info, MakeIndexer)] = &[
+    (&stepmania_online::INFO, stepmania_online::new),
+    (&zenius_i_vanisher::INFO, zenius_i_vanisher::new),
+    (&arrowcloud::INFO, arrowcloud::new),
+    (&itgcontent::INFO, itgcontent::new),
+    (&etterna_online::INFO, etterna_online::new),
+    (&itgdb::INFO, itgdb::new),
+    (&reenigne::INFO, reenigne::new),
+    (&simfile_archive::INFO, simfile_archive::new),
+    (&itg_packs::INFO, itg_packs::new),
+];
+
+/// All indexers that this version of Grooverr has.
+pub fn indexers() -> impl Iterator<Item = &'static Info> {
+    SITES.iter().map(|(info, _)| *info)
+}
+
+/// The indexers that give this kind of thing.
+pub fn indexers_that(gives: Provides) -> impl Iterator<Item = &'static Info> {
+    indexers().filter(move |info| info.gives(gives))
+}
+
+/// Find the information of an indexer by its ID.
+#[must_use]
+pub fn info(id: &str) -> Option<&'static Info> {
+    indexers().find(|info| info.id == id)
 }
 
 /// What a site's list of packs gives, with tags outside the API of `Release`.
@@ -101,108 +179,15 @@ pub struct RankingList {
     pub pack_updates: HashMap<String, String>,
 }
 
-/// All indexers that this version of Grooverr has.
-pub const INDEXERS: &[Info] = &[
-    Info {
-        id: stepmania_online::ID,
-        display_name: "StepManiaOnline",
-        site_url: "https://stepmaniaonline.net/",
-        base_url: "https://stepmaniaonline.net/",
-        accepts_cookie: false,
-        packs: Packs::All,
-        has_rankings: false,
-        song_archives: false,
-    },
-    Info {
-        id: zenius_i_vanisher::ID,
-        display_name: "Zenius-I-vanisher",
-        site_url: "https://zenius-i-vanisher.com/",
-        base_url: "https://zenius-i-vanisher.com/v5.2/",
-        accepts_cookie: false,
-        packs: Packs::All,
-        has_rankings: true,
-        song_archives: true,
-    },
-    Info {
-        id: arrowcloud::ID,
-        display_name: "ArrowCloud",
-        site_url: "https://arrowcloud.dance/",
-        base_url: "https://api.arrowcloud.dance/",
-        accepts_cookie: false,
-        packs: Packs::None,
-        has_rankings: true,
-        song_archives: false,
-    },
-    Info {
-        id: itgcontent::ID,
-        display_name: "itgcontent.net",
-        site_url: "https://itgcontent.net/",
-        base_url: "https://itgcontent.net/",
-        accepts_cookie: false,
-        packs: Packs::None,
-        has_rankings: true,
-        song_archives: false,
-    },
-    Info {
-        id: etterna_online::ID,
-        display_name: "Etterna Online",
-        site_url: "https://etternaonline.com/",
-        base_url: "https://api.etternaonline.com/",
-        accepts_cookie: false,
-        packs: Packs::All,
-        has_rankings: true,
-        song_archives: false,
-    },
-    Info {
-        id: itgdb::ID,
-        display_name: "ITGdb",
-        site_url: "https://itgdb.net/",
-        base_url: "https://itgdb.net/",
-        accepts_cookie: false,
-        packs: Packs::All,
-        has_rankings: false,
-        song_archives: false,
-    },
-    Info {
-        id: reenigne::ID,
-        display_name: "reenigne mirror",
-        site_url: "http://mirror.reenigne.net/simfiles/",
-        base_url: "http://mirror.reenigne.net/simfiles/",
-        accepts_cookie: false,
-        packs: Packs::All,
-        has_rankings: false,
-        song_archives: false,
-    },
-    Info {
-        id: simfile_archive::ID,
-        display_name: "Simfile Archive",
-        site_url: "https://simfilearchive.dev/",
-        base_url: "https://simfilearchive.dev/",
-        accepts_cookie: false,
-        packs: Packs::All,
-        has_rankings: false,
-        song_archives: false,
-    },
-];
-
-/// Find the information of an indexer by its ID.
-#[must_use]
-pub fn info(id: &str) -> Option<&'static Info> {
-    INDEXERS.iter().find(|info| info.id == id)
-}
-
 /// The address of each site, by the ID of its indexer. Tests point them at a fake site.
 pub type Sites = HashMap<&'static str, String>;
 
 /// The real addresses.
 #[must_use]
 pub fn sites() -> Sites {
-    let mut sites = INDEXERS
-        .iter()
+    indexers()
         .map(|info| (info.id, info.base_url.to_owned()))
-        .collect::<Sites>();
-    sites.insert(packs_sheet::ID, packs_sheet::BASE_URL.to_owned());
-    sites
+        .collect()
 }
 
 /// What a search asks an indexer for.
@@ -228,8 +213,8 @@ pub enum Failure {
         /// A sentence for a person.
         message: String,
     },
-    /// The site needs a login cookie.
-    NeedsCookie,
+    /// The site refuses programs for now.
+    Blocked,
     /// The site changed, and its answer cannot be read.
     Changed(String),
     /// The site no longer has this release.
@@ -319,20 +304,38 @@ pub(crate) fn temporary_file(error: &std::io::Error) -> Failure {
     Failure::Storage(format!("Grooverr could not use a temporary file: {error}."))
 }
 
+tokio::task_local! {
+    static SITE_WORKER: bool;
+}
+
+/// Runs a future as a site worker, whose requests yield to those of a person.
+pub async fn site_worker<F: std::future::Future>(future: F) -> F::Output {
+    SITE_WORKER.scope(true, future).await
+}
+
+fn is_site_worker() -> bool {
+    SITE_WORKER.try_with(|worker| *worker).unwrap_or(false)
+}
+
 /// How many requests one site gets at once.
 const BURST: u32 = 5;
+
+/// How often a site worker looks whether a person waits.
+const TURN: Duration = Duration::from_millis(100);
 
 /// Reads the title in a simfile. It gets the bytes, and `sm` or `ssc`. Only `grooverr-deadsync` reads simfiles (ADR-0007).
 pub type ReadTitle = fn(&[u8], &str) -> Option<String>;
 
 /// The HTTP client for the sites. A clone shares the limiter.
 #[derive(Debug, Clone)]
-pub struct Client {
+struct Client {
     http: reqwest::Client,
     sites: Sites,
     read_title: ReadTitle,
     /// The requests that each site can make now.
     limiter: Arc<DefaultKeyedRateLimiter<String>>,
+    /// One `Arc<()>` for each host. Each person who waits holds a clone.
+    people: Arc<StdMutex<HashMap<String, Arc<()>>>>,
     /// The ends of the last pack archives that a song was read from.
     pack_ends: Arc<AsyncMutex<Vec<PackEnd>>>,
 }
@@ -344,12 +347,7 @@ impl Client {
     ///
     /// If `delay` is zero.
     #[must_use]
-    pub fn new(
-        http: reqwest::Client,
-        sites: Sites,
-        delay: Duration,
-        read_title: ReadTitle,
-    ) -> Self {
+    fn new(http: reqwest::Client, sites: Sites, delay: Duration, read_title: ReadTitle) -> Self {
         let quota = Quota::with_period(delay)
             .expect("the delay between requests to a site must not be zero")
             .allow_burst(NonZeroU32::new(BURST).expect("the burst must not be zero"));
@@ -358,240 +356,45 @@ impl Client {
             sites,
             read_title,
             limiter: Arc::new(DefaultKeyedRateLimiter::keyed(quota)),
+            people: Arc::new(StdMutex::new(HashMap::new())),
             pack_ends: Arc::new(AsyncMutex::new(Vec::new())),
         }
     }
 
-    /// Searches one indexer.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer, changes, or asks for a login.
-    pub async fn list(
-        &self,
-        id: &str,
-        want: Want<'_>,
-        cookie: Option<&str>,
-    ) -> Result<PackList, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            stepmania_online::ID => stepmania_online::list(self, base, want, cookie)
-                .await
-                .map(PackList::from),
-            zenius_i_vanisher::ID => zenius_i_vanisher::list(self, base, want, cookie)
-                .await
-                .map(PackList::from),
-            etterna_online::ID => etterna_online::list(self, base, want, cookie)
-                .await
-                .map(PackList::from),
-            itgdb::ID => itgdb::list(self, base, want, cookie).await,
-            reenigne::ID => reenigne::list(self, base, want, cookie)
-                .await
-                .map(PackList::from),
-            simfile_archive::ID => simfile_archive::list(self, base, want, cookie)
-                .await
-                .map(PackList::from),
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Searches `StepManiaOnline` for the names of the packs where a credit is this name.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer, or its answer cannot be read.
-    pub async fn credit(
-        &self,
-        id: &str,
-        name: &str,
-        cookie: Option<&str>,
-    ) -> Result<Vec<String>, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            stepmania_online::ID => stepmania_online::credit(self, base, name, cookie).await,
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Counts the recent plays of the charts in one pack of `ArrowCloud`.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer or its answer cannot be read.
-    pub async fn plays(&self, id: &str, pack_id: &str, since: Timestamp) -> Result<Plays, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            arrowcloud::ID => arrowcloud::plays(self, base, pack_id, since).await,
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Reads the chart hashes of one pack of `ArrowCloud`.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer or its answer cannot be read.
-    pub async fn hashes(&self, id: &str, pack_id: &str) -> Result<Vec<String>, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            arrowcloud::ID => arrowcloud::hashes(self, base, pack_id).await,
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Gets one release from one indexer.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer, changes, asks for a login, or no longer has it.
-    pub async fn get(
-        &self,
-        id: &str,
-        release_id: &str,
-        cookie: Option<&str>,
-    ) -> Result<Release, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            stepmania_online::ID => stepmania_online::get(self, base, release_id, cookie).await,
-            zenius_i_vanisher::ID => zenius_i_vanisher::get(self, base, release_id, cookie).await,
-            etterna_online::ID => etterna_online::get(self, base, release_id, cookie).await,
-            itgdb::ID => itgdb::get(self, base, release_id, cookie).await,
-            reenigne::ID => reenigne::get(self, base, release_id, cookie).await,
-            simfile_archive::ID => simfile_archive::get(self, base, release_id, cookie).await,
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Asks one indexer if it works.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer or its answer cannot be read.
-    pub async fn test(&self, id: &str, cookie: Option<&str>) -> Result<(), Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            stepmania_online::ID => stepmania_online::test(self, base, cookie).await,
-            zenius_i_vanisher::ID => zenius_i_vanisher::test(self, base, cookie).await,
-            arrowcloud::ID => arrowcloud::test(self, base, cookie).await,
-            itgcontent::ID => itgcontent::test(self, base, cookie).await,
-            etterna_online::ID => etterna_online::test(self, base, cookie).await,
-            itgdb::ID => itgdb::test(self, base, cookie).await,
-            reenigne::ID => reenigne::test(self, base, cookie).await,
-            simfile_archive::ID => simfile_archive::test(self, base, cookie).await,
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Gets all rankings of one site, with their entries.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer, changes, or asks for a login.
-    pub async fn rankings(
-        &self,
-        id: &str,
-        cookie: Option<&str>,
-    ) -> Result<Vec<RankingList>, Failure> {
-        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
-        match id {
-            arrowcloud::ID => arrowcloud::rankings(self, base, cookie).await,
-            zenius_i_vanisher::ID => zenius_i_vanisher::rankings(self, base, cookie).await,
-            itgcontent::ID => itgcontent::rankings(self, base, cookie).await,
-            etterna_online::ID => etterna_online::rankings(self, base, cookie).await,
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Starts the download of one release.
-    ///
-    /// # Errors
-    ///
-    /// If the site does not answer, changes, asks for a login, or no longer has it.
-    pub async fn download(
-        &self,
-        release: &Release,
-        cookie: Option<&str>,
-    ) -> Result<Download, Failure> {
-        let path = release.path.as_deref().ok_or(Failure::NotFound)?;
-        let rest = path.strip_prefix("indexers/").ok_or(Failure::NotFound)?;
-        let (id, _) = rest.split_once("/releases/").ok_or(Failure::NotFound)?;
-        let info = info(id).ok_or(Failure::NotFound)?;
-        let base = self.sites.get(info.id).ok_or(Failure::NotFound)?;
-        match info.id {
-            stepmania_online::ID => stepmania_online::download(self, base, release, cookie).await,
-            zenius_i_vanisher::ID => zenius_i_vanisher::download(self, base, release).await,
-            etterna_online::ID => etterna_online::download(self, base, release, cookie).await,
-            itgdb::ID => itgdb::download(self, base, release, cookie).await,
-            reenigne::ID => reenigne::download(self, release).await,
-            simfile_archive::ID => simfile_archive::download(self, release).await,
-            _ => Err(Failure::NotFound),
-        }
-    }
-
-    /// Starts the download of a link (ADR-0036).
-    ///
-    /// # Errors
-    ///
-    /// If the link is not supported, its host does not answer, or it gives no file.
-    pub async fn download_url(&self, url: &str) -> Result<Download, Failure> {
-        let response = self.file(url, None).await?;
-        Ok(Download::from(response))
-    }
-
-    /// The direct address of a file for a link (ADR-0036).
-    pub(crate) fn resolve_link(&self, link: &str) -> Result<String, Failure> {
-        link::resolve(link, &self.sites)
-    }
-
-    /// The titles of the songs of one pack, from its indexer.
-    pub(crate) async fn pack_titles(
-        &self,
-        id: &str,
-        pack_release_id: &str,
-        cookie: Option<&str>,
-    ) -> Result<Vec<String>, Failure> {
-        Ok(self
-            .list(id, Want::Pack(pack_release_id), cookie)
-            .await?
-            .releases
-            .into_iter()
-            .filter_map(|release| release.display_name)
-            .collect())
-    }
-
-    async fn pack_end(&self, url: &str) -> Result<PackEnd, Failure> {
-        let mut ends = self.pack_ends.lock().await;
-        if let Some(end) = ends.iter().find(|end| end.url == url) {
-            return Ok(end.clone());
-        }
-        let end = pack_archive::fetch_pack_end(self, url).await?;
-        ends.push(end.clone());
-        if ends.len() > 4 {
-            ends.remove(0);
-        }
-        Ok(end)
-    }
-
-    async fn forget_pack_end(&self, url: &str) {
-        self.pack_ends.lock().await.retain(|end| end.url != url);
+    fn people(&self, key: &str) -> Arc<()> {
+        let mut people = self
+            .people
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Arc::clone(people.entry(key.to_owned()).or_default())
     }
 
     async fn wait_for_request(&self, url: &str) {
-        self.limiter.until_key_ready(&authority(url)).await;
+        let key = authority(url);
+        if is_site_worker() {
+            loop {
+                let free = {
+                    let people = self.people(&key);
+                    Arc::strong_count(&people) <= 2
+                };
+                if free && self.limiter.check_key(&key).is_ok() {
+                    return;
+                }
+                tokio::time::sleep(TURN).await;
+            }
+        }
+        let _people = self.people(&key);
+        self.limiter.until_key_ready(&key).await;
     }
 
     async fn get_url(
         &self,
         url: &str,
-        cookie: Option<&str>,
         allow_not_found: bool,
         range: Option<&str>,
     ) -> Result<reqwest::Response, Failure> {
         self.wait_for_request(url).await;
         let mut request = self.http.get(url);
-        if let Some(cookie) = cookie {
-            request = request.header(reqwest::header::COOKIE, cookie);
-        }
         if let Some(range) = range {
             request = request.header(reqwest::header::RANGE, range);
         }
@@ -608,12 +411,11 @@ impl Client {
         &self,
         base: &str,
         path: &str,
-        cookie: Option<&str>,
         allow_not_found: bool,
         range: Option<&str>,
     ) -> Result<reqwest::Response, Failure> {
         let url = format!("{}{}", base.trim_end_matches('/'), path);
-        self.get_url(&url, cookie, allow_not_found, range).await
+        self.get_url(&url, allow_not_found, range).await
     }
 
     async fn file(&self, link: &str, range: Option<&str>) -> Result<reqwest::Response, Failure> {
@@ -623,7 +425,7 @@ impl Client {
             .unwrap_or_else(|| link.to_owned());
         let url = link::resolve(link, &self.sites)?;
         let response = self
-            .get_url(&url, None, false, range)
+            .get_url(&url, false, range)
             .await
             .map_err(|failure| file_failure(failure, &host))?;
         let content_type = response
@@ -648,7 +450,6 @@ impl Client {
         base: &str,
         path: &str,
         fields: &[(&str, String)],
-        cookie: Option<&str>,
         max: usize,
     ) -> Result<String, Failure> {
         let url = format!("{}{}", base.trim_end_matches('/'), path);
@@ -658,7 +459,7 @@ impl Client {
             .collect::<Vec<_>>()
             .join("&");
         self.wait_for_request(&url).await;
-        let mut request = self
+        let request = self
             .http
             .post(&url)
             .header(
@@ -666,9 +467,6 @@ impl Client {
                 "application/x-www-form-urlencoded",
             )
             .body(body);
-        if let Some(cookie) = cookie {
-            request = request.header(reqwest::header::COOKIE, cookie);
-        }
         let response = self.send_response(request, false).await?;
         read_text(response, max).await
     }
@@ -690,7 +488,7 @@ impl Client {
             return Err(Failure::NotFound);
         }
         if matches!(status.as_u16(), 401 | 403) {
-            return Err(Failure::NeedsCookie);
+            return Err(Failure::Blocked);
         }
         let retry_after = response
             .headers()
@@ -710,22 +508,181 @@ impl Client {
         )))
     }
 
-    async fn get_text(
+    async fn get_text(&self, base: &str, path: &str, max: usize) -> Result<String, Failure> {
+        let response = self.get_response(base, path, false, None).await?;
+        read_text(response, max).await
+    }
+
+    async fn download_url(&self, url: &str) -> Result<Download, Failure> {
+        let response = self.file(url, None).await?;
+        Ok(Download::from(response))
+    }
+}
+
+/// All sites, and the client that reaches them.
+pub struct Indexers {
+    client: Client,
+    sites: Vec<Box<dyn Indexer>>,
+}
+
+impl std::fmt::Debug for Indexers {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Indexers")
+            .field("client", &self.client)
+            .field(
+                "sites",
+                &self
+                    .sites
+                    .iter()
+                    .map(|site| site.info().id)
+                    .collect::<Vec<_>>(),
+            )
+            .finish()
+    }
+}
+
+impl Indexers {
+    /// Makes the sites, and a client that lets one site have `BURST` requests at once, then one more after `delay`.
+    ///
+    /// # Panics
+    ///
+    /// If `delay` is zero.
+    #[must_use]
+    pub fn new(
+        http: reqwest::Client,
+        sites: Sites,
+        delay: Duration,
+        read_title: ReadTitle,
+    ) -> Self {
+        let client = Client::new(http, sites, delay, read_title);
+        let sites = SITES
+            .iter()
+            .filter_map(|(info, make)| {
+                let base = client.sites.get(info.id)?.clone();
+                let http = Http {
+                    client: client.clone(),
+                    base,
+                };
+                Some(make(http))
+            })
+            .collect();
+        Self { client, sites }
+    }
+
+    /// Finds a site by its ID.
+    ///
+    /// # Errors
+    ///
+    /// `NOT_FOUND` if this version has no such site.
+    pub fn site(&self, id: &str) -> Result<&dyn Indexer, Failure> {
+        self.sites
+            .iter()
+            .find(|site| site.info().id == id)
+            .map(AsRef::as_ref)
+            .ok_or(Failure::NotFound)
+    }
+
+    /// Starts the download of a link (ADR-0036).
+    ///
+    /// # Errors
+    ///
+    /// If the link is not supported, its host does not answer, or it gives no file.
+    pub async fn download_url(&self, url: &str) -> Result<Download, Failure> {
+        self.client.download_url(url).await
+    }
+}
+
+impl Http {
+    pub(crate) fn base(&self) -> &str {
+        &self.base
+    }
+
+    pub(crate) fn page_url(&self, path: &str) -> String {
+        page_url(&self.base, path)
+    }
+
+    pub(crate) async fn get_text(&self, path: &str, max: usize) -> Result<String, Failure> {
+        self.client.get_text(&self.base, path, max).await
+    }
+
+    pub(crate) async fn get_response(
         &self,
-        base: &str,
         path: &str,
-        cookie: Option<&str>,
+        allow_not_found: bool,
+        range: Option<&str>,
+    ) -> Result<reqwest::Response, Failure> {
+        self.client
+            .get_response(&self.base, path, allow_not_found, range)
+            .await
+    }
+
+    pub(crate) async fn post_form(
+        &self,
+        path: &str,
+        fields: &[(&str, String)],
         max: usize,
     ) -> Result<String, Failure> {
-        let response = self.get_response(base, path, cookie, false, None).await?;
-        read_text(response, max).await
+        self.client.post_form(&self.base, path, fields, max).await
+    }
+
+    pub(crate) async fn download_url(&self, url: &str) -> Result<Download, Failure> {
+        self.client.download_url(url).await
+    }
+
+    pub(crate) fn resolve_link(&self, link: &str) -> Result<String, Failure> {
+        link::resolve(link, &self.client.sites)
+    }
+
+    pub(crate) async fn file(
+        &self,
+        url: &str,
+        range: Option<&str>,
+    ) -> Result<reqwest::Response, Failure> {
+        self.client.file(url, range).await
+    }
+
+    pub(crate) fn read_title(&self, bytes: &[u8], extension: &str) -> Option<String> {
+        (self.client.read_title)(bytes, extension)
+    }
+
+    async fn pack_end(&self, url: &str) -> Result<PackEnd, Failure> {
+        let mut ends = self.client.pack_ends.lock().await;
+        if let Some(end) = ends.iter().find(|end| end.url == url) {
+            return Ok(end.clone());
+        }
+        let end = pack_archive::fetch_pack_end(self, url).await?;
+        ends.push(end.clone());
+        if ends.len() > 4 {
+            ends.remove(0);
+        }
+        Ok(end)
+    }
+
+    async fn forget_pack_end(&self, url: &str) {
+        self.client
+            .pack_ends
+            .lock()
+            .await
+            .retain(|end| end.url != url);
+    }
+
+    /// Makes the archive of one song from the parts of its pack.
+    pub(crate) async fn song_archive(
+        &self,
+        indexer: &dyn Indexer,
+        pack_release_id: &str,
+        url: &str,
+        title: &str,
+    ) -> Result<Download, Failure> {
+        let file = pack_archive::song_archive(self, indexer, pack_release_id, url, title).await?;
+        Download::file(file)
     }
 }
 
 fn file_failure(failure: Failure, host: &str) -> Failure {
     match failure {
         Failure::Down { message, .. } => Failure::HostDown(message),
-        Failure::NotFound | Failure::NeedsCookie | Failure::Changed(_) => {
+        Failure::NotFound | Failure::Blocked | Failure::Changed(_) => {
             link::unsupported(format!("The link on `{host}` did not give a file."))
         }
         Failure::HostDown(_)
@@ -902,4 +859,131 @@ pub(crate) fn percent_encode(value: &str) -> String {
         .remove(b'.')
         .remove(b'~');
     utf8_percent_encode(value, ENCODED).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_person_does_not_wait_for_a_site_worker() {
+        use std::{
+            sync::{Arc, Mutex},
+            time::Instant,
+        };
+        use tokio::{
+            io::{AsyncReadExt, AsyncWriteExt},
+            net::TcpListener,
+        };
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let asked = Arc::new(Mutex::new(Vec::<String>::new()));
+        let recorded = Arc::clone(&asked);
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let recorded = Arc::clone(&recorded);
+                tokio::spawn(async move {
+                    let mut buffer = [0_u8; 2048];
+                    let read = stream.read(&mut buffer).await.unwrap_or(0);
+                    let head = String::from_utf8_lossy(&buffer[..read]);
+                    let path = head
+                        .lines()
+                        .next()
+                        .and_then(|line| line.split_whitespace().nth(1))
+                        .unwrap_or_default()
+                        .to_owned();
+                    recorded.lock().unwrap().push(path.clone());
+                    let body = if path.starts_with("/api/search") {
+                        r#"{"results":[]}"#
+                    } else {
+                        "ID, Pack Name, Song Count, Size, Sync, PackType, Substyle, Min Version\n1, \"Pack\", 1, 1, null, pad, technical, Stepmania 5\n"
+                    };
+                    let response = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                        body.len(),
+                        body
+                    );
+                    let _ = stream.write_all(response.as_bytes()).await;
+                });
+            }
+        });
+        let indexers = Arc::new(Indexers::new(
+            reqwest::Client::new(),
+            [("stepmania-online", format!("http://{address}"))].into(),
+            Duration::from_millis(300),
+            |_, _| None,
+        ));
+        let background = {
+            let indexers = Arc::clone(&indexers);
+            tokio::spawn(async move {
+                let site = indexers.site("stepmania-online").unwrap();
+                site_worker(async {
+                    for _ in 0..8 {
+                        site.test().await.unwrap();
+                    }
+                })
+                .await;
+            })
+        };
+        loop {
+            if asked.lock().unwrap().len() >= 5 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let start = Instant::now();
+        indexers
+            .site("stepmania-online")
+            .unwrap()
+            .credit("x")
+            .await
+            .unwrap();
+        assert!(
+            start.elapsed() < Duration::from_millis(500),
+            "the person waited too long: {:?}",
+            start.elapsed()
+        );
+        background.await.unwrap();
+        let paths = asked.lock().unwrap().clone();
+        let search = paths
+            .iter()
+            .position(|path| path.starts_with("/api/search"))
+            .unwrap();
+        assert_eq!(search, 5, "the person gets the next turn: {paths:?}");
+    }
+
+    #[test]
+    fn indexers_say_what_they_give() {
+        let stepmania_online = info("stepmania-online").unwrap();
+        assert_eq!(
+            stepmania_online.provides,
+            [Provides::RELEASES, Provides::STEP_ARTISTS]
+        );
+        let arrowcloud = info("arrowcloud").unwrap();
+        assert_eq!(
+            arrowcloud.provides,
+            [
+                Provides::RANKINGS,
+                Provides::LEVELS,
+                Provides::PLAYS,
+                Provides::CHARTS,
+            ]
+        );
+        let itg_packs = info("itg-packs").unwrap();
+        assert_eq!(
+            itg_packs.provides,
+            [Provides::TAGS, Provides::EVENTS, Provides::STEP_ARTISTS,]
+        );
+        let charts = indexers_that(Provides::CHARTS)
+            .map(|info| info.id)
+            .collect::<Vec<_>>();
+        assert_eq!(charts, ["arrowcloud"]);
+        let releases = indexers_that(Provides::RELEASES)
+            .map(|info| info.id)
+            .collect::<Vec<_>>();
+        assert!(releases.contains(&"stepmania-online"));
+        assert!(!releases.contains(&"arrowcloud"));
+    }
 }

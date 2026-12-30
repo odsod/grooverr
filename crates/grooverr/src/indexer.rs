@@ -9,7 +9,7 @@ use std::{
 };
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_indexers::{Failure, INDEXERS, Info, Packs};
+use grooverr_indexers::{Failure, Info, indexers};
 use grooverr_proto::v1::{
     GetIndexerRequest, Indexer, IndexerService, ListIndexersRequest, ListIndexersResponse, Problem,
     RefreshIndexerRequest, TestIndexerRequest, UpdateIndexerRequest, indexer::State,
@@ -28,8 +28,12 @@ use crate::{
     },
 };
 
-const SELECT: &str = "SELECT path, enabled, state, problems, retry_time, update_time, priority,
-    cookie IS NOT NULL AS has_cookie FROM indexer";
+const SELECT: &str = "SELECT indexer.path, indexer.enabled, indexer.state, indexer.problems,
+    indexer.retry_time, indexer.update_time, indexer.priority,
+    (SELECT MIN(site_answer.read_time) FROM site_answer
+        WHERE site_answer.source = indexer.path
+          AND site_answer.query IN ('all-packs', 'newest', 'rankings', 'sheet')) AS read_time
+    FROM indexer";
 
 /// As in the table, and as in Sonarr.
 const DEFAULT_PRIORITY: i32 = 25;
@@ -68,9 +72,9 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
         Failure::Down { message, .. } | Failure::HostDown(message) => {
             (Reason::SITE_DOWN, message.clone())
         }
-        Failure::NeedsCookie => (
-            Reason::INDEXER_NEEDS_COOKIE,
-            "The site needs a login. Log in there in a browser, and set its cookie.".to_owned(),
+        Failure::Blocked => (
+            Reason::INDEXER_BLOCKED,
+            "The site blocks programs for now. Grooverr asks it again in about a day.".to_owned(),
         ),
         Failure::Changed(message) => (Reason::INDEXER_CHANGED, message.clone()),
         Failure::NoArchive => (
@@ -145,6 +149,15 @@ fn state_of(
         Some(failure) => failure,
     };
     let problems = vec![problem(failure)];
+    if matches!(failure, Failure::Blocked) {
+        app.retries.reset(path);
+        let seconds = fastrand::u64(20 * 3600..=28 * 3600);
+        return (
+            State::SUSPENDED,
+            problems,
+            Some(time::from_now(Duration::from_secs(seconds))),
+        );
+    }
     let Failure::Down { retry_after, .. } = failure else {
         return (State::FAILED, problems, None);
     };
@@ -193,21 +206,14 @@ pub(crate) async fn record(
         .await
 }
 
-/// Asks one site if it may be asked now. Gives its cookie, and saves the state of its indexer.
+/// Asks one site if it may be asked now, and saves the state of its indexer.
 pub(crate) async fn ask<T>(
     app: &App,
     path: &str,
-    call: impl AsyncFnOnce(Info, Option<String>) -> Result<T, Failure>,
+    call: impl AsyncFnOnce(Info) -> Result<T, Failure>,
 ) -> Result<T, FetchError> {
     let wanted = path.to_owned();
-    let (indexer, cookie) = app
-        .db
-        .read(move |conn| {
-            let indexer = get(conn, &wanted)?;
-            let cookie = cookie(conn, &wanted)?;
-            Ok((indexer, cookie))
-        })
-        .await?;
+    let indexer = app.db.read(move |conn| get(conn, &wanted)).await?;
     let now = buffa_types::google::protobuf::Timestamp::now();
     let can_ask = match indexer.state.and_then(|state| state.as_known()) {
         Some(State::FAILED) => false,
@@ -227,7 +233,7 @@ pub(crate) async fn ask<T>(
                 FetchError::Site(Box::new(problem))
             }));
     }
-    let result = call(*info, cookie).await;
+    let result = call(*info).await;
     record(app, path, result.as_ref().err()).await?;
     result.map_err(FetchError::from)
 }
@@ -235,7 +241,7 @@ pub(crate) async fn ask<T>(
 /// Makes the row of each indexer that this version knows, and keeps the rows that are there.
 /// One whose site has changed is asked again, because this can be a version that reads the new site.
 pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
-    for info in INDEXERS {
+    for info in indexers() {
         let path = format!("indexers/{}", info.id);
         conn.execute(
             "INSERT INTO indexer (path, enabled, state) VALUES (?, 1, 'ACTIVE')
@@ -243,9 +249,8 @@ pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
             [path],
         )?;
     }
-    let sql = "UPDATE indexer SET state = ?, problems = '[]' WHERE problems ->> '$[0].reason' = ?";
-    let changed = Reason::INDEXER_CHANGED;
-    conn.execute(sql, [row::name(State::ACTIVE), row::name(changed)])?;
+    let sql = "UPDATE indexer SET state = ?, problems = '[]' WHERE state = ?";
+    conn.execute(sql, [row::name(State::ACTIVE), row::name(State::FAILED)])?;
     Ok(())
 }
 
@@ -263,10 +268,12 @@ pub(crate) fn from_row(row: &Row<'_>, info: &Info) -> rusqlite::Result<Indexer> 
         problems: row::problems(row)?,
         site_url: Some(info.site_url.to_owned()),
         enabled: row.get("enabled")?,
-        accepts_cookie: Some(info.accepts_cookie),
-        has_releases: Some(info.packs != Packs::None),
-        cookie: None,
-        has_cookie: Some(row.get("has_cookie")?),
+        provides: info
+            .provides
+            .iter()
+            .map(|&provides| provides.into())
+            .collect(),
+        read_time: row::time(row, "read_time")?.into(),
         retry_time: row::time(row, "retry_time")?.into(),
         priority: row.get("priority")?,
         ..Indexer::default()
@@ -305,17 +312,6 @@ pub(crate) fn list(conn: &Connection) -> Result<Vec<Indexer>, Error> {
             .then_with(|| a.path.cmp(&b.path))
     });
     Ok(indexers)
-}
-
-/// The cookie of an indexer, which is never in an answer.
-pub(crate) fn cookie(conn: &Connection, path: &str) -> Result<Option<String>, Error> {
-    let cookie = conn
-        .query_row("SELECT cookie FROM indexer WHERE path = ?", [path], |row| {
-            row.get::<_, Option<String>>(0)
-        })
-        .optional()?
-        .flatten();
-    Ok(cookie)
 }
 
 #[expect(
@@ -361,17 +357,7 @@ impl IndexerService for App {
         let path = request.path.expect("required");
         let indexer = request.indexer.into_option().expect("required");
         let fields = mask::fields(request.update_mask.as_option(), &indexer);
-        let info = info_of(&path).ok_or_else(|| error::not_found(&path))?;
-        if fields.iter().any(|field| field == "cookie")
-            && indexer.cookie.is_some()
-            && !info.accepts_cookie
-        {
-            return Err(error::invalid_field(
-                "indexer.cookie",
-                "This indexer does not use a cookie, because the site has no login.",
-            )
-            .into());
-        }
+        info_of(&path).ok_or_else(|| error::not_found(&path))?;
         let caller = Caller::of(&ctx);
         let wanted = path.clone();
         let updated = self.db.write(caller, move |tx, changes| {
@@ -382,13 +368,6 @@ impl IndexerService for App {
                 let sql = "UPDATE indexer SET enabled = ? WHERE path = ? AND enabled IS NOT ?";
                 if tx.execute(sql, params![value, &wanted, value])? > 0 {
                     changed.push("enabled".to_owned());
-                }
-            }
-            if fields.iter().any(|field| field == "cookie") {
-                let value = indexer.cookie.clone();
-                let sql = "UPDATE indexer SET cookie = ? WHERE path = ? AND cookie IS NOT ?";
-                if tx.execute(sql, params![&value, &wanted, &value])? > 0 {
-                    changed.push("cookie".to_owned());
                 }
             }
             if fields.iter().any(|field| field == "priority") {
@@ -420,6 +399,12 @@ impl IndexerService for App {
         if wake {
             self.signals.catalogue.wake();
         }
+        if updated.enabled == Some(true)
+            && wake
+            && let Some(path) = updated.path.as_deref()
+        {
+            self.signals.wake_site(path);
+        }
         Response::ok(updated)
     }
 
@@ -429,13 +414,14 @@ impl IndexerService for App {
         request: ServiceRequest<'_, RefreshIndexerRequest>,
     ) -> ServiceResult<Indexer> {
         let path = request.to_owned_message().path.expect("required");
+        let wanted = path.clone();
         let refresh = move |tx: &Transaction<'_>, _: &mut _| {
             let sql = "UPDATE indexer SET refresh_time = ? WHERE path = ?";
-            tx.execute(sql, [&time::now(), &path])?;
-            get(tx, &path)
+            tx.execute(sql, [&time::now(), &wanted])?;
+            get(tx, &wanted)
         };
         let updated = self.db.write(Caller::of(&ctx), refresh).await?;
-        self.signals.catalogue.wake();
+        self.signals.wake_site(&path);
         Response::ok(updated)
     }
 
@@ -446,15 +432,11 @@ impl IndexerService for App {
     ) -> ServiceResult<Indexer> {
         let path = request.to_owned_message().path.expect("required");
         let info = info_of(&path).ok_or_else(|| error::not_found(&path))?;
-        let cookie_path = path.clone();
-        let cookie = self
-            .db
-            .read(move |conn| {
-                let _ = get(conn, &cookie_path)?;
-                cookie(conn, &cookie_path)
-            })
-            .await?;
-        let failure = self.indexers.test(info.id, cookie.as_deref()).await.err();
+        let site = self
+            .indexers
+            .site(info.id)
+            .map_err(|failure| error::blocked_by_problem(problem(&failure)))?;
+        let failure = site.test().await.err();
         let (state, problems, retry_time) = state_of(self, &path, failure.as_ref());
         let caller = Caller::of(&ctx);
         let wanted = path.clone();
@@ -472,6 +454,10 @@ impl IndexerService for App {
             }
             get(tx, &wanted)
         });
-        Response::ok(updated.await?)
+        let updated = updated.await?;
+        if failure.is_none() {
+            self.signals.wake_site(&path);
+        }
+        Response::ok(updated)
     }
 }

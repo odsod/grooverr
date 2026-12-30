@@ -87,18 +87,15 @@ async fn each_call_has_a_line_without_secrets() {
 }
 
 #[tokio::test]
-async fn discovery_ac6_a_saved_cookie_is_in_no_answer_and_no_log() {
-    const COOKIE: &str = "session=not-for-anybody";
+async fn indexers_have_no_cookie_field_in_answers_or_logs() {
     const SITE: &str = "indexers/stepmania-online";
     let log = Log::default();
     let writer = log.clone();
-    // All that any library says, and not only what a server logs by default.
     let subscriber = tracing_subscriber::fmt()
         .with_max_level(tracing::Level::TRACE)
         .with_writer(move || writer.clone());
     let _guard = tracing::subscriber::set_default(subscriber.finish());
 
-    // A site whose answers cannot be read, so that there are problems to show.
     let site = FakeSite::start(|path| match path {
         "/api/packs" => Reply::ok("not a list of packs"),
         _ => Reply::status(503),
@@ -109,17 +106,8 @@ async fn discovery_ac6_a_saved_cookie_is_in_no_answer_and_no_log() {
     config.indexer_sites = [("stepmania-online", site.url.clone())].into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
 
-    // No site of today accepts a cookie, so the API refuses one.
-    let mut answers = Vec::new();
-    let update = json!({"path": SITE, "indexer": {"cookie": COOKIE}});
-    let refused = server.admin().call("UpdateIndexer", update).await;
-    answers.push(refused.unwrap_err().json);
-    let database = server.folder().join("config/grooverr.db");
-    let conn = rusqlite::Connection::open(database).unwrap();
-    let saved = conn.execute("UPDATE indexer SET cookie = ?", [COOKIE]);
-    assert_eq!(saved.unwrap(), 8);
-
     let release = format!("{SITE}/releases/pack-1");
+    let mut answers = Vec::new();
     for (method, request) in [
         ("GetIndexer", json!({"path": SITE})),
         ("ListIndexers", json!({})),
@@ -139,19 +127,14 @@ async fn discovery_ac6_a_saved_cookie_is_in_no_answer_and_no_log() {
         let answer = server.admin().call(method, request).await;
         answers.push(answer.unwrap_or_else(|failure| failure.json));
     }
-    assert_eq!(answers[1]["hasCookie"], true);
-    let asked = site.asked();
-    assert_ne!(asked, []);
-    assert!(
-        asked
-            .iter()
-            .all(|asked| asked.cookie.as_deref() == Some(COOKIE))
-    );
-    for answer in answers {
-        assert!(!answer.to_string().contains("not-for-anybody"), "{answer}");
+    for answer in &answers {
+        let text = answer.to_string();
+        for absent in ["cookie", "acceptsCookie", "hasCookie"] {
+            assert!(!text.contains(absent), "{absent}: {answer}");
+        }
     }
+    assert_ne!(site.asked(), []);
     let lines = log.take();
     assert!(lines.contains("TRACE"));
-    let line = lines.lines().find(|line| line.contains("not-for-anybody"));
-    assert_eq!(line, None);
+    assert!(!lines.to_lowercase().contains("cookie"), "{lines}");
 }

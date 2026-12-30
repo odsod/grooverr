@@ -6,7 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "grooverr/v1/problem.proto";
 
-// Something that a person must correct, such as a full disk or a site that needs a new cookie. If there is none, all is
+// Something that a person must correct, such as a full disk or a site that has changed. If there is none, all is
 // well.
 //
 // Use the list to answer "does it work?" with one call, such as for a sign on the page, or before an agent starts a
@@ -25,7 +25,7 @@ message HealthIssue {
     plural: "health-issues"
     pattern: "health-issues/{health_issue_id}"
   };
-  // The ID is made from the problem and what has it, such as `indexer-needs-cookie-7d1e0c`. It is the same as long as
+  // The ID is made from the problem and what has it, such as `indexer-changed-7d1e0c`. It is the same as long as
   // the problem is there.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What has the problem, such as `indexers/stepmania-online`. Not set for the server itself, such as when the

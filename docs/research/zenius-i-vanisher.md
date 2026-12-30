@@ -52,3 +52,13 @@ HTML pages under `/v5.2/`. We found no API. No login was needed.
 - A song download has no byte ranges: a request for 100 bytes gave the whole file (one song, 2026-12-29).
 - **The two top lists** (2026-12-29) have 100 songs each, with title, artist, category and number of downloads, the most first. The numbers are of all
   time. The first official song had 48,920, and the first of a user 26,543.
+
+## A block (2026-12-30)
+
+- **The site answered programs at 11:30 UTC, and refused them in the evening of the same day.** Each page, also `robots.txt`, then gave status 403 with the header
+  `cf-mitigated: challenge`. That is a check of Cloudflare, which needs a browser that runs scripts.
+- A browser on the same connection got the pages, without a login. So a login does not help.
+- Another name of the program (`User-Agent`) changed nothing: 403 with the name of a browser and with our own.
+- The cookie that a browser gets for the check (`cf_clearance`) is good for 30 minutes if the owner chose nothing else
+  ([Cloudflare](https://developers.cloudflare.com/waf/tools/challenge-passage/), read 2026-12-30). So it cannot carry a reading once a day.
+- Why it began, and if it is for everybody, we do not know.

@@ -8,7 +8,7 @@ import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/indexer.proto";
 
-// Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
+// Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 service IndexerService {
   // Gets an indexer.
   rpc GetIndexer(GetIndexerRequest) returns (Indexer) {
@@ -20,19 +20,19 @@ service IndexerService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Turns an indexer on or off, or sets its cookie or `priority`. A cookie for an indexer without `accepts_cookie` is an error.
+  // Turns an indexer on or off, or sets its `priority`.
   rpc UpdateIndexer(UpdateIndexerRequest) returns (Indexer) {
     option (access).role = ADMIN;
     option idempotency_level = IDEMPOTENT;
   }
-  // Asks a site again for what Grooverr has saved of it, such as its newest packs and its rankings. The background
-  // catalogue worker reads the full lists and the rankings at once. Without it, the worker reads them again after a day.
-  // If the site is down, what was saved is still there.
+  // Asks a site again for what Grooverr has saved of it, such as its packs and its rankings. It answers at once, and the reading goes on
+  // in the background: `read_time` says when it is done. Without it, Grooverr reads them again after a day. A site that is `SUSPENDED` is asked
+  // at its `retry_time`. What was saved stays until then.
   rpc RefreshIndexer(RefreshIndexerRequest) returns (Indexer) {
     option (access).role = MEMBER;
     option idempotency_level = IDEMPOTENT;
   }
-  // Checks now if a site works, such as after a new cookie. It asks the site one time, also if it is off or
+  // Checks now if a site works. It asks the site one time, also if it is off or
   // suspended, and answers when it is done: `state` says if it works.
   rpc TestIndexer(TestIndexerRequest) returns (Indexer) {
     option (access).role = ADMIN;
@@ -84,14 +84,13 @@ message UpdateIndexerRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
-  // The fields to write. If not set, those that `indexer` has. To delete the cookie, name it here and leave it out of
-  // `indexer`. In the same way, `priority` becomes 25 again.
+  // The fields to write. If not set, those that `indexer` has. To make `priority` 25 again, name it here and leave it out of
+  // `indexer`.
   google.protobuf.FieldMask update_mask = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).field_mask = {
       in: [
         "enabled",
-        "cookie",
         "priority"
       ]
     }

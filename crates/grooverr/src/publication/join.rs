@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap};
 use crate::{server::catalogue::Site, step_artist};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::id::{from_name_alone, sha256};
-use grooverr_indexers::packs_sheet::{self, Sheet};
+use grooverr_indexers::{Sheet, split_names};
 use grooverr_proto::v1::{
     Publication, RankingEntry, Release, publication::Level, release::Type as ReleaseType,
 };
@@ -115,7 +115,7 @@ impl<'a> Context<'a> {
                     continue;
                 }
                 if let Some(credit) = release.credit.as_deref() {
-                    let names = packs_sheet::split_names(credit);
+                    let names = split_names(credit);
                     if !names.is_empty() {
                         release_authors
                             .entry(path.to_owned())

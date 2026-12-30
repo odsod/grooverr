@@ -2,7 +2,7 @@
 
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_indexers::{Info, RankingList};
+use grooverr_indexers::{Info, Provides, RankingList};
 use grooverr_proto::v1::{
     GetRankingEntryRequest, GetRankingRequest, ListRankingEntriesRequest,
     ListRankingEntriesResponse, ListRankingsRequest, ListRankingsResponse, Ranking, RankingEntry,
@@ -136,11 +136,11 @@ pub(crate) async fn load(
     path: &str,
     info: &Info,
 ) -> Result<Answer<Vec<RankingList>>, indexer::FetchError> {
-    if !info.has_rankings {
+    if !info.gives(Provides::RANKINGS) {
         return Err(indexer::FetchError::NotFound);
     }
-    answer::get(app, path, "rankings", async |info, cookie| {
-        let mut lists = app.indexers.rankings(info.id, cookie.as_deref()).await?;
+    answer::get(app, path, "rankings", async |info| {
+        let mut lists = app.indexers.site(info.id)?.rankings().await?;
         let now = Timestamp::now();
         for list in &mut lists {
             list.ranking.read_time = now.clone().into();
@@ -163,11 +163,7 @@ async fn ranking_list(app: &App, path: &str) -> Result<Answer<RankingList>, Erro
         .into_iter()
         .find(|list| list.ranking.path.as_deref() == Some(path))
         .ok_or_else(|| error::not_found(path))?;
-    Ok(Answer {
-        value,
-        old,
-        fresh: false,
-    })
+    Ok(Answer { value, old })
 }
 
 async fn ask_rankings(app: &App, targets: &[String]) -> Result<(Vec<Ranking>, Vec<String>), Error> {
@@ -272,7 +268,9 @@ impl RankingService for App {
                 .into_iter()
                 .filter(|indexer| indexer.enabled == Some(true))
                 .filter_map(|indexer| indexer.path)
-                .filter(|path| indexer::info_of(path).is_some_and(|info| info.has_rankings))
+                .filter(|path| {
+                    indexer::info_of(path).is_some_and(|info| info.gives(Provides::RANKINGS))
+                })
                 .collect::<Vec<_>>();
             let condition = filter::compile(conn, &RANKING_TABLE, &caller, Some(&filter))?;
             Ok((targets, condition))

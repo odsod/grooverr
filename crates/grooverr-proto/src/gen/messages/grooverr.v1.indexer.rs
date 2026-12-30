@@ -5,12 +5,12 @@
 /// CreateDownload gets what it found. ListRankings has their lists.
 ///
 /// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-/// comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
-/// login. To get songs from another site, use a link or an upload: see DownloadService.
+/// comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
+/// site, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
-/// `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
-/// again whose site had changed, because a new version may read it.
+/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+/// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
+/// read before stays in the catalogue in both states, and `read_time` says how old it is.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -74,42 +74,30 @@ pub struct Indexer {
     /// Field 7: `enabled`
     #[serde(rename = "enabled", skip_serializing_if = "::core::option::Option::is_none")]
     pub enabled: ::core::option::Option<bool>,
-    /// It can use the cookie of a login. If not, `cookie` cannot be set.
+    /// What the site gives. It is the same for all users, and changes only with a new version of Grooverr.
     ///
-    /// Field 8: `accepts_cookie`
+    /// Field 8: `provides`
     #[serde(
-        rename = "acceptsCookie",
-        alias = "accepts_cookie",
-        skip_serializing_if = "::core::option::Option::is_none"
+        rename = "provides",
+        with = "::buffa::json_helpers::repeated_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
     )]
-    pub accepts_cookie: ::core::option::Option<bool>,
-    /// It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+    pub provides: ::buffa::alloc::vec::Vec<::buffa::EnumValue<indexer::Provides>>,
+    /// When its lists were read: the oldest of them. Not set if none was read yet.
     ///
-    /// Field 13: `has_releases`
+    /// Field 9: `read_time`
     #[serde(
-        rename = "hasReleases",
-        alias = "has_releases",
-        skip_serializing_if = "::core::option::Option::is_none"
+        rename = "readTime",
+        alias = "read_time",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
-    pub has_releases: ::core::option::Option<bool>,
-    /// The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
-    /// never returned: `has_cookie` says if there is one.
-    ///
-    /// Field 9: `cookie`
-    #[serde(rename = "cookie", skip_serializing_if = "::core::option::Option::is_none")]
-    pub cookie: ::core::option::Option<::buffa::alloc::string::String>,
-    /// There is a cookie.
-    ///
-    /// Field 10: `has_cookie`
-    #[serde(
-        rename = "hasCookie",
-        alias = "has_cookie",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    pub has_cookie: ::core::option::Option<bool>,
+    pub read_time: ::buffa::MessageField<
+        ::buffa_types::google::protobuf::Timestamp,
+        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
+    >,
     /// When Grooverr asks it again. Only set in the state `SUSPENDED`.
     ///
-    /// Field 11: `retry_time`
+    /// Field 10: `retry_time`
     #[serde(
         rename = "retryTime",
         alias = "retry_time",
@@ -122,7 +110,7 @@ pub struct Indexer {
     /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
     /// first site that knows it, and orders the releases from it.
     ///
-    /// Field 12: `priority`
+    /// Field 11: `priority`
     #[serde(
         rename = "priority",
         with = "::buffa::json_helpers::opt_int32",
@@ -143,10 +131,8 @@ impl ::core::fmt::Debug for Indexer {
             .field("problems", &self.problems)
             .field("site_url", &self.site_url)
             .field("enabled", &self.enabled)
-            .field("accepts_cookie", &self.accepts_cookie)
-            .field("has_releases", &self.has_releases)
-            .field("cookie", &::core::format_args!("[REDACTED]"))
-            .field("has_cookie", &self.has_cookie)
+            .field("provides", &self.provides)
+            .field("read_time", &self.read_time)
             .field("retry_time", &self.retry_time)
             .field("priority", &self.priority)
             .finish()
@@ -205,37 +191,6 @@ impl Indexer {
     ///Sets [`Self::enabled`] to `Some(value)`, consuming and returning `self`.
     pub fn with_enabled(mut self, value: bool) -> Self {
         self.enabled = Some(value);
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::accepts_cookie`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_accepts_cookie(mut self, value: bool) -> Self {
-        self.accepts_cookie = Some(value);
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::has_releases`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_has_releases(mut self, value: bool) -> Self {
-        self.has_releases = Some(value);
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::cookie`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_cookie(
-        mut self,
-        value: impl Into<::buffa::alloc::string::String>,
-    ) -> Self {
-        self.cookie = Some(value.into());
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::has_cookie`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_has_cookie(mut self, value: bool) -> Self {
-        self.has_cookie = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -351,14 +306,21 @@ impl ::buffa::Message for Indexer {
         if self.enabled.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if self.accepts_cookie.is_some() {
-            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        if !self.provides.is_empty() {
+            let payload: u64 = self
+                .provides
+                .iter()
+                .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
         }
-        if let Some(ref v) = self.cookie {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if self.has_cookie.is_some() {
-            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        if self.read_time.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.read_time.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
         }
         if self.retry_time.is_set() {
             let __slot = __cache.reserve();
@@ -370,9 +332,6 @@ impl ::buffa::Message for Indexer {
         }
         if let Some(v) = self.priority {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-        }
-        if self.has_releases.is_some() {
-            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -415,28 +374,35 @@ impl ::buffa::Message for Indexer {
         if let Some(v) = self.enabled {
             ::buffa::types::put_bool_field(7u32, v, buf);
         }
-        if let Some(v) = self.accepts_cookie {
-            ::buffa::types::put_bool_field(8u32, v, buf);
+        if !self.provides.is_empty() {
+            let payload: u64 = self
+                .provides
+                .iter()
+                .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(8u32, payload, buf);
+            for v in &self.provides {
+                ::buffa::types::encode_int32(v.to_i32(), buf);
+            }
         }
-        if let Some(ref v) = self.cookie {
-            ::buffa::types::put_string_field(9u32, v, buf);
-        }
-        if let Some(v) = self.has_cookie {
-            ::buffa::types::put_bool_field(10u32, v, buf);
+        if self.read_time.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                9u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.read_time.write_to(__cache, buf);
         }
         if self.retry_time.is_set() {
             ::buffa::types::put_len_delimited_header(
-                11u32,
+                10u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
             self.retry_time.write_to(__cache, buf);
         }
         if let Some(v) = self.priority {
-            ::buffa::types::put_int32_field(12u32, v, buf);
-        }
-        if let Some(v) = self.has_releases {
-            ::buffa::types::put_bool_field(13u32, v, buf);
+            ::buffa::types::put_int32_field(11u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -527,34 +493,55 @@ impl ::buffa::Message for Indexer {
                 );
             }
             8u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.accepts_cookie = ::core::option::Option::Some(
-                    ::buffa::types::decode_bool(buf)?,
-                );
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    self.provides.reserve(len);
+                    let mut limited = buf.take(len);
+                    while limited.has_remaining() {
+                        self.provides
+                            .push(
+                                ::buffa::EnumValue::from(
+                                    ::buffa::types::decode_int32_packed(&mut limited)?,
+                                ),
+                            );
+                    }
+                    let leftover = limited.remaining();
+                    if leftover > 0 {
+                        limited.advance(leftover);
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.provides
+                        .push(
+                            ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                        );
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(
-                    self.cookie.get_or_insert_with(::buffa::alloc::string::String::new),
+                ::buffa::Message::merge_length_delimited(
+                    self.read_time.get_or_insert_default(),
                     buf,
+                    ctx,
                 )?;
             }
             10u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.has_cookie = ::core::option::Option::Some(
-                    ::buffa::types::decode_bool(buf)?,
-                );
-            }
-            11u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -565,22 +552,13 @@ impl ::buffa::Message for Indexer {
                     ctx,
                 )?;
             }
-            12u32 => {
+            11u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 self.priority = ::core::option::Option::Some(
                     ::buffa::types::decode_int32(buf)?,
-                );
-            }
-            13u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.has_releases = ::core::option::Option::Some(
-                    ::buffa::types::decode_bool(buf)?,
                 );
             }
             _ => {
@@ -598,12 +576,10 @@ impl ::buffa::Message for Indexer {
         self.problems.clear();
         self.site_url = ::core::option::Option::None;
         self.enabled = ::core::option::Option::None;
-        self.accepts_cookie = ::core::option::Option::None;
-        self.cookie = ::core::option::Option::None;
-        self.has_cookie = ::core::option::Option::None;
+        self.provides.clear();
+        self.read_time = ::buffa::MessageField::none();
         self.retry_time = ::buffa::MessageField::none();
         self.priority = ::core::option::Option::None;
-        self.has_releases = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -793,6 +769,211 @@ pub mod indexer {
         }
         fn values() -> &'static [Self] {
             &[Self::STATE_UNSPECIFIED, Self::ACTIVE, Self::SUSPENDED, Self::FAILED]
+        }
+    }
+    /// One kind of thing that a site gives. New values can be added.
+    #[allow(non_camel_case_types)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+    #[repr(i32)]
+    pub enum Provides {
+        /// Never used.
+        PROVIDES_UNSPECIFIED = 0i32,
+        /// Packs or songs to download: see ReleaseService. Only then does `priority` say where a download comes from.
+        RELEASES = 1i32,
+        /// Lists of what is good: see RankingService.
+        RANKINGS = 2i32,
+        /// How many charts a pack has at each level.
+        LEVELS = 3i32,
+        /// The plays of each chart in the last days: see GetPublicationStats.
+        PLAYS = 4i32,
+        /// The charts of a pack, which tell what pack a song is from.
+        CHARTS = 5i32,
+        /// Words for a pack, such as `technical`.
+        TAGS = 6i32,
+        /// Events, with their dates.
+        EVENTS = 7i32,
+        /// Who made a pack.
+        STEP_ARTISTS = 8i32,
+    }
+    impl Provides {
+        ///Idiomatic alias for [`Self::PROVIDES_UNSPECIFIED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const ProvidesUnspecified: Self = Self::PROVIDES_UNSPECIFIED;
+        ///Idiomatic alias for [`Self::RELEASES`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Releases: Self = Self::RELEASES;
+        ///Idiomatic alias for [`Self::RANKINGS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Rankings: Self = Self::RANKINGS;
+        ///Idiomatic alias for [`Self::LEVELS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Levels: Self = Self::LEVELS;
+        ///Idiomatic alias for [`Self::PLAYS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Plays: Self = Self::PLAYS;
+        ///Idiomatic alias for [`Self::CHARTS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Charts: Self = Self::CHARTS;
+        ///Idiomatic alias for [`Self::TAGS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Tags: Self = Self::TAGS;
+        ///Idiomatic alias for [`Self::EVENTS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Events: Self = Self::EVENTS;
+        ///Idiomatic alias for [`Self::STEP_ARTISTS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const StepArtists: Self = Self::STEP_ARTISTS;
+    }
+    impl ::core::default::Default for Provides {
+        fn default() -> Self {
+            Self::PROVIDES_UNSPECIFIED
+        }
+    }
+    impl ::serde::Serialize for Provides {
+        fn serialize<S: ::serde::Serializer>(
+            &self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            s.serialize_str(::buffa::Enumeration::proto_name(self))
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for Provides {
+        fn deserialize<D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            struct _V;
+            impl ::serde::de::Visitor<'_> for _V {
+                type Value = Provides;
+                fn expecting(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
+                    f.write_str(
+                        concat!("a string, integer, or null for ", stringify!(Provides)),
+                    )
+                }
+                fn visit_str<E: ::serde::de::Error>(
+                    self,
+                    v: &str,
+                ) -> ::core::result::Result<Provides, E> {
+                    <Provides as ::buffa::Enumeration>::from_proto_name(v)
+                        .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+                }
+                fn visit_i64<E: ::serde::de::Error>(
+                    self,
+                    v: i64,
+                ) -> ::core::result::Result<Provides, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <Provides as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_u64<E: ::serde::de::Error>(
+                    self,
+                    v: u64,
+                ) -> ::core::result::Result<Provides, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <Provides as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_unit<E: ::serde::de::Error>(
+                    self,
+                ) -> ::core::result::Result<Provides, E> {
+                    ::core::result::Result::Ok(::core::default::Default::default())
+                }
+            }
+            d.deserialize_any(_V)
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for Provides {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    impl ::buffa::Enumeration for Provides {
+        fn from_i32(value: i32) -> ::core::option::Option<Self> {
+            match value {
+                0i32 => ::core::option::Option::Some(Self::PROVIDES_UNSPECIFIED),
+                1i32 => ::core::option::Option::Some(Self::RELEASES),
+                2i32 => ::core::option::Option::Some(Self::RANKINGS),
+                3i32 => ::core::option::Option::Some(Self::LEVELS),
+                4i32 => ::core::option::Option::Some(Self::PLAYS),
+                5i32 => ::core::option::Option::Some(Self::CHARTS),
+                6i32 => ::core::option::Option::Some(Self::TAGS),
+                7i32 => ::core::option::Option::Some(Self::EVENTS),
+                8i32 => ::core::option::Option::Some(Self::STEP_ARTISTS),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn to_i32(&self) -> i32 {
+            *self as i32
+        }
+        fn proto_name(&self) -> &'static str {
+            match self {
+                Self::PROVIDES_UNSPECIFIED => "PROVIDES_UNSPECIFIED",
+                Self::RELEASES => "RELEASES",
+                Self::RANKINGS => "RANKINGS",
+                Self::LEVELS => "LEVELS",
+                Self::PLAYS => "PLAYS",
+                Self::CHARTS => "CHARTS",
+                Self::TAGS => "TAGS",
+                Self::EVENTS => "EVENTS",
+                Self::STEP_ARTISTS => "STEP_ARTISTS",
+            }
+        }
+        fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+            match name {
+                "PROVIDES_UNSPECIFIED" => {
+                    ::core::option::Option::Some(Self::PROVIDES_UNSPECIFIED)
+                }
+                "RELEASES" => ::core::option::Option::Some(Self::RELEASES),
+                "RANKINGS" => ::core::option::Option::Some(Self::RANKINGS),
+                "LEVELS" => ::core::option::Option::Some(Self::LEVELS),
+                "PLAYS" => ::core::option::Option::Some(Self::PLAYS),
+                "CHARTS" => ::core::option::Option::Some(Self::CHARTS),
+                "TAGS" => ::core::option::Option::Some(Self::TAGS),
+                "EVENTS" => ::core::option::Option::Some(Self::EVENTS),
+                "STEP_ARTISTS" => ::core::option::Option::Some(Self::STEP_ARTISTS),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn values() -> &'static [Self] {
+            &[
+                Self::PROVIDES_UNSPECIFIED,
+                Self::RELEASES,
+                Self::RANKINGS,
+                Self::LEVELS,
+                Self::PLAYS,
+                Self::CHARTS,
+                Self::TAGS,
+                Self::EVENTS,
+                Self::STEP_ARTISTS,
+            ]
         }
     }
 }

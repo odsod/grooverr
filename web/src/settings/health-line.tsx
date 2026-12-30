@@ -17,7 +17,10 @@ const WORDS: Record<Problem_Reason, Words> = {
     help: "Check that its disk is there and has room, and that Grooverr can read and write the folder.",
   },
   [Problem_Reason.SITE_DOWN]: { title: "A site does not answer", help: "Grooverr asks again by itself. You can wait." },
-  [Problem_Reason.INDEXER_NEEDS_COOKIE]: { title: "A site needs a login", help: "Turn it off, and use another site." },
+  [Problem_Reason.INDEXER_BLOCKED]: {
+    title: "A site blocks programs",
+    help: "Grooverr asks it again by itself in about a day.",
+  },
   [Problem_Reason.INDEXER_CHANGED]: {
     title: "A site has changed",
     help: "Use another site until there is a new version of Grooverr.",

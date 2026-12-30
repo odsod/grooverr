@@ -1,6 +1,7 @@
 //! `GetPublicationStats`: the plays of the charts of a publication, counted from the list of a site (ADR-0037).
 
 use buffa_types::google::protobuf::Timestamp;
+use grooverr_indexers::{Provides, indexers_that};
 use grooverr_proto::v1::{PublicationStats, publication_stats};
 use rusqlite::{Connection, OptionalExtension};
 
@@ -10,7 +11,6 @@ use crate::{
     server::error::{self, Error},
 };
 
-const ARROWCLOUD: &str = "indexers/arrowcloud";
 const WEEK_SECONDS: i64 = 7 * 24 * 60 * 60;
 
 struct Target {
@@ -31,40 +31,52 @@ fn target(
     if !exists {
         return Err(error::not_found(full_path));
     }
-    let entry_path = conn
-        .query_row(
-            "SELECT json_extract(entry, '$.path') FROM publication_ranking
-                WHERE publication = ? AND ranking LIKE 'indexers/arrowcloud/%'
-                ORDER BY ranking, position LIMIT 1",
-            [publication_path],
-            |row| row.get::<_, Option<String>>(0),
-        )
-        .optional()?
-        .flatten();
-    let Some(entry_path) = entry_path else {
-        return Ok(None);
-    };
-    let Some(pack_id) = entry_path
-        .rsplit('/')
-        .next()
-        .filter(|part| !part.is_empty())
-    else {
+    let plays = indexers_that(Provides::PLAYS)
+        .map(|info| info.id)
+        .collect::<Vec<_>>();
+    let mut statement = conn.prepare(
+        "SELECT ranking, json_extract(entry, '$.path') FROM publication_ranking
+            WHERE publication = ? ORDER BY ranking, position",
+    )?;
+    let rows = statement.query_map([publication_path], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+    })?;
+    let mut found = None;
+    for row in rows {
+        let (ranking, Some(entry_path)) = row? else {
+            continue;
+        };
+        let Some(indexer) = ranking
+            .strip_prefix("indexers/")
+            .and_then(|rest| rest.split('/').next())
+            .filter(|indexer| plays.contains(indexer))
+        else {
+            continue;
+        };
+        let Some(pack_id) = entry_path
+            .rsplit('/')
+            .next()
+            .filter(|part| !part.is_empty())
+        else {
+            continue;
+        };
+        found = Some((format!("indexers/{indexer}"), pack_id.to_owned()));
+        break;
+    }
+    let Some((indexer, pack_id)) = found else {
         return Ok(None);
     };
     let enabled: Option<bool> = conn
         .query_row(
             "SELECT enabled FROM indexer WHERE path = ?",
-            [ARROWCLOUD],
+            [&indexer],
             |row| row.get(0),
         )
         .optional()?;
     if enabled != Some(true) {
         return Ok(None);
     }
-    Ok(Some(Target {
-        indexer: ARROWCLOUD.to_owned(),
-        pack_id: pack_id.to_owned(),
-    }))
+    Ok(Some(Target { indexer, pack_id }))
 }
 
 fn since_week() -> Timestamp {
@@ -110,8 +122,8 @@ pub(crate) async fn get(app: &App, path: &str) -> Result<PublicationStats, Error
     );
     let indexer_path = target.indexer.clone();
     let pack_id = target.pack_id.clone();
-    let result = answer::get(app, &indexer_path, &query, async move |info, _cookie| {
-        app.indexers.plays(info.id, &pack_id, since).await
+    let result = answer::get(app, &indexer_path, &query, async move |info| {
+        app.indexers.site(info.id)?.plays(&pack_id, since).await
     })
     .await;
     let plays = match result {

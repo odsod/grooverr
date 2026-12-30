@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use grooverr_indexers::{Failure, INDEXERS, Info, packs_sheet};
+use grooverr_indexers::{Failure, Info, SHEET_QUERY, indexers};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Serialize, de::DeserializeOwned};
 use tokio::sync::Mutex;
@@ -35,9 +35,7 @@ pub struct Locks(Arc<HashMap<String, Mutex<()>>>);
 
 impl Default for Locks {
     fn default() -> Self {
-        let locks = INDEXERS
-            .iter()
-            .map(|info| (format!("indexers/{}", info.id), Mutex::default()));
+        let locks = indexers().map(|info| (format!("indexers/{}", info.id), Mutex::default()));
         Self(Arc::new(locks.collect()))
     }
 }
@@ -48,8 +46,6 @@ pub(crate) struct Answer<T> {
     pub(crate) value: T,
     /// It should be asked again.
     pub(crate) old: bool,
-    /// It was asked now and saved.
-    pub(crate) fresh: bool,
 }
 
 /// Gives the saved answer if it is good, or asks the site and saves what it says. If the site cannot be asked, the old answer is
@@ -58,7 +54,7 @@ pub(crate) async fn get<T: Serialize + DeserializeOwned + Send + 'static>(
     app: &App,
     indexer: &str,
     query: &str,
-    call: impl AsyncFnOnce(Info, Option<String>) -> Result<T, Failure>,
+    call: impl AsyncFnOnce(Info) -> Result<T, Failure>,
 ) -> Result<Answer<T>, FetchError> {
     let lock = app.locks.0.get(indexer).ok_or(FetchError::NotFound)?;
     let saved = load(app, indexer, query).await?;
@@ -75,11 +71,7 @@ pub(crate) async fn get<T: Serialize + DeserializeOwned + Send + 'static>(
     match indexer::ask(app, indexer, call).await {
         Ok(value) => {
             remember(app, indexer, query, &value).await?;
-            Ok(Answer {
-                value,
-                old: false,
-                fresh: true,
-            })
+            Ok(Answer { value, old: false })
         }
         Err(FetchError::Site(problem)) => old.ok_or(FetchError::Site(problem)),
         Err(error) => Err(error),
@@ -111,9 +103,14 @@ pub(crate) async fn remember<T: Serialize>(
     value: &T,
 ) -> Result<(), Error> {
     let json = serde_json::to_string(value).map_err(|error| error::internal(&error))?;
+    let catalogue = [ALL_PACKS, NEWEST, "rankings", SHEET_QUERY].contains(&query)
+        || query.starts_with("charts:");
     let (indexer, query) = (indexer.to_owned(), query.to_owned());
     let write = move |tx: &Transaction<'_>, _: &mut _| save(tx, &indexer, &query, &json);
     app.db.write(&Caller::server(), write).await?;
+    if catalogue {
+        app.signals.catalogue.wake();
+    }
     Ok(())
 }
 
@@ -188,22 +185,15 @@ fn answer<T: DeserializeOwned>(
         .optional()?;
     Ok(row.and_then(|(json, old)| {
         let value = serde_json::from_str(&json).ok()?;
-        Some(Answer {
-            value,
-            old,
-            fresh: false,
-        })
+        Some(Answer { value, old })
     }))
 }
 
 fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<(), Error> {
-    let keep = format!(
-        "'all-packs', 'rankings', 'newest', '{}'",
-        packs_sheet::QUERY
-    );
+    let keep = format!("'all-packs', 'rankings', 'newest', '{SHEET_QUERY}'");
     tx.execute(
         &format!(
-            "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'hashes:%'"
+            "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'charts:%'"
         ),
         [time::before_now(KEPT)],
     )?;
@@ -232,7 +222,7 @@ mod tests {
             "newest",
             "sheet",
             "release:pack-1",
-            "hashes:1",
+            "charts:1",
         ] {
             conn.execute(
                 "INSERT INTO site_answer VALUES ('indexers/a', ?1, '[]', '2000-01-01T00:00:00.000Z')",
@@ -254,7 +244,7 @@ mod tests {
             kept,
             [
                 "all-packs",
-                "hashes:1",
+                "charts:1",
                 "newest",
                 "rankings",
                 "search:x",

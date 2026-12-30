@@ -718,8 +718,8 @@ pub struct UpdateIndexerRequest {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     pub indexer: ::buffa::MessageField<Indexer, ::buffa::Inline<Indexer>>,
-    /// The fields to write. If not set, those that `indexer` has. To delete the cookie, name it here and leave it out of
-    /// `indexer`. In the same way, `priority` becomes 25 again.
+    /// The fields to write. If not set, those that `indexer` has. To make `priority` 25 again, name it here and leave it out of
+    /// `indexer`.
     ///
     /// Field 3: `update_mask`
     #[serde(

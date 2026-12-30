@@ -228,7 +228,7 @@ pub struct ListHealthIssuesRequest {
     ///
     /// Examples:
     /// - All but downloads that failed: `resource == null || !resource.startsWith("downloads/")`
-    /// - Sites that need a new cookie: `problem.reason == "INDEXER_NEEDS_COOKIE"`
+    /// - Sites that Grooverr cannot read any more: `problem.reason == "INDEXER_CHANGED"`
     ///
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]

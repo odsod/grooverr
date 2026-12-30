@@ -19,15 +19,17 @@ date: 2026-12-28
 ### One interface for all indexers
 
 - **Grooverr has one indexer for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
-  or off, and can store a cookie.
+  or off.
 - **An Admin says which site comes first,** with a `priority` from 1 to 50, as in Sonarr. If several have the same pack, the
   first one that answers is the result.
-- Each has a test, and a state: it works, it waits after a failure, or a person must correct something.
+- Each has a test, and a state: it works, it waits after a failure, or its site has changed.
 - **A site that only says what is good is an indexer too,** without releases: see [ADR-0030](0030-rankings.md).
-- An indexer says only two things that it can do, because the page needs them before it asks: if it has releases, and if it accepts the cookie of a login. Each result says if it is a pack or a song, and if it has a preview.
+- **An indexer says once what it gives** (`provides`): releases, rankings, levels, plays, charts, tags, events or step artists. The server asks by that, and names no site.
+- Each result says if it is a pack or a song, and if it has a preview.
 - All indexers return the same kind of result, with an ID that is used to download
   it.
-- An indexer is Rust code behind this interface.
+- **An indexer is one Rust module behind one trait.** What a site does not give, its module leaves out. The modules are private, so nothing else can depend on a single site.
+  A new site is one file, with its tests, and one line in the list of all indexers.
 - Start with three indexers. They differ on purpose, so that they prove the interface:
 
 | Indexer                                               | Proves                        |
@@ -99,9 +101,11 @@ As in Prowlarr:
   Grooverr.
 - Pause an indexer that fails, for longer each time. Obey `Retry-After`.
 - The same question asks a site again only after a day: see [Saved answers](#saved-answers).
+- **People go first.** A reading in the background makes no request while a person waits for the same site.
 - An indexer whose site changed stays off until the server starts again, because a new version may read the site.
-- A user can store a browser cookie for a site that needs a login. The API never
-  returns it.
+- **A site that refuses with status 401 or 403 blocks programs.** It is asked again by itself after 20 to 28 hours. The time is random, so that not all servers
+  come back at once. To ask more often can make a block last longer. Grooverr does not act as if it was a browser to get in.
+- **There is no login and no cookie.** No site that we read needs one.
 - `robots.txt` is not checked. A user asks for each download, and the rules above
   limit the load.
 
@@ -141,6 +145,15 @@ As in Prowlarr:
 ### Limits for each indexer, for each day
 
 - Prowlarr has them. Grooverr limits its requests, and a person asks for each download.
+
+### One crate for each site
+
+- The compiler then guards the borders. But that is one more package for each site, and one for what they share, and nobody uses a site by itself. Private modules give
+  nearly the same.
+
+### A solver of the checks of Cloudflare, as in Prowlarr
+
+- Another program with a whole browser, only to get past a check that the owner of a site turned on. The saved lists are enough until the block ends.
 
 ### Use Prowlarr
 

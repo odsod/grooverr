@@ -59,7 +59,7 @@ date: 2026-12-28
 | `user`            | A user                                                  | ID, name, password hash, role, `player`, times                                                      |
 | `api_key`         | A key                                                   | User, name, key hash, role, last use                                                                |
 | `session`         | A login in a browser                                    | User, token hash, browser, start, end                                                               |
-| `indexer`         | An indexer                                              | ID, on or off, cookie, time of the last edit, state, problems, when to try again                    |
+| `indexer`         | An indexer                                              | ID, on or off, time of the last edit, state, problems, when to try again                            |
 | `site_answer`     | What a source answered to one question                  | Source, question, answer, when it was read. Kept for 30 days                                        |
 | `download`        | An item in the queue                                    | Type, release, link or file, state, bytes, problems, packs, song, user, times                       |
 | `origin`          | Where a pack or song came from                          | Pack, song, page on the web, time, whole pack or not, sync that the indexer states                  |
@@ -72,7 +72,7 @@ date: 2026-12-28
   a new file with an old name does not get an old time.
 - **Upgrades** are numbered steps, forward only. A copy is made first
   ([ADR-0026](0026-database-migrations.md)).
-- The file is readable only by Grooverr's own user, because it holds cookies.
+- The file is readable only by Grooverr's own user, because it holds the hashes of passwords and keys.
 
 ### Rules
 

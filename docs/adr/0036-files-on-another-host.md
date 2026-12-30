@@ -41,10 +41,9 @@ date: 2026-12-29
   host, and says to get the file in a browser and upload it.
 - A host that is down is `SITE_DOWN`, as before. Another try can work.
 
-### Load and cookies
+### Load
 
 - **The limit of requests is for each host,** and not for each indexer. A pack of ITGdb that is on StepManiaOnline counts there.
-- **No cookie goes with a request for a file.** No site with releases needs one.
 
 ### The full list of ITGdb
 

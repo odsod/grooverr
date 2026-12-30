@@ -18,19 +18,19 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/indexer.proto.
  */
 export const file_grooverr_v1_indexer: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSLuBwoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESHgoOYWNjZXB0c19jb29raWUYCCABKAhCBopPAxoBAxIcCgxoYXNfcmVsZWFzZXMYDSABKAhCBopPAxoBAxIlCgZjb29raWUYCSABKAlCFYABAbpICHIGiLUYARABik8EGgIEARIaCgpoYXNfY29va2llGAogASgIQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgMIAEoBUIPukgGGgQYMigBik8DGgEBIkUKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAM6swO6SOoCGoIBChBpbmRleGVyLnByb2JsZW1zEjlgcHJvYmxlbXNgIHNheXMgd2h5IGlmIGBzdGF0ZWAgaXMgYFNVU1BFTkRFRGAgb3IgYEZBSUxFRGAaMyEodGhpcy5zdGF0ZSBpbiBbMiwgM10pIHx8IHRoaXMucHJvYmxlbXMuc2l6ZSgpID4gMBpvChJpbmRleGVyLmhhc19jb29raWUSMGBoYXNfY29va2llYCBpcyB0cnVlIG9ubHkgaWYgYGFjY2VwdHNfY29va2llYCBpcxonIXRoaXMuaGFzX2Nvb2tpZSB8fCB0aGlzLmFjY2VwdHNfY29va2llGnIKEmluZGV4ZXIucmV0cnlfdGltZRIxYHJldHJ5X3RpbWVgIGlzIHNldCBvbmx5IGluIHRoZSBzdGF0ZSBgU1VTUEVOREVEYBopaGFzKHRoaXMucmV0cnlfdGltZSkgPT0gKHRoaXMuc3RhdGUgPT0gMimST0IKFmdyb292ZXJyLmRhbmNlL2luZGV4ZXISFWluZGV4ZXJzL3tpbmRleGVyX2lkfRoHaW5kZXhlciIIaW5kZXhlcnNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSKCCAoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESPwoIcHJvdmlkZXMYCCADKA4yHS5ncm9vdmVyci52MS5JbmRleGVyLlByb3ZpZGVzQg66SAWSAQIYAYpPAxoBAxI1CglyZWFkX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgLIAEoBUIPukgGGgQYMigBik8DGgEBIkUKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAMiiwEKCFByb3ZpZGVzEhgKFFBST1ZJREVTX1VOU1BFQ0lGSUVEEAASDAoIUkVMRUFTRVMQARIMCghSQU5LSU5HUxACEgoKBkxFVkVMUxADEgkKBVBMQVlTEAQSCgoGQ0hBUlRTEAUSCAoEVEFHUxAGEgoKBkVWRU5UUxAHEhAKDFNURVBfQVJUSVNUUxAIOsICukj5ARqCAQoQaW5kZXhlci5wcm9ibGVtcxI5YHByb2JsZW1zYCBzYXlzIHdoeSBpZiBgc3RhdGVgIGlzIGBTVVNQRU5ERURgIG9yIGBGQUlMRURgGjMhKHRoaXMuc3RhdGUgaW4gWzIsIDNdKSB8fCB0aGlzLnByb2JsZW1zLnNpemUoKSA+IDAacgoSaW5kZXhlci5yZXRyeV90aW1lEjFgcmV0cnlfdGltZWAgaXMgc2V0IG9ubHkgaW4gdGhlIHN0YXRlIGBTVVNQRU5ERURgGiloYXModGhpcy5yZXRyeV90aW1lKSA9PSAodGhpcy5zdGF0ZSA9PSAyKZJPQgoWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchIVaW5kZXhlcnMve2luZGV4ZXJfaWR9GgdpbmRleGVyIghpbmRleGVyc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
  * CreateDownload gets what it found. ListRankings has their lists.
  *
  * Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
- * comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
- * login. To get songs from another site, use a link or an upload: see DownloadService.
+ * comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
+ * site, use a link or an upload: see DownloadService.
  *
- * `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
- * `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
- * again whose site had changed, because a new version may read it.
+ * `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+ * about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
+ * read before stays in the catalogue in both states, and `read_time` says how old it is.
  *
  * @generated from message grooverr.v1.Indexer
  */
@@ -86,38 +86,23 @@ export type Indexer = Message<"grooverr.v1.Indexer"> & {
   enabled: boolean;
 
   /**
-   * It can use the cookie of a login. If not, `cookie` cannot be set.
+   * What the site gives. It is the same for all users, and changes only with a new version of Grooverr.
    *
-   * @generated from field: bool accepts_cookie = 8;
+   * @generated from field: repeated grooverr.v1.Indexer.Provides provides = 8;
    */
-  acceptsCookie: boolean;
+  provides: Indexer_Provides[];
 
   /**
-   * It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+   * When its lists were read: the oldest of them. Not set if none was read yet.
    *
-   * @generated from field: bool has_releases = 13;
+   * @generated from field: google.protobuf.Timestamp read_time = 9;
    */
-  hasReleases: boolean;
-
-  /**
-   * The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
-   * never returned: `has_cookie` says if there is one.
-   *
-   * @generated from field: string cookie = 9;
-   */
-  cookie: string;
-
-  /**
-   * There is a cookie.
-   *
-   * @generated from field: bool has_cookie = 10;
-   */
-  hasCookie: boolean;
+  readTime?: Timestamp | undefined;
 
   /**
    * When Grooverr asks it again. Only set in the state `SUSPENDED`.
    *
-   * @generated from field: google.protobuf.Timestamp retry_time = 11;
+   * @generated from field: google.protobuf.Timestamp retry_time = 10;
    */
   retryTime?: Timestamp | undefined;
 
@@ -125,7 +110,7 @@ export type Indexer = Message<"grooverr.v1.Indexer"> & {
    * Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
    * first site that knows it, and orders the releases from it.
    *
-   * @generated from field: int32 priority = 12;
+   * @generated from field: int32 priority = 11;
    */
   priority: number;
 };
@@ -178,4 +163,80 @@ export enum Indexer_State {
  */
 export const Indexer_StateSchema: GenEnum<Indexer_State> = /*@__PURE__*/
   enumDesc(file_grooverr_v1_indexer, 0, 0);
+
+/**
+ * One kind of thing that a site gives. New values can be added.
+ *
+ * @generated from enum grooverr.v1.Indexer.Provides
+ */
+export enum Indexer_Provides {
+  /**
+   * Never used.
+   *
+   * @generated from enum value: PROVIDES_UNSPECIFIED = 0;
+   */
+  PROVIDES_UNSPECIFIED = 0,
+
+  /**
+   * Packs or songs to download: see ReleaseService. Only then does `priority` say where a download comes from.
+   *
+   * @generated from enum value: RELEASES = 1;
+   */
+  RELEASES = 1,
+
+  /**
+   * Lists of what is good: see RankingService.
+   *
+   * @generated from enum value: RANKINGS = 2;
+   */
+  RANKINGS = 2,
+
+  /**
+   * How many charts a pack has at each level.
+   *
+   * @generated from enum value: LEVELS = 3;
+   */
+  LEVELS = 3,
+
+  /**
+   * The plays of each chart in the last days: see GetPublicationStats.
+   *
+   * @generated from enum value: PLAYS = 4;
+   */
+  PLAYS = 4,
+
+  /**
+   * The charts of a pack, which tell what pack a song is from.
+   *
+   * @generated from enum value: CHARTS = 5;
+   */
+  CHARTS = 5,
+
+  /**
+   * Words for a pack, such as `technical`.
+   *
+   * @generated from enum value: TAGS = 6;
+   */
+  TAGS = 6,
+
+  /**
+   * Events, with their dates.
+   *
+   * @generated from enum value: EVENTS = 7;
+   */
+  EVENTS = 7,
+
+  /**
+   * Who made a pack.
+   *
+   * @generated from enum value: STEP_ARTISTS = 8;
+   */
+  STEP_ARTISTS = 8,
+}
+
+/**
+ * Describes the enum grooverr.v1.Indexer.Provides.
+ */
+export const Indexer_ProvidesSchema: GenEnum<Indexer_Provides> = /*@__PURE__*/
+  enumDesc(file_grooverr_v1_indexer, 0, 1);
 

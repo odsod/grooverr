@@ -5,14 +5,63 @@ use grooverr_core::id;
 use grooverr_proto::v1::{Ranking, RankingEntry, ranking_entry::Type};
 use serde::Deserialize;
 
+use async_trait::async_trait;
+
 use crate::{
-    Client, Failure, RankingList, number, parse_json, parse_timestamp, timestamp_from_millis,
+    Failure, Http, Indexer, Info, Provides, RankingList, number, parse_json, parse_timestamp,
+    timestamp_from_millis,
 };
 
 pub(crate) const ID: &str = "itgcontent";
 const SITE: &str = "https://itgcontent.net/";
+
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "itgcontent.net",
+    site_url: SITE,
+    base_url: SITE,
+    provides: &[Provides::RANKINGS],
+    song_archives: false,
+};
+
+pub(crate) struct ItgContent(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(ItgContent(http))
+}
+
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const STEP_ARTISTS: &str = "step-artists";
+
+#[async_trait]
+impl Indexer for ItgContent {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        let http = &self.0;
+        let text = http
+            .get_text("/booster/authors.json", MAX_BODY_BYTES)
+            .await?;
+        let _: Authors = parse_json(&text, "itgcontent.net")?;
+        Ok(())
+    }
+
+    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
+        let http = &self.0;
+        let text = http
+            .get_text("/booster/authors.json", MAX_BODY_BYTES)
+            .await?;
+        let authors: Authors = parse_json(&text, "itgcontent.net")?;
+        let text = http.get_text("/api/rips", MAX_BODY_BYTES).await?;
+        let rips: Rips = parse_json(&text, "itgcontent.net")?;
+        let built = parse_timestamp(&format!("{}T00:00:00Z", authors.built));
+        let mut lists = vec![step_artists(&authors, built)];
+        lists.extend(rips.rips.iter().map(rip_list));
+        Ok(lists)
+    }
+}
 
 #[derive(Deserialize)]
 struct Authors {
@@ -47,33 +96,6 @@ struct RipSong {
     title: String,
     artist: String,
     pack: String,
-}
-
-pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    let text = client
-        .get_text(base, "/booster/authors.json", cookie, MAX_BODY_BYTES)
-        .await?;
-    let _: Authors = parse_json(&text, "itgcontent.net")?;
-    Ok(())
-}
-
-pub(crate) async fn rankings(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<RankingList>, Failure> {
-    let text = client
-        .get_text(base, "/booster/authors.json", cookie, MAX_BODY_BYTES)
-        .await?;
-    let authors: Authors = parse_json(&text, "itgcontent.net")?;
-    let text = client
-        .get_text(base, "/api/rips", cookie, MAX_BODY_BYTES)
-        .await?;
-    let rips: Rips = parse_json(&text, "itgcontent.net")?;
-    let built = parse_timestamp(&format!("{}T00:00:00Z", authors.built));
-    let mut lists = vec![step_artists(&authors, built)];
-    lists.extend(rips.rips.iter().map(rip_list));
-    Ok(lists)
 }
 
 fn step_artists(authors: &Authors, update_time: Option<Timestamp>) -> RankingList {

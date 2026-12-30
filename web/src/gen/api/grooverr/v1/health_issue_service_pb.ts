@@ -70,7 +70,7 @@ export type ListHealthIssuesRequest = Message<"grooverr.v1.ListHealthIssuesReque
    *
    * Examples:
    * - All but downloads that failed: `resource == null || !resource.startsWith("downloads/")`
-   * - Sites that need a new cookie: `problem.reason == "INDEXER_NEEDS_COOKIE"`
+   * - Sites that Grooverr cannot read any more: `problem.reason == "INDEXER_CHANGED"`
    *
    * @generated from field: string filter = 3;
    */

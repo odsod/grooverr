@@ -4,6 +4,7 @@ import { siteOf } from "@/discover/format";
 import { OrderChoice } from "@/discover/order-choice";
 import { type OpenedSong, PublicationSongs } from "@/discover/publication-songs";
 import { songFilter } from "@/discover/search";
+import { Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 import { useSites } from "@/settings/use-sites";
 
@@ -20,7 +21,9 @@ type SongsViewProps = {
 export function SongsView({ rankings, ranking, site, onRanking, opened }: SongsViewProps) {
   const { data: sites = [] } = useSites();
   // One of a site without files has songs that nobody can get.
-  const withFiles = rankings.filter(({ path }) => sites.some((each) => each.path === siteOf(path) && each.hasReleases));
+  const withFiles = rankings.filter(({ path }) =>
+    sites.some((each) => each.path === siteOf(path) && each.provides.includes(Indexer_Provides.RELEASES)),
+  );
   const chosen = withFiles.find(({ path }) => path === ranking) ?? withFiles[0];
   if (!chosen) return <Notice title="No popular songs">No site that is on has a list of popular songs.</Notice>;
   return (

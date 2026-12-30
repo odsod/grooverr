@@ -16,18 +16,22 @@ date: 2026-12-28
 
 **Each kind of work has one worker. A call never does the work, it only wakes the worker.**
 
-| Worker         | Goes through        | Is woken by                                                |
-| -------------- | ------------------- | ---------------------------------------------------------- |
-| Refresh        | The library         | Start, a change of a file, the night, RefreshLibrary       |
-| Downloads      | The downloads       | Start, CreateDownload, RetryDownload, an upload            |
-| Small folders  | Courses to profiles | Every 30 s                                                 |
-| Folder changes | The library         | The system, when a file changes. It only wakes the refresh |
+| Worker            | Goes through                   | Is woken by                                                |
+| ----------------- | ------------------------------ | ---------------------------------------------------------- |
+| Refresh           | The library                    | Start, a change of a file, the night, RefreshLibrary       |
+| Downloads         | The downloads                  | Start, CreateDownload, RetryDownload, an upload            |
+| Small folders     | Courses to profiles            | Every 30 s                                                 |
+| Folder changes    | The library                    | The system, when a file changes. It only wakes the refresh |
+| One for each site | The lists of the site          | Start, the clock, RefreshIndexer, a site that is turned on |
+| Catalogue         | The saved answers of all sites | Start, a new answer, a change of an indexer                |
 
 - **It does one download after the other.** They share one disk, so more at the same time is not faster.
 - One that fails is tried again later. The worker goes on with the next one meanwhile.
 
 - **To wake is a signal with nothing in it.** The worker looks at what is there and at what must be there, and does the
   difference. So a signal that is lost, or comes twice, does no harm, and nothing is queued.
+- **A site is read one list at a time.** After each one the worker looks again at what is due. So a signal gets its turn soon, a slow or blocked site
+  holds up no other one, and a new start goes on where the last one stopped.
 - **A signal during the work** leads to one more round after it. Ten signals also lead to one.
 - **What must survive a restart is in the database,** and never only in the signal: the row of a
   download.

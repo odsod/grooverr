@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSL8BAoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIooCCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxIYChRJTkRFWEVSX05FRURTX0NPT0tJRRAEEhMKD0lOREVYRVJfQ0hBTkdFRBAFEhMKD0FSQ0hJVkVfUkVGVVNFRBAGEhIKDlBMQVlFUl9NSVNTSU5HEAcSDgoKVU5FWFBFQ1RFRBAIEg4KCk5PX0FSQ0hJVkUQCRISCg5OT1RfSU5fQVJDSElWRRAKEhEKDVNPTkdTX0lHTk9SRUQQCxIUChBMSU5LX1VOU1VQUE9SVEVEEAw68gG6SO4BGusBCg5wcm9ibGVtLnJlYXNvbhJqYElOVkFMSURfRklMRWAgaGFzIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgIGFuZCBgU09OR1NfSUdOT1JFRGAgaGF2ZSBhIGBkaXJlY3RvcnlgLCBhbmQgb3RoZXJzIGhhdmUgbm9uZRptdGhpcy5yZWFzb24gPT0gMCB8fCAoaGFzKHRoaXMuZmlsZSkgPT0gKHRoaXMucmVhc29uID09IDEpICYmIGhhcyh0aGlzLmRpcmVjdG9yeSkgPT0gKHRoaXMucmVhc29uIGluIFsyLCAxMV0pKWIIZWRpdGlvbnNw6Qc", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSL3BAoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIoUCCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxITCg9JTkRFWEVSX0JMT0NLRUQQBBITCg9JTkRFWEVSX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBIOCgpOT19BUkNISVZFEAkSEgoOTk9UX0lOX0FSQ0hJVkUQChIRCg1TT05HU19JR05PUkVEEAsSFAoQTElOS19VTlNVUFBPUlRFRBAMOvIBukjuARrrAQoOcHJvYmxlbS5yZWFzb24SamBJTlZBTElEX0ZJTEVgIGhhcyBhIGBmaWxlYCwgYFNUT1JBR0VfRkFJTEVEYCBhbmQgYFNPTkdTX0lHTk9SRURgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUabXRoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiA9PSAxKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTFdKSliCGVkaXRpb25zcOkH", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -96,12 +96,12 @@ export enum Problem_Reason {
   SITE_DOWN = 3,
 
   /**
-   * A site needs a login. Tell the person to log in there in a browser, and to give the cookie to an Admin
-   * for UpdateIndexer.
+   * A site refuses programs for now. Grooverr asks it again by itself after about a day: see its `retry_time`. Do not try again before. Use
+   * another of the `releases`, or tell the person to get the file at its page in a browser, and to upload it.
    *
-   * @generated from enum value: INDEXER_NEEDS_COOKIE = 4;
+   * @generated from enum value: INDEXER_BLOCKED = 4;
    */
-  INDEXER_NEEDS_COOKIE = 4,
+  INDEXER_BLOCKED = 4,
 
   /**
    * A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a

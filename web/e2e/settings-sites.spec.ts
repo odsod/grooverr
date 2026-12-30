@@ -51,7 +51,7 @@ test("test a site that fails and then works", async ({ page, grooverr }) => {
     displayName: "Step Harbor",
     siteUrl: "https://example.com",
     enabled: true,
-    hasReleases: true,
+    provides: ["RELEASES"],
     priority: 25,
     ...(works ? { state: "ACTIVE" } : down),
   });

@@ -8,7 +8,7 @@ use buffa::Message;
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
-use grooverr_indexers::{Info, PackList, Packs, Want};
+use grooverr_indexers::{Info, PackList, Provides, Want};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Release, ReleasePreview, ReleaseService, Sync, release::Type,
@@ -154,7 +154,7 @@ pub(crate) fn release_parent(indexer: &grooverr_proto::v1::Indexer) -> Option<St
     }
     let path = indexer.path.clone()?;
     indexer::info_of(&path)
-        .is_some_and(|info| info.packs != Packs::None)
+        .is_some_and(|info| info.gives(Provides::RELEASES))
         .then_some(path)
 }
 
@@ -198,9 +198,8 @@ async fn fetch_with(app: &App, path: &str, details: bool) -> Result<Release, Fet
     }
     let listed = saved.map(|answer| answer.value);
     let query = format!("release:{release_id}");
-    let answer = answer::get(app, &indexer_path, &query, async |info, cookie| {
-        let client = &app.indexers;
-        let mut detail = client.get(info.id, &release_id, cookie.as_deref()).await?;
+    let answer = answer::get(app, &indexer_path, &query, async |info| {
+        let mut detail = app.indexers.site(info.id)?.get(&release_id).await?;
         if let Some(listed) = listed.clone() {
             detail = merge_details(listed, &detail);
         }
@@ -259,8 +258,8 @@ pub(crate) async fn download(
     release: &Release,
 ) -> Result<grooverr_indexers::Download, FetchError> {
     let (_, indexer_path, _) = parts(path).ok_or(FetchError::NotFound)?;
-    indexer::ask(app, &indexer_path, async |_, cookie| {
-        app.indexers.download(release, cookie.as_deref()).await
+    indexer::ask(app, &indexer_path, async |info| {
+        app.indexers.site(info.id)?.download(release).await
     })
     .await
 }
@@ -353,9 +352,8 @@ pub(crate) async fn ask_one(
         Want::Pack(id) => format!("pack:{id}"),
         Want::AllPacks => answer::ALL_PACKS.to_owned(),
     };
-    answer::get(app, path, &query, async |info, cookie| {
-        let client = &app.indexers;
-        let mut found = client.list(info.id, want, cookie.as_deref()).await?;
+    answer::get(app, path, &query, async |info| {
+        let mut found = app.indexers.site(info.id)?.list(want).await?;
         let now = Timestamp::now();
         for release in &mut found.releases {
             release.read_time = now.clone().into();

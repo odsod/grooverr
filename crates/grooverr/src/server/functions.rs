@@ -248,8 +248,7 @@ pub const PUBLICATION: &[Function] = &[
             None,
         ],
         sql: "publication.slug IN (SELECT name_slug(pack.value) FROM site_answer, json_each(site_answer.answer) AS pack
-            WHERE site_answer.source = 'indexers/stepmania-online'
-              AND site_answer.query = 'credit:' || substr(?, length('step-artists/') + 1))",
+            WHERE site_answer.query = 'credit:' || substr(?, length('step-artists/') + 1))",
         number: false,
         order: None,
     },

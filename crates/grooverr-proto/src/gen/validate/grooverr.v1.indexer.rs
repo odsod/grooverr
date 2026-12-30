@@ -112,96 +112,43 @@ impl ::protovalidate_buffa::Validate for Indexer {
                 }
             }
         }
-        if let Some(v) = self.cookie.as_deref() {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if (::core::convert::AsRef::<
-                    str,
-                >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))))
-                    .chars()
-                    .count() < 1usize
-                {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("cookie")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
-                                    None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(14i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, },
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(2i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("min_len")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Uint64), key_type :
-                                    None, value_type : None, subscript : None, }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("string.min_len"),
-                            message: ::std::borrow::Cow::Owned(
-                                ::std::format!(
-                                    "value length must be at least {} characters", 1usize
-                                ),
-                            ),
-                            for_key: false,
-                        });
-                }
-                if !(((!(true))
-                    || ({
-                        static __RE: ::std::sync::OnceLock<
-                            ::protovalidate_buffa::regex::Regex,
-                        > = ::std::sync::OnceLock::new();
-                        let re = __RE
-                            .get_or_init(|| {
-                                ::protovalidate_buffa::regex::Regex::new("^[^\\r\\n]*$")
-                                    .expect("the generator compiled this pattern")
-                            });
-                        re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
-                    })))
-                {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("cookie")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
-                                    None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(14i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, },
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(50001i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("[grooverr.v1.one_line]")),
-                                    field_type : Some(::protovalidate_buffa::FieldType::Bool),
-                                    key_type : None, value_type : None, subscript : None, }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("string.one_line"),
-                            message: ::std::borrow::Cow::Borrowed("must be one line"),
-                            for_key: false,
-                        });
-                }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(
+                self.provides.len(),
+            );
+            let dup = self.provides.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(8i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("provides")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Enum), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
             }
         }
         if let Some(v) = self.priority {
@@ -221,7 +168,7 @@ impl ::protovalidate_buffa::Validate for Indexer {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(12i32), field_name :
+                                    Some(11i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("priority")), field_type :
                                     Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -270,22 +217,6 @@ impl ::protovalidate_buffa::Validate for Indexer {
                         rule_id: ::std::borrow::Cow::Borrowed("indexer.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` says why if `state` is `SUSPENDED` or `FAILED`",
-                        ),
-                        for_key: false,
-                    });
-            }
-        }
-        {
-            if !(((!(self.has_cookie.unwrap_or(false)))
-                || (self.accepts_cookie.unwrap_or(false))))
-            {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath::default(),
-                        rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("indexer.has_cookie"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "`has_cookie` is true only if `accepts_cookie` is",
                         ),
                         for_key: false,
                     });
@@ -426,96 +357,43 @@ impl ::protovalidate_buffa::Validate for __buffa::view::IndexerView<'_> {
                 }
             }
         }
-        if let Some(v) = self.cookie.as_deref() {
-            {
-                #[allow(
-                    unused_imports,
-                    reason = "closed enums need the Enumeration trait"
-                )]
-                use ::buffa::Enumeration as _;
-                if (::core::convert::AsRef::<
-                    str,
-                >::as_ref(&(::core::convert::AsRef::<str>::as_ref(&(v)))))
-                    .chars()
-                    .count() < 1usize
-                {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("cookie")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
-                                    None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(14i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, },
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(2i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("min_len")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Uint64), key_type :
-                                    None, value_type : None, subscript : None, }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("string.min_len"),
-                            message: ::std::borrow::Cow::Owned(
-                                ::std::format!(
-                                    "value length must be at least {} characters", 1usize
-                                ),
-                            ),
-                            for_key: false,
-                        });
-                }
-                if !(((!(true))
-                    || ({
-                        static __RE: ::std::sync::OnceLock<
-                            ::protovalidate_buffa::regex::Regex,
-                        > = ::std::sync::OnceLock::new();
-                        let re = __RE
-                            .get_or_init(|| {
-                                ::protovalidate_buffa::regex::Regex::new("^[^\\r\\n]*$")
-                                    .expect("the generator compiled this pattern")
-                            });
-                        re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
-                    })))
-                {
-                    violations
-                        .push(::protovalidate_buffa::Violation {
-                            field: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(9i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("cookie")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::String), key_type :
-                                    None, value_type : None, subscript : None, },
-                                ],
-                            },
-                            rule: ::protovalidate_buffa::FieldPath {
-                                elements: ::std::vec![
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(14i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("string")), field_type :
-                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                    None, value_type : None, subscript : None, },
-                                    ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(50001i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("[grooverr.v1.one_line]")),
-                                    field_type : Some(::protovalidate_buffa::FieldType::Bool),
-                                    key_type : None, value_type : None, subscript : None, }
-                                ],
-                            },
-                            rule_id: ::std::borrow::Cow::Borrowed("string.one_line"),
-                            message: ::std::borrow::Cow::Borrowed("must be one line"),
-                            for_key: false,
-                        });
-                }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(
+                self.provides.len(),
+            );
+            let dup = self.provides.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(8i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("provides")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Enum), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
             }
         }
         if let Some(v) = self.priority {
@@ -535,7 +413,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::IndexerView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(12i32), field_name :
+                                    Some(11i32), field_name :
                                     Some(::std::borrow::Cow::Borrowed("priority")), field_type :
                                     Some(::protovalidate_buffa::FieldType::Int32), key_type :
                                     None, value_type : None, subscript : None, },
@@ -584,22 +462,6 @@ impl ::protovalidate_buffa::Validate for __buffa::view::IndexerView<'_> {
                         rule_id: ::std::borrow::Cow::Borrowed("indexer.problems"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`problems` says why if `state` is `SUSPENDED` or `FAILED`",
-                        ),
-                        for_key: false,
-                    });
-            }
-        }
-        {
-            if !(((!(self.has_cookie.unwrap_or(false)))
-                || (self.accepts_cookie.unwrap_or(false))))
-            {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath::default(),
-                        rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("indexer.has_cookie"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "`has_cookie` is true only if `accepts_cookie` is",
                         ),
                         for_key: false,
                     });
