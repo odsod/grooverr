@@ -118,6 +118,28 @@ pub struct RankingEntry {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub releases: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// How often it was played in each week, oldest first. Each number is for 7 days. The last one is the last 7 days.
+    /// Empty if the site does not say.
+    ///
+    /// Field 14: `weekly_play_counts`
+    #[serde(
+        rename = "weeklyPlayCounts",
+        alias = "weekly_play_counts",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub weekly_play_counts: ::buffa::alloc::vec::Vec<i32>,
+    /// How many people played it in each week, oldest first. Each number is for 7 days. The last one is the last 7
+    /// days. Empty if the site does not say.
+    ///
+    /// Field 15: `weekly_player_counts`
+    #[serde(
+        rename = "weeklyPlayerCounts",
+        alias = "weekly_player_counts",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub weekly_player_counts: ::buffa::alloc::vec::Vec<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -138,6 +160,8 @@ impl ::core::fmt::Debug for RankingEntry {
             .field("artist", &self.artist)
             .field("pack_display_name", &self.pack_display_name)
             .field("releases", &self.releases)
+            .field("weekly_play_counts", &self.weekly_play_counts)
+            .field("weekly_player_counts", &self.weekly_player_counts)
             .finish()
     }
 }
@@ -368,6 +392,22 @@ impl ::buffa::Message for RankingEntry {
         for v in &self.releases {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if !self.weekly_play_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_play_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
+        if !self.weekly_player_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_player_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -416,6 +456,28 @@ impl ::buffa::Message for RankingEntry {
         }
         for v in &self.releases {
             ::buffa::types::put_string_field(13u32, v, buf);
+        }
+        if !self.weekly_play_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_play_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(14u32, payload, buf);
+            for &v in &self.weekly_play_counts {
+                ::buffa::types::encode_int32(v, buf);
+            }
+        }
+        if !self.weekly_player_counts.is_empty() {
+            let payload: u64 = self
+                .weekly_player_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(15u32, payload, buf);
+            for &v in &self.weekly_player_counts {
+                ::buffa::types::encode_int32(v, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -559,6 +621,86 @@ impl ::buffa::Message for RankingEntry {
                 )?;
                 self.releases.push(__elem);
             }
+            14u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_int32(
+                            &buf.chunk()[..len],
+                            &mut self.weekly_play_counts,
+                            len,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.weekly_play_counts.reserve(len);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.weekly_play_counts
+                                .push(::buffa::types::decode_int32_packed(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.weekly_play_counts.push(::buffa::types::decode_int32(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
+            15u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_int32(
+                            &buf.chunk()[..len],
+                            &mut self.weekly_player_counts,
+                            len,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.weekly_player_counts.reserve(len);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.weekly_player_counts
+                                .push(::buffa::types::decode_int32_packed(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.weekly_player_counts.push(::buffa::types::decode_int32(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -580,6 +722,8 @@ impl ::buffa::Message for RankingEntry {
         self.artist = ::core::option::Option::None;
         self.pack_display_name = ::core::option::Option::None;
         self.releases.clear();
+        self.weekly_play_counts.clear();
+        self.weekly_player_counts.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

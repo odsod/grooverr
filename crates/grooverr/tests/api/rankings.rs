@@ -408,7 +408,12 @@ async fn both_rankings_list_the_arrowcloud_packs() {
     assert_eq!(first["position"], 1);
     assert_eq!(first["score"], json!(6433.24));
     assert_eq!(first["songCount"], 2);
+    assert_eq!(first["weeklyPlayCounts"], json!(numbers(7)), "{first}");
+    assert_eq!(first["weeklyPlayerCounts"], json!(numbers(3)), "{first}");
     assert!(first.get("playCount").is_none(), "{first}");
+    let quiet = &results(&entries)[2];
+    assert!(quiet.get("weeklyPlayCounts").is_none(), "{quiet}");
+    assert!(quiet.get("weeklyPlayerCounts").is_none(), "{quiet}");
 
     let week_entries = server
         .member()
@@ -423,10 +428,14 @@ async fn both_rankings_list_the_arrowcloud_packs() {
     assert_eq!(first["position"], 1);
     assert_eq!(first["playCount"], 12);
     assert_eq!(first["playerCount"], 4);
+    assert_eq!(first["weeklyPlayCounts"], json!(numbers(12)), "{first}");
+    assert_eq!(first["weeklyPlayerCounts"], json!(numbers(4)), "{first}");
     assert!(first.get("score").is_none(), "{first}");
     let second = &results(&week_entries)[1];
     assert_eq!(second["playCount"], 7);
     assert_eq!(second["playerCount"], 3);
+    assert_eq!(second["weeklyPlayCounts"], json!(numbers(7)), "{second}");
+    assert_eq!(second["weeklyPlayerCounts"], json!(numbers(3)), "{second}");
 
     let asked = site.paths();
     assert_eq!(
@@ -436,6 +445,69 @@ async fn both_rankings_list_the_arrowcloud_packs() {
             "/packs?page=2&limit=100&orderBy=popularity&orderDirection=desc",
         ]
     );
+}
+
+#[tokio::test]
+async fn weekly_counts_are_only_for_seven_day_buckets() {
+    let site = FakeSite::start(|path| {
+        if path.contains("page=1") {
+            Reply::ok(
+                json!({
+                    "data": [
+                        {
+                            "id": 10,
+                            "name": "Month Pack",
+                            "simfileCount": 1,
+                            "popularity": 5.0,
+                            "popularityUpdatedAt": "2026-12-29T06:00:00.000Z",
+                            "popularityTrend": {
+                                "bucketDays": 30,
+                                "endsAt": "2026-12-29T06:00:00.000Z",
+                                "plays": [4, 5],
+                                "players": [1, 2],
+                            },
+                        },
+                        {
+                            "id": 11,
+                            "name": "Old Shape",
+                            "simfileCount": 1,
+                            "popularity": 1.0,
+                            "popularityUpdatedAt": "2026-12-29T05:00:00.000Z",
+                            "popularityTrend": {
+                                "endsAt": "2026-12-29T05:00:00.000Z",
+                                "plays": [3, 6],
+                                "players": [1, 3],
+                            },
+                        },
+                    ],
+                    "meta": {"page": 1, "limit": 100, "total": 2, "totalPages": 1, "hasNextPage": false},
+                })
+                .to_string(),
+            )
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let server = server_for(&site).await;
+    for ranking in [RANKING, WEEK] {
+        let entries = server
+            .member()
+            .call("ListRankingEntries", json!({"parent": ranking}))
+            .await
+            .unwrap();
+        assert_eq!(results(&entries).len(), 2, "{ranking}");
+        for entry in results(&entries) {
+            assert!(
+                entry.get("weeklyPlayCounts").is_none(),
+                "{ranking}: {entry}"
+            );
+            assert!(
+                entry.get("weeklyPlayerCounts").is_none(),
+                "{ranking}: {entry}"
+            );
+        }
+    }
 }
 
 #[tokio::test]
@@ -619,6 +691,8 @@ async fn entry_filters_orders_and_pages_read_every_example() {
         ("score >= 90", 2),
         ("play_count >= 7", 0),
         ("player_count >= 3", 0),
+        ("weekly_play_counts.size() >= 12", 2),
+        ("weekly_player_counts.size() == 0", 2),
         ("song_count >= 5", 2),
         (r#"display_name.startsWith("Pack")"#, 1),
         (r#"display_name.contains("One")"#, 1),

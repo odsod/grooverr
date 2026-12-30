@@ -3,7 +3,11 @@ import { expect } from "@playwright/test";
 import { logIn, SLOW_TIDE, test } from "./server.ts";
 import { useMadeUpSites, zipOf } from "./sites.ts";
 
-test("see what is popular and new, look into a pack, and get it from another site", async ({ page, grooverr }) => {
+test("see what is popular and new, look into a pack, and get it from another site", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
   await grooverr.setUp();
   const sites = await useMadeUpSites(page, grooverr);
   await page.goto("/library");
@@ -11,15 +15,39 @@ test("see what is popular and new, look into a pack, and get it from another sit
   await page.getByRole("link", { name: "Discover" }).click();
   const popular = page.getByRole("region", { name: "Popular", exact: true });
   const fresh = page.getByRole("region", { name: "New" });
-  await expect(popular.getByRole("button", { name: "Lantern Nights SMO" })).toBeVisible();
   await expect(fresh.getByRole("button", { name: /^Copper Garden/ })).toContainText("12 songs · 45 MB");
 
   await expect(popular.getByRole("heading")).toContainText("on ArrowCloud");
   await expect(fresh.getByRole("heading")).toHaveText("New added to StepManiaOnline");
-  await popular.getByRole("button", { name: "All time" }).click();
-  await expect(popular.getByRole("button", { name: /^Copper Garden/ })).toBeVisible();
+  // Popularity is the default, with the numbers of the week.
+  await expect(popular.getByRole("button", { name: "Popularity", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const garden = popular.getByRole("button", { name: /^Copper Garden/ });
+  await expect(garden).toBeVisible();
+  const facts = garden.getByText("12 songs · 905 plays and 129 players this week", { exact: true });
+  const shortFacts = garden.getByText("905 plays this week", { exact: true });
+  const weeklyLine = popular.getByRole("img", { name: /^Players each week, oldest first: 9, 12.*129$/ });
+  const scoreBar = popular.getByRole("img", { name: "Score 6,433.24" });
+  if (isMobile) {
+    await expect(weeklyLine).toBeHidden();
+    await expect(scoreBar).toBeHidden();
+    await expect(popular.getByText("Players, 12 weeks")).toBeHidden();
+    await expect(facts).toBeHidden();
+    await expect(shortFacts).toBeVisible();
+    // Nothing is cut off.
+    expect(await shortFacts.evaluate((text) => text.scrollWidth <= text.clientWidth)).toBe(true);
+  } else {
+    await expect(popular.getByText("Players, 12 weeks")).toBeVisible();
+    await expect(facts).toBeVisible();
+    await expect(shortFacts).toBeHidden();
+    await expect(weeklyLine).toBeVisible();
+    await expect(scoreBar).toBeVisible();
+  }
   await expect(popular.getByRole("button", { name: /^Lantern Nights/ })).toBeHidden();
-  await popular.getByRole("button", { name: "This week" }).click();
+  await popular.getByRole("button", { name: "This week", exact: true }).click();
+  await expect(popular.getByRole("button", { name: "Lantern Nights SMO" })).toBeVisible();
 
   await fresh.getByRole("button", { name: /^Lantern Nights/ }).click();
   await expect(popular.getByRole("button", { name: /^Silver Kite/ })).toBeHidden();
@@ -52,16 +80,19 @@ test("see popular songs, switch official and user, and get one song", async ({ p
   const official = songs.getByRole("button", { name: /^Sunset Arcade/ });
   await expect(official).toContainText("Mira Vale · Lantern Nights · 48,920 downloads");
   await expect(songs.getByRole("button", { name: /^Quiet Harbor/ })).toBeHidden();
-  await popular.getByRole("button", { name: "All time" }).click();
+  await popular.getByRole("button", { name: "Popularity", exact: true }).click();
   await songs.getByRole("button", { name: "User songs" }).click();
   const user = songs.getByRole("button", { name: /^Quiet Harbor/ });
   await expect(user).toBeVisible();
   await expect(official).toBeHidden();
   await expect(user).toContainText("Oda North · Copper Garden · 26,543 downloads");
   // A choice in one list keeps the choice in the other.
-  await expect(popular.getByRole("button", { name: "All time" })).toHaveAttribute("aria-pressed", "true");
+  await expect(popular.getByRole("button", { name: "Popularity", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(popular.getByRole("button", { name: /^Copper Garden/ })).toBeVisible();
-  await popular.getByRole("button", { name: "This week" }).click();
+  await popular.getByRole("button", { name: "This week", exact: true }).click();
   await expect(songs.getByRole("button", { name: "User songs" })).toHaveAttribute("aria-pressed", "true");
   await user.click();
   await expect(page.getByRole("region", { name: "Quiet Harbor" })).toContainText("Oda North");

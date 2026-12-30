@@ -14,6 +14,12 @@ export type Offer = {
   /** For a song: the one of the library that it is, or empty. */
   song: string;
   about: string;
+  /** What of it fits on a phone. */
+  aboutShort: string;
+  /** How many people played it in each of the last weeks, oldest first. Empty if the site does not say. */
+  weeklyPlayerCounts: number[];
+  /** The number that the site gives it, such as its popularity. Zero if the site gives none. */
+  score: number;
 };
 
 /** `inPack` is for a song below its pack, which does not need its name again. */
@@ -25,6 +31,7 @@ export function ofRelease(release: Release, inPack = false): Offer {
     songCount > 0 && counted(songCount, "song"),
     sizeBytes > 0n && size(sizeBytes),
   ];
+  const about = facts.filter(Boolean).join(" · ");
   return {
     name: displayName,
     releases: [path, ...copyReleases],
@@ -32,28 +39,58 @@ export function ofRelease(release: Release, inPack = false): Offer {
     // The library can have the pack of a song, and not the song.
     pack: packRelease !== "" && release.song === "" ? "" : release.pack,
     song: release.song,
-    about: facts.filter(Boolean).join(" · "),
+    about,
+    aboutShort: about,
+    weeklyPlayerCounts: [],
+    score: 0,
   };
 }
 
 /** Nothing if no site has files of it. */
 export function ofEntry(entry: RankingEntry): Offer | undefined {
-  const { displayName, releases, pack, song, songCount, artist, packDisplayName, score, type } = entry;
+  const {
+    displayName,
+    releases,
+    pack,
+    song,
+    songCount,
+    artist,
+    packDisplayName,
+    score,
+    type,
+    playCount,
+    playerCount,
+    weeklyPlayCounts,
+    weeklyPlayerCounts,
+  } = entry;
   const [first, ...others] = releases;
   if (first === undefined) return undefined;
+  const plays = counted(playCount, "play");
+  const players = counted(playerCount, "player");
+  const weeklyPlays = weeklyPlayCounts.at(-1);
+  const weeklyPlayers = weeklyPlayerCounts.at(-1);
+  const hasWeek = weeklyPlays !== undefined && weeklyPlayers !== undefined;
+  const played = hasWeek
+    ? `${counted(weeklyPlays, "play")} and ${counted(weeklyPlayers, "player")} this week`
+    : [playCount > 0 && plays, playerCount > 0 && players].filter(Boolean).join(" and ");
   const facts = [
     artist,
     packDisplayName,
     songCount > 0 && counted(songCount, "song"),
     type === RankingEntry_Type.SONG && score > 0 && counted(score, "download"),
+    played,
   ];
+  const about = facts.filter(Boolean).join(" · ");
   return {
     name: displayName,
     releases: [first, ...others],
     packRelease: "",
     pack,
     song,
-    about: facts.filter(Boolean).join(" · "),
+    about,
+    aboutShort: (hasWeek ? `${counted(weeklyPlays, "play")} this week` : played) || about,
+    weeklyPlayerCounts,
+    score,
   };
 }
 

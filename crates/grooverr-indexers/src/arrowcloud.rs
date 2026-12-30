@@ -45,7 +45,10 @@ struct Entry {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Trend {
+    #[serde(default)]
+    bucket_days: Option<i32>,
     #[serde(default)]
     plays: Vec<u64>,
     #[serde(default)]
@@ -185,6 +188,17 @@ fn entry(
     score: Option<f64>,
     counts: Option<(i32, i32)>,
 ) -> RankingEntry {
+    let (weekly_play_counts, weekly_player_counts) = match pack.popularity_trend.as_ref() {
+        Some(Trend {
+            bucket_days: Some(7),
+            plays,
+            players,
+        }) => (
+            plays.iter().map(|&count| number(count)).collect(),
+            players.iter().map(|&count| number(count)).collect(),
+        ),
+        _ => (Vec::new(), Vec::new()),
+    };
     RankingEntry {
         path: Some(format!(
             "indexers/{ID}/rankings/{ranking}/entries/{}",
@@ -197,6 +211,8 @@ fn entry(
         play_count: counts.map(|(plays, _)| plays),
         player_count: counts.map(|(_, players)| players),
         song_count: pack.simfile_count.filter(|count| *count >= 0),
+        weekly_play_counts,
+        weekly_player_counts,
         ..RankingEntry::default()
     }
 }

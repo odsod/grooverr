@@ -102,4 +102,16 @@ message RankingEntry {
     message: "an entry of the type `STEP_ARTIST` has no `releases`"
     expression: "this.type != 3 || this.releases.size() == 0"
   };
+  // How often it was played in each week, oldest first. Each number is for 7 days. The last one is the last 7 days.
+  // Empty if the site does not say.
+  repeated int32 weekly_play_counts = 14 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.items.int32.gte = 0
+  ];
+  // How many people played it in each week, oldest first. Each number is for 7 days. The last one is the last 7
+  // days. Empty if the site does not say.
+  repeated int32 weekly_player_counts = 15 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.items.int32.gte = 0
+  ];
 }

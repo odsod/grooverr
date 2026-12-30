@@ -35,29 +35,37 @@ pub fn field(doc: &Doc<'_>, field: &FieldDescriptor) -> Result<FieldDocs, DocsEr
     let Some(rules) = options.extension(&proto::FIELD) else {
         return Ok(FieldDocs::default());
     };
+    field_rules(doc, &rules, field.name())
+}
+
+fn field_rules(
+    doc: &Doc<'_>,
+    rules: &proto::FieldRules,
+    name: &str,
+) -> Result<FieldDocs, DocsError> {
     if !rules.cel_expression.is_empty()
         || rules.ignore.is_some()
         || !rules.__buffa_unknown_fields.is_empty()
     {
-        return Err(unknown(field.name(), "field"));
+        return Err(unknown(name, "field"));
     }
     let mut docs = FieldDocs {
         required: rules.required == Some(true),
         ..FieldDocs::default()
     };
     for rule in &rules.cel {
-        docs.sentences.push(rule_text(doc, rule, field.name())?);
+        docs.sentences.push(rule_text(doc, rule, name)?);
     }
     match &rules.r#type {
         None => {}
-        Some(Rule::String(rules)) => string(doc, &mut docs, rules, field.name())?,
-        Some(Rule::Int32(rules)) => int32(&mut docs, rules, field.name())?,
-        Some(Rule::Int64(rules)) => int64(&mut docs, rules, field.name())?,
-        Some(Rule::Double(rules)) => double(&mut docs, rules, field.name())?,
-        Some(Rule::Repeated(rules)) => repeated(&mut docs, rules, field.name())?,
-        Some(Rule::FieldMask(rules)) => field_mask(doc, &mut docs, rules, field.name())?,
-        Some(Rule::Enum(rules)) => enumeration(doc, &mut docs, rules, field.name())?,
-        Some(_) => return Err(unknown(field.name(), "field type")),
+        Some(Rule::String(rules)) => string(doc, &mut docs, rules, name)?,
+        Some(Rule::Int32(rules)) => int32(&mut docs, rules, name)?,
+        Some(Rule::Int64(rules)) => int64(&mut docs, rules, name)?,
+        Some(Rule::Double(rules)) => double(&mut docs, rules, name)?,
+        Some(Rule::Repeated(rules)) => repeated(doc, &mut docs, rules, name)?,
+        Some(Rule::FieldMask(rules)) => field_mask(doc, &mut docs, rules, name)?,
+        Some(Rule::Enum(rules)) => enumeration(doc, &mut docs, rules, name)?,
+        Some(_) => return Err(unknown(name, "field type")),
     }
     Ok(docs)
 }
@@ -266,12 +274,22 @@ fn bounds<T: Display + Copy>(
 }
 
 fn repeated(
+    doc: &Doc<'_>,
     out: &mut FieldDocs,
     rules: &proto::RepeatedRules,
     field: &str,
 ) -> Result<(), DocsError> {
-    if rules.items.is_set() || !rules.__buffa_unknown_fields.is_empty() {
+    if !rules.__buffa_unknown_fields.is_empty() {
         return Err(unknown(field, "repeated"));
+    }
+    if let Some(items) = rules.items.as_option() {
+        let item = field_rules(doc, items, field)?;
+        if item.required {
+            return Err(unknown(field, "required item"));
+        }
+        for sentence in item.sentences {
+            out.sentences.push(format!("Each item: {sentence}"));
+        }
     }
     if let Some(n) = rules.min_items {
         if n >= 1 {

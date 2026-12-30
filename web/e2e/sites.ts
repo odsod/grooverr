@@ -103,6 +103,8 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
       ],
     })(route),
   );
+  const weeklyPlays = [18, 25, 33, 41, 55, 72, 88, 110, 145, 210, 304, 905];
+  const weeklyPlayers = [9, 12, 15, 18, 24, 31, 38, 47, 58, 72, 89, 129];
   const entry = { displayName: "Lantern Nights", type: "PACK", position: 1, songCount: 2 };
   await on("RankingEntryService/ListRankingEntries", (route, { parent }) => {
     if (parent === TOP)
@@ -150,8 +152,25 @@ export async function useMadeUpSites(page: Page, { call }: Grooverr) {
     return answer({
       results: [
         parent === POPULAR
-          ? { ...entry, displayName: "Copper Garden", path: `${POPULAR}/entries/2`, releases: [packs[1]?.path] }
-          : { ...entry, path: `${POPULAR}-week/entries/1`, releases: [lantern.path, ...lantern.copyReleases] },
+          ? {
+              ...entry,
+              displayName: "Copper Garden",
+              path: `${POPULAR}/entries/2`,
+              songCount: 12,
+              score: 6433.24,
+              releases: [packs[1]?.path],
+              weeklyPlayCounts: weeklyPlays,
+              weeklyPlayerCounts: weeklyPlayers,
+            }
+          : {
+              ...entry,
+              path: `${POPULAR}-week/entries/1`,
+              playCount: 905,
+              playerCount: 129,
+              releases: [lantern.path, ...lantern.copyReleases],
+              weeklyPlayCounts: weeklyPlays,
+              weeklyPlayerCounts: weeklyPlayers,
+            },
       ],
       totalSize: 1,
     })(route);

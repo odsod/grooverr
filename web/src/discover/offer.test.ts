@@ -38,6 +38,31 @@ test("a song of a ranking shows its artist, pack and downloads", () => {
   expect(ofEntry(create(RankingEntrySchema, { displayName: "Gone" }))).toBeUndefined();
 });
 
+test("a pack shows the numbers of its week, or the plays of its site", () => {
+  const weekly = create(RankingEntrySchema, {
+    type: RankingEntry_Type.PACK,
+    displayName: "Pack One",
+    songCount: 12,
+    score: 6433.24,
+    releases: ["indexers/a/releases/pack-1"],
+    weeklyPlayCounts: [18, 25, 33, 41, 55, 72, 88, 110, 145, 210, 304, 905],
+    weeklyPlayerCounts: [9, 12, 15, 18, 24, 31, 38, 47, 58, 72, 89, 129],
+  });
+  expect(ofEntry(weekly)).toMatchObject({
+    about: "12 songs · 905 plays and 129 players this week",
+    aboutShort: "905 plays this week",
+    score: 6433.24,
+    weeklyPlayerCounts: [9, 12, 15, 18, 24, 31, 38, 47, 58, 72, 89, 129],
+  });
+  const own = create(RankingEntrySchema, {
+    type: RankingEntry_Type.PACK,
+    displayName: "Keyboard Pack",
+    playCount: 102777,
+    releases: ["indexers/a/releases/pack-2"],
+  });
+  expect(ofEntry(own)).toMatchObject({ about: "102,777 plays", aboutShort: "102,777 plays" });
+});
+
 test("releases and rankings say their site", () => {
   expect(siteOf("indexers/a/releases/pack-1")).toBe("indexers/a");
   expect(siteOf("indexers/b/rankings/popular-packs")).toBe("indexers/b");

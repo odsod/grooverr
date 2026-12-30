@@ -45,8 +45,8 @@ export function NewPacks({ site, list, onList, ranking, onRanking, from, pack, o
     .toSorted((a, b) => a.entryType - b.entryType);
   const popular: List[] = [...Map.groupBy(shown, ({ entryType, path }) => `${entryType}:${siteOf(path)}`)].map(
     ([group, found]) => {
-      // What is popular now moves more than what always was.
-      const ofSite = found.toSorted((a, b) => (a.periodDays || Infinity) - (b.periodDays || Infinity));
+      // A ranking without a period is the default.
+      const ofSite = found.toSorted((a, b) => a.periodDays - b.periodDays);
       const hasPeriods = ofSite.some(({ periodDays }) => periodDays > 0);
       const chosen = (ofSite.find(({ path }) => picked.includes(path)) ?? ofSite[0])?.path ?? "";
       const options = ofSite.map((each) => ({
@@ -101,7 +101,7 @@ type List = OfferList & { id: string; kind: "packs" | "songs"; name: string; not
 type ListProps = Opened & Omit<List, "id">;
 
 function periodName({ periodDays }: Ranking): string {
-  if (periodDays === 0) return "All time";
+  if (periodDays === 0) return "Popularity";
   return periodDays === 7 ? "This week" : `Last ${counted(periodDays, "day")}`;
 }
 
