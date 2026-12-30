@@ -284,10 +284,10 @@ impl Download {
     /// `SITE_DOWN` if the connection stops before the file is complete.
     pub async fn chunk(&mut self) -> Result<Option<Bytes>, Failure> {
         match &mut self.source {
-            Source::Response(response) => response.chunk().await.map_err(|error| Failure::Down {
-                retry_after: None,
-                message: format!("The site stopped sending the file: {error}."),
-            }),
+            Source::Response(response) => response
+                .chunk()
+                .await
+                .map_err(|error| stopped(&error, "The site stopped sending the file.")),
             Source::File(file) => {
                 let mut buffer = vec![0_u8; 64 * 1024];
                 let read = file
@@ -479,10 +479,10 @@ impl Client {
         request: reqwest::RequestBuilder,
         allow_not_found: bool,
     ) -> Result<reqwest::Response, Failure> {
-        let response = request.send().await.map_err(|error| Failure::Down {
-            retry_after: None,
-            message: format!("The site did not answer: {error}."),
-        })?;
+        let response = request
+            .send()
+            .await
+            .map_err(|error| stopped(&error, "The site did not answer."))?;
         let status = response.status();
         if status.is_success() {
             return Ok(response);
@@ -682,6 +682,15 @@ impl Http {
     }
 }
 
+/// The cause goes to the log, because it helps nobody on a page.
+fn stopped(error: &reqwest::Error, message: &str) -> Failure {
+    tracing::info!(%error, "{message}");
+    Failure::Down {
+        retry_after: None,
+        message: message.to_owned(),
+    }
+}
+
 fn file_failure(failure: Failure, host: &str) -> Failure {
     match failure {
         Failure::Down { message, .. } => Failure::HostDown(message),
@@ -716,10 +725,10 @@ async fn read_text(response: reqwest::Response, max: usize) -> Result<String, Fa
             "The answer from the site is larger than {max} bytes."
         )));
     }
-    let bytes = response.bytes().await.map_err(|error| Failure::Down {
-        retry_after: None,
-        message: format!("The site stopped sending its answer: {error}."),
-    })?;
+    let bytes = response
+        .bytes()
+        .await
+        .map_err(|error| stopped(&error, "The site stopped sending its answer."))?;
     if bytes.len() > max {
         return Err(Failure::Changed(format!(
             "The answer from the site is larger than {max} bytes."

@@ -69,7 +69,7 @@ design:
 
 ## Acceptance criteria
 
-1. **AC-1** <Measurable statement>. _Check: system test | manual | bench._
+1. **AC-1** <Measurable statement>. _Check: system test | page flow | manual | bench._
 
 ## Boundaries
 

@@ -39,6 +39,8 @@ const PACKS: Named[] = [
     stepArtists: ["step-artists/m-vale", "step-artists/oda-north"],
     tags: ["stream", "technical"],
     levels: [level(3, 2), level(6, 4), level(9, 12), level(10, 7), level(12, 2)],
+    weeklyPlayCount: 905,
+    songsKnown: true,
     rankingEntries: [
       {
         path: `${WEEK}/entries/1`,
@@ -61,6 +63,8 @@ const PACKS: Named[] = [
     // Not one of the common ones.
     tags: ["waltz"],
     levels: [level(1, 12), level(3, 12), level(5, 11), level(7, 6)],
+    weeklyPlayCount: 74,
+    songsKnown: true,
     rankingEntries: [
       {
         path: `${WEEK}/entries/2`,
@@ -77,7 +81,27 @@ const PACKS: Named[] = [
   },
   // No site knows how many songs it has, nor its levels.
   plain("quiet-attic", "Quiet Attic"),
-  { ...plain("lantern-cup-extras", "Lantern Cup Extras"), event: "events/lantern-cup-2026", songCount: 5, owned: true },
+  {
+    ...plain("lantern-cup-extras", "Lantern Cup Extras"),
+    event: "events/lantern-cup-2026",
+    stepArtists: ["step-artists/m-vale"],
+    tags: ["stream"],
+    levels: [level(8, 5)],
+    songCount: 5,
+    publishTime: "2025-03-01T12:00:00Z",
+    weeklyPlayCount: 41,
+    rankingEntries: [
+      {
+        path: `${POPULAR}/entries/9`,
+        displayName: "Lantern Cup Extras",
+        type: "PACK",
+        position: 9,
+        weeklyPlayCounts: [12, 41],
+        weeklyPlayerCounts: [6, 17],
+      },
+    ],
+    owned: true,
+  },
 ];
 
 const steps = ["BEGINNER", "EASY", "MEDIUM", "HARD", "CHALLENGE"].map((difficulty, slot) => ({
@@ -95,6 +119,8 @@ const song = (pack: string, release: string, displayName: string, artist: string
   minBpm: 140,
   maxBpm: 140,
   steps,
+  minLevel: 0,
+  maxLevel: 12,
   rankingEntries: rankings,
 });
 const top = (ranking: string, position: number, score: number) => ({
@@ -107,10 +133,26 @@ const SONGS: Named[] = [
   song("lantern-nights", `${SMO}/releases/song-1`, "Silver Kite", "Mira Vale"),
   song("lantern-nights", `${SMO}/releases/song-2`, "Slow Lantern", "Mira Vale"),
   song("lantern-nights", `${ZIV}/releases/song-40`, "Sunset Arcade", "Mira Vale", [top(TOP, 1, 48920)]),
-  song("copper-garden", `${ZIV}/releases/song-41`, "Neon Parade", "Kite Parade", [top(TOP, 2, 42384)]),
+  {
+    ...song("copper-garden", `${ZIV}/releases/song-41`, "Neon Parade", "Kite Parade", [top(TOP, 2, 42384)]),
+    steps: [{ stepsType: "DANCE_DOUBLE", difficulty: "HARD", level: 13 }],
+    minLevel: 13,
+    maxLevel: 13,
+  },
   song("copper-garden", `${ZIV}/releases/song-7`, "Quiet Harbor", "Oda North", [top(TOP_USER, 1, 26543)]),
-  // No site offers it by itself.
-  song("copper-garden", `${SMO}/releases/pack-2`, "Paper Moon", "Oda North", [top(TOP_USER, 2, 20011)]),
+  // No site offers it by itself, and only the range of its levels is known.
+  {
+    ...song("copper-garden", `${SMO}/releases/pack-2`, "Paper Moon", "Oda North", [top(TOP_USER, 2, 20011)]),
+    steps: [],
+    minLevel: 5,
+    maxLevel: 11,
+  },
+  {
+    path: "publications/copper-garden/songs/tin-roof",
+    displayName: "Tin Roof",
+    releases: [`${SMO}/releases/pack-2`],
+    rankingEntries: [],
+  },
 ];
 
 const EVENTS = [
@@ -137,8 +179,20 @@ const STEP_ARTISTS = [
 const RANKINGS = [
   { path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 },
   { path: WEEK, displayName: "Popular packs this week", entryType: "PACK", entryCount: 2, periodDays: 7 },
-  { path: TOP, displayName: "Official songs", entryType: "SONG", entryCount: 2, description: "By downloads." },
-  { path: TOP_USER, displayName: "User songs", entryType: "SONG", entryCount: 1, description: "By downloads." },
+  {
+    path: TOP,
+    displayName: "Official songs",
+    entryType: "SONG",
+    entryCount: 2,
+    description: "In the order of downloads.",
+  },
+  {
+    path: TOP_USER,
+    displayName: "User songs",
+    entryType: "SONG",
+    entryCount: 1,
+    description: "In the order of downloads.",
+  },
   { path: ARTISTS, displayName: "Step artists", entryType: "STEP_ARTIST", entryCount: 2 },
 ];
 
@@ -153,18 +207,22 @@ const placeIn = (ranking: string, { rankingEntries }: Json): number | undefined 
     ? rankingEntries.find(({ path }) => String(path).startsWith(`${ranking}/entries/`))?.position
     : undefined;
 
-/** The part of the filters that the flows use. */
-function fits(filter: string) {
+/** The part of the filters that the flows use. A song has the event and the tags of its pack. */
+function fits(filter: string, packs: Named[] = []) {
   const words = inFilter(filter, /search\(/);
   const ranking = inFilter(filter, /in_ranking\(/);
   const event = inFilter(filter, /event == /);
-  const pack = inFilter(filter, /pack == /);
+  const artist = /"(step-artists\/[^"]+)" in step_artists/.exec(filter)?.[1];
   const paths = /path in \[([^\]]*)\]/.exec(filter)?.[1];
   const site = /"(indexers\/[^"/]+)" in indexers/.exec(filter)?.[1];
   const tag = /"([^"]+)" in tags/.exec(filter)?.[1];
   const range = /chart_count\((\d+), (\d+)\) >= (\d+)/.exec(filter)?.slice(1).map(Number);
+  const songRange = /min_level <= (\d+) && max_level >= (\d+)/.exec(filter)?.slice(1).map(Number);
+  const year = Number(/publish_time >= timestamp\("(\d+)/.exec(filter)?.[1] ?? 0);
   return (each: Named): boolean => {
+    const pack = packs.find(({ path }) => each.path.startsWith(`${path}/`)) ?? each;
     const [from = 0, to = 0, enough = 0] = range ?? [];
+    const [highest = 0, lowest = 0] = songRange ?? [];
     const levels = Array.isArray(each.levels) ? each.levels : [];
     const charts = levels
       .filter((bar) => bar.level >= from && bar.level <= to)
@@ -172,15 +230,56 @@ function fits(filter: string) {
     return [
       words === undefined || hasWords(each, words),
       ranking === undefined || placeIn(ranking, each) !== undefined,
-      event === undefined || each.event === event,
-      pack === undefined || each.pack === pack,
+      event === undefined || pack.event === event,
+      artist === undefined || JSON.stringify(each.stepArtists ?? []).includes(`"${artist}"`),
       paths === undefined || paths.includes(`"${each.path}"`),
       !filter.includes("pack == null") || each.pack === undefined,
-      site === undefined || JSON.stringify(each).includes(`${site}/`),
-      tag === undefined || JSON.stringify(each.tags ?? []).includes(`"${tag}"`),
+      !filter.includes("pack != null") || each.pack !== undefined,
+      !filter.includes("songs_known") || each.songsKnown === true,
+      site === undefined || JSON.stringify(each.releases).includes(`${site}/`),
+      tag === undefined || JSON.stringify(pack.tags ?? []).includes(`"${tag}"`),
       range === undefined || charts >= enough,
+      songRange === undefined || (Number(each.minLevel) <= highest && Number(each.maxLevel) >= lowest),
+      year === 0 || Number(String(each.publishTime).slice(0, 4)) >= year,
     ].every(Boolean);
   };
+}
+
+/** The highest first, and those without a number last. */
+const byNumber = (field: string) => (a: Json, b: Json) => Number(b[field] ?? -1) - Number(a[field] ?? -1);
+
+/** A site that Grooverr asks again tomorrow at 14:10. */
+function trouble(isBlocked: boolean) {
+  const retryTime = new Date();
+  retryTime.setDate(retryTime.getDate() + 1);
+  retryTime.setHours(14, 10);
+  const reason = isBlocked ? "INDEXER_BLOCKED" : "SITE_DOWN";
+  const problems = [{ reason, message: "The site does not answer." }];
+  return { state: "SUSPENDED", problems, retryTime: retryTime.toISOString() };
+}
+
+/** What only this file knows, so the real server says 404 to it. */
+const MADE_UP = new Set([...PACKS, ...EVENTS, ...STEP_ARTISTS, ...RANKINGS].map(({ path }) => path));
+
+/**
+ * Stops the test if the real server does not take the request. It stops at the first path that it does not know, so what is made up
+ * is left out of the filter, and the rest is asked again.
+ */
+async function mustTake(route: Route, request: Json): Promise<void> {
+  const real = await route.fetch({ postData: request });
+  if (real.ok()) return;
+  const said = await real.text();
+  const missing = real.status() === 404 ? /There is no `([^`]+)`/.exec(said)?.[1] : undefined;
+  if (missing === undefined || !MADE_UP.has(missing))
+    throw new Error(
+      `The real server says ${real.status()} to ${route.request().url()} ${JSON.stringify(request)}: ${said}`,
+    );
+  // The songs or the entries of something made up. There is nothing left to ask.
+  if (request.parent === missing) return;
+  const parts = String(request.filter).split(" && ");
+  const rest = parts.filter((part) => !part.includes(`"${missing}"`));
+  if (rest.length === parts.length) throw new Error(`Cannot leave ${missing} out of ${JSON.stringify(request)}`);
+  await mustTake(route, { ...request, filter: rest.join(" && ") });
 }
 
 /** Puts made-up answers in the place of all sites, so that no test asks one. */
@@ -194,6 +293,8 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
 
   let packs = PACKS.map(({ owned, ...each }) => (owned ? { ...each, pack: ownPack } : each));
   const down: string[] = [];
+  const blocked: string[] = [];
+  let lacksSongs = false;
   /** Those that Grooverr has not come to yet. */
   let reading: string[] = [];
   const asked: Record<string, string[]> = {};
@@ -203,44 +304,42 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       const what = request.path ?? request.filter;
       (asked[method] ??= []).push(typeof what === "string" ? what : "");
       // An answer is only made up for a request that the real server takes.
-      if (method.includes("/List")) {
-        const real = await route.fetch();
-        if (real.status() === 400) {
-          await route.fulfill({ response: real });
-          return;
-        }
-      }
+      if (method.includes("/List")) await mustTake(route, request);
       await handler(route, request);
     });
 
   await on("IndexerService/ListIndexers", async (route) => {
     const answered: { results: Named[] } = await (await route.fetch()).json();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
     const results = answered.results.map((site) => ({
       ...site,
       enabled: true,
-      state: down.includes(site.path) ? "SUSPENDED" : "ACTIVE",
+      readTime: yesterday.toISOString(),
+      ...(down.includes(site.path) ? trouble(blocked.includes(site.path)) : { state: "ACTIVE" }),
     }));
     return answer({ ...answered, results })(route);
   });
   // The library knows the event and the tags of its packs too. No pack has the event and the tag `mods`.
-  await on("PackService/ListPacks", async (route) => {
+  await on("PackService/ListPacks", async (route, { filter }) => {
+    const ofOwn = lacksSongs ? { incomplete: true } : {};
+    if (filter === "incomplete")
+      return listOf(lacksSongs ? [{ path: ownPack, songCount: 3, levels: [level(8, 3)], ...ofOwn }] : [])(route);
     const answered: { results: Named[] } = await (await route.fetch()).json();
-    const facts = { event: "events/lantern-cup-2026", tags: ["stream"] };
+    const facts = { event: "events/lantern-cup-2026", tags: ["stream"], levels: [level(8, lacksSongs ? 3 : 5)] };
     const results = answered.results.map((each) => ({
       ...each,
-      ...(each.path === ownPack ? facts : { tags: ["mods"] }),
+      ...(each.path === ownPack ? { ...facts, ...ofOwn } : { tags: ["mods"] }),
     }));
     return answer({ ...answered, results })(route);
   });
   await on("RankingService/ListRankings", listOf(RANKINGS));
-  await on("RankingEntryService/ListRankingEntries", (route, { filter = "" }) =>
+  await on("RankingEntryService/ListRankingEntries", (route) =>
     listOf(
       [
         { displayName: "Oda North", stepArtist: "step-artists/oda-north", position: 1, score: 88.5 },
         { displayName: "M. Vale", stepArtist: "step-artists/m-vale", position: 2, score: 71 },
-      ]
-        .filter(({ stepArtist }) => filter === "" || String(filter).includes(stepArtist))
-        .map((each) => ({ ...each, path: `${ARTISTS}/entries/${each.position}`, type: "STEP_ARTIST" })),
+      ].map((each) => ({ ...each, path: `${ARTISTS}/entries/${each.position}`, type: "STEP_ARTIST" })),
     )(route),
   );
   await on("PublicationService/ListPublications", (route, { filter = "", orderBy = "" }) => {
@@ -255,11 +354,11 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
         : [];
       return listOf(found, behind)(route);
     }
-    if (text.includes("has_songs_by")) return listOf(packs.slice(1, 2), behind)(route);
-    if (text.includes("in step_artists")) return listOf(packs.slice(0, 1), behind)(route);
     const ranking = inFilter(text, /in_ranking\(/);
     const found = packs.filter(fits(text));
     if (ranking !== undefined) found.sort((a, b) => (placeIn(ranking, a) ?? 0) - (placeIn(ranking, b) ?? 0));
+    if (orderBy === "-weekly_play_count") found.sort(byNumber("weeklyPlayCount"));
+    if (orderBy === "-song_count") found.sort(byNumber("songCount"));
     if (orderBy === "display_name") found.sort((a, b) => a.displayName.localeCompare(b.displayName));
     return listOf(found, behind)(route);
   });
@@ -282,10 +381,12 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       ],
     })(route),
   );
-  await on("PublicationSongService/ListPublicationSongs", (route, { parent, filter = "" }) => {
+  await on("PublicationSongService/ListPublicationSongs", (route, { parent, filter = "", orderBy = "" }) => {
     const text = String(filter);
     const songs = SONGS.filter((each) => parent === "publications/-" || each.path.startsWith(`${String(parent)}/`));
-    return listOf(songs.filter(fits(text)), text.includes("search(") ? [ZIV] : [])(route);
+    // They are written in the order of the plays of their packs.
+    if (orderBy === "display_name") songs.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return listOf(songs.filter(fits(text, packs)), text.includes("search(") ? [ZIV] : [])(route);
   });
   await on("PublicationSongService/GetPublicationSong", (route, { path }) =>
     answer(SONGS.find((each) => each.path === path) ?? {})(route),
@@ -310,9 +411,6 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       route,
     );
   });
-  await on("StepArtistService/GetStepArtist", (route, { path }) =>
-    answer(STEP_ARTISTS.find((each) => each.path === path) ?? {})(route),
-  );
   await on("ReleaseService/GetRelease", (route, { path }) => {
     const found = SONGS.find(({ releases }) => JSON.stringify(releases).includes(`"${String(path)}"`));
     const facts = found ? { type: "SONG", displayName: found.displayName, artist: found.artist } : { type: "PACK" };
@@ -341,7 +439,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   const states = [
     { state: "PENDING" },
     { state: "DOWNLOADING", downloadedBytes: "18000000", sizeBytes: "45000000" },
-    { state: "FAILED", problems: [{ reason: "SITE_DOWN", message: "The site does not answer." }] },
+    { state: "FAILED" },
   ];
   let download: { release: string; step: number } | undefined;
   const show = () =>
@@ -351,6 +449,13 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       type: "RELEASE",
       release: download.release,
       ...states[Math.min(download.step, states.length - 1)],
+      ...(download.step >= states.length - 1 && {
+        problems: [
+          blocked.some((site) => download?.release.startsWith(`${site}/`))
+            ? { reason: "INDEXER_BLOCKED", message: "The site refuses programs." }
+            : { reason: "SITE_DOWN", message: "The site does not answer." },
+        ],
+      }),
     };
   await on("DownloadService/CreateDownload", (route, request) => {
     const release = /indexers\/[^"]+/.exec(JSON.stringify(request))?.[0] ?? "";
@@ -372,6 +477,18 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       packs = [...packs, plain(name.toLowerCase().replaceAll(" ", "-"), name)];
     },
     failOn: (site: string) => down.push(site),
+    blockOn: (site: string) => {
+      down.push(site);
+      blocked.push(site);
+    },
+    /** The library has only 3 of the 5 songs of its pack. */
+    loseSongs: () => {
+      lacksSongs = true;
+    },
+    /** No site says that a pack belongs to an event. */
+    forgetEvents: () => {
+      packs = packs.map((each) => ({ ...each, event: undefined }));
+    },
     /** As at the first start, before Grooverr has read a site. */
     forgetAll: () => {
       packs = [];

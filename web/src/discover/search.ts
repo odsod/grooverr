@@ -2,39 +2,53 @@ import { quote } from "@/api/filter";
 import { counted } from "@/components/counted";
 import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
+import { keyOf } from "@/library/search";
 import { HIGHEST_LEVEL, type LevelRange, readLevel } from "@/songs/levels";
 
-const TYPES = ["all", "packs", "songs"] as const;
-const VIEWS = ["packs", "songs", "events", "artists"] as const;
-export type View = (typeof VIEWS)[number];
+const SHOWS = ["all", "events", "artists", "packs", "songs"] as const;
+/** The tabs. */
+export type Show = (typeof SHOWS)[number];
+export type Kind = Exclude<Show, "all">;
 
-/** The orders beside those of the rankings, by what the address says. */
-export const ORDERS = {
-  newest: { name: "Newest", orderBy: "-publish_time" },
-  name: { name: "Name", orderBy: "display_name" },
-  songs: { name: "Number of songs", orderBy: "-song_count" },
-} as const;
+/** The steps that a person can look for, by their names in the API. */
+export const STEPS_TYPES = {
+  DANCE_SINGLE: { name: "Singles" },
+  DANCE_DOUBLE: { name: "Doubles" },
+  DANCE_SOLO: { name: "Solo" },
+  PUMP_SINGLE: { name: "Pump singles" },
+  PUMP_DOUBLE: { name: "Pump doubles" },
+};
 
-/** What the address of Discover says: what to look at, the words or the filters, and what is open. */
+export const SIZES = {
+  small: { name: "Below 10 songs", filter: "song_count < 10" },
+  normal: { name: "10 to 29 songs", filter: "song_count >= 10 && song_count < 30" },
+  large: { name: "30 songs and up", filter: "song_count >= 30" },
+};
+
+/** The value of `list` that takes the usual top list away. */
+export const NO_LIST = "none";
+
+/** What the address of Discover says: the tab, the words, the filters, the order, and what is open. */
 export type DiscoverSearch = LevelRange & {
+  /** Without words and filters it is the packs, and else all. */
+  show?: Show | undefined;
   q?: string | undefined;
-  /** What of a search shows. */
-  show?: (typeof TYPES)[number] | undefined;
-  /** Packs, if not set. */
-  view?: View | undefined;
-  /** The path of a ranking, or one of `ORDERS`. */
-  order?: string | undefined;
-  /** The only site to look at. */
-  site?: string | undefined;
-  tag?: string | undefined;
-  /** Also what the library has. */
-  all?: true | undefined;
-  /** The open event. */
   event?: string | undefined;
-  /** The open step artist. */
   artist?: string | undefined;
-  /** The words to find a step artist. */
-  name?: string | undefined;
+  tag?: string | undefined;
+  type?: keyof typeof STEPS_TYPES | undefined;
+  /** The site that must have it. */
+  site?: string | undefined;
+  /** The path of a ranking, or `NO_LIST`. */
+  list?: string | undefined;
+  /** The first and the last year. */
+  from?: number | undefined;
+  to?: number | undefined;
+  size?: keyof typeof SIZES | undefined;
+  /** Only what the library does not have. */
+  missing?: true | undefined;
+  /** The `value` of one of `ordersOf`. */
+  order?: string | undefined;
   /** The open publication. */
   pack?: string | undefined;
   /** The open song of a publication. */
@@ -43,23 +57,28 @@ export type DiscoverSearch = LevelRange & {
 
 /** Reads the address. What makes no sense in it is left out. */
 export function readDiscoverSearch(search: Record<string, unknown>): DiscoverSearch {
-  const show = TYPES.find((each) => each === search.show);
-  const view = VIEWS.find((each) => each === search.view);
-  const min = readLevel(search.min);
-  const max = readLevel(search.max);
-  const texts = ["q", "name", "order", "site", "tag", "event", "artist", "pack", "song"].flatMap((key) => {
+  const texts = ["q", "event", "artist", "tag", "site", "list", "order", "pack", "song"].flatMap((key) => {
     const value = search[key];
     // The router reads `?q=303` as a number.
     return (typeof value === "string" || typeof value === "number") && value !== "" ? [[key, String(value)]] : [];
   });
-  return {
+  const found: DiscoverSearch = {
     ...Object.fromEntries(texts),
-    ...(show && { show }),
-    ...(view && { view }),
-    ...(min !== undefined && { min }),
-    ...(max !== undefined && { max }),
-    ...(search.all === true && { all: true as const }),
+    show: SHOWS.find((each) => each === search.show),
+    type: keyOf(STEPS_TYPES, search.type),
+    size: keyOf(SIZES, search.size),
+    min: readLevel(search.min),
+    max: readLevel(search.max),
+    from: readYear(search.from),
+    to: readYear(search.to),
+    missing: search.missing === true || undefined,
   };
+  return Object.fromEntries(Object.entries(found).filter(([, value]) => value !== undefined));
+}
+
+function readYear(value: unknown): number | undefined {
+  const year = Number(value);
+  return Number.isInteger(year) && year >= 1000 && year <= 9999 ? year : undefined;
 }
 
 /** If a person pasted the address of a file, and no words. */
@@ -67,47 +86,199 @@ export function isLink(q: string): boolean {
   return /^https?:\/\/\S+$/.test(q);
 }
 
-/** What each filter of the packs is without a choice. */
-export const NO_FILTERS = { min: undefined, max: undefined, tag: undefined, all: undefined } satisfies DiscoverSearch;
+/** The names of what the address has only as a path. */
+export type Names = Record<"event" | "artist" | "site" | "list", (path: string) => string>;
 
-/** So few charts at the levels of a person are not worth a pack. */
-const ENOUGH_CHARTS = 10;
+type Filter = {
+  /** What it is in the address. It is on if one of them is set. */
+  keys: (keyof DiscoverSearch)[];
+  text: (search: DiscoverSearch, names: Names) => string;
+  /** No site says it for some packs and songs, which are then left out. */
+  isOftenUnknown?: true;
+} & {
+  /** What it asks of each kind, in the `filter` of its list. A kind without it has no tab while the filter is on. */
+  [kind in Kind]?: (search: DiscoverSearch) => string;
+};
 
-/** The packs that fit, as the `filter` of ListPublications. */
-export function packFilter({ min, max, tag, site, all }: DiscoverSearch, ranking?: string): string {
+const byEvent = ({ event = "" }: DiscoverSearch) => `event == ${quote(event)}`;
+const byTag = ({ tag = "" }: DiscoverSearch) => `${quote(tag)} in tags`;
+const bySite = ({ site = "" }: DiscoverSearch) => `${quote(site)} in indexers`;
+
+/** All filters, in the order of their labels. */
+const FILTERS: Filter[] = [
+  { keys: ["event"], text: ({ event = "" }, names) => names.event(event), packs: byEvent, songs: byEvent },
+  {
+    keys: ["artist"],
+    text: ({ artist = "" }, names) => `Steps by ${names.artist(artist)}`,
+    // Also those with only some songs by them.
+    packs: ({ artist = "" }) => `(${quote(artist)} in step_artists || has_songs_by(${quote(artist)}))`,
+    songs: ({ artist = "" }) => `${quote(artist)} in step_artists`,
+  },
+  { keys: ["tag"], text: ({ tag = "" }) => tag, isOftenUnknown: true, packs: byTag, songs: byTag },
+  {
+    keys: ["min", "max"],
+    text: ({ min, max }) => `Level ${min === max ? min : `${min ?? 0}–${max ?? ""}`}`,
+    isOftenUnknown: true,
+    packs: ({ min = 0, max = HIGHEST_LEVEL, type }) =>
+      `chart_count(${type ? `${quote(type)}, ` : ""}${min}, ${max}) >= 1`,
+    songs: ({ min = 0, max = HIGHEST_LEVEL }) => `min_level <= ${max} && max_level >= ${min}`,
+  },
+  {
+    keys: ["type"],
+    text: ({ type }) => (type ? STEPS_TYPES[type].name : ""),
+    isOftenUnknown: true,
+    packs: ({ type = "" }) => `${quote(type)} in steps_types`,
+  },
+  { keys: ["site"], text: ({ site = "" }, names) => `On ${names.site(site)}`, packs: bySite, songs: bySite },
+  {
+    keys: ["from"],
+    text: ({ from }) => `From ${from}`,
+    isOftenUnknown: true,
+    packs: ({ from }) => `publish_time >= timestamp("${from}-01-01T00:00:00Z")`,
+    events: ({ from }) => `year >= ${from}`,
+  },
+  {
+    keys: ["to"],
+    text: ({ to }) => `Until ${to}`,
+    isOftenUnknown: true,
+    packs: ({ to = 0 }) => `publish_time < timestamp("${to + 1}-01-01T00:00:00Z")`,
+    events: ({ to }) => `year <= ${to}`,
+  },
+  {
+    keys: ["size"],
+    text: ({ size }) => (size ? SIZES[size].name : ""),
+    isOftenUnknown: true,
+    packs: ({ size }) => (size ? SIZES[size].filter : ""),
+  },
+  {
+    keys: ["missing"],
+    text: () => "Not in my library",
+    packs: () => "pack == null",
+    songs: () => "song == null",
+  },
+];
+
+function filtersOf(search: DiscoverSearch): Filter[] {
+  return FILTERS.filter(({ keys }) => keys.some((key) => search[key] !== undefined));
+}
+
+/** Without words and filters. */
+export const NO_FILTERS: DiscoverSearch = {
+  q: undefined,
+  list: undefined,
+  ...Object.fromEntries(FILTERS.flatMap(({ keys }) => keys.map((key) => [key, undefined]))),
+};
+
+const ENTRY_TYPES: Partial<Record<RankingEntry_Type, Kind>> = {
+  [RankingEntry_Type.PACK]: "packs",
+  [RankingEntry_Type.SONG]: "songs",
+  [RankingEntry_Type.STEP_ARTIST]: "artists",
+};
+
+/** The ranking that somebody chose. */
+function chosenList({ list }: DiscoverSearch, rankings: Ranking[]): Ranking | undefined {
+  return rankings.find(({ path }) => path === list);
+}
+
+/** If somebody looks for something, and not at all there is. */
+export function isNarrowed(search: DiscoverSearch, rankings: Ranking[]): boolean {
+  return search.q !== undefined || filtersOf(search).length > 0 || chosenList(search, rankings) !== undefined;
+}
+
+/** The kinds that all filters can be used for. */
+export function kindsOf(search: DiscoverSearch, rankings: Ranking[]): Kind[] {
+  const list = chosenList(search, rankings);
+  return SHOWS.filter((show) => show !== "all").filter(
+    (kind) => filtersOf(search).every((filter) => filter[kind]) && (!list || ENTRY_TYPES[list.entryType] === kind),
+  );
+}
+
+/** The top list of a kind: the chosen one, or as long as nothing is chosen, the first one of step artists, and of songs by their downloads. */
+export function listOf(search: DiscoverSearch, kind: Kind, rankings: Ranking[]): Ranking | undefined {
+  if (kind !== "packs" && search.list === undefined && !isNarrowed(search, rankings))
+    return rankings.find(
+      (each) => ENTRY_TYPES[each.entryType] === kind && (kind !== "songs" || scoreName(each) === "Downloads"),
+    );
+  return chosenList(search, rankings);
+}
+
+/** What fits the words and the filters, as the `filter` of the list of a kind. */
+export function filterOf(kind: Kind, search: DiscoverSearch, ranking?: Ranking): string {
   return [
-    ranking !== undefined && `in_ranking(${quote(ranking)})`,
-    !all && "pack == null",
-    ...ofSite(site),
-    (min !== undefined || max !== undefined) && `chart_count(${min ?? 0}, ${max ?? HIGHEST_LEVEL}) >= ${ENOUGH_CHARTS}`,
-    tag !== undefined && `${quote(tag)} in tags`,
+    search.q !== undefined && `search(${quote(search.q)})`,
+    ranking && `in_ranking(${quote(ranking.path)})`,
+    ...filtersOf(search).map((filter) => filter[kind]?.(search)),
   ]
     .filter(Boolean)
     .join(" && ");
 }
 
-/** What fits some words, as the `filter` of ListPublications and ListPublicationSongs. It also finds what the library has. */
-export function wordFilter(q: string, site: string | undefined): string {
-  return [`search(${quote(q)})`, ...ofSite(site)].join(" && ");
+export type Label = { text: string; without: DiscoverSearch };
+
+/** The filters that are on, and how to take each one away. */
+export function labelsOf(search: DiscoverSearch, ranking: Ranking | undefined, names: Names): Label[] {
+  const labels = filtersOf(search).map(({ keys, text }) => ({
+    text: text(search, names),
+    without: Object.fromEntries(keys.map((key) => [key, undefined])),
+  }));
+  return ranking ? [...labels, { text: names.list(ranking.path), without: { list: NO_LIST } }] : labels;
 }
 
-/** The songs of a ranking that the library does not have. */
-export function songFilter(ranking: string, site: string | undefined): string {
-  return [`in_ranking(${quote(ranking)})`, "song == null", ...ofSite(site)].join(" && ");
+/** If a filter leaves out what no site knows enough about. */
+export function leavesOutUnknown(search: DiscoverSearch): boolean {
+  return filtersOf(search).some(({ isOftenUnknown }) => isOftenUnknown);
 }
 
-function ofSite(site: string | undefined): string[] {
-  return site === undefined ? [] : [`${quote(site)} in indexers`];
+export type Order = { value: string; name: string; orderBy?: string };
+
+const MOST_PLAYED: Order = { value: "played", name: "Most played", orderBy: "-weekly_play_count" };
+/** No site counts the plays of all songs. */
+const MOST_PLAYED_PACKS: Order = {
+  value: "played-packs",
+  name: "Most played packs",
+  orderBy: "-weekly_play_count",
+};
+const AS_IN_LIST: Order = { value: "list", name: "As in the list" };
+const BEST_MATCH: Order = { value: "match", name: "Best match" };
+const BY_NAME: Order = { value: "name", name: "Name", orderBy: "display_name" };
+const BY_ARTIST: Order = { value: "artist", name: "Artist", orderBy: "artist" };
+
+/** The orders of a kind. The first one is the usual one. The API has none for events and step artists. */
+export function ordersOf(kind: Kind, { q }: DiscoverSearch, ranking: Ranking | undefined): Order[] {
+  if (kind === "songs") {
+    const usual = ranking ? [AS_IN_LIST] : q === undefined ? [] : [BEST_MATCH];
+    return [...usual, MOST_PLAYED_PACKS, BY_NAME, BY_ARTIST];
+  }
+  if (kind !== "packs") return [];
+  return [
+    ...(ranking ? [AS_IN_LIST] : []),
+    MOST_PLAYED,
+    { value: "newest", name: "Newest", orderBy: "-publish_time" },
+    BY_NAME,
+    { value: "songs", name: "Number of songs", orderBy: "-song_count" },
+  ];
 }
 
-/** What is popular now, or else what is new. */
-export function usualOrder(rankings: Ranking[]): string {
-  const ofNow = rankings.find((ranking) => ranking.entryType === RankingEntry_Type.PACK && ranking.periodDays > 0);
-  return ofNow?.path ?? "newest";
+/** The chosen order, or the usual one if the kind does not have it. */
+export function orderOf(kind: Kind, search: DiscoverSearch, ranking: Ranking | undefined): Order {
+  const orders = ordersOf(kind, search, ranking);
+  return orders.find(({ value }) => value === search.order) ?? orders[0] ?? AS_IN_LIST;
 }
 
 /** Such as `This week on Step Harbor`. */
 export function rankingName({ displayName, periodDays }: Ranking, site: string): string {
   const name = periodDays === 0 ? displayName : periodDays === 7 ? "This week" : `Last ${counted(periodDays, "day")}`;
   return `${name} on ${site}`;
+}
+
+/** The top lists to choose from, each name once: a site can have many with random songs. The one that is on is always there. */
+export function topListsOf(rankings: Ranking[], list: string | undefined, nameOf: (ranking: Ranking) => string) {
+  const isOn = ({ path }: Ranking) => path === list;
+  const byName = new Map([...rankings, ...rankings.filter(isOn)].map((each) => [nameOf(each), each.path]));
+  return [...byName].map(([name, value]) => ({ value, name }));
+}
+
+/** What the number of a ranking is. Only its description says it. */
+export function scoreName({ description }: Ranking): string {
+  return /\bdownloads\b/i.test(description) ? "Downloads" : "Score";
 }

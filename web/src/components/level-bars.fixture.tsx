@@ -1,8 +1,13 @@
+import { create } from "@bufbuild/protobuf";
+
 import { LevelBars } from "@/components/level-bars";
+import { LevelCountSchema } from "@/gen/api/grooverr/v1/level_count_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 const levels = (counts: Record<number, number>, stepsType = StepsType.DANCE_SINGLE) =>
-  Object.entries(counts).map(([level, chartCount]) => ({ stepsType, level: Number(level), chartCount }));
+  Object.entries(counts).map(([level, chartCount]) =>
+    create(LevelCountSchema, { stepsType, level: Number(level), chartCount }),
+  );
 const wide = levels({ 1: 12, 3: 20, 5: 22, 7: 25, 8: 9, 9: 24, 10: 16, 11: 11, 12: 6, 13: 1 });
 
 export default (

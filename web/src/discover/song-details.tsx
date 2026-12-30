@@ -4,32 +4,30 @@ import { ExternalLinkIcon, PauseIcon, PlayIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { bpmText, lengthText } from "@/charts/format";
-import { LevelChip } from "@/components/level-chip";
 import { ErrorNotice } from "@/components/notice";
+import { StepArtistLinks } from "@/components/pack-row";
 import { Loading } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { packOf, siteOf } from "@/discover/format";
 import { GetButton } from "@/discover/get-button";
-import { StepArtistLinks } from "@/discover/publication-facts";
-import { usePublication, usePublicationSong, useRelease, useSiteNames } from "@/discover/use-catalogue";
+import { sourceOf } from "@/discover/publication-songs";
+import { SongLevels } from "@/discover/song-levels";
+import { usePublication, usePublicationSong, useNames, useRelease } from "@/discover/use-catalogue";
 import type { Wanted } from "@/discover/use-downloads";
 import { PublicationSongSchema } from "@/gen/api/grooverr/v1/publication_song_pb";
-import type { Release_Steps } from "@/gen/api/grooverr/v1/release_pb";
 import { usePlay } from "@/preview/use-play";
 import { shortcuts } from "@/shortcuts";
-import { usePlayStyle } from "@/songs/play-style";
 
 type SongDetailsProps = { path: string; onGet: (wanted: Wanted) => void; onClose: () => void };
 
-/** A song that a site has: what is known about it, and how to get only this one. */
+/** A song that a site has: what is known about it, and how to get it. */
 export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
   const { data: song, error } = usePublicationSong(path);
   const { data: publication } = usePublication(packOf(path));
   // The page of the song on the first site, which can also say more about its steps.
   const { data: release } = useRelease(song?.releases[0]);
-  const nameOf = useSiteNames();
-  // What the library has asks no site.
-  const source = song?.song || song?.releasePreview.replace(/\/preview$/, "") || undefined;
+  const names = useNames();
+  const source = song && sourceOf(song);
   const { play, isPlaying } = usePlay(source === undefined ? undefined : { song: source });
   useHotkeys([
     { hotkey: shortcuts.preview, callback: play },
@@ -39,10 +37,19 @@ export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
   const facts: [string, ReactNode][] = song
     ? [
         ["Pack", publication?.displayName],
-        ["Sites", song.releases.map((each) => nameOf(siteOf(each))).join(", ")],
+        ["Sites", song.releases.map((each) => names.site(siteOf(each))).join(", ")],
         ["BPM", isFieldSet(song, minBpm) && bpmText(song)],
         ["Length", isFieldSet(song, lengthSeconds) && lengthText(song.lengthSeconds)],
-        ["Steps by", song.stepArtists.length > 0 ? <StepArtistLinks paths={song.stepArtists} /> : release?.credit],
+        [
+          "Steps by",
+          song.stepArtists.length > 0 ? (
+            <StepArtistLinks
+              stepArtists={song.stepArtists.map((artist) => ({ path: artist, name: names.artist(artist) }))}
+            />
+          ) : (
+            release?.credit
+          ),
+        ],
       ]
     : [];
   return (
@@ -79,7 +86,7 @@ export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
               </Button>
             )}
           </div>
-          <Levels steps={song.steps.length > 0 ? song.steps : (release?.steps ?? [])} />
+          <SongLevels song={song} steps={release?.steps.length ? release.steps : song.steps} />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             {facts.map(
               ([name, value]) =>
@@ -94,23 +101,5 @@ export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
         </>
       )}
     </section>
-  );
-}
-
-/** Each level of the chosen style. */
-function Levels({ steps }: { steps: Release_Steps[] }) {
-  const { name, stepsType } = usePlayStyle();
-  const own = steps.filter((each) => each.stepsType === stepsType).toSorted((a, b) => a.level - b.level);
-  if (steps.length === 0) return null;
-  if (own.length === 0) return <p className="text-muted-foreground">No {name.toLowerCase()}</p>;
-  return (
-    <ul aria-label="Levels" className="flex flex-wrap gap-y-1">
-      {own.map(({ difficulty, level }, index) => (
-        // A song can have many edits.
-        <li key={index}>
-          <LevelChip difficulty={difficulty} level={level} />
-        </li>
-      ))}
-    </ul>
   );
 }

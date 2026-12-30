@@ -89,7 +89,11 @@ function DownloadLine({ download, onClear }: { download: Download; onClear: (() 
         ))}
       </span>
       {state === Download_State.SUCCEEDED ? (
-        pack !== undefined && <InLibrary name={displayName} pack={pack} song={song || undefined} />
+        pack === undefined ? (
+          <span className="text-muted-foreground">Not in the library any more</span>
+        ) : (
+          <InLibrary name={displayName} pack={pack} song={song || undefined} />
+        )
       ) : (
         <DownloadProgress download={download} />
       )}

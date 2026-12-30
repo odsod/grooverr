@@ -1,10 +1,20 @@
-import { CircleAlertIcon } from "lucide-react";
+import { ChevronDownIcon, CircleAlertIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { sizeText } from "@/discover/format";
-import { useRetry } from "@/discover/use-downloads";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { siteOf, sizeText } from "@/discover/format";
+import { useRelease, useSiteNames } from "@/discover/use-catalogue";
+import { useRetry, type Wanted } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
+import { type Indexer, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 import { useCanChange } from "@/playlists/use-can-change";
+import { useSites } from "@/settings/use-sites";
 
 const WORDS: Record<Download_State, string> = {
   [Download_State.STATE_UNSPECIFIED]: "",
@@ -15,11 +25,24 @@ const WORDS: Record<Download_State, string> = {
   [Download_State.FAILED]: "Failed",
 };
 
+type DownloadProgressProps = {
+  download: Download;
+  /** All releases of the same thing, and how to get one, if the page knows them. */
+  releases?: string[];
+  onGet?: ((wanted: Wanted) => void) | undefined;
+};
+
 /** How much has come, or a way to try again. */
-export function DownloadProgress({ download }: { download: Download }) {
+export function DownloadProgress({ download, releases = [], onGet }: DownloadProgressProps) {
   const retry = useRetry();
   const canGet = useCanChange()("");
   const { path, displayName, state, problems, downloadedBytes, sizeBytes } = download;
+  const release = download.content.case === "release" ? download.content.value : "";
+  const site = useSites().data?.find((each) => each.path === siteOf(release));
+  const isBlocked = problems.some(({ reason }) => reason === Problem_Reason.INDEXER_BLOCKED);
+  // Later the site can answer again, and then it is worth another try.
+  if (state === Download_State.FAILED && isBlocked && site && site.state !== Indexer_State.ACTIVE)
+    return <OtherWays download={download} site={site} releases={releases} onGet={canGet ? onGet : undefined} />;
   if (state === Download_State.FAILED) {
     return (
       <Button
@@ -47,5 +70,43 @@ export function DownloadProgress({ download }: { download: Download }) {
         {isComing ? (percent === undefined ? sizeText(downloadedBytes) : `${percent} %`) : WORDS[state]}
       </span>
     </span>
+  );
+}
+
+/** To try a site again that blocks programs is no use today. Another site can have it, and a person can get it there. Its page is only known if Grooverr has read it before. */
+function OtherWays({ download, site, releases = [], onGet }: DownloadProgressProps & { site: Indexer }) {
+  const nameOf = useSiteNames();
+  const { data } = useRelease(download.content.case === "release" ? download.content.value : undefined);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          className="w-32 shrink-0 border-destructive px-2"
+          title={download.problems.map(({ message }) => message).join(" ")}
+          aria-label={`${site.displayName} blocks programs. Other ways to get ${download.displayName}`}
+        >
+          <CircleAlertIcon className="text-destructive" />
+          Blocked
+          <ChevronDownIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {onGet &&
+          releases
+            .filter((release) => siteOf(release) !== site.path)
+            .map((release) => (
+              <DropdownMenuItem key={release} onSelect={() => onGet({ release })}>
+                Get from {nameOf(siteOf(release))}
+              </DropdownMenuItem>
+            ))}
+        <DropdownMenuItem asChild>
+          <a href={data?.pageUrl || site.siteUrl} target="_blank" rel="noreferrer">
+            Open {data?.pageUrl && "its page on "}
+            {site.displayName}
+          </a>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

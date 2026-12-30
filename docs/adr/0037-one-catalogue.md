@@ -129,6 +129,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - By event and by step artist, as in the library.
 - By level: `chart_count(9, 11) >= 10` finds packs with at least 10 charts at the levels 9 to 11.
 - By name, date, number of songs, plays of the last week, or **the order of one ranking**. A client names the ranking, because the numbers of two sites cannot be compared.
+- Songs also by the plays of their pack, because no site counts the plays of all songs.
 
 ### Plays of a chart
 

@@ -2,7 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { meQuery } from "@/api/client";
 import { ChoiceFilter, Filters, LevelFilter, ToggleFilter } from "@/components/filters";
-import { useEventNames } from "@/discover/use-catalogue";
+import { useNames } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { BPMS, hasFilter, keysOf, LENGTHS, type LibrarySearch, NO_FILTERS } from "@/library/search";
 
@@ -16,11 +16,11 @@ type SearchFiltersProps = {
 /** What the songs and the charts must have, or their pack. The tab of the packs has only the filters for packs. */
 export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
   const { data: me } = useSuspenseQuery(meQuery);
-  const nameOf = useEventNames();
+  const names = useNames();
   const { min, max, bpm, length, played, heart, event, tag, show } = search;
   const events = [...new Set(packs.flatMap((pack) => pack.event || []))].map((value) => ({
     value,
-    name: nameOf(value),
+    name: names.event(value),
   }));
   const tags = [...new Set(packs.flatMap((pack) => pack.tags))].toSorted().map((value) => ({ value, name: value }));
   return (

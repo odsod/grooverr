@@ -5,13 +5,13 @@ import { CompassIcon } from "lucide-react";
 
 import { FEW, Few } from "@/components/few";
 import { ErrorNotice, Notice } from "@/components/notice";
+import { PackHeadings } from "@/components/pack-row";
 import { ListBox, Loading } from "@/components/page";
 import { ResultTabs } from "@/components/result-tabs";
 import { Button } from "@/components/ui/button";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { ChartResults } from "@/library/chart-results";
-import { PackRow } from "@/library/pack-row";
-import { PackTree } from "@/library/pack-tree";
+import { LibraryPacks, PackTree } from "@/library/pack-tree";
 import {
   chartFilter,
   findPacks,
@@ -124,19 +124,18 @@ function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
   return (
     <ListBox>
       <Few name="Packs" total={packs.length} onAll={() => onChange({ show: "packs" })}>
-        <ul>
-          {packs.slice(0, FEW).map((pack) => (
-            <PackRow
-              key={pack.path}
-              pack={pack}
-              isOpen={false}
+        <div className="@container">
+          <PackHeadings />
+          <ul>
+            <LibraryPacks
+              packs={packs.slice(0, FEW)}
               // Its songs need more room than there is here.
-              onToggle={() => onChange({ show: "packs", pack: pack.path, chart: undefined })}
-              chart={undefined}
+              open={{}}
+              onToggle={(pack) => onChange({ show: "packs", pack, chart: undefined })}
               onChart={onOpen}
             />
-          ))}
-        </ul>
+          </ul>
+        </div>
       </Few>
       <Few name="Songs" total={page.totalSize} onAll={() => onChange({ show: "songs" })}>
         <ul aria-label="Songs">

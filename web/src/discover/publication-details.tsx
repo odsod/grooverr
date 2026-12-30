@@ -7,6 +7,7 @@ import { counted } from "@/components/counted";
 import { Fold } from "@/components/fold";
 import { ErrorNotice } from "@/components/notice";
 import { dayText, siteOf, sizeText } from "@/discover/format";
+import { Listed } from "@/discover/listed";
 import { PublicationFacts } from "@/discover/publication-facts";
 import { type OpenedSong, PublicationSongs } from "@/discover/publication-songs";
 import { Unreachable } from "@/discover/unreachable";
@@ -16,6 +17,7 @@ import {
   useRelease,
   useSiteNames,
   useSongsInPublication,
+  useSongsOf,
 } from "@/discover/use-catalogue";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import {
@@ -30,7 +32,7 @@ type PublicationDetailsProps = { publication: Publication; opened: OpenedSong };
 /** An opened pack: what the sites know, what is played, and its songs. */
 export function PublicationDetails({ publication, opened }: PublicationDetailsProps) {
   return (
-    <div className="border-l-4 border-primary">
+    <>
       <div className="grid gap-x-8 gap-y-3 border-b p-3 @3xl:grid-cols-2">
         <PublicationFacts publication={publication} />
         <ul aria-label="Sites" className="grid content-start gap-1">
@@ -41,8 +43,26 @@ export function PublicationDetails({ publication, opened }: PublicationDetailsPr
       </div>
       <InLibrary publication={publication} />
       <Plays publication={publication.path} />
-      <PublicationSongs publication={publication} empty="No site says which songs are in this pack." opened={opened} />
-    </div>
+      <Songs publication={publication} opened={opened} />
+    </>
+  );
+}
+
+function Songs({ publication, opened }: PublicationDetailsProps) {
+  const list = useSongsOf(publication.path);
+  const pages = list.data?.pages ?? [];
+  const unreachable = pages[0]?.unreachable ?? [];
+  return (
+    <>
+      {unreachable.length > 0 && (
+        <div className="border-b p-3">
+          <Unreachable sites={unreachable} />
+        </div>
+      )}
+      <Listed list={list} empty="No site says which songs are in this pack.">
+        <PublicationSongs pages={pages.map(({ results }) => results)} publication={publication} opened={opened} />
+      </Listed>
+    </>
   );
 }
 

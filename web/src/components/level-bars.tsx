@@ -1,4 +1,5 @@
 import { counted } from "@/components/counted";
+import type { LevelCount } from "@/gen/api/grooverr/v1/level_count_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import type { LevelRange } from "@/songs/levels";
 
@@ -10,25 +11,14 @@ const NAMES = new Map([
   [StepsType.DANCE_DOUBLE, "Doubles"],
 ]);
 
-type Level = { stepsType: StepsType; level: number; chartCount: number };
-
 type LevelBarsProps = LevelRange & {
   /** How many charts there are at each level. Empty if nobody knows. */
-  levels: readonly Level[];
+  levels: LevelCount[];
 };
 
 /** How many charts a pack has at each level, so small that it fits in a row. Those that a person looks for have a color. */
 export function LevelBars({ levels, min, max }: LevelBarsProps) {
-  // A level means something else in doubles, so the bars are only of the steps that most of the charts have.
-  const kinds = [...Map.groupBy(levels, ({ stepsType }) => stepsType)]
-    .map(([stepsType, own]) => ({
-      name: NAMES.get(stepsType) ?? "Other steps",
-      own,
-      total: own.reduce((sum, { chartCount }) => sum + chartCount, 0),
-      lowest: Math.min(...own.map(({ level }) => level)),
-      highest: Math.max(...own.map(({ level }) => level)),
-    }))
-    .toSorted((a, b) => b.total - a.total);
+  const kinds = kindsOf(levels);
   const [most] = kinds;
   if (!most) return null;
   const bars = PLACES.map((place) =>
@@ -65,11 +55,30 @@ export function LevelBars({ levels, min, max }: LevelBarsProps) {
         })}
       </svg>
       <span aria-hidden className="shrink-0 text-xs text-muted-foreground tabular-nums">
-        {rangeText(most, "–")}
-        {most.name !== "Singles" && ` ${most.name.toLowerCase()}`}
+        {levelsText(levels)}
       </span>
     </span>
   );
+}
+
+/** A level means something else in doubles, so each kind of steps is apart. The one that most of the charts have is first. */
+function kindsOf(levels: LevelCount[]) {
+  return [...Map.groupBy(levels, ({ stepsType }) => stepsType)]
+    .map(([stepsType, own]) => ({
+      name: NAMES.get(stepsType) ?? "Other steps",
+      own,
+      total: own.reduce((sum, { chartCount }) => sum + chartCount, 0),
+      lowest: Math.min(...own.map(({ level }) => level)),
+      highest: Math.max(...own.map(({ level }) => level)),
+    }))
+    .toSorted((a, b) => b.total - a.total);
+}
+
+/** The lowest and the highest level, such as `7–9` or `7–9 doubles`. Empty if nobody knows. */
+export function levelsText(levels: LevelCount[]): string {
+  const [most] = kindsOf(levels);
+  if (!most) return "";
+  return rangeText(most, "–") + (most.name === "Singles" ? "" : ` ${most.name.toLowerCase()}`);
 }
 
 function placeOf(level: number): number {

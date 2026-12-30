@@ -108,6 +108,11 @@ export const test = base.extend<{ songs: { list: TestSong[] }; grooverr: Groover
     await rm(folder, { recursive: true });
   },
   baseURL: async ({ grooverr }, provide) => provide(grooverr.url),
+  // A made-up answer that is still on its way when the test ends is done before the page closes.
+  page: async ({ page }, provide) => {
+    await provide(page);
+    await page.unrouteAll({ behavior: "wait" });
+  },
 });
 
 /** The program says in its log on which port it runs. */

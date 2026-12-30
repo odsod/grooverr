@@ -8,7 +8,7 @@ type ResultTabsProps<T extends string> = {
 /** What a search found, by type. */
 export function ResultTabs<T extends string>({ tabs, value, onChange }: ResultTabsProps<T>) {
   return (
-    <div role="tablist" aria-label="Results" className="flex shrink-0 gap-2 overflow-x-auto p-0.5">
+    <div role="tablist" aria-label="Results" className="flex flex-wrap gap-2 p-0.5">
       {tabs
         .filter(({ type, total }) => type === value || total !== 0)
         .map(({ type, name, total }) => (

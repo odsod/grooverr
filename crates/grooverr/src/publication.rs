@@ -318,6 +318,7 @@ pub(crate) struct SongPublication {
     pub(crate) pack: Option<String>,
     pub(crate) event: Option<String>,
     pub(crate) tags: Vec<String>,
+    pub(crate) weekly_play_count: Option<i32>,
 }
 
 /// Reads publications for the join of songs, or one of them.
@@ -330,7 +331,8 @@ pub(crate) fn song_publications(
             json_extract(publication.value, '$.displayName') AS display_name,
             COALESCE(json_extract(publication.value, '$.releases'), '[]') AS releases,
             json_extract(publication.value, '$.event') AS event,
-            COALESCE(json_extract(publication.value, '$.tags'), '[]') AS tags
+            COALESCE(json_extract(publication.value, '$.tags'), '[]') AS tags,
+            {WEEKLY_PLAY_COUNT} AS weekly_play_count
          FROM publication"
     );
     let sql = if only.is_some() {
@@ -348,6 +350,7 @@ pub(crate) fn song_publications(
             releases: row::json(row, "releases")?.unwrap_or_default(),
             event: row.get("event")?,
             tags: row::json(row, "tags")?.unwrap_or_default(),
+            weekly_play_count: row.get("weekly_play_count")?,
         })
     };
     let mut statement = conn.prepare(&sql)?;

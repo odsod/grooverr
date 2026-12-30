@@ -1,7 +1,8 @@
 import { cn } from "cn";
 import { type ReactNode, useEffect, useState } from "react";
 
-import { describeError } from "@/api/errors";
+import { describeError, reasonOf } from "@/api/errors";
+import { ErrorReason } from "@/gen/api/grooverr/v1/error_reason_pb";
 import { Lanes } from "@/preview/lanes";
 import { endOf, keyOf } from "@/preview/notes";
 import { PreviewBar } from "@/preview/preview-bar";
@@ -19,6 +20,10 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (preview) playback.load(preview.audioUrl, preview.sampleOffsetSeconds);
   }, [preview, playback]);
+  useEffect(() => {
+    if (error) playback.stop();
+  }, [error, playback]);
+  const isGone = error !== null && reasonOf(error) === ErrorReason.NOT_FOUND;
 
   const all = preview?.steps.map((each, index) => ({ key: keyOf(each, index), steps: each })) ?? [];
   // A release names no chart, so it starts with the difficulty of the song before.
@@ -65,7 +70,7 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
           onArrows={() => setArrows(!arrows)}
           onClose={() => show(undefined)}
           wait={isFetching ? "Getting the song from its site…" : undefined}
-          note={error ? describeError(error).detail : noSound}
+          note={isGone ? "Grooverr does not find this song now." : error ? describeError(error).detail : noSound}
         >
           {length > 0 && <StepGraph steps={steps} seconds={length} playback={playback} />}
         </PreviewBar>

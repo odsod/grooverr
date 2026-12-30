@@ -157,9 +157,8 @@ async fn read_range(
     let expected = end - start + 1;
     let mut bytes = 0_u64;
     while let Some(chunk) = response.chunk().await.map_err(|error| {
-        Failure::HostDown(format!(
-            "The host stopped sending its part of the pack: {error}."
-        ))
+        tracing::info!(%error, "a part of a pack stopped");
+        Failure::HostDown("The host stopped sending its part of the pack.".to_owned())
     })? {
         bytes += chunk.len() as u64;
         if bytes > expected {

@@ -245,8 +245,8 @@ pub struct ListPublicationSongsRequest {
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, such as `-length_seconds`. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the
-    /// pack.
+    /// Fields to sort by, such as `-length_seconds`. `weekly_play_count` is that of its pack, because no site counts it for all songs, and unknown
+    /// comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the pack.
     ///
     /// Field 5: `order_by`
     #[serde(

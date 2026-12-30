@@ -38,6 +38,7 @@ test("each shared component has a fixture beside it", () => {
 /** Text needs 4.5, and the line of a field or of what has the focus needs 3 (WCAG 2.2 AA). */
 const CONTRAST: [front: string, backs: string[], least: number][] = [
   ["foreground", ["background", "card", "popover", "muted", "accent"], 4.5],
+  ["foreground", ["picture-1", "picture-2", "picture-3", "picture-4", "picture-5", "picture-6"], 4.5],
   ["muted-foreground", ["background", "card", "popover", "accent"], 4.5],
   ["primary", ["card"], 4.5],
   ["primary-foreground", ["primary"], 4.5],
