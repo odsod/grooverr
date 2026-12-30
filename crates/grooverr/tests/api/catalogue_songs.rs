@@ -654,6 +654,11 @@ async fn songs_in_ranking_search_link_and_loose_song_of_zenius() {
         "{top}"
     );
     assert_eq!(top["rankingEntries"][0]["displayName"], "Top Song", "{top}");
+    assert_eq!(
+        top["releasePreview"],
+        format!("{ZENIUS}/releases/song-40/preview"),
+        "{top}"
+    );
 
     let searched = server
         .member()

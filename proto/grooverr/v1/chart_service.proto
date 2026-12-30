@@ -97,7 +97,7 @@ message ListChartsRequest {
     (buf.validate.field).cel = {
       id: "order_by"
       message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `create_time`, or only `random`"
-      expression: "this.matches('^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time))*)$')"
+      expression: "this.matches('^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time))*)?$')"
     }
   ];
 }

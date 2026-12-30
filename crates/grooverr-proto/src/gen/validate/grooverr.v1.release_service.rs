@@ -185,7 +185,7 @@ impl ::protovalidate_buffa::Validate for ListReleasesRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|song_count|size_bytes|publish_time)(, *-?(display_name|song_count|size_bytes|publish_time))*)$",
+                                    "^(-?(display_name|song_count|size_bytes|publish_time)(, *-?(display_name|song_count|size_bytes|publish_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -326,7 +326,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListReleasesRequestView<
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|song_count|size_bytes|publish_time)(, *-?(display_name|song_count|size_bytes|publish_time))*)$",
+                                    "^(-?(display_name|song_count|size_bytes|publish_time)(, *-?(display_name|song_count|size_bytes|publish_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });

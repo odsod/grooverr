@@ -284,14 +284,16 @@ pub struct ListPublicationSongsRequestView<'a> {
     ///   its order.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
-    /// - Paths: `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
     /// - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
+    /// - List of text: `tags`, those of its pack. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
     ///
     /// Examples:
     /// - By title: `search("butterfly")`
+    /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
     /// - Popular songs that the library does not have: `in_ranking("indexers/zenius-i-vanisher/rankings/top-user") && song == null`
     ///
     /// Field 4: `filter`
@@ -617,14 +619,16 @@ impl ListPublicationSongsRequestOwnedView {
     ///   its order.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
-    /// - Paths: `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
     /// - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
+    /// - List of text: `tags`, those of its pack. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
     ///
     /// Examples:
     /// - By title: `search("butterfly")`
+    /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
     /// - Popular songs that the library does not have: `in_ranking("indexers/zenius-i-vanisher/rankings/top-user") && song == null`
     ///
     /// Field 4: `filter`

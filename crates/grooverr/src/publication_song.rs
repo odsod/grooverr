@@ -8,10 +8,10 @@ use grooverr_core::{
     id::{from_name_alone, sha256},
     text::fold,
 };
-use grooverr_indexers::{PackList, RankingList, Want};
+use grooverr_indexers::{ChartSong, PackCharts, PackList, Provides, RankingList, Want};
 use grooverr_proto::v1::{
     GetPublicationSongRequest, ListPublicationSongsRequest, ListPublicationSongsResponse,
-    PublicationSong, PublicationSongService, RankingEntry, Release,
+    PublicationSong, PublicationSongService, RankingEntry, Release, indexer::State as IndexerState,
     ranking_entry::Type as EntryType, release::Type as ReleaseType,
 };
 use rusqlite::Connection;
@@ -33,27 +33,23 @@ use crate::{
     step_artist,
 };
 
-const DISPLAY_NAME: &str = "json_extract(value, '$.displayName')";
-const ARTIST: &str = "json_extract(value, '$.artist')";
-const LENGTH_SECONDS: &str = "CAST(json_extract(value, '$.lengthSeconds') AS INTEGER)";
-const MIN_BPM: &str = "CAST(json_extract(value, '$.minBpm') AS REAL)";
-const MAX_BPM: &str = "CAST(json_extract(value, '$.maxBpm') AS REAL)";
-const MIN_LEVEL: &str = "(SELECT MIN(CAST(json_extract(step.value, '$.level') AS INTEGER))
-    FROM json_each(COALESCE(json_extract(value, '$.steps'), '[]')) step
-    WHERE json_extract(step.value, '$.level') IS NOT NULL)";
-const MAX_LEVEL: &str = "(SELECT MAX(CAST(json_extract(step.value, '$.level') AS INTEGER))
-    FROM json_each(COALESCE(json_extract(value, '$.steps'), '[]')) step
-    WHERE json_extract(step.value, '$.level') IS NOT NULL)";
-const STEP_ARTISTS: &str = "COALESCE(json_extract(value, '$.stepArtists'), '[]')";
+const DISPLAY_NAME: &str = "json_extract(item.value, '$.displayName')";
+const ARTIST: &str = "json_extract(item.value, '$.artist')";
+const LENGTH_SECONDS: &str = "CAST(json_extract(item.value, '$.lengthSeconds') AS INTEGER)";
+const MIN_BPM: &str = "CAST(json_extract(item.value, '$.minBpm') AS REAL)";
+const MAX_BPM: &str = "CAST(json_extract(item.value, '$.maxBpm') AS REAL)";
+const MIN_LEVEL: &str = "json_extract(item.value, '$.minLevel')";
+const MAX_LEVEL: &str = "json_extract(item.value, '$.maxLevel')";
+const STEP_ARTISTS: &str = "COALESCE(json_extract(item.value, '$.stepArtists'), '[]')";
 
 const FUNCTIONS: &[Function] = &[
     Function {
         name: "search",
         arguments: [Some(Argument::Folded), None, None],
-        sql: "has_words(json_extract(value, '$.search'), ?)",
+        sql: "has_words(json_extract(item.value, '$.search'), ?)",
         number: false,
         order: Some((
-            "CASE WHEN json_extract(value, '$.search') = ? THEN 0 WHEN instr(json_extract(value, '$.search'), ?) > 0 THEN 1 ELSE 2 END",
+            "CASE WHEN json_extract(item.value, '$.title') = ? THEN 0 WHEN instr(json_extract(item.value, '$.search'), ?) > 0 THEN 1 ELSE 2 END",
             2,
         )),
     },
@@ -84,15 +80,30 @@ const TABLE: Table = Table {
         field("max_level", MAX_LEVEL, Kind::Number),
         field(
             "song",
-            "json_extract(value, '$.song')",
+            "json_extract(item.value, '$.song')",
             Kind::Path(Some(("song", "path"))),
         ),
         field(
             "indexers",
-            "COALESCE(json_extract(value, '$.indexers'), '[]')",
+            "COALESCE(json_extract(item.value, '$.indexers'), '[]')",
             Kind::Texts,
         ),
         field("step_artists", STEP_ARTISTS, Kind::Texts),
+        field(
+            "publication",
+            "json_extract(item.value, '$.publication')",
+            Kind::Path(Some(("publication", "path"))),
+        ),
+        field(
+            "event",
+            "json_extract(item.value, '$.event')",
+            Kind::Path(Some(("event", "path"))),
+        ),
+        field(
+            "tags",
+            "COALESCE(json_extract(item.value, '$.tags'), '[]')",
+            Kind::Texts,
+        ),
     ],
     functions: FUNCTIONS,
     lists: &[],
@@ -101,12 +112,15 @@ const TABLE: Table = Table {
 const ORDERS: &[Order] = &[
     (
         "display_name",
-        "json_extract(value, '$.displayName') COLLATE NOCASE",
+        "json_extract(item.value, '$.displayName') COLLATE NOCASE",
     ),
-    ("artist", "json_extract(value, '$.artist') COLLATE NOCASE"),
+    (
+        "artist",
+        "json_extract(item.value, '$.artist') COLLATE NOCASE",
+    ),
     (
         "length_seconds",
-        "CAST(json_extract(value, '$.lengthSeconds') AS INTEGER)",
+        "CAST(json_extract(item.value, '$.lengthSeconds') AS INTEGER)",
     ),
 ];
 
@@ -117,16 +131,20 @@ struct RankingRef {
 }
 
 #[derive(Clone, Serialize)]
-struct SongItem {
+struct SongItem<'a> {
     #[serde(flatten)]
     song: PublicationSong,
     indexers: Vec<String>,
+    title: String,
     search: String,
     rankings: Vec<RankingRef>,
+    publication: &'a str,
+    event: Option<&'a str>,
+    tags: &'a [String],
 }
 
-impl SongItem {
-    fn new(song: PublicationSong) -> Self {
+impl<'a> SongItem<'a> {
+    fn new(song: PublicationSong, publication: &'a SongPublication) -> Self {
         let mut indexers = BTreeSet::new();
         for release in &song.releases {
             if let Some((indexer, _)) = release.split_once("/releases/") {
@@ -149,31 +167,36 @@ impl SongItem {
                 position: entry.position.unwrap_or(0),
             });
         }
-        let search = fold(&format!(
-            "{} {}",
-            song.display_name.as_deref().unwrap_or_default(),
-            song.artist.as_deref().unwrap_or_default()
-        ));
+        let title = fold(song.display_name.as_deref().unwrap_or_default());
+        let artist = fold(song.artist.as_deref().unwrap_or_default());
+        let search = format!("{title} {artist}");
         Self {
             song,
             indexers: indexers.into_iter().collect(),
+            title,
             search,
             rankings,
+            publication: &publication.path,
+            event: publication.event.as_deref(),
+            tags: &publication.tags,
         }
     }
 }
 
 struct Catalogue {
     rows: Vec<SongPublication>,
+    by_path: HashMap<String, usize>,
     by_release: HashMap<String, String>,
     by_slug: HashMap<String, Vec<usize>>,
 }
 
 impl Catalogue {
     fn new(rows: Vec<SongPublication>) -> Self {
+        let mut by_path = HashMap::new();
         let mut by_release = HashMap::new();
         let mut by_slug = HashMap::<String, Vec<usize>>::new();
         for (index, row) in rows.iter().enumerate() {
+            by_path.insert(row.path.clone(), index);
             for release in &row.releases {
                 by_release.insert(release.clone(), row.path.clone());
             }
@@ -181,6 +204,7 @@ impl Catalogue {
         }
         Self {
             rows,
+            by_path,
             by_release,
             by_slug,
         }
@@ -217,24 +241,26 @@ struct SiteData {
     searches: Vec<PackList>,
     packs: Vec<Release>,
     rankings: Vec<RankingList>,
+    chart_songs: Vec<(String, Vec<ChartSong>)>,
     song_archives: bool,
+    ready: bool,
 }
 
 struct SongOffer {
-    site: String,
+    site: usize,
     release: Release,
     ranking: Option<(String, RankingEntry)>,
 }
 
 impl SongOffer {
-    fn new(site: &str, release: Release, ranking: Option<(String, RankingEntry)>) -> Option<Self> {
+    fn new(site: usize, release: Release, ranking: Option<(String, RankingEntry)>) -> Option<Self> {
         let song = release.r#type.and_then(|kind| kind.as_known()) == Some(ReleaseType::SONG);
         let named = release
             .display_name
             .as_deref()
             .is_some_and(|name| !name.trim().is_empty());
-        (song && named).then(|| Self {
-            site: site.to_owned(),
+        (song && named).then_some(Self {
+            site,
             release,
             ranking,
         })
@@ -274,7 +300,7 @@ impl SongBuilder {
         self.artist().map(from_name_alone)
     }
 
-    fn has_site(&self, site: &str) -> bool {
+    fn has_site(&self, site: usize) -> bool {
         self.offers.iter().any(|offer| offer.site == site)
     }
 
@@ -289,7 +315,12 @@ impl SongBuilder {
     }
 }
 
-fn ranking_offers(list: &RankingList, entry: &RankingEntry, site: &str) -> Vec<SongOffer> {
+fn ranking_offers(
+    list: &RankingList,
+    entry: &RankingEntry,
+    site: usize,
+    song_archives: bool,
+) -> Vec<SongOffer> {
     if entry.r#type.and_then(|kind| kind.as_known()) != Some(EntryType::SONG) {
         return Vec::new();
     }
@@ -317,6 +348,7 @@ fn ranking_offers(list: &RankingList, entry: &RankingEntry, site: &str) -> Vec<S
                 r#type: Some(ReleaseType::SONG.into()),
                 artist: entry.artist.clone(),
                 pack_display_name: entry.pack_display_name.clone(),
+                has_preview: Some(song_archives),
                 ..Release::default()
             };
             SongOffer::new(site, release, Some((entry_path.to_owned(), entry.clone())))
@@ -346,13 +378,28 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
         let rankings =
             answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default();
+        let chart_songs = if info.gives(Provides::CHARTS) {
+            answer::saved_prefix::<PackCharts>(conn, &path, "charts:")?
+                .into_iter()
+                .map(|(id, charts)| (id, charts.songs))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let searches = answer::saved_prefix::<PackList>(conn, &path, "search:")?
+            .into_iter()
+            .map(|(_, pack)| pack)
+            .collect();
+        let state = indexer.state.and_then(|state| state.as_known());
         sites.push(SiteData {
             newest,
-            searches: answer::saved_like::<PackList>(conn, &path, "search:%")?,
+            searches,
             packs: Vec::new(),
             rankings,
+            chart_songs,
             path,
             song_archives: info.song_archives,
+            ready: !matches!(state, Some(IndexerState::SUSPENDED | IndexerState::FAILED)),
         });
     }
     Ok(sites)
@@ -360,7 +407,7 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
 
 fn add_all_packs(conn: &Connection, sites: &mut [SiteData]) -> Result<(), Error> {
     for site in sites {
-        for pack in answer::saved_like::<PackList>(conn, &site.path, "pack:%")? {
+        for (_, pack) in answer::saved_prefix::<PackList>(conn, &site.path, "pack:")? {
             site.packs.extend(pack.releases);
         }
     }
@@ -399,7 +446,7 @@ fn load_step_artist_names(conn: &Connection) -> Result<HashMap<String, String>, 
     Ok(names)
 }
 
-fn site_offers(site: &SiteData) -> Vec<SongOffer> {
+fn site_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
     let mut offers = Vec::new();
     let releases = site
         .packs
@@ -407,13 +454,68 @@ fn site_offers(site: &SiteData) -> Vec<SongOffer> {
         .chain(&site.newest.releases)
         .chain(site.searches.iter().flat_map(|search| &search.releases));
     for release in releases {
-        if let Some(offer) = SongOffer::new(&site.path, release.clone(), None) {
+        if let Some(offer) = SongOffer::new(index, release.clone(), None) {
             offers.push(offer);
         }
     }
+    for offer in chart_offers(index, site) {
+        offers.push(offer);
+    }
     for list in &site.rankings {
         for entry in &list.entries {
-            offers.extend(ranking_offers(list, entry, &site.path));
+            offers.extend(ranking_offers(list, entry, index, site.song_archives));
+        }
+    }
+    offers
+}
+
+fn chart_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
+    let mut pack_names = HashMap::<&str, &str>::new();
+    for list in &site.rankings {
+        for entry in &list.entries {
+            if entry.r#type.and_then(|kind| kind.as_known()) != Some(EntryType::PACK) {
+                continue;
+            }
+            let Some(id) = entry
+                .path
+                .as_deref()
+                .and_then(|path| path.rsplit_once("/entries/"))
+                .map(|(_, id)| id)
+            else {
+                continue;
+            };
+            if let Some(name) = entry.display_name.as_deref() {
+                pack_names.entry(id).or_insert(name);
+            }
+        }
+    }
+    let mut offers = Vec::new();
+    for (id, songs) in &site.chart_songs {
+        let Some(name) = pack_names.get(id.as_str()) else {
+            continue;
+        };
+        for song in songs {
+            let steps = song
+                .charts
+                .iter()
+                .map(|chart| grooverr_proto::v1::release::Steps {
+                    steps_type: chart.steps_type.map(Into::into),
+                    difficulty: chart.difficulty.map(Into::into),
+                    level: chart.level,
+                    ..Default::default()
+                })
+                .collect();
+            let release = Release {
+                display_name: Some(song.title.clone()),
+                r#type: Some(ReleaseType::SONG.into()),
+                artist: song.artist.clone(),
+                pack_display_name: Some((*name).to_owned()),
+                steps,
+                ..Release::default()
+            };
+            if let Some(offer) = SongOffer::new(index, release, None) {
+                offers.push(offer);
+            }
         }
     }
     offers
@@ -431,18 +533,23 @@ fn find_builder(
     }) {
         return Some(index);
     }
-    indices.iter().copied().find(|&index| {
-        builders[index].title_slug == title && !builders[index].has_site(&offer.site)
-    })
+    indices
+        .iter()
+        .copied()
+        .find(|&index| builders[index].title_slug == title && !builders[index].has_site(offer.site))
+}
+
+struct BuildContext<'a> {
+    sites: &'a [SiteData],
+    catalogue: &'a Catalogue,
+    names: &'a HashMap<String, String>,
 }
 
 fn build_song(
     builder: &SongBuilder,
     path: String,
     pack: Option<&str>,
-    archives: &HashMap<String, bool>,
-    catalogue: &Catalogue,
-    names: &HashMap<String, String>,
+    context: &BuildContext<'_>,
     library: &mut release::Library<'_>,
 ) -> Result<Option<PublicationSong>, Error> {
     let mut song = PublicationSong {
@@ -458,7 +565,7 @@ fn build_song(
         .unwrap_or_default();
     for offer in &builder.offers {
         if let Some(credit) = offer.release.credit.as_deref() {
-            let found = step_artist::named_by(credit, names);
+            let found = step_artist::named_by(credit, context.names);
             if !found.is_empty() {
                 song.step_artists = found;
                 break;
@@ -469,53 +576,24 @@ fn build_song(
         .offers
         .iter()
         .find_map(|offer| offer.release.length_seconds.filter(|seconds| *seconds >= 0));
-    for offer in &builder.offers {
-        let min = offer
-            .release
-            .min_bpm
-            .filter(|bpm| bpm.is_finite() && *bpm >= 0.0);
-        let max = offer
-            .release
-            .max_bpm
-            .filter(|bpm| bpm.is_finite() && *bpm >= 0.0);
-        if let (Some(min), Some(max)) = (min, max)
-            && min <= max
-        {
-            song.min_bpm = Some(min);
-            song.max_bpm = Some(max);
-            break;
-        }
+    if let Some((min, max)) = song_tempos(&builder.offers) {
+        song.min_bpm = Some(min);
+        song.max_bpm = Some(max);
     }
-    song.release_preview = builder.offers.iter().find_map(|offer| {
-        offer
-            .release
-            .has_preview
-            .unwrap_or(false)
-            .then(|| offer.release_path())
-            .flatten()
-            .map(|path| format!("{path}/preview"))
-    });
-    let mut releases = Vec::new();
-    for own_file in [true, false] {
-        for offer in builder
-            .offers
-            .iter()
-            .filter(|offer| archives.get(&offer.site).copied().unwrap_or(false) == own_file)
-        {
-            if let Some(path) = offer.release_path()
-                && !releases.iter().any(|known| known == path)
-            {
-                releases.push(path.to_owned());
-            }
-        }
+    song.release_preview = song_preview(&builder.offers, context.sites);
+    if let Some((min, max)) = song_levels(&builder.offers) {
+        song.min_level = Some(min);
+        song.max_level = Some(max);
     }
-    let Some(publication) = catalogue
-        .rows
-        .iter()
-        .find(|row| row.path == builder.publication)
+    let Some(publication) = context
+        .catalogue
+        .by_path
+        .get(&builder.publication)
+        .map(|&index| &context.catalogue.rows[index])
     else {
         return Ok(None);
     };
+    let mut releases = song_releases(&builder.offers, context.sites);
     if releases.is_empty() {
         releases.clone_from(&publication.releases);
     }
@@ -544,6 +622,66 @@ fn build_song(
     Ok(Some(song))
 }
 
+fn song_tempos(offers: &[SongOffer]) -> Option<(f64, f64)> {
+    offers.iter().find_map(|offer| {
+        let min = offer
+            .release
+            .min_bpm
+            .filter(|bpm| bpm.is_finite() && *bpm >= 0.0)?;
+        let max = offer
+            .release
+            .max_bpm
+            .filter(|bpm| bpm.is_finite() && *bpm >= 0.0)?;
+        (min <= max).then_some((min, max))
+    })
+}
+
+fn song_preview(offers: &[SongOffer], sites: &[SiteData]) -> Option<String> {
+    let previews = offers
+        .iter()
+        .filter_map(|offer| {
+            if offer.release.has_preview != Some(true) {
+                return None;
+            }
+            Some((offer.site, format!("{}/preview", offer.release_path()?)))
+        })
+        .collect::<Vec<_>>();
+    previews
+        .iter()
+        .find(|(site, _)| sites[*site].ready)
+        .or_else(|| previews.first())
+        .map(|(_, path)| path.clone())
+}
+
+fn song_levels(offers: &[SongOffer]) -> Option<(i32, i32)> {
+    let exact = offers
+        .iter()
+        .find_map(|offer| level_range(&offer.release.steps));
+    let range = offers.iter().find_map(|offer| {
+        let min = offer.release.min_level?;
+        let max = offer.release.max_level?;
+        (min >= 0 && max >= min).then_some((min, max))
+    });
+    exact.or(range)
+}
+
+fn song_releases(offers: &[SongOffer], sites: &[SiteData]) -> Vec<String> {
+    let mut releases = Vec::new();
+    for own_file in [true, false] {
+        for offer in offers
+            .iter()
+            .filter(|offer| sites[offer.site].song_archives == own_file)
+        {
+            if let Some(path) = offer.release_path()
+                && !releases.iter().any(|known| known == path)
+            {
+                releases.push(path.to_owned());
+            }
+        }
+    }
+    releases
+}
+
 fn join(
     sites: &[SiteData],
     catalogue: &Catalogue,
@@ -552,8 +690,8 @@ fn join(
 ) -> Result<Vec<PublicationSong>, Error> {
     let mut builders = Vec::<SongBuilder>::new();
     let mut by_publication = HashMap::<String, Vec<usize>>::new();
-    for site in sites {
-        for offer in site_offers(site) {
+    for (index, site) in sites.iter().enumerate() {
+        for offer in site_offers(index, site) {
             let Some(publication) = catalogue.resolve(&offer) else {
                 continue;
             };
@@ -573,10 +711,11 @@ fn join(
             });
         }
     }
-    let archives = sites
-        .iter()
-        .map(|site| (site.path.clone(), site.song_archives))
-        .collect::<HashMap<_, _>>();
+    let context = BuildContext {
+        sites,
+        catalogue,
+        names,
+    };
     let mut duplicates = HashMap::<(String, String), usize>::new();
     let mut songs = Vec::with_capacity(builders.len());
     for builder in builders {
@@ -593,22 +732,31 @@ fn join(
         *count += 1;
         let path = format!("{}/songs/{slug}", builder.publication);
         let pack = catalogue
-            .rows
-            .iter()
-            .find(|row| row.path == builder.publication)
+            .by_path
+            .get(&builder.publication)
+            .map(|&index| &catalogue.rows[index])
             .and_then(|row| row.pack.as_deref())
             .map(ToOwned::to_owned);
         songs.extend(build_song(
             &builder,
             path,
             pack.as_deref(),
-            &archives,
-            catalogue,
-            names,
+            &context,
             library,
         )?);
     }
     Ok(songs)
+}
+
+fn level_range(steps: &[grooverr_proto::v1::release::Steps]) -> Option<(i32, i32)> {
+    let mut levels = steps
+        .iter()
+        .filter_map(|steps| steps.level)
+        .filter(|level| *level >= 0);
+    let first = levels.next()?;
+    Some(levels.fold((first, first), |(min, max), level| {
+        (min.min(level), max.max(level))
+    }))
 }
 
 fn published_songs(
@@ -679,10 +827,22 @@ fn list(
     let names = load_step_artist_names(conn)?;
     let mut library = release::Library::new(conn)?;
     let songs = join(&sites, &catalogue, &names, &mut library)?;
-    let items = songs.into_iter().map(SongItem::new).collect::<Vec<_>>();
-    let found = list::read(conn, &items, condition, order_by, ORDERS, page)?;
     unreachable.sort();
     unreachable.dedup();
+    let items = songs
+        .into_iter()
+        .map(|song| {
+            let row = song
+                .path
+                .as_deref()
+                .and_then(|path| path.rsplit_once("/songs/"))
+                .and_then(|(publication, _)| catalogue.by_path.get(publication))
+                .map(|&index| &catalogue.rows[index]);
+            Some(SongItem::new(song, row?))
+        })
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| error::not_found(parent))?;
+    let found = list::read(conn, &items, condition, order_by, ORDERS, page)?;
     Ok(ListPublicationSongsResponse {
         results: found.results.into_iter().map(|item| item.song).collect(),
         next_page_token: found.next_token,

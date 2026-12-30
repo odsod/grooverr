@@ -82,6 +82,7 @@ design:
 17. **AC-18** A song in a folder of a person's own names the packs of the catalogue that have the same chart. A song that no site knows says nothing. _Check: system test._
 18. **AC-19** A site that refuses with status 403 keeps its lists, is named as blocked, and is asked again by itself, also after a new start. _Check: system test._
 19. **AC-20** A site that is slow or blocked does not hold up the reading of another one, and a person does not wait for a reading in the background. _Check: system test._
+20. **AC-24** A song of a top list has a preview if a site that works has its file. _Check: system test._
 
 ## Boundaries
 

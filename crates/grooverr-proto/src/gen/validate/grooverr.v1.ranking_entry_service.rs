@@ -185,7 +185,7 @@ impl ::protovalidate_buffa::Validate for ListRankingEntriesRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)$",
+                                    "^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -327,7 +327,7 @@ for __buffa::view::ListRankingEntriesRequestView<'_> {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)$",
+                                    "^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });

@@ -8,7 +8,7 @@ use std::{
 
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{
-    Ranking, RankingEntry, StepsType, publication::Level, ranking_entry::Type,
+    Difficulty as DifficultySlot, LevelCount, Ranking, RankingEntry, StepsType, ranking_entry::Type,
 };
 use serde::{Deserialize, Serialize};
 
@@ -140,28 +140,52 @@ impl Indexer for ArrowCloud {
         Ok(vec![popular, week])
     }
 
-    async fn charts(&self, pack_id: &str) -> Result<Vec<String>, Failure> {
+    async fn charts(&self, pack_id: &str) -> Result<Vec<ChartSong>, Failure> {
         let http = &self.0;
         let mut seen = HashSet::new();
-        let mut hashes = Vec::new();
+        let mut songs = Vec::new();
         for page in 1..=HASHES_MAX_PAGES {
             let path = format!("/simfiles?packId={pack_id}&page={page}&limit=100");
             let text = http.get_text(&path, MAX_BODY_BYTES).await?;
             let answer: Simfiles = parse_json(&text, "ArrowCloud")?;
             let count = answer.data.len();
             for simfile in answer.data {
-                for chart in simfile.charts {
-                    let hash = chart.hash.trim();
-                    if !hash.is_empty() && seen.insert(hash.to_owned()) {
-                        hashes.push(hash.to_owned());
-                    }
+                let charts = simfile
+                    .charts
+                    .into_iter()
+                    .filter_map(|chart| {
+                        let hash = chart.hash.trim();
+                        if hash.is_empty() || !seen.insert(hash.to_owned()) {
+                            return None;
+                        }
+                        let steps_type = grooverr_core::steps_type::from_simfile(&chart.steps_type);
+                        let steps_type =
+                            (steps_type != StepsType::STEPS_TYPE_UNKNOWN).then_some(steps_type);
+                        Some(Chart {
+                            hash: hash.to_owned(),
+                            steps_type,
+                            difficulty: difficulty_of(&chart.difficulty),
+                            level: chart.meter.filter(|meter| *meter >= 0),
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                if charts.is_empty() {
+                    continue;
                 }
+                songs.push(ChartSong {
+                    title: simfile.title.unwrap_or_default().trim().to_owned(),
+                    artist: simfile
+                        .artist
+                        .map(|artist| artist.trim().to_owned())
+                        .filter(|artist| !artist.is_empty()),
+                    charts,
+                });
             }
             if count == 0 || !answer.meta.has_next_page {
                 break;
             }
         }
-        Ok(hashes)
+        Ok(songs)
     }
 
     async fn plays(&self, pack_id: &str, since: Timestamp) -> Result<Plays, Failure> {
@@ -291,22 +315,62 @@ struct Simfiles {
 #[derive(Deserialize)]
 struct Simfile {
     #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    artist: Option<String>,
+    #[serde(default)]
     charts: Vec<SimfileChart>,
 }
 
 #[derive(Deserialize)]
 struct SimfileChart {
     hash: String,
+    #[serde(default, rename = "stepsType")]
+    steps_type: String,
+    #[serde(default)]
+    difficulty: String,
+    #[serde(default)]
+    meter: Option<i32>,
 }
 
-/// The chart hashes of one pack, as an answer of `charts:<id>`.
+/// The songs and charts of one pack, as an answer of `charts:<id>`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Hashes {
-    /// The date that the pack had when its hashes were read.
+pub struct PackCharts {
+    /// The date that the pack had when its songs were read.
     pub updated_at: String,
-    /// The hashes of its charts, with each hash once.
-    pub hashes: Vec<String>,
+    /// Its songs, with each chart hash once.
+    pub songs: Vec<ChartSong>,
+}
+
+/// A song of a pack with its charts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartSong {
+    /// Its title.
+    pub title: String,
+    /// Its artist. Not set if the site does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artist: Option<String>,
+    /// Its charts.
+    pub charts: Vec<Chart>,
+}
+
+/// One chart of a song.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Chart {
+    /// Its hash.
+    pub hash: String,
+    /// Its steps type. Not set if the site does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps_type: Option<StepsType>,
+    /// Its difficulty. Not set if the site does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub difficulty: Option<DifficultySlot>,
+    /// Its level. Not set if the site does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -549,7 +613,7 @@ struct Counts {
     plays: i32,
 }
 
-fn levels_of(pack: &Entry) -> Vec<Level> {
+fn levels_of(pack: &Entry) -> Vec<LevelCount> {
     let Some(difficulty) = pack.difficulty.as_ref() else {
         return Vec::new();
     };
@@ -562,12 +626,24 @@ fn levels_of(pack: &Entry) -> Vec<Level> {
         .iter()
         .filter_map(|bar| {
             let meter = bar.meter.filter(|meter| *meter >= 0)?;
-            (bar.total > 0).then(|| Level {
+            (bar.total > 0).then(|| LevelCount {
                 steps_type: Some(steps_type.into()),
                 level: Some(meter),
                 chart_count: Some(bar.total),
-                ..Level::default()
+                ..LevelCount::default()
             })
         })
         .collect()
+}
+
+fn difficulty_of(value: &str) -> Option<DifficultySlot> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "beginner" | "novice" => Some(DifficultySlot::BEGINNER),
+        "easy" | "basic" | "light" => Some(DifficultySlot::EASY),
+        "medium" | "difficult" | "standard" | "another" | "trick" => Some(DifficultySlot::MEDIUM),
+        "hard" | "heavy" | "maniac" | "ssr" => Some(DifficultySlot::HARD),
+        "challenge" | "expert" | "oni" | "smaniac" => Some(DifficultySlot::CHALLENGE),
+        "edit" => Some(DifficultySlot::EDIT),
+        _ => None,
+    }
 }

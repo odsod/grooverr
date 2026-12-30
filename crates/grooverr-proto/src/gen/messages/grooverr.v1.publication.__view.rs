@@ -58,7 +58,7 @@ pub struct PublicationView<'a> {
     /// Field 10: `levels`
     pub levels: ::buffa::RepeatedView<
         'a,
-        super::super::__buffa::view::publication::LevelView<'a>,
+        super::super::__buffa::view::LevelCountView<'a>,
     >,
     /// What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
     /// `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
@@ -66,6 +66,16 @@ pub struct PublicationView<'a> {
     ///
     /// Field 12: `tags`
     pub tags: ::buffa::RepeatedView<'a, &'a str>,
+    /// Its plays in the last 7 days, on the first site that counts them, in the order of the indexers. It is the best number to sort by for what is
+    /// popular now. Not set if no site counts them, which does not mean that nobody plays it.
+    ///
+    /// Field 13: `weekly_play_count`
+    pub weekly_play_count: ::core::option::Option<i32>,
+    /// If its songs are known, so that a list of songs over `publications/-` has them. If not, ListPublicationSongs with this publication as the parent asks
+    /// the sites for them.
+    ///
+    /// Field 14: `songs_known`
+    pub songs_known: ::core::option::Option<bool>,
     /// Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
     /// added.
     ///
@@ -162,6 +172,20 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                 )?;
                 view.event = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.weekly_play_count = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            14u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.songs_known = Some(::buffa::types::decode_bool(&mut cur)?);
+            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -221,13 +245,11 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 ctx.register_element_memory(
-                    ::core::mem::size_of::<
-                        super::super::__buffa::view::publication::LevelView,
-                    >(),
+                    ::core::mem::size_of::<super::super::__buffa::view::LevelCountView>(),
                 )?;
                 view.levels
                     .push(
-                        <super::super::__buffa::view::publication::LevelView as ::buffa::MessageView>::decode_view_ctx(
+                        <super::super::__buffa::view::LevelCountView as ::buffa::MessageView>::decode_view_ctx(
                             sub,
                             __sub_ctx,
                         )?,
@@ -309,6 +331,8 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             tags: self.tags.iter().map(|s| s.to_string()).collect(),
+            weekly_play_count: self.weekly_play_count,
+            songs_known: self.songs_known,
             ranking_entries: self
                 .ranking_entries
                 .iter()
@@ -381,6 +405,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
         for v in &self.tags {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if self.songs_known.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -451,6 +481,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
         for v in &self.tags {
             ::buffa::types::put_string_field(12u32, v, buf);
         }
+        if let Some(v) = self.weekly_play_count {
+            ::buffa::types::put_int32_field(13u32, v, buf);
+        }
+        if let Some(v) = self.songs_known {
+            ::buffa::types::put_bool_field(14u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -510,6 +546,16 @@ impl<'__a> ::serde::Serialize for PublicationView<'__a> {
         }
         if !self.tags.is_empty() {
             __map.serialize_entry("tags", &*self.tags)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.weekly_play_count {
+            __map
+                .serialize_entry(
+                    "weeklyPlayCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.songs_known {
+            __map.serialize_entry("songsKnown", &__v)?;
         }
         if !self.ranking_entries.is_empty() {
             __map.serialize_entry("rankingEntries", &*self.ranking_entries)?;
@@ -682,10 +728,7 @@ impl PublicationOwnedView {
     #[must_use]
     pub fn levels(
         &self,
-    ) -> &::buffa::RepeatedView<
-        '_,
-        super::super::__buffa::view::publication::LevelView<'_>,
-    > {
+    ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::LevelCountView<'_>> {
         &self.0.reborrow().levels
     }
     /// What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
@@ -696,6 +739,22 @@ impl PublicationOwnedView {
     #[must_use]
     pub fn tags(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().tags
+    }
+    /// Its plays in the last 7 days, on the first site that counts them, in the order of the indexers. It is the best number to sort by for what is
+    /// popular now. Not set if no site counts them, which does not mean that nobody plays it.
+    ///
+    /// Field 13: `weekly_play_count`
+    #[must_use]
+    pub fn weekly_play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().weekly_play_count
+    }
+    /// If its songs are known, so that a list of songs over `publications/-` has them. If not, ListPublicationSongs with this publication as the parent asks
+    /// the sites for them.
+    ///
+    /// Field 14: `songs_known`
+    #[must_use]
+    pub fn songs_known(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().songs_known
     }
     /// Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
     /// added.
@@ -736,333 +795,5 @@ impl ::serde::Serialize for PublicationOwnedView {
         __s: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-pub mod publication {
-    #[allow(unused_imports)]
-    use super::*;
-    /// The charts at one level.
-    #[derive(Clone, Debug, Default)]
-    pub struct LevelView<'a> {
-        /// The game and the pads of the steps.
-        ///
-        /// Field 1: `steps_type`
-        pub steps_type: ::core::option::Option<
-            ::buffa::EnumValue<super::super::super::StepsType>,
-        >,
-        /// The level.
-        ///
-        /// Field 2: `level`
-        pub level: ::core::option::Option<i32>,
-        /// How many charts.
-        ///
-        /// Field 3: `chart_count`
-        pub chart_count: ::core::option::Option<i32>,
-        pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
-    }
-    impl<'a> ::buffa::MessageView<'a> for LevelView<'a> {
-        type Owned = super::super::super::publication::Level;
-        fn decode_view(
-            buf: &'a [u8],
-        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-            let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
-            let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
-            <Self as ::buffa::MessageView>::decode_view_ctx(
-                buf,
-                ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
-                    .with_element_memory(&__elem),
-            )
-        }
-        fn decode_view_with_ctx(
-            buf: &'a [u8],
-            ctx: ::buffa::DecodeContext<'_>,
-        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-            <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
-        }
-        #[inline]
-        fn merge_view_field(
-            &mut self,
-            tag: ::buffa::encoding::Tag,
-            cur: &'a [u8],
-            before_tag: &'a [u8],
-            ctx: ::buffa::DecodeContext<'_>,
-        ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
-            let _ = ctx;
-            #[allow(unused_variables)]
-            let view = self;
-            let mut cur = cur;
-            match tag.field_number() {
-                1u32 => {
-                    ::buffa::encoding::check_wire_type(
-                        tag,
-                        ::buffa::encoding::WireType::Varint,
-                    )?;
-                    view.steps_type = Some(
-                        ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
-                    );
-                }
-                2u32 => {
-                    ::buffa::encoding::check_wire_type(
-                        tag,
-                        ::buffa::encoding::WireType::Varint,
-                    )?;
-                    view.level = Some(::buffa::types::decode_int32(&mut cur)?);
-                }
-                3u32 => {
-                    ::buffa::encoding::check_wire_type(
-                        tag,
-                        ::buffa::encoding::WireType::Varint,
-                    )?;
-                    view.chart_count = Some(::buffa::types::decode_int32(&mut cur)?);
-                }
-                _ => {
-                    ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                    let span_len = before_tag.len() - cur.len();
-                    view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
-                }
-            }
-            ::core::result::Result::Ok(cur)
-        }
-        fn to_owned_message(
-            &self,
-        ) -> ::core::result::Result<
-            super::super::super::publication::Level,
-            ::buffa::DecodeError,
-        > {
-            self.to_owned_from_source(None)
-        }
-        #[allow(clippy::useless_conversion, clippy::needless_update)]
-        fn to_owned_from_source(
-            &self,
-            __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
-        ) -> ::core::result::Result<
-            super::super::super::publication::Level,
-            ::buffa::DecodeError,
-        > {
-            #[allow(unused_imports)]
-            use ::buffa::alloc::string::ToString as _;
-            let _ = __buffa_src;
-            ::core::result::Result::Ok(super::super::super::publication::Level {
-                steps_type: self.steps_type,
-                level: self.level,
-                chart_count: self.chart_count,
-                __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-                ..::core::default::Default::default()
-            })
-        }
-    }
-    impl<'a> ::buffa::ViewEncode<'a> for LevelView<'a> {
-        #[allow(clippy::needless_borrow, clippy::let_and_return)]
-        fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
-            #[allow(unused_imports)]
-            use ::buffa::Enumeration as _;
-            let mut size = 0u64;
-            if let Some(ref v) = self.steps_type {
-                size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
-            }
-            if let Some(v) = self.level {
-                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-            }
-            if let Some(v) = self.chart_count {
-                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-            }
-            size += self.__buffa_unknown_fields.encoded_len() as u64;
-            ::buffa::saturate_size(size)
-        }
-        #[allow(clippy::needless_borrow)]
-        fn write_to(
-            &self,
-            _cache: &mut ::buffa::SizeCache,
-            buf: &mut impl ::buffa::EncodeSink,
-        ) {
-            #[allow(unused_imports)]
-            use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.steps_type {
-                ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
-            }
-            if let Some(v) = self.level {
-                ::buffa::types::put_int32_field(2u32, v, buf);
-            }
-            if let Some(v) = self.chart_count {
-                ::buffa::types::put_int32_field(3u32, v, buf);
-            }
-            self.__buffa_unknown_fields.write_to(buf);
-        }
-    }
-    /// Serializes this view as protobuf JSON.
-    ///
-    /// Implicit-presence fields with default values are omitted, `required`
-    /// fields are always emitted, explicit-presence (`optional`) fields are
-    /// emitted only when set, bytes fields are base64-encoded, and enum
-    /// values are their proto name strings.
-    ///
-    /// This impl uses `serialize_map(None)` because the number of emitted
-    /// fields depends on default-omission rules; serializers that require
-    /// known map lengths (e.g. `bincode`) will return a runtime error.
-    /// Use the owned message type for those formats.
-    impl<'__a> ::serde::Serialize for LevelView<'__a> {
-        fn serialize<__S: ::serde::Serializer>(
-            &self,
-            __s: __S,
-        ) -> ::core::result::Result<__S::Ok, __S::Error> {
-            use ::serde::ser::SerializeMap as _;
-            let mut __map = __s.serialize_map(::core::option::Option::None)?;
-            if let ::core::option::Option::Some(ref __v) = self.steps_type {
-                __map.serialize_entry("stepsType", __v)?;
-            }
-            if let ::core::option::Option::Some(__v) = self.level {
-                __map.serialize_entry("level", &::buffa::json_helpers::ProtoJson(&__v))?;
-            }
-            if let ::core::option::Option::Some(__v) = self.chart_count {
-                __map
-                    .serialize_entry(
-                        "chartCount",
-                        &::buffa::json_helpers::ProtoJson(&__v),
-                    )?;
-            }
-            __map.end()
-        }
-    }
-    impl<'a> ::buffa::MessageName for LevelView<'a> {
-        const PACKAGE: &'static str = "grooverr.v1";
-        const NAME: &'static str = "Publication.Level";
-        const FULL_NAME: &'static str = "grooverr.v1.Publication.Level";
-        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Publication.Level";
-    }
-    ::buffa::impl_default_view_instance!(LevelView);
-    ::buffa::impl_view_reborrow!(LevelView);
-    /** Self-contained, `'static` owned view of a `Level` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`LevelView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`LevelView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-    #[derive(Clone, Debug)]
-    pub struct LevelOwnedView(::buffa::OwnedView<LevelView<'static>>);
-    impl LevelOwnedView {
-        /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-        ///
-        /// The view borrows directly from the buffer's data; the buffer is
-        /// retained inside the returned handle.
-        ///
-        /// # Errors
-        ///
-        /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-        /// protobuf data.
-        pub fn decode(
-            bytes: ::buffa::bytes::Bytes,
-        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-            ::core::result::Result::Ok(
-                LevelOwnedView(::buffa::OwnedView::decode(bytes)?),
-            )
-        }
-        /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-        /// max message size).
-        ///
-        /// # Errors
-        ///
-        /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-        /// exceeds the configured limits.
-        pub fn decode_with_options(
-            bytes: ::buffa::bytes::Bytes,
-            opts: &::buffa::DecodeOptions,
-        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-            ::core::result::Result::Ok(
-                LevelOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
-            )
-        }
-        /// Build from an owned message via an encode → decode round-trip.
-        ///
-        /// # Errors
-        ///
-        /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-        /// message's encoded size exceeds the 2 GiB protobuf limit, or
-        /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-        /// somehow invalid (should not happen for well-formed messages).
-        pub fn from_owned(
-            msg: &super::super::super::publication::Level,
-        ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-            ::core::result::Result::Ok(
-                LevelOwnedView(::buffa::OwnedView::from_owned(msg)?),
-            )
-        }
-        /// Borrow the full [`LevelView`] with its lifetime tied to `&self`.
-        #[must_use]
-        pub fn view(&self) -> &LevelView<'_> {
-            self.0.reborrow()
-        }
-        /// Convert to the owned message type.
-        ///
-        /// Infallible: this type's constructors wire-decode their
-        /// buffer, and a view produced by wire decoding always
-        /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-        /// whose contract also governs handles converted from a raw
-        /// [`::buffa::OwnedView`].
-        #[must_use]
-        pub fn to_owned_message(&self) -> super::super::super::publication::Level {
-            self.0.to_owned_message()
-        }
-        /// The underlying bytes buffer.
-        #[must_use]
-        pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-            self.0.bytes()
-        }
-        /// Consume the handle, returning the underlying bytes buffer.
-        #[must_use]
-        pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-            self.0.into_bytes()
-        }
-        /// The game and the pads of the steps.
-        ///
-        /// Field 1: `steps_type`
-        #[must_use]
-        pub fn steps_type(
-            &self,
-        ) -> ::core::option::Option<::buffa::EnumValue<super::super::super::StepsType>> {
-            self.0.reborrow().steps_type
-        }
-        /// The level.
-        ///
-        /// Field 2: `level`
-        #[must_use]
-        pub fn level(&self) -> ::core::option::Option<i32> {
-            self.0.reborrow().level
-        }
-        /// How many charts.
-        ///
-        /// Field 3: `chart_count`
-        #[must_use]
-        pub fn chart_count(&self) -> ::core::option::Option<i32> {
-            self.0.reborrow().chart_count
-        }
-    }
-    impl ::core::convert::From<::buffa::OwnedView<LevelView<'static>>>
-    for LevelOwnedView {
-        fn from(inner: ::buffa::OwnedView<LevelView<'static>>) -> Self {
-            LevelOwnedView(inner)
-        }
-    }
-    impl ::core::convert::From<LevelOwnedView>
-    for ::buffa::OwnedView<LevelView<'static>> {
-        fn from(wrapper: LevelOwnedView) -> Self {
-            wrapper.0
-        }
-    }
-    impl ::core::convert::AsRef<::buffa::OwnedView<LevelView<'static>>>
-    for LevelOwnedView {
-        fn as_ref(&self) -> &::buffa::OwnedView<LevelView<'static>> {
-            &self.0
-        }
-    }
-    impl ::buffa::HasMessageView for super::super::super::publication::Level {
-        type View<'a> = LevelView<'a>;
-        type ViewHandle = LevelOwnedView;
-    }
-    impl ::serde::Serialize for LevelOwnedView {
-        fn serialize<__S: ::serde::Serializer>(
-            &self,
-            __s: __S,
-        ) -> ::core::result::Result<__S::Ok, __S::Error> {
-            ::serde::Serialize::serialize(&self.0, __s)
-        }
     }
 }

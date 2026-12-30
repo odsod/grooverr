@@ -426,3 +426,39 @@ async fn a_pack_counts_its_songs_for_each_steps_type() {
         assert_eq!(packs.len(), found, "{filter}");
     }
 }
+
+#[tokio::test]
+async fn pack_levels_count_its_charts() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Many")
+        .with_charts(vec![
+            ("dance-single", "Beginner", 1, "1000\n0000\n0000\n0000"),
+            ("dance-single", "Hard", 7, "1100\nM000\n0010\n0001"),
+            (
+                "dance-double",
+                "Hard",
+                9,
+                "10000000\n01000000\n00000010\n00000001",
+            ),
+        ])
+        .write(&pack);
+    server.refresh().await;
+    let packs = server.list("ListPacks", json!({})).await;
+    assert_eq!(
+        packs[0]["levels"],
+        json!([
+            {"stepsType": "DANCE_SINGLE", "level": 1, "chartCount": 1},
+            {"stepsType": "DANCE_SINGLE", "level": 7, "chartCount": 1},
+            {"stepsType": "DANCE_DOUBLE", "level": 9, "chartCount": 1}
+        ]),
+        "{}",
+        packs[0]
+    );
+    let got = server
+        .member()
+        .call("GetPack", json!({"path": packs[0]["path"]}))
+        .await
+        .unwrap();
+    assert_eq!(got["levels"], packs[0]["levels"]);
+}

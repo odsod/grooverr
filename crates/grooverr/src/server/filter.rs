@@ -994,7 +994,7 @@ pub fn order(
 ) -> String {
     let mut sql = String::new();
     let order_by = order_by
-        .filter(|order_by| !order_by.is_empty())
+        .filter(|order_by| !order_by.trim().is_empty())
         .unwrap_or(default);
     for name in order_by.split(',').map(str::trim) {
         if name == "random" {

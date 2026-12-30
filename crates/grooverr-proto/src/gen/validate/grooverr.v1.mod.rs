@@ -18,6 +18,7 @@ include!("grooverr.v1.health_issue.rs");
 include!("grooverr.v1.health_issue_service.rs");
 include!("grooverr.v1.indexer.rs");
 include!("grooverr.v1.indexer_service.rs");
+include!("grooverr.v1.level_count.rs");
 include!("grooverr.v1.library.rs");
 include!("grooverr.v1.library_service.rs");
 include!("grooverr.v1.pack.rs");

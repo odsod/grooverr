@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "grooverr/v1/level_count.proto";
 import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 import "grooverr/v1/steps_type.proto";
@@ -119,4 +120,6 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
+  // How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+  repeated LevelCount levels = 23 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

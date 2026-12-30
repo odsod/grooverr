@@ -285,12 +285,13 @@ pub struct ListPublicationsRequestView<'a> {
     /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
     ///   Does not find songs that they made together with others.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+    /// - Numbers: `song_count`, `weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
     /// - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
     /// - List of text: `tags`. With `in` and `size()`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
+    /// - Yes or no: `songs_known`. With `==` and `!=`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -307,7 +308,7 @@ pub struct ListPublicationsRequestView<'a> {
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-publish_time`. If not set, the order of `in_ranking()`, or the best match of `search()`, or the newest
+    /// Fields to sort by, such as `-weekly_play_count` for what is played most now. What is not known comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the newest
     /// first.
     ///
     /// Field 4: `order_by`
@@ -609,12 +610,13 @@ impl ListPublicationsRequestOwnedView {
     /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
     ///   Does not find songs that they made together with others.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+    /// - Numbers: `song_count`, `weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
     /// - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
     /// - List of text: `tags`. With `in` and `size()`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
+    /// - Yes or no: `songs_known`. With `==` and `!=`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -634,7 +636,7 @@ impl ListPublicationsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-publish_time`. If not set, the order of `in_ranking()`, or the best match of `search()`, or the newest
+    /// Fields to sort by, such as `-weekly_play_count` for what is played most now. What is not known comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the newest
     /// first.
     ///
     /// Field 4: `order_by`

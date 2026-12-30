@@ -43,7 +43,7 @@ pub struct PublicationSong {
     /// Field 5: `song`
     #[serde(rename = "song", skip_serializing_if = "::core::option::Option::is_none")]
     pub song: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Its steps. Empty if no site says.
+    /// Its steps. Empty if no site says. Then `min_level` and `max_level` can still be known.
     ///
     /// Field 6: `steps`
     #[serde(
@@ -102,6 +102,26 @@ pub struct PublicationSong {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub release_preview: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The lowest level of its charts. Not set if no site says.
+    ///
+    /// Field 13: `min_level`
+    #[serde(
+        rename = "minLevel",
+        alias = "min_level",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub min_level: ::core::option::Option<i32>,
+    /// The highest level of its charts.
+    ///
+    /// Field 14: `max_level`
+    #[serde(
+        rename = "maxLevel",
+        alias = "max_level",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub max_level: ::core::option::Option<i32>,
     /// Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
     ///
     /// Field 12: `ranking_entries`
@@ -130,6 +150,8 @@ impl ::core::fmt::Debug for PublicationSong {
             .field("min_bpm", &self.min_bpm)
             .field("max_bpm", &self.max_bpm)
             .field("release_preview", &self.release_preview)
+            .field("min_level", &self.min_level)
+            .field("max_level", &self.max_level)
             .field("ranking_entries", &self.ranking_entries)
             .finish()
     }
@@ -211,6 +233,20 @@ impl PublicationSong {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.release_preview = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::min_level`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_min_level(mut self, value: i32) -> Self {
+        self.min_level = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::max_level`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_max_level(mut self, value: i32) -> Self {
+        self.max_level = Some(value);
         self
     }
 }
@@ -334,6 +370,12 @@ impl ::buffa::Message for PublicationSong {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.min_level {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.max_level {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -389,6 +431,12 @@ impl ::buffa::Message for PublicationSong {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if let Some(v) = self.min_level {
+            ::buffa::types::put_int32_field(13u32, v, buf);
+        }
+        if let Some(v) = self.max_level {
+            ::buffa::types::put_int32_field(14u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -530,6 +578,24 @@ impl ::buffa::Message for PublicationSong {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.ranking_entries.push(elem);
             }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.min_level = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            14u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.max_level = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -550,6 +616,8 @@ impl ::buffa::Message for PublicationSong {
         self.max_bpm = ::core::option::Option::None;
         self.release_preview = ::core::option::Option::None;
         self.ranking_entries.clear();
+        self.min_level = ::core::option::Option::None;
+        self.max_level = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

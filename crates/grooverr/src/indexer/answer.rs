@@ -104,7 +104,8 @@ pub(crate) async fn remember<T: Serialize>(
 ) -> Result<(), Error> {
     let json = serde_json::to_string(value).map_err(|error| error::internal(&error))?;
     let catalogue = [ALL_PACKS, NEWEST, "rankings", SHEET_QUERY].contains(&query)
-        || query.starts_with("charts:");
+        || query.starts_with("charts:")
+        || query.starts_with("pack:");
     let (indexer, query) = (indexer.to_owned(), query.to_owned());
     let write = move |tx: &Transaction<'_>, _: &mut _| save(tx, &indexer, &query, &json);
     app.db.write(&Caller::server(), write).await?;
@@ -130,21 +131,27 @@ pub(crate) fn saved<T: DeserializeOwned>(
     Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
 }
 
-/// Reads all saved answers of a source whose query matches a `LIKE` pattern.
-pub(crate) fn saved_like<T: DeserializeOwned>(
+/// Reads all saved answers of a source whose query starts with `prefix`, with the rest of the query.
+pub(crate) fn saved_prefix<T: DeserializeOwned>(
     conn: &Connection,
     source: &str,
-    pattern: &str,
-) -> Result<Vec<T>, Error> {
+    prefix: &str,
+) -> Result<Vec<(String, T)>, Error> {
     let mut statement = conn.prepare(
-        "SELECT answer FROM site_answer WHERE source = ? AND query LIKE ? ORDER BY query",
+        "SELECT query, answer FROM site_answer WHERE source = ? AND query LIKE ? ORDER BY query",
     )?;
-    let rows = statement.query_map(params![source, pattern], |row| row.get::<_, String>(0))?;
+    let pattern = format!("{prefix}%");
+    let rows = statement.query_map(params![source, pattern], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
     let mut found = Vec::new();
     for row in rows {
-        let json = row?;
+        let (query, json) = row?;
+        let Some(key) = query.strip_prefix(prefix) else {
+            continue;
+        };
         if let Ok(value) = serde_json::from_str(&json) {
-            found.push(value);
+            found.push((key.to_owned(), value));
         }
     }
     Ok(found)
@@ -193,7 +200,7 @@ fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<
     let keep = format!("'all-packs', 'rankings', 'newest', '{SHEET_QUERY}'");
     tx.execute(
         &format!(
-            "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'charts:%'"
+            "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'charts:%' AND query NOT LIKE 'pack:%'"
         ),
         [time::before_now(KEPT)],
     )?;

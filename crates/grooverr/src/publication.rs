@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap};
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
 use grooverr_indexers::{
-    Hashes, PackList, Provides, RankingList, SHEET_QUERY, Sheet, indexers_that,
+    PackCharts, PackList, Provides, RankingList, SHEET_QUERY, Sheet, indexers_that,
 };
 use grooverr_proto::v1::{
     GetPublicationRequest, GetPublicationStatsRequest, ListPublicationsRequest,
@@ -44,29 +44,9 @@ pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
     let events = event::join(&sheet);
     let (step_artists, names) = step_artist::join(&sites, &sheet);
     let publications = join::join_with(&sites, &sheet, &names);
-    let hashes = load_hashes(conn)?;
-    replace(conn, &publications, &events, &step_artists, &hashes)?;
+    replace(conn, &publications, &events, &step_artists, &sites)?;
     step_artist::link_credits(conn)?;
     Ok(())
-}
-
-fn load_hashes(conn: &Connection) -> Result<HashMap<String, Hashes>, Error> {
-    let mut statement =
-        conn.prepare("SELECT query, answer FROM site_answer WHERE query LIKE 'charts:%'")?;
-    let rows = statement.query_map([], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-    })?;
-    let mut found = HashMap::new();
-    for row in rows {
-        let (query, json) = row?;
-        let Some(id) = query.strip_prefix("charts:") else {
-            continue;
-        };
-        if let Ok(hashes) = serde_json::from_str::<Hashes>(&json) {
-            found.insert(id.to_owned(), hashes);
-        }
-    }
-    Ok(found)
 }
 
 pub(crate) fn chart_due(conn: &Connection, path: &str) -> Result<Option<site::Reading>, Error> {
@@ -80,6 +60,7 @@ pub(crate) fn chart_due(conn: &Connection, path: &str) -> Result<Option<site::Re
                     ON charts.source = rankings.source
                    AND charts.query = 'charts:' || updates.key
                    AND json_extract(charts.answer, '$.updatedAt') = updates.value
+                   AND json_type(charts.answer, '$.songs') = 'array'
                 WHERE rankings.source = ? AND rankings.query = 'rankings'
                   AND charts.query IS NULL
                 ORDER BY updates.key LIMIT 1",
@@ -127,9 +108,9 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
         let Some(path) = indexer.path else {
             continue;
         };
-        if indexer::info_of(&path).is_none() {
+        let Some(info) = indexer::info_of(&path) else {
             continue;
-        }
+        };
         let all = answer::saved::<PackList>(conn, &path, answer::ALL_PACKS)?.unwrap_or_default();
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
         let rankings =
@@ -138,11 +119,26 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
         for (release, list) in newest.tags {
             tags.entry(release).or_default().extend(list);
         }
+        let pack_levels = answer::saved_prefix::<PackList>(conn, &path, "pack:")?
+            .into_iter()
+            .map(|(id, pack)| (format!("{path}/releases/{id}"), pack.levels))
+            .collect();
+        let chart_songs = if info.gives(Provides::CHARTS) {
+            answer::saved_prefix::<PackCharts>(conn, &path, "charts:")?
+                .into_iter()
+                .map(|(id, charts)| (id, charts.songs))
+                .collect()
+        } else {
+            HashMap::new()
+        };
         sites.push(Site {
+            path,
             releases: all.releases,
             newest: newest.releases,
             rankings,
             tags,
+            pack_levels,
+            chart_songs,
         });
     }
     Ok(sites)
@@ -153,7 +149,7 @@ fn replace(
     publications: &[Publication],
     events: &[event::EventEntry],
     step_artists: &[StepArtist],
-    hashes: &HashMap<String, Hashes>,
+    sites: &[Site],
 ) -> Result<(), Error> {
     conn.execute("DELETE FROM chart_publication", [])?;
     conn.execute("DELETE FROM publication_ranking", [])?;
@@ -242,43 +238,47 @@ fn replace(
             insert_ranking.execute(params![path, ranking, entry.position.unwrap_or(0), json])?;
         }
     }
-    insert_hashes(conn, publications, hashes)
+    insert_chart_hashes(conn, publications, sites)
 }
 
-fn insert_hashes(
+fn insert_chart_hashes(
     conn: &Connection,
     publications: &[Publication],
-    hashes: &HashMap<String, Hashes>,
+    sites: &[Site],
 ) -> Result<(), Error> {
-    let chart_rankings = indexers_that(Provides::CHARTS)
-        .map(|info| format!("indexers/{}/rankings/", info.id))
-        .collect::<Vec<_>>();
-    let mut pack_publications = HashMap::<&str, &str>::new();
+    let mut pack_publications = HashMap::<(&str, &str), &str>::new();
     for publication in publications {
         let Some(path) = publication.path.as_deref() else {
             continue;
         };
         for entry in &publication.ranking_entries {
-            if let Some(entry_path) = entry.path.as_deref()
-                && chart_rankings
-                    .iter()
-                    .any(|prefix| entry_path.starts_with(prefix))
-                && let Some((_, id)) = entry_path.rsplit_once("/entries/")
-            {
-                pack_publications.insert(id, path);
-            }
+            let Some(entry_path) = entry.path.as_deref() else {
+                continue;
+            };
+            let Some((ranking, id)) = entry_path.rsplit_once("/entries/") else {
+                continue;
+            };
+            let Some((source, _)) = ranking.split_once("/rankings/") else {
+                continue;
+            };
+            pack_publications.insert((source, id), path);
         }
     }
     let mut insert_hash = conn.prepare_cached(
         "INSERT OR IGNORE INTO chart_publication (hash, publication) VALUES (?, ?)",
     )?;
-    for (id, hashes) in hashes {
-        let Some(publication) = pack_publications.get(id.as_str()) else {
-            continue;
-        };
-        for hash in &hashes.hashes {
-            if !hash.is_empty() {
-                insert_hash.execute(params![hash, publication])?;
+    for site in sites {
+        for (id, songs) in &site.chart_songs {
+            let Some(publication) = pack_publications.get(&(site.path.as_str(), id.as_str()))
+            else {
+                continue;
+            };
+            for song in songs {
+                for chart in &song.charts {
+                    if !chart.hash.is_empty() {
+                        insert_hash.execute(params![&chart.hash, publication])?;
+                    }
+                }
             }
         }
     }
@@ -291,6 +291,9 @@ const STEPS_TYPES: &str = "COALESCE(json_extract(publication.value, '$.stepsType
 const EVENT: &str = "json_extract(publication.value, '$.event')";
 const STEP_ARTISTS: &str = "COALESCE(json_extract(publication.value, '$.stepArtists'), '[]')";
 const TAGS: &str = "COALESCE(json_extract(publication.value, '$.tags'), '[]')";
+const WEEKLY_PLAY_COUNT: &str =
+    "CAST(json_extract(publication.value, '$.weeklyPlayCount') AS INTEGER)";
+const SONGS_KNOWN: &str = "ifnull(json_extract(publication.value, '$.songsKnown'), FALSE)";
 const PUBLISH_TIME: &str =
     "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(publication.value, '$.publishTime'))";
 const PACK: &str = concat!(
@@ -313,6 +316,8 @@ pub(crate) struct SongPublication {
     pub(crate) search: String,
     pub(crate) releases: Vec<String>,
     pub(crate) pack: Option<String>,
+    pub(crate) event: Option<String>,
+    pub(crate) tags: Vec<String>,
 }
 
 /// Reads publications for the join of songs, or one of them.
@@ -320,23 +325,30 @@ pub(crate) fn song_publications(
     conn: &Connection,
     only: Option<&str>,
 ) -> Result<Vec<SongPublication>, Error> {
+    let columns = format!(
+        "SELECT publication.path, publication.slug, publication.search, {PACK} AS pack,
+            json_extract(publication.value, '$.displayName') AS display_name,
+            COALESCE(json_extract(publication.value, '$.releases'), '[]') AS releases,
+            json_extract(publication.value, '$.event') AS event,
+            COALESCE(json_extract(publication.value, '$.tags'), '[]') AS tags
+         FROM publication"
+    );
     let sql = if only.is_some() {
-        format!(
-            "SELECT publication.path, publication.value, publication.slug, publication.search, {PACK} AS pack FROM publication WHERE publication.path = ?"
-        )
+        format!("{columns} WHERE publication.path = ?")
     } else {
-        format!(
-            "SELECT publication.path, publication.value, publication.slug, publication.search, {PACK} AS pack FROM publication"
-        )
+        columns
     };
-    let read = |row: &rusqlite::Row<'_>| -> rusqlite::Result<(String, String, String, String, Option<String>)> {
-        Ok((
-            row.get(0)?,
-            row.get(1)?,
-            row.get(2)?,
-            row.get(3)?,
-            row.get(4)?,
-        ))
+    let read = |row: &rusqlite::Row<'_>| -> rusqlite::Result<SongPublication> {
+        Ok(SongPublication {
+            path: row.get("path")?,
+            slug: row.get("slug")?,
+            search: row.get("search")?,
+            pack: row.get("pack")?,
+            display_name: row.get("display_name")?,
+            releases: row::json(row, "releases")?.unwrap_or_default(),
+            event: row.get("event")?,
+            tags: row::json(row, "tags")?.unwrap_or_default(),
+        })
     };
     let mut statement = conn.prepare(&sql)?;
     let rows = if let Some(only) = only {
@@ -348,20 +360,7 @@ pub(crate) fn song_publications(
             .query_map([], read)?
             .collect::<Result<Vec<_>, _>>()?
     };
-    let mut found = Vec::with_capacity(rows.len());
-    for (path, value, slug, search, pack) in rows {
-        let publication: Publication =
-            serde_json::from_str(&value).map_err(|error| error::internal(&error))?;
-        found.push(SongPublication {
-            path,
-            display_name: publication.display_name,
-            slug,
-            search,
-            releases: publication.releases,
-            pack,
-        });
-    }
-    Ok(found)
+    Ok(rows)
 }
 
 const fn field(name: &'static str, sql: &'static str, kind: Kind) -> Field {
@@ -384,6 +383,8 @@ const TABLE: Table = Table {
         field("tags", TAGS, Kind::Texts),
         field("indexers", "publication.indexers", Kind::Texts),
         field("steps_types", STEPS_TYPES, Kind::Texts),
+        field("weekly_play_count", WEEKLY_PLAY_COUNT, Kind::Number),
+        field("songs_known", SONGS_KNOWN, Kind::Flag),
     ],
     functions: functions::PUBLICATION,
     lists: &[],
@@ -396,6 +397,7 @@ const ORDERS: &[Order] = &[
     ),
     ("song_count", SONG_COUNT),
     ("publish_time", PUBLISH_TIME),
+    ("weekly_play_count", WEEKLY_PLAY_COUNT),
 ];
 
 fn select_sql() -> String {
@@ -443,9 +445,10 @@ fn list(
 ) -> Result<ListPublicationsResponse, Error> {
     let count = format!("SELECT count(*) FROM publication WHERE {}", condition.sql);
     let explicit = order_by.trim();
+    let newest = format!("{PUBLISH_TIME} DESC, publication.path");
     let (order, order_values) = if !explicit.is_empty() {
         (
-            filter::order(Some(explicit), "", ORDERS, "", "publication.path"),
+            filter::order(Some(explicit), "", ORDERS, "", &newest),
             Vec::new(),
         )
     } else if let Some(default) = &condition.order {

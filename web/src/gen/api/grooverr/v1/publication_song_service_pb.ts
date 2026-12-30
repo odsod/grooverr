@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_song_service.proto.
  */
 export const file_grooverr_v1_publication_song_service: GenFile = /*@__PURE__*/
-  fileDesc("Cipncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlgKGUdldFB1YmxpY2F0aW9uU29uZ1JlcXVlc3QSOwoEcGF0aBgBIAEoCUItukgDyAEBik8kEh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nGgECIscDChtMaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QSPQoGcGFyZW50GAEgASgJQi26SAPIAQGKTyQaAQIiH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSJAoNbWF4X3BhZ2Vfc2l6ZRgCIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAMgASgJQgaKTwMaAQESFgoGZmlsdGVyGAQgASgJQgaKTwMaAQESjgIKCG9yZGVyX2J5GAUgASgJQvsBukjxAboB7QEKCG9yZGVyX2J5EnltdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgbGVuZ3RoX3NlY29uZHNgGmZ0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZW5ndGhfc2Vjb25kcykoLCAqLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZW5ndGhfc2Vjb25kcykpKikkJymKTwMaAQEirQEKHExpc3RQdWJsaWNhdGlvblNvbmdzUmVzcG9uc2USOAoHcmVzdWx0cxgBIAMoCzIcLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uU29uZ0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAEh0KC3VucmVhY2hhYmxlGAQgAygJQgi6SAWSAQIYATL3AQoWUHVibGljYXRpb25Tb25nU2VydmljZRJlChJHZXRQdWJsaWNhdGlvblNvbmcSJi5ncm9vdmVyci52MS5HZXRQdWJsaWNhdGlvblNvbmdSZXF1ZXN0GhwuZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25Tb25nIgmQAgGKtRgCCAESdgoUTGlzdFB1YmxpY2F0aW9uU29uZ3MSKC5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QaKS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1Jlc3BvbnNlIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication_song]);
+  fileDesc("Cipncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlgKGUdldFB1YmxpY2F0aW9uU29uZ1JlcXVlc3QSOwoEcGF0aBgBIAEoCUItukgDyAEBik8kEh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nGgECIsgDChtMaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QSPQoGcGFyZW50GAEgASgJQi26SAPIAQGKTyQaAQIiH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSJAoNbWF4X3BhZ2Vfc2l6ZRgCIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAMgASgJQgaKTwMaAQESFgoGZmlsdGVyGAQgASgJQgaKTwMaAQESjwIKCG9yZGVyX2J5GAUgASgJQvwBukjyAboB7gEKCG9yZGVyX2J5EnltdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgbGVuZ3RoX3NlY29uZHNgGmd0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZW5ndGhfc2Vjb25kcykoLCAqLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZW5ndGhfc2Vjb25kcykpKik/JCcpik8DGgEBIq0BChxMaXN0UHVibGljYXRpb25Tb25nc1Jlc3BvbnNlEjgKB3Jlc3VsdHMYASADKAsyHC5ncm9vdmVyci52MS5QdWJsaWNhdGlvblNvbmdCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABIdCgt1bnJlYWNoYWJsZRgEIAMoCUIIukgFkgECGAEy9wEKFlB1YmxpY2F0aW9uU29uZ1NlcnZpY2USZQoSR2V0UHVibGljYXRpb25Tb25nEiYuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25Tb25nUmVxdWVzdBocLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uU29uZyIJkAIBirUYAggBEnYKFExpc3RQdWJsaWNhdGlvblNvbmdzEiguZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uU29uZ3NSZXF1ZXN0GikuZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uU29uZ3NSZXNwb25zZSIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication_song]);
 
 /**
  * The request of GetPublicationSong.
@@ -74,14 +74,16 @@ export type ListPublicationSongsRequest = Message<"grooverr.v1.ListPublicationSo
    *   its order.
    * - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
-   * - Paths: `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+   * - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
    * - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
+   * - List of text: `tags`, those of its pack. With `in` and `size()`.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
    * supported.
    *
    * Examples:
    * - By title: `search("butterfly")`
+   * - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
    * - Popular songs that the library does not have: `in_ranking("indexers/zenius-i-vanisher/rankings/top-user") && song == null`
    *
    * @generated from field: string filter = 4;

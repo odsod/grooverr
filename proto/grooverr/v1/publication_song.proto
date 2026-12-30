@@ -41,7 +41,7 @@ message PublicationSong {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/song"
   ];
-  // Its steps. Empty if no site says.
+  // Its steps. Empty if no site says. Then `min_level` and `max_level` can still be known.
   repeated Release.Steps steps = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Those who made the steps. Empty if no site says.
   repeated string step_artists = 7 [
@@ -81,6 +81,21 @@ message PublicationSong {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/release-preview"
   ];
+  // The lowest level of its charts. Not set if no site says.
+  int32 min_level = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The highest level of its charts.
+  int32 max_level = 14 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  option (buf.validate.message).cel = {
+    id: "level.range"
+    message: "`max_level` must not be lower than `min_level`"
+    expression: "has(this.min_level) == has(this.max_level) && this.min_level <= this.max_level"
+  };
   // Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
   repeated RankingEntry ranking_entries = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

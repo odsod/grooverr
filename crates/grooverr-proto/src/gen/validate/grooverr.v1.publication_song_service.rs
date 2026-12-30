@@ -186,7 +186,7 @@ impl ::protovalidate_buffa::Validate for ListPublicationSongsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|artist|length_seconds)(, *-?(display_name|artist|length_seconds))*)$",
+                                    "^(-?(display_name|artist|length_seconds)(, *-?(display_name|artist|length_seconds))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -328,7 +328,7 @@ for __buffa::view::ListPublicationSongsRequestView<'_> {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|artist|length_seconds)(, *-?(display_name|artist|length_seconds))*)$",
+                                    "^(-?(display_name|artist|length_seconds)(, *-?(display_name|artist|length_seconds))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });

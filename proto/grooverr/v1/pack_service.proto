@@ -105,7 +105,7 @@ message ListPacksRequest {
     (buf.validate.field).cel = {
       id: "order_by"
       message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `sort_title`, `year`, `song_count`, `create_time`"
-      expression: "this.matches('^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)$')"
+      expression: "this.matches('^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)?$')"
     }
   ];
 }

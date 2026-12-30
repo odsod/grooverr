@@ -25,7 +25,7 @@ use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
 pub use grooverr_proto::v1::indexer::Provides;
-use grooverr_proto::v1::{Ranking, RankingEntry, Release, publication::Level};
+use grooverr_proto::v1::{LevelCount, Ranking, RankingEntry, Release};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
 use serde::{Deserialize, Serialize};
@@ -33,7 +33,7 @@ use tokio::sync::Mutex as AsyncMutex;
 
 use pack_archive::PackEnd;
 
-pub use arrowcloud::{Hashes, PlayCount, Plays};
+pub use arrowcloud::{Chart, ChartSong, PackCharts, PlayCount, Plays};
 pub use itg_packs::{QUERY as SHEET_QUERY, Sheet, SheetEvent, SheetPack, is_nobody, split_names};
 
 /// What Grooverr knows about one indexer.
@@ -84,8 +84,8 @@ pub trait Indexer: Send + Sync {
     async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
         Err(Failure::NotFound)
     }
-    /// Reads the chart hashes of one pack.
-    async fn charts(&self, _pack_id: &str) -> Result<Vec<String>, Failure> {
+    /// Reads the songs and charts of one pack.
+    async fn charts(&self, _pack_id: &str) -> Result<Vec<ChartSong>, Failure> {
         Err(Failure::NotFound)
     }
     /// Counts the recent plays of one pack.
@@ -150,13 +150,16 @@ pub struct PackList {
     /// Tags of packs, by the path of their release.
     #[serde(default)]
     pub tags: HashMap<String, Vec<String>>,
+    /// Levels of one pack, from its page. Only some sites give them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub levels: Vec<LevelCount>,
 }
 
 impl From<Vec<Release>> for PackList {
     fn from(releases: Vec<Release>) -> Self {
         Self {
             releases,
-            tags: HashMap::new(),
+            ..Self::default()
         }
     }
 }
@@ -170,7 +173,7 @@ pub struct RankingList {
     pub entries: Vec<RankingEntry>,
     /// Levels of packs, by the path of their entry. Only some sites give them.
     #[serde(default)]
-    pub levels: HashMap<String, Vec<Level>>,
+    pub levels: HashMap<String, Vec<LevelCount>>,
     /// Where to get each song, by the path of its entry. Only some sites give them.
     #[serde(default)]
     pub releases: HashMap<String, Vec<String>>,
