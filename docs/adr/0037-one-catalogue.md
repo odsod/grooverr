@@ -1,0 +1,113 @@
+---
+status: proposed
+date: 2026-12-30
+---
+
+# ADR-0037: One catalogue of publications
+
+## Context
+
+- A person asks what there is, and what is good. Discover answers for each site by itself, and the sites mostly have the same packs.
+- What makes a pack interesting is spread too: one site has the file, another the levels, another how often it is played.
+- [Sonarr](../research/sonarr.md) and Radarr have one catalogue of series and movies. A release is what one tracker offers of them. They fill the catalogue from a
+  database that others keep. There is none for packs.
+
+## Decision
+
+### Three layers
+
+| Layer              | Is                                              | Resource                                          |
+| ------------------ | ----------------------------------------------- | ------------------------------------------------- |
+| Saved answer       | What a site sent, as its reader understood it   | None                                              |
+| What one site says | A file that it offers, or a line in its ranking | `Release` and `RankingEntry`, below their indexer |
+| **Catalogue**      | A pack or a song, joined from all sites         | **`Publication`** and **`PublicationSong`**       |
+
+- **A publication is a pack as its makers published it.** A release is what one site offers of it, and a pack is what the library has. A person only reads "pack".
+- **The catalogue is worked out from the saved answers,** and can be made again at any time. Nobody edits it.
+- Paths: `publications/{id}` and `publications/{id}/songs/{id}`. `pack` and `song` say what the library has.
+- **Discover and agents use the catalogue.** To get something, a client names it, and Grooverr takes the best release. Or the client names the release.
+- **A pack is in the catalogue if at least one site offers it.** A site that only ranks adds facts, and no packs. So there is no list of wanted packs: what is in the
+  catalogue can be got, or has a link for a person to follow.
+- A new site needs only its reader.
+
+### Three kinds of facts
+
+| Kind                    | Such as                                              | Rule                                                                           |
+| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Of the pack or song     | Name, number of songs, levels, artist, length, tempo | One value: that of the first site that knows it, in the order of the Admin     |
+| Of the copy on one site | Size, page, date, if it has a file                   | Stays in the release                                                           |
+| Measured by one site    | Score, plays, players, downloads                     | Stays in the entry of the ranking. Never added up, and never a mean of several |
+
+- **Unknown is not zero.** A fact that no site has is not set, and a filter on it does not match.
+
+### When two are the same
+
+- **Packs: the same name,** without case, spaces and signs. If the numbers of songs differ, it is still one pack, and each release shows its own.
+- If one site has two packs of one name, the number of songs tells them apart. If it cannot, they stay two.
+- **Songs: in the same pack, the same title and artist,** or the same hash of a chart where a site gives it.
+- The same song in two packs is two songs, because the charts often differ.
+
+### No database stands behind it
+
+Sonarr gets the identity, the facts and the full list from one database. Here they come from the sites that are on.
+
+- **The ID of a publication comes from its name,** and changes with it. So nothing that Grooverr saves points to a publication: a download points to a release, and a
+  pack of the library to the page that it came from.
+- **What each site says stays visible in its release.** So a wrong match can be seen.
+- **The last full list of a site stays until a newer one replaces it,** and is not deleted after 30 days as other answers are. So a site that is down for long takes no
+  packs away. One that an Admin turns off does.
+
+### Songs
+
+- **Each song is in a pack.** A site's category of loose songs is a pack too ([ADR-0009](0009-indexers.md#single-songs-stay-in-their-pack)).
+- **All packs are in the catalogue, but not all songs.** A song is there if it is in a list of a site, in a search, or in a pack that somebody opened. To read each pack
+  is too much for the sites.
+- A song comes from its own file, or out of the archive of its pack. The client does not see a difference.
+
+### Filter and sort
+
+- By site: `"indexers/arrowcloud" in indexers`. By library: `pack == null`.
+- By level: `chart_count(9, 11) >= 10` finds packs with at least 10 charts at the levels 9 to 11.
+- By name, date, number of songs, or **the order of one ranking**. A client names the ranking, because the numbers of two sites cannot be compared.
+
+### Plays of a chart
+
+- **`publications/{id}/plays` is a singleton,** read only when somebody opens a pack. For each chart it has the plays and the number of players of the last 7 days.
+- [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 1,000. A pack with more is counted over a shorter time, and
+  `start_time` says since when.
+- This replaces "no list of plays" in [ADR-0030](0030-rankings.md#no-data-about-players), for this one use. **Grooverr counts and forgets:** no name, ID or score of a
+  player is saved, logged or in an answer.
+
+### Reading the sites
+
+- **Grooverr reads the full list of packs of each site that is on once a day,** in the background, within the limits of [ADR-0009](0009-indexers.md#access-and-load). Until now it did so
+  only when somebody looked.
+- So [ITGdb](../research/itgdb.md) is in the catalogue like the others. This replaces what [ADR-0036](0036-files-on-another-host.md) says about it and rankings.
+- A site that is down keeps its old answer, and is named.
+
+## Alternatives considered
+
+### Move `Release` out of its indexer, and list its sources
+
+- One resource less. But the word then means something else than in Sonarr and Prowlarr, and what a single site says has no place of its own.
+
+### One `Pack` for the library and the catalogue, as Radarr has one movie
+
+- A pack of the library is a folder that a person corrects. One of the catalogue is a claim of a site. Joined, a wrong name on a site could change what the library
+  shows.
+
+### One site decides, and others only fill gaps
+
+- No site has all: the largest has no levels in its list. The order of the Admin gives the same result where one site is better.
+
+### A mean popularity of all sites
+
+- They count other people, in another way, over another time. The number would mean nothing.
+
+## Consequences
+
+- A pack that only a ranking names is not in the catalogue. The ranking still shows it.
+- A wrong name on one site makes two entries of one pack. Two packs with one name on different sites become one. Each release still shows what its site says.
+- Few packs have levels and a popularity, so a filter by level leaves out most. The page says so.
+- The lists for each site in Discover, and `copy_releases`, go away.
+- It is built for packs first. Until songs follow, the lists of songs stay as they are.
