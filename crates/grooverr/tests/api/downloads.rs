@@ -74,6 +74,50 @@ async fn a_hidden_folder_in_an_archive_is_not_unpacked() {
     assert!(!server.packs().join("Pack/._hidden.txt").exists());
 }
 
+fn archive_of(names: &[&str]) -> Vec<u8> {
+    let files = names
+        .iter()
+        .map(|name| ((*name).to_owned(), b"#TITLE:Song;\n".to_vec()))
+        .collect::<Vec<_>>();
+    zip_with(&files)
+}
+
+#[tokio::test]
+async fn loose_files_beside_the_pack_folder_are_left_out() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let archive = archive_of(&["README.md", "Pack/One/song.sm", "Pack/banner.png"]);
+    let done = upload_good(&server, "loose.zip", archive).await;
+    assert_eq!(done["packs"].as_array().unwrap().len(), 1, "{done}");
+    assert_eq!(
+        files_under(&server.packs()).keys().collect::<Vec<_>>(),
+        ["Pack/One/song.sm", "Pack/banner.png"]
+    );
+}
+
+#[tokio::test]
+async fn an_outer_songs_folder_is_taken_off() {
+    let server = TestServer::start().await;
+    server.refresh().await;
+    let pack = archive_of(&[
+        "smzip.ctl",
+        "Songs/readme.txt",
+        "Songs/Pack/One/song.sm",
+        "Songs/Pack/Two/song.sm",
+    ]);
+    upload_good(&server, "pack.smzip", pack).await;
+    let song = archive_of(&["Songs/Solo/song.sm"]);
+    upload_good(&server, "song.zip", song).await;
+    assert_eq!(
+        files_under(&server.packs()).keys().collect::<Vec<_>>(),
+        [
+            "Pack/One/song.sm",
+            "Pack/Two/song.sm",
+            "Singles/Solo/song.sm",
+        ]
+    );
+}
+
 #[tokio::test]
 async fn discovery_ac3_stop_leaves_no_partial_song() {
     let server = TestServer::start().await;
@@ -198,6 +242,29 @@ fn refused_archives() -> Vec<(String, Vec<u8>)> {
     TestSong::new("Two").write(&tmp.path().join("Other"));
     two_roots.push(zip_tree(tmp.path()));
     cases.push(("second root".to_owned(), two_roots.remove(0)));
+    cases.extend(
+        [
+            (
+                "second root in Songs",
+                ["Songs/Pack/One/a.sm", "Songs/Other/Two/a.sm"],
+            ),
+            (
+                "folder beside the pack",
+                ["Pack/One/a.sm", "Themes/x/theme.ini"],
+            ),
+            (
+                "folder beside Songs",
+                ["Songs/Pack/One/a.sm", "Themes/x/theme.ini"],
+            ),
+            ("two depths", ["Pack/One/a.sm", "Two/a.sm"]),
+            ("too deep", ["Pack/One/a.sm", "Series/Pack/One/a.sm"]),
+            (
+                "traversal beside the pack",
+                ["Pack/One/a.sm", "../evil.txt"],
+            ),
+        ]
+        .map(|(name, files)| (name.to_owned(), archive_of(&files))),
+    );
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     zip.start_file("Pack/Song/song.sm", options).unwrap();
     zip.write_all(b"x").unwrap();

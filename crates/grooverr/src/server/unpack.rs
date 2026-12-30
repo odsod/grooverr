@@ -29,13 +29,14 @@ pub(crate) struct Plan {
     pub(crate) pack_folder: String,
     /// The song folders in the archive, relative to the tree root.
     pub(crate) songs: Vec<String>,
-    /// The single top folder that the archive has, if its songs are below it.
-    top: Option<String>,
+    /// The folders above the songs: `Songs`, the folder of the pack, both or none.
+    above: Vec<String>,
+    has_pack_folder: bool,
 }
 
 impl Plan {
     pub(crate) fn has_pack_folder(&self) -> bool {
-        self.top.is_some()
+        self.has_pack_folder
     }
 }
 
@@ -175,21 +176,20 @@ fn read_entries(
 }
 
 fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure> {
-    let mut depth = None;
-    let mut roots = HashSet::new();
+    let mut above: Option<Vec<&str>> = None;
     let mut songs = Vec::new();
     let mut song_set = HashSet::new();
-    let mut has_simfile = false;
+    let mut has_pack_folder = false;
     for entry in entries.iter().filter(|entry| !entry.is_dir) {
         let parts = portable_parts(&entry.name)?;
         if !is_simfile(parts.iter().next_back().unwrap_or_default()) {
             continue;
         }
-        has_simfile = true;
         let parts = parts.iter().collect::<Vec<_>>();
-        let this_depth = match parts.len() {
-            2 => 1,
-            3 => 2,
+        let has_outer = parts.len() > 2 && parts[0].eq_ignore_ascii_case("Songs");
+        has_pack_folder = match parts.len() - usize::from(has_outer) {
+            2 => false,
+            3 => true,
             _ => {
                 return Err(refused(format!(
                     "The simfile `{}` is not in X/ or P/X/.",
@@ -197,65 +197,52 @@ fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure
                 )));
             }
         };
-        if depth.is_some_and(|known| known != this_depth) {
-            return Err(refused("The archive has simfiles at different depths."));
+        let (folders, song) = (&parts[..parts.len() - 2], parts[parts.len() - 2]);
+        match &above {
+            Some(known) if known.len() != folders.len() => {
+                return Err(refused("The archive has simfiles at different depths."));
+            }
+            Some(known) if known != folders => {
+                return Err(refused("The archive has more than one top-level folder."));
+            }
+            _ => above = Some(folders.to_vec()),
         }
-        depth = Some(this_depth);
-        let song = if this_depth == 1 {
-            parts[0]
-        } else {
-            roots.insert(parts[0].to_owned());
-            parts[1]
-        };
         if song_set.insert(song.to_owned()) {
             songs.push(song.to_owned());
         }
     }
-    if !has_simfile {
+    let Some(above) = above else {
         return Err(refused("The archive has no .sm, .ssc or .dwi simfile."));
-    }
-    let top = match depth {
-        Some(2) => {
-            let mut roots = roots.into_iter();
-            let Some(root) = roots.next() else {
-                return Err(refused("The archive has no pack folder."));
-            };
-            if roots.next().is_some() {
-                return Err(refused("The archive has more than one top-level folder."));
-            }
-            Some(root)
-        }
-        _ => None,
     };
-    if top.is_none() && pack_name.is_none() && songs.len() > 1 {
+    if !has_pack_folder && pack_name.is_none() && songs.len() > 1 {
         return Err(refused("The archive has more than one top-level folder."));
     }
-    let pack_folder = match &top {
-        Some(root) => folder_name(root),
-        None => pack_name.map_or_else(|| "Singles".to_owned(), folder_name),
+    let pack_folder = if has_pack_folder {
+        folder_name(above[above.len() - 1])
+    } else {
+        pack_name.map_or_else(|| "Singles".to_owned(), folder_name)
     };
-    let skip = usize::from(top.is_some());
+    let above = above.into_iter().map(str::to_owned).collect::<Vec<_>>();
     let mut output_files = HashSet::new();
     for entry in entries {
         let parts = portable_parts(&entry.name)?;
-        let first = parts.iter().next().unwrap_or_default();
-        let outside = format!("`{}` is outside the top-level folder.", entry.name);
-        let not_song = format!("`{}` is not in a song folder.", entry.name);
-        if let Some(root) = &top {
-            if first != root || !entry.is_dir && parts.len <= skip {
-                return Err(refused(outside));
-            }
-        } else if parts.len == 1 {
-            if !entry.is_dir && pack_name.is_none() {
-                return Err(refused(outside));
-            }
-            if entry.is_dir && !song_set.contains(first) {
-                return Err(refused(not_song));
-            }
-        } else if !song_set.contains(first) {
-            return Err(refused(not_song));
+        if !is_below(&parts, entry.is_dir, &above)? {
+            continue;
         }
-        if !entry.is_dir && !output_files.insert(parts.output_key(skip)) {
+        if !has_pack_folder {
+            let first = parts.iter().nth(above.len()).unwrap_or_default();
+            let is_loose = parts.len == above.len() + 1 && !entry.is_dir;
+            if is_loose && pack_name.is_none() {
+                return Err(refused(outside(&entry.name)));
+            }
+            if !is_loose && !song_set.contains(first) {
+                return Err(refused(format!(
+                    "`{}` is not in a song folder.",
+                    entry.name
+                )));
+            }
+        }
+        if !entry.is_dir && !output_files.insert(parts.output_key(above.len())) {
             return Err(refused(format!(
                 "`{}` has the same path as another entry, also ignoring capitals.",
                 entry.name
@@ -265,8 +252,28 @@ fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure
     Ok(Plan {
         pack_folder,
         songs,
-        top,
+        above,
+        has_pack_folder,
     })
+}
+
+/// If an entry is below the folders above the songs, and so is unpacked. These folders themselves and loose files beside
+/// them are not. Anything else beside them is refused.
+fn is_below(parts: &Parts<'_>, is_dir: bool, above: &[String]) -> Result<bool, Failure> {
+    let folders = parts.len - usize::from(!is_dir);
+    if parts
+        .iter()
+        .zip(above)
+        .take(folders)
+        .any(|(part, folder)| part != folder)
+    {
+        return Err(refused(outside(parts.name)));
+    }
+    Ok(parts.len > above.len())
+}
+
+fn outside(name: &str) -> String {
+    format!("`{name}` is outside the top-level folder.")
 }
 
 /// Writes the contents of an archive into `out`. After each entry it looks at `stop`, and `false` means that
@@ -281,7 +288,6 @@ pub(crate) fn extract(
     let file = File::open(path).map_err(|error| storage(path, error))?;
     let mut archive = ZipArchive::new(file).map_err(|error| zip_failure(error, path))?;
     files.create_dir(out).map_err(|error| storage(out, error))?;
-    let skip = usize::from(plan.top.is_some());
     for index in 0..archive.len() {
         let mut entry = archive
             .by_index(index)
@@ -294,21 +300,11 @@ pub(crate) fn extract(
             continue;
         }
         let parts = portable_parts(&name)?;
-        if let Some(top) = plan.top.as_deref()
-            && parts.iter().next() != Some(top)
-        {
-            return Err(refused("The top-level folder of the archive changed."));
-        }
         let is_dir = entry.is_dir() || name.ends_with('\\');
-        if parts.len <= skip {
-            if is_dir {
-                continue;
-            }
-            return Err(refused(format!(
-                "`{name}` is outside the top-level folder."
-            )));
+        if !is_below(&parts, is_dir, &plan.above)? {
+            continue;
         }
-        let output = parts.output_path(out, skip);
+        let output = parts.output_path(out, plan.above.len());
         if is_dir {
             files
                 .create_dir(&output)
@@ -396,8 +392,8 @@ struct Parts<'a> {
     len: usize,
 }
 
-impl Parts<'_> {
-    fn iter(&self) -> impl DoubleEndedIterator<Item = &str> + Clone {
+impl<'a> Parts<'a> {
+    fn iter(&self) -> impl DoubleEndedIterator<Item = &'a str> + Clone + use<'a> {
         self.name.split(['/', '\\']).filter(|part| !part.is_empty())
     }
 
