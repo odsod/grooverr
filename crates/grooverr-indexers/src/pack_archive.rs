@@ -203,8 +203,8 @@ pub(crate) async fn song_archive(
     }
 }
 
-/// The title in the simfile decides. The name of the folder only says where to look first, and then come the folders that
-/// have the name of no song of the pack.
+/// The title in the simfile decides. The name of the folder only says where to look first. Then come the folders with the title in their
+/// name, and then those that have the name of no song of the pack.
 async fn find_song(
     http: &Http,
     indexer: &dyn Indexer,
@@ -224,7 +224,16 @@ async fn find_song(
             "The archive of the pack has more than one folder for `{title}`."
         )));
     }
-    for folder in named {
+    let letters = letters_of(title);
+    let mut near = folders
+        .iter()
+        .filter(|folder| !letters.is_empty() && folder_name(folder) != wanted)
+        .filter(|folder| letters_of(last_part(folder)).contains(&letters))
+        .collect::<Vec<_>>();
+    // The less there is around the title, the better it fits.
+    near.sort_by_key(|folder| last_part(folder).len());
+    near.truncate(MAX_OTHER_FOLDERS);
+    for folder in named.into_iter().chain(near) {
         let song = pack.fetch_folder(http, folder).await?;
         if has_title(http, &song, title)? {
             return Ok(song);
@@ -376,7 +385,16 @@ fn is_simfile(name: &str) -> bool {
 
 /// The last part of the path of a folder, as [`normalized_name`] has it.
 fn folder_name(folder: &str) -> String {
-    normalized_name(folder.rsplit('/').next().unwrap_or(folder))
+    normalized_name(last_part(folder))
+}
+
+fn last_part(folder: &str) -> &str {
+    folder.rsplit('/').next().unwrap_or(folder)
+}
+
+/// Without spaces and signs, so that `179428first_song` has `First Song` in it.
+fn letters_of(text: &str) -> String {
+    fold(text).chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
 fn normalized_name(text: &str) -> String {

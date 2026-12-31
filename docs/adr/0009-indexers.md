@@ -71,6 +71,7 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
   - Out of these parts it makes an archive of that song. So a preview and a download are the same for each site.
   - The title in the simfile decides, because the site has its titles from there. The name of the folder only says where to look first, without marks
     and without what is in brackets.
+  - Then come the 5 shortest folder names that have the title in them, such as `[Food Week] - First Song` or `179428first_song`.
   - If that is not the song, Grooverr reads the folders that have the name of no song of the pack, but only if there are at most 5.
   - If none or several fit, the download fails with `NOT_IN_ARCHIVE`, and says to get the whole pack.
   - `HEAD` is never sent, and two reads of one pack wait for each other.

@@ -1756,6 +1756,22 @@ async fn stepmania_finds_a_song_by_its_title_if_no_folder_has_its_name() {
 }
 
 #[tokio::test]
+async fn stepmania_finds_a_song_whose_folder_has_more_than_its_name() {
+    let more = ["a", "b", "c", "d", "e", "f"].map(|name| (name, "Not On The Page"));
+    for name in ["[Food Week] - First Song", "179428first_song"] {
+        let mut folders = more.to_vec();
+        folders.push((name, "First Song"));
+        folders.push(("First Song Again", "Not On The Page"));
+        let (_site, server) = smo_alpha_with(renamed_pack(&folders)).await;
+        server.refresh().await;
+        list_alpha_songs(&server).await;
+        let done = download_release(&server, "indexers/stepmania-online/releases/song-91").await;
+        assert_eq!(done["state"], "SUCCEEDED", "{done}");
+        assert_eq!(songs_in(&server.packs()), [format!("Alpha/{name}")]);
+    }
+}
+
+#[tokio::test]
 async fn stepmania_trusts_the_title_and_not_the_folder() {
     let archive = renamed_pack(&[("First Song", "Second Song"), ("Other", "First Song")]);
     let (_site, server) = smo_alpha_with(archive).await;
