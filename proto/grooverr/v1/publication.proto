@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "grooverr/v1/level_count.proto";
 import "grooverr/v1/ranking_entry.proto";
 import "grooverr/v1/steps_type.proto";
 
@@ -67,18 +68,7 @@ message Publication {
     (buf.validate.field).repeated.unique = true
   ];
   // How many charts it has at each level, the easiest first. It shows at a glance for whom the pack is. Empty if no site says.
-  repeated Level levels = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // The charts at one level.
-  message Level {
-    // The game and the pads of the steps.
-    StepsType steps_type = 1;
-    // The level.
-    int32 level = 2 [(buf.validate.field).int32.gte = 0];
-    // How many charts.
-    int32 chart_count = 3 [(buf.validate.field).int32.gte = 1];
-  }
-
+  repeated LevelCount levels = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
   // `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
   // sites own the words, so others are possible. Empty if no site says.
@@ -86,6 +76,15 @@ message Publication {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
+  // Its plays in the last 7 days, on the first site that counts them, in the order of the indexers. It is the best number to sort by for what is
+  // popular now. Not set if no site counts them, which does not mean that nobody plays it.
+  int32 weekly_play_count = 13 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // If its songs are known, so that a list of songs over `publications/-` has them. If not, ListPublicationSongs with this publication as the parent asks
+  // the sites for them.
+  bool songs_known = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
   // added.
   repeated RankingEntry ranking_entries = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

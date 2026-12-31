@@ -185,7 +185,7 @@ impl ::protovalidate_buffa::Validate for ListRankingsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|update_time)(, *-?(display_name|update_time))*)$",
+                                    "^(-?(display_name|update_time)(, *-?(display_name|update_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -326,7 +326,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListRankingsRequestView<
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|update_time)(, *-?(display_name|update_time))*)$",
+                                    "^(-?(display_name|update_time)(, *-?(display_name|update_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });

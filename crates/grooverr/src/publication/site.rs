@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use grooverr_indexers::{Failure, Hashes, Info, Provides, SHEET_QUERY, Want};
+use grooverr_indexers::{Failure, Info, PackCharts, Provides, SHEET_QUERY, Want};
 use grooverr_proto::v1::{Indexer, indexer::State};
 use rusqlite::{Connection, params};
 
@@ -148,11 +148,11 @@ async fn read(app: &App, path: &str, reading: Reading) -> Result<(), FetchError>
         }
         Reading::Charts { id, updated_at } => {
             let charts = async |info: Info| {
-                let hashes = app.indexers.site(info.id)?.charts(&id).await?;
-                Ok(Hashes { updated_at, hashes })
+                let songs = app.indexers.site(info.id)?.charts(&id).await?;
+                Ok(PackCharts { updated_at, songs })
             };
-            let hashes = indexer::ask(app, path, charts).await?;
-            answer::remember(app, path, &format!("charts:{id}"), &hashes).await?;
+            let pack_charts = indexer::ask(app, path, charts).await?;
+            answer::remember(app, path, &format!("charts:{id}"), &pack_charts).await?;
         }
     }
     Ok(())

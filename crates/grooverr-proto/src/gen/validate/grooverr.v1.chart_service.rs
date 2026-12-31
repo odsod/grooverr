@@ -159,7 +159,7 @@ impl ::protovalidate_buffa::Validate for ListChartsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time))*)$",
+                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -274,7 +274,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListChartsRequestView<'_
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time))*)$",
+                                    "^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });

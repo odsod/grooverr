@@ -117,6 +117,13 @@ pub struct PackView<'a> {
     ///
     /// Field 22: `tags`
     pub tags: ::buffa::RepeatedView<'a, &'a str>,
+    /// How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+    ///
+    /// Field 23: `levels`
+    pub levels: ::buffa::RepeatedView<
+        'a,
+        super::super::__buffa::view::LevelCountView<'a>,
+    >,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
@@ -361,6 +368,24 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 )?;
                 view.tags.push(__elem);
             }
+            23u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                ctx.register_element_memory(
+                    ::core::mem::size_of::<super::super::__buffa::view::LevelCountView>(),
+                )?;
+                view.levels
+                    .push(
+                        <super::super::__buffa::view::LevelCountView as ::buffa::MessageView>::decode_view_ctx(
+                            sub,
+                            __sub_ctx,
+                        )?,
+                    );
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -429,6 +454,11 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
             background_url: self.background_url.map(|s| s.to_string()),
             event: self.event.map(|s| s.to_string()),
             tags: self.tags.iter().map(|s| s.to_string()).collect(),
+            levels: self
+                .levels
+                .iter()
+                .map(|v| v.to_owned_from_source(__buffa_src))
+                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -525,6 +555,14 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         }
         for v in &self.tags {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.levels {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -623,6 +661,14 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         for v in &self.tags {
             ::buffa::types::put_string_field(22u32, v, buf);
         }
+        for v in &self.levels {
+            ::buffa::types::put_len_delimited_header(
+                23u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -713,6 +759,9 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         }
         if !self.tags.is_empty() {
             __map.serialize_entry("tags", &*self.tags)?;
+        }
+        if !self.levels.is_empty() {
+            __map.serialize_entry("levels", &*self.levels)?;
         }
         __map.end()
     }
@@ -979,6 +1028,15 @@ impl PackOwnedView {
     #[must_use]
     pub fn tags(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().tags
+    }
+    /// How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+    ///
+    /// Field 23: `levels`
+    #[must_use]
+    pub fn levels(
+        &self,
+    ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::LevelCountView<'_>> {
+        &self.0.reborrow().levels
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<PackView<'static>>> for PackOwnedView {

@@ -97,7 +97,7 @@ pub struct Publication {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
-    pub levels: ::buffa::alloc::vec::Vec<publication::Level>,
+    pub levels: ::buffa::alloc::vec::Vec<LevelCount>,
     /// What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
     /// `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
     /// sites own the words, so others are possible. Empty if no site says.
@@ -109,6 +109,27 @@ pub struct Publication {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub tags: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// Its plays in the last 7 days, on the first site that counts them, in the order of the indexers. It is the best number to sort by for what is
+    /// popular now. Not set if no site counts them, which does not mean that nobody plays it.
+    ///
+    /// Field 13: `weekly_play_count`
+    #[serde(
+        rename = "weeklyPlayCount",
+        alias = "weekly_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub weekly_play_count: ::core::option::Option<i32>,
+    /// If its songs are known, so that a list of songs over `publications/-` has them. If not, ListPublicationSongs with this publication as the parent asks
+    /// the sites for them.
+    ///
+    /// Field 14: `songs_known`
+    #[serde(
+        rename = "songsKnown",
+        alias = "songs_known",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub songs_known: ::core::option::Option<bool>,
     /// Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
     /// added.
     ///
@@ -138,6 +159,8 @@ impl ::core::fmt::Debug for Publication {
             .field("steps_types", &self.steps_types)
             .field("levels", &self.levels)
             .field("tags", &self.tags)
+            .field("weekly_play_count", &self.weekly_play_count)
+            .field("songs_known", &self.songs_known)
             .field("ranking_entries", &self.ranking_entries)
             .finish()
     }
@@ -195,6 +218,20 @@ impl Publication {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.event = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::weekly_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_weekly_play_count(mut self, value: i32) -> Self {
+        self.weekly_play_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::songs_known`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_songs_known(mut self, value: bool) -> Self {
+        self.songs_known = Some(value);
         self
     }
 }
@@ -328,6 +365,12 @@ impl ::buffa::Message for Publication {
         for v in &self.tags {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if self.songs_known.is_some() {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -396,6 +439,12 @@ impl ::buffa::Message for Publication {
         }
         for v in &self.tags {
             ::buffa::types::put_string_field(12u32, v, buf);
+        }
+        if let Some(v) = self.weekly_play_count {
+            ::buffa::types::put_int32_field(13u32, v, buf);
+        }
+        if let Some(v) = self.songs_known {
+            ::buffa::types::put_bool_field(14u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -567,6 +616,24 @@ impl ::buffa::Message for Publication {
                 )?;
                 self.tags.push(__elem);
             }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.weekly_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            14u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.songs_known = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -587,6 +654,8 @@ impl ::buffa::Message for Publication {
         self.levels.clear();
         self.ranking_entries.clear();
         self.tags.clear();
+        self.weekly_play_count = ::core::option::Option::None;
+        self.songs_known = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -619,276 +688,3 @@ pub const __PUBLICATION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa
     from_json: ::buffa::type_registry::any_from_json::<Publication>,
     is_wkt: false,
 };
-pub mod publication {
-    #[allow(unused_imports)]
-    use super::*;
-    /// The charts at one level.
-    #[derive(Clone, PartialEq, Default)]
-    #[derive(::serde::Serialize, ::serde::Deserialize)]
-    #[serde(default)]
-    pub struct Level {
-        /// The game and the pads of the steps.
-        ///
-        /// Field 1: `steps_type`
-        #[serde(
-            rename = "stepsType",
-            alias = "steps_type",
-            with = "::buffa::json_helpers::opt_enum",
-            skip_serializing_if = "::core::option::Option::is_none"
-        )]
-        pub steps_type: ::core::option::Option<::buffa::EnumValue<super::StepsType>>,
-        /// The level.
-        ///
-        /// Field 2: `level`
-        #[serde(
-            rename = "level",
-            with = "::buffa::json_helpers::opt_int32",
-            skip_serializing_if = "::core::option::Option::is_none"
-        )]
-        pub level: ::core::option::Option<i32>,
-        /// How many charts.
-        ///
-        /// Field 3: `chart_count`
-        #[serde(
-            rename = "chartCount",
-            alias = "chart_count",
-            with = "::buffa::json_helpers::opt_int32",
-            skip_serializing_if = "::core::option::Option::is_none"
-        )]
-        pub chart_count: ::core::option::Option<i32>,
-        #[serde(skip)]
-        #[doc(hidden)]
-        pub __buffa_unknown_fields: ::buffa::UnknownFields,
-    }
-    impl ::core::fmt::Debug for Level {
-        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            f.debug_struct("Level")
-                .field("steps_type", &self.steps_type)
-                .field("level", &self.level)
-                .field("chart_count", &self.chart_count)
-                .finish()
-        }
-    }
-    impl Level {
-        /// Protobuf type URL for this message, for use with `Any::pack` and
-        /// `Any::unpack_if`.
-        ///
-        /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-        pub const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Publication.Level";
-    }
-    impl Level {
-        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-        #[inline]
-        ///Sets [`Self::steps_type`] to `Some(value)`, consuming and returning `self`.
-        pub fn with_steps_type(
-            mut self,
-            value: impl Into<::buffa::EnumValue<super::StepsType>>,
-        ) -> Self {
-            self.steps_type = Some(value.into());
-            self
-        }
-        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-        #[inline]
-        ///Sets [`Self::level`] to `Some(value)`, consuming and returning `self`.
-        pub fn with_level(mut self, value: i32) -> Self {
-            self.level = Some(value);
-            self
-        }
-        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-        #[inline]
-        ///Sets [`Self::chart_count`] to `Some(value)`, consuming and returning `self`.
-        pub fn with_chart_count(mut self, value: i32) -> Self {
-            self.chart_count = Some(value);
-            self
-        }
-    }
-    ::buffa::impl_default_instance!(Level);
-    impl ::buffa_descriptor::reflect::Reflectable for Level {
-        /// Bridge-mode reflective handle: encodes `self` and decodes
-        /// it into a [`DynamicMessage`](::buffa_descriptor::reflect::DynamicMessage)
-        /// against the package's embedded descriptor pool.
-        ///
-        /// # Performance
-        ///
-        /// One full encode/decode round-trip plus a heap allocation per
-        /// call. Hold onto the returned handle for repeated field reads
-        /// rather than calling `reflect()` per field.
-        ///
-        /// # Panics
-        ///
-        /// Panics if the embedded `FileDescriptorSet` is malformed or
-        /// `Self::FULL_NAME` is not registered. Both indicate codegen
-        /// emitted inconsistent output, not consumer misuse — except
-        /// when this type was re-exported from a different
-        /// `buffa-build` invocation, whose pool is a different
-        /// instance. Each `generate_reflection(true)` codegen run
-        /// embeds its own pool; do not mix `reflect()` calls across
-        /// independently-generated crates.
-        fn reflect(&self) -> ::buffa_descriptor::reflect::ReflectCow<'_> {
-            let pool = __buffa::reflect::descriptor_pool();
-            let idx = pool
-                .message_index(<Self as ::buffa::MessageName>::FULL_NAME)
-                .unwrap_or_else(|| {
-                    panic!(
-                        "type {:?} not registered in this package's descriptor pool (cross-crate reflect()?)",
-                        < Self as ::buffa::MessageName > ::FULL_NAME,
-                    )
-                });
-            ::buffa_descriptor::reflect::ReflectCow::Owned(
-                ::buffa::alloc::boxed::Box::new(
-                    ::buffa_descriptor::reflect::DynamicMessage::from_message(
-                        self,
-                        ::buffa::alloc::sync::Arc::clone(pool),
-                        idx,
-                    ),
-                ),
-            )
-        }
-    }
-    impl ::buffa_descriptor::reflect::ReflectElement for Level {
-        /// Bridge-mode element reflection: each call snapshots this
-        /// element through [`Reflectable::reflect`]
-        /// (one encode/decode round-trip plus an allocation).
-        ///
-        /// [`Reflectable::reflect`]: ::buffa_descriptor::reflect::Reflectable::reflect
-        fn as_value_ref(&self) -> ::buffa_descriptor::reflect::ValueRef<'_> {
-            ::buffa_descriptor::reflect::ValueRef::Message(
-                ::buffa_descriptor::reflect::Reflectable::reflect(self),
-            )
-        }
-    }
-    impl ::buffa::MessageName for Level {
-        const PACKAGE: &'static str = "grooverr.v1";
-        const NAME: &'static str = "Publication.Level";
-        const FULL_NAME: &'static str = "grooverr.v1.Publication.Level";
-        const TYPE_URL: &'static str = "type.googleapis.com/grooverr.v1.Publication.Level";
-    }
-    impl ::buffa::Message for Level {
-        /// Returns the total encoded size in bytes.
-        ///
-        /// Accumulates in `u64` (which cannot overflow for in-memory
-        /// data) and saturates to `u32` at return, so a message whose
-        /// encoded size exceeds the 2 GiB protobuf limit yields a value
-        /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
-        /// points reject, never a silently wrapped size.
-        #[allow(clippy::let_and_return)]
-        fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
-            #[allow(unused_imports)]
-            use ::buffa::Enumeration as _;
-            let mut size = 0u64;
-            if let Some(ref v) = self.steps_type {
-                size += 1u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
-            }
-            if let Some(v) = self.level {
-                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-            }
-            if let Some(v) = self.chart_count {
-                size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-            }
-            size += self.__buffa_unknown_fields.encoded_len() as u64;
-            ::buffa::saturate_size(size)
-        }
-        fn write_to(
-            &self,
-            _cache: &mut ::buffa::SizeCache,
-            buf: &mut impl ::buffa::EncodeSink,
-        ) {
-            #[allow(unused_imports)]
-            use ::buffa::Enumeration as _;
-            if let Some(ref v) = self.steps_type {
-                ::buffa::types::put_int32_field(1u32, v.to_i32(), buf);
-            }
-            if let Some(v) = self.level {
-                ::buffa::types::put_int32_field(2u32, v, buf);
-            }
-            if let Some(v) = self.chart_count {
-                ::buffa::types::put_int32_field(3u32, v, buf);
-            }
-            self.__buffa_unknown_fields.write_to(buf);
-        }
-        fn merge_field(
-            &mut self,
-            tag: ::buffa::encoding::Tag,
-            buf: &mut impl ::buffa::bytes::Buf,
-            ctx: ::buffa::DecodeContext<'_>,
-        ) -> ::core::result::Result<(), ::buffa::DecodeError> {
-            #[allow(unused_imports)]
-            use ::buffa::bytes::Buf as _;
-            #[allow(unused_imports)]
-            use ::buffa::Enumeration as _;
-            match tag.field_number() {
-                1u32 => {
-                    ::buffa::encoding::check_wire_type(
-                        tag,
-                        ::buffa::encoding::WireType::Varint,
-                    )?;
-                    self.steps_type = ::core::option::Option::Some(
-                        ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
-                    );
-                }
-                2u32 => {
-                    ::buffa::encoding::check_wire_type(
-                        tag,
-                        ::buffa::encoding::WireType::Varint,
-                    )?;
-                    self.level = ::core::option::Option::Some(
-                        ::buffa::types::decode_int32(buf)?,
-                    );
-                }
-                3u32 => {
-                    ::buffa::encoding::check_wire_type(
-                        tag,
-                        ::buffa::encoding::WireType::Varint,
-                    )?;
-                    self.chart_count = ::core::option::Option::Some(
-                        ::buffa::types::decode_int32(buf)?,
-                    );
-                }
-                _ => {
-                    self.__buffa_unknown_fields
-                        .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
-                }
-            }
-            ::core::result::Result::Ok(())
-        }
-        fn clear(&mut self) {
-            self.steps_type = ::core::option::Option::None;
-            self.level = ::core::option::Option::None;
-            self.chart_count = ::core::option::Option::None;
-            self.__buffa_unknown_fields.clear();
-        }
-    }
-    impl ::buffa::ExtensionSet for Level {
-        const PROTO_FQN: &'static str = "grooverr.v1.Publication.Level";
-        fn unknown_fields(&self) -> &::buffa::UnknownFields {
-            &self.__buffa_unknown_fields
-        }
-        fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-            &mut self.__buffa_unknown_fields
-        }
-    }
-    impl ::buffa::json_helpers::ProtoElemJson for Level {
-        fn serialize_proto_json<S: ::serde::Serializer>(
-            v: &Self,
-            s: S,
-        ) -> ::core::result::Result<S::Ok, S::Error> {
-            ::serde::Serialize::serialize(v, s)
-        }
-        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
-            d: D,
-        ) -> ::core::result::Result<Self, D::Error> {
-            <Self as ::serde::Deserialize>::deserialize(d)
-        }
-    }
-    #[doc(hidden)]
-    pub const __LEVEL_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-        type_url: "type.googleapis.com/grooverr.v1.Publication.Level",
-        to_json: ::buffa::type_registry::any_to_json::<Level>,
-        from_json: ::buffa::type_registry::any_from_json::<Level>,
-        is_wkt: false,
-    };
-    #[doc(inline)]
-    pub use super::__buffa::view::publication::LevelView;
-    #[doc(inline)]
-    pub use super::__buffa::view::publication::LevelOwnedView;
-}

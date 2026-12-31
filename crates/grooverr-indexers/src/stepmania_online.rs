@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::steps_type::from_simfile;
 use grooverr_proto::v1::{
-    Difficulty, Release, StepsType, Sync,
+    Difficulty, LevelCount, Release, StepsType, Sync,
     release::{Steps, Type},
 };
 use scraper::{ElementRef, Html};
@@ -48,24 +48,31 @@ impl Indexer for StepManiaOnline {
 
     async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
         let http = &self.0;
-        let releases: Vec<Release> = (match want {
-            Want::Newest => newest(http).await,
-            Want::Search(words) => search(http, words).await,
+        match want {
+            Want::Newest => Ok(PackList::from(newest(http).await?)),
+            Want::Search(words) => Ok(PackList::from(search(http, words).await?)),
             Want::Pack(release_id) => {
                 let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
                 let path = format!("/pack/{id}");
                 let html = http.get_text(&path, MAX_PAGE_BYTES).await?;
-                parse_pack_page(&html, http.base(), id).map_err(Failure::Changed)
+                let releases = parse_pack_page(&html, http.base(), id).map_err(Failure::Changed)?;
+                let levels = pack_levels(&html, &releases);
+                Ok(PackList {
+                    releases,
+                    levels,
+                    ..PackList::default()
+                })
             }
             Want::AllPacks => {
                 let packs = fetch_packs(http).await?;
-                Ok(packs
-                    .iter()
-                    .map(|pack| release(http.base(), pack, None))
-                    .collect())
+                Ok(PackList::from(
+                    packs
+                        .iter()
+                        .map(|pack| release(http.base(), pack, None))
+                        .collect::<Vec<_>>(),
+                ))
             }
-        })?;
-        Ok(PackList::from(releases))
+        }
     }
 
     async fn get(&self, release_id: &str) -> Result<Release, Failure> {
@@ -724,6 +731,65 @@ fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<Vec<Release>,
     Ok(releases)
 }
 
+fn pack_levels(html: &str, releases: &[Release]) -> Vec<LevelCount> {
+    let Some(first) = releases.first() else {
+        return Vec::new();
+    };
+    let Some(steps_type) = first.steps_types.first().copied() else {
+        return Vec::new();
+    };
+    if releases
+        .iter()
+        .any(|release| release.steps_types.as_slice() != [steps_type])
+    {
+        return Vec::new();
+    }
+    let Some((labels, counts)) = diagram(html) else {
+        return Vec::new();
+    };
+    labels
+        .into_iter()
+        .zip(counts)
+        .map(|(level, count)| LevelCount {
+            steps_type: Some(steps_type),
+            level: Some(level),
+            chart_count: Some(count),
+            ..LevelCount::default()
+        })
+        .collect()
+}
+
+fn diagram(html: &str) -> Option<(Vec<i32>, Vec<i32>)> {
+    let at = html.find("new Chart(")?;
+    let tail = &html[at..];
+    let labels_at = tail.find("labels:")? + "labels:".len();
+    let (labels, after_labels) = number_array(tail, labels_at)?;
+    let data_at = tail[after_labels..].find("data:")? + after_labels + "data:".len();
+    let (counts, _) = number_array(tail, data_at)?;
+    if labels.is_empty()
+        || labels.len() != counts.len()
+        || labels.iter().any(|level| *level < 0)
+        || counts.iter().any(|count| *count < 1)
+    {
+        return None;
+    }
+    Some((labels, counts))
+}
+
+fn number_array(text: &str, from: usize) -> Option<(Vec<i32>, usize)> {
+    let start = from + text.get(from..)?.find('[')?;
+    let end = start + text.get(start..)?.find(']')?;
+    let body = text.get(start + 1..end)?.trim();
+    if body.is_empty() {
+        return None;
+    }
+    let numbers = body
+        .split(',')
+        .map(|part| part.trim().parse::<i32>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    Some((numbers, end + 1))
+}
+
 fn parse_step_label(text: &str) -> (String, Option<i32>) {
     if let Some((name, value)) = text.rsplit_once(' ')
         && let Ok(level) = value.parse::<i32>()
@@ -1063,6 +1129,42 @@ mod tests {
         assert_eq!(parse_length("bad"), None);
         assert_eq!(parse_bpm("150-190"), Some((150.0, 190.0)));
         assert_eq!(parse_bpm("131"), Some((131.0, 131.0)));
+    }
+
+    #[test]
+    fn a_missing_or_strange_diagram_is_not_known() {
+        let html = r#"
+            <h5 class="card-title mb-0 text-truncate">Alpha</h5>
+            <table><tr>
+              <td><a href="/song/91">Song</a></td><td></td><td></td>
+              <td>1:00</td><td>120</td><td></td>
+              <td data-sort="[&#x27;dance-single&#x27;]"></td><td>1, 9</td>
+            </tr></table>"#;
+        let releases = parse_pack_page(html, "http://x", 1).unwrap();
+        assert_eq!(pack_levels(html, &releases), Vec::<LevelCount>::new());
+        for script in [
+            r"<script>new Chart(ctx, { data: { labels: [1, x], datasets: [{ data: [1] }] } });</script>",
+            r"<script>new Chart(ctx, { data: { labels: [1], datasets: [{ data: [1, 2] }] } });</script>",
+            r"<script>new Chart(ctx, { data: { labels: [1, -2], datasets: [{ data: [1, 0] }] } });</script>",
+        ] {
+            let page = format!("{html}{script}");
+            assert_eq!(
+                pack_levels(&page, &releases),
+                Vec::<LevelCount>::new(),
+                "{script}"
+            );
+        }
+        let page = format!(
+            r"{html}<script>new Chart(ctx, {{ data: {{
+                labels: [1, 9], datasets: [{{ data: [2, 3] }}]
+            }} }});</script>"
+        );
+        let levels = pack_levels(&page, &releases);
+        assert_eq!(levels.len(), 2);
+        assert_eq!(levels[0].level, Some(1));
+        assert_eq!(levels[0].chart_count, Some(2));
+        assert_eq!(levels[1].level, Some(9));
+        assert_eq!(levels[1].chart_count, Some(3));
     }
 
     #[test]

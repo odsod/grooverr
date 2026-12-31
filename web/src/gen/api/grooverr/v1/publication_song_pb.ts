@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_song.proto.
  */
 export const file_grooverr_v1_publication_song: GenFile = /*@__PURE__*/
-  fileDesc("CiJncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nLnByb3RvEgtncm9vdmVyci52MSLMBgoPUHVibGljYXRpb25Tb25nEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxIWCgZhcnRpc3QYAyABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgEIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRzb25nGAUgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQMSMQoFc3RlcHMYBiADKAsyGi5ncm9vdmVyci52MS5SZWxlYXNlLlN0ZXBzQgaKTwMaAQMSQAoMc3RlcF9hcnRpc3RzGAcgAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSJQoObGVuZ3RoX3NlY29uZHMYCCABKAVCDbpIBBoCKACKTwMaAQMSJwoHbWluX2JwbRgJIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxInCgdtYXhfYnBtGAogASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEj8KD3JlbGVhc2VfcHJldmlldxgLIAEoCUImik8jEh5ncm9vdmVyci5kYW5jZS9yZWxlYXNlLXByZXZpZXcaAQMSOgoPcmFua2luZ19lbnRyaWVzGAwgAygLMhkuZ3Jvb3ZlcnIudjEuUmFua2luZ0VudHJ5QgaKTwMaAQM6mgK6SIEBGn8KCWJwbS5yYW5nZRIqYG1heF9icG1gIG11c3Qgbm90IGJlIGxvd2VyIHRoYW4gYG1pbl9icG1gGkZoYXModGhpcy5taW5fYnBtKSA9PSBoYXModGhpcy5tYXhfYnBtKSAmJiB0aGlzLm1pbl9icG0gPD0gdGhpcy5tYXhfYnBtkk+RAQofZ3Jvb3ZlcnIuZGFuY2UvcHVibGljYXRpb24tc29uZxItcHVibGljYXRpb25zL3twdWJsaWNhdGlvbl9pZH0vc29uZ3Mve3NvbmdfaWR9GhBwdWJsaWNhdGlvbi1zb25nIhFwdWJsaWNhdGlvbi1zb25ncyoaZ3Jvb3ZlcnIuZGFuY2UvcHVibGljYXRpb25iCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_ranking_entry, file_grooverr_v1_release]);
+  fileDesc("CiJncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nLnByb3RvEgtncm9vdmVyci52MSKgCAoPUHVibGljYXRpb25Tb25nEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxIWCgZhcnRpc3QYAyABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgEIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRzb25nGAUgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQMSMQoFc3RlcHMYBiADKAsyGi5ncm9vdmVyci52MS5SZWxlYXNlLlN0ZXBzQgaKTwMaAQMSQAoMc3RlcF9hcnRpc3RzGAcgAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSJQoObGVuZ3RoX3NlY29uZHMYCCABKAVCDbpIBBoCKACKTwMaAQMSJwoHbWluX2JwbRgJIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxInCgdtYXhfYnBtGAogASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEj8KD3JlbGVhc2VfcHJldmlldxgLIAEoCUImik8jEh5ncm9vdmVyci5kYW5jZS9yZWxlYXNlLXByZXZpZXcaAQMSIAoJbWluX2xldmVsGA0gASgFQg26SAQaAigAik8DGgEDEiAKCW1heF9sZXZlbBgOIAEoBUINukgEGgIoAIpPAxoBAxI6Cg9yYW5raW5nX2VudHJpZXMYDCADKAsyGS5ncm9vdmVyci52MS5SYW5raW5nRW50cnlCBopPAxoBAzqqA7pIkQIafwoJYnBtLnJhbmdlEipgbWF4X2JwbWAgbXVzdCBub3QgYmUgbG93ZXIgdGhhbiBgbWluX2JwbWAaRmhhcyh0aGlzLm1pbl9icG0pID09IGhhcyh0aGlzLm1heF9icG0pICYmIHRoaXMubWluX2JwbSA8PSB0aGlzLm1heF9icG0ajQEKC2xldmVsLnJhbmdlEi5gbWF4X2xldmVsYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fbGV2ZWxgGk5oYXModGhpcy5taW5fbGV2ZWwpID09IGhhcyh0aGlzLm1heF9sZXZlbCkgJiYgdGhpcy5taW5fbGV2ZWwgPD0gdGhpcy5tYXhfbGV2ZWyST5EBCh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nEi1wdWJsaWNhdGlvbnMve3B1YmxpY2F0aW9uX2lkfS9zb25ncy97c29uZ19pZH0aEHB1YmxpY2F0aW9uLXNvbmciEXB1YmxpY2F0aW9uLXNvbmdzKhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_ranking_entry, file_grooverr_v1_release]);
 
 /**
  * A song in a publication. Use it to see what is in a pack, or to get one song of it.
@@ -65,7 +65,7 @@ export type PublicationSong = Message<"grooverr.v1.PublicationSong"> & {
   song: string;
 
   /**
-   * Its steps. Empty if no site says.
+   * Its steps. Empty if no site says. Then `min_level` and `max_level` can still be known.
    *
    * @generated from field: repeated grooverr.v1.Release.Steps steps = 6;
    */
@@ -106,6 +106,20 @@ export type PublicationSong = Message<"grooverr.v1.PublicationSong"> & {
    * @generated from field: string release_preview = 11;
    */
   releasePreview: string;
+
+  /**
+   * The lowest level of its charts. Not set if no site says.
+   *
+   * @generated from field: int32 min_level = 13;
+   */
+  minLevel: number;
+
+  /**
+   * The highest level of its charts.
+   *
+   * @generated from field: int32 max_level = 14;
+   */
+  maxLevel: number;
 
   /**
    * Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.

@@ -69,7 +69,7 @@ message ListRankingEntriesRequest {
     (buf.validate.field).cel = {
       id: "order_by"
       message: "must be names with `,` between them, and `-` before one for the highest first: `position`, `score`, `play_count`, `player_count`, `display_name`"
-      expression: "this.matches('^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)$')"
+      expression: "this.matches('^(-?(position|score|play_count|player_count|display_name)(, *-?(position|score|play_count|player_count|display_name))*)?$')"
     }
   ];
 }

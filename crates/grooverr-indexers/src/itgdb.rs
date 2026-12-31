@@ -233,7 +233,11 @@ fn parse_list(html: &str, base: &str) -> Result<PackList, String> {
         }
         releases.push(release);
     }
-    Ok(PackList { releases, tags })
+    Ok(PackList {
+        releases,
+        tags,
+        ..PackList::default()
+    })
 }
 
 fn parse_info_cell(cell: &ElementRef<'_>) -> Result<(String, i32), String> {

@@ -12,8 +12,8 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id, text::fold};
 use grooverr_deadsync::series::{join, split};
 use grooverr_proto::v1::{
-    CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, ListPacksRequest, ListPacksResponse,
-    Pack, PackService, RestorePackRequest, StepsType, Sync, UpdatePackRequest,
+    CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, LevelCount, ListPacksRequest,
+    ListPacksResponse, Pack, PackService, RestorePackRequest, StepsType, Sync, UpdatePackRequest,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -41,6 +41,16 @@ const STEPS_TYPE_COUNTS: &str = "(SELECT json_group_array(json_object('stepsType
     FROM (SELECT chart.steps_type, count(DISTINCT song.id) AS song_count FROM song
         JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id
         GROUP BY chart.steps_type))";
+
+const LEVELS: &str = "(SELECT json_group_array(json_object(
+        'stepsType', steps_type,
+        'level', level,
+        'chartCount', chart_count)
+        ORDER BY level, steps_type)
+    FROM (SELECT chart.steps_type AS steps_type, steps.level AS level, count(*) AS chart_count
+        FROM song JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart
+        WHERE song.pack = pack.id
+        GROUP BY chart.steps_type, steps.level))";
 
 /// The publication that is this pack, by slug, exact name and song count (ADR-0037).
 macro_rules! publication_of_pack {
@@ -327,6 +337,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         corrected: row.get("has_corrected")?,
         song_count: row.get("song_count")?,
         steps_type_counts: row::json(row, "steps_type_counts")?.unwrap_or_default(),
+        levels: row::json::<Vec<LevelCount>>(row, "levels")?.unwrap_or_default(),
         incomplete: row.get("incomplete")?,
         page_url: row.get("page_url")?,
         banner_url: url("banner")?,
@@ -363,7 +374,7 @@ pub fn series_texts(conn: &Connection) -> Result<HashMap<String, String>, Error>
 /// `NOT_FOUND`.
 pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE pack.path = ?"
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {LEVELS} AS levels, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE pack.path = ?"
     );
     let pack = conn.query_row(&sql, [path], from_row).optional()?;
     pack.ok_or_else(|| error::not_found(path))
@@ -405,7 +416,7 @@ fn list(
     let order = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
     let limit = page.limit();
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE {}
+        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {LEVELS} AS levels, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE {}
             ORDER BY {order} {limit}",
         condition.sql
     );

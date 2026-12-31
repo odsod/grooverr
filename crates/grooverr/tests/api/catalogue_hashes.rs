@@ -136,7 +136,13 @@ fn cloud_site(cloud: Arc<Cloud>) -> impl Fn(&str) -> Reply + Send + Sync + 'stat
                 .map(|hash| {
                     json!({
                         "title": "Song",
-                        "charts": [{"hash": hash}],
+                        "artist": "Artist",
+                        "charts": [{
+                            "hash": hash,
+                            "stepsType": "dance-single",
+                            "difficulty": "hard",
+                            "meter": 9
+                        }],
                         "pack": {"id": pack.id, "name": pack.name}
                     })
                 })
@@ -245,6 +251,7 @@ fn names(answer: &Json) -> Vec<String> {
 }
 
 #[tokio::test]
+#[expect(clippy::too_many_lines, reason = "one full flow of the chart answers")]
 async fn hashes_follow_updated_at_and_go_with_the_pack() {
     let cloud = Cloud::new(vec![
         CloudPack {
@@ -274,7 +281,31 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
     let saved = hash_answers(&server);
     assert_eq!(
         serde_json::from_str::<Json>(&saved["charts:401"]).unwrap(),
-        json!({"updatedAt": "2026-12-29T07:00:00.000Z", "hashes": ["1111111111111111", "2222222222222222"]})
+        json!({
+            "updatedAt": "2026-12-29T07:00:00.000Z",
+            "songs": [
+                {
+                    "title": "Song",
+                    "artist": "Artist",
+                    "charts": [{
+                        "hash": "1111111111111111",
+                        "stepsType": "DANCE_SINGLE",
+                        "difficulty": "HARD",
+                        "level": 9
+                    }]
+                },
+                {
+                    "title": "Song",
+                    "artist": "Artist",
+                    "charts": [{
+                        "hash": "2222222222222222",
+                        "stepsType": "DANCE_SINGLE",
+                        "difficulty": "HARD",
+                        "level": 9
+                    }]
+                }
+            ]
+        })
     );
     let simfiles = |id: u64| {
         site.paths()

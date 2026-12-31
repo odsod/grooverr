@@ -76,7 +76,7 @@ message ListScoresRequest {
     (buf.validate.field).cel = {
       id: "order_by"
       message: "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`"
-      expression: "this.matches('^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)$')"
+      expression: "this.matches('^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)?$')"
     }
   ];
 }

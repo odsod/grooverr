@@ -28,7 +28,7 @@ pub struct PublicationSongView<'a> {
     ///
     /// Field 5: `song`
     pub song: ::core::option::Option<&'a str>,
-    /// Its steps. Empty if no site says.
+    /// Its steps. Empty if no site says. Then `min_level` and `max_level` can still be known.
     ///
     /// Field 6: `steps`
     pub steps: ::buffa::RepeatedView<
@@ -56,6 +56,14 @@ pub struct PublicationSongView<'a> {
     ///
     /// Field 11: `release_preview`
     pub release_preview: ::core::option::Option<&'a str>,
+    /// The lowest level of its charts. Not set if no site says.
+    ///
+    /// Field 13: `min_level`
+    pub min_level: ::core::option::Option<i32>,
+    /// The highest level of its charts.
+    ///
+    /// Field 14: `max_level`
+    pub max_level: ::core::option::Option<i32>,
     /// Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
     ///
     /// Field 12: `ranking_entries`
@@ -150,6 +158,20 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.release_preview = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.min_level = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            14u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.max_level = Some(::buffa::types::decode_int32(&mut cur)?);
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -250,6 +272,8 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
             min_bpm: self.min_bpm,
             max_bpm: self.max_bpm,
             release_preview: self.release_preview.map(|s| s.to_string()),
+            min_level: self.min_level,
+            max_level: self.max_level,
             ranking_entries: self
                 .ranking_entries
                 .iter()
@@ -312,6 +336,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.min_level {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.max_level {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -368,6 +398,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if let Some(v) = self.min_level {
+            ::buffa::types::put_int32_field(13u32, v, buf);
+        }
+        if let Some(v) = self.max_level {
+            ::buffa::types::put_int32_field(14u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -426,6 +462,12 @@ impl<'__a> ::serde::Serialize for PublicationSongView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.release_preview {
             __map.serialize_entry("releasePreview", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.min_level {
+            __map.serialize_entry("minLevel", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.max_level {
+            __map.serialize_entry("maxLevel", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         if !self.ranking_entries.is_empty() {
             __map.serialize_entry("rankingEntries", &*self.ranking_entries)?;
@@ -559,7 +601,7 @@ impl PublicationSongOwnedView {
     pub fn song(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().song
     }
-    /// Its steps. Empty if no site says.
+    /// Its steps. Empty if no site says. Then `min_level` and `max_level` can still be known.
     ///
     /// Field 6: `steps`
     #[must_use]
@@ -606,6 +648,20 @@ impl PublicationSongOwnedView {
     #[must_use]
     pub fn release_preview(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().release_preview
+    }
+    /// The lowest level of its charts. Not set if no site says.
+    ///
+    /// Field 13: `min_level`
+    #[must_use]
+    pub fn min_level(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().min_level
+    }
+    /// The highest level of its charts.
+    ///
+    /// Field 14: `max_level`
+    #[must_use]
+    pub fn max_level(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().max_level
     }
     /// Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
     ///

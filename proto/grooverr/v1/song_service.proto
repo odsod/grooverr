@@ -127,7 +127,7 @@ message ListSongsRequest {
     (buf.validate.field).cel = {
       id: "order_by"
       message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `pack_display_name`, `length_seconds`, `min_bpm`, `max_bpm`, `create_time`, or only `random`"
-      expression: "this.matches('^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time))*)$')"
+      expression: "this.matches('^(random|-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time)(, *-?(display_name|artist|pack_display_name|length_seconds|min_bpm|max_bpm|create_time))*)?$')"
     }
   ];
   // List each copy of a song by itself.

@@ -185,7 +185,7 @@ impl ::protovalidate_buffa::Validate for ListScoresRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)$",
+                                    "^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -326,7 +326,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListScoresRequestView<'_
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)$",
+                                    "^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });

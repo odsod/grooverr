@@ -159,7 +159,7 @@ impl ::protovalidate_buffa::Validate for ListPacksRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)$",
+                                    "^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -274,7 +274,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListPacksRequestView<'_>
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)$",
+                                    "^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });

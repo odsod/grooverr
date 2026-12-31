@@ -1,13 +1,13 @@
 //! The pure join of saved answers into publications (ADR-0037).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::{server::catalogue::Site, step_artist};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::id::{from_name_alone, sha256};
-use grooverr_indexers::{Sheet, split_names};
+use grooverr_indexers::{ChartSong, Sheet, split_names};
 use grooverr_proto::v1::{
-    Publication, RankingEntry, Release, publication::Level, release::Type as ReleaseType,
+    LevelCount, Publication, RankingEntry, Release, release::Type as ReleaseType,
 };
 
 use super::corrections;
@@ -21,7 +21,7 @@ struct Ranking<'a> {
     site: usize,
     path: &'a str,
     entry: &'a RankingEntry,
-    levels: &'a [Level],
+    weekly_play_count: Option<i32>,
 }
 
 struct Builder<'a> {
@@ -29,6 +29,8 @@ struct Builder<'a> {
     offers: Vec<(usize, Offer<'a>)>,
     rankings: Vec<Ranking<'a>>,
     raw_tags: Vec<String>,
+    levels: Option<(usize, Vec<LevelCount>)>,
+    songs_known: bool,
 }
 
 impl Builder<'_> {
@@ -48,6 +50,15 @@ impl Builder<'_> {
                 .offers
                 .iter()
                 .any(|(_, o)| o.release.song_count == count)
+    }
+
+    fn add_levels(&mut self, site: usize, levels: impl FnOnce() -> Vec<LevelCount>) {
+        if self.levels.as_ref().is_none_or(|(best, _)| site < *best) {
+            let levels = levels();
+            if !levels.is_empty() {
+                self.levels = Some((site, levels));
+            }
+        }
     }
 }
 
@@ -144,10 +155,21 @@ pub(crate) fn join_with(
     names: &HashMap<String, String>,
 ) -> Vec<Publication> {
     let context = Context::new(sites, sheet, names);
-    let (mut builders, mut by_slug) = (
-        Vec::<Builder<'_>>::new(),
-        HashMap::<String, Vec<usize>>::new(),
-    );
+    let mut builders = Vec::<Builder<'_>>::new();
+    let mut by_slug = HashMap::<String, Vec<usize>>::new();
+    add_offers(sites, &mut builders, &mut by_slug);
+    add_rankings(sites, &mut builders, &by_slug);
+    builders
+        .into_iter()
+        .map(|builder| build(builder, &context))
+        .collect()
+}
+
+fn add_offers<'a>(
+    sites: &'a [Site],
+    builders: &mut Vec<Builder<'a>>,
+    by_slug: &mut HashMap<String, Vec<usize>>,
+) {
     for (site, source) in sites.iter().enumerate() {
         for offer in pack_offers(source) {
             let release = offer.release;
@@ -166,27 +188,47 @@ pub(crate) fn join_with(
                 .cloned()
                 .unwrap_or_default();
             let candidates = by_slug.entry(base.clone()).or_default();
-            if let Some(index) = choose(&builders, candidates, name, release.song_count, Some(site))
+            let path = release.path.clone().unwrap_or_default();
+            let index = if let Some(index) =
+                choose(builders, candidates, name, release.song_count, Some(site))
             {
                 builders[index].offers.push((site, offer));
                 builders[index].raw_tags.extend(tags);
-                continue;
-            }
-            let slug = if candidates.is_empty() {
-                base.clone()
+                index
             } else {
-                let path = release.path.as_deref().unwrap_or(name);
-                format!("{base}-{}", &sha256(path.as_bytes())[..6])
+                let slug = if candidates.is_empty() {
+                    base.clone()
+                } else {
+                    let key = release.path.as_deref().unwrap_or(name);
+                    format!("{base}-{}", &sha256(key.as_bytes())[..6])
+                };
+                let index = builders.len();
+                candidates.push(index);
+                builders.push(Builder {
+                    slug,
+                    offers: vec![(site, offer)],
+                    rankings: Vec::new(),
+                    raw_tags: tags,
+                    levels: None,
+                    songs_known: false,
+                });
+                index
             };
-            candidates.push(builders.len());
-            builders.push(Builder {
-                slug,
-                offers: vec![(site, offer)],
-                rankings: Vec::new(),
-                raw_tags: tags,
-            });
+            if let Some(levels) = source.pack_levels.get(&path) {
+                builders[index].songs_known = true;
+                if !levels.is_empty() {
+                    builders[index].add_levels(site, || levels.clone());
+                }
+            }
         }
     }
+}
+
+fn add_rankings<'a>(
+    sites: &'a [Site],
+    builders: &mut [Builder<'a>],
+    by_slug: &HashMap<String, Vec<usize>>,
+) {
     for (site, source) in sites.iter().enumerate() {
         for list in &source.rankings {
             for entry in &list.entries {
@@ -202,32 +244,37 @@ pub(crate) fn join_with(
                     continue;
                 };
                 let index =
-                    choose(&builders, indices, name, entry.song_count, None).unwrap_or(indices[0]);
-                let Some((path, _)) = entry
+                    choose(builders, indices, name, entry.song_count, None).unwrap_or(indices[0]);
+                let Some((path, id)) = entry
                     .path
                     .as_deref()
-                    .and_then(|path| path.split_once("/entries/"))
+                    .and_then(|path| path.rsplit_once("/entries/"))
                 else {
                     continue;
                 };
-                let levels = entry
-                    .path
-                    .as_deref()
-                    .and_then(|path| list.levels.get(path))
-                    .map_or(&[][..], Vec::as_slice);
+                if let Some(songs) = source.chart_songs.get(id) {
+                    builders[index].songs_known = true;
+                    builders[index].add_levels(site, || chart_levels(songs));
+                }
+                if let Some(levels) = entry.path.as_deref().and_then(|path| list.levels.get(path))
+                    && !levels.is_empty()
+                {
+                    builders[index].add_levels(site, || levels.clone());
+                }
+                let weekly_play_count = entry.weekly_play_counts.last().copied().or_else(|| {
+                    (list.ranking.period_days == Some(7))
+                        .then_some(entry.play_count)
+                        .flatten()
+                });
                 builders[index].rankings.push(Ranking {
                     site,
                     path,
                     entry,
-                    levels,
+                    weekly_play_count,
                 });
             }
         }
     }
-    builders
-        .into_iter()
-        .map(|builder| build(builder, &context))
-        .collect()
 }
 
 #[cfg(test)]
@@ -312,6 +359,11 @@ fn build(mut builder: Builder<'_>, context: &Context<'_>) -> Publication {
     if publication.song_count.is_none() {
         publication.song_count = builder.rankings.iter().find_map(|r| r.entry.song_count);
     }
+    publication.weekly_play_count = builder
+        .rankings
+        .iter()
+        .find_map(|ranking| ranking.weekly_play_count);
+    publication.songs_known = Some(builder.songs_known);
     let base = publication
         .display_name
         .as_deref()
@@ -336,8 +388,8 @@ fn build(mut builder: Builder<'_>, context: &Context<'_>) -> Publication {
         }
     }
     publication.step_artists = step_artist::resolve(context.names, &authors);
-    if let Some(ranking) = builder.rankings.iter().find(|r| !r.levels.is_empty()) {
-        publication.levels = ranking.levels.to_vec();
+    if let Some((_, levels)) = builder.levels {
+        publication.levels = levels;
     }
     publication
         .levels
@@ -373,6 +425,31 @@ fn build(mut builder: Builder<'_>, context: &Context<'_>) -> Publication {
         })
         .collect();
     publication
+}
+
+fn chart_levels(songs: &[ChartSong]) -> Vec<LevelCount> {
+    let mut counts = BTreeMap::<(i32, i32), (grooverr_proto::v1::StepsType, i32)>::new();
+    for song in songs {
+        for chart in &song.charts {
+            let (Some(kind), Some(level)) = (chart.steps_type, chart.level) else {
+                continue;
+            };
+            if level < 0 {
+                continue;
+            }
+            let entry = counts.entry((level, kind as i32)).or_insert((kind, 0));
+            entry.1 += 1;
+        }
+    }
+    counts
+        .into_iter()
+        .map(|((level, _), (steps_type, count))| LevelCount {
+            steps_type: Some(steps_type.into()),
+            level: Some(level),
+            chart_count: Some(count),
+            ..LevelCount::default()
+        })
+        .collect()
 }
 
 fn normalize_tags(raw: &[String]) -> Vec<String> {
@@ -534,11 +611,11 @@ mod tests {
             song_count: Some(9),
             ..RankingEntry::default()
         };
-        let levels = vec![Level {
+        let levels = vec![LevelCount {
             steps_type: Some(StepsType::DANCE_DOUBLE.into()),
             level: Some(9),
             chart_count: Some(3),
-            ..Level::default()
+            ..LevelCount::default()
         }];
         let mut one_site = site("one", vec![one]);
         one_site.rankings = vec![RankingList {

@@ -1,0 +1,16 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "buf/validate/validate.proto";
+import "grooverr/v1/steps_type.proto";
+
+// How many charts a pack has at one level.
+message LevelCount {
+  // The game and the pads of the steps.
+  StepsType steps_type = 1;
+  // The level.
+  int32 level = 2 [(buf.validate.field).int32.gte = 0];
+  // How many charts.
+  int32 chart_count = 3 [(buf.validate.field).int32.gte = 1];
+}

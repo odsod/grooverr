@@ -53,6 +53,19 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 - **Unknown is not zero.** A fact that no site has is not set, and a filter on it does not match.
 - **The date is the earliest that any site says.** Some sites give the day of their last change, and then an old pack looks new.
 
+### What is known of the songs
+
+- **ArrowCloud gives the songs of all of its packs,** with each chart and its level, in the answer that is read for the hashes. So these are known before anybody opens a pack.
+- **StepManiaOnline says the lowest and highest level of each song, and how many charts a pack has at each level,** but only on the page of the pack. So they are known when somebody has opened it.
+  Its counts are of all steps types together. They are used only if all charts have one type.
+- The other songs are those in a ranking, and those that a search found.
+- **`songs_known` says if the songs of a pack are known.** To read the pages of 10,000 packs only for this would load the sites, and most of these packs nobody opens.
+
+### What is played now
+
+- **`weekly_play_count` is the plays of the last 7 days on the first site that counts them.** It is there to sort by, with those that are not known at the end. It is one number of one site, and never a sum.
+- Only pads are counted now, because ArrowCloud is the only site that says plays of a week.
+
 ### Tags
 
 - **`tags` has the words that sites use for a pack,** such as `technical`, `stream`, `tournament`. They come from ITGdb and the spreadsheet of the community.
@@ -90,7 +103,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 ### Songs
 
 - **Each song is in a pack.** A site's category of loose songs is a pack too ([ADR-0009](0009-indexers.md#single-songs-stay-in-their-pack)).
-- **All packs are in the catalogue, but not all songs.** A song is there if it is in a list of a site, in a search, or in a pack that somebody opened. To read each pack
+- **All packs are in the catalogue, but not all songs.** A song is there if it is in a list of a site, in a search, in a pack of ArrowCloud, or in a pack that somebody opened. To read each pack
   is too much for the sites.
 - A song comes from its own file, or out of the archive of its pack. The client does not see a difference.
 
@@ -100,7 +113,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
   another title in a folder of one's own, and two songs with one title can have other charts.
 - **Only ArrowCloud gives the hashes of a pack now, from `/simfiles?packId=<id>`.** The list of its packs and their `updatedAt` comes from the
   answer that its rankings already get, and is not asked again. The songs of a pack are read only when its `updatedAt` is not the one that
-  was saved. Each pack is saved as `charts:<id>`, with its `updatedAt` and its hashes only. A pack that the list no longer has loses its
+  was saved. Each pack is saved as `charts:<id>`, with its `updatedAt` and, for each song, only its title, artist and charts. A pack that the list no longer has loses its
   answer.
 - The table is made again with the publications.
 - **The API has no new field for it.** `Song` comes before `Publication` in the order of resources (ADR-0022). A client asks with a filter:
@@ -115,7 +128,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - By site: `"indexers/arrowcloud" in indexers`. By library: `pack == null`.
 - By event and by step artist, as in the library.
 - By level: `chart_count(9, 11) >= 10` finds packs with at least 10 charts at the levels 9 to 11.
-- By name, date, number of songs, or **the order of one ranking**. A client names the ranking, because the numbers of two sites cannot be compared.
+- By name, date, number of songs, plays of the last week, or **the order of one ranking**. A client names the ranking, because the numbers of two sites cannot be compared.
 
 ### Plays of a chart
 
