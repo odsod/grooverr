@@ -268,6 +268,17 @@ async fn publications_filter_and_order_by_every_thing_in_the_comment() {
             .unwrap(),
     );
     assert_eq!(newest, ["Gamma Pack", "Beta Pack", "Alpha Pack"]);
+    let some = names(
+        &server
+            .member()
+            .call(
+                "ListPublications",
+                json!({"filter": r#"path in ["publications/beta-pack", "publications/gamma-pack"]"#}),
+            )
+            .await
+            .unwrap(),
+    );
+    assert_eq!(some, ["Gamma Pack", "Beta Pack"], "{some:?}");
 
     let missing = server
         .member()

@@ -101,7 +101,7 @@ message Release {
   repeated Steps steps = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // A chart as this song has it.
-  message Steps {
+  export message Steps {
     // The game and the pads that the steps are for.
     StepsType steps_type = 1;
     // The slot in the game.

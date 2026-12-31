@@ -1,0 +1,170 @@
+//! `GetPublicationStats`: the plays of the charts of a publication, counted from the list of a site (ADR-0037).
+
+use buffa_types::google::protobuf::Timestamp;
+use grooverr_proto::v1::{PublicationStats, publication_stats};
+use rusqlite::{Connection, OptionalExtension};
+
+use crate::{
+    app::App,
+    indexer::{FetchError, answer},
+    server::error::{self, Error},
+};
+
+const ARROWCLOUD: &str = "indexers/arrowcloud";
+const WEEK_SECONDS: i64 = 7 * 24 * 60 * 60;
+
+struct Target {
+    indexer: String,
+    pack_id: String,
+}
+
+fn target(
+    conn: &Connection,
+    publication_path: &str,
+    full_path: &str,
+) -> Result<Option<Target>, Error> {
+    let exists: bool = conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM publication WHERE path = ?)",
+        [publication_path],
+        |row| row.get(0),
+    )?;
+    if !exists {
+        return Err(error::not_found(full_path));
+    }
+    let entry_path = conn
+        .query_row(
+            "SELECT json_extract(entry, '$.path') FROM publication_ranking
+                WHERE publication = ? AND ranking LIKE 'indexers/arrowcloud/%'
+                ORDER BY ranking, position LIMIT 1",
+            [publication_path],
+            |row| row.get::<_, Option<String>>(0),
+        )
+        .optional()?
+        .flatten();
+    let Some(entry_path) = entry_path else {
+        return Ok(None);
+    };
+    let Some(pack_id) = entry_path
+        .rsplit('/')
+        .next()
+        .filter(|part| !part.is_empty())
+    else {
+        return Ok(None);
+    };
+    let enabled: Option<bool> = conn
+        .query_row(
+            "SELECT enabled FROM indexer WHERE path = ?",
+            [ARROWCLOUD],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if enabled != Some(true) {
+        return Ok(None);
+    }
+    Ok(Some(Target {
+        indexer: ARROWCLOUD.to_owned(),
+        pack_id: pack_id.to_owned(),
+    }))
+}
+
+fn since_week() -> Timestamp {
+    let now = Timestamp::now();
+    Timestamp {
+        seconds: now.seconds.saturating_sub(WEEK_SECONDS),
+        nanos: now.nanos,
+        ..Timestamp::default()
+    }
+}
+
+/// Gets the stats of one publication.
+///
+/// # Errors
+///
+/// `NOT_FOUND` if the publication is not there.
+pub(crate) async fn get(app: &App, path: &str) -> Result<PublicationStats, Error> {
+    let publication_path = path
+        .strip_suffix("/stats")
+        .ok_or_else(|| error::not_found(path))?
+        .to_owned();
+    let target = app
+        .db
+        .read({
+            let publication_path = publication_path.clone();
+            let path = path.to_owned();
+            move |conn| target(conn, &publication_path, &path)
+        })
+        .await?;
+    let mut stats = PublicationStats {
+        path: Some(path.to_owned()),
+        ..PublicationStats::default()
+    };
+    let Some(target) = target else {
+        return Ok(stats);
+    };
+    let since = since_week();
+    let query = format!(
+        "stats:{}",
+        publication_path
+            .strip_prefix("publications/")
+            .unwrap_or(&publication_path)
+    );
+    let indexer_path = target.indexer.clone();
+    let pack_id = target.pack_id.clone();
+    let result = answer::get(app, &indexer_path, &query, async move |info, _cookie| {
+        app.indexers.plays(info.id, &pack_id, since).await
+    })
+    .await;
+    let plays = match result {
+        Ok(answer) => {
+            if answer.old {
+                stats.unreachable.push(indexer_path.clone());
+            }
+            answer.value
+        }
+        Err(FetchError::Fault(error)) => return Err(error),
+        Err(FetchError::Site(_) | FetchError::NotFound) => {
+            stats.unreachable.push(indexer_path.clone());
+            stats.unreachable.sort();
+            stats.unreachable.dedup();
+            return Ok(stats);
+        }
+    };
+    let counts = plays.charts;
+    let charts = app
+        .db
+        .read(move |conn| {
+            let mut statement = conn.prepare("SELECT path FROM chart WHERE path = ?")?;
+            let mut charts = Vec::with_capacity(counts.len());
+            for count in counts {
+                let chart_path = format!("charts/{}", count.hash);
+                let found = statement
+                    .query_row([&chart_path], |row| row.get::<_, String>(0))
+                    .optional()?;
+                let (chart, unresolved_chart) = match found {
+                    Some(path) => (Some(path), None),
+                    None => (None, Some(count.hash)),
+                };
+                charts.push(publication_stats::Chart {
+                    display_name: Some(count.title),
+                    chart,
+                    unresolved_chart,
+                    level: count.level,
+                    play_count: Some(count.play_count),
+                    player_count: Some(count.player_count),
+                    ..publication_stats::Chart::default()
+                });
+            }
+            Ok(charts)
+        })
+        .await?;
+    stats.indexer_stats.push(publication_stats::IndexerStats {
+        indexer: Some(indexer_path),
+        start_time: plays.start_time.into(),
+        end_time: plays.end_time.into(),
+        charts,
+        ..publication_stats::IndexerStats::default()
+    });
+    stats.unreachable.sort();
+    stats.unreachable.dedup();
+    Ok(stats)
+}

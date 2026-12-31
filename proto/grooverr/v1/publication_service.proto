@@ -6,6 +6,7 @@ import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/publication.proto";
+import "grooverr/v1/publication_stats.proto";
 
 // Find packs to get, from all sites at once. To get one, use CreateDownload.
 service PublicationService {
@@ -19,6 +20,12 @@ service PublicationService {
   //
   // The catalogue is read once a day. To read it now, call RefreshIndexer.
   rpc ListPublications(ListPublicationsRequest) returns (ListPublicationsResponse) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Counts the plays of each chart in the last 7 days. Call it only for a pack that somebody chose, and never for a whole list,
+  // because it asks the site for a list of plays.
+  rpc GetPublicationStats(GetPublicationStatsRequest) returns (PublicationStats) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -56,7 +63,7 @@ message ListPublicationsRequest {
   // - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
   // - Numbers: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
   // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-  // - Paths: `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+  // - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
   // - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
   // - List of text: `tags`. With `in` and `size()`.
   // - List of names of values: `steps_types`. With `in` and `size()`.
@@ -96,4 +103,14 @@ message ListPublicationsResponse {
   // The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
   // of paths can be added.
   repeated string unreachable = 4 [(buf.validate.field).repeated.unique = true];
+}
+
+// The request of GetPublicationStats.
+message GetPublicationStatsRequest {
+  // The stats of the publication, such as `publications/itl-online-2026/stats`.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/publication-stats",
+    (buf.validate.field).required = true
+  ];
 }

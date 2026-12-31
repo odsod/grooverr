@@ -61,13 +61,13 @@ pub(crate) async fn get<T: Serialize + DeserializeOwned + Send + 'static>(
     call: impl AsyncFnOnce(Info, Option<String>) -> Result<T, Failure>,
 ) -> Result<Answer<T>, FetchError> {
     let lock = app.locks.0.get(indexer).ok_or(FetchError::NotFound)?;
-    let saved = saved(app, indexer, query).await?;
+    let saved = load(app, indexer, query).await?;
     if let Some(good) = saved.filter(|answer| !answer.old) {
         return Ok(good);
     }
     let _only_one = lock.lock().await;
     // Another call can have asked while this one waited.
-    let saved = self::saved(app, indexer, query).await?;
+    let saved = load(app, indexer, query).await?;
     let old = match saved {
         Some(answer) if !answer.old => return Ok(answer),
         old => old,
@@ -89,7 +89,7 @@ pub(crate) async fn get<T: Serialize + DeserializeOwned + Send + 'static>(
     }
 }
 
-async fn saved<T: DeserializeOwned + Send + 'static>(
+async fn load<T: DeserializeOwned + Send + 'static>(
     app: &App,
     indexer: &str,
     query: &str,
@@ -104,6 +104,42 @@ async fn saved<T: DeserializeOwned + Send + 'static>(
         answer(conn, &sql, [&since, &indexer, &query])
     };
     app.db.read(read).await
+}
+
+/// Reads one saved answer of a source, without asking whether it is old.
+pub(crate) fn saved<T: DeserializeOwned>(
+    conn: &Connection,
+    source: &str,
+    query: &str,
+) -> Result<Option<T>, Error> {
+    let json = conn
+        .query_row(
+            "SELECT answer FROM site_answer WHERE source = ? AND query = ?",
+            [source, query],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+    Ok(json.and_then(|json| serde_json::from_str(&json).ok()))
+}
+
+/// Reads all saved answers of a source whose query matches a `LIKE` pattern.
+pub(crate) fn saved_like<T: DeserializeOwned>(
+    conn: &Connection,
+    source: &str,
+    pattern: &str,
+) -> Result<Vec<T>, Error> {
+    let mut statement = conn.prepare(
+        "SELECT answer FROM site_answer WHERE source = ? AND query LIKE ? ORDER BY query",
+    )?;
+    let rows = statement.query_map(params![source, pattern], |row| row.get::<_, String>(0))?;
+    let mut found = Vec::new();
+    for row in rows {
+        let json = row?;
+        if let Ok(value) = serde_json::from_str(&json) {
+            found.push(value);
+        }
+    }
+    Ok(found)
 }
 
 /// The release with this path, from the newest answer that has it. The list of all packs is left out, because it only has names.

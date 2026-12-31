@@ -1,0 +1,61 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// What people play in a publication, in numbers, as each site measures it. A publication has exactly one.
+//
+// Use it to see which songs of a pack are played now. What a site says of the whole pack is in `ranking_entries` of the publication.
+//
+// Grooverr asks the sites when somebody calls GetPublicationStats, and counts. It keeps nothing about the players.
+message PublicationStats {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/publication-stats"
+    singular: "publication-stats"
+    plural: "publication-stats"
+    pattern: "publications/{publication_id}/stats"
+    parent: "grooverr.dance/publication"
+  };
+  // The path of the publication and `/stats`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The numbers of each site that has some, in the order of the indexers. Do not add those of two sites: the same play can be on both.
+  repeated IndexerStats indexer_stats = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // The numbers of one site.
+  message IndexerStats {
+    // The site.
+    string indexer = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/indexer"];
+    // Since when it counts: 7 days ago, or less if there were too many plays to read.
+    google.protobuf.Timestamp start_time = 2;
+    // Until when it counts: when Grooverr asked the site.
+    google.protobuf.Timestamp end_time = 3;
+    // The charts that were played, the most played first. One that is not here was not played in this time.
+    repeated Chart charts = 4;
+  }
+
+  // The plays of one chart.
+  message Chart {
+    // The title of the song.
+    string display_name = 1;
+    // The chart, if the library has it.
+    string chart = 2 [(aep.api.field_info).resource_reference = "grooverr.dance/chart"];
+    // The hash of the chart, if the library does not have it.
+    string unresolved_chart = 3;
+    // The level. Not set if the site does not say.
+    int32 level = 4 [(buf.validate.field).int32.gte = 0];
+    // How many plays.
+    int32 play_count = 5 [(buf.validate.field).int32.gte = 1];
+    // How many people played it.
+    int32 player_count = 6 [(buf.validate.field).int32.gte = 1];
+  }
+
+  // The indexers that failed, such as `indexers/arrowcloud`. Their numbers are missing. GetIndexer says why.
+  repeated string unreachable = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
+  ];
+}

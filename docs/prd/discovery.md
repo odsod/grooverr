@@ -78,6 +78,7 @@ design:
 14. **AC-14** A pack of an event shows under it in Discover and in the library, also if it was there before. _Check: system test._
 15. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
     a new start. _Check: system test._
+16. **AC-15** After the plays of a pack were counted, no name, ID or score of a player is in the database, a log or an answer. _Check: system test._
 
 ## Boundaries
 

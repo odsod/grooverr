@@ -24,7 +24,7 @@ use crate::{
 use super::rebuild;
 
 /// The indexers that failed, or whose saved answer is old.
-pub(super) fn unreachable(conn: &Connection, since: &str) -> Result<Vec<String>, Error> {
+pub(crate) fn unreachable(conn: &Connection, since: &str) -> Result<Vec<String>, Error> {
     let mut statement = conn.prepare(
         "SELECT indexer.path, site_answer.query,
             (site_answer.answer IS NOT NULL AND site_answer.read_time > ?

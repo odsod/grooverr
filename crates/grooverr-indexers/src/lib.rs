@@ -31,6 +31,8 @@ use tokio::sync::Mutex as AsyncMutex;
 
 use pack_archive::PackEnd;
 
+pub use arrowcloud::{PlayCount, Plays};
+
 /// How much of the packs of a site Grooverr can list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Packs {
@@ -57,6 +59,8 @@ pub struct Info {
     pub packs: Packs,
     /// If it has rankings.
     pub has_rankings: bool,
+    /// If it has an archive for each song, as Zenius-I-vanisher does.
+    pub song_archives: bool,
 }
 
 /// What a site's list of packs gives, with tags outside the API of `Release`.
@@ -89,6 +93,9 @@ pub struct RankingList {
     /// Levels of packs, by the path of their entry. Only some sites give them.
     #[serde(default)]
     pub levels: HashMap<String, Vec<Level>>,
+    /// Where to get each song, by the path of its entry. Only some sites give them.
+    #[serde(default)]
+    pub releases: HashMap<String, Vec<String>>,
 }
 
 /// All indexers that this version of Grooverr has.
@@ -101,6 +108,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::All,
         has_rankings: false,
+        song_archives: false,
     },
     Info {
         id: zenius_i_vanisher::ID,
@@ -110,6 +118,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::All,
         has_rankings: true,
+        song_archives: true,
     },
     Info {
         id: arrowcloud::ID,
@@ -119,6 +128,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::None,
         has_rankings: true,
+        song_archives: false,
     },
     Info {
         id: itgcontent::ID,
@@ -128,6 +138,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::None,
         has_rankings: true,
+        song_archives: false,
     },
     Info {
         id: etterna_online::ID,
@@ -137,6 +148,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::All,
         has_rankings: true,
+        song_archives: false,
     },
     Info {
         id: itgdb::ID,
@@ -146,6 +158,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::All,
         has_rankings: false,
+        song_archives: false,
     },
     Info {
         id: reenigne::ID,
@@ -155,6 +168,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::All,
         has_rankings: false,
+        song_archives: false,
     },
     Info {
         id: simfile_archive::ID,
@@ -164,6 +178,7 @@ pub const INDEXERS: &[Info] = &[
         accepts_cookie: false,
         packs: Packs::All,
         has_rankings: false,
+        song_archives: false,
     },
 ];
 
@@ -391,6 +406,19 @@ impl Client {
         let base = self.sites.get(id).ok_or(Failure::NotFound)?;
         match id {
             stepmania_online::ID => stepmania_online::credit(self, base, name, cookie).await,
+            _ => Err(Failure::NotFound),
+        }
+    }
+
+    /// Counts the recent plays of the charts in one pack of `ArrowCloud`.
+    ///
+    /// # Errors
+    ///
+    /// If the site does not answer or its answer cannot be read.
+    pub async fn plays(&self, id: &str, pack_id: &str, since: Timestamp) -> Result<Plays, Failure> {
+        let base = self.sites.get(id).ok_or(Failure::NotFound)?;
+        match id {
+            arrowcloud::ID => arrowcloud::plays(self, base, pack_id, since).await,
             _ => Err(Failure::NotFound),
         }
     }

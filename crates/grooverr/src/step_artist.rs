@@ -263,7 +263,7 @@ pub(crate) fn link_credits(conn: &Connection) -> Result<(), Error> {
     Ok(())
 }
 
-fn named_by(text: &str, names: &HashMap<String, String>) -> Vec<String> {
+pub(crate) fn named_by(text: &str, names: &HashMap<String, String>) -> Vec<String> {
     if let Some(path) = names.get(&from_name_alone(text)) {
         return vec![path.clone()];
     }

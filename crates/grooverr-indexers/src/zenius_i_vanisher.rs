@@ -104,6 +104,13 @@ pub(crate) async fn rankings(
         let path = format!("/simfiles.php?category={id}");
         let html = page(client, base, &path, cookie).await?;
         let entries = parse_top(&html, id).map_err(Failure::Changed)?;
+        let releases = entries
+            .iter()
+            .filter_map(|entry| {
+                let path = entry.path.clone()?;
+                (!entry.releases.is_empty()).then(|| (path, entry.releases.clone()))
+            })
+            .collect();
         let ranking = Ranking {
             path: Some(format!("indexers/{ID}/rankings/{id}")),
             display_name: Some(display_name.to_owned()),
@@ -120,6 +127,7 @@ pub(crate) async fn rankings(
             ranking,
             entries,
             levels: std::collections::HashMap::new(),
+            releases,
         });
     }
     Ok(lists)

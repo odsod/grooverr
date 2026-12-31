@@ -9,13 +9,15 @@ import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import { file_grooverr_v1_access } from "./access_pb";
 import type { Publication, PublicationSchema } from "./publication_pb";
 import { file_grooverr_v1_publication } from "./publication_pb";
+import type { PublicationStatsSchema } from "./publication_stats_pb";
+import { file_grooverr_v1_publication_stats } from "./publication_stats_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file grooverr/v1/publication_service.proto.
  */
 export const file_grooverr_v1_publication_service: GenFile = /*@__PURE__*/
-  fileDesc("CiVncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJPChVHZXRQdWJsaWNhdGlvblJlcXVlc3QSNgoEcGF0aBgBIAEoCUIoukgDyAEBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAiKKAwoXTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQESlAIKCG9yZGVyX2J5GAQgASgJQoECukj3AboB8wEKCG9yZGVyX2J5EnttdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb25nX2NvdW50YCwgYHB1Ymxpc2hfdGltZWAaanRoaXMubWF0Y2hlcygnXigtPyhkaXNwbGF5X25hbWV8c29uZ19jb3VudHxwdWJsaXNoX3RpbWUpKCwgKi0/KGRpc3BsYXlfbmFtZXxzb25nX2NvdW50fHB1Ymxpc2hfdGltZSkpKikkJymKTwMaAQEipQEKGExpc3RQdWJsaWNhdGlvbnNSZXNwb25zZRI0CgdyZXN1bHRzGAEgAygLMhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25CCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABIdCgt1bnJlYWNoYWJsZRgEIAMoCUIIukgFkgECGAEy2wEKElB1YmxpY2F0aW9uU2VydmljZRJZCg5HZXRQdWJsaWNhdGlvbhIiLmdyb292ZXJyLnYxLkdldFB1YmxpY2F0aW9uUmVxdWVzdBoYLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uIgmQAgGKtRgCCAESagoQTGlzdFB1YmxpY2F0aW9ucxIkLmdyb292ZXJyLnYxLkxpc3RQdWJsaWNhdGlvbnNSZXF1ZXN0GiUuZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uc1Jlc3BvbnNlIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication]);
+  fileDesc("CiVncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJPChVHZXRQdWJsaWNhdGlvblJlcXVlc3QSNgoEcGF0aBgBIAEoCUIoukgDyAEBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAiKKAwoXTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQESlAIKCG9yZGVyX2J5GAQgASgJQoECukj3AboB8wEKCG9yZGVyX2J5EnttdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb25nX2NvdW50YCwgYHB1Ymxpc2hfdGltZWAaanRoaXMubWF0Y2hlcygnXigtPyhkaXNwbGF5X25hbWV8c29uZ19jb3VudHxwdWJsaXNoX3RpbWUpKCwgKi0/KGRpc3BsYXlfbmFtZXxzb25nX2NvdW50fHB1Ymxpc2hfdGltZSkpKikkJymKTwMaAQEipQEKGExpc3RQdWJsaWNhdGlvbnNSZXNwb25zZRI0CgdyZXN1bHRzGAEgAygLMhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25CCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABIdCgt1bnJlYWNoYWJsZRgEIAMoCUIIukgFkgECGAEiWgoaR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QSPAoEcGF0aBgBIAEoCUIuukgDyAEBik8lEiBncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zdGF0cxoBAjLFAgoSUHVibGljYXRpb25TZXJ2aWNlElkKDkdldFB1YmxpY2F0aW9uEiIuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAYq1GAIIARJqChBMaXN0UHVibGljYXRpb25zEiQuZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QaJS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25zUmVzcG9uc2UiCZACAYq1GAIIARJoChNHZXRQdWJsaWNhdGlvblN0YXRzEicuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QaHS5ncm9vdmVyci52MS5QdWJsaWNhdGlvblN0YXRzIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication, file_grooverr_v1_publication_stats]);
 
 /**
  * The request of GetPublication.
@@ -72,7 +74,7 @@ export type ListPublicationsRequest = Message<"grooverr.v1.ListPublicationsReque
    * - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Numbers: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
    * - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-   * - Paths: `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+   * - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
    * - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
    * - List of text: `tags`. With `in` and `size()`.
    * - List of names of values: `steps_types`. With `in` and `size()`.
@@ -153,6 +155,27 @@ export const ListPublicationsResponseSchema: GenMessage<ListPublicationsResponse
   messageDesc(file_grooverr_v1_publication_service, 2);
 
 /**
+ * The request of GetPublicationStats.
+ *
+ * @generated from message grooverr.v1.GetPublicationStatsRequest
+ */
+export type GetPublicationStatsRequest = Message<"grooverr.v1.GetPublicationStatsRequest"> & {
+  /**
+   * The stats of the publication, such as `publications/itl-online-2026/stats`.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+};
+
+/**
+ * Describes the message grooverr.v1.GetPublicationStatsRequest.
+ * Use `create(GetPublicationStatsRequestSchema)` to create a new message.
+ */
+export const GetPublicationStatsRequestSchema: GenMessage<GetPublicationStatsRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_publication_service, 3);
+
+/**
  * Find packs to get, from all sites at once. To get one, use CreateDownload.
  *
  * @generated from service grooverr.v1.PublicationService
@@ -180,6 +203,17 @@ export const PublicationService: GenService<{
     methodKind: "unary";
     input: typeof ListPublicationsRequestSchema;
     output: typeof ListPublicationsResponseSchema;
+  },
+  /**
+   * Counts the plays of each chart in the last 7 days. Call it only for a pack that somebody chose, and never for a whole list,
+   * because it asks the site for a list of plays.
+   *
+   * @generated from rpc grooverr.v1.PublicationService.GetPublicationStats
+   */
+  getPublicationStats: {
+    methodKind: "unary";
+    input: typeof GetPublicationStatsRequestSchema;
+    output: typeof PublicationStatsSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_grooverr_v1_publication_service, 0);

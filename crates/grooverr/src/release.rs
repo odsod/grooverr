@@ -375,7 +375,7 @@ pub(crate) async fn ask_one(
 }
 
 /// Asks one site after the other, or takes its saved answer. Gives the releases, and the indexers that did not answer or must not be asked now.
-async fn ask_all(
+pub(crate) async fn ask_all(
     app: &App,
     targets: &[String],
     want: Want<'_>,

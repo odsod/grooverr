@@ -8,6 +8,7 @@
 )]
 
 mod activity;
+mod catalogue_songs;
 mod corrections;
 mod courses;
 mod docs;
