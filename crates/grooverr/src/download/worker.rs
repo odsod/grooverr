@@ -28,7 +28,9 @@ use super::{
 use crate::{
     app::App,
     indexer::{self, FetchError},
-    library, publication, release,
+    library,
+    pack::originals::plan_convert_new,
+    publication, release,
     server::{
         caller::Caller, database::Changes, error::Error, files::check_writable, problems, row,
         time, unpack, work::blocking,
@@ -250,6 +252,11 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
         if !unpack::extract(&files, &archive, &plan, &tree, stop)? {
             return Err(Halt::Stopped);
         }
+        let converted = plan_convert_new(&tree, &plan.songs).map_err(|error| {
+            let what = format!("The game can play no song of the archive: {error}.");
+            failed(problems::new(Reason::ARCHIVE_REFUSED, what))
+        })?;
+        converted.apply(&files)?;
         Ok((plan, tree))
     })
     .await?;
@@ -470,16 +477,19 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
 
 /// The folder can be there from before, with files that DeadSync cannot use.
 async fn must_be_in_library(app: &App, committed: &Committed) -> Result<(), Halt> {
-    let pack = committed.pack.clone();
+    let Committed { pack, song } = committed.clone();
     let find = move |conn: &Connection| {
-        let sql = "SELECT EXISTS (SELECT 1 FROM pack WHERE folder_name = ? COLLATE NOCASE)";
-        Ok(conn.query_row(sql, [pack], |row| row.get(0))?)
+        let sql = "SELECT EXISTS (SELECT 1 FROM song WHERE pack_folder = ?1 COLLATE NOCASE
+            AND (?2 IS NULL OR folder_name = ?2 COLLATE NOCASE) AND (simfile LIKE '%.sm' OR simfile LIKE '%.ssc'))";
+        Ok(conn.query_row(sql, params![pack, song], |row| row.get(0))?)
     };
     if app.db.read(find).await? {
         return Ok(());
     }
-    let folder = app.config.packs_dir.join(&committed.pack);
-    let what = "was there before, and has songs that DeadSync cannot use. Delete the folder, and try again";
+    let mut folder = app.config.packs_dir.join(&committed.pack);
+    folder.extend(&committed.song);
+    let what =
+        "was there before, and DeadSync can use no song in it. Delete the folder, and try again";
     Err(failed(problems::storage_failed(
         &folder.display().to_string(),
         what,

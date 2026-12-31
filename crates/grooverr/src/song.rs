@@ -10,9 +10,9 @@ use grooverr_core::{copies, text::fold};
 use grooverr_deadsync::song::SongMedia;
 use grooverr_proto::v1::{
     BatchCorrectSongSyncsRequest, BatchCorrectSongSyncsResponse, BatchRestoreSongsRequest,
-    BatchRestoreSongsResponse, CorrectSongSyncRequest, DeleteSongRequest, Difficulty,
-    GetSongPreviewRequest, GetSongRequest, ListSongsRequest, ListSongsResponse, RestoreSongRequest,
-    Song, SongPreview, SongService, StepsType, Sync, problem::Reason,
+    BatchRestoreSongsResponse, ConvertSongRequest, CorrectSongSyncRequest, DeleteSongRequest,
+    Difficulty, GetSongPreviewRequest, GetSongRequest, ListSongsRequest, ListSongsResponse,
+    RestoreSongRequest, Song, SongPreview, SongService, StepsType, Sync, problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -382,6 +382,8 @@ pub struct OnDisk {
     pub simfile: String,
     /// If Grooverr changed a simfile of the song, and has the original.
     pub corrected: bool,
+    /// Also its sync, and not only its format.
+    pub sync_corrected: bool,
     /// When the song is read again.
     pub version: Version,
 }
@@ -479,6 +481,23 @@ impl SongService for App {
             results,
             ..BatchCorrectSongSyncsResponse::default()
         })
+    }
+
+    async fn convert_song(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, ConvertSongRequest>,
+    ) -> ServiceResult<Song> {
+        let path = request.to_owned_message().path.expect("required");
+        let songs = vec![path.clone()];
+        let root = self.config.packs_dir.clone();
+        let plan = move |conn: &Connection| {
+            let layout = originals::load_song(conn, &root, &path)?;
+            let planned = originals::plan_convert_song(&layout)?;
+            Ok(([layout.path].into(), planned))
+        };
+        let songs = app::change_songs(self, Caller::of(&ctx).clone(), songs, plan).await?;
+        Response::ok(only(songs))
     }
 
     async fn restore_song(
@@ -720,9 +739,9 @@ pub fn insert(
             folder_time, display_name, subtitle, artist, translit_title, translit_subtitle, translit_artist, genre, credit,
             origin, length_seconds, min_bpm, max_bpm, display_bpm, offset_seconds, has_lua, problems, music, banner,
             background, cdtitle, jacket, sample_start_seconds, sample_length_seconds, sync, corrected, original, copies,
-            create_time, update_time)
+            sync_corrected, create_time, update_time)
         SELECT ?1, pack.id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
-            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, 0, ?8, max(?8, ?7)
+            ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, 0, ?35, ?8, max(?8, ?7)
         FROM pack WHERE pack.folder_name = ?2";
     conn.prepare_cached(sql)?.execute(params![
         found.path,
@@ -759,6 +778,7 @@ pub fn insert(
         row::name(Sync::SYNC_UNKNOWN),
         found.corrected,
         found.version.original,
+        found.sync_corrected,
     ])?;
     let id = conn.last_insert_rowid();
     // Until the copies are known, it is alone.

@@ -1,6 +1,7 @@
 //! Where the originals of corrected files are kept, and how to correct and restore them (ADR-0004).
 //!
-//! Only this module knows where originals are: `<Pack>/._grooverr/<path of the file in the pack>`.
+//! Only this module knows where originals are: `<Pack>/._grooverr/<path of the file in the pack>`. The original of a file that
+//! Grooverr made is empty.
 
 use std::{
     collections::HashMap,
@@ -13,9 +14,12 @@ use std::{
 use grooverr_core::id::sha256;
 use grooverr_deadsync::{
     correct::{ITG_OFFSET_SECONDS, edit_pack_ini, is_simfile, move_offsets, series_in},
+    dwi::{Converted, convert},
+    scan::song_simfile,
     series::split,
+    song::ReadError,
 };
-use grooverr_proto::v1::Pack;
+use grooverr_proto::v1::{Pack, Problem, problem::Reason};
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::server::{
@@ -58,11 +62,53 @@ pub(crate) fn pack_corrected(pack_dir: &Path) -> bool {
         .is_some_and(|(present, original)| is_corrected(present, original))
 }
 
-/// If an original is kept for a simfile, and if it differs from the present file.
-pub(crate) fn song_state(pack_dir: &Path, relative_simfile: &Path, present: &Path) -> (bool, bool) {
+/// What Grooverr did to a simfile.
+pub(crate) struct SongState {
+    /// An original is kept.
+    pub original: bool,
+    /// The file differs from it.
+    pub corrected: bool,
+    /// Its sync is corrected, and not only its format.
+    pub sync_corrected: bool,
+}
+
+pub(crate) fn song_state(pack_dir: &Path, relative_simfile: &Path, present: &Path) -> SongState {
     let original = original_path(pack_dir, relative_simfile);
     let kept = original.is_file();
-    (kept, kept && is_corrected(present, &original))
+    let corrected = kept && is_corrected(present, &original);
+    let is_made = fs::metadata(&original).is_ok_and(|about| about.len() == 0);
+    let sync_corrected = corrected && (!is_made || has_moved_offsets(present));
+    SongState {
+        original: kept,
+        corrected,
+        sync_corrected,
+    }
+}
+
+/// If a simfile that we made is as [`append_correct_song`] leaves it.
+fn has_moved_offsets(present: &Path) -> bool {
+    let made = present.parent().and_then(|song| convert(song).ok());
+    let moved = made.and_then(|made| move_offsets(&made.content, -ITG_OFFSET_SECONDS).ok());
+    moved.is_some() && moved == fs::read(present).ok()
+}
+
+/// The simfile without a correction of its sync: its original, or what we made of the `.dwi` beside it.
+fn uncorrected(present: &Path, original: &Path) -> Result<Vec<u8>, Error> {
+    let bytes = read_file(original)?;
+    if !bytes.is_empty() {
+        return Ok(bytes);
+    }
+    let made = convert(present.parent().unwrap_or(present));
+    let made = made.map_err(|error| error::blocked_by_problem(not_converted(present, &error)))?;
+    Ok(made.content)
+}
+
+fn not_converted(file: &Path, error: &ReadError) -> Problem {
+    let file = file.display().to_string();
+    Problem {
+        file: Some(file),
+        ..problems::new(Reason::INVALID_FILE, format!("{error}."))
+    }
 }
 
 fn storage(path: &Path, error: &io::Error) -> Error {
@@ -300,12 +346,16 @@ fn append_correct_song(planned: &mut Planned, song: &Song) -> Result<(), Error> 
         let relative = song.relative_dir.join(name);
         let original = original_path(&song.pack_dir, &relative);
         let present_bytes = read_file(&present)?;
+        // An empty original would say that we made the file, and an empty file has no sync.
+        if present_bytes.is_empty() {
+            continue;
+        }
         let (original_bytes, keep_original) = if original.is_file() {
-            (read_file(&original)?, false)
+            (uncorrected(&present, &original)?, false)
         } else {
             (present_bytes.clone(), true)
         };
-        if original.is_file() && present_bytes != original_bytes {
+        if !keep_original && present_bytes != original_bytes {
             continue;
         }
         let corrected = move_offsets(&original_bytes, -ITG_OFFSET_SECONDS).map_err(|error| {
@@ -422,15 +472,25 @@ fn append_restore_file(
         && let Some(present_bytes) = &present_bytes
         && present_bytes != &original_bytes
     {
-        let corrected = move_offsets(&original_bytes, -ITG_OFFSET_SECONDS).map_err(|error| {
+        // If the `.dwi` is gone, the file is all that is left of the song.
+        let Ok(uncorrected) = uncorrected(present, original) else {
+            return Err(file_changed(present));
+        };
+        let corrected = move_offsets(&uncorrected, -ITG_OFFSET_SECONDS).map_err(|error| {
             invalid_simfile(
                 original,
                 &format!("has an offset that cannot be corrected: {error}."),
             )
         })?;
-        if present_bytes != &corrected {
+        if present_bytes != &uncorrected && present_bytes != &corrected {
             return Err(file_changed(present));
         }
+    }
+    if original_bytes.is_empty() {
+        if present_bytes.is_some() {
+            planned.ops.push(Op::Delete(present.to_owned()));
+        }
+        return Ok(());
     }
     if present_bytes.as_deref() != Some(original_bytes.as_slice()) {
         if let Some(parent) = present.parent() {
@@ -622,6 +682,76 @@ fn append_correct(planned: &mut Planned, layout: &Layout) -> Result<(), Error> {
     Ok(())
 }
 
+/// Plans `ConvertSong`: an `.sm` beside its `.dwi`. A song that the game can read already stays as it is.
+pub(crate) fn plan_convert_song(layout: &Layout) -> Result<Planned, Error> {
+    check_layout(layout)?;
+    let mut planned = Planned::new();
+    for song in &layout.songs {
+        append_convert_song(&mut planned, song)
+            .map_err(|error| error::blocked_by_problem(not_converted(&song.dir, &error)))?;
+    }
+    keep_layout_times(&mut planned, layout);
+    Ok(planned)
+}
+
+/// Plans `ConvertPack`: the same for each song that can be converted. The others have a problem that says why not.
+pub(crate) fn plan_convert_pack(layout: &Layout) -> Result<Planned, Error> {
+    check_layout(layout)?;
+    let mut planned = Planned::new();
+    for song in &layout.songs {
+        if let Err(error) = append_convert_song(&mut planned, song) {
+            tracing::debug!(%error, "a song stays as it is");
+        }
+    }
+    keep_layout_times(&mut planned, layout);
+    Ok(planned)
+}
+
+/// Plans the same for the songs of a pack that is not in the library yet. If the game could then play none of them, it gives the
+/// reason of the first one.
+pub(crate) fn plan_convert_new(pack_dir: &Path, songs: &[String]) -> Result<Planned, ReadError> {
+    let mut planned = Planned::new();
+    let mut can_play = false;
+    let mut first_error = None;
+    for name in songs {
+        let song = Song {
+            dir: pack_dir.join(name),
+            pack_dir: pack_dir.to_owned(),
+            relative_dir: PathBuf::from(name),
+        };
+        match append_convert_song(&mut planned, &song) {
+            Ok(()) => can_play = true,
+            Err(error) => first_error = first_error.or(Some(error)),
+        }
+    }
+    match first_error {
+        Some(error) if !can_play => Err(error),
+        _ => Ok(planned),
+    }
+}
+
+fn append_convert_song(planned: &mut Planned, song: &Song) -> Result<(), ReadError> {
+    if song_simfile(&song.dir).is_some() {
+        return Ok(());
+    }
+    let Converted { simfile, content } = convert(&song.dir)?;
+    let name = simfile.file_name().unwrap_or_default();
+    let original = original_path(&song.pack_dir, &song.relative_dir.join(name));
+    let original_dir = original.parent().unwrap_or(&original).to_owned();
+    planned.ops.extend([
+        Op::CreateDir(original_dir),
+        Op::Write {
+            path: original,
+            bytes: Vec::new(),
+        },
+        Op::Write {
+            path: simfile,
+            bytes: content,
+        },
+    ]);
+    Ok(())
+}
+
 fn check_layout(layout: &Layout) -> Result<(), Error> {
     for directory in [&layout.root, &layout.pack_dir] {
         check_writable(directory).map_err(error::blocked_by_problem)?;
@@ -699,6 +829,31 @@ fn append_restore_song(planned: &mut Planned, layout: &Layout, force: bool) -> R
     }
     keep_layout_times(planned, layout);
     Ok(())
+}
+
+/// If this is the folder with the originals of a pack.
+pub(crate) fn is_hidden_dir(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == HIDDEN)
+}
+
+/// Moves the originals of one song to another pack, before the song itself follows. What was there is of a song that is gone.
+///
+/// # Errors
+///
+/// If a folder cannot be used.
+pub(crate) fn move_song_originals(
+    files: &FilesLock,
+    from_pack: &Path,
+    to_pack: &Path,
+    relative_dir: &Path,
+) -> io::Result<()> {
+    remove_song_originals(files, to_pack, relative_dir)?;
+    let from = hidden_dir(from_pack).join(relative_dir);
+    if !from.exists() {
+        return Ok(());
+    }
+    files.create_dir(&hidden_dir(to_pack))?;
+    files.rename(&from, &hidden_dir(to_pack).join(relative_dir))
 }
 
 /// Deletes the originals of one song: its folder, then `._grooverr` if it is empty.

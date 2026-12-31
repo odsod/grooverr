@@ -1,6 +1,6 @@
 # Song
 
-Used by: [BatchCorrectSongSyncs](/docs/BatchCorrectSongSyncs), [BatchRestoreSongs](/docs/BatchRestoreSongs), [CorrectSongSync](/docs/CorrectSongSync), [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [RestoreSong](/docs/RestoreSong)
+Used by: [BatchCorrectSongSyncs](/docs/BatchCorrectSongSyncs), [BatchRestoreSongs](/docs/BatchRestoreSongs), [ConvertSong](/docs/ConvertSong), [CorrectSongSync](/docs/CorrectSongSync), [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [RestoreSong](/docs/RestoreSong)
 
 ```ts
 /** `packs/{pack_id}/songs/{song_id}` */
@@ -17,7 +17,7 @@ type PackPath = string;
  *
  * The same song can be in several packs. Each is a Song of its own, and `copySongs` has the others.
  *
- * The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+ * The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
  * indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
  * the original of every file that it changes.
  * `maxBpm` must not be lower than `minBpm`.
@@ -33,7 +33,7 @@ interface Song {
   readonly displayName?: string;
   /**
    * What is wrong with the simfile, such as `INVALID_FILE`. That is also so if there is only a `.dwi` or `.sma`, which
-   * DeadSync does not read. Empty if nothing is.
+   * DeadSync does not read. ConvertSong can make an `.sm` of a `.dwi`. If it cannot, the message says why. Empty if nothing is.
    */
   readonly problems?: Problem[];
   /**
@@ -97,7 +97,7 @@ interface Song {
    * `SYNC_UNKNOWN`.
    */
   readonly sync?: Sync;
-  /** Grooverr changed a simfile of it, and has the original. RestoreSong can go back. */
+  /** Grooverr changed a simfile of it and has the original, or made its `.sm` of a `.dwi`. RestoreSong can go back. */
   readonly corrected?: boolean;
   /** The page on the web where it came from, if Grooverr downloaded it. Must start with `http://` or `https://`. */
   readonly pageUrl?: string;

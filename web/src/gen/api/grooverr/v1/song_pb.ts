@@ -31,7 +31,7 @@ export const file_grooverr_v1_song: GenFile = /*@__PURE__*/
  *
  * The same song can be in several packs. Each is a Song of its own, and `copy_songs` has the others.
  *
- * The files say all about it. `sync` is what Grooverr uses: corrected gives `NULL_SYNC`, else `Pack.ini`, else the
+ * The files say all about it. `sync` is what Grooverr uses: a corrected sync gives `NULL_SYNC`, else `Pack.ini`, else the
  * indexer, else `SYNC_UNKNOWN`. To correct ITG sync, use CorrectSongSync; RestoreSong brings it back. Grooverr keeps
  * the original of every file that it changes.
  *
@@ -68,7 +68,7 @@ export type Song = Message<"grooverr.v1.Song"> & {
 
   /**
    * What is wrong with the simfile, such as `INVALID_FILE`. That is also so if there is only a `.dwi` or `.sma`, which
-   * DeadSync does not read. Empty if nothing is.
+   * DeadSync does not read. ConvertSong can make an `.sm` of a `.dwi`. If it cannot, the message says why. Empty if nothing is.
    *
    * @generated from field: repeated grooverr.v1.Problem problems = 5;
    */
@@ -217,7 +217,7 @@ export type Song = Message<"grooverr.v1.Song"> & {
   sync: Sync;
 
   /**
-   * Grooverr changed a simfile of it, and has the original. RestoreSong can go back.
+   * Grooverr changed a simfile of it and has the original, or made its `.sm` of a `.dwi`. RestoreSong can go back.
    *
    * @generated from field: bool corrected = 25;
    */

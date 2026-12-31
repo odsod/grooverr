@@ -1,0 +1,15 @@
+[package]
+name = "grooverr-dwi"
+description = "Converts the simfiles of Dance With Intensity to the format of StepMania"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true

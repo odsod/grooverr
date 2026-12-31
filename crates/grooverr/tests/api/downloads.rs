@@ -96,34 +96,6 @@ async fn loose_files_beside_the_pack_folder_are_left_out() {
 }
 
 #[tokio::test]
-async fn an_archive_with_only_dwi_fails_and_leaves_nothing() {
-    let server = TestServer::start().await;
-    server.refresh().await;
-    let made = upload(
-        server.editor(),
-        "old.zip",
-        archive_of(&["Old/One/song.dwi"]),
-    )
-    .await
-    .unwrap();
-    let failed = wait_state(&server, made["path"].as_str().unwrap(), "FAILED").await;
-    assert_eq!(
-        failed["problems"][0]["reason"], "ARCHIVE_REFUSED",
-        "{failed}"
-    );
-    assert!(
-        failed["problems"][0]["message"]
-            .as_str()
-            .unwrap()
-            .contains(".dwi")
-    );
-    assert!(!server.packs().join("Old").exists());
-    let mixed = archive_of(&["Mixed/One/song.dwi", "Mixed/Two/song.sm"]);
-    let done = upload_good(&server, "mixed.zip", mixed).await;
-    assert_eq!(done["packs"].as_array().unwrap().len(), 1, "{done}");
-}
-
-#[tokio::test]
 async fn a_folder_that_the_game_cannot_use_is_no_success() {
     let server = TestServer::start().await;
     let song = server.packs().join("Pack/One");

@@ -9,7 +9,7 @@ import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/pack.proto";
 
-// Find the packs of the library, correct their name, series, sort title, year, banner or sync, restore them, and delete them.
+// Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.
 service PackService {
   // Gets a pack.
   rpc GetPack(GetPackRequest) returns (Pack) {
@@ -54,7 +54,16 @@ service PackService {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals.
+  // Makes an `.sm` of the `.dwi` of each song in a pack that has no other simfile, because DeadSync does not read a `.dwi`. The
+  // `.dwi` stays, and RestorePack takes the new files away. A song that cannot be converted stays as it is, and its `problems` say
+  // why. The game shows the songs after "Reload Songs/Courses". To call it again changes nothing. Downloads are converted without
+  // this call.
+  rpc ConvertPack(ConvertPackRequest) returns (Pack) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals, and each
+  // `.sm` that Grooverr made of a `.dwi`.
   // DeadSync shows a changed offset only after "Reload Songs/Courses". If a simfile was changed by a person or the game
   // since Grooverr corrected it, this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the
   // person.
@@ -211,6 +220,16 @@ message UploadPackBannerRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true,
     (buf.validate.field).bytes.max_len = 2097152
+  ];
+}
+
+// The request of ConvertPack.
+message ConvertPackRequest {
+  // The pack.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
+    (buf.validate.field).required = true
   ];
 }
 

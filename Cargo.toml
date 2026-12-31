@@ -13,6 +13,7 @@ publish = false
 [workspace.dependencies]
 grooverr-core = { path = "crates/grooverr-core" }
 grooverr-deadsync = { path = "crates/grooverr-deadsync" }
+grooverr-dwi = { path = "crates/grooverr-dwi" }
 grooverr-proto = { path = "crates/grooverr-proto" }
 grooverr-indexers = { path = "crates/grooverr-indexers" }
 deadsync-judge = { path = "crates/deadsync-judge" }

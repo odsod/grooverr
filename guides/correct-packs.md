@@ -11,6 +11,7 @@ Page: `/docs/ListPacks,ListSongs,ListSeries`
 - Packs without a series: `ListPacks` with `filter: 'series == null'`.
 - Songs with ITG sync that nobody has corrected: `ListSongs` with `parent: "packs/-"` and `filter: 'sync == "ITG_SYNC"'`.
 - Songs whose sync nobody knows: `filter: 'sync == "SYNC_UNKNOWN"'`. Do not guess it. Ask the person, or leave it.
+- Songs that the game cannot read: `filter: 'problems.size() > 0'`. The message of each says if ConvertSong can help.
 - What Grooverr has corrected already: `filter: 'corrected'`.
 
 ## 2. Correct the name, series, sort title or year
@@ -50,10 +51,21 @@ Do this only if the person or the pack says that the songs have ITG sync. Groove
 
 Tell the person to use "Reload Songs/Courses" in the game. A normal start of DeadSync does not see a new offset.
 
-## 5. Take it back
+## 5. Convert old songs
+
+Page: `/docs/ConvertPack,ConvertSong`
+
+DeadSync does not read a `.dwi`. Grooverr can make an `.sm` of it, and the `.dwi` stays. New downloads are converted already.
+
+- All songs of a pack: `ConvertPack`. Then look with `ListSongs` for songs that still have `problems`: their message says why they cannot be converted.
+- One song: `ConvertSong`. If it cannot be converted, the call fails with the reason.
+
+Tell the person to use "Reload Songs/Courses" in the game.
+
+## 6. Take it back
 
 Page: `/docs/RestorePack,RestoreSong,BatchRestorePacks,BatchRestoreSongs`
 
-`RestorePack` puts all files of the pack back: name, series, sort title, year, banner and the sync of all songs. `RestoreSong` does so for one song. For more than one, `BatchRestorePacks` and `BatchRestoreSongs` restore all or none. After it, the game needs "Reload Songs/Courses" too.
+`RestorePack` puts all files of the pack back: name, series, sort title, year, banner and the sync of all songs. It also deletes each `.sm` that Grooverr made of a `.dwi`. `RestoreSong` does so for one song. For more than one, `BatchRestorePacks` and `BatchRestoreSongs` restore all or none. After it, the game needs "Reload Songs/Courses" too.
 
-If it fails with `FILE_CHANGED`, somebody changed the sync in the game after the correction. Ask the person before you send `force: true`, because their change is lost.
+If it fails with `FILE_CHANGED`, somebody changed a file after the correction, such as the sync in the game. Ask the person before you send `force: true`, because their change is lost.

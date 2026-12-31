@@ -17,7 +17,7 @@ date: 2026-12-28
 
 ## Decision
 
-### Six crates
+### Seven crates
 
 ```
 crates/
@@ -26,19 +26,21 @@ crates/
 ├── grooverr-indexers/   one module per website
 ├── grooverr-deadsync/   the adapter to DeadSync's crates
 ├── movement-rating/     how hard a chart is, from where the feet land
-└── grooverr-core/       rules, and values that have one
+├── grooverr-core/       rules, and values that have one
+└── grooverr-dwi/        converts a `.dwi` to an `.sm`
 proto/                   the schema of the API
 web/                     the web page
 ```
 
-| Crate               | May use                            | Must not have                               |
-| ------------------- | ---------------------------------- | ------------------------------------------- |
-| `grooverr-proto`    | None of ours                       | Code written by hand                        |
-| `grooverr-core`     | `proto`                            | Files, network, database, clock, async code |
-| `movement-rating`   | None of ours                       | Any other crate                             |
-| `grooverr-deadsync` | `proto`, `core`, `movement-rating` | Network, database                           |
-| `grooverr-indexers` | `proto`, `core`                    | Database, our folders, DeadSync             |
-| `grooverr`          | All                                | Rules that belong in `core`                 |
+| Crate               | May use                                   | Must not have                                  |
+| ------------------- | ----------------------------------------- | ---------------------------------------------- |
+| `grooverr-proto`    | None of ours                              | Code written by hand                           |
+| `grooverr-core`     | `proto`                                   | Files, network, database, clock, async code    |
+| `movement-rating`   | None of ours                              | Any other crate                                |
+| `grooverr-dwi`      | None of ours                              | Files, network, database, async code, DeadSync |
+| `grooverr-deadsync` | `proto`, `core`, `dwi`, `movement-rating` | Network, database                              |
+| `grooverr-indexers` | `proto`, `core`                           | Database, our folders, DeadSync                |
+| `grooverr`          | All                                       | Rules that belong in `core`                    |
 
 - `movement-rating` has another license, MIT ([ADR-0043](0043-movement-rating.md)).
 - One more crate is only for tests: `deadsync-judge`, which uses DeadSync and nothing of ours

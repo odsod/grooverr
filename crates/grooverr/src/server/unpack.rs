@@ -180,13 +180,11 @@ fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure
     let mut songs = Vec::new();
     let mut song_set = HashSet::new();
     let mut has_pack_folder = false;
-    let mut can_play = false;
     for entry in entries.iter().filter(|entry| !entry.is_dir) {
         let parts = portable_parts(&entry.name)?;
         if !is_simfile(parts.iter().next_back().unwrap_or_default()) {
             continue;
         }
-        can_play |= !has_extension(&entry.name, "dwi");
         let parts = parts.iter().collect::<Vec<_>>();
         let has_outer = parts.len() > 2 && parts[0].eq_ignore_ascii_case("Songs");
         has_pack_folder = match parts.len() - usize::from(has_outer) {
@@ -218,11 +216,6 @@ fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure
     };
     if !has_pack_folder && pack_name.is_none() && songs.len() > 1 {
         return Err(refused("The archive has more than one top-level folder."));
-    }
-    if !can_play {
-        return Err(refused(
-            "The archive has only `.dwi` simfiles, which DeadSync cannot read.",
-        ));
     }
     let pack_folder = match pack_name {
         Some(name) => folder_name(name),

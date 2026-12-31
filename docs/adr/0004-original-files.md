@@ -30,25 +30,26 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
   index of that. If it is wrong or lost, it is made again from the files ([ADR-0021](0021-database-model.md)).
 - **The originals are in the pack.** So they follow when a person renames, moves, copies or deletes it. DeadSync skips names that
   start with `._`.
-- **Only small text files change:** `Pack.ini` and simfiles. Never music, images or steps. A new banner is a file of its own beside the
+- **Only small text files change:** `Pack.ini` and simfiles. Never music, images or steps. An `.sm` of a `.dwi` is a new file. A new banner is a file of its own beside the
   images of the pack.
 - **Only because a user asked,** with a call that says so. No refresh and no download changes a file that is there. A new pack from a
   download gets the number of its series ([ADR-0034](0034-order-of-the-series.md)).
 
 ### Corrections
 
-| Correction                       | File                                  | Call                             |
-| -------------------------------- | ------------------------------------- | -------------------------------- |
-| Name, series, sort title or year | `Pack.ini`                            | UpdatePack, BatchUpdatePacks     |
-| Banner                           | A new image, and `Pack.ini`           | UploadPackBanner                 |
-| Order of the series              | `Pack.ini` of each pack               | OrderSeries                      |
-| ITG sync                         | All simfiles of a song and `Pack.ini` | CorrectPackSync, CorrectSongSync |
-| Back to the original             | All of these                          | RestorePack, RestoreSong         |
+| Correction                       | File                                          | Call                             |
+| -------------------------------- | --------------------------------------------- | -------------------------------- |
+| Name, series, sort title or year | `Pack.ini`                                    | UpdatePack, BatchUpdatePacks     |
+| Banner                           | A new image, and `Pack.ini`                   | UploadPackBanner                 |
+| Order of the series              | `Pack.ini` of each pack                       | OrderSeries                      |
+| An old `.dwi`                    | A new `.sm` ([ADR-0044](0044-convert-dwi.md)) | ConvertPack, ConvertSong         |
+| ITG sync                         | All simfiles of a song and `Pack.ini`         | CorrectPackSync, CorrectSongSync |
+| Back to the original             | All of these                                  | RestorePack, RestoreSong         |
 
 ### Rules
 
 1. **Keep first, then change.** The original is written, complete, before the file is replaced. It is never written again.
-2. **A simfile is corrected once.** The new one is made from the original. If the file is already different from its original,
+2. **A simfile is corrected once.** The new one is made from the original, or from the `.dwi` ([ADR-0044](0044-convert-dwi.md)). If the file is already different from its original,
    there is nothing to do.
 3. **`Pack.ini` can be edited again and again.** Each edit changes only its own lines, and the first original stays.
 4. **A pack without a `Pack.ini`** gets one. Its original is an empty file, and to restore it deletes ours.

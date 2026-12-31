@@ -80,7 +80,7 @@ Poll `GetDownload` every 2 seconds while `state` is `PENDING`, `DOWNLOADING`, or
 
 When it reaches an end state:
 
-- `SUCCEEDED`: the songs are in the library. Use `song` (for one song) or `packs` with `ListSongs` (for a pack) to get their paths.
+- `SUCCEEDED`: the songs are in the library. Use `song` (for one song) or `packs` with `ListSongs` (for a pack) to get their paths. Songs with only a `.dwi` are converted. One that cannot be has `problems` that say why.
 - `FAILED`: nothing entered the library. Check `problems`:
   - `SITE_DOWN`: call `RetryDownload` after the site recovers.
   - `INDEXER_BLOCKED`: do not retry today. Use the next of `releases`, or give the person the `pageUrl` of the release, to get the file in a browser and upload it.

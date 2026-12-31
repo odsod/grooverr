@@ -21,6 +21,7 @@ deadsync-score.workspace = true
 deadsync-simfile.workspace = true
 rssp.workspace = true
 grooverr-core.workspace = true
+grooverr-dwi.workspace = true
 grooverr-proto.workspace = true
 movement-rating.workspace = true
 thiserror.workspace = true

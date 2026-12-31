@@ -9,9 +9,12 @@ use std::{
 use tokio_util::sync::CancellationToken;
 
 use super::worker::{Halt, at};
-use crate::server::{
-    files::{FilesLock, child, list},
-    unpack::Plan,
+use crate::{
+    pack::originals::{is_hidden_dir, move_song_originals, plan_new_pack},
+    server::{
+        files::{FilesLock, child, list},
+        unpack::Plan,
+    },
 };
 
 /// Where a pack goes.
@@ -54,18 +57,20 @@ pub(super) fn commit(
         at(files.rename(from, to), to)
     };
     let new = if fs::symlink_metadata(&pack).is_err() {
-        crate::pack::originals::plan_new_pack(tree, &destination.series_texts)?.apply(files)?;
+        plan_new_pack(tree, &destination.series_texts)?.apply(files)?;
         put(tree, &pack)?;
         Vec::new()
     } else {
         let new = at(list(tree), tree)?.unwrap_or_default().into_iter();
+        // The originals go with their song.
+        let new = new.filter(|path| !is_hidden_dir(path));
         new.map(|path| (path.clone(), name_of(&path))).collect()
     };
     for (from, name) in new {
         if at(child(&pack, &name), &pack)?.is_none() {
             if from.is_dir() {
                 at(
-                    crate::pack::originals::remove_song_originals(files, &pack, Path::new(&name)),
+                    move_song_originals(files, tree, &pack, Path::new(&name)),
                     &pack,
                 )?;
             }
