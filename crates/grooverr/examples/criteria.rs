@@ -31,6 +31,7 @@ fn main() -> anyhow::Result<()> {
             let validated = validated.collect::<Vec<_>>();
             let state = match tests.as_slice() {
                 [] if text.contains("_Check: manual._") => "by a person",
+                [] if text.contains("_Check: page flow._") => "by a flow",
                 [] if !validated.is_empty() => "by validate",
                 [] => "no test",
                 tests if tests.iter().all(|(_, passed)| **passed) => "passed",

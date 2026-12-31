@@ -238,7 +238,8 @@ test("a change of a course does not wait for a slow read, and all of them are ke
   await expect(page.getByLabel("Level of Neon Harbor")).toBeVisible();
 
   // From here, the page gets no charts.
-  await page.route("**/grooverr.v1.ChartService/ListCharts", () => {});
+  const charts = "**/grooverr.v1.ChartService/ListCharts";
+  await page.route(charts, () => {});
   await page.getByRole("button", { name: "Add a surprise" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Add" }).click();
   await expect.poll(saved).toContain("minLevel");
@@ -259,6 +260,7 @@ test("a change of a course does not wait for a slow read, and all of them are ke
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect.poll(saved).toMatch(/Saturday.*Paper Comet/);
+  await page.unroute(charts);
 });
 
 test("change the order, the levels, the songs and the lives of a course", async ({ page, grooverr }) => {

@@ -29,6 +29,12 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-heart: var(--heart);
+  --color-picture-1: var(--picture-1);
+  --color-picture-2: var(--picture-2);
+  --color-picture-3: var(--picture-3);
+  --color-picture-4: var(--picture-4);
+  --color-picture-5: var(--picture-5);
+  --color-picture-6: var(--picture-6);
   --color-lanes: var(--lanes);
   --color-difficulty-beginner: var(--difficulty-beginner);
   --color-difficulty-easy: var(--difficulty-easy);

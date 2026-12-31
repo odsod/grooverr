@@ -81,7 +81,7 @@ export function keysOf<Key extends string>(options: Record<Key, unknown>): Key[]
   return Object.keys(options).filter((key): key is Key => key in options);
 }
 
-function keyOf<Key extends string>(options: Record<Key, unknown>, value: unknown): Key | undefined {
+export function keyOf<Key extends string>(options: Record<Key, unknown>, value: unknown): Key | undefined {
   // The router reads `?bpm=180` as a number.
   return keysOf(options).find((key) => key === String(value));
 }

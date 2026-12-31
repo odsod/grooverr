@@ -298,8 +298,8 @@ pub struct ListPublicationSongsRequestView<'a> {
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-length_seconds`. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the
-    /// pack.
+    /// Fields to sort by, such as `-length_seconds`. `weekly_play_count` is that of its pack, because no site counts it for all songs, and unknown
+    /// comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the pack.
     ///
     /// Field 5: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -636,8 +636,8 @@ impl ListPublicationSongsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-length_seconds`. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the
-    /// pack.
+    /// Fields to sort by, such as `-length_seconds`. `weekly_play_count` is that of its pack, because no site counts it for all songs, and unknown
+    /// comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the pack.
     ///
     /// Field 5: `order_by`
     #[must_use]

@@ -1,56 +1,129 @@
 import { create } from "@bufbuild/protobuf";
 import { expect, test } from "vitest";
 
-import { packFilter, rankingName, readDiscoverSearch, songFilter, usualOrder, wordFilter } from "@/discover/search";
+import {
+  filterOf,
+  kindsOf,
+  labelsOf,
+  leavesOutUnknown,
+  listOf,
+  NO_LIST,
+  orderOf,
+  ordersOf,
+  rankingName,
+  readDiscoverSearch,
+  scoreName,
+  topListsOf,
+} from "@/discover/search";
 import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import { type Ranking, RankingSchema } from "@/gen/api/grooverr/v1/ranking_pb";
 
-test("without a choice, the packs are those that the library lacks", () => {
-  expect(packFilter({})).toBe("pack == null");
-  expect(packFilter({ all: true })).toBe("");
+const ranking = (path: string, facts: Partial<Pick<Ranking, "entryType" | "periodDays" | "description">> = {}) =>
+  create(RankingSchema, { path, displayName: "Popular packs", entryType: RankingEntry_Type.PACK, ...facts });
+const typeName = ({ entryType }: Ranking) => RankingEntry_Type[entryType];
+const week = ranking("indexers/b/rankings/week", { periodDays: 7 });
+const random = ranking("indexers/a/rankings/random", { entryType: RankingEntry_Type.SONG });
+const top = ranking("indexers/b/rankings/top", {
+  entryType: RankingEntry_Type.SONG,
+  description: "In the order of downloads.",
+});
+const rankings = [week, random, top];
+
+test("without words and filters, all packs are there, also those of the library", () => {
+  expect(filterOf("packs", {})).toBe("");
+  expect(kindsOf({}, rankings)).toEqual(["events", "artists", "packs", "songs"]);
 });
 
-test("a pack needs enough charts at the levels, and one end is enough", () => {
-  expect(packFilter({ all: true, min: 9, max: 11 })).toBe("chart_count(9, 11) >= 10");
-  expect(packFilter({ all: true, min: 9 })).toBe("chart_count(9, 99) >= 10");
-  expect(packFilter({ all: true, max: 4 })).toBe("chart_count(0, 4) >= 10");
-});
-
-test("all filters are asked together", () => {
-  expect(packFilter({ site: "indexers/a", tag: "stream", min: 9, max: 9 }, "indexers/b/rankings/week")).toBe(
-    'in_ranking("indexers/b/rankings/week") && pack == null && "indexers/a" in indexers && chart_count(9, 9) >= 10 && "stream" in tags',
+test("all filters are asked together, and words cannot leave their quotes", () => {
+  expect(filterOf("packs", { q: 'a") || (', event: "events/e", missing: true }, week)).toBe(
+    'search("a\\") || (") && in_ranking("indexers/b/rankings/week") && event == "events/e" && pack == null',
   );
-  expect(songFilter("indexers/b/rankings/top", undefined)).toBe(
-    'in_ranking("indexers/b/rankings/top") && song == null',
+  expect(filterOf("songs", { tag: "stream", site: "indexers/a", missing: true })).toBe(
+    '"stream" in tags && "indexers/a" in indexers && song == null',
   );
 });
 
-test("words also find what the library has, and cannot leave their quotes", () => {
-  expect(wordFilter('a") || (', "indexers/a")).toBe('search("a\\") || (") && "indexers/a" in indexers');
+test("a pack needs enough charts at the levels, one end is enough, and a song needs one", () => {
+  expect(filterOf("packs", { min: 9, max: 11 })).toBe("chart_count(9, 11) >= 1");
+  expect(filterOf("packs", { max: 4, type: "DANCE_DOUBLE" })).toBe(
+    'chart_count("DANCE_DOUBLE", 0, 4) >= 1 && "DANCE_DOUBLE" in steps_types',
+  );
+  expect(filterOf("songs", { min: 9 })).toBe("min_level <= 99 && max_level >= 9");
+});
+
+test("the last year counts to its end", () => {
+  expect(filterOf("packs", { from: 2020, to: 2021 })).toBe(
+    'publish_time >= timestamp("2020-01-01T00:00:00Z") && publish_time < timestamp("2022-01-01T00:00:00Z")',
+  );
+  expect(filterOf("events", { from: 2020, to: 2021 })).toBe("year >= 2020 && year <= 2021");
+});
+
+test("a filter that a kind cannot use hides the kind", () => {
+  expect(kindsOf({ event: "events/e" }, rankings)).toEqual(["packs", "songs"]);
+  expect(kindsOf({ size: "small" }, rankings)).toEqual(["packs"]);
+  expect(kindsOf({ from: 2020 }, rankings)).toEqual(["events", "packs"]);
+  expect(kindsOf({ list: top.path }, rankings)).toEqual(["songs"]);
+});
+
+test("songs have the top list by downloads until somebody looks for something or takes it away", () => {
+  expect(listOf({}, "songs", rankings)).toBe(top);
+  expect(listOf({}, "packs", rankings)).toBeUndefined();
+  expect(listOf({ tag: "stream" }, "songs", rankings)).toBeUndefined();
+  expect(listOf({ list: NO_LIST }, "songs", rankings)).toBeUndefined();
+});
+
+test("each label takes away only its own filter", () => {
+  const names = { event: () => "Cup", artist: () => "Oda", site: () => "Step Harbor", list: () => "Top" };
+  const search = { event: "events/e", min: 9, max: 11, site: "indexers/a" };
+  expect(labelsOf(search, week, names)).toEqual([
+    { text: "Cup", without: { event: undefined } },
+    { text: "Level 9–11", without: { min: undefined, max: undefined } },
+    { text: "On Step Harbor", without: { site: undefined } },
+    { text: "Top", without: { list: NO_LIST } },
+  ]);
+  expect(leavesOutUnknown({ tag: "stream" })).toBe(true);
+  expect(leavesOutUnknown({ event: "events/e" })).toBe(false);
+});
+
+test("the most played packs are first, or those of a top list as in the list", () => {
+  expect(orderOf("packs", {}, undefined).orderBy).toBe("-weekly_play_count");
+  expect(orderOf("packs", {}, week).value).toBe("list");
+  expect(orderOf("packs", { order: "name" }, week).orderBy).toBe("display_name");
+});
+
+test("songs of the most played packs are first, also with a filter, but for a top list and words", () => {
+  expect(orderOf("songs", {}, undefined).orderBy).toBe("-weekly_play_count");
+  expect(orderOf("songs", { min: 9, order: "newest" }, undefined).orderBy).toBe("-weekly_play_count");
+  expect(orderOf("songs", { order: "artist" }, top).orderBy).toBe("artist");
+  expect(orderOf("songs", {}, top).value).toBe("list");
+  expect(ordersOf("songs", { q: "a" }, undefined).map(({ value }) => value)).toEqual([
+    "match",
+    "played-packs",
+    "name",
+    "artist",
+  ]);
+});
+
+test("top lists with the same name are there once, and the one that is on stays", () => {
+  expect(topListsOf(rankings, undefined, typeName)).toEqual([
+    { value: week.path, name: "PACK" },
+    { value: top.path, name: "SONG" },
+  ]);
+  expect(topListsOf(rankings, random.path, typeName)[1]?.value).toBe(random.path);
 });
 
 test("an address with nonsense is an address without it", () => {
-  expect(readDiscoverSearch({ q: "", view: "x", min: "x", max: -1, all: "yes", pack: {} })).toEqual({});
-  expect(readDiscoverSearch({ q: 303, view: "events", min: 0, all: true, event: "events/e" })).toEqual({
-    q: "303",
-    view: "events",
-    min: 0,
-    all: true,
-    event: "events/e",
-  });
+  expect(
+    readDiscoverSearch({ q: "", show: "x", min: "x", max: -1, missing: "yes", pack: {}, from: "x", size: "x" }),
+  ).toEqual({});
+  const search = { show: "events", min: 0, missing: true, event: "events/e", from: 2020, size: "small" };
+  expect(readDiscoverSearch({ ...search, q: 303 })).toEqual({ ...search, q: "303" });
 });
 
-const ranking = (path: string, facts: Partial<Pick<Ranking, "entryType" | "periodDays">> = {}) =>
-  create(RankingSchema, { path, displayName: "Popular packs", entryType: RankingEntry_Type.PACK, ...facts });
-
-test("the usual order is the first ranking of packs with a period, or else the newest", () => {
-  const songs = ranking("songs", { entryType: RankingEntry_Type.SONG, periodDays: 7 });
-  expect(usualOrder([ranking("all"), songs, ranking("week", { periodDays: 7 }), ranking("month")])).toBe("week");
-  expect(usualOrder([ranking("all"), songs])).toBe("newest");
-});
-
-test("a ranking says its time and its site", () => {
-  expect(rankingName(ranking("a", { periodDays: 7 }), "Step Harbor")).toBe("This week on Step Harbor");
+test("a ranking says its time and its site, and what its number is", () => {
+  expect(rankingName(week, "Step Harbor")).toBe("This week on Step Harbor");
   expect(rankingName(ranking("a", { periodDays: 30 }), "Step Harbor")).toBe("Last 30 days on Step Harbor");
   expect(rankingName(ranking("a"), "Step Harbor")).toBe("Popular packs on Step Harbor");
+  expect(scoreName(ranking("a", { description: "The score is the number of downloads." }))).toBe("Downloads");
+  expect(scoreName(ranking("a"))).toBe("Score");
 });

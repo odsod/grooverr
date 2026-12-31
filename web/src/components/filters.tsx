@@ -1,6 +1,6 @@
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronDownIcon, XIcon } from "lucide-react";
+import { type ReactNode, useId } from "react";
 
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import type { LevelRange } from "@/songs/levels";
 
 const CHIP =
@@ -19,12 +20,18 @@ type FiltersProps = {
   children: ReactNode;
   /** Takes all filters away. Not set if none is set. */
   onClear: (() => void) | undefined;
+  /** For an area of its own: all are in sight. Else they stay on one line, which scrolls. */
+  wraps?: boolean;
 };
 
 /** What a list must have. Each filter is set by itself, and shows what it is set to. */
-export function Filters({ children, onClear }: FiltersProps) {
+export function Filters({ children, onClear, wraps = false }: FiltersProps) {
   return (
-    <div role="toolbar" aria-label="Filters" className="flex items-center gap-2 overflow-x-auto p-0.5">
+    <div
+      role="toolbar"
+      aria-label="Filters"
+      className={cn("flex items-center gap-2 p-0.5", wraps ? "flex-wrap" : "overflow-x-auto")}
+    >
       {children}
       {onClear && (
         <button
@@ -90,6 +97,68 @@ export function ChoiceFilter<Value extends string>({ name, options, value, onCha
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+type NameFilterProps = {
+  name: string;
+  options: readonly { value: string; name: string }[];
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
+};
+
+/** One of hundreds: some letters find it. The list is that of the browser. */
+export function NameFilter({ name, options, value, onChange }: NameFilterProps) {
+  const id = useId();
+  if (options.length === 0) return null;
+  const chosen = options.find((option) => option.value === value)?.name ?? "";
+  return (
+    <>
+      <Input
+        // Another choice can come from a label or a link.
+        key={chosen}
+        list={id}
+        aria-label={name}
+        placeholder={name}
+        defaultValue={chosen}
+        onChange={({ target }) => {
+          const next = options.find((option) => option.name === target.value)?.value;
+          if (next !== undefined || (target.value === "" && value !== undefined)) onChange(next);
+        }}
+        className="h-8 w-40"
+      />
+      <datalist id={id}>
+        {options.map((option) => (
+          <option key={option.value} value={option.name}>
+            {option.name}
+          </option>
+        ))}
+      </datalist>
+    </>
+  );
+}
+
+type FilterLabelsProps = { labels: { text: string; onRemove: () => void }[] };
+
+/** The filters that are on. One press takes one away. */
+export function FilterLabels({ labels }: FilterLabelsProps) {
+  if (labels.length === 0) return null;
+  return (
+    <ul aria-label="Filters that are on" className="flex flex-wrap gap-2">
+      {labels.map(({ text, onRemove }) => (
+        <li key={text} className="max-w-full">
+          <button
+            type="button"
+            aria-label={`Take “${text}” away`}
+            onClick={onRemove}
+            className="flex h-7 max-w-full cursor-pointer items-center gap-1 rounded-full border border-primary bg-accent px-3 text-accent-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="truncate">{text}</span>
+            <XIcon className="size-4 shrink-0" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

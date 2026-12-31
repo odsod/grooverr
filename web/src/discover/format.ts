@@ -31,3 +31,13 @@ export function eventDays({ startDate, endDate }: Pick<Event, "startDate" | "end
   if (startDate) return `from ${format.format(new Date(startDate))}`;
   return endDate ? `until ${format.format(new Date(endDate))}` : "";
 }
+
+/** What an event says below its name. */
+export function eventAbout(event: Event): string {
+  const { year, location, organizer } = event;
+  return [eventDays(event) || year || "", location, organizer && `by ${organizer}`].filter(Boolean).join(" · ");
+}
+
+export function scoreText(score: number): string {
+  return score.toLocaleString("en", { maximumFractionDigits: 2 });
+}

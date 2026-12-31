@@ -1,7 +1,8 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-import { type Indexer, Indexer_State, IndexerSchema } from "@/gen/api/grooverr/v1/indexer_pb";
+import { type Indexer, Indexer_Provides, Indexer_State, IndexerSchema } from "@/gen/api/grooverr/v1/indexer_pb";
+import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 import { SiteLine } from "@/settings/site-line";
 
 const site = {
@@ -9,8 +10,10 @@ const site = {
   siteUrl: "https://example.com/",
   enabled: true,
   state: Indexer_State.ACTIVE,
+  provides: [Indexer_Provides.RELEASES, Indexer_Provides.LEVELS, Indexer_Provides.RANKINGS],
+  readTime: timestampFromDate(new Date(2026, 0, 1, 11, 30)),
 };
-const problem = (message: string) => [{ message }];
+const problem = (message: string, reason = Problem_Reason.SITE_DOWN) => [{ message, reason }];
 const sites: Indexer[] = [
   create(IndexerSchema, { ...site, path: "indexers/a" }),
   create(IndexerSchema, { ...site, path: "indexers/b", enabled: false }),
@@ -27,6 +30,15 @@ const sites: Indexer[] = [
     state: Indexer_State.FAILED,
     problems: problem("The site changed, and this version of Grooverr cannot read it."),
   }),
+  create(IndexerSchema, {
+    ...site,
+    path: "indexers/e",
+    displayName: "Tide Box",
+    provides: [Indexer_Provides.RELEASES],
+    state: Indexer_State.SUSPENDED,
+    problems: problem("The site refuses programs.", Problem_Reason.INDEXER_BLOCKED),
+    retryTime: timestampFromDate(new Date(2026, 0, 2, 14, 10)),
+  }),
 ];
 const nothing = () => {};
 
@@ -36,6 +48,7 @@ export default (
       <SiteLine
         key={each.path}
         site={each}
+        rankings={each.provides.includes(Indexer_Provides.RANKINGS) ? ["Popular packs", "Official songs"] : []}
         disabled={index === 1}
         onTurn={nothing}
         onTest={nothing}

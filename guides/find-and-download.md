@@ -31,7 +31,9 @@ For a name:
 
 If the person asks for something good and names nothing, use `ListPublications` with one of these filters. Add `pack == null` to each, for what the library does not have:
 
-- What people play now: `in_ranking("indexers/.../rankings/...")`. `ListRankings` with `parent: "indexers/-"` has the paths. `rankingEntries` has the plays and the players.
+- What people play now: `orderBy: "-weekly_play_count"`, without a filter. For songs at a level, call `ListPublicationSongs` with the same order and
+  `min_level <= 11 && max_level >= 9`: it gives the songs of the most played packs first.
+- The top list of one site: `in_ranking("indexers/.../rankings/...")`. `ListRankings` with `parent: "indexers/-"` has the paths. `rankingEntries` has the plays and the players.
 - For the level of the person: `chart_count(9, 11) >= 10`. It leaves out the packs whose levels no site knows. Say so, and do not search for those one by one, because each search asks the sites.
 - By kind: `"stream" in tags`. It leaves out the packs without tags.
 - Of an event: `event == "events/..."`. `ListEvents` has the paths.

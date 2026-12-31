@@ -16,59 +16,79 @@ import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { AddManyButton } from "@/playlists/add-many";
 import { useCanChange } from "@/playlists/use-can-change";
 
-type GetButtonProps = PackOrSong & { onGet: (wanted: Wanted) => void };
+type GetButtonProps = PackOrSong & {
+  onGet: (wanted: Wanted) => void;
+  /** The library has only some songs of the pack. */
+  isIncomplete?: boolean;
+  /** A song in its opened pack, which has its own button. */
+  isInPack?: boolean;
+};
 
-/** One press gets it from the default site. Then the button is the progress, and then the way to it (ADR-0033). */
-export function GetButton({ onGet, ...wanted }: GetButtonProps) {
+/**
+ * One press gets the pack from the first site, also for a song, because most people want whole packs. The menu has the other ways, each for
+ * one time. Then the button is the progress, and then the way to it (ADR-0033).
+ */
+export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wanted }: GetButtonProps) {
   const { data: downloads = [] } = useDownloads();
   const nameOf = useSiteNames();
   const canGet = useCanChange()("");
-  const { displayName: name, releases } = wanted.song ? wanted.song : wanted.publication;
+  const { song, publication } = wanted;
+  const name = (song ?? publication)?.displayName ?? "";
   // The library can have the pack of a song, and not the song.
-  const pack = wanted.song ? packOf(wanted.song.song) : wanted.publication.pack;
-  const [first] = releases;
+  const pack = song ? packOf(song.song) : publication.pack;
+  const releases = publication?.releases ?? [];
+  // Not set if no site offers this song by itself.
+  const onlySong = song?.releases.find((release) => !releases.includes(release));
+  const first = isInPack ? onlySong : releases[0];
   const download = downloadOf(downloads, wanted);
-  if (pack !== "") return <InLibrary name={name} pack={pack} song={wanted.song?.song} />;
-  // One that is done, and whose pack is gone again, can come a second time.
   const isDone = download?.state === Download_State.SUCCEEDED;
-  if (isDone && download.packs[0] !== undefined)
-    return <InLibrary name={name} pack={download.packs[0]} song={wanted.song && download.song} />;
-  if (download && !isDone) return <DownloadProgress download={download} />;
-  if (first === undefined) return null;
-  const isAlone = releases.length === 1;
-  // No site offers this song by itself.
-  const isWholePack = wanted.song && wanted.publication?.releases.includes(first);
+  if (pack !== "" && !isIncomplete) return <InLibrary name={name} pack={pack} song={song?.song} />;
+  if (download && !isDone) {
+    // Another site can have the whole pack too.
+    const others = [...(song?.releases ?? []), ...releases];
+    return <DownloadProgress download={download} releases={[...new Set(others)]} onGet={onGet} />;
+  }
+  // One that is done, and whose pack is gone again, can come a second time.
+  if (isDone && !isIncomplete && download.packs[0] !== undefined)
+    return <InLibrary name={name} pack={download.packs[0]} song={song && download.song} />;
+  // The pack of a song is read after the song.
+  if (first === undefined) return <span className="inline-block w-32" />;
+  const hasMenu = !isInPack && (releases.length > 1 || onlySong !== undefined);
   return (
     <span className="inline-flex shrink-0">
       <Button
         variant="outline"
-        className={isAlone ? "w-32 px-2" : "w-23 rounded-r-none px-2"}
-        aria-label={isWholePack ? `Get the pack of ${name}` : `Get ${name}`}
+        className={hasMenu ? "w-23 rounded-r-none px-2" : "w-32 px-2"}
+        aria-label={
+          song && !isInPack ? `Get the pack of ${name}` : isIncomplete ? `Get all songs of ${name}` : `Get ${name}`
+        }
         title={canGet ? undefined : "Only an Editor can get something"}
         disabled={!canGet}
         onClick={() => onGet({ release: first })}
       >
-        <DownloadIcon />
-        {isWholePack ? "Pack" : "Get"}
+        {!song && <DownloadIcon />}
+        {isInPack ? "Get song" : song ? "Get pack" : isIncomplete ? "Get all" : "Get"}
       </Button>
-      {!isAlone && (
+      {hasMenu && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
               size="icon"
               className="-ml-px rounded-l-none"
-              aria-label={`Choose the site for ${name}`}
+              aria-label={`Other ways to get ${name}`}
               disabled={!canGet}
             >
               <ChevronDownIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {releases.map((release, index) => (
+            {onlySong !== undefined && (
+              <DropdownMenuItem onSelect={() => onGet({ release: onlySong })}>Only this song</DropdownMenuItem>
+            )}
+            {releases.slice(1).map((release) => (
               <DropdownMenuItem key={release} onSelect={() => onGet({ release })}>
-                Get from {nameOf(siteOf(release))}
-                {index === 0 && <span className="text-muted-foreground">(default)</span>}
+                Get {song && "the pack "}from {nameOf(siteOf(release))}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

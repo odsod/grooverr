@@ -1,137 +1,147 @@
 import { isFieldSet } from "@bufbuild/protobuf";
 import { cn } from "cn";
+import { PauseIcon, PlayIcon } from "lucide-react";
 
-import { LARGEST_PAGE } from "@/api/all-pages";
-import { lengthText } from "@/charts/format";
-import { LevelChip } from "@/components/level-chip";
-import { ErrorNotice } from "@/components/notice";
-import { packOf, siteOf } from "@/discover/format";
+import { bpmText } from "@/charts/format";
+import { PacksLink } from "@/components/pack-row";
+import { OPEN, ROW } from "@/components/row";
+import { Button } from "@/components/ui/button";
+import { packOf, scoreText } from "@/discover/format";
 import { GetButton } from "@/discover/get-button";
-import { entryIn, scoreText } from "@/discover/popularity";
-import { OPEN, type Opened, ROW, ShowMore, Waiting } from "@/discover/publication-list";
-import { SiteBadge } from "@/discover/site-badge";
-import { Unreachable } from "@/discover/unreachable";
-import { ANY_PACK, usePublicationsOf, usePublicationSongs, useSiteNames } from "@/discover/use-catalogue";
+import type { Opened } from "@/discover/publication-list";
+import { scoreName } from "@/discover/search";
+import { SongLevels } from "@/discover/song-levels";
+import { usePublicationsOf } from "@/discover/use-catalogue";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import { type PublicationSong, PublicationSongSchema } from "@/gen/api/grooverr/v1/publication_song_pb";
-import { usePlayStyle } from "@/songs/play-style";
+import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
+import { usePlayButton } from "@/preview/use-play";
 
 export type OpenedSong = Pick<Opened, "song" | "onSong" | "onGet">;
 
 type PublicationSongsProps = {
+  /** Page by page, as they came. */
+  pages: PublicationSong[][];
   /** The pack that all of them are in. Not set for songs of many, which then say their pack. */
   publication?: Publication;
-  /** Which songs, as the `filter` of ListPublicationSongs. */
-  filter?: string;
-  /** The ranking whose number shows. */
-  ranking?: string;
-  /** Shows only so many, without a way to more. */
-  only?: number;
-  /** What it says if there is none. */
-  empty: string;
+  /** The top list whose number shows. */
+  ranking?: Ranking | undefined;
   opened: OpenedSong;
 };
 
-/** Songs of one pack or of many. Like `PublicationList`, it asks for them itself. */
-export function PublicationSongs({ publication, filter, ranking, only, empty, opened }: PublicationSongsProps) {
-  // An opened pack shows all of its songs.
-  const list = usePublicationSongs(publication?.path ?? ANY_PACK, filter, publication && LARGEST_PAGE);
-  if (list.error) return <ErrorNotice error={list.error} />;
-  if (!list.data) return <Waiting />;
-  const { pages } = list.data;
-  const unreachable = pages[0]?.unreachable ?? [];
+/** The columns of a wide list. A narrow row has the pack and the levels below the title. */
+const PACK = "relative hidden w-44 shrink-0 @4xl:block";
+const LEVELS = "order-last basis-full @4xl:order-none @4xl:w-56 @4xl:shrink-0 @4xl:basis-auto";
+const TEMPO = "hidden w-16 shrink-0 text-right tabular-nums @5xl:block";
+const SCORE = "hidden w-20 shrink-0 text-right tabular-nums @4xl:block";
+
+/** Songs of one pack or of many. */
+export function PublicationSongs({ pages, publication, ranking, opened }: PublicationSongsProps) {
   return (
-    <>
-      {unreachable.length > 0 && (
-        <div className="border-b p-3">
-          <Unreachable sites={unreachable} />
-        </div>
-      )}
-      {pages[0]?.results.length === 0 && <p className="border-b p-3 text-muted-foreground">{empty}</p>}
-      <ul aria-label="Songs" className="@container">
-        {pages.map(({ results, nextPageToken }) => (
-          <SongPage
-            key={nextPageToken}
-            songs={results.slice(0, only)}
-            publication={publication}
-            ranking={ranking}
-            opened={opened}
-          />
+    <div className="@container">
+      <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @4xl:flex">
+        <span className="w-9" />
+        <span className="flex-1">Title</span>
+        {!publication && <span className={PACK}>Pack</span>}
+        <span className={LEVELS}>Levels</span>
+        <span className={TEMPO}>BPM</span>
+        {ranking && <span className={SCORE}>{scoreName(ranking)}</span>}
+        <span className="w-32" />
+      </div>
+      <ul aria-label="Songs">
+        {pages.map((songs, index) => (
+          <SongPage key={index} songs={songs} publication={publication} ranking={ranking} opened={opened} />
         ))}
       </ul>
-      {only === undefined && list.hasNextPage && (
-        <ShowMore isBusy={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} />
-      )}
-    </>
+    </div>
   );
 }
 
 type SongPageProps = {
   songs: PublicationSong[];
   publication: Publication | undefined;
-  ranking: string | undefined;
+  ranking: Ranking | undefined;
   opened: OpenedSong;
 };
 
 /** One page of songs, which reads the packs of all of them at once. */
 function SongPage({ songs, publication, ranking, opened }: SongPageProps) {
   const packs = usePublicationsOf(publication ? [] : songs);
-  return songs.map((song) => {
-    const pack = publication ?? packs.find(({ path }) => path === packOf(song.path));
-    const entry = entryIn(ranking, song);
-    const score = entry && entry.score > 0 && `score ${scoreText(entry.score)}`;
-    const about = [song.artist, !publication && pack?.displayName, score];
-    return (
-      <SongLine
-        key={song.path}
-        song={song}
-        opened={opened}
-        publication={pack}
-        about={about}
-        withSites={publication === undefined}
-      />
-    );
-  });
+  return songs.map((song) => (
+    <SongLine
+      key={song.path}
+      song={song}
+      publication={publication ?? packs.find(({ path }) => path === packOf(song.path))}
+      withPack={publication === undefined}
+      ranking={ranking}
+      opened={opened}
+    />
+  ));
 }
 
 type SongLineProps = {
   song: PublicationSong;
-  opened: OpenedSong;
+  /** Not set while it is read. */
   publication: Publication | undefined;
-  about: (string | false | undefined)[];
-  withSites: boolean;
+  withPack: boolean;
+  ranking: Ranking | undefined;
+  opened: OpenedSong;
 };
 
-function SongLine({ song, opened, publication, about, withSites }: SongLineProps) {
-  const nameOf = useSiteNames();
-  const { stepsType } = usePlayStyle();
-  const levels = song.steps.filter((each) => each.stepsType === stepsType).toSorted((a, b) => a.level - b.level);
+function SongLine({ song, publication, withPack, ranking, opened }: SongLineProps) {
+  const entry = song.rankingEntries.find(({ path }) => path.startsWith(`${ranking?.path}/entries/`));
+  const pack = publication && (
+    <span className="line-clamp-2" title={publication.displayName}>
+      <PacksLink search={{ q: publication.displayName, pack: publication.path }}>{publication.displayName}</PacksLink>
+    </span>
+  );
   return (
-    <li className={ROW}>
-      <button
-        type="button"
-        aria-current={song.path === opened.song}
-        onClick={() => opened.onSong(song.path)}
-        className={cn(OPEN, "flex-1")}
-      >
-        <span className="block truncate font-medium">{song.displayName}</span>
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          {withSites && song.releases.map((each) => <SiteBadge key={each} name={nameOf(siteOf(each))} />)}
-          <span className="truncate">{about.filter(Boolean).join(" · ")}</span>
-        </span>
-      </button>
-      {isFieldSet(song, PublicationSongSchema.field.lengthSeconds) && (
-        <span className="hidden text-muted-foreground tabular-nums @2xl:block">{lengthText(song.lengthSeconds)}</span>
-      )}
-      <span className="hidden pl-2 @2xl:flex">
-        {levels.map(({ difficulty, level }, index) => (
-          // A song can have many edits.
-          <LevelChip key={index} difficulty={difficulty} level={level} className="-ml-2 w-12 text-base" />
-        ))}
+    <li className={cn(ROW, "flex-wrap @4xl:flex-nowrap")}>
+      <PlayButton song={song} />
+      <div className="min-w-36 flex-1">
+        <button
+          type="button"
+          aria-current={song.path === opened.song}
+          onClick={() => opened.onSong(song.path)}
+          className={cn(OPEN, "block w-full")}
+        >
+          <span className="block truncate font-medium">{song.displayName}</span>
+          <span className="block truncate text-xs text-muted-foreground">{song.artist}</span>
+        </button>
+        {withPack && <span className="relative text-xs @4xl:hidden">{pack}</span>}
+      </div>
+      {withPack && <span className={PACK}>{pack}</span>}
+      <span className={LEVELS}>
+        <SongLevels song={song} />
       </span>
+      <span className={TEMPO}>{isFieldSet(song, PublicationSongSchema.field.minBpm) && bpmText(song)}</span>
+      {ranking && <span className={SCORE}>{entry && entry.score > 0 && scoreText(entry.score)}</span>}
       <span className="relative">
-        <GetButton song={song} publication={publication} onGet={opened.onGet} />
+        <GetButton song={song} publication={publication} isInPack={!withPack} onGet={opened.onGet} />
       </span>
     </li>
+  );
+}
+
+/** What to play of a song. What the library has asks no site. Not set if nobody can give it. */
+export function sourceOf({ song, releasePreview }: PublicationSong): string | undefined {
+  return song || releasePreview.replace(/\/preview$/, "") || undefined;
+}
+
+function PlayButton({ song }: { song: PublicationSong }) {
+  const source = sourceOf(song);
+  const { play, isPlaying } = usePlayButton(source === undefined ? undefined : { song: source });
+  if (source === undefined) return <span className="size-9 shrink-0" />;
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      // Above the press of the row, which comes after it.
+      className="relative z-10"
+      aria-label={`${isPlaying ? "Pause" : "Play"} ${song.displayName}`}
+      onClick={play}
+    >
+      {isPlaying ? <PauseIcon /> : <PlayIcon />}
+    </Button>
   );
 }

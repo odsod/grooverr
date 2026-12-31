@@ -44,7 +44,7 @@ test("test a site that fails and then works", async ({ page, grooverr }) => {
   const down = {
     state: "SUSPENDED",
     problems: [{ reason: "SITE_DOWN", message: "The site does not answer." }],
-    retryTime: "2026-01-01T12:00:00Z",
+    retryTime: "2099-01-01T12:00:00Z",
   };
   const site = () => ({
     path: "indexers/a",
@@ -64,8 +64,8 @@ test("test a site that fails and then works", async ({ page, grooverr }) => {
   });
   await page.goto("/settings/sites");
   await logIn(page);
-  await expect(page.getByRole("alert")).toContainText("The site does not answer.");
-  await expect(page.getByRole("alert")).toContainText("asks it again at");
+  await expect(page.getByRole("alert")).toContainText("Step Harbor: The site does not answer.");
+  await expect(page.getByRole("alert")).toContainText("Grooverr asks again");
   await page.getByRole("button", { name: "Test" }).click();
   await expect(page.getByText("It works.")).toBeVisible();
   await expect(page.getByRole("alert")).toBeHidden();

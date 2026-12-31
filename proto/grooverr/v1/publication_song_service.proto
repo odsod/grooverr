@@ -69,14 +69,14 @@ message ListPublicationSongsRequest {
   // - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
   // - Popular songs that the library does not have: `in_ranking("indexers/zenius-i-vanisher/rankings/top-user") && song == null`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-length_seconds`. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the
-  // pack.
+  // Fields to sort by, such as `-length_seconds`. `weekly_play_count` is that of its pack, because no site counts it for all songs, and unknown
+  // comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the pack.
   string order_by = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `length_seconds`"
-      expression: "this.matches('^(-?(display_name|artist|length_seconds)(, *-?(display_name|artist|length_seconds))*)?$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `length_seconds`, `weekly_play_count`"
+      expression: "this.matches('^(-?(display_name|artist|length_seconds|weekly_play_count)(, *-?(display_name|artist|length_seconds|weekly_play_count))*)?$')"
     }
   ];
 }

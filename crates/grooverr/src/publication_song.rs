@@ -122,6 +122,10 @@ const ORDERS: &[Order] = &[
         "length_seconds",
         "CAST(json_extract(item.value, '$.lengthSeconds') AS INTEGER)",
     ),
+    (
+        "weekly_play_count",
+        "json_extract(item.value, '$.weekly_play_count')",
+    ),
 ];
 
 #[derive(Clone, Serialize)]
@@ -141,6 +145,7 @@ struct SongItem<'a> {
     publication: &'a str,
     event: Option<&'a str>,
     tags: &'a [String],
+    weekly_play_count: Option<i32>,
 }
 
 impl<'a> SongItem<'a> {
@@ -179,6 +184,7 @@ impl<'a> SongItem<'a> {
             publication: &publication.path,
             event: publication.event.as_deref(),
             tags: &publication.tags,
+            weekly_play_count: publication.weekly_play_count,
         }
     }
 }

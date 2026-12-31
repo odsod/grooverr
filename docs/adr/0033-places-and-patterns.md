@@ -33,12 +33,12 @@ flowchart LR
 
 ### The places
 
-| Place        | Shows                                                                                               | Choice beside the title |
-| ------------ | --------------------------------------------------------------------------------------------------- | ----------------------- |
-| **Library**  | Series, their packs, and the songs of the open pack, all in one list                                |                         |
-| **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody                     | The player              |
-| **Scores**   | The plays of a player, what got better, and how many were passed at each level                      | The player              |
-| **Discover** | Packs, songs and events of the [catalogue](0037-one-catalogue.md). A search finds what any site has | All sites, or one       |
+| Place        | Shows                                                                                                             | Choice beside the title |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| **Library**  | Series, their packs, and the songs of the open pack, all in one list                                              |                         |
+| **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody                                   | The player              |
+| **Scores**   | The plays of a player, what got better, and how many were passed at each level                                    | The player              |
+| **Discover** | Packs, songs, events and step artists of the [catalogue](0037-one-catalogue.md). A search finds what any site has |                         |
 
 - **A series is a line that divides the packs.** It folds, as on the wheel. Only one pack is open at a time.
 - **Hearts are not a playlist.** They are charts and not songs, and nobody names, orders or deletes them.
@@ -47,7 +47,7 @@ flowchart LR
 
 ### The normal case fills the page, and the special case is one press away
 
-- All sites and the person's own player are what shows first. **A quiet menu beside the title** chooses another. It gets a line
+- The person's own player is what shows first. **A quiet menu beside the title** chooses another. It gets a line
   around it when it leaves something out or shows somebody else, and is not there if there is nothing to choose.
 - The menu for the player is there for those who can change the lists of others. A Member sees only their own. This hides nothing: a Member can
   read all ([ADR-0012](0012-users-and-rights.md)), and a link to the list of another works.
@@ -58,8 +58,13 @@ flowchart LR
 
 ### Search is a mode
 
-- One field, and a button that opens the filters without any words.
+- One field, and a button that opens the filters without any words. Library and Discover work the same.
 - **What it finds has tabs by type,** with how many there are. "All" shows the first few of each, and "View all" is the same as the tab.
+- **Tabs, filters and order are three controls.** A tab chooses the kind. A filter leaves something out, and shows as a label that one press takes away. The order never changes how
+  many there are.
+- **A filter that a kind does not have hides the tab of that kind.** An event or a step artist that is open is a filter for packs, too.
+- **An empty list names the filter that caused it,** and has a button to take it away.
+- **Discover opens on all packs, the most played first,** also those that the library has.
 - **Charts have only their own tab.** In "All" they would be the same songs again. The tab is a table to compare and sort them.
 - Library and Discover search apart, because one searches the library and one the catalogue. A search in Library ends with a link to the same
   search in Discover.
@@ -73,6 +78,14 @@ flowchart LR
   courses. A playlist gets the song, and a course gets the open level.
 - **A preview plays in a bar at the bottom,** and goes on while the person opens other pages. While it plays, one press on another song plays
   that one, with the same difficulty.
+
+### One pack looks the same everywhere
+
+- **One row for a pack in Library and in all of Discover,** with all that is known and fits: its event, tags, step artists, songs, levels, plays and year. A narrow row says less, and the open pack says the rest.
+- **Library shows what the catalogue knows,** but its own number of songs and levels win.
+- **An event is a badge in color,** stronger while it is on. A press opens it.
+- **A range of levels is gray, exact levels have their color.** So nobody takes a guess for a fact.
+- **"Get" on a song gets its pack,** because most people want whole packs. "Only this song" is in the menu.
 
 ### Changes
 

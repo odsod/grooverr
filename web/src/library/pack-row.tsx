@@ -1,21 +1,25 @@
 import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import { CompassIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
 
-import { counted } from "@/components/counted";
+import { change } from "@/api/message";
 import { ErrorNotice } from "@/components/notice";
+import { type PackFacts, PackRow } from "@/components/pack-row";
 import { Button } from "@/components/ui/button";
-import { PublicationFacts } from "@/discover/publication-facts";
-import { usePublicationOf } from "@/discover/use-catalogue";
+import { GetButton } from "@/discover/get-button";
+import { hasFacts, PublicationFacts } from "@/discover/publication-facts";
+import { useGet } from "@/discover/use-downloads";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
+import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
 import { useSongKeys } from "@/songs/use-song-keys";
 
-type PackRowProps = {
+type LibraryPackProps = {
   pack: Pack;
+  facts: PackFacts;
+  /** What the sites know about it. Not set if none has it, or until it is read. */
+  publication: Publication | undefined;
   isOpen: boolean;
   onToggle: () => void;
   /** The path of the open chart. */
@@ -23,62 +27,45 @@ type PackRowProps = {
   onChart: (chart: string) => void;
 };
 
-/** A pack, and its songs if it is open. */
-export function PackRow({ pack, isOpen, onToggle, chart, onChart }: PackRowProps) {
-  const { stepsType } = usePlayStyle();
-  const row = useRef<HTMLLIElement>(null);
-  // The pack that closes can be above this one, so the row would jump away.
-  useEffect(() => {
-    if (isOpen) row.current?.scrollIntoView();
-  }, [isOpen]);
+/** A pack of the library, and its songs if it is open. */
+export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart, onChart }: LibraryPackProps) {
+  const get = useGet();
   return (
-    <li ref={row} className="scroll-mt-9">
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={onToggle}
-        className={cn(
-          "flex h-12 w-full cursor-pointer items-center gap-3 border-b px-3 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-          isOpen ? "sticky top-9 z-10 bg-accent text-accent-foreground" : "wheel hover:bg-muted",
-        )}
-      >
-        <Banner url={pack.bannerUrl} />
-        {/* Many names in a series start the same, so a phone shows two lines. */}
-        <span className="line-clamp-2 min-w-0 flex-1 leading-tight font-medium wrap-anywhere md:line-clamp-1">
-          {pack.displayName}
-        </span>
-        {pack.year > 0 && <span className="hidden text-muted-foreground tabular-nums md:block">{pack.year}</span>}
-        <span className="text-muted-foreground tabular-nums">{counted(songsOfStyle(pack, stepsType), "song")}</span>
-      </button>
-      {isOpen && (
-        <div className="border-l-4 border-primary">
-          <OfSites pack={pack.path} />
-          <PackSongs pack={pack} chart={chart} onChart={onChart} />
+    <PackRow
+      facts={facts}
+      picture={pack.bannerUrl}
+      isOpen={isOpen}
+      onToggle={onToggle}
+      action={
+        publication &&
+        (pack.incomplete ? (
+          <GetButton publication={publication} isIncomplete onGet={(wanted) => get.mutate(wanted)} />
+        ) : (
+          <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
+            <Link
+              to="/discover"
+              search={{ q: publication.displayName, show: "packs", pack: publication.path }}
+              aria-label={`${pack.displayName} in Discover`}
+              title="In Discover"
+            >
+              <CompassIcon />
+            </Link>
+          </Button>
+        ))
+      }
+    >
+      {get.error && <ErrorNotice error={get.error} />}
+      {publication && hasFacts(publication) && (
+        <div className="border-b p-3">
+          <PublicationFacts publication={change(PublicationSchema, publication, { levels: facts.levels })} />
         </div>
       )}
-    </li>
+      <PackSongs pack={pack} chart={chart} onChart={onChart} />
+    </PackRow>
   );
 }
 
-/** What the sites know about the pack, and the way to it in Discover. Nothing if none has it. */
-function OfSites({ pack }: { pack: string }) {
-  const publication = usePublicationOf(pack);
-  if (!publication) return null;
-  const { path, displayName } = publication;
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 border-b p-3">
-      <PublicationFacts publication={publication} />
-      <Button asChild variant="ghost" className="h-8 px-2 text-primary">
-        <Link to="/discover" search={{ q: displayName, show: "packs", pack: path }}>
-          <CompassIcon />
-          In Discover
-        </Link>
-      </Button>
-    </div>
-  );
-}
-
-function PackSongs({ pack, chart, onChart }: Pick<PackRowProps, "pack" | "chart" | "onChart">) {
+function PackSongs({ pack, chart, onChart }: Pick<LibraryPackProps, "pack" | "chart" | "onChart">) {
   const { data: songs, error, refetch } = usePackSongs(pack.path);
   const { stepsType } = usePlayStyle();
   useSongKeys(songs ?? [], chart, onChart);
@@ -102,13 +89,5 @@ function PackSongs({ pack, chart, onChart }: Pick<PackRowProps, "pack" | "chart"
         <SongRow key={song.path} song={song} charts={charts} open={chart} onOpen={onChart} />
       ))}
     </ul>
-  );
-}
-
-function Banner({ url }: { url: string }) {
-  return url === "" ? (
-    <span className="h-9 w-23 shrink-0 rounded-sm bg-muted" />
-  ) : (
-    <img src={url} alt="" loading="lazy" className="h-9 w-23 shrink-0 rounded-sm object-cover" />
   );
 }

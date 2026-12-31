@@ -6,6 +6,7 @@ import { meQuery } from "@/api/client";
 import { ErrorNotice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { SortableList } from "@/components/sortable-list";
+import { useRankings } from "@/discover/use-catalogue";
 import { type Indexer, Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { BOX, Section } from "@/settings/section";
@@ -19,13 +20,15 @@ function Sites() {
   const { data: me } = useSuspenseQuery(meQuery);
   const isAdmin = me.role === Role.ADMIN;
   const sites = useSites();
+  const rankings = useRankings().data?.results ?? [];
   const { turn, order, test } = useSiteChanges();
   const error = sites.error ?? turn.error ?? order.error ?? test.error;
   const withFiles = sites.data?.filter(({ provides }) => provides.includes(Indexer_Provides.RELEASES)) ?? [];
-  const withRankings = sites.data?.filter(({ provides }) => !provides.includes(Indexer_Provides.RELEASES)) ?? [];
+  const withFacts = sites.data?.filter(({ provides }) => !provides.includes(Indexer_Provides.RELEASES)) ?? [];
   const lineOf = (site: Indexer) => (
     <SiteLine
       site={site}
+      rankings={rankings.filter(({ path }) => path.startsWith(`${site.path}/`)).map(({ displayName }) => displayName)}
       disabled={!isAdmin}
       onTurn={(enabled) => turn.mutate({ path: site.path, enabled })}
       onTest={() => test.mutate(site.path)}
@@ -42,7 +45,7 @@ function Sites() {
       {error && <ErrorNotice error={error} />}
       {sites.isPending && <Loading />}
       {sites.data && (
-        <div className="grid max-w-3xl content-start gap-6 overflow-y-auto">
+        <div className="grid max-w-3xl grid-cols-1 content-start gap-6 overflow-y-auto">
           <Section
             title="Download from"
             note="If several have the same pack, it comes from the one that is higher here."
@@ -56,9 +59,12 @@ function Sites() {
               </SortableList>
             </div>
           </Section>
-          <Section title="Rankings from" note="These say what is good, and have no files.">
+          <Section
+            title="Facts from"
+            note="These say what is good, or more about a pack, and have no files. So they have no order."
+          >
             <ul className={cn(BOX, "pl-3")}>
-              {withRankings.map((site) => (
+              {withFacts.map((site) => (
                 <li key={site.path}>{lineOf(site)}</li>
               ))}
             </ul>

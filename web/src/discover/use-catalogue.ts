@@ -1,11 +1,13 @@
-import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
-import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { createClient } from "@connectrpc/connect";
+import { createQueryOptions, useInfiniteQuery, useQuery, useTransport } from "@connectrpc/connect-query";
+import { useQueries, useQuery as useQueryOfMany, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
 
-import { LARGEST_PAGE } from "@/api/all-pages";
+import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { isCatalogue } from "@/api/from-sites";
-import { packOf } from "@/discover/format";
+import { packOf, siteOf } from "@/discover/format";
+import { type Names, rankingName } from "@/discover/search";
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
 import { Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
@@ -31,17 +33,23 @@ const inPages = {
 } as const;
 
 /** The packs of all sites that fit, so many at a time. */
-export function usePublications(filter: string, orderBy?: string) {
+export function usePublications(filter: string, orderBy = "", enabled = true) {
   const request = { filter, ...(orderBy && { orderBy }), maxPageSize: PAGE_SIZE, pageToken: "" };
-  return useInfiniteQuery(PublicationService.method.listPublications, request, inPages);
+  return useInfiniteQuery(PublicationService.method.listPublications, request, { ...inPages, enabled });
 }
 
-export const ANY_PACK = "publications/-";
+const ANY_PACK = "publications/-";
 
-/** Songs of one pack, or of `ANY_PACK`. */
-export function usePublicationSongs(parent: string, filter = "", maxPageSize = PAGE_SIZE) {
-  const request = { parent, filter, maxPageSize, pageToken: "" };
+/** All songs of an opened pack. */
+export function useSongsOf(parent: string) {
+  const request = { parent, maxPageSize: LARGEST_PAGE, pageToken: "" };
   return useInfiniteQuery(PublicationSongService.method.listPublicationSongs, request, inPages);
+}
+
+/** The songs of all packs that fit, so many at a time. */
+export function useFoundSongs(filter: string, orderBy = "", enabled = true) {
+  const request = { parent: ANY_PACK, filter, ...(orderBy && { orderBy }), maxPageSize: PAGE_SIZE, pageToken: "" };
+  return useInfiniteQuery(PublicationSongService.method.listPublicationSongs, request, { ...inPages, enabled });
 }
 
 export function usePublicationSong(path: string) {
@@ -60,10 +68,38 @@ export function usePublicationsOf(songs: PublicationSong[]) {
   return useQuery(PublicationService.method.listPublications, request, options).data?.results ?? [];
 }
 
-/** What the sites know about a pack of the library. Nothing if no site has it. */
-export function usePublicationOf(pack: string) {
-  const request = { filter: `pack == ${quote(pack)}`, maxPageSize: 1 };
-  return useQuery(PublicationService.method.listPublications, request, kept).data?.results[0];
+/** What the sites know about the packs of the library, by the paths of those. One list for all of them. */
+export function usePublicationsOfLibrary() {
+  const transport = useTransport();
+  const client = useMemo(() => createClient(PublicationService, transport), [transport]);
+  return useQueryOfMany({
+    // It is read again with the library.
+    queryKey: ["library", "publications"],
+    ...kept,
+    queryFn: async ({ signal }) => {
+      const request = { filter: "pack != null", maxPageSize: LARGEST_PAGE };
+      const all = await allPages((pageToken) => client.listPublications({ ...request, pageToken }, { signal }));
+      return new Map(all.map((publication) => [publication.pack, publication]));
+    },
+  }).data;
+}
+
+/** How many there are for each filter. */
+export function useCounts(kind: "packs" | "songs", filters: string[]) {
+  const transport = useTransport();
+  return useQueries({
+    queries: filters.map((filter) => ({
+      ...(kind === "packs"
+        ? createQueryOptions(PublicationService.method.listPublications, { filter, maxPageSize: 1 }, { transport })
+        : createQueryOptions(
+            PublicationSongService.method.listPublicationSongs,
+            { parent: ANY_PACK, filter, maxPageSize: 1 },
+            { transport },
+          )),
+      ...kept,
+      select: ({ totalSize }: { totalSize: number }) => totalSize,
+    })),
+  }).map(({ data }) => data);
 }
 
 /** The packs of the catalogue that have a chart of this song of the library. */
@@ -95,8 +131,7 @@ export function useRelease(path: string | undefined) {
 
 /** The names of the sites by their paths. */
 export function useSiteNames() {
-  const { data } = useSites();
-  return (site: string) => data?.find(({ path }) => path === site)?.displayName ?? idOf(site);
+  return nameIn(useSites().data ?? []);
 }
 
 /** The lists that sites publish, such as the popular packs. */
@@ -104,45 +139,60 @@ export function useRankings() {
   return useQuery(RankingService.method.listRankings, { parent: "indexers/-", maxPageSize: LARGEST_PAGE }, kept);
 }
 
-/** All events, as the server orders them. There are some hundreds. */
-export function useEvents() {
-  return useQuery(EventService.method.listEvents, { maxPageSize: LARGEST_PAGE }, kept);
+/** Events, as the server orders them. There are some hundreds. */
+export function useEvents(filter = "", enabled = true) {
+  return useInfiniteQuery(
+    EventService.method.listEvents,
+    { ...(filter && { filter }), maxPageSize: LARGEST_PAGE, pageToken: "" },
+    { ...inPages, enabled },
+  );
 }
 
-/** The names of the events by their paths. */
-export function useEventNames() {
-  const { data } = useEvents();
-  return (event: string) => data?.results.find(({ path }) => path === event)?.displayName ?? idOf(event);
+/** Step artists by their names. There are some hundreds. A search also finds other names of theirs. */
+export function useStepArtists(filter = "", enabled = true) {
+  return useInfiniteQuery(
+    StepArtistService.method.listStepArtists,
+    { ...(filter && { filter }), maxPageSize: LARGEST_PAGE, pageToken: "" },
+    { ...inPages, enabled },
+  );
+}
+
+/** All results of the pages that are there. */
+export function resultsOf<Result>(data: { pages: { results: Result[] }[] } | undefined): Result[] {
+  return data?.pages.flatMap(({ results }) => results) ?? [];
+}
+
+/** The names by their paths. Until they are there, the ID says nearly the same. */
+export function useNames(): Names {
+  const siteName = useSiteNames();
+  const events = resultsOf(useEvents().data);
+  const artists = resultsOf(useStepArtists().data);
+  const rankings = useRankings().data?.results ?? [];
+  return {
+    event: nameIn(events),
+    artist: nameIn(artists),
+    site: siteName,
+    list: (path) => {
+      const ranking = rankings.find((each) => each.path === path);
+      return ranking ? rankingName(ranking, siteName(siteOf(path))) : idOf(path);
+    },
+  };
+}
+
+function nameIn(all: { path: string; displayName: string }[]) {
+  const names = new Map(all.map(({ path, displayName }) => [path, displayName]));
+  return (path: string) => names.get(path) ?? idOf(path);
 }
 
 function idOf(path: string): string {
   return path.slice(path.indexOf("/") + 1);
 }
 
-export function useFoundEvents(q: string) {
-  return useQuery(EventService.method.listEvents, { filter: `search(${quote(q)})`, maxPageSize: 5 }, kept).data
-    ?.results;
-}
-
-export function useStepArtist(path: string) {
-  return useQuery(StepArtistService.method.getStepArtist, { path }, kept);
-}
-
-/** Step artists by a part of their name or of another name of theirs. */
-export function useFoundStepArtists(q: string, maxPageSize = PAGE_SIZE) {
-  const request = { filter: q === "" ? "" : `search(${quote(q)})`, maxPageSize };
-  return useQuery(StepArtistService.method.listStepArtists, request, {
-    ...kept,
-    placeholderData: keepPreviousData,
-  });
-}
-
-/** The lines of a ranking, so many at a time, or only those of some step artists. */
-export function useRankingEntries(ranking: string | undefined, stepArtists?: string[]) {
-  const filter = stepArtists ? `step_artist in [${stepArtists.map(quote).join(", ")}]` : "";
-  const request = { parent: ranking ?? "", filter, maxPageSize: PAGE_SIZE, pageToken: "" };
-  const enabled = ranking !== undefined && stepArtists?.length !== 0;
-  return useInfiniteQuery(RankingEntryService.method.listRankingEntries, request, { ...inPages, enabled });
+/** The lines of a ranking, so many at a time. */
+export function useRankingEntries(ranking: string | undefined) {
+  const request = { parent: ranking ?? "", maxPageSize: PAGE_SIZE, pageToken: "" };
+  const options = { ...inPages, enabled: ranking !== undefined };
+  return useInfiniteQuery(RankingEntryService.method.listRankingEntries, request, options);
 }
 
 /** Which sites Grooverr has not read yet, and which are `down`, so that what they said before shows. */

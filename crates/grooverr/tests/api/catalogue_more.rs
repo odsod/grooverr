@@ -579,6 +579,16 @@ async fn weekly_play_count_and_its_order() {
         ["Alpha Pack", "Beta Pack", "Gamma Pack", "Delta Pack"],
         "{lowest}"
     );
+
+    let songs = json!({"parent": "publications/-", "order_by": "-weekly_play_count"});
+    short_until(&server, || async {
+        let known = server.member().call("ListPublicationSongs", songs.clone());
+        known.await.unwrap()["totalSize"] == 4
+    })
+    .await;
+    let songs = server.member().call("ListPublicationSongs", songs);
+    let songs = names(&songs.await.unwrap());
+    assert_eq!(songs[..2], ["Song of 2", "Song of 1"], "{songs:?}");
 }
 
 #[tokio::test]

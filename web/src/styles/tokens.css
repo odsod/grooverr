@@ -34,6 +34,14 @@
   /* The heart of a player. */
   --heart: light-dark(#c8203a, #ff5468);
 
+  /* Behind the first letters of a pack without a picture, always with `--foreground` on them. */
+  --picture-1: light-dark(#cfe0f5, #16304f);
+  --picture-2: light-dark(#cdeadf, #123a35);
+  --picture-3: light-dark(#e3daf4, #2d2650);
+  --picture-4: light-dark(#f3dbe3, #45233a);
+  --picture-5: light-dark(#f0e3cd, #41331f);
+  --picture-6: light-dark(#d9e6c9, #2a3b20);
+
   /* The slots of a chart, as in the game. The same in both modes, always with `--difficulty-foreground` on them. */
   --difficulty-beginner: #d05cf6;
   --difficulty-easy: #2fd83a;
