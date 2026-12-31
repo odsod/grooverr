@@ -43,7 +43,7 @@ export function PublicationList({ publications, levels, numbers, opened }: Publi
               numbers={numbers}
               isOpen={isOpen}
               onToggle={() => opened.onPack(isOpen ? undefined : path)}
-              action={<GetButton publication={publication} incomplete={own} onGet={opened.onGet} />}
+              action={<GetButton publication={publication} isIncomplete={own !== undefined} onGet={opened.onGet} />}
             >
               <PublicationDetails publication={publication} opened={opened} />
             </PackRow>

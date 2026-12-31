@@ -819,6 +819,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
 pub fn apply_origin_and_sync(conn: &Connection, folder_name: &str) -> Result<(), Error> {
     let sql = "UPDATE pack SET
             page_url = origin.page_url,
+            release = origin.release,
             incomplete = NOT origin.complete,
             create_time = ifnull(origin.create_time, pack.folder_time)
         FROM (SELECT ?1 AS folder_name) asked

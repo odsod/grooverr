@@ -25,6 +25,8 @@ design:
 - Copy a pack into it by hand → it shows by itself. If the disk does not report changes, it shows after a refresh, or
   the next day.
 - A pack that is there only in part is marked as incomplete.
+- Open a pack that is in Discover → it says which site its copy is from. If nobody knows, an Editor can choose it from the sites that offer the pack, with
+  the number of songs and the size of each. No file changes. If that copy has more songs, the pack is incomplete, and "Get all" brings the rest.
 - A song that is in several packs → one line in Grooverr, with its packs. In the game, it is in each of them.
 - Open a song → its copies in other packs show, with what differs.
 - Filter songs, such as by a playlist or by "on no list" → all songs found can be put on a list at once.
@@ -100,6 +102,9 @@ design:
     test._
 19. **AC-19** A pack gets a banner, and then another one → the game shows the last one, and a restore gives its own files back and leaves no
     other file. _Check: system test._
+20. **AC-20** A pack that was copied in by hand is linked to a release with more songs → no file changes, it is incomplete, and a download of that release
+    brings the rest. _Check: system test and page flow._
+21. **AC-21** The archive of a release lacks a song of the pack that is there → the download adds nothing, and says which song. _Check: system test._
 
 ## Boundaries
 

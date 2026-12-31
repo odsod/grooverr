@@ -154,7 +154,8 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub song_count: ::core::option::Option<i32>,
-    /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
+    /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published. To get them, download the
+    /// `pack_release` of its publication.
     ///
     /// Field 17: `incomplete`
     #[serde(

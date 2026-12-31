@@ -427,7 +427,8 @@ pub(crate) struct Library<'a> {
     conn: &'a Connection,
     packs: HashMap<String, Vec<PackRow>>,
     pack_ids: HashMap<String, i64>,
-    pack_pages: HashMap<String, String>,
+    /// The packs by the release that they are from.
+    pack_releases: HashMap<String, String>,
     song_pages: HashMap<String, (String, Option<String>)>,
     songs: HashMap<String, Vec<SongRow>>,
 }
@@ -447,7 +448,7 @@ impl<'a> Library<'a> {
             conn,
             packs,
             pack_ids,
-            pack_pages: load_pack_pages(conn)?,
+            pack_releases: load_pack_releases(conn)?,
             song_pages: load_song_pages(conn)?,
             songs: HashMap::new(),
         })
@@ -488,9 +489,9 @@ impl<'a> Library<'a> {
         match release.r#type.and_then(|value| value.as_known()) {
             Some(Type::PACK) => {
                 release.pack = release
-                    .page_url
+                    .path
                     .as_deref()
-                    .and_then(|url| self.pack_pages.get(url).cloned())
+                    .and_then(|path| self.pack_releases.get(path).cloned())
                     .or_else(|| {
                         release
                             .display_name
@@ -581,10 +582,8 @@ fn load_packs(conn: &Connection) -> Result<Vec<PackRow>, Error> {
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-fn load_pack_pages(conn: &Connection) -> Result<HashMap<String, String>, Error> {
-    let sql = "SELECT origin.page_url, pack.path
-        FROM origin JOIN pack ON pack.folder_name = origin.pack_folder
-        WHERE origin.song_folder IS NULL AND origin.page_url IS NOT NULL ORDER BY pack.path DESC";
+fn load_pack_releases(conn: &Connection) -> Result<HashMap<String, String>, Error> {
+    let sql = "SELECT release, path FROM pack WHERE release IS NOT NULL ORDER BY path DESC";
     let mut statement = conn.prepare(sql)?;
     let rows = statement.query_map([], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))

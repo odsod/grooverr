@@ -28,6 +28,11 @@ pub struct PublicationView<'a> {
     ///
     /// Field 4: `pack`
     pub pack: ::core::option::Option<&'a str>,
+    /// The release that the files of `pack` are from: which copy the library has. A download sets it, or a person with LinkPublication. Not set if nobody knows
+    /// it, such as for a pack that was copied in by hand. Do not guess it: ask the person. It stays if the site no longer offers it, and then `releases` does not have it.
+    ///
+    /// Field 21: `pack_release`
+    pub pack_release: ::core::option::Option<&'a str>,
     /// How many songs it has. Not set if no site says.
     ///
     /// Field 5: `song_count`
@@ -148,6 +153,13 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.pack = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
+            21u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.pack_release = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -373,6 +385,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicationView<'a> {
             display_name: self.display_name.map(|s| s.to_string()),
             releases: self.releases.iter().map(|s| s.to_string()).collect(),
             pack: self.pack.map(|s| s.to_string()),
+            pack_release: self.pack_release.map(|s| s.to_string()),
             song_count: self.song_count,
             publish_time: match self.publish_time.as_option() {
                 Some(v) => {
@@ -491,6 +504,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
         if let Some(v) = self.etterna_online_play_count {
             size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.pack_release {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -590,6 +606,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationView<'a> {
         if let Some(v) = self.etterna_online_play_count {
             ::buffa::types::put_int32_field(20u32, v, buf);
         }
+        if let Some(ref v) = self.pack_release {
+            ::buffa::types::put_string_field(21u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -622,6 +641,9 @@ impl<'__a> ::serde::Serialize for PublicationView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.pack {
             __map.serialize_entry("pack", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.pack_release {
+            __map.serialize_entry("packRelease", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.song_count {
             __map.serialize_entry("songCount", &::buffa::json_helpers::ProtoJson(&__v))?;
@@ -819,6 +841,14 @@ impl PublicationOwnedView {
     #[must_use]
     pub fn pack(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().pack
+    }
+    /// The release that the files of `pack` are from: which copy the library has. A download sets it, or a person with LinkPublication. Not set if nobody knows
+    /// it, such as for a pack that was copied in by hand. Do not guess it: ask the person. It stays if the site no longer offers it, and then `releases` does not have it.
+    ///
+    /// Field 21: `pack_release`
+    #[must_use]
+    pub fn pack_release(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().pack_release
     }
     /// How many songs it has. Not set if no site says.
     ///

@@ -31,7 +31,8 @@ design:
 - Download needs the Editor role. Another user sees who can do it.
 - Get a pack → it shows in the queue with its progress, and then in the library.
 - Get one song, where the indexer offers it → only that song is downloaded. Its
-  pack shows as incomplete, and can be completed later.
+  pack shows as incomplete. "Get all" brings the rest from the same place.
+- The pack that is there is another copy, with songs that the download does not have → nothing is added, and the queue says why.
 - Paste a link or upload an archive → it goes through the same queue.
 - Paste a link to a pack on StepManiaOnline, or to a file on Google Drive or Dropbox → Grooverr gets the file behind it.
 - A new pack is in the game after the sync and the next start or reload. The player can put its songs on a list at once.

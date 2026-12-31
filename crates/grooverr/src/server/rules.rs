@@ -77,6 +77,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         GetStepArtistRequest
         GetUserAccessRequest
         GetUserRequest
+        LinkPublicationRequest
         ListActivitiesRequest
         ListApiKeysRequest
         ListChartsRequest

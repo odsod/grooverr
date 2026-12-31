@@ -437,6 +437,27 @@ test("a pack that lacks songs says so in both places, and one press gets all of 
   await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-9");
 });
 
+test("AC-20: a pack that was copied in by hand is linked to a release, and then gets the rest", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  const sites = await makeUpSites(page, grooverr);
+  sites.loseSongs();
+  sites.forgetRelease();
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: /^Made-up Pack/ }).click();
+  await expect(page.getByRole("button", { name: /^Get all songs of/ })).toBeHidden();
+  await page.getByRole("button", { name: "Nobody knows where this copy is from" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Not known" })).toBeChecked();
+  await expect(page.getByRole("menuitemradio", { name: "StepManiaOnline 45 MB" })).toBeVisible();
+  await page.getByRole("menuitemradio", { name: "Etterna Online" }).click();
+  await expect(page.getByRole("button", { name: "From Etterna Online" })).toBeVisible();
+  await page.getByRole("button", { name: /^Get all songs of/ }).click();
+  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-9");
+});
+
 test("find a pack with only the keyboard", async ({ page, grooverr, isMobile }) => {
   test.skip(isMobile, "a phone has no keyboard");
   await openDiscover(page, grooverr);

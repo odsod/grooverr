@@ -153,7 +153,8 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   songCount: number;
 
   /**
-   * Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
+   * Some songs of the published pack are missing. Not set if Grooverr does not know what was published. To get them, download the
+   * `pack_release` of its publication.
    *
    * @generated from field: bool incomplete = 17;
    */

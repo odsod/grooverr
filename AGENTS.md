@@ -18,6 +18,9 @@ Read first:
 
 - Write no code that lacks a PRD or an ADR behind it. If the design is missing,
   propose it there first.
+- **Keep the PRDs, the ADRs and the domain model up to date, always.** A change that makes one of them wrong or incomplete corrects it in the
+  same commit, also if the change is small or came up in a conversation. Before each push, look for what they say about what you
+  changed: behavior and acceptance criteria in the PRDs, decisions in the ADRs, things and relations in the domain model.
 - **Keep it simple.** Propose the 80/20 solution first. Name what it leaves out, and why that
   is fine for now.
 - **Keep it general.** This is an open source project. Write nothing about one

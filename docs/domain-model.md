@@ -123,6 +123,7 @@ erDiagram
   USER["User (Access)"]
   USER ||--o{ DOWNLOAD : "asks for"
   ORIGIN |o--|| PACK : "tells where from"
+  RELEASE |o--o{ ORIGIN : "is named by"
 ```
 
 | Entity          | Is                                                                        | Identity                 | Home     |
@@ -131,7 +132,7 @@ erDiagram
 | **Release**     | A pack or song that an indexer offers                                     | Indexer and its ID there | Database |
 | **Publication** | A pack as its makers published it, joined from all sites                  | Its name                 | Database |
 | **Download**    | A release, link or uploaded file on its way into the library              | Number                   | Database |
-| **Origin**      | The page on the web that a pack or song came from, and if it is all there | Pack or song             | Database |
+| **Origin**      | The release or page that a pack or song came from, and if it is all there | Pack or song             | Database |
 
 ## Access
 

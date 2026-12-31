@@ -10,7 +10,10 @@ use grooverr_core::id;
 use grooverr_proto::v1::Role;
 use serde_json::{Value as Json, json};
 
-use crate::support::{Client, PASSWORD, TestServer, songs::TestSong};
+use crate::{
+    publications::{SHARED, shared_pack_server},
+    support::{Client, PASSWORD, TestServer, songs::TestSong},
+};
 
 const EXISTING_COURSE: &str = "#COURSE:Existing;\n#SONG:Pack/Song:Hard:;\n";
 
@@ -266,6 +269,11 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
             &format!("DELETE {chart_favorite}"),
         ),
         (
+            "LinkPublication",
+            json!({"path": "publications/shared-pack", "release": SHARED}),
+            "UPDATE publications/shared-pack",
+        ),
+        (
             "UpdateIndexer",
             json!({"path": "indexers/stepmania-online", "indexer": {"enabled": false}, "update_mask": "enabled"}),
             "UPDATE indexers/stepmania-online",
@@ -442,7 +450,7 @@ async fn activities(server: &TestServer) -> Vec<(String, Vec<String>)> {
 
 #[tokio::test]
 async fn every_write_makes_an_activity() {
-    let server = TestServer::start().await;
+    let server = shared_pack_server("Shared Pack", &["First Song"]).await;
     let (player, _) = server.player("Other", "users/admin").await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
     TestSong::new("Doomed").write(&server.packs().join("Doomed Pack"));

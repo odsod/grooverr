@@ -53,6 +53,7 @@ CREATE TABLE pack (
   corrected INTEGER NOT NULL DEFAULT 0,
   incomplete INTEGER,
   page_url TEXT,
+  release TEXT,
   banner TEXT,
   background TEXT,
   problems TEXT NOT NULL DEFAULT '[]',
