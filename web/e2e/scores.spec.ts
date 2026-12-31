@@ -9,14 +9,21 @@ const PLAYS = [
 ];
 
 /** The name of the file says the chart: the first play is of level 9 in singles, and the second of level 6 in doubles. */
-async function addPlays({ call, addFiles }: Grooverr) {
+async function addPlays(grooverr: Grooverr) {
+  await addPlaysOf(grooverr, [PLAYS[0], PLAYS[1]]);
+}
+
+/** Each play is of one chart of the song: level 9 in singles, level 6 in doubles, and level 3 in singles. */
+async function addPlaysOf({ call, addFiles }: Grooverr, plays: ({ time: number; file: string } | undefined)[]) {
   const filter = 'display_name == "Neon Harbor"';
   const { results } = await call("ChartService/ListCharts", { filter, orderBy: "-level" });
   if (!Array.isArray(results)) throw new Error("no charts");
   const hashes = results.map(({ path }) => String(path).slice("charts/".length));
-  const files = PLAYS.map(({ time, file }, index) => {
+  const files = plays.flatMap((play, index) => {
+    if (!play) return [];
+    const { time, file } = play;
     const hash = hashes[index] ?? "";
-    return [`profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`, Buffer.from(file, "base64")];
+    return [[`profiles/Alice/scores/local/${hash.slice(0, 2)}/${hash}-${time}.bin`, Buffer.from(file, "base64")]];
   });
   await addFiles(Object.fromEntries(files));
 }
@@ -35,7 +42,7 @@ test("the plays of a player, and those of one level", async ({ page, grooverr })
   await page.getByRole("button", { name: "Singles, Level 9: 1 of 1 passed" }).click();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "2026-12-02" })).toBeHidden();
-  await page.getByRole("button", { name: /Neon Harbor Singles 95.50/ }).click();
+  await page.getByRole("button", { name: /Neon Harbor.*95.50/ }).click();
   await expect(page.getByRole("region", { name: "Neon Harbor" })).toBeVisible();
   await page.reload();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
@@ -44,10 +51,31 @@ test("the plays of a player, and those of one level", async ({ page, grooverr })
 
   await page.getByRole("button", { name: "Doubles, Level 6: 0 of 1 passed" }).click();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Neon Harbor Doubles Failed/ }).click();
+  await page.getByRole("button", { name: /Neon Harbor.*Failed/ }).click();
   // The panel has the levels in doubles, and not those in singles.
   const levels = page.getByRole("region", { name: "Neon Harbor" }).getByRole("button", { name: /^(Easy|Hard) / });
   await expect(levels).toHaveText(["Hard 6"]);
+});
+
+test("AC-11, AC-12: each level has a line, and the first pass at a higher level has a mark", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  const [passed] = PLAYS;
+  if (!passed) throw new Error("no play");
+  // Level 3 on 1 December, and level 9 a day later.
+  await addPlaysOf(grooverr, [{ ...passed, time: passed.time + 86_400_000 }, undefined, passed]);
+  await page.goto("/scores");
+  await logIn(page);
+  const singles = page.getByRole("region", { name: "Singles" });
+  await expect(singles.getByRole("list", { name: "Level 3" })).toHaveText("Level 3, 2026-12-01: 96 %");
+  await expect(singles.getByRole("list", { name: "Level 9" })).toHaveText(
+    "Level 9, 2026-12-02: 96 %, first pass at this level",
+  );
+  await expect(page.getByRole("region", { name: "2026-12-02" })).toContainText("First pass at level 9");
+  await expect(page.getByRole("region", { name: "2026-12-02" })).toContainText("1 new level");
+  await expect(page.getByRole("region", { name: "2026-12-01" })).not.toContainText("First pass");
 });
 
 test("a player without a play", async ({ page, grooverr }) => {

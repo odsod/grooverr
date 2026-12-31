@@ -37,7 +37,7 @@ flowchart LR
 | ------------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | **Library**  | Series, their packs, and the songs of the open pack, all in one list                                              |                         |
 | **Picks**    | The hearts, playlists and courses of a player, with the playlists for everybody                                   | The player              |
-| **Scores**   | The plays of a player, what got better, and how many were passed at each level                                    | The player              |
+| **Scores**   | The plays of a player, what got better, and how many were passed and how well at each level, from day to day      | The player              |
 | **Discover** | Packs, songs, events and step artists of the [catalogue](0037-one-catalogue.md). A search finds what any site has |                         |
 
 - **A series is a line that divides the packs.** It folds, as on the wheel. Only one pack is open at a time.

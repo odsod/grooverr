@@ -3,7 +3,8 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { expect, test } from "vitest";
 
 import { type Score, ScoreSchema } from "@/gen/api/grooverr/v1/score_pb";
-import { byDay, findWins, sumUp, trendOf } from "@/scores/progress";
+import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import { byDay, findWins, sumUp, trendsOf } from "@/scores/progress";
 
 /** A play of one chart. Without `percent` it failed. */
 function play(day: number, hour: number, percent?: number, musicRate = 1): Score {
@@ -14,6 +15,18 @@ function play(day: number, hour: number, percent?: number, musicRate = 1): Score
     scorePercent: percent ?? 40,
     musicRate,
   });
+}
+
+/** A play of a chart of its own, as somebody plays who looks for new songs. */
+function playAt(
+  level: number,
+  day: number,
+  percent?: number,
+  stepsType = StepsType.DANCE_DOUBLE,
+  musicRate = 1,
+): Score {
+  const score = play(day, 12, percent, musicRate);
+  return Object.assign(score, { level, stepsType, played: { case: "chart", value: `charts/${level}-${day}` } });
 }
 
 /** Written from the first play to the last, as they happened. The page has the last one first. */
@@ -48,10 +61,47 @@ test("a day begins at midnight where the person is", () => {
   ]);
 });
 
-test("the trend has the middle score of each day with a pass", () => {
-  const scores = [play(4, 12, 90), play(4, 11, 70), play(3, 10), play(2, 12, 60), play(2, 11, 95), play(2, 10, 80)];
-  expect(trendOf(byDay(findWins(scores)))).toEqual([
-    { day: "2026-12-02", percent: 80 },
-    { day: "2026-12-04", percent: 80 },
+test("a new level is the first pass above all levels before, apart for singles and doubles", () => {
+  const plays = winsOf(
+    playAt(9, 1, 80, StepsType.DANCE_SINGLE),
+    playAt(4, 1, 60),
+    playAt(6, 2),
+    playAt(6, 3, 70, StepsType.DANCE_DOUBLE, 0.8),
+    playAt(6, 4, 70),
+    playAt(5, 5, 75),
+    playAt(6, 6, 75),
+  );
+  expect(plays.map(({ win }) => win)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { type: "new level", level: 6 },
+    undefined,
+    undefined,
+  ]);
+  expect(sumUp(plays)).toBe("6 of 7 passed · 1 new level");
+});
+
+test("each level has a trend with the middle score of each day with a pass", () => {
+  const scores = [
+    playAt(6, 5, 90),
+    playAt(5, 4, 90),
+    playAt(5, 4, 70),
+    playAt(5, 3),
+    playAt(5, 2, 60),
+    playAt(5, 2, 95),
+    playAt(5, 2, 80),
+    playAt(9, 2, 99, StepsType.DANCE_SINGLE),
+  ];
+  expect(trendsOf(findWins(scores), StepsType.DANCE_DOUBLE)).toEqual([
+    {
+      level: 5,
+      points: [
+        { day: "2026-12-02", percent: 80, isNewLevel: false },
+        { day: "2026-12-04", percent: 80, isNewLevel: false },
+      ],
+    },
+    { level: 6, points: [{ day: "2026-12-05", percent: 90, isNewLevel: true }] },
   ]);
 });

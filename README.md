@@ -46,7 +46,7 @@ To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 ![Discover, with the songs of a pack and the levels of one song](docs/screenshots/discover.png)
 
 <p align="center">
-  <img src="docs/screenshots/scores.png" width="67%" alt="Scores: the plays of each day, and how many were passed at each level">
+  <img src="docs/screenshots/scores.png" width="67%" alt="Scores: how many plays were passed and how well at each level, from day to day, and the plays of each day">
   <img src="docs/screenshots/phone.png" width="31.9%" alt="The library on a phone">
 </p>
 

@@ -1,16 +1,42 @@
+import { isFieldSet } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { cn } from "cn";
 import { TrendingUpIcon } from "lucide-react";
 
-import { UNKNOWN } from "@/charts/format";
-import { Score_Type } from "@/gen/api/grooverr/v1/score_pb";
+import { lengthText, UNKNOWN } from "@/charts/format";
+import { Score_Type, ScoreSchema } from "@/gen/api/grooverr/v1/score_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
-import type { Play } from "@/scores/progress";
+import { gradeText } from "@/scores/grade";
+import type { Play, Win } from "@/scores/progress";
 
 const STYLES = new Map([
   [StepsType.DANCE_SINGLE, "Singles"],
   [StepsType.DANCE_DOUBLE, "Doubles"],
 ]);
+
+/** The columns, from the narrowest page that has room for them. */
+const STYLE = "hidden w-20 shrink-0 @lg:block";
+const GRADE = "hidden w-14 shrink-0 text-center @2xl:block";
+const SCORE = "w-18 shrink-0 text-right whitespace-nowrap tabular-nums";
+const EX = "hidden w-18 shrink-0 text-right whitespace-nowrap tabular-nums @2xl:block";
+const MISSES = "hidden w-14 shrink-0 text-right tabular-nums @2xl:block";
+const TIME = "w-11 shrink-0 text-right tabular-nums";
+
+/** The names of the columns, if they all show. */
+export function ScoreColumns() {
+  return (
+    <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @2xl:flex">
+      <span className="w-7 shrink-0 text-center">Level</span>
+      <span className="flex-1">Song</span>
+      <span className={STYLE}>Style</span>
+      <span className={GRADE}>Grade</span>
+      <span className={SCORE}>Score</span>
+      <span className={EX}>EX score</span>
+      <span className={MISSES}>Misses</span>
+      <span className={TIME}>Time</span>
+    </div>
+  );
+}
 
 type ScoreRowProps = Play & { open: string | undefined; onOpen: (chart: string) => void };
 
@@ -18,6 +44,7 @@ type ScoreRowProps = Play & { open: string | undefined; onOpen: (chart: string) 
 export function ScoreRow({ score, win, open, onOpen }: ScoreRowProps) {
   const chart = score.played.case === "chart" ? score.played.value : undefined;
   const style = chart === undefined ? undefined : (STYLES.get(score.stepsType) ?? "Other steps");
+  const misses = score.judgments?.missCount;
   const time = score.playTime && timestampDate(score.playTime);
   return (
     <li className="[content-visibility:auto]">
@@ -34,19 +61,22 @@ export function ScoreRow({ score, win, open, onOpen }: ScoreRowProps) {
             {score.displayName ||
               (score.type === Score_Type.COURSE ? "A course that is gone" : "A song that is not in the library")}
           </span>
-          {style && <span className="block text-xs text-muted-foreground sm:hidden">{style}</span>}
+          <span className="block truncate text-xs text-muted-foreground tabular-nums @2xl:hidden">
+            {style && <span className="@lg:hidden">{style} · </span>}
+            {score.passed && `${gradeText(score.grade)} · `}
+            {misses ?? UNKNOWN} {misses === 1 ? "miss" : "misses"}
+          </span>
           {win && (
             <span className="flex items-center gap-1 text-xs text-primary">
               <TrendingUpIcon className="size-3.5" />
-              {win.type === "best" ? `New best, +${win.by.toFixed(2)}` : "First pass"}
+              {describe(win)}
             </span>
           )}
         </span>
         {score.musicRate !== 1 && (
           <span className="text-muted-foreground tabular-nums">{Number(score.musicRate.toFixed(2))}x</span>
         )}
-        {/* These have a fixed width, so that they are columns. */}
-        <span className="w-20 shrink-0 max-sm:hidden">
+        <span className={STYLE}>
           {style && (
             <span
               className={cn(
@@ -58,15 +88,29 @@ export function ScoreRow({ score, win, open, onOpen }: ScoreRowProps) {
             </span>
           )}
         </span>
-        <span
-          className={cn("w-18 shrink-0 text-right whitespace-nowrap tabular-nums", !score.passed && "text-destructive")}
-        >
+        <span className={cn(GRADE, "font-display")}>{gradeText(score.grade)}</span>
+        <span className={cn(SCORE, !score.passed && "text-destructive")}>
           {score.passed ? `${score.scorePercent.toFixed(2)} %` : "Failed"}
+          {isFieldSet(score, ScoreSchema.field.failOffsetSeconds) && (
+            <span className="block text-xs text-muted-foreground">
+              at {lengthText(Math.floor(score.failOffsetSeconds))}
+            </span>
+          )}
         </span>
-        <time dateTime={time?.toISOString()} className="w-11 shrink-0 text-right text-muted-foreground tabular-nums">
+        {/* The score of a part of a song says little. */}
+        <span className={cn(EX, "text-muted-foreground")}>
+          {score.passed && `${score.exScorePercent.toFixed(2)} %`}
+        </span>
+        <span className={cn(MISSES, "text-muted-foreground")}>{misses ?? UNKNOWN}</span>
+        <time dateTime={time?.toISOString()} className={cn(TIME, "text-muted-foreground")}>
           {time?.toLocaleTimeString("sv", { timeStyle: "short" })}
         </time>
       </button>
     </li>
   );
+}
+
+function describe(win: Win): string {
+  if (win.type === "new level") return `First pass at level ${win.level}`;
+  return win.type === "best" ? `New best, +${win.by.toFixed(2)}` : "First pass";
 }

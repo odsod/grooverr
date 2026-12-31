@@ -6,16 +6,15 @@ import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
 import { ListSection } from "@/components/list-section";
 import { ErrorNotice, Notice } from "@/components/notice";
-import { ListBox, Loading, Page } from "@/components/page";
+import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PlayerService } from "@/gen/api/grooverr/v1/player_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { LevelChart } from "@/scores/level-chart";
-import { byDay, findWins, sumUp, trendOf } from "@/scores/progress";
-import { ScoreRow } from "@/scores/score-row";
-import { Trend } from "@/scores/trend";
+import { byDay, findWins, sumUp } from "@/scores/progress";
+import { ScoreColumns, ScoreRow } from "@/scores/score-row";
 import { useAllScores } from "@/scores/use-all-scores";
 import { type OpenSearch, readOpenSearch } from "@/songs/open-search";
 
@@ -70,37 +69,40 @@ function Scores({ player }: { player: string }) {
       details={chart && <OpenChart path={chart} onOpen={open} />}
     >
       {error && <ErrorNotice error={error} />}
-      {stats.data && (
-        <LevelChart
-          levels={stats.data.levels}
-          isChosen={(each) => each.level === level && each.stepsType === stepsType}
-          onChoose={(next) =>
-            change({ level: next?.level, doubles: next?.stepsType === StepsType.DANCE_DOUBLE || undefined })
-          }
-        >
-          <Trend points={trendOf(byDay(plays))} />
-        </LevelChart>
-      )}
-      {list.isPending && <Loading />}
-      {list.data && plays.length === 0 && (
-        <Notice title="No plays yet">A play shows here soon after the game has saved it.</Notice>
-      )}
-      {plays.length > 0 && (
-        <ListBox>
-          {byDay(plays.slice(0, count)).map(({ day, plays: ofDay }) => (
-            <ListSection key={day} name={day} note={sumUp(ofDay)}>
-              {ofDay.map((play) => (
-                <ScoreRow key={play.score.path} {...play} open={chart} onOpen={open} />
-              ))}
-            </ListSection>
-          ))}
-          {plays.length > count && (
-            <Button variant="ghost" className="my-1 w-full" onClick={() => setCount(count + ROWS)}>
-              Show more
-            </Button>
-          )}
-        </ListBox>
-      )}
+      {/* The charts scroll away with the list, because both need much room. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain rounded-lg">
+        {stats.data && (
+          <LevelChart
+            levels={stats.data.levels}
+            isChosen={(each) => each.level === level && each.stepsType === stepsType}
+            onChoose={(next) =>
+              change({ level: next?.level, doubles: next?.stepsType === StepsType.DANCE_DOUBLE || undefined })
+            }
+            plays={list.data && all}
+          />
+        )}
+        {list.isPending && <Loading />}
+        {list.data && plays.length === 0 && (
+          <Notice title="No plays yet">A play shows here soon after the game has saved it.</Notice>
+        )}
+        {plays.length > 0 && (
+          <div className="@container overflow-clip rounded-lg border bg-card text-card-foreground">
+            <ScoreColumns />
+            {byDay(plays.slice(0, count)).map(({ day, plays: ofDay }) => (
+              <ListSection key={day} name={day} note={sumUp(ofDay)}>
+                {ofDay.map((play) => (
+                  <ScoreRow key={play.score.path} {...play} open={chart} onOpen={open} />
+                ))}
+              </ListSection>
+            ))}
+            {plays.length > count && (
+              <Button variant="ghost" className="my-1 w-full" onClick={() => setCount(count + ROWS)}>
+                Show more
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </Page>
   );
 }
