@@ -510,3 +510,773 @@ async fn the_server_stops_while_the_worker_reads_a_site() {
         .await
         .expect("the server stops");
 }
+
+const SHEET_EVENTS_HEADER: &str = "Date,Pack,Songs,Organizer,Location,Minmax lvl (target),Minmax lvl (total),BPM,Difficulties,Comments,Type,Type";
+const SHEET_INDEX_HEADER: &str = "Date,Pack name,Songcount,Stepartist(s),Target block,Content Type";
+
+async fn sheet_server(
+    events: String,
+    index: String,
+    adjust: impl FnOnce(&mut grooverr::server::config::Config),
+) -> TestServer {
+    let site = FakeSite::start(move |path| {
+        if path == "/export?format=csv&gid=363173862" {
+            Reply::ok(events.clone())
+        } else if path == "/export?format=csv&gid=424051864" {
+            Reply::ok(index.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config.indexer_sites.insert("packs-sheet", site.url.clone());
+    adjust(&mut config);
+    let running = grooverr::server::start::start(config).await.unwrap();
+    TestServer::with(running, folder).await
+}
+
+fn events_csv(rows: &[&str]) -> String {
+    format!("{SHEET_EVENTS_HEADER}\n{}\n", rows.join("\n"))
+}
+
+fn index_csv(rows: &[&str]) -> String {
+    format!("{SHEET_INDEX_HEADER}\n{}\n", rows.join("\n"))
+}
+
+#[tokio::test]
+async fn sheet_events_parts_numbers_states_and_corrections() {
+    let events = events_csv(&[
+        "Unknown Year",
+        "?,No Year Pack,1,,,,,,,,,",
+        "2025",
+        "Jan 1-Jan 2,Old Event,1,,,,,,,,,",
+        "2026",
+        "Dec 1-Dec 31,Now Event,1,,,,,,,,,",
+        "Apr,Month Event,1,,,,,,,,,",
+        "Mar 9-12,Spring Event,1,Someone,Online,,,,,,,,",
+        "Dec 16,In The Golf,1,Someone,Online,,,,,,,,",
+        "ITL Online 2026,ITL Online 2026,1,,,,,,,,,",
+        "ITL Online 2026 Unlocks,ITL Online 2026 Unlocks,1,,,,,,,,,",
+        "Rumble in the Prairie,Rumble in the Prairie,1,,,,,,,,,",
+        "Rumble in the Prairie 2,Rumble in the Prairie 2,1,,,,,,,,,",
+        "2027",
+        "Jan 1-Jan 2,Next Event,1,,,,,,,,,",
+    ]);
+    let index = index_csv(&["2026,Spring Event,1,D.Vogan & Various,1,Technical/Stamina"]);
+    let server = sheet_server(events, index, |_| {}).await;
+    server
+        .until(|| async {
+            server.member().call("ListEvents", json!({})).await.unwrap()["results"]
+                .as_array()
+                .unwrap()
+                .len()
+                == 10
+        })
+        .await;
+    let answer = server.member().call("ListEvents", json!({})).await.unwrap();
+    let names = result_names(&answer);
+    assert_eq!(names[0], "In The Golf", "{answer}");
+    assert_eq!(names[1], "Now Event", "{answer}");
+    assert_eq!(names[2], "Next Event", "{answer}");
+    assert!(
+        !names.contains(&"ITL Online 2026 Unlocks".to_owned()),
+        "{answer}"
+    );
+    assert!(
+        names.contains(&"Rumble in the Prairie 2".to_owned()),
+        "{answer}"
+    );
+    let events = answer["results"].as_array().unwrap();
+    let find = |name: &str| {
+        events
+            .iter()
+            .find(|event| event["displayName"] == name)
+            .unwrap()
+    };
+    let golf = find("In The Golf");
+    assert_eq!(golf["state"], "CURRENT", "{golf}");
+    assert_eq!(golf["organizer"], "ArrowCloud", "{golf}");
+    assert_eq!(golf["location"], "Online", "{golf}");
+    assert_eq!(golf["pageUrl"], "https://golf.arrowcloud.dance", "{golf}");
+    let old = find("Old Event");
+    assert_eq!(old["state"], "PAST", "{old}");
+    let now = find("Now Event");
+    assert_eq!(now["state"], "CURRENT", "{now}");
+    let next = find("Next Event");
+    assert_eq!(next["state"], "UPCOMING", "{next}");
+    let month = find("Month Event");
+    assert!(month.get("state").is_none(), "{month}");
+    assert_eq!(month["year"], 2026, "{month}");
+    assert!(month.get("startDate").is_none(), "{month}");
+    let no_year = find("No Year Pack");
+    assert!(no_year.get("year").is_none(), "{no_year}");
+    let spring = find("Spring Event");
+    assert_eq!(spring["startDate"], "2026-03-09", "{spring}");
+    assert_eq!(spring["endDate"], "2026-03-12", "{spring}");
+    assert_eq!(spring["organizer"], "Someone", "{spring}");
+    server
+        .until(|| async {
+            server
+                .member()
+                .call("ListStepArtists", json!({"filter": r#"search("d.vogan")"#}))
+                .await
+                .unwrap()["results"]
+                .as_array()
+                .unwrap()
+                .len()
+                == 1
+        })
+        .await;
+    let artists = server
+        .member()
+        .call("ListStepArtists", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(result_names(&artists), ["D.Vogan"], "{artists}");
+    let artist = &artists["results"][0];
+    assert_eq!(artist["path"], "step-artists/d-vogan", "{artist}");
+    assert_eq!(artist["knownAliases"], json!(["DVogan"]), "{artist}");
+    let by_alias = server
+        .member()
+        .call("ListStepArtists", json!({"filter": r#"search("d.vogan")"#}))
+        .await
+        .unwrap();
+    assert_eq!(result_names(&by_alias), ["D.Vogan"], "{by_alias}");
+}
+
+fn itgdb_list_with(row: &str) -> String {
+    format!(r"<!DOCTYPE html><html><body><table><tbody>{row}</tbody></table></body></html>")
+}
+
+fn itgdb_row(id: u64, name: &str, author: &str, badges: &[&str], songs: i32) -> String {
+    let badges = badges
+        .iter()
+        .map(|badge| {
+            format!(
+                r#"<span class="badge rounded-pill category-badge" data-bs-title="{badge}">{}</span>"#,
+                &badge[..1]
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!(
+        r#"<tr>
+  <td class="bn-cell"></td>
+  <td class="lh-sm text-start"><a href="/packs/{id}/">{name}</a> {badges}</td>
+  <td>{author}</td>
+  <td class="text-start small">Dec 25, 2026<br />{songs} <span class="opacity-50">songs</span></td>
+  <td class="song-meter"></td>
+</tr>"#
+    )
+}
+
+#[tokio::test]
+#[expect(clippy::too_many_lines, reason = "one full flow of the catalogue")]
+async fn tags_events_authors_and_the_pack_link_from_all_sources() {
+    let itgdb = FakeSite::start_asked(crate::support::itgdb::handler(
+        crate::support::itgdb::ItgdbData {
+            newest: itgdb_list_with(&itgdb_row(
+                1,
+                "ITL Online 2026 Pack",
+                "Some Author",
+                &["Technical", "Compilation", "DDR Scale"],
+                2,
+            )),
+            search: itgdb_list_with(&itgdb_row(
+                1,
+                "ITL Online 2026 Pack",
+                "Some Author",
+                &["Technical", "Compilation", "DDR Scale"],
+                2,
+            )),
+            pages: Vec::new(),
+        },
+    ))
+    .await;
+    let events = events_csv(&["2026", "Mar 9-Jun 10,ITL Online 2026,1,,,,,,,,,"]);
+    let index = index_csv(&["2026,ITL Online 2026 Pack,2,Alice,1,Technical/Stamina"]);
+    let sheet = FakeSite::start(move |path| {
+        if path == "/export?format=csv&gid=363173862" {
+            Reply::ok(events.clone())
+        } else if path == "/export?format=csv&gid=424051864" {
+            Reply::ok(index.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config
+        .indexer_sites
+        .insert("packs-sheet", sheet.url.clone());
+    config.indexer_sites.insert("itgdb", itgdb.url.clone());
+    let running = grooverr::server::start::start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    wait_for_count(&server, "ListPublications", json!({}), 1).await;
+    server
+        .until(|| async {
+            server
+                .member()
+                .call("ListStepArtists", json!({}))
+                .await
+                .unwrap()["results"]
+                .as_array()
+                .unwrap()
+                .len()
+                >= 2
+        })
+        .await;
+    let publication = &server.list("ListPublications", json!({})).await[0];
+    assert_eq!(
+        publication["tags"],
+        json!(["compilation", "ddr-scale", "stream", "technical"]),
+        "{publication}"
+    );
+    assert_eq!(
+        publication["event"], "events/itl-online-2026",
+        "{publication}"
+    );
+    let artists = publication["stepArtists"].as_array().unwrap();
+    assert!(
+        artists.contains(&json!("step-artists/alice")),
+        "{publication}"
+    );
+    assert!(
+        artists.contains(&json!("step-artists/some-author")),
+        "{publication}"
+    );
+    let filtered = server
+        .list(
+            "ListPublications",
+            json!({"filter": r#""technical" in tags"#}),
+        )
+        .await;
+    assert_eq!(filtered.len(), 1, "{filtered:?}");
+    assert_eq!(filtered[0]["displayName"], "ITL Online 2026 Pack");
+    let sized = server
+        .list("ListPublications", json!({"filter": "size(tags) == 4"}))
+        .await;
+    assert_eq!(sized.len(), 1, "{sized:?}");
+    assert_eq!(sized[0]["displayName"], "ITL Online 2026 Pack");
+
+    // A pack of the library with one song less still links to the publication.
+    TestSong::new("Only One").write(&server.packs().join("ITL Online 2026 Pack"));
+    server.refresh().await;
+    let pack = server.list("ListPacks", json!({})).await.pop().unwrap();
+    let pack_path = pack["path"].as_str().unwrap().to_owned();
+    assert_eq!(pack["tags"], publication["tags"], "{pack}");
+    assert_eq!(pack["event"], "events/itl-online-2026", "{pack}");
+    let by_event = server
+        .list(
+            "ListPacks",
+            json!({"filter": r#"event == "events/itl-online-2026""#}),
+        )
+        .await;
+    assert_eq!(by_event.len(), 1, "{by_event:?}");
+    let by_tag = server
+        .list("ListPacks", json!({"filter": r#""technical" in tags"#}))
+        .await;
+    assert_eq!(by_tag.len(), 1, "{by_tag:?}");
+    let linked = server
+        .list(
+            "ListPublications",
+            json!({"filter": format!(r#"pack == "{pack_path}""#)}),
+        )
+        .await;
+    assert_eq!(linked.len(), 1, "{linked:?}");
+    assert_eq!(linked[0]["path"], publication["path"], "{linked:?}");
+
+    let none = TestSong::new("Lonely");
+    none.write(&server.packs().join("No Site Pack"));
+    server.refresh().await;
+    let lonely = server
+        .list(
+            "ListPacks",
+            json!({"filter": r#"display_name == "No Site Pack""#}),
+        )
+        .await
+        .pop()
+        .unwrap();
+    assert!(lonely.get("tags").is_none(), "{lonely}");
+    assert!(lonely.get("event").is_none(), "{lonely}");
+}
+
+#[tokio::test]
+#[expect(clippy::too_many_lines, reason = "one full flow of the catalogue")]
+async fn step_artists_link_credits_and_has_songs_by_asks_once() {
+    let smo = FakeSite::start(smo::handler(SiteData {
+        pack_list: smo::pack_list(&[(1, "Alice Pack", 2, 1000, "null")]),
+        details: smo::details(&[smo::detail_row(1, "Alice Pack", 2, 1000, 2026, 12, 1)]),
+        credit:
+            r#"{"results":[{"id":1,"name":"Alice Pack","songs_count":2,"matching_songs":["One"]}]}"#
+                .to_owned(),
+        ..SiteData::default()
+    }))
+    .await;
+    let events = events_csv(&["2026", "Jan 1-Jan 2,Some Event,1,,,,,,,,,"]);
+    let index = index_csv(&[
+        "2026,Alice Pack,2,Alice,1,Technical",
+        "2026,Bob Pack,1,Bob,1,Technical",
+        "2026,Other Pack,1,Alice!,1,Technical",
+    ]);
+    let sheet = FakeSite::start(move |path| {
+        if path == "/export?format=csv&gid=363173862" {
+            Reply::ok(events.clone())
+        } else if path == "/export?format=csv&gid=424051864" {
+            Reply::ok(index.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config
+        .indexer_sites
+        .insert("packs-sheet", sheet.url.clone());
+    config
+        .indexer_sites
+        .insert("stepmania-online", smo.url.clone());
+    let running = grooverr::server::start::start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    wait_for_count(&server, "ListPublications", json!({}), 1).await;
+    server
+        .until(|| async {
+            server
+                .member()
+                .call("ListStepArtists", json!({"filter": r#"search("alice")"#}))
+                .await
+                .unwrap()["results"]
+                .as_array()
+                .unwrap()
+                .len()
+                == 1
+        })
+        .await;
+
+    let found = server
+        .list(
+            "ListPublications",
+            json!({"filter": r#"has_songs_by("step-artists/alice")"#}),
+        )
+        .await;
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0]["displayName"], "Alice Pack");
+    let credit_asks = || {
+        smo.paths()
+            .into_iter()
+            .filter(|path| path.ends_with("&type=credit&exact=1"))
+            .count()
+    };
+    // Once for each spelling: "Alice" and "Alice!".
+    assert_eq!(credit_asks(), 2, "{:?}", smo.paths());
+    let again = server
+        .list(
+            "ListPublications",
+            json!({"filter": r#"has_songs_by("step-artists/alice")"#}),
+        )
+        .await;
+    assert_eq!(again.len(), 1, "{again:?}");
+    assert_eq!(credit_asks(), 2, "{:?}", smo.paths());
+
+    TestSong::new("Both")
+        .with_step_artist("Alice & Bob")
+        .write(&server.packs().join("Bob Pack"));
+    TestSong::new("Unknown Part")
+        .with_step_artist("Alice & Nobody")
+        .with_charts(vec![("dance-single", "Hard", 8, "1000\n0001\n1000\n0001")])
+        .write(&server.packs().join("Unknown Pack"));
+    server.refresh().await;
+    let charts = server.list("ListCharts", json!({})).await;
+    let both_chart = charts
+        .iter()
+        .find(|chart| chart["displayName"] == "Both")
+        .unwrap();
+    assert_eq!(
+        both_chart["steps"][0]["stepArtists"],
+        json!(["step-artists/alice", "step-artists/bob"]),
+        "{both_chart}"
+    );
+    let unknown_chart = charts
+        .iter()
+        .find(|chart| chart["displayName"] == "Unknown Part")
+        .unwrap();
+    assert!(
+        unknown_chart["steps"][0].get("stepArtists").is_none(),
+        "{unknown_chart}"
+    );
+    let by_step = server
+        .list(
+            "ListCharts",
+            json!({"filter": r#"steps.exists(s, "step-artists/alice" in s.step_artists)"#}),
+        )
+        .await;
+    assert_eq!(by_step.len(), 1, "{by_step:?}");
+    assert_eq!(by_step[0]["displayName"], "Both");
+    let by_size = server
+        .list(
+            "ListCharts",
+            json!({"filter": r"steps.exists(s, s.step_artists.size() > 1)"}),
+        )
+        .await;
+    assert_eq!(by_size.len(), 1, "{by_size:?}");
+    assert_eq!(by_size[0]["displayName"], "Both");
+}
+
+#[tokio::test]
+async fn discovery_ac14_a_pack_in_the_library_before_the_event_finds_it_in_both() {
+    let itgdb = FakeSite::start_asked(crate::support::itgdb::handler(
+        crate::support::itgdb::ItgdbData {
+            newest: itgdb_list_with(&itgdb_row(
+                1,
+                "ITL Online 2026 Pack",
+                "Some Author",
+                &["Technical"],
+                1,
+            )),
+            search: itgdb_list_with(&itgdb_row(
+                1,
+                "ITL Online 2026 Pack",
+                "Some Author",
+                &["Technical"],
+                1,
+            )),
+            pages: Vec::new(),
+        },
+    ))
+    .await;
+    let events = events_csv(&["2026", "Mar 9-Jun 10,ITL Online 2026,1,,,,,,,,,"]);
+    let index = index_csv(&["2026,ITL Online 2026 Pack,1,Alice,1,Technical"]);
+    let site = FakeSite::start(move |path| {
+        if path == "/export?format=csv&gid=363173862" {
+            Reply::ok(events.clone())
+        } else if path == "/export?format=csv&gid=424051864" {
+            Reply::ok(index.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    TestSong::new("First Song").write(&folder.path().join("packs/ITL Online 2026 Pack"));
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config.indexer_sites.insert("packs-sheet", site.url.clone());
+    config.indexer_sites.insert("itgdb", itgdb.url.clone());
+    let running = grooverr::server::start::start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    server
+        .until(|| async {
+            let packs = server.list("ListPacks", json!({})).await;
+            packs
+                .first()
+                .is_some_and(|pack| pack.get("event").is_some() && pack.get("tags").is_some())
+        })
+        .await;
+    let pack = server.list("ListPacks", json!({})).await.remove(0);
+    assert_eq!(pack["event"], "events/itl-online-2026", "{pack}");
+    let by_event = server
+        .list(
+            "ListPacks",
+            json!({"filter": r#"event == "events/itl-online-2026""#}),
+        )
+        .await;
+    assert_eq!(by_event.len(), 1, "{by_event:?}");
+    let pack_path = pack["path"].as_str().unwrap().to_owned();
+    let found = server
+        .list(
+            "ListPublications",
+            json!({"filter": format!(r#"pack == "{pack_path}""#)}),
+        )
+        .await;
+    assert_eq!(found.len(), 1, "{found:?}");
+    let by_publication_event = server
+        .list(
+            "ListPublications",
+            json!({"filter": r#"event == "events/itl-online-2026""#}),
+        )
+        .await;
+    assert_eq!(by_publication_event.len(), 1, "{by_publication_event:?}");
+}
+
+#[tokio::test]
+async fn discovery_ac17_library_pack_keeps_tags_and_event_with_sites_down_and_restart() {
+    let itgdb = FakeSite::start_asked(crate::support::itgdb::handler(
+        crate::support::itgdb::ItgdbData {
+            newest: itgdb_list_with(&itgdb_row(
+                1,
+                "ITL Online 2026 Pack",
+                "Some Author",
+                &["Technical"],
+                1,
+            )),
+            search: itgdb_list_with(&itgdb_row(
+                1,
+                "ITL Online 2026 Pack",
+                "Some Author",
+                &["Technical"],
+                1,
+            )),
+            pages: Vec::new(),
+        },
+    ))
+    .await;
+    let events = events_csv(&["2026", "Mar 9-Jun 10,ITL Online 2026,1,,,,,,,,,"]);
+    let index = index_csv(&["2026,ITL Online 2026 Pack,1,Alice,1,Technical"]);
+    let sheet = FakeSite::start(move |path| {
+        if path == "/export?format=csv&gid=363173862" {
+            Reply::ok(events.clone())
+        } else if path == "/export?format=csv&gid=424051864" {
+            Reply::ok(index.clone())
+        } else {
+            Reply::status(404)
+        }
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    TestSong::new("Song").write(&folder.path().join("packs/ITL Online 2026 Pack"));
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config
+        .indexer_sites
+        .insert("packs-sheet", sheet.url.clone());
+    config.indexer_sites.insert("itgdb", itgdb.url.clone());
+    let running = grooverr::server::start::start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    server
+        .until(|| async {
+            let publications = server.list("ListPublications", json!({})).await;
+            publications.len() == 1 && publications[0].get("pack").is_some()
+        })
+        .await;
+    let before = server.list("ListPacks", json!({})).await.remove(0);
+    let pack_path = before["path"].as_str().unwrap().to_owned();
+    assert_eq!(before["event"], "events/itl-online-2026", "{before}");
+    assert_eq!(before["tags"], json!(["technical"]), "{before}");
+    let database = server.folder().join("config/grooverr.db");
+    let server = server
+        .started_again_with(move |config| {
+            config.catalogue = true;
+            config.indexer_sites = config
+                .indexer_sites
+                .keys()
+                .map(|id| (*id, "http://127.0.0.1:1".to_owned()))
+                .collect();
+            let conn = rusqlite::Connection::open(&database).unwrap();
+            conn.execute(
+                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z'",
+                [],
+            )
+            .unwrap();
+        })
+        .await;
+    let after = server.list("ListPacks", json!({})).await.remove(0);
+    assert_eq!(after["event"], "events/itl-online-2026", "{after}");
+    assert_eq!(after["tags"], json!(["technical"]), "{after}");
+    let found = server
+        .list(
+            "ListPublications",
+            json!({"filter": format!(r#"pack == "{pack_path}""#)}),
+        )
+        .await;
+    assert_eq!(found.len(), 1, "{found:?}");
+}
+
+#[tokio::test]
+#[expect(clippy::too_many_lines, reason = "one full flow of the catalogue")]
+async fn the_sheet_down_changed_and_back_keeps_the_old_answer_and_the_next_start_asks_nothing() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    };
+    let mode = Arc::new(AtomicU8::new(0));
+    let events = events_csv(&["2026", "Mar 9-Jun 10,ITL Online 2026,1,,,,,,,,,"]);
+    let changed = "Wrong,Header\n".to_owned();
+    let hole = Arc::clone(&mode);
+    let site = FakeSite::start(move |path| match hole.load(Ordering::Relaxed) {
+        1 => Reply::status(503),
+        2 => Reply::ok(changed.clone()),
+        _ => {
+            if path == "/export?format=csv&gid=363173862" {
+                Reply::ok(events.clone())
+            } else if path == "/export?format=csv&gid=424051864" {
+                Reply::ok(index_csv(&[
+                    "2026,ITL Online 2026 Pack,1,Alice,1,Technical",
+                ]))
+            } else {
+                Reply::status(404)
+            }
+        }
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let database = folder.path().join("config/grooverr.db");
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config.indexer_sites.insert("packs-sheet", site.url.clone());
+    let running = grooverr::server::start::start(config.clone())
+        .await
+        .unwrap();
+    let server = TestServer::with(running, folder).await;
+    let has_itl = |events: &[Json]| {
+        events
+            .iter()
+            .any(|event| event["displayName"] == "ITL Online 2026")
+    };
+    server
+        .until(|| async { has_itl(&server.list("ListEvents", json!({})).await) })
+        .await;
+    let asked = site
+        .paths()
+        .iter()
+        .filter(|path| path.starts_with("/export"))
+        .count();
+
+    // A second start with a fresh answer asks nothing.
+    let mut server = server
+        .started_again_with(|config| {
+            config.catalogue = true;
+            config.indexer_sites.insert("packs-sheet", site.url.clone());
+        })
+        .await;
+    assert_eq!(
+        site.paths()
+            .iter()
+            .filter(|path| path.starts_with("/export"))
+            .count(),
+        asked
+    );
+    assert!(has_itl(&server.list("ListEvents", json!({})).await));
+
+    // Down and changed keep the old answer.
+    for wrong in [1, 2] {
+        mode.store(wrong, Ordering::Relaxed);
+        server = server
+            .started_again_with(|config| {
+                config.catalogue = true;
+                config.indexer_sites.insert("packs-sheet", site.url.clone());
+                let conn = rusqlite::Connection::open(&database).unwrap();
+                conn.execute(
+                    "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = 'packs-sheet'",
+                    [],
+                )
+                .unwrap();
+            })
+            .await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let events = server.list("ListEvents", json!({})).await;
+        assert!(has_itl(&events), "{events:?}");
+    }
+    // Back gives the new answer with its dates.
+    mode.store(0, Ordering::Relaxed);
+    server = server
+        .started_again_with(|config| {
+            config.catalogue = true;
+            config.indexer_sites.insert("packs-sheet", site.url.clone());
+            let conn = rusqlite::Connection::open(&database).unwrap();
+            conn.execute(
+                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = 'packs-sheet'",
+                [],
+            )
+            .unwrap();
+        })
+        .await;
+    server
+        .until(|| async {
+            server
+                .list("ListEvents", json!({}))
+                .await
+                .first()
+                .is_some_and(|event| event["displayName"] == "In The Golf")
+                && server
+                    .list("ListEvents", json!({}))
+                    .await
+                    .iter()
+                    .any(|event| {
+                        event["displayName"] == "ITL Online 2026"
+                            && event["startDate"] == "2026-03-09"
+                    })
+        })
+        .await;
+    let _ = server;
+}
+
+#[tokio::test]
+async fn sheet_merges_rows_of_one_event_and_events_with_only_signs() {
+    let events = events_csv(&[
+        "Unknown Year",
+        "Jan 1,French Coast Stamina,1,Old Org,Old Place,,,,,,,,",
+        "2016",
+        "Dec 1-Dec 2,French Coast Stamina,1,,,,,,,,,",
+        "2025",
+        "Jan 1-Jan 2,ITG Eurocup,1,Org,Place,,,,,,,,",
+        "2026",
+        "Feb 1-Feb 2,ITG Eurocup,1,,,,,,,,,",
+        "Mar 1,!!!,1,,,,,,,,,",
+        "2017",
+        "Jul 23,SRPG 1 (ECS6 Qualifiers) (Base Pack Only),1,,,,,,,,,",
+        "Q3,Old Cup,1,,,,,,,,,",
+        "Mar 2,???,1,,,,,,,,,",
+    ]);
+    let index = index_csv(&[
+        "2026,First Pack,1,Spooty,1,Technical",
+        "2026,Second Pack,1,Spooty!,1,Technical",
+        "2026,Third Pack,1,Spooty,1,Technical",
+    ]);
+    let server = sheet_server(events, index, |_| {}).await;
+    server
+        .until(|| async {
+            server.list("ListEvents", json!({})).await.len() == 7
+                && server.list("ListStepArtists", json!({})).await.len() == 1
+        })
+        .await;
+    let events = server.list("ListEvents", json!({})).await;
+    let find = |name: &str| {
+        events
+            .iter()
+            .find(|event| event["displayName"] == name)
+            .unwrap_or_else(|| panic!("{name} missing: {events:?}"))
+    };
+    let french = find("French Coast Stamina");
+    assert_eq!(french["year"], 2016, "{french}");
+    assert_eq!(french["startDate"], "2016-12-01", "{french}");
+    assert_eq!(french["endDate"], "2016-12-02", "{french}");
+    assert_eq!(french["organizer"], "Old Org", "{french}");
+    assert_eq!(french["location"], "Old Place", "{french}");
+    let itg = find("ITG Eurocup");
+    assert_eq!(itg["year"], 2026, "{itg}");
+    assert_eq!(itg["startDate"], "2026-02-01", "{itg}");
+    assert_eq!(itg["endDate"], "2026-02-02", "{itg}");
+    assert_eq!(itg["organizer"], "Org", "{itg}");
+    assert_eq!(itg["location"], "Place", "{itg}");
+    assert_eq!(find("Stamina RPG 1")["path"], "events/stamina-rpg-1");
+    let old = find("Old Cup");
+    assert_eq!(old["state"], "PAST", "{old}");
+    assert!(old.get("startDate").is_none(), "{old}");
+    let signs = events
+        .iter()
+        .filter(|event| event["displayName"] == "!!!" || event["displayName"] == "???")
+        .collect::<Vec<_>>();
+    assert_eq!(signs.len(), 2, "{events:?}");
+    assert_ne!(signs[0]["path"], signs[1]["path"], "{signs:?}");
+    for sign in signs {
+        assert!(
+            sign["path"].as_str().unwrap().starts_with("events/"),
+            "{sign}"
+        );
+        assert_eq!(sign["path"].as_str().unwrap().len(), "events/".len() + 6);
+    }
+    let artists = server.list("ListStepArtists", json!({})).await;
+    assert_eq!(artists[0]["displayName"], "Spooty", "{artists:?}");
+    assert_eq!(
+        artists[0]["knownAliases"],
+        json!(["Spooty!"]),
+        "{artists:?}"
+    );
+}

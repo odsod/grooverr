@@ -462,6 +462,26 @@ impl ::protovalidate_buffa::Validate for RankingEntry {
                     });
             }
         }
+        {
+            if !((((self
+                .r#type
+                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
+                == (3i64 as i64)) || (!(self.step_artist.is_some()))))
+            {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed(
+                            "ranking_entry.step_artist",
+                        ),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "`step_artist` is only for an entry of the type `STEP_ARTIST`",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
         ::protovalidate_buffa::__private::validation_result(violations)
     }
 }
@@ -923,6 +943,26 @@ impl ::protovalidate_buffa::Validate for __buffa::view::RankingEntryView<'_> {
                         rule_id: ::std::borrow::Cow::Borrowed("ranking_entry.releases"),
                         message: ::std::borrow::Cow::Borrowed(
                             "an entry of the type `STEP_ARTIST` has no `releases`",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
+            if !((((self
+                .r#type
+                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
+                == (3i64 as i64)) || (!(self.step_artist.is_some()))))
+            {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed(
+                            "ranking_entry.step_artist",
+                        ),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "`step_artist` is only for an entry of the type `STEP_ARTIST`",
                         ),
                         for_key: false,
                     });

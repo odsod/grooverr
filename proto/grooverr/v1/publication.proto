@@ -50,6 +50,17 @@ message Publication {
   ];
   // When it was published: the earliest date that a site says. Not set if no site says.
   google.protobuf.Timestamp publish_time = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The event that it belongs to. Not set if there is none.
+  string event = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/event"
+  ];
+  // Those who made it: a site names them as its authors, or more than half of its songs are theirs. Empty if no site says.
+  repeated string step_artists = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/step-artist",
+    (buf.validate.field).repeated.unique = true
+  ];
   // The steps types of its charts. Empty if no site says.
   repeated StepsType steps_types = 9 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -68,6 +79,13 @@ message Publication {
     int32 chart_count = 3 [(buf.validate.field).int32.gte = 1];
   }
 
+  // What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
+  // `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
+  // sites own the words, so others are possible. Empty if no site says.
+  repeated string tags = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
+  ];
   // Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
   // added.
   repeated RankingEntry ranking_entries = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];

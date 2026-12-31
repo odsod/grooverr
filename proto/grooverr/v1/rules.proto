@@ -24,4 +24,10 @@ extend buf.validate.StringRules {
     message: "must be 1 to 40 of `a` to `z`, `0` to `9` and `-`, and not start with `-`, such as `arcade`"
     expression: "!rule || this.matches('^[a-z0-9][a-z0-9-]{0,39}$')"
   }];
+  // A day, with no time and no time zone. The later of two is also the later as text.
+  bool date = 50005 [(buf.validate.predefined).cel = {
+    id: "string.date"
+    message: "must be a day as year, month and day, such as `2026-03-20`"
+    expression: "!rule || this.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')"
+  }];
 }

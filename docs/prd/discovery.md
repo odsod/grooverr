@@ -75,6 +75,9 @@ design:
 11. **AC-11** A pack that several indexers have is one result, with each of them. _Check: system test._
 12. **AC-12** With an indexer down, also after 30 days, its packs stay, and it is named. With it turned off, they go. _Check: system test._
 13. **AC-13** After the first reading, a list of all packs asks no site. _Check: system test._
+14. **AC-14** A pack of an event shows under it in Discover and in the library, also if it was there before. _Check: system test._
+15. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
+    a new start. _Check: system test._
 
 ## Boundaries
 

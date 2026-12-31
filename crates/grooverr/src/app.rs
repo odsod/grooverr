@@ -8,10 +8,11 @@ use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
-    FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt, LibraryServiceExt, Pack,
-    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, PublicationServiceExt,
-    RankingEntryServiceExt, RankingServiceExt, ReleaseServiceExt, ScoreServiceExt,
-    SeriesServiceExt, SessionServiceExt, Song, SongServiceExt, UserServiceExt,
+    EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt,
+    LibraryServiceExt, Pack, PackServiceExt, PlayerServiceExt, PlaylistServiceExt,
+    PublicationServiceExt, RankingEntryServiceExt, RankingServiceExt, ReleaseServiceExt,
+    ScoreServiceExt, SeriesServiceExt, SessionServiceExt, Song, SongServiceExt,
+    StepArtistServiceExt, UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
@@ -30,7 +31,7 @@ use crate::{
         time,
         work::{Signal, Signals, blocking, start_worker},
     },
-    song,
+    song, step_artist,
 };
 
 pub(crate) use order_series::order_series;
@@ -69,7 +70,8 @@ pub struct App {
 pub fn settle(conn: &Connection) -> Result<(), Error> {
     pack::settle(conn)?;
     song::settle(conn)?;
-    chart::settle(conn)
+    chart::settle(conn)?;
+    step_artist::link_credits(conn)
 }
 
 /// Locks files, plans the change, changes the files, reads the pack again and records the activity.
@@ -160,6 +162,7 @@ impl App {
         router = ChartServiceExt::register(Arc::clone(&app), router);
         router = CourseServiceExt::register(Arc::clone(&app), router);
         router = DownloadServiceExt::register(Arc::clone(&app), router);
+        router = EventServiceExt::register(Arc::clone(&app), router);
         router = FavoriteServiceExt::register(Arc::clone(&app), router);
         router = HealthIssueServiceExt::register(Arc::clone(&app), router);
         router = LibraryServiceExt::register(Arc::clone(&app), router);
@@ -175,6 +178,7 @@ impl App {
         router = SeriesServiceExt::register(Arc::clone(&app), router);
         router = SessionServiceExt::register(Arc::clone(&app), router);
         router = SongServiceExt::register(Arc::clone(&app), router);
+        router = StepArtistServiceExt::register(Arc::clone(&app), router);
         router = UserServiceExt::register(Arc::clone(&app), router);
         router
     }
@@ -236,7 +240,7 @@ impl App {
             Ok(Some(app.config.small_folders_every))
         };
         let downloads = |app: Self| async move { download::worker::run(&app).await };
-        let catalogue_seen = Arc::new(std::sync::Mutex::new(None));
+        let catalogue_seen = Arc::new(std::sync::Mutex::new(publication::State::default()));
         let catalogue = move |app: Self| {
             let seen = Arc::clone(&catalogue_seen);
             async move { publication::run(&app, &seen).await }

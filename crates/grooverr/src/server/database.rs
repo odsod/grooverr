@@ -13,7 +13,10 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use buffa::Enumeration;
-use grooverr_core::{id::sha256, text::fold};
+use grooverr_core::{
+    id::{from_name_alone, sha256},
+    text::fold,
+};
 use grooverr_proto::v1::activity::change::Type;
 use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, functions::FunctionFlags};
 use rusqlite_migration::{M, Migrations};
@@ -554,6 +557,7 @@ fn tables(conn: &Connection) -> rusqlite::Result<Vec<String>> {
 ///
 /// - `has_words(text, words)`: each word is the start of one in the text, as in FTS5. For short lists, such as packs.
 /// - `fold(text)`: the text without capitals and accents, as in filters.
+/// - `name_slug(text)`: the ID of a thing known by its name alone (ADR-0037).
 /// - `shuffle(id, seed)`: a number that looks random, and is the same for the same seed. For `order_by: "random"`.
 fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
@@ -568,6 +572,10 @@ fn add_functions(conn: &Connection) -> rusqlite::Result<()> {
     conn.create_scalar_function("fold", 1, flags, |values| {
         let text = values.get_raw(0).as_str()?;
         Ok(fold(text))
+    })?;
+    conn.create_scalar_function("name_slug", 1, flags, |values| {
+        let text = values.get_raw(0).as_str()?;
+        Ok(from_name_alone(text))
     })?;
     conn.create_scalar_function("shuffle", 2, flags, |values| {
         let (id, seed) = (values.get::<i64>(0)?, values.get::<i64>(1)?);

@@ -108,4 +108,15 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.prefix = "/"
   ];
+  // The event that it belongs to, by its name. Not set if there is none.
+  string event = 21 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/event"
+  ];
+  // What the sites call it, such as `technical`: the tags of its publication. Empty if no site says. To see all that the sites know
+  // about it, use `pack == "packs/..."` in the filter of ListPublications.
+  repeated string tags = 22 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
+  ];
 }

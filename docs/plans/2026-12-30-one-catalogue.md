@@ -45,6 +45,6 @@ After step 3 and after step 4, agents that know only the skill get 10 tasks, as 
 
 Newest first.
 
-- 2026-12-30: Added: `Publication.tags`, `Pack.publication` and `Pack.tags` in step 2, and step 5.
+- 2026-12-30: Added: `Publication.tags` and `Pack.tags` in step 2, and step 5.
 - 2026-12-30: The first run on the real sites had 10,863 packs from 8 sites, and lists in under 50 ms. It showed that only the first page of ITGdb was read, and that the date of a site can be its last change.
 - 2026-12-30: The plan is written, and the schema is reviewed.

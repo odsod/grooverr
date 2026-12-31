@@ -30,6 +30,8 @@ date: 2026-12-30
 
 - **The last good answer of the spreadsheet is in the database until a newer one replaces it,** as the full list of a site is. If the spreadsheet cannot be reached, or
   cannot be read because its form has changed, the events stay as they were.
+- What a row says in `( )` after the name, such as `(Base pack only)`, is not a part of the name.
+- Several rows with one name are one event, with the year and the dates of the latest.
 - Our list is put on top each time, and is never saved with the answer. So a new answer does not remove it.
 
 ### Which packs belong to it
@@ -41,6 +43,7 @@ date: 2026-12-30
 ### Dates
 
 - **A date that is not known is not guessed.** An event with only a month or "Q3" has its year, and no date.
+- An event without dates is past when its year is over. In its own year, its state is not known.
 - An event is current if today is between its start and its end, or if our list says that it is still going on. Discover shows the current ones first, then the others by
   year.
 

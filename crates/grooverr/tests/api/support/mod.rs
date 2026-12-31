@@ -88,6 +88,7 @@ pub fn config(folder: &Path) -> Config {
             ("itgdb", "http://127.0.0.1:1".to_owned()),
             ("reenigne", "http://127.0.0.1:1".to_owned()),
             ("simfile-archive", "http://127.0.0.1:1".to_owned()),
+            ("packs-sheet", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
         indexer_delay: Duration::from_nanos(1),

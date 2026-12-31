@@ -108,6 +108,15 @@ pub struct PackView<'a> {
     ///
     /// Field 20: `background_url`
     pub background_url: ::core::option::Option<&'a str>,
+    /// The event that it belongs to, by its name. Not set if there is none.
+    ///
+    /// Field 21: `event`
+    pub event: ::core::option::Option<&'a str>,
+    /// What the sites call it, such as `technical`: the tags of its publication. Empty if no site says. To see all that the sites know
+    /// about it, use `pack == "packs/..."` in the filter of ListPublications.
+    ///
+    /// Field 22: `tags`
+    pub tags: ::buffa::RepeatedView<'a, &'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
@@ -296,6 +305,13 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 )?;
                 view.background_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            21u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.event = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -333,6 +349,17 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                             __sub_ctx,
                         )?,
                     );
+            }
+            22u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.tags.push(__elem);
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -400,6 +427,8 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
             page_url: self.page_url.map(|s| s.to_string()),
             banner_url: self.banner_url.map(|s| s.to_string()),
             background_url: self.background_url.map(|s| s.to_string()),
+            event: self.event.map(|s| s.to_string()),
+            tags: self.tags.iter().map(|s| s.to_string()).collect(),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -489,6 +518,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.background_url {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let Some(ref v) = self.event {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.tags {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -582,6 +617,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
         if let Some(ref v) = self.background_url {
             ::buffa::types::put_string_field(20u32, v, buf);
         }
+        if let Some(ref v) = self.event {
+            ::buffa::types::put_string_field(21u32, v, buf);
+        }
+        for v in &self.tags {
+            ::buffa::types::put_string_field(22u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -666,6 +707,12 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.background_url {
             __map.serialize_entry("backgroundUrl", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.event {
+            __map.serialize_entry("event", __v)?;
+        }
+        if !self.tags.is_empty() {
+            __map.serialize_entry("tags", &*self.tags)?;
         }
         __map.end()
     }
@@ -917,6 +964,21 @@ impl PackOwnedView {
     #[must_use]
     pub fn background_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().background_url
+    }
+    /// The event that it belongs to, by its name. Not set if there is none.
+    ///
+    /// Field 21: `event`
+    #[must_use]
+    pub fn event(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().event
+    }
+    /// What the sites call it, such as `technical`: the tags of its publication. Empty if no site says. To see all that the sites know
+    /// about it, use `pack == "packs/..."` in the filter of ListPublications.
+    ///
+    /// Field 22: `tags`
+    #[must_use]
+    pub fn tags(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().tags
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<PackView<'static>>> for PackOwnedView {

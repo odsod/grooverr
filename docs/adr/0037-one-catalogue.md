@@ -53,6 +53,22 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 - **Unknown is not zero.** A fact that no site has is not set, and a filter on it does not match.
 - **The date is the earliest that any site says.** Some sites give the day of their last change, and then an old pack looks new.
 
+### Tags
+
+- **`tags` has the words that sites use for a pack,** such as `technical`, `stream`, `tournament`. They come from ITGdb and the spreadsheet of the community.
+- **Text, and no enum:** the sites own the words, and a new one must not need a new version of Grooverr.
+- All sources together, in one spelling: `All Around` is `all-around`. A short list in the repo has the words that mean others: `technical-stamina` is
+  `technical` and `stream`.
+- What it costs: a filter with a wrong word finds nothing, and gives no error.
+
+### The library shows what the sites know
+
+- **Nobody does anything for it.** A pack that was in the library before has its tags and its event at the next read, and keeps them when the sites are down.
+- **A pack of the library is a publication by its name alone.** Somebody can remove a song, and it is still that pack. The number of songs decides only
+  between two publications of one name.
+- `Pack` has what a person filters by: `event` and `tags`. For all else, a client asks for the publication with `pack == "packs/..."`.
+- Nothing of it is written into the files.
+
 ### When two are the same
 
 - **Packs: the same name.** If the numbers of songs differ, it is still one pack, and each release shows its own.

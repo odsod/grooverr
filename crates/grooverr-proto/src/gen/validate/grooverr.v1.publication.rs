@@ -136,6 +136,45 @@ impl ::protovalidate_buffa::Validate for Publication {
         }
         {
             let mut seen = ::std::collections::HashSet::with_capacity(
+                self.step_artists.len(),
+            );
+            let dup = self.step_artists.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(8i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("step_artists")),
+                                field_type : Some(::protovalidate_buffa::FieldType::String),
+                                key_type : None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(
                 self.steps_types.len(),
             );
             let dup = self.steps_types.iter().any(|item| { !seen.insert(item) });
@@ -214,6 +253,43 @@ impl ::protovalidate_buffa::Validate for Publication {
                                 }),
                         );
                 }
+            }
+        }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(self.tags.len());
+            let dup = self.tags.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(12i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("tags")), field_type :
+                                Some(::protovalidate_buffa::FieldType::String), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
             }
         }
         for (idx, elem) in self.ranking_entries.iter().enumerate() {
@@ -400,6 +476,45 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PublicationView<'_> {
         }
         {
             let mut seen = ::std::collections::HashSet::with_capacity(
+                self.step_artists.len(),
+            );
+            let dup = self.step_artists.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(8i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("step_artists")),
+                                field_type : Some(::protovalidate_buffa::FieldType::String),
+                                key_type : None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(
                 self.steps_types.len(),
             );
             let dup = self.steps_types.iter().any(|item| { !seen.insert(item) });
@@ -478,6 +593,43 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PublicationView<'_> {
                                 }),
                         );
                 }
+            }
+        }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(self.tags.len());
+            let dup = self.tags.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(12i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("tags")), field_type :
+                                Some(::protovalidate_buffa::FieldType::String), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
             }
         }
         for (idx, elem) in self.ranking_entries.iter().enumerate() {

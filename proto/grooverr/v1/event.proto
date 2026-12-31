@@ -1,0 +1,71 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "grooverr/v1/rules.proto";
+
+// A time in which many people play the same packs and compare their scores, online or at a place, such as `ITL Online 2026`.
+//
+// Use it to find what is played now, and to get all packs of it: ListPublications with `event == "events/..."` has those that
+// the sites offer, and ListPacks with the same filter those of the library. The name of a pack says that it belongs to an event.
+//
+// Scores and points are on the page of the event. A Series is something else: it can have the packs of many years.
+message Event {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/event"
+    singular: "event"
+    plural: "events"
+    pattern: "events/{event_id}"
+  };
+  // The ID is the name in small Latin letters, with `-` between words, such as `itl-online-2026`.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // If it is on now. Not set if its dates are not known well enough to say.
+  State state = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // When an event is.
+  enum State {
+    // Never used.
+    STATE_UNSPECIFIED = 0;
+    // It has not started.
+    UPCOMING = 1;
+    // It is on now.
+    CURRENT = 2;
+    // It is over.
+    PAST = 3;
+  }
+
+  // The year in which it starts. Not set if it is not known.
+  int32 year = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 1
+  ];
+  // The first day, such as `2026-03-20`. Not set if it is not known.
+  string start_date = 5 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(date) = true
+  ];
+  // The last day. Not set if it is not known.
+  string end_date = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(date) = true
+  ];
+  option (buf.validate.message).cel = {
+    id: "event.dates"
+    message: "`end_date` must not be before `start_date`"
+    expression: "!has(this.start_date) || !has(this.end_date) || this.start_date <= this.end_date"
+  };
+  // Who organizes it. Not set if it is not known.
+  string organizer = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Where it is, such as `Online` or a city. Not set if it is not known.
+  string location = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // Its page, for a person. Not set if it is not known.
+  string page_url = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(web_url) = true
+  ];
+}

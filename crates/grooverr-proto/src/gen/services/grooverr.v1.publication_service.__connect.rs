@@ -170,7 +170,8 @@ pub trait PublicationService: ::std::marker::Send + ::std::marker::Sync + 'stati
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Finds packs in the catalogue, by words, site, level, ranking, or what the library does not have. It asks no site.
+    /// Finds packs in the catalogue, by words, site, level, event, step artist, tag, ranking, or what the library does not have. It asks no
+    /// site, but for `has_songs_by()`.
     ///
     /// The catalogue is read once a day. To read it now, call RefreshIndexer.
     ///

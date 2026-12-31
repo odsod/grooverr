@@ -78,7 +78,8 @@ message ListPacksRequest {
   // - Numbers: `year`, `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
   // - Time: `create_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Name of a value: `sync`. With `==`, `!=` and `in`, such as `sync == "ITG_SYNC"`.
-  // - Path: `series`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
+  // - Paths: `series`, `event`. With `==`, `!=`, `in` and `startsWith()`. `series == null` finds packs with none.
+  // - List of text: `tags`. With `in` and `size()`.
   // - `steps_type_counts.exists(c, ...)`: a steps type of the pack fits all that is asked. Inside: `c.steps_type`, the name
   //   of a value, and `c.song_count`, a number.
   // - `favorited_by("players/me")`: the player has a heart on the pack itself. `players/-` means any
@@ -90,6 +91,8 @@ message ListPacksRequest {
   //
   // Examples:
   // - The packs of a series: `series == "series/itl-59f606"`
+  // - The packs of an event: `event == "events/itl-online-2026"`
+  // - Technical packs: `"technical" in tags`
   // - For the dance pad, added this month:
   //   `steps_type_counts.exists(c, c.steps_type == "DANCE_SINGLE") && create_time >= timestamp("2026-12-01T00:00:00Z")`
   // - Packs that `Pack.ini` says have ITG sync: `sync == "ITG_SYNC"`

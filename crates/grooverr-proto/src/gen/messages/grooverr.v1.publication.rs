@@ -64,6 +64,21 @@ pub struct Publication {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
+    /// The event that it belongs to. Not set if there is none.
+    ///
+    /// Field 7: `event`
+    #[serde(rename = "event", skip_serializing_if = "::core::option::Option::is_none")]
+    pub event: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Those who made it: a site names them as its authors, or more than half of its songs are theirs. Empty if no site says.
+    ///
+    /// Field 8: `step_artists`
+    #[serde(
+        rename = "stepArtists",
+        alias = "step_artists",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub step_artists: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     /// The steps types of its charts. Empty if no site says.
     ///
     /// Field 9: `steps_types`
@@ -83,6 +98,17 @@ pub struct Publication {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub levels: ::buffa::alloc::vec::Vec<publication::Level>,
+    /// What the sites call it, in small Latin letters with `-` between words. Common ones are `all-around`, `technical`, `stream`, `speed`,
+    /// `mods`, `fun`, `single`, `double`, `tournament` and `compilation`. `ddr-scale` says that its levels are those of DDR, which are lower. The
+    /// sites own the words, so others are possible. Empty if no site says.
+    ///
+    /// Field 12: `tags`
+    #[serde(
+        rename = "tags",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub tags: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     /// Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
     /// added.
     ///
@@ -107,8 +133,11 @@ impl ::core::fmt::Debug for Publication {
             .field("pack", &self.pack)
             .field("song_count", &self.song_count)
             .field("publish_time", &self.publish_time)
+            .field("event", &self.event)
+            .field("step_artists", &self.step_artists)
             .field("steps_types", &self.steps_types)
             .field("levels", &self.levels)
+            .field("tags", &self.tags)
             .field("ranking_entries", &self.ranking_entries)
             .finish()
     }
@@ -156,6 +185,16 @@ impl Publication {
     ///Sets [`Self::song_count`] to `Some(value)`, consuming and returning `self`.
     pub fn with_song_count(mut self, value: i32) -> Self {
         self.song_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::event`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_event(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.event = Some(value.into());
         self
     }
 }
@@ -256,6 +295,12 @@ impl ::buffa::Message for Publication {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.event {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.step_artists {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         if !self.steps_types.is_empty() {
             let payload: u64 = self
                 .steps_types
@@ -279,6 +324,9 @@ impl ::buffa::Message for Publication {
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
+        }
+        for v in &self.tags {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -313,6 +361,12 @@ impl ::buffa::Message for Publication {
             );
             self.publish_time.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.event {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
+        for v in &self.step_artists {
+            ::buffa::types::put_string_field(8u32, v, buf);
+        }
         if !self.steps_types.is_empty() {
             let payload: u64 = self
                 .steps_types
@@ -339,6 +393,9 @@ impl ::buffa::Message for Publication {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        for v in &self.tags {
+            ::buffa::types::put_string_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -416,6 +473,27 @@ impl ::buffa::Message for Publication {
                     ctx,
                 )?;
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self.event.get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.step_artists.push(__elem);
+            }
             9u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
                     let len = ::buffa::encoding::decode_varint(buf)?;
@@ -478,6 +556,17 @@ impl ::buffa::Message for Publication {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.ranking_entries.push(elem);
             }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.tags.push(__elem);
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -492,9 +581,12 @@ impl ::buffa::Message for Publication {
         self.pack = ::core::option::Option::None;
         self.song_count = ::core::option::Option::None;
         self.publish_time = ::buffa::MessageField::none();
+        self.event = ::core::option::Option::None;
+        self.step_artists.clear();
         self.steps_types.clear();
         self.levels.clear();
         self.ranking_entries.clear();
+        self.tags.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

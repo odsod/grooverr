@@ -3,6 +3,7 @@
 pub mod access;
 pub mod call;
 pub mod caller;
+pub mod catalogue;
 pub mod config;
 pub mod created;
 pub mod database;

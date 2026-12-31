@@ -4,8 +4,8 @@
 /// One line of a ranking: a pack, a song or a step artist, with its place and its numbers.
 ///
 /// `pack` or `song` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
-/// both are empty, search with its name in ListReleases. For a step artist, use the name in the filter `has_step_artist()` of
-/// ListCharts.
+/// both are empty, search with its name in ListReleases. For a step artist, use `step_artist` in the filter of
+/// ListPublications.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -118,6 +118,15 @@ pub struct RankingEntry {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub releases: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// For `STEP_ARTIST`: the step artist.
+    ///
+    /// Field 16: `step_artist`
+    #[serde(
+        rename = "stepArtist",
+        alias = "step_artist",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub step_artist: ::core::option::Option<::buffa::alloc::string::String>,
     /// How often it was played in each week, oldest first. Each number is for 7 days. The last one is the last 7 days.
     /// Empty if the site does not say.
     ///
@@ -160,6 +169,7 @@ impl ::core::fmt::Debug for RankingEntry {
             .field("artist", &self.artist)
             .field("pack_display_name", &self.pack_display_name)
             .field("releases", &self.releases)
+            .field("step_artist", &self.step_artist)
             .field("weekly_play_counts", &self.weekly_play_counts)
             .field("weekly_player_counts", &self.weekly_player_counts)
             .finish()
@@ -276,6 +286,16 @@ impl RankingEntry {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.pack_display_name = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::step_artist`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_step_artist(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.step_artist = Some(value.into());
         self
     }
 }
@@ -408,6 +428,9 @@ impl ::buffa::Message for RankingEntry {
                 .sum::<u64>();
             size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
         }
+        if let Some(ref v) = self.step_artist {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -478,6 +501,9 @@ impl ::buffa::Message for RankingEntry {
             for &v in &self.weekly_player_counts {
                 ::buffa::types::encode_int32(v, buf);
             }
+        }
+        if let Some(ref v) = self.step_artist {
+            ::buffa::types::put_string_field(16u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -701,6 +727,18 @@ impl ::buffa::Message for RankingEntry {
                     );
                 }
             }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self
+                        .step_artist
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -724,6 +762,7 @@ impl ::buffa::Message for RankingEntry {
         self.releases.clear();
         self.weekly_play_counts.clear();
         self.weekly_player_counts.clear();
+        self.step_artist = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

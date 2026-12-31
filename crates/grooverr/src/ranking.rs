@@ -28,6 +28,7 @@ use crate::{
         list,
         page::Page,
     },
+    step_artist,
 };
 
 macro_rules! json_field {
@@ -73,15 +74,15 @@ const ENTRY_TABLE: Table = Table {
         json_field!("pack_display_name", "packDisplayName", Kind::Text),
         json_field!("pack", "pack", Kind::Path(Some(("pack", "path")))),
         json_field!("song", "song", Kind::Path(Some(("song", "path")))),
+        json_field!(
+            "step_artist",
+            "stepArtist",
+            Kind::Path(Some(("step_artist", "path")))
+        ),
         Field {
             name: "releases",
             sql: "COALESCE(json_extract(value, '$.releases'), '[]')",
             kind: Kind::Texts,
-        },
-        Field {
-            name: "releases.size()",
-            sql: "json_array_length(COALESCE(json_extract(value, '$.releases'), '[]'))",
-            kind: Kind::Number,
         },
         json_field!("position", "position", Kind::Number),
         json_field!("score", "score", Kind::Number),
@@ -276,6 +277,13 @@ fn decorate_entries(
 ) -> Result<(), Error> {
     let mut library = release::Library::new(conn)?;
     for entry in entries {
+        if entry.r#type.and_then(|kind| kind.as_known()) == Some(EntryType::STEP_ARTIST) {
+            entry.step_artist = match entry.display_name.as_deref() {
+                Some(name) => step_artist::path_for_name(conn, name)?,
+                None => None,
+            };
+            continue;
+        }
         link_entry(entry, &mut library, packs)?;
     }
     Ok(())
@@ -369,11 +377,10 @@ impl RankingEntryService for App {
             .into_iter()
             .find(|entry| entry.path.as_deref() == Some(path.as_str()))
             .ok_or_else(|| error::not_found(&path))?;
-        if list.ranking.entry_type.and_then(|kind| kind.as_known()) == Some(EntryType::STEP_ARTIST)
+        let packs = if entry.releases.is_empty()
+            && list.ranking.entry_type.and_then(|kind| kind.as_known())
+                != Some(EntryType::STEP_ARTIST)
         {
-            return Response::ok(entry);
-        }
-        let packs = if entry.releases.is_empty() {
             release_packs(self).await?.0
         } else {
             HashMap::new()
@@ -422,9 +429,7 @@ impl RankingEntryService for App {
         unreachable.sort();
         unreachable.dedup();
         let read = move |conn: &Connection| {
-            if !step_artist {
-                decorate_entries(conn, &mut entries, &packs)?;
-            }
+            decorate_entries(conn, &mut entries, &packs)?;
             let found = list::read(conn, &entries, &condition, &order_by, ENTRY_ORDERS, &page)?;
             Ok(ListRankingEntriesResponse {
                 results: found.results,

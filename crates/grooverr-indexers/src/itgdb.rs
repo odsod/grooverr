@@ -1,6 +1,6 @@
 //! `ITGdb`. It has HTML pages and links to files on other hosts.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{
@@ -10,8 +10,8 @@ use grooverr_proto::v1::{
 use scraper::{ElementRef, Html};
 
 use crate::{
-    Client, Failure, Want, element_text, fill_levels, href, id_after, link, pack_id_of, page_url,
-    parse_bpm, percent_encode, rounded, selector, song_ref, timestamp,
+    Client, Failure, PackList, Want, element_text, fill_levels, href, id_after, link, pack_id_of,
+    page_url, parse_bpm, percent_encode, rounded, selector, song_ref, timestamp,
 };
 
 pub(crate) const ID: &str = "itgdb";
@@ -44,7 +44,7 @@ pub(crate) async fn list(
     base: &str,
     want: Want<'_>,
     cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
+) -> Result<PackList, Failure> {
     match want {
         Want::Newest => newest(client, base, cookie).await,
         Want::Search(words) => {
@@ -54,7 +54,10 @@ pub(crate) async fn list(
         }
         Want::Pack(release_id) => {
             let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
-            Ok(fetch_pack_page(client, base, id, cookie).await?.songs)
+            Ok(fetch_pack_page(client, base, id, cookie)
+                .await?
+                .songs
+                .into())
         }
         Want::AllPacks => all_packs(client, base, cookie).await,
     }
@@ -107,19 +110,17 @@ pub(crate) async fn download(
 }
 
 /// Reads the pages of the pack list, to the last one that the site links to.
-async fn all_packs(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
+async fn all_packs(client: &Client, base: &str, cookie: Option<&str>) -> Result<PackList, Failure> {
     let mut seen = HashSet::new();
-    let mut releases = Vec::new();
+    let mut found = PackList::default();
     for page in 1.. {
         let path = format!("/pack_search/?q=&search_by=name&page={page}");
         let html = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
-        for release in parse_list(&html, base).map_err(Failure::Changed)? {
+        let page_list = parse_list(&html, base).map_err(Failure::Changed)?;
+        found.tags.extend(page_list.tags);
+        for release in page_list.releases {
             if seen.insert(release.path.clone()) {
-                releases.push(release);
+                found.releases.push(release);
             }
         }
         // A page after the last is an error of the site.
@@ -127,25 +128,21 @@ async fn all_packs(
             break;
         }
     }
-    if releases.is_empty() {
+    if found.releases.is_empty() {
         return Err(Failure::Changed("ITGdb has no packs.".to_owned()));
     }
-    Ok(releases)
+    Ok(found)
 }
 
-async fn newest(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
+async fn newest(client: &Client, base: &str, cookie: Option<&str>) -> Result<PackList, Failure> {
     let html = client
         .get_text(base, NEWEST, cookie, MAX_BODY_BYTES)
         .await?;
-    let releases = parse_list(&html, base).map_err(Failure::Changed)?;
-    if releases.is_empty() {
+    let found = parse_list(&html, base).map_err(Failure::Changed)?;
+    if found.releases.is_empty() {
         return Err(Failure::Changed("ITGdb has no packs.".to_owned()));
     }
-    Ok(releases)
+    Ok(found)
 }
 
 async fn fetch_pack_page(
@@ -176,12 +173,15 @@ fn choose_link(client: &Client, links: &[String]) -> Result<String, Failure> {
     Err(link::unsupported(what))
 }
 
-fn parse_list(html: &str, base: &str) -> Result<Vec<Release>, String> {
+fn parse_list(html: &str, base: &str) -> Result<PackList, String> {
     let document = Html::parse_document(html);
     let rows = selector("tr");
     let links = selector("a[href]");
+    let cells = selector("td");
     let info_cells = selector("td.text-start.small");
+    let badges = selector("span.badge[data-bs-title]");
     let mut releases = Vec::new();
+    let mut tags = HashMap::new();
     let mut seen = HashSet::new();
     for row in document.select(&rows) {
         let Some((anchor, id)) = row
@@ -203,15 +203,34 @@ fn parse_list(html: &str, base: &str) -> Result<Vec<Release>, String> {
             .ok_or_else(|| format!("pack {id} has no date and song count"))?;
         let (date, song_count) =
             parse_info_cell(&info).map_err(|reason| format!("pack {id}: {reason}"))?;
-        releases.push(pack_release(
+        let author = row
+            .select(&cells)
+            .nth(2)
+            .map(|cell| element_text(&cell))
+            .filter(|text| !text.is_empty());
+        let release = pack_release(
             base,
             id,
             &name,
             published_time(&date),
             Some(song_count),
-        ));
+            author,
+        );
+        let found = row
+            .select(&badges)
+            .filter_map(|badge| badge.value().attr("data-bs-title"))
+            .map(str::trim)
+            .filter(|title| !title.is_empty())
+            .map(ToOwned::to_owned)
+            .collect::<Vec<_>>();
+        if !found.is_empty()
+            && let Some(path) = release.path.clone()
+        {
+            tags.insert(path, found);
+        }
+        releases.push(release);
     }
-    Ok(releases)
+    Ok(PackList { releases, tags })
 }
 
 fn parse_info_cell(cell: &ElementRef<'_>) -> Result<(String, i32), String> {
@@ -243,6 +262,7 @@ fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<PackPage, Str
         .ok_or_else(|| format!("pack {pack_id} has no name"))?;
     let mut publish_time = None;
     let mut song_count = None;
+    let mut author = None;
     let info_rows = selector("table.info-table tr");
     let th = selector("th");
     let td = selector("td");
@@ -263,11 +283,12 @@ fn parse_pack_page(html: &str, base: &str, pack_id: u64) -> Result<PackPage, Str
                     .ok()
                     .filter(|count| *count >= 0);
             }
+            "Author(s)" => author = Some(value).filter(|text| !text.is_empty()),
             _ => {}
         }
     }
     let links = download_links(&document);
-    let pack = pack_release(base, pack_id, &name, publish_time, song_count);
+    let pack = pack_release(base, pack_id, &name, publish_time, song_count, author);
     let songs = parse_songs(&document, base, pack_id, &name)?;
     Ok(PackPage { pack, links, songs })
 }
@@ -397,6 +418,7 @@ fn pack_release(
     name: &str,
     publish_time: Option<Timestamp>,
     song_count: Option<i32>,
+    author: Option<String>,
 ) -> Release {
     Release {
         path: Some(format!("indexers/{ID}/releases/pack-{id}")),
@@ -405,6 +427,7 @@ fn pack_release(
         publish_time: publish_time.into(),
         page_url: Some(page_url(base, &format!("/packs/{id}/"))),
         song_count,
+        credit: author,
         ..Release::default()
     }
 }

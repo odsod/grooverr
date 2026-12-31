@@ -8,7 +8,7 @@ use buffa::Message;
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
-use grooverr_indexers::{Info, Packs, Want};
+use grooverr_indexers::{Info, PackList, Packs, Want};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Release, ReleasePreview, ReleaseService, Sync, release::Type,
@@ -99,11 +99,6 @@ const TABLE: Table = Table {
             name: "steps_types",
             sql: "COALESCE(json_extract(value, '$.stepsTypes'), '[]')",
             kind: Kind::Texts,
-        },
-        Field {
-            name: "steps_types.size()",
-            sql: "json_array_length(COALESCE(json_extract(value, '$.stepsTypes'), '[]'))",
-            kind: Kind::Number,
         },
         Field {
             name: "has_preview",
@@ -218,11 +213,11 @@ async fn fetch_with(app: &App, path: &str, details: bool) -> Result<Release, Fet
             detail = merge_details(listed, &detail);
         }
         detail.read_time = Timestamp::now().into();
-        Ok(vec![detail])
+        Ok(PackList::from(vec![detail]))
     })
     .await;
     let release = match answer {
-        Ok(answer) => answer.value.into_iter().next(),
+        Ok(answer) => answer.value.releases.into_iter().next(),
         // The site is down, and a list has all that is needed.
         Err(FetchError::Site(problem)) => {
             let listed = listed.filter(enough);
@@ -360,7 +355,7 @@ pub(crate) async fn ask_one(
     app: &App,
     path: &str,
     want: Want<'_>,
-) -> Result<answer::Answer<Vec<Release>>, FetchError> {
+) -> Result<answer::Answer<PackList>, FetchError> {
     let query = match want {
         Want::Newest => answer::NEWEST.to_owned(),
         Want::Search(words) => format!("search:{words}"),
@@ -371,7 +366,7 @@ pub(crate) async fn ask_one(
         let client = &app.indexers;
         let mut found = client.list(info.id, want, cookie.as_deref()).await?;
         let now = Timestamp::now();
-        for release in &mut found {
+        for release in &mut found.releases {
             release.read_time = now.clone().into();
         }
         Ok(found)
@@ -390,7 +385,7 @@ async fn ask_all(
     for path in targets {
         match ask_one(app, path, want).await {
             Ok(answer) => {
-                releases.extend(answer.value);
+                releases.extend(answer.value.releases);
                 if answer.old {
                     unreachable.push(path.clone());
                 }

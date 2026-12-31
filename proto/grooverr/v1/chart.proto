@@ -70,6 +70,11 @@ message Chart {
     string display_bpm = 7;
     // They have attacks: changes to the arrows at a time, such as another speed (`ATTACKS` of the chart).
     bool has_attacks = 8;
+    // The step artists that `credit`, `description` or `chart_name` names, if a site knows them.
+    repeated string step_artists = 9 [
+      (aep.api.field_info).resource_reference = "grooverr.dance/step-artist",
+      (buf.validate.field).repeated.unique = true
+    ];
   }
 
   // The length of the music of the first song in `steps`.

@@ -227,7 +227,7 @@ pub struct ListRankingEntriesRequest {
     /// Supported:
     /// - Text: `display_name`, `artist`, `pack_display_name`. With `==`, `!=`, `in`, `contains()` and
     ///   `startsWith()`. Capitals count.
-    /// - Paths: `pack`, `song`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
+    /// - Paths: `pack`, `song`, `step_artist`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
     ///   set.
     /// - List of paths: `releases`. With `in` and `size()`.
     /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `weekly_play_counts.size()`,

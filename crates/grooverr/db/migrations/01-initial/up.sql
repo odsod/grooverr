@@ -57,15 +57,16 @@ CREATE TABLE indexer (
   refresh_time TEXT
 ) STRICT;
 
--- What a site answered. All of it can be lost, because the site can be asked again.
+-- What a source answered. All of it can be lost, because the source can be asked again.
 CREATE TABLE site_answer (
-  indexer TEXT NOT NULL REFERENCES indexer (path) ON DELETE CASCADE,
-  -- `newest`, `search:<words>`, `pack:<id>`, `release:<id>`, `all-packs` or `rankings`.
+  -- An indexer path, `packs-sheet`, or another source of an answer. No reference, because not every source is an indexer.
+  source TEXT NOT NULL,
+  -- `newest`, `search:<words>`, `pack:<id>`, `release:<id>`, `all-packs`, `rankings`, `credit:<slug>` or `sheet`.
   query TEXT NOT NULL,
-  -- A JSON list of `Release`, or of rankings with their entries.
+  -- A JSON answer, as the reader of the source made it.
   answer TEXT NOT NULL,
   read_time TEXT NOT NULL,
-  PRIMARY KEY (indexer, query)
+  PRIMARY KEY (source, query)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE download (

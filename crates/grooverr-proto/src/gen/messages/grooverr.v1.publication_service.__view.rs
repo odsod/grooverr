@@ -280,11 +280,14 @@ pub struct ListPublicationsRequestView<'a> {
     ///   its order.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
+    /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
+    ///   Does not find songs that they made together with others.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Numbers: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-    /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
-    /// - List of paths: `indexers`, the sites that offer or rank it. With `in` and `size()`.
+    /// - Paths: `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
+    /// - List of text: `tags`. With `in` and `size()`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -295,6 +298,9 @@ pub struct ListPublicationsRequestView<'a> {
     ///   `in_ranking("indexers/arrowcloud/rankings/popular-packs") && pack == null`
     /// - Only from one site: `"indexers/etterna-online" in indexers`
     /// - With enough to play at the levels 9 to 11: `chart_count(9, 11) >= 10`
+    /// - All packs of an event: `event == "events/itl-online-2026"`
+    /// - Technical packs: `"technical" in tags`
+    /// - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -595,11 +601,14 @@ impl ListPublicationsRequestOwnedView {
     ///   its order.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
     ///   `chart_count("DANCE_DOUBLE", 9, 11)`, only of that. With `==`, `!=`, `<`, `<=`, `>` and `>=`. Does not match if the levels are not known.
+    /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
+    ///   Does not find songs that they made together with others.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Numbers: `song_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-    /// - Path: `pack`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
-    /// - List of paths: `indexers`, the sites that offer or rank it. With `in` and `size()`.
+    /// - Paths: `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+    /// - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
+    /// - List of text: `tags`. With `in` and `size()`.
     /// - List of names of values: `steps_types`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -610,6 +619,9 @@ impl ListPublicationsRequestOwnedView {
     ///   `in_ranking("indexers/arrowcloud/rankings/popular-packs") && pack == null`
     /// - Only from one site: `"indexers/etterna-online" in indexers`
     /// - With enough to play at the levels 9 to 11: `chart_count(9, 11) >= 10`
+    /// - All packs of an event: `event == "events/itl-online-2026"`
+    /// - Technical packs: `"technical" in tags`
+    /// - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
     ///
     /// Field 3: `filter`
     #[must_use]
