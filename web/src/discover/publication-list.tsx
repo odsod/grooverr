@@ -1,4 +1,4 @@
-import { PackHeadings, PackRow } from "@/components/pack-row";
+import { PackHeadings, type PackNumber, PackRow } from "@/components/pack-row";
 import { GetButton } from "@/discover/get-button";
 import { useIncompletePacks, usePackFacts } from "@/discover/pack-facts";
 import { PublicationDetails } from "@/discover/publication-details";
@@ -19,16 +19,17 @@ type PublicationListProps = {
   publications: Publication[];
   /** The levels that a person looks for. */
   levels: LevelRange;
+  numbers: PackNumber[];
   opened: Opened;
 };
 
 /** Packs of all sites that open to their songs, as in the library. */
-export function PublicationList({ publications, levels, opened }: PublicationListProps) {
+export function PublicationList({ publications, levels, numbers, opened }: PublicationListProps) {
   const { ofPublication } = usePackFacts();
   const incomplete = useIncompletePacks();
   return (
     <div className="@container">
-      <PackHeadings />
+      <PackHeadings numbers={numbers} />
       <ul aria-label="Packs">
         {publications.map((publication) => {
           const { path, pack } = publication;
@@ -39,6 +40,7 @@ export function PublicationList({ publications, levels, opened }: PublicationLis
               key={path}
               facts={ofPublication(publication, own)}
               levels={levels}
+              numbers={numbers}
               isOpen={isOpen}
               onToggle={() => opened.onPack(isOpen ? undefined : path)}
               action={<GetButton publication={publication} isIncomplete={own !== undefined} onGet={opened.onGet} />}

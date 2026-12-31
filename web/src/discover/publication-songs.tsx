@@ -29,7 +29,7 @@ type PublicationSongsProps = {
 /** The columns of a wide list. A narrow row has the pack and the levels below the title. */
 const PACK = "relative hidden w-44 shrink-0 @4xl:block";
 const LEVELS = "order-last basis-full @4xl:order-none @4xl:w-56 @4xl:shrink-0 @4xl:basis-auto";
-const PLAYS = "hidden w-24 shrink-0 text-right tabular-nums @4xl:block";
+const PLAYS = "hidden w-28 shrink-0 text-right tabular-nums @4xl:block";
 const TEMPO = "hidden w-16 shrink-0 text-right tabular-nums @5xl:block";
 
 /** Songs of one pack or of many. */
@@ -41,7 +41,7 @@ export function PublicationSongs({ pages, publication, opened }: PublicationSong
         <span className="flex-1">Title</span>
         {!publication && <span className={PACK}>Pack</span>}
         <span className={LEVELS}>Levels</span>
-        <span className={PLAYS}>Plays this week</span>
+        <span className={PLAYS}>Passed this week</span>
         <span className={TEMPO}>BPM</span>
         <span className="w-32" />
       </div>
@@ -83,7 +83,7 @@ type SongLineProps = {
 };
 
 function SongLine({ song, publication, withPack, opened }: SongLineProps) {
-  const isCounted = isFieldSet(song, PublicationSongSchema.field.weeklyPlayCount);
+  const isCounted = isFieldSet(song, PublicationSongSchema.field.arrowcloudWeeklyPlayCount);
   const pack = publication && (
     <span className="line-clamp-2" title={publication.displayName}>
       <PacksLink search={{ q: publication.displayName, pack: publication.path }}>{publication.displayName}</PacksLink>
@@ -104,14 +104,16 @@ function SongLine({ song, publication, withPack, opened }: SongLineProps) {
         </button>
         <span className="block text-xs text-muted-foreground tabular-nums @4xl:hidden">
           {withPack && <span className="relative">{pack}</span>}
-          {isCounted && song.weeklyPlayCount > 0 && ` ${counted(song.weeklyPlayCount, "play")} this week`}
+          {isCounted &&
+            song.arrowcloudWeeklyPlayCount > 0 &&
+            ` passed ${counted(song.arrowcloudWeeklyPlayCount, "time")} this week`}
         </span>
       </div>
       {withPack && <span className={PACK}>{pack}</span>}
       <span className={LEVELS}>
         <SongLevels song={song} />
       </span>
-      <span className={PLAYS}>{isCounted && song.weeklyPlayCount.toLocaleString("en")}</span>
+      <span className={PLAYS}>{isCounted && song.arrowcloudWeeklyPlayCount.toLocaleString("en")}</span>
       <span className={TEMPO}>{isFieldSet(song, PublicationSongSchema.field.minBpm) && bpmText(song)}</span>
       <span className="relative">
         <GetButton song={song} publication={publication} isInPack={!withPack} onGet={opened.onGet} />

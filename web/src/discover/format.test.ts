@@ -25,10 +25,10 @@ test("active is what is on, what people play although it has no dates, and what 
   const events = [
     event("Later", { state: Event_State.UPCOMING, startDate: "2027-05-01" }),
     event("Sooner", { state: Event_State.UPCOMING, startDate: "2027-02-01" }),
-    event("Over", { state: Event_State.PAST, year: 2025, publicationWeeklyPlayCount: 900 }),
-    event("Played", { year: 2026, publicationWeeklyPlayCount: 40 }),
-    event("Not played", { year: 2026, publicationWeeklyPlayCount: 0 }),
-    event("No year", { publicationWeeklyPlayCount: 5 }),
+    event("Over", { state: Event_State.PAST, year: 2025, arrowcloudWeeklyPlayCount: 900 }),
+    event("Played", { year: 2026, arrowcloudWeeklyPlayCount: 40 }),
+    event("Not played", { year: 2026, arrowcloudWeeklyPlayCount: 0 }),
+    event("No year", { arrowcloudWeeklyPlayCount: 5 }),
     event("On", { state: Event_State.CURRENT, year: 2026 }),
   ];
   expect(activeEvents(events).map(({ displayName }) => displayName)).toEqual(["On", "Played", "Sooner", "Later"]);
@@ -41,7 +41,7 @@ test("a size is short", () => {
 });
 
 test("a path says its site or its pack", () => {
-  expect(siteOf("indexers/a/rankings/b/entries/c")).toBe("indexers/a");
+  expect(siteOf("indexers/a/releases/b")).toBe("indexers/a");
   expect(packOf("packs/a/songs/b")).toBe("packs/a");
   expect(packOf("")).toBe("");
 });

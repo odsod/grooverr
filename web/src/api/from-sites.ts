@@ -3,23 +3,15 @@ import type { Query } from "@tanstack/react-query";
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
 import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_service_pb";
-import { RankingEntryService } from "@/gen/api/grooverr/v1/ranking_entry_service_pb";
-import { RankingService } from "@/gen/api/grooverr/v1/ranking_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
 
-const SERVICES = [
-  PublicationService,
-  PublicationSongService,
-  RankingService,
-  RankingEntryService,
-  ReleaseService,
-  EventService,
-  StepArtistService,
-].map(({ typeName }) => typeName);
+const SERVICES = [PublicationService, PublicationSongService, ReleaseService, EventService, StepArtistService].map(
+  ({ typeName }) => typeName,
+);
 
 /** What Grooverr reads again and again until it has read all sites. The other calls can ask a site. */
-const CATALOGUE = ["ListPublications", "ListRankings", "ListEvents"];
+const CATALOGUE = ["ListPublications", "ListEvents"];
 
 /** The service and the method of a query, from the key that connect-query gives it. */
 function callOf({ queryKey: [, call] }: Pick<Query, "queryKey">) {

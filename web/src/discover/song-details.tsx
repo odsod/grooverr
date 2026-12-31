@@ -34,7 +34,7 @@ export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
     { hotkey: shortcuts.preview, callback: play },
     { hotkey: shortcuts.close, callback: onClose },
   ]);
-  const { lengthSeconds, minBpm, weeklyPlayCount } = PublicationSongSchema.field;
+  const { lengthSeconds, minBpm, arrowcloudWeeklyPlayCount } = PublicationSongSchema.field;
   const facts: [string, ReactNode][] = song
     ? [
         ["Pack", publication?.displayName],
@@ -48,7 +48,10 @@ export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
               </Fragment>
             )),
         ],
-        ["Plays this week", isFieldSet(song, weeklyPlayCount) && song.weeklyPlayCount.toLocaleString("en")],
+        [
+          "Passed this week",
+          isFieldSet(song, arrowcloudWeeklyPlayCount) && song.arrowcloudWeeklyPlayCount.toLocaleString("en"),
+        ],
         ["Sites", song.releases.map((each) => names.site(siteOf(each))).join(", ")],
         ["BPM", isFieldSet(song, minBpm) && bpmText(song)],
         ["Length", isFieldSet(song, lengthSeconds) && lengthText(song.lengthSeconds)],

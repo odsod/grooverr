@@ -6,7 +6,6 @@ import { meQuery } from "@/api/client";
 import { ErrorNotice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { SortableList } from "@/components/sortable-list";
-import { useRankings } from "@/discover/use-catalogue";
 import { type Indexer, Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { BOX, Section } from "@/settings/section";
@@ -20,7 +19,6 @@ function Sites() {
   const { data: me } = useSuspenseQuery(meQuery);
   const isAdmin = me.role === Role.ADMIN;
   const sites = useSites();
-  const rankings = useRankings().data?.results ?? [];
   const { turn, order, test } = useSiteChanges();
   const error = sites.error ?? turn.error ?? order.error ?? test.error;
   const withFiles = sites.data?.filter(({ provides }) => provides.includes(Indexer_Provides.RELEASES)) ?? [];
@@ -28,7 +26,6 @@ function Sites() {
   const lineOf = (site: Indexer) => (
     <SiteLine
       site={site}
-      rankings={rankings.filter(({ path }) => path.startsWith(`${site.path}/`)).map(({ displayName }) => displayName)}
       disabled={!isAdmin}
       onTurn={(enabled) => turn.mutate({ path: site.path, enabled })}
       onTest={() => test.mutate(site.path)}

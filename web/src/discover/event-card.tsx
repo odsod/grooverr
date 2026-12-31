@@ -24,10 +24,10 @@ export function EventCards({ events }: { events: Event[] }) {
 }
 
 function EventCard({ event }: { event: Event }) {
-  const { path, displayName, state, year, startDate, location, publicationCount, publicationWeeklyPlayCount } = event;
+  const { path, displayName, state, year, startDate, location, publicationCount, arrowcloudWeeklyPlayCount } = event;
   const isOn = state === Event_State.CURRENT;
   const when = isOn ? "On now" : state === Event_State.UPCOMING && startDate ? untilText(startDate) : String(year);
-  const isPlayed = isFieldSet(event, EventSchema.field.publicationWeeklyPlayCount);
+  const isPlayed = isFieldSet(event, EventSchema.field.arrowcloudWeeklyPlayCount);
   return (
     <li className="relative grid content-start gap-1 rounded-md border bg-card px-3 py-2 text-card-foreground hover:bg-muted">
       <div className="flex items-start justify-between gap-2">
@@ -52,7 +52,7 @@ function EventCard({ event }: { event: Event }) {
       </p>
       <p className="mt-auto tabular-nums">
         {publicationCount === 0 ? "No packs yet" : counted(publicationCount, "pack")}
-        {isPlayed && ` · ${counted(publicationWeeklyPlayCount, "play")} this week`}
+        {isPlayed && ` · ${counted(arrowcloudWeeklyPlayCount, "play")} this week`}
       </p>
     </li>
   );

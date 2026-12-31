@@ -7,17 +7,19 @@ import { PacksLink, StepArtistLinks, Tag } from "@/components/pack-row";
 import { WeeklyLine } from "@/components/weekly-line";
 import { dayText, scoreText } from "@/discover/format";
 import { useNames } from "@/discover/use-catalogue";
-import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
-import { type RankingEntry, RankingEntrySchema } from "@/gen/api/grooverr/v1/ranking_entry_pb";
+import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
 
 /** If there is something to say about it. */
-export function hasFacts({ publishTime, event, stepArtists, tags, levels, rankingEntries }: Publication): boolean {
-  return Boolean(publishTime || event) || [stepArtists, tags, levels, rankingEntries].some(({ length }) => length > 0);
+export function hasFacts(publication: Publication): boolean {
+  const { publishTime, event, stepArtists, tags, levels } = publication;
+  const texts = [event, stepArtists, tags, levels, arrowcloudText(publication), etternaText(publication)];
+  return publishTime !== undefined || texts.some(({ length }) => length > 0);
 }
 
 /** What the sites know about a pack. What none of them says has no place here. */
 export function PublicationFacts({ publication }: { publication: Publication }) {
-  const { publishTime, event, stepArtists, tags, levels, rankingEntries } = publication;
+  const { publishTime, event, stepArtists, tags, levels } = publication;
+  const [arrowcloud, etterna] = [arrowcloudText(publication), etternaText(publication)];
   const names = useNames();
   return (
     <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
@@ -48,32 +50,43 @@ export function PublicationFacts({ publication }: { publication: Publication }) 
           </span>
         </Fact>
       )}
-      {/* The numbers of two top lists cannot be added. */}
-      {rankingEntries.map((entry) => (
-        <Fact key={entry.path} name={names.list(entry.path.replace(/\/entries\/.*/, ""))}>
+      {arrowcloud !== "" && (
+        <Fact name="ArrowCloud">
           <span className="flex flex-wrap items-center gap-x-3 tabular-nums">
-            {entryText(entry)}
+            {arrowcloud}
             <span className="w-28">
-              <WeeklyLine label="Players each week" values={entry.weeklyPlayerCounts} />
+              <WeeklyLine label="Players each week" values={publication.arrowcloudWeeklyPlayerCounts} />
             </span>
           </span>
         </Fact>
-      ))}
+      )}
+      {etterna !== "" && (
+        <Fact name="Etterna Online">
+          <span className="tabular-nums">{etterna}</span>
+        </Fact>
+      )}
     </dl>
   );
 }
 
-/** Such as `Place 3 · 905 plays · 129 players`. */
-function entryText(entry: RankingEntry): string {
-  const { playCount, playerCount, score } = RankingEntrySchema.field;
+/** Such as `905 plays and 129 players this week · popularity 6,433.24`. Empty if the site does not know the pack. */
+function arrowcloudText(publication: Publication): string {
+  const { arrowcloudWeeklyPlayCount, arrowcloudWeeklyPlayerCount, arrowcloudPopularity } = PublicationSchema.field;
+  const week = [
+    isFieldSet(publication, arrowcloudWeeklyPlayCount) && counted(publication.arrowcloudWeeklyPlayCount, "play"),
+    isFieldSet(publication, arrowcloudWeeklyPlayerCount) && counted(publication.arrowcloudWeeklyPlayerCount, "player"),
+  ].filter(Boolean);
   return [
-    `Place ${entry.position}`,
-    isFieldSet(entry, playCount) && counted(entry.playCount, "play"),
-    isFieldSet(entry, playerCount) && counted(entry.playerCount, "player"),
-    isFieldSet(entry, score) && `score ${scoreText(entry.score)}`,
+    week.length > 0 && `${week.join(" and ")} this week`,
+    isFieldSet(publication, arrowcloudPopularity) && `popularity ${scoreText(publication.arrowcloudPopularity)}`,
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+function etternaText(publication: Publication): string {
+  const isKnown = isFieldSet(publication, PublicationSchema.field.etternaOnlinePlayCount);
+  return isKnown ? counted(publication.etternaOnlinePlayCount, "play") : "";
 }
 
 function Fact({ name, children }: { name: string; children: ReactNode }) {

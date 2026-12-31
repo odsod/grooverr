@@ -3,7 +3,6 @@ import type { Page } from "@playwright/test";
 /** Answers in the place of the sites, with packs that nobody has made. No picture asks a real site. */
 const SMO = "indexers/stepmania-online/releases";
 const REENIGNE = "indexers/reenigne/releases";
-const RANKING = "indexers/arrowcloud/rankings/popular-packs-week";
 
 const PACKS = [
   ["Harbor Lights", 24, 312],
@@ -37,18 +36,10 @@ const publication = ([displayName, songCount]: (typeof PACKS)[number], index: nu
       level: middle - 4 + step,
       chartCount: Math.max(1, Math.round((songCount * (5 - Math.abs(step - 4))) / 8)),
     })),
-    rankingEntries: [
-      {
-        path: `${RANKING}/entries/${index + 1}`,
-        displayName,
-        type: "PACK",
-        position: index + 1,
-        playCount: plays,
-        playerCount: weeks.at(-1),
-        weeklyPlayCounts: weeks.map((players) => players * 5),
-        weeklyPlayerCounts: weeks,
-      },
-    ],
+    arrowcloudWeeklyPlayCount: plays,
+    arrowcloudWeeklyPlayerCount: weeks.at(-1),
+    arrowcloudWeeklyPlayCounts: weeks.map((players) => players * 5),
+    arrowcloudWeeklyPlayerCounts: weeks,
   };
 };
 const PUBLICATIONS = PACKS.map(publication);
@@ -58,7 +49,7 @@ const EVENTS = [
   ["Winter Marathon 2026", undefined, "Online", 2, 0, 612],
   ["Lantern Open 2026", undefined, "Step Harbor", 1, 1, 205],
 ].map(
-  ([displayName, state, location, publicationCount, libraryPublicationCount, publicationWeeklyPlayCount], index) => ({
+  ([displayName, state, location, publicationCount, libraryPublicationCount, arrowcloudWeeklyPlayCount], index) => ({
     path: `events/${index + 1}`,
     displayName,
     state,
@@ -66,7 +57,7 @@ const EVENTS = [
     location,
     publicationCount,
     libraryPublicationCount,
-    publicationWeeklyPlayCount,
+    arrowcloudWeeklyPlayCount,
   }),
 );
 
@@ -77,12 +68,12 @@ const STEP_ARTISTS = (
     ["Kite Parade", 6, 0, 422, ["all-around", "fun"]],
     ["Mira Vale", 11, 2, 305, ["mods", "fun"]],
   ] as const
-).map(([displayName, publicationCount, libraryPublicationCount, publicationWeeklyPlayCount, tags], index) => ({
+).map(([displayName, publicationCount, libraryPublicationCount, arrowcloudWeeklyPlayCount, tags], index) => ({
   path: `step-artists/${index + 1}`,
   displayName,
   publicationCount,
   libraryPublicationCount,
-  publicationWeeklyPlayCount,
+  arrowcloudWeeklyPlayCount,
   tags,
   latestPublishTime: `2026-12-${20 - index}T12:00:00Z`,
 }));
@@ -102,7 +93,7 @@ const SONGS = (
   displayName,
   artist,
   releases: [`${SMO}/song-${index + 1}`],
-  weeklyPlayCount: Math.round(310 / (index + 1)),
+  arrowcloudWeeklyPlayCount: Math.round(310 / (index + 1)),
   lengthSeconds: 98 + index * 7,
   minBpm: bpm,
   maxBpm: bpm,
@@ -119,9 +110,6 @@ const list = (results: object[]) => ({ results, totalSize: results.length });
 export async function useDemoSites(page: Page) {
   const on = (method: string, answer: (request: Record<string, unknown>) => object) =>
     page.route(`**/grooverr.v1.${method}`, (route) => route.fulfill({ json: answer(route.request().postDataJSON()) }));
-  await on("RankingService/ListRankings", () =>
-    list([{ path: RANKING, displayName: "Popular packs this week", entryType: "PACK", entryCount: 10, periodDays: 7 }]),
-  );
   await on("PublicationService/ListPublications", ({ filter }) =>
     list(String(filter).startsWith("pack ==") && filter !== "pack == null" ? [] : PUBLICATIONS),
   );

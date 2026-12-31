@@ -1,7 +1,5 @@
 import { quote } from "@/api/filter";
-import { counted } from "@/components/counted";
-import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
-import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
+import type { PackNumber } from "@/components/pack-row";
 import { keyOf } from "@/library/search";
 import { HIGHEST_LEVEL, type LevelRange, readLevel } from "@/songs/levels";
 
@@ -36,8 +34,6 @@ export type DiscoverSearch = LevelRange & {
   type?: keyof typeof STEPS_TYPES | undefined;
   /** The site that must have it. */
   site?: string | undefined;
-  /** The path of a ranking. */
-  list?: string | undefined;
   /** The first and the last year. */
   from?: number | undefined;
   to?: number | undefined;
@@ -54,7 +50,7 @@ export type DiscoverSearch = LevelRange & {
 
 /** Reads the address. What makes no sense in it is left out. */
 export function readDiscoverSearch(search: Record<string, unknown>): DiscoverSearch {
-  const texts = ["q", "event", "artist", "tag", "site", "list", "order", "pack", "song"].flatMap((key) => {
+  const texts = ["q", "event", "artist", "tag", "site", "order", "pack", "song"].flatMap((key) => {
     const value = search[key];
     // The router reads `?q=303` as a number.
     return (typeof value === "string" || typeof value === "number") && value !== "" ? [[key, String(value)]] : [];
@@ -84,7 +80,7 @@ export function isLink(q: string): boolean {
 }
 
 /** The names of what the address has only as a path. */
-export type Names = Record<"event" | "artist" | "site" | "list", (path: string) => string>;
+export type Names = Record<"event" | "artist" | "site", (path: string) => string>;
 
 type Filter = {
   /** What it is in the address. It is on if one of them is set. */
@@ -177,42 +173,26 @@ function filtersOf(search: DiscoverSearch): Filter[] {
 /** Without words and filters. */
 export const NO_FILTERS: DiscoverSearch = {
   q: undefined,
-  list: undefined,
   ...Object.fromEntries(FILTERS.flatMap(({ keys }) => keys.map((key) => [key, undefined]))),
 };
 
-const ENTRY_TYPES: Partial<Record<RankingEntry_Type, Kind>> = {
-  [RankingEntry_Type.PACK]: "packs",
-  [RankingEntry_Type.SONG]: "songs",
-  [RankingEntry_Type.STEP_ARTIST]: "artists",
-};
-
-/** The ranking that somebody chose. */
-export function listOf({ list }: DiscoverSearch, rankings: Ranking[]): Ranking | undefined {
-  return rankings.find(({ path }) => path === list);
-}
-
 /** If somebody looks for something, and not at all there is. */
-export function isNarrowed(search: DiscoverSearch, rankings: Ranking[]): boolean {
-  return search.q !== undefined || filtersOf(search).length > 0 || listOf(search, rankings) !== undefined;
+export function isNarrowed(search: DiscoverSearch): boolean {
+  return search.q !== undefined || filtersOf(search).length > 0;
 }
 
 /** The kinds that all filters can be used for. */
-export function kindsOf(search: DiscoverSearch, rankings: Ranking[]): Kind[] {
-  const list = listOf(search, rankings);
-  return SHOWS.filter((show) => show !== "all").filter(
-    (kind) => filtersOf(search).every((filter) => filter[kind]) && (!list || ENTRY_TYPES[list.entryType] === kind),
-  );
+export function kindsOf(search: DiscoverSearch): Kind[] {
+  return SHOWS.filter((show) => show !== "all").filter((kind) => filtersOf(search).every((filter) => filter[kind]));
 }
 
 /** What fits the words and the filters, as the `filter` of the list of a kind. A song that is in several packs is there once. */
-export function filterOf(kind: Kind, search: DiscoverSearch, ranking?: Ranking): string {
+export function filterOf(kind: Kind, search: DiscoverSearch): string {
   const filters = filtersOf(search);
   return [
     search.q !== undefined && `search(${quote(search.q)})`,
-    ranking && `in_ranking(${quote(ranking.path)})`,
     ...filters.map((filter) => filter[kind]?.(search)),
-    kind === "songs" && !ranking && !filters.some(({ isOfPack }) => isOfPack) && "!repeat",
+    kind === "songs" && !filters.some(({ isOfPack }) => isOfPack) && "!repeat",
   ]
     .filter(Boolean)
     .join(" && ");
@@ -221,12 +201,11 @@ export function filterOf(kind: Kind, search: DiscoverSearch, ranking?: Ranking):
 export type Label = { text: string; without: DiscoverSearch };
 
 /** The filters that are on, and how to take each one away. */
-export function labelsOf(search: DiscoverSearch, ranking: Ranking | undefined, names: Names): Label[] {
-  const labels = filtersOf(search).map(({ keys, text }) => ({
+export function labelsOf(search: DiscoverSearch, names: Names): Label[] {
+  return filtersOf(search).map(({ keys, text }) => ({
     text: text(search, names),
     without: Object.fromEntries(keys.map((key) => [key, undefined])),
   }));
-  return ranking ? [...labels, { text: names.list(ranking.path), without: { list: undefined } }] : labels;
 }
 
 /** If a filter leaves out what no site knows enough about. */
@@ -234,57 +213,81 @@ export function leavesOutUnknown(search: DiscoverSearch): boolean {
   return filtersOf(search).some(({ isOftenUnknown }) => isOftenUnknown);
 }
 
-export type Order = { value: string; name: string; orderBy?: string };
+export type Order = {
+  value: string;
+  name: string;
+  orderBy?: string;
+  /** The site that has the number. While it is off, nobody can sort by it. */
+  site?: string;
+  /** The number of a pack that the order goes by, which the list then shows. */
+  number?: PackNumber;
+};
 
-const MOST_PLAYED: Order = { value: "played", name: "Most played", orderBy: "-weekly_play_count" };
-const AS_IN_LIST: Order = { value: "list", name: "As in the list" };
-const BEST_MATCH: Order = { value: "match", name: "Best match" };
+const ARROWCLOUD = "indexers/arrowcloud";
+const MOST_PLAYED: Order = {
+  value: "played",
+  name: "Most played",
+  orderBy: "-arrowcloud_weekly_play_count",
+  site: ARROWCLOUD,
+  number: "plays",
+};
 const BY_NAME: Order = { value: "name", name: "Name", orderBy: "display_name" };
-const BY_ARTIST: Order = { value: "artist", name: "Artist", orderBy: "artist" };
-
-/** Events and step artists have the plays of their packs. */
-const MOST_PLAYED_PACKS: Order = { ...MOST_PLAYED, orderBy: "-publication_weekly_play_count" };
 const MOST_PACKS: Order = { value: "packs", name: "Number of packs", orderBy: "-publication_count" };
 
-/** The orders of a kind. The first one is the usual one. */
-export function ordersOf(kind: Kind, { q }: DiscoverSearch, ranking: Ranking | undefined): Order[] {
-  const asInList = ranking ? [AS_IN_LIST] : [];
-  const orders: Record<Kind, Order[]> = {
-    events: [{ value: "time", name: "Time" }, MOST_PLAYED_PACKS, MOST_PACKS, BY_NAME],
-    packs: [
-      ...asInList,
-      MOST_PLAYED,
-      { value: "newest", name: "Newest", orderBy: "-publish_time" },
-      BY_NAME,
-      { value: "songs", name: "Number of songs", orderBy: "-song_count" },
-    ],
-    songs: [...(ranking || q === undefined ? asInList : [BEST_MATCH]), MOST_PLAYED, BY_NAME, BY_ARTIST],
-    artists: [
-      ...asInList,
-      MOST_PLAYED_PACKS,
-      MOST_PACKS,
-      { value: "newest", name: "Newest pack", orderBy: "-latest_publish_time" },
-      BY_NAME,
-    ],
-  };
-  return orders[kind];
+/** The orders of each kind. The first one is the usual one. */
+const ORDERS: Record<Kind, Order[]> = {
+  events: [{ value: "time", name: "Time" }, MOST_PLAYED, MOST_PACKS, BY_NAME],
+  packs: [
+    MOST_PLAYED,
+    {
+      value: "players",
+      name: "Most players",
+      orderBy: "-arrowcloud_weekly_player_count",
+      site: ARROWCLOUD,
+      number: "players",
+    },
+    {
+      value: "popularity",
+      name: "Popularity on ArrowCloud",
+      orderBy: "-arrowcloud_popularity",
+      site: ARROWCLOUD,
+      number: "popularity",
+    },
+    {
+      value: "etterna",
+      name: "Most played on Etterna Online",
+      orderBy: "-etterna_online_play_count",
+      site: "indexers/etterna-online",
+      number: "etternaPlays",
+    },
+    { value: "newest", name: "Newest", orderBy: "-publish_time" },
+    BY_NAME,
+    { value: "songs", name: "Number of songs", orderBy: "-song_count" },
+  ],
+  songs: [MOST_PLAYED, BY_NAME, { value: "artist", name: "Artist", orderBy: "artist" }],
+  artists: [
+    MOST_PLAYED,
+    { value: "score", name: "Score on itgcontent.net", orderBy: "-itgcontent_score", site: "indexers/itgcontent" },
+    MOST_PACKS,
+    { value: "newest", name: "Newest pack", orderBy: "-latest_publish_time" },
+    BY_NAME,
+  ],
+};
+
+/** The orders to choose from. `off` has the paths of the sites that are off. */
+export function ordersOf(kind: Kind, { q }: DiscoverSearch, off: string[]): Order[] {
+  const orders = ORDERS[kind].filter(({ site }) => site === undefined || !off.includes(site));
+  return kind === "songs" && q !== undefined ? [{ value: "match", name: "Best match" }, ...orders] : orders;
 }
 
 /** The chosen order, or the usual one if the kind does not have it. */
-export function orderOf(kind: Kind, search: DiscoverSearch, ranking: Ranking | undefined): Order {
-  const orders = ordersOf(kind, search, ranking);
-  return orders.find(({ value }) => value === search.order) ?? orders[0] ?? AS_IN_LIST;
+export function orderOf(kind: Kind, search: DiscoverSearch, off: string[]): Order {
+  const orders = ordersOf(kind, search, off);
+  return orders.find(({ value }) => value === search.order) ?? orders[0] ?? BY_NAME;
 }
 
-/** Such as `This week on Step Harbor`. */
-export function rankingName({ displayName, periodDays }: Ranking, site: string): string {
-  const name = periodDays === 0 ? displayName : periodDays === 7 ? "This week" : `Last ${counted(periodDays, "day")}`;
-  return `${name} on ${site}`;
-}
-
-/** The top lists to choose from, each name once: a site can have many with random songs. The one that is on is always there. */
-export function topListsOf(rankings: Ranking[], list: string | undefined, nameOf: (ranking: Ranking) => string) {
-  const isOn = ({ path }: Ranking) => path === list;
-  const byName = new Map([...rankings, ...rankings.filter(isOn)].map((each) => [nameOf(each), each.path]));
-  return [...byName].map(([name, value]) => ({ value, name }));
+/** The numbers that a list of packs shows: the one that it is sorted by, and then the first others of sites that are on. */
+export function numbersOf({ number }: Order, off: string[]): PackNumber[] {
+  const offered = ordersOf("packs", {}, off).map((order) => order.number);
+  return [...new Set([number, ...offered])].filter((each) => each !== undefined).slice(0, 2);
 }

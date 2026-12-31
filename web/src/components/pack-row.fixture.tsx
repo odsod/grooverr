@@ -1,12 +1,13 @@
 import { create } from "@bufbuild/protobuf";
 import { CompassIcon, DownloadIcon } from "lucide-react";
 
-import { type PackFacts, PackHeadings, PackRow } from "@/components/pack-row";
+import { type PackFacts, PackHeadings, type PackNumber, PackRow } from "@/components/pack-row";
 import { Button } from "@/components/ui/button";
 import { LevelCountSchema } from "@/gen/api/grooverr/v1/level_count_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 const nothing = () => {};
+const NUMBERS: PackNumber[] = ["plays", "players"];
 const levels = [3, 6, 9, 10, 12].map((level, index) =>
   create(LevelCountSchema, { stepsType: StepsType.DANCE_SINGLE, level, chartCount: 2 + index * 3 }),
 );
@@ -16,8 +17,7 @@ const unknown: PackFacts = {
   stepArtists: [],
   isIncomplete: false,
   levels: [],
-  playsByWeek: [],
-  playersByWeek: [],
+  numbers: {},
 };
 const event = { path: "events/lantern-cup-2026", name: "Lantern Cup 2026", isOn: true };
 const full: PackFacts = {
@@ -31,9 +31,10 @@ const full: PackFacts = {
   ],
   songCount: 24,
   levels,
-  weeklyPlays: 905,
-  playsByWeek: [18, 25, 33, 41, 55, 72, 88, 110, 145, 210, 304, 905],
-  playersByWeek: [9, 12, 15, 18, 24, 31, 38, 47, 58, 72, 89, 129],
+  numbers: {
+    plays: { value: 905, byWeek: [18, 25, 33, 41, 55, 72, 88, 110, 145, 210, 304, 905] },
+    players: { value: 129, byWeek: [9, 12, 15, 18, 24, 31, 38, 47, 58, 72, 89, 129] },
+  },
   year: 2026,
 };
 const get = (
@@ -51,7 +52,7 @@ const inDiscover = (
 function List({ children }: { children: React.ReactNode }) {
   return (
     <div className="@container rounded-lg border bg-card text-card-foreground">
-      <PackHeadings />
+      <PackHeadings numbers={NUMBERS} />
       <ul>{children}</ul>
     </div>
   );
@@ -59,19 +60,20 @@ function List({ children }: { children: React.ReactNode }) {
 
 const rows = (
   <>
-    <PackRow facts={full} isOpen={false} onToggle={nothing} action={get}>
+    <PackRow facts={full} numbers={NUMBERS} isOpen={false} onToggle={nothing} action={get}>
       {null}
     </PackRow>
     <PackRow
       facts={{ ...full, name: "Lantern Nights 2025", event: { ...event, name: "Lantern Cup 2025", isOn: false } }}
       levels={{ min: 9, max: 11 }}
+      numbers={NUMBERS}
       isOpen
       onToggle={nothing}
       action={get}
     >
       <p className="border-b p-3">What is in it.</p>
     </PackRow>
-    <PackRow facts={unknown} isOpen={false} onToggle={nothing} action={get}>
+    <PackRow facts={unknown} numbers={NUMBERS} isOpen={false} onToggle={nothing} action={get}>
       {null}
     </PackRow>
   </>
@@ -95,6 +97,7 @@ export default (
             key={facts.name}
             facts={facts}
             picture=""
+            numbers={NUMBERS}
             isOpen={false}
             onToggle={nothing}
             action={facts.isIncomplete ? get : inDiscover}
@@ -110,6 +113,7 @@ export default (
         <PackRow
           facts={{ ...full, name: "A Pack Whose Name Is Much Too Long for a Phone", songCount: 7, isIncomplete: true }}
           picture=""
+          numbers={NUMBERS}
           isOpen={false}
           onToggle={nothing}
           action={get}

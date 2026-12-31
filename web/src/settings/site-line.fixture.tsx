@@ -10,7 +10,7 @@ const site = {
   siteUrl: "https://example.com/",
   enabled: true,
   state: Indexer_State.ACTIVE,
-  provides: [Indexer_Provides.RELEASES, Indexer_Provides.LEVELS, Indexer_Provides.RANKINGS],
+  provides: [Indexer_Provides.RELEASES, Indexer_Provides.LEVELS, Indexer_Provides.PLAYS],
   readTime: timestampFromDate(new Date(2026, 0, 1, 11, 30)),
 };
 const problem = (message: string, reason = Problem_Reason.SITE_DOWN) => [{ message, reason }];
@@ -48,7 +48,6 @@ export default (
       <SiteLine
         key={each.path}
         site={each}
-        rankings={each.provides.includes(Indexer_Provides.RANKINGS) ? ["Popular packs", "Official songs"] : []}
         disabled={index === 1}
         onTurn={nothing}
         onTest={nothing}

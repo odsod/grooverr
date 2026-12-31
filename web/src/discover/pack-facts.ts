@@ -3,7 +3,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useQuery } from "@connectrpc/connect-query";
 
 import { LARGEST_PAGE } from "@/api/all-pages";
-import type { PackFacts } from "@/components/pack-row";
+import type { PackFacts, PackNumber } from "@/components/pack-row";
 import { resultsOf, useEvents, useNames } from "@/discover/use-catalogue";
 import { Event_State } from "@/gen/api/grooverr/v1/event_pb";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
@@ -11,6 +11,28 @@ import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
 import type { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { songsOfStyle } from "@/library/use-library";
+
+/** Not in the list of packs of the library, because plays there look like those of the person. */
+export const LIBRARY_NUMBERS: PackNumber[] = ["players"];
+
+function numbersOf(publication: Publication): PackFacts["numbers"] {
+  const { field } = PublicationSchema;
+  const { arrowcloudWeeklyPlayCount: plays, arrowcloudWeeklyPlayerCount: players } = publication;
+  return {
+    ...(isFieldSet(publication, field.arrowcloudWeeklyPlayCount) && {
+      plays: { value: plays, byWeek: publication.arrowcloudWeeklyPlayCounts },
+    }),
+    ...(isFieldSet(publication, field.arrowcloudWeeklyPlayerCount) && {
+      players: { value: players, byWeek: publication.arrowcloudWeeklyPlayerCounts },
+    }),
+    ...(isFieldSet(publication, field.arrowcloudPopularity) && {
+      popularity: { value: publication.arrowcloudPopularity },
+    }),
+    ...(isFieldSet(publication, field.etternaOnlinePlayCount) && {
+      etternaPlays: { value: publication.etternaOnlinePlayCount },
+    }),
+  };
+}
 
 /** What a row says about a pack, in Discover and in Library. */
 export function usePackFacts() {
@@ -22,9 +44,8 @@ export function usePackFacts() {
 
   /** What the sites know. Of `own`, a pack of the library that lacks some songs, only how many it has. */
   const ofPublication = (publication: Publication, own?: Pack): PackFacts => {
-    const { songCount, weeklyPlayCount } = PublicationSchema.field;
+    const { songCount } = PublicationSchema.field;
     const published = isFieldSet(publication, songCount) ? publication.songCount : undefined;
-    const weekly = publication.rankingEntries.find(({ weeklyPlayCounts }) => weeklyPlayCounts.length > 0);
     return {
       name: publication.displayName,
       event: eventOf(publication.event),
@@ -34,9 +55,7 @@ export function usePackFacts() {
       isIncomplete: own !== undefined,
       publishedSongCount: published,
       levels: publication.levels,
-      weeklyPlays: isFieldSet(publication, weeklyPlayCount) ? publication.weeklyPlayCount : undefined,
-      playsByWeek: weekly?.weeklyPlayCounts ?? [],
-      playersByWeek: weekly?.weeklyPlayerCounts ?? [],
+      numbers: numbersOf(publication),
       year: publication.publishTime && timestampDate(publication.publishTime).getFullYear(),
     };
   };
