@@ -21,10 +21,10 @@ design:
 
 ## Behavior
 
-- Open Discover without a search → popular packs, popular songs and new packs that the library lacks. Each list says which site it comes from.
+- Open Discover without a search → all packs, those that people play most first. The songs are in the order of the plays of their packs, because no site counts
+  the plays of all songs. A top list says which site it comes from.
 - Where a site says it, a popular pack shows its plays and players of this week, how the players changed from week to week, and its score beside that of the
   others. Where a site does not, nothing takes that place.
-- Popular songs come from a site that has their files. So each can be played as a preview, or downloaded by itself.
 - Search → results from all enabled indexers in one list. Each result shows its
   indexer, size, number of songs if known, and whether the library has it.
 - The same pack in several indexers → one result that names each of them. A download uses the first in the order that an Admin

@@ -102,7 +102,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 ### Songs
 
-- **Each song is in a pack.** A site's category of loose songs is a pack too ([ADR-0009](0009-indexers.md#single-songs-stay-in-their-pack)).
+- **Each song is in a pack.**
 - **All packs are in the catalogue, but not all songs.** A song is there if it is in a list of a site, in a search, in a pack of ArrowCloud, or in a pack that somebody opened. To read each pack
   is too much for the sites.
 - A song comes from its own file, or out of the archive of its pack. The client does not see a difference.

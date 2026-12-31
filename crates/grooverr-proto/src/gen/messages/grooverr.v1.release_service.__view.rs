@@ -289,9 +289,9 @@ pub struct ListReleasesRequestView<'a> {
     ///
     /// Examples:
     /// - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
-    /// - The songs of a pack: `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234"`
+    /// - The songs of a pack: `pack_release == "indexers/stepmania-online/releases/pack-1234"`
     /// - Those that can have steps between 9 and 11, and that the library does not have:
-    ///   `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
+    ///   `pack_release == "indexers/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -626,9 +626,9 @@ impl ListReleasesRequestOwnedView {
     ///
     /// Examples:
     /// - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
-    /// - The songs of a pack: `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234"`
+    /// - The songs of a pack: `pack_release == "indexers/stepmania-online/releases/pack-1234"`
     /// - Those that can have steps between 9 and 11, and that the library does not have:
-    ///   `pack_release == "indexers/zenius-i-vanisher/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
+    ///   `pack_release == "indexers/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
     ///
     /// Field 4: `filter`
     #[must_use]
@@ -688,7 +688,7 @@ pub struct ListReleasesResponseView<'a> {
     ///
     /// Field 3: `total_size`
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/zenius-i-vanisher`. GetIndexer says why. More kinds of paths
+    /// The indexers that failed, such as `indexers/stepmania-online`. GetIndexer says why. More kinds of paths
     /// can be added.
     ///
     /// Field 4: `unreachable`
@@ -1011,7 +1011,7 @@ impl ListReleasesResponseOwnedView {
     pub fn total_size(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_size
     }
-    /// The indexers that failed, such as `indexers/zenius-i-vanisher`. GetIndexer says why. More kinds of paths
+    /// The indexers that failed, such as `indexers/stepmania-online`. GetIndexer says why. More kinds of paths
     /// can be added.
     ///
     /// Field 4: `unreachable`

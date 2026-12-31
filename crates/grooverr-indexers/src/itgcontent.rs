@@ -21,7 +21,6 @@ pub(crate) static INFO: Info = Info {
     site_url: SITE,
     base_url: SITE,
     provides: &[Provides::RANKINGS],
-    song_archives: false,
 };
 
 pub(crate) struct ItgContent(Http);
@@ -132,7 +131,6 @@ fn step_artists(authors: &Authors, update_time: Option<Timestamp>) -> RankingLis
         ranking,
         entries,
         levels: std::collections::HashMap::new(),
-        releases: std::collections::HashMap::new(),
         ..RankingList::default()
     }
 }
@@ -170,7 +168,6 @@ fn rip_list(rip: &Rip) -> RankingList {
         ranking,
         entries,
         levels: std::collections::HashMap::new(),
-        releases: std::collections::HashMap::new(),
         ..RankingList::default()
     }
 }

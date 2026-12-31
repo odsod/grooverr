@@ -23,9 +23,6 @@ const ARROWCLOUD: &str = "indexers/arrowcloud";
 const RANKING: &str = "indexers/arrowcloud/rankings/popular-packs";
 const WEEK: &str = "indexers/arrowcloud/rankings/popular-packs-week";
 const SMO: &str = "indexers/stepmania-online";
-const ZENIUS: &str = "indexers/zenius-i-vanisher";
-const ZIV_TOP_OFFICIAL: &str = "indexers/zenius-i-vanisher/rankings/top-official";
-const ZIV_TOP_USER: &str = "indexers/zenius-i-vanisher/rankings/top-user";
 const ITGCONTENT: &str = "indexers/itgcontent";
 const ETTERNA: &str = "indexers/etterna-online";
 const ETTERNA_POPULAR: &str = "indexers/etterna-online/rankings/popular-packs";
@@ -107,16 +104,6 @@ fn smo_pack_list(rows: &[(u64, &str, i32)]) -> String {
     text
 }
 
-fn zenius_listing(rows: &[(u64, &str)]) -> String {
-    let mut options =
-        String::from(r#"<html><body><select><option value="0">Select Simfile Category</option>"#);
-    for (id, name) in rows {
-        write!(options, r#"<option value="{id}">{name}</option>"#).unwrap();
-    }
-    options.push_str("</select></body></html>");
-    options
-}
-
 fn smo_handler(pack_list: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
     move |path| match path {
         "/api/packs" => Reply::ok(pack_list.clone()),
@@ -126,53 +113,10 @@ fn smo_handler(pack_list: String) -> impl Fn(&str) -> Reply + Send + Sync + 'sta
     }
 }
 
-fn zenius_top_page(heading: &str, rows: &[(u64, &str, &str, u64, &str, &str)]) -> String {
-    let rows = rows.iter().fold(String::new(), |mut out, row| {
-        let (id, title, artist, category, pack, downloads) = row;
-        let _ = write!(
-            out,
-            r#"<tr><td class="border"><a href="viewsimfile.php?simfileid={id}" title="{title} / {artist}">{title}</a></td><td class="border"><a href="viewsimfilecategory.php?categoryid={category}">{pack}</a></td><td class="border right">{downloads}</td></tr>"#
-        );
-        out
-    });
-    format!(
-        r#"<html><body><table width="100%"><tr><th colspan="3">{heading}</th></tr><tr><th class="small">Name</th><th class="small">Category</th><th class="small">Downloads</th></tr>{rows}</table></body></html>"#
-    )
-}
-
-fn zenius_default_top() -> String {
-    zenius_top_page(
-        "Top Official Simfiles",
-        &[(90, "Other Song", "Other Artist", 90, "Other Pack", "1,000")],
-    )
-}
-
-fn zenius_site(
-    official: String,
-    user: String,
-    listing: String,
-) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
-    move |path| match path {
-        "/simfiles.php?category=top-official" => Reply::ok(official.clone()),
-        "/simfiles.php?category=top-user" => Reply::ok(user.clone()),
-        "/simfiles.php?category=simfiles" => Reply::ok(listing.clone()),
-        "/simfiles.php?category=latest-user" => {
-            Reply::ok("<html><body><table></table></body></html>")
-        }
-        _ => Reply::status(404),
-    }
-}
-
-fn zenius_handler(listing: String) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
-    let top = zenius_default_top();
-    zenius_site(top.clone(), top, listing)
-}
-
 async fn server_with_all(
     arrowcloud: &str,
     itgcontent: &str,
     stepmania: &str,
-    zenius: &str,
     adjust: impl FnOnce(&mut Config),
 ) -> TestServer {
     let folder = tempfile::tempdir().unwrap();
@@ -180,7 +124,6 @@ async fn server_with_all(
     config.indexer_sites = [
         ("arrowcloud", arrowcloud.to_owned()),
         ("stepmania-online", stepmania.to_owned()),
-        ("zenius-i-vanisher", zenius.to_owned()),
         ("itgcontent", itgcontent.to_owned()),
     ]
     .into();
@@ -192,17 +135,15 @@ async fn server_with_all(
 async fn server_with(
     arrowcloud: &str,
     stepmania: &str,
-    zenius: &str,
     adjust: impl FnOnce(&mut Config),
 ) -> TestServer {
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    server_with_all(arrowcloud, &itgcontent.url, stepmania, zenius, adjust).await
+    server_with_all(arrowcloud, &itgcontent.url, stepmania, adjust).await
 }
 
 async fn server_for(arrowcloud: &FakeSite) -> TestServer {
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
-    server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await
+    server_with(&arrowcloud.url, &smo.url, |_| {}).await
 }
 
 fn default_itg_authors() -> String {
@@ -282,36 +223,7 @@ fn itg_handler(authors: String, rips: String) -> impl Fn(&str) -> Reply + Send +
 async fn ranking_server(itgcontent: &FakeSite) -> TestServer {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
-    server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await
-}
-
-async fn zenius_top_server(
-    official: String,
-    user: String,
-    listing: String,
-    smo_packs: &[(u64, &str, i32)],
-) -> (FakeSite, TestServer) {
-    let zenius = FakeSite::start(zenius_site(official, user, listing)).await;
-    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let smo = FakeSite::start(smo_handler(smo_pack_list(smo_packs))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await;
-    (zenius, server)
+    server_with_all(&arrowcloud.url, &itgcontent.url, &smo.url, |_| {}).await
 }
 
 async fn default_server() -> (FakeSite, TestServer) {
@@ -783,15 +695,8 @@ async fn a_ranking_site_that_is_down_is_in_unreachable() {
         .call("ListRankings", json!({"parent": "indexers/-"}))
         .await
         .unwrap();
-    assert_eq!(
-        paths(&list),
-        vec![
-            ZIV_TOP_OFFICIAL.to_owned(),
-            ITG_ARTISTS.to_owned(),
-            ZIV_TOP_USER.to_owned(),
-        ]
-    );
-    assert_eq!(list["totalSize"], 3);
+    assert_eq!(paths(&list), vec![ITG_ARTISTS.to_owned(),]);
+    assert_eq!(list["totalSize"], 1);
     assert_eq!(
         unreachable(&list),
         vec![ARROWCLOUD.to_owned(), "indexers/etterna-online".to_owned()]
@@ -823,8 +728,7 @@ async fn a_ranking_site_that_is_down_is_in_unreachable() {
 async fn a_release_site_that_is_down_is_not_asked_by_a_ranking() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(|_| Reply::status(503).header("Retry-After", "60")).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
-    let server = server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await;
+    let server = server_with(&arrowcloud.url, &smo.url, |_| {}).await;
     let answer = server
         .member()
         .call("ListRankingEntries", json!({"parent": RANKING}))
@@ -878,8 +782,7 @@ async fn an_indexer_that_is_off_is_not_asked() {
 async fn a_site_without_rankings_is_not_asked_or_marked() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
-    let server = server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await;
+    let server = server_with(&arrowcloud.url, &smo.url, |_| {}).await;
     let answer = server
         .member()
         .call("ListRankings", json!({"parent": SMO}))
@@ -911,317 +814,6 @@ async fn list_releases_does_not_ask_arrowcloud() {
         .await
         .unwrap();
     assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
-}
-
-fn zenius_top_pages() -> (String, String) {
-    let official = zenius_top_page(
-        "Top Official Simfiles",
-        &[
-            (
-                40,
-                "Xepher",
-                "Tatsh",
-                1,
-                "DanceDanceRevolution SuperNOVA (AC) (International)",
-                "48,920",
-            ),
-            (
-                1,
-                "Fascination MAXX",
-                "100-200-400",
-                1,
-                "DanceDanceRevolution SuperNOVA (AC) (International)",
-                "42,384",
-            ),
-        ],
-    );
-    let user = zenius_top_page(
-        "Top User Simfiles",
-        &[(
-            20816,
-            "I know You know",
-            "Suke+Suke feat. Ribbon",
-            789,
-            "DigiMindAxel's original simfiles alpha style",
-            "26,543",
-        )],
-    );
-    (official, user)
-}
-
-#[tokio::test]
-async fn zenius_lists_top_simfiles_by_downloads() {
-    let (official, user) = zenius_top_pages();
-    let (site, server) = zenius_top_server(
-        official,
-        user,
-        zenius_listing(&[(1, "Other Pack")]),
-        &[(1, "Other Pack", 1)],
-    )
-    .await;
-    let list = server
-        .member()
-        .call("ListRankings", json!({"parent": ZENIUS}))
-        .await
-        .unwrap();
-    assert_eq!(paths(&list), vec![ZIV_TOP_OFFICIAL, ZIV_TOP_USER]);
-    assert_eq!(list["totalSize"], 2);
-    assert_eq!(unreachable(&list).len(), 0);
-    let official = results(&list)
-        .into_iter()
-        .find(|ranking| ranking["path"] == ZIV_TOP_OFFICIAL)
-        .unwrap();
-    assert_eq!(official["displayName"], "Official songs");
-    assert_eq!(official["entryType"], "SONG");
-    assert_eq!(official["entryCount"], 2);
-    assert!(
-        official["description"]
-            .as_str()
-            .unwrap()
-            .contains("downloads")
-    );
-    assert_eq!(
-        official["pageUrl"],
-        "https://zenius-i-vanisher.com/v5.2/simfiles.php?category=top-official"
-    );
-    let user = results(&list)
-        .into_iter()
-        .find(|ranking| ranking["path"] == ZIV_TOP_USER)
-        .unwrap();
-    assert_eq!(user["displayName"], "User songs");
-    assert_eq!(user["entryType"], "SONG");
-    assert_eq!(user["entryCount"], 1);
-    assert_eq!(
-        user["pageUrl"],
-        "https://zenius-i-vanisher.com/v5.2/simfiles.php?category=top-user"
-    );
-    assert_eq!(
-        site.paths(),
-        vec![
-            "/simfiles.php?category=top-official".to_owned(),
-            "/simfiles.php?category=top-user".to_owned(),
-        ]
-    );
-}
-
-#[tokio::test]
-async fn zenius_top_entries_have_song_fields() {
-    let (official, user) = zenius_top_pages();
-    let (_site, server) = zenius_top_server(
-        official,
-        user,
-        zenius_listing(&[(1, "Other Pack")]),
-        &[(1, "Other Pack", 1)],
-    )
-    .await;
-    let entries = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ZIV_TOP_OFFICIAL}))
-        .await
-        .unwrap();
-    assert_eq!(
-        paths(&entries),
-        vec![
-            format!("{ZIV_TOP_OFFICIAL}/entries/40"),
-            format!("{ZIV_TOP_OFFICIAL}/entries/1"),
-        ]
-    );
-    let first = &results(&entries)[0];
-    assert_eq!(first["displayName"], "Xepher");
-    assert_eq!(first["type"], "SONG");
-    assert_eq!(first["position"], 1);
-    assert_eq!(first["artist"], "Tatsh");
-    assert_eq!(
-        first["packDisplayName"],
-        "DanceDanceRevolution SuperNOVA (AC) (International)"
-    );
-    assert_eq!(first["score"], json!(48920.0));
-    assert!(first.get("playCount").is_none(), "{first}");
-    assert!(first.get("pack").is_none(), "{first}");
-    let entries = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ZIV_TOP_USER}))
-        .await
-        .unwrap();
-    assert_eq!(
-        paths(&entries),
-        vec![format!("{ZIV_TOP_USER}/entries/20816")]
-    );
-    let first = &results(&entries)[0];
-    assert_eq!(first["displayName"], "I know You know");
-    assert_eq!(first["artist"], "Suke+Suke feat. Ribbon");
-    assert_eq!(first["score"], json!(26543.0));
-}
-
-#[tokio::test]
-async fn zenius_top_entries_link_to_the_library() {
-    let song = TestSong::new("Song One").with_artist("Bob");
-    let official = zenius_top_page(
-        "Top Official Simfiles",
-        &[
-            (101, "Song One", "Bob", 10, "Pack One", "1,000"),
-            (102, "Missing Song", "Nobody", 11, "Missing Pack", "900"),
-        ],
-    );
-    let user = zenius_top_page(
-        "Top User Simfiles",
-        &[(103, "Other Song", "Other Artist", 10, "Pack One", "800")],
-    );
-    let (_site, server) = zenius_top_server(
-        official,
-        user,
-        zenius_listing(&[(10, "Pack One")]),
-        &[(1, "Pack One", 1)],
-    )
-    .await;
-    song.write(&server.packs().join("Pack One"));
-    server.refresh().await;
-    let song_path = server
-        .list("ListSongs", json!({"parent": "packs/-"}))
-        .await
-        .into_iter()
-        .find(|song| song["displayName"] == "Song One")
-        .unwrap()["path"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    let answer = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ZIV_TOP_OFFICIAL}))
-        .await
-        .unwrap();
-    let entries = results(&answer);
-    assert_eq!(entries[0]["song"], song_path);
-    assert!(entries[0].get("pack").is_none(), "{}", entries[0]);
-    assert!(entries[1].get("song").is_none(), "{}", entries[1]);
-}
-
-#[tokio::test]
-async fn zenius_top_songs_do_not_ask_for_packs() {
-    let (official, user) = zenius_top_pages();
-    let zenius = FakeSite::start(zenius_site(
-        official,
-        user,
-        zenius_listing(&[(1, "Other Pack")]),
-    ))
-    .await;
-    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let smo = FakeSite::start(|_| Reply::status(503).header("Retry-After", "60")).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await;
-    let answer = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ZIV_TOP_OFFICIAL}))
-        .await
-        .unwrap();
-    assert_eq!(results(&answer).len(), 2);
-    assert_eq!(unreachable(&answer).len(), 0);
-    let entry = server
-        .member()
-        .call(
-            "GetRankingEntry",
-            json!({"path": format!("{ZIV_TOP_OFFICIAL}/entries/40")}),
-        )
-        .await
-        .unwrap();
-    assert_eq!(entry["displayName"], "Xepher");
-    assert!(smo.requests().is_empty(), "{:?}", smo.paths());
-}
-
-#[tokio::test]
-async fn an_off_zenius_indexer_offers_no_ranking_or_release() {
-    let (official, user) = zenius_top_pages();
-    let (_site, server) = zenius_top_server(
-        official,
-        user,
-        zenius_listing(&[(1, "Other Pack")]),
-        &[(1, "Other Pack", 1)],
-    )
-    .await;
-    server
-        .admin()
-        .call(
-            "UpdateIndexer",
-            json!({"path": ZENIUS, "indexer": {"enabled": false}, "update_mask": "enabled"}),
-        )
-        .await
-        .unwrap();
-    let list = server
-        .member()
-        .call("ListRankings", json!({"parent": "indexers/-"}))
-        .await
-        .unwrap();
-    assert!(
-        results(&list)
-            .iter()
-            .all(|ranking| !ranking["path"].as_str().unwrap().starts_with(ZENIUS))
-    );
-    let failure = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ZIV_TOP_OFFICIAL}))
-        .await
-        .unwrap_err();
-    assert_eq!(failure.reason, "NOT_FOUND", "{failure}");
-    let failure = server
-        .member()
-        .call(
-            "GetRankingEntry",
-            json!({"path": format!("{ZIV_TOP_OFFICIAL}/entries/40")}),
-        )
-        .await
-        .unwrap_err();
-    assert_eq!(failure.reason, "NOT_FOUND", "{failure}");
-}
-
-#[tokio::test]
-async fn zenius_top_page_without_a_table_is_changed() {
-    let user = zenius_top_page(
-        "Top User Simfiles",
-        &[(1, "Other Song", "Other Artist", 1, "Other Pack", "1,000")],
-    );
-    for official in [
-        "<html><body>gone</body></html>".to_owned(),
-        r"<html><body><table><tr><th>Downloads</th></tr></table></body></html>".to_owned(),
-    ] {
-        let (_site, server) = zenius_top_server(
-            official,
-            user.clone(),
-            zenius_listing(&[(1, "Other Pack")]),
-            &[(1, "Other Pack", 1)],
-        )
-        .await;
-        let failure = server
-            .member()
-            .call("GetRanking", json!({"path": ZIV_TOP_OFFICIAL}))
-            .await
-            .unwrap_err();
-        assert_eq!(failure.reason, "BLOCKED_BY_PROBLEM", "{failure}");
-        assert!(
-            failure.json["details"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|detail| detail["debug"]["reason"] == "INDEXER_CHANGED"),
-            "{failure}"
-        );
-        let indexer = server
-            .member()
-            .call("GetIndexer", json!({"path": ZENIUS}))
-            .await
-            .unwrap();
-        assert_eq!(indexer["state"], "FAILED", "{indexer}");
-        assert_eq!(
-            indexer["problems"][0]["reason"], "INDEXER_CHANGED",
-            "{indexer}"
-        );
-    }
 }
 
 #[tokio::test]
@@ -1407,15 +999,7 @@ async fn song_entries_link_to_the_library_and_filter_step_artists() {
     )]);
     let itgcontent = FakeSite::start(itg_handler(authors, rips)).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Pack One", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await;
+    let server = server_with_all(&arrowcloud.url, &itgcontent.url, &smo.url, |_| {}).await;
     song.write(&server.packs().join("Pack One"));
     server.refresh().await;
     let song_path = server
@@ -1465,15 +1049,7 @@ async fn testing_ranking_indexers_asks_one_small_request() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await;
+    let server = server_with_all(&arrowcloud.url, &itgcontent.url, &smo.url, |_| {}).await;
     let cases = [
         (
             ARROWCLOUD,
@@ -1572,10 +1148,7 @@ async fn list_rankings_sorts_by_display_name_by_default() {
     let list = server
         .call("ListRankings", json!({"parent": "indexers/-"}))
         .await;
-    assert_eq!(
-        paths(&list),
-        vec![ZIV_TOP_OFFICIAL, RANKING, WEEK, ITG_ARTISTS, ZIV_TOP_USER]
-    );
+    assert_eq!(paths(&list), vec![RANKING, WEEK, ITG_ARTISTS]);
 }
 
 #[tokio::test]
@@ -1631,20 +1204,11 @@ async fn etterna_lists_popular_packs() {
 async fn step_artists_do_not_ask_for_packs() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
     let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await;
+    let server = server_with_all(&arrowcloud.url, &itgcontent.url, &smo.url, |_| {}).await;
     let answer = server
         .call("ListRankingEntries", json!({"parent": ITG_ARTISTS}))
         .await;
     assert_eq!(results(&answer).len(), 1);
     assert_eq!(smo.requests().len(), 0, "{:?}", smo.paths());
-    assert_eq!(zenius.requests().len(), 0, "{:?}", zenius.paths());
 }

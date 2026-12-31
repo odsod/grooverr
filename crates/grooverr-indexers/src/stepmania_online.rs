@@ -26,7 +26,6 @@ pub(crate) static INFO: Info = Info {
     site_url: BASE,
     base_url: BASE,
     provides: &[Provides::RELEASES, Provides::STEP_ARTISTS],
-    song_archives: false,
 };
 
 pub(crate) struct StepManiaOnline(Http);

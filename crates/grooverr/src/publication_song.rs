@@ -248,7 +248,6 @@ struct SiteData {
     packs: Vec<Release>,
     rankings: Vec<RankingList>,
     chart_songs: Vec<(String, Vec<ChartSong>)>,
-    song_archives: bool,
     ready: bool,
 }
 
@@ -321,45 +320,19 @@ impl SongBuilder {
     }
 }
 
-fn ranking_offers(
-    list: &RankingList,
-    entry: &RankingEntry,
-    site: usize,
-    song_archives: bool,
-) -> Vec<SongOffer> {
+fn ranking_offer(entry: &RankingEntry, site: usize) -> Option<SongOffer> {
     if entry.r#type.and_then(|kind| kind.as_known()) != Some(EntryType::SONG) {
-        return Vec::new();
+        return None;
     }
-    let Some(entry_path) = entry.path.as_deref().filter(|path| !path.is_empty()) else {
-        return Vec::new();
+    let path = entry.path.clone().filter(|path| !path.is_empty())?;
+    let release = Release {
+        display_name: entry.display_name.clone(),
+        r#type: Some(ReleaseType::SONG.into()),
+        artist: entry.artist.clone(),
+        pack_display_name: entry.pack_display_name.clone(),
+        ..Release::default()
     };
-    let mut paths = list
-        .releases
-        .get(entry_path)
-        .into_iter()
-        .flatten()
-        .filter(|path| !path.is_empty())
-        .cloned()
-        .map(Some)
-        .collect::<Vec<_>>();
-    if paths.is_empty() {
-        paths.push(None);
-    }
-    paths
-        .into_iter()
-        .filter_map(|path| {
-            let release = Release {
-                path,
-                display_name: entry.display_name.clone(),
-                r#type: Some(ReleaseType::SONG.into()),
-                artist: entry.artist.clone(),
-                pack_display_name: entry.pack_display_name.clone(),
-                has_preview: Some(song_archives),
-                ..Release::default()
-            };
-            SongOffer::new(site, release, Some((entry_path.to_owned(), entry.clone())))
-        })
-        .collect()
+    SongOffer::new(site, release, Some((path, entry.clone())))
 }
 
 fn song_slug(title: &str, artist: Option<&str>) -> String {
@@ -404,7 +377,6 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
             rankings,
             chart_songs,
             path,
-            song_archives: info.song_archives,
             ready: !matches!(state, Some(IndexerState::SUSPENDED | IndexerState::FAILED)),
         });
     }
@@ -468,9 +440,11 @@ fn site_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
         offers.push(offer);
     }
     for list in &site.rankings {
-        for entry in &list.entries {
-            offers.extend(ranking_offers(list, entry, index, site.song_archives));
-        }
+        offers.extend(
+            list.entries
+                .iter()
+                .filter_map(|entry| ranking_offer(entry, index)),
+        );
     }
     offers
 }
@@ -599,7 +573,7 @@ fn build_song(
     else {
         return Ok(None);
     };
-    let mut releases = song_releases(&builder.offers, context.sites);
+    let mut releases = song_releases(&builder.offers);
     if releases.is_empty() {
         releases.clone_from(&publication.releases);
     }
@@ -671,18 +645,11 @@ fn song_levels(offers: &[SongOffer]) -> Option<(i32, i32)> {
     exact.or(range)
 }
 
-fn song_releases(offers: &[SongOffer], sites: &[SiteData]) -> Vec<String> {
+fn song_releases(offers: &[SongOffer]) -> Vec<String> {
     let mut releases = Vec::new();
-    for own_file in [true, false] {
-        for offer in offers
-            .iter()
-            .filter(|offer| sites[offer.site].song_archives == own_file)
-        {
-            if let Some(path) = offer.release_path()
-                && !releases.iter().any(|known| known == path)
-            {
-                releases.push(path.to_owned());
-            }
+    for path in offers.iter().filter_map(SongOffer::release_path) {
+        if !releases.iter().any(|known| known == path) {
+            releases.push(path.to_owned());
         }
     }
     releases

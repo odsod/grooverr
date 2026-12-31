@@ -60,7 +60,7 @@ type KindListProps = Asked & {
 
 /** What there is of one kind. */
 export function KindList({ kind, lists, isShort, opened, ...props }: KindListProps) {
-  const { search, rankings } = props;
+  const { search } = props;
   const count = isShort ? FEW : undefined;
   const songs = lists.songs.data?.pages.map(({ results }) => results) ?? [];
   return (
@@ -77,7 +77,6 @@ export function KindList({ kind, lists, isShort, opened, ...props }: KindListPro
       {kind === "songs" && (
         <PublicationSongs
           pages={isShort ? songs.slice(0, 1).map((page) => page.slice(0, FEW)) : songs}
-          ranking={listOf(search, "songs", rankings)}
           opened={opened}
         />
       )}

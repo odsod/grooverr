@@ -693,7 +693,7 @@ pub struct ListPublicationsResponseView<'a> {
     ///
     /// Field 3: `total_size`
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
+    /// The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
     /// of paths can be added.
     ///
     /// Field 4: `unreachable`
@@ -1018,7 +1018,7 @@ impl ListPublicationsResponseOwnedView {
     pub fn total_size(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_size
     }
-    /// The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
+    /// The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
     /// of paths can be added.
     ///
     /// Field 4: `unreachable`

@@ -565,7 +565,7 @@ pub struct ListPublicationsResponse {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
+    /// The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
     /// of paths can be added.
     ///
     /// Field 4: `unreachable`

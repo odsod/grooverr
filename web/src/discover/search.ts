@@ -193,12 +193,10 @@ export function kindsOf(search: DiscoverSearch, rankings: Ranking[]): Kind[] {
   );
 }
 
-/** The top list of a kind: the chosen one, or as long as nothing is chosen, the first one of step artists, and of songs by their downloads. */
+/** The top list of a kind: the chosen one. As long as nothing is chosen, step artists have the first one, because it says who is popular. */
 export function listOf(search: DiscoverSearch, kind: Kind, rankings: Ranking[]): Ranking | undefined {
-  if (kind !== "packs" && search.list === undefined && !isNarrowed(search, rankings))
-    return rankings.find(
-      (each) => ENTRY_TYPES[each.entryType] === kind && (kind !== "songs" || scoreName(each) === "Downloads"),
-    );
+  if (kind === "artists" && search.list === undefined && !isNarrowed(search, rankings))
+    return rankings.find((each) => ENTRY_TYPES[each.entryType] === kind);
   return chosenList(search, rankings);
 }
 
@@ -276,9 +274,4 @@ export function topListsOf(rankings: Ranking[], list: string | undefined, nameOf
   const isOn = ({ path }: Ranking) => path === list;
   const byName = new Map([...rankings, ...rankings.filter(isOn)].map((each) => [nameOf(each), each.path]));
   return [...byName].map(([name, value]) => ({ value, name }));
-}
-
-/** What the number of a ranking is. Only its description says it. */
-export function scoreName({ description }: Ranking): string {
-  return /\bdownloads\b/i.test(description) ? "Downloads" : "Score";
 }

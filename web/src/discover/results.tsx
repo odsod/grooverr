@@ -31,7 +31,7 @@ const KINDS: Record<Kind, { name: string; one: string; top?: string }> = {
   events: { name: "Events", one: "event" },
   artists: { name: "Step artists", one: "step artist", top: "Top step artists" },
   packs: { name: "Packs", one: "pack" },
-  songs: { name: "Songs", one: "song", top: "Popular songs" },
+  songs: { name: "Songs", one: "song" },
 };
 
 type ResultsProps = {
@@ -53,7 +53,7 @@ export function Results({ search, rankings, opened, hasFilterArea, onChange }: R
   const show = asked === "all" || kinds.includes(asked) ? asked : "all";
   // In "All", only a list that somebody chose is a filter.
   const ranking = listOf(search, show === "all" ? "packs" : show, rankings);
-  // As long as nothing is chosen, some kinds show a top list, and not all that there is.
+  // As long as nothing is chosen, step artists show a top list, and not all that there is.
   const nameOf = (kind: Kind) => {
     const { name, top = name } = KINDS[kind];
     return search.list === undefined && listOf(search, kind, rankings) ? top : name;

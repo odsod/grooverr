@@ -50,7 +50,7 @@ test("find a pack by what is popular, look into it, and get it from another site
   await expect(page.getByRole("definition").getByRole("link", { name: "M. Vale" })).toBeVisible();
   await expect(page.getByText("Place 1 · 905 plays · 129 players")).toBeVisible();
   const offers = page.getByRole("list", { name: "Sites" }).getByRole("listitem");
-  await expect(offers).toHaveText(["StepManiaOnline45 MB · 20 Feb 2026", "Zenius-I-vanishersize not known"]);
+  await expect(offers).toHaveText(["StepManiaOnline45 MB · 20 Feb 2026", "Etterna Onlinesize not known"]);
   await page.getByRole("button", { name: "Plays on ArrowCloud since 26 Feb 2026" }).click();
   await expect(page.getByText("Silver KiteLevel 9312 plays58 players")).toBeVisible();
   await expect(page.getByText("Slow LanternLevel –1 play1 player")).toBeVisible();
@@ -64,8 +64,8 @@ test("find a pack by what is popular, look into it, and get it from another site
   await expect(song).toBeHidden();
 
   await page.getByRole("button", { name: "Other ways to get Lantern Nights" }).click();
-  await page.getByRole("menuitem", { name: "Get from Zenius-I-vanisher" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/zenius-i-vanisher/releases/pack-7");
+  await page.getByRole("menuitem", { name: "Get from Etterna Online" }).click();
+  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-7");
   // The button is the progress.
   await expect(packs(page).getByText("40 %").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Try Lantern Nights again" }).first()).toBeVisible();
@@ -105,7 +105,7 @@ test("choose filters, see them as labels, and take one away", async ({ page, gro
   await area.getByRole("button", { name: "Tag" }).click();
   await page.getByRole("menuitemradio", { name: "technical" }).click();
   await area.getByRole("button", { name: "Available on" }).click();
-  await page.getByRole("menuitemradio", { name: "Zenius-I-vanisher" }).click();
+  await page.getByRole("menuitemradio", { name: "Etterna Online" }).click();
   // The labels stay when the area is closed, and the address has all of it.
   await page.getByRole("button", { name: "Filters" }).click();
   await expect(area).toBeHidden();
@@ -113,13 +113,13 @@ test("choose filters, see them as labels, and take one away", async ({ page, gro
   await expect(page.getByRole("list", { name: "Filters that are on" }).getByRole("listitem")).toHaveText([
     "technical",
     "Level 9–11",
-    "On Zenius-I-vanisher",
+    "On Etterna Online",
   ]);
   await label(page, "Level 9–11").click();
   await expect(label(page, "Level 9–11")).toBeHidden();
   await expect(rows(page)).toHaveText(["Lantern Nights"]);
   await label(page, "technical").click();
-  await label(page, "On Zenius-I-vanisher").click();
+  await label(page, "On Etterna Online").click();
   await expect(rows(page)).toHaveCount(4);
 });
 
@@ -218,10 +218,10 @@ test("AC-22: a pack says the same in Packs, Events, Step artists and Library", a
   expect(await factsIn("Made-up Pack")).toBe(inPacks);
 });
 
-test("see popular songs with their packs, and get a pack or only the song", async ({ page, grooverr }) => {
+test("see all songs with their packs, and get a pack or only the song", async ({ page, grooverr }) => {
   const sites = await openDiscover(page, grooverr);
-  await tab(page, /^Popular songs/).click();
-  await expect(label(page, "Official songs on Zenius-I-vanisher")).toBeVisible();
+  await tab(page, /^Songs 7/).click();
+  await expect(page.getByLabel("Order").locator("option:checked")).toHaveText("Most played packs");
   const arcade = page.getByRole("listitem").filter({ hasText: "Sunset Arcade" });
   await expect(arcade.getByRole("list", { name: "Levels" })).toContainText("Hard 9");
   // One call has the packs of all songs.
@@ -229,15 +229,12 @@ test("see popular songs with their packs, and get a pack or only the song", asyn
     'path in ["publications/lantern-nights", "publications/copper-garden"]',
   ]);
 
-  // Without the top list, all songs that are known show.
-  await label(page, "Official songs on Zenius-I-vanisher").click();
-  await expect(tab(page, /^Songs 7/)).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Paper Moon" })).toContainText("Level 5–11");
   await expect(page.getByRole("listitem").filter({ hasText: "Tin Roof" })).toContainText("Levels not known");
 
   await page.getByRole("button", { name: "Other ways to get Quiet Harbor" }).click();
   await page.getByRole("menuitem", { name: "Only this song" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/zenius-i-vanisher/releases/song-7");
+  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/song-7");
   // The choice was for one time.
   await page.getByRole("button", { name: "Get the pack of Sunset Arcade" }).click();
   await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
@@ -269,13 +266,6 @@ test("open a step artist from the row of a pack", async ({ page, grooverr, isMob
   await packs(page).getByRole("link", { name: "Oda North" }).click();
   await expect(label(page, "Steps by Oda North")).toBeVisible();
   await expect(rows(page)).toHaveText(["Lantern Nights"]);
-});
-
-test("the number of a top list has its name", async ({ page, grooverr, isMobile }) => {
-  test.skip(isMobile, "a phone has no room for it");
-  await openDiscover(page, grooverr, "?show=songs");
-  await expect(page.getByText("Downloads", { exact: true }).last()).toBeVisible();
-  await expect(page.getByText("48,920")).toBeVisible();
 });
 
 test("a search finds events, step artists, packs and songs, and a pasted link still works", async ({
@@ -313,18 +303,18 @@ test("a search finds events, step artists, packs and songs, and a pasted link st
 test("a site that blocks programs says so, and a download from it offers other ways", async ({ page, grooverr }) => {
   await grooverr.setUp();
   const sites = await makeUpSites(page, grooverr);
-  sites.blockOn("indexers/zenius-i-vanisher");
+  sites.blockOn("indexers/etterna-online");
   await page.goto("/discover");
   await logIn(page);
   await expect(
     page.getByText(
-      "Zenius-I-vanisher blocks programs. Its list is from yesterday. Grooverr asks again tomorrow at 14:10.",
+      "Etterna Online blocks programs. Its list is from yesterday. Grooverr asks again tomorrow at 14:10.",
     ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Other ways to get Lantern Nights" }).click();
-  await page.getByRole("menuitem", { name: "Get from Zenius-I-vanisher" }).click();
-  await page.getByRole("button", { name: /^Zenius-I-vanisher blocks programs. Other ways/ }).click();
-  await expect(page.getByRole("menuitem", { name: "Open its page on Zenius-I-vanisher" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Get from Etterna Online" }).click();
+  await page.getByRole("button", { name: /^Etterna Online blocks programs. Other ways/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Open its page on Etterna Online" })).toBeVisible();
   await page.getByRole("menuitem", { name: "Get from StepManiaOnline" }).click();
   await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
 });

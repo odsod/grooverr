@@ -23,7 +23,6 @@ pub(crate) static INFO: Info = Info {
     site_url: "http://mirror.reenigne.net/simfiles/",
     base_url: "http://mirror.reenigne.net/simfiles/",
     provides: &[Provides::RELEASES],
-    song_archives: false,
 };
 
 pub(crate) struct Reenigne(Http);

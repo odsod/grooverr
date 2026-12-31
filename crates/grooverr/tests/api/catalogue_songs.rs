@@ -1,7 +1,6 @@
 //! The songs of the catalogue and the plays of their charts (ADR-0037).
 
 use std::{
-    fmt::Write as _,
     io,
     sync::{Arc, Mutex},
 };
@@ -18,7 +17,6 @@ use crate::support::{
     songs::TestSong,
 };
 
-const ZENIUS: &str = "indexers/zenius-i-vanisher";
 const ARROWCLOUD: &str = "indexers/arrowcloud";
 
 #[derive(Clone, Default)]
@@ -395,94 +393,6 @@ async fn stats_at_one_thousand_plays_start_at_the_oldest() {
     assert_eq!(asked, 10);
 }
 
-fn zenius_latest() -> String {
-    r#"<html><body><table>
-        <tr><td><a href="viewsimfile.php?simfileid=101" title="Latest Song / Artist One">Latest Song</a></td>
-            <td><a href="viewsimfilecategory.php?categoryid=10">Pack One</a></td><td><span>5 hours ago</span></td></tr>
-    </table></body></html>"#
-        .to_owned()
-}
-
-fn zenius_listing() -> String {
-    r#"<html><body><select><option value="0">Select</option>
-        <option value="10">Pack One</option></select></body></html>"#
-        .to_owned()
-}
-
-fn zenius_top(heading: &str, rows: &[(u64, &str, &str, u64, &str, &str)]) -> String {
-    let rows = rows.iter().fold(String::new(), |mut out, row| {
-        let (id, title, artist, category, pack, downloads) = row;
-        let _ = write!(
-            out,
-            r#"<tr><td class="border"><a href="viewsimfile.php?simfileid={id}" title="{title} / {artist}">{title}</a></td><td class="border"><a href="viewsimfilecategory.php?categoryid={category}">{pack}</a></td><td class="border right">{downloads}</td></tr>"#
-        );
-        out
-    });
-    format!(
-        r#"<html><body><table><tr><th colspan="3">{heading}</th></tr>{rows}</table></body></html>"#
-    )
-}
-
-fn zenius_search(rows: &str) -> String {
-    format!(r"<div><h2>Search Results</h2></div><table><tbody>{rows}</tbody></table>")
-}
-
-fn zenius_search_row(id: u64, title: &str, artist: &str, category: u64, pack: &str) -> String {
-    format!(
-        r#"<tr><td><a href="viewsimfile.php?simfileid={id}" title="{title} / {artist}">{title}</a></td>
-        <td>2/4/6/8/-/-</td><td>-/5/7/-/-/-</td>
-        <td><a href="viewsimfilecategory.php?categoryid={category}">{pack}</a></td></tr>"#
-    )
-}
-
-fn zenius_category() -> String {
-    r#"<html><body><h1>Pack One</h1>
-        <a href="download.php?type=ddrpack&amp;categoryid=10" title="2.50mb - 3 downloads">Download Pack</a>
-        <table><tr>
-            <td><strong><a href="viewsimfile.php?simfileid=101" title="Latest Song / Artist One">Latest Song</a></strong></td>
-            <td><a href="simfiles_getstepchart.php?simfileid=101&amp;difficulty=basic&amp;style=dance-single">4</a></td>
-        </tr></table></body></html>"#
-        .to_owned()
-}
-
-async fn zenius_site() -> FakeSite {
-    let official = zenius_top(
-        "Top Official Simfiles",
-        &[(40, "Top Song", "Top Artist", 10, "Pack One", "48,920")],
-    );
-    let user = zenius_top(
-        "Top User Simfiles",
-        &[(41, "User Song", "User Artist", 10, "Pack One", "1,000")],
-    );
-    let search = zenius_search(&zenius_search_row(
-        102,
-        "Neon Song",
-        "Neon Artist",
-        10,
-        "Pack One",
-    ));
-    FakeSite::start_asked(move |asked| {
-        if asked.method == "POST" && asked.path == "/simfiles_search_ajax.php" {
-            return Reply::ok(search.clone());
-        }
-        match asked.path.as_str() {
-            "/simfiles.php?category=latest-user" => Reply::ok(zenius_latest()),
-            "/simfiles.php?category=simfiles" => Reply::ok(zenius_listing()),
-            "/simfiles.php?category=top-official" => Reply::ok(official.clone()),
-            "/simfiles.php?category=top-user" => Reply::ok(user.clone()),
-            "/viewsimfilecategory.php?categoryid=10" => Reply::ok(zenius_category()),
-            "/viewsimfile.php?simfileid=101" => Reply::ok(
-                r#"<html><body><h1>Latest Song / Artist One</h1>
-                <a href="viewsimfilecategory.php?categoryid=10">Pack One</a>
-                <table><tr><td>BPM</td><td>131</td></tr>
-                <tr><td>Single Basic</td><td><span>Done - Level 4</span></td></tr></table></body></html>"#,
-            ),
-            _ => Reply::status(404),
-        }
-    })
-    .await
-}
-
 #[tokio::test]
 async fn songs_from_two_sites_join_and_download_by_the_first_release() {
     let smo = FakeSite::start(smo::smo_pack_site("Shared Pack", 1)).await;
@@ -588,12 +498,33 @@ async fn songs_from_two_sites_join_and_download_by_the_first_release() {
 
 #[tokio::test]
 #[expect(clippy::too_many_lines, reason = "one full flow of the songs")]
-async fn songs_in_ranking_search_link_and_loose_song_of_zenius() {
-    let zenius = zenius_site().await;
+async fn songs_of_a_top_list_and_a_search_link_to_the_library() {
+    let smo = FakeSite::start(smo::smo_pack_site("Pack One", 1)).await;
+    let rips = json!({"rips": [{
+        "id": "44e9980783b3bda7", "at": 1_798_521_008_848_i64, "eras": ["Modern"],
+        "lo": 8, "hi": 14, "full": false, "authors": [],
+        "songs": [{
+            "title": "First Song", "artist": "Artist One", "credit": "", "meter": 12,
+            "pack": "Pack One", "id": 3817, "folder": "First Song",
+        }],
+    }]})
+    .to_string();
+    let itgcontent = FakeSite::start(move |path| match path {
+        "/booster/authors.json" => {
+            Reply::ok(r#"{"built":"2026-12-28","since":"2024-12-28","packs":1,"authors":[]}"#)
+        }
+        "/api/rips" => Reply::ok(rips.clone()),
+        _ => Reply::status(404),
+    })
+    .await;
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [("zenius-i-vanisher", zenius.url.clone())].into();
+    config.indexer_sites = [
+        ("stepmania-online", smo.url.clone()),
+        ("itgcontent", itgcontent.url.clone()),
+    ]
+    .into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
         .until(|| async {
@@ -605,7 +536,12 @@ async fn songs_in_ranking_search_link_and_loose_song_of_zenius() {
             result_names(&answer) == ["Pack One"]
         })
         .await;
-    let ranking = format!("{ZENIUS}/rankings/top-official");
+    let publication = publication_path(&server, "Pack One").await;
+    // This reads the page of the pack.
+    server
+        .call("ListPublicationSongs", json!({"parent": publication}))
+        .await;
+    let ranking = "indexers/itgcontent/rankings/44e9980783b3bda7";
     let songs = server
         .member()
         .call(
@@ -617,14 +553,14 @@ async fn songs_in_ranking_search_link_and_loose_song_of_zenius() {
         )
         .await
         .unwrap();
-    assert_eq!(result_names(&songs), ["Top Song"], "{songs}");
+    assert_eq!(result_names(&songs), ["First Song"], "{songs}");
     let missing = server
         .member()
         .call(
             "ListPublicationSongs",
             json!({
                 "parent": "publications/-",
-                "filter": r#"in_ranking("indexers/zenius-i-vanisher/rankings/nope")"#
+                "filter": r#"in_ranking("indexers/itgcontent/rankings/nope")"#
             }),
         )
         .await
@@ -642,21 +578,22 @@ async fn songs_in_ranking_search_link_and_loose_song_of_zenius() {
         .await
         .unwrap();
     assert!(
-        result_names(&wildcard).contains(&"Top Song".to_owned()),
+        result_names(&wildcard).contains(&"First Song".to_owned()),
         "{wildcard}"
     );
     let top = &songs["results"][0];
-    assert_eq!(top["artist"], "Top Artist", "{top}");
+    assert_eq!(top["artist"], "Artist One", "{top}");
     assert!(top.get("song").is_none(), "{top}");
     assert_eq!(
-        top["releases"][0],
-        format!("{ZENIUS}/releases/song-40"),
+        top["releases"][0], "indexers/stepmania-online/releases/song-91",
         "{top}"
     );
-    assert_eq!(top["rankingEntries"][0]["displayName"], "Top Song", "{top}");
     assert_eq!(
-        top["releasePreview"],
-        format!("{ZENIUS}/releases/song-40/preview"),
+        top["rankingEntries"][0]["displayName"], "First Song",
+        "{top}"
+    );
+    assert_eq!(
+        top["releasePreview"], "indexers/stepmania-online/releases/song-91/preview",
         "{top}"
     );
 
@@ -664,36 +601,32 @@ async fn songs_in_ranking_search_link_and_loose_song_of_zenius() {
         .member()
         .call(
             "ListPublicationSongs",
-            json!({"parent": "publications/-", "filter": r#"search("neon")"#}),
+            json!({"parent": "publications/-", "filter": r#"search("second")"#}),
         )
         .await
         .unwrap();
-    assert_eq!(result_names(&searched), ["Neon Song"], "{searched}");
-    let asked = zenius
-        .paths()
-        .iter()
-        .filter(|path| *path == "/simfiles_search_ajax.php")
-        .count();
-    assert!(asked >= 2, "{:?}", zenius.paths());
+    assert_eq!(result_names(&searched), ["Second Song"], "{searched}");
+    let count = || {
+        let paths = smo.paths();
+        paths
+            .iter()
+            .filter(|path| path.starts_with("/api/search/"))
+            .count()
+    };
+    let asked = count();
+    assert!(asked >= 1, "{:?}", smo.paths());
     server
         .member()
         .call(
             "ListPublicationSongs",
-            json!({"parent": "publications/-", "filter": r#"search("neon")"#}),
+            json!({"parent": "publications/-", "filter": r#"search("second")"#}),
         )
         .await
         .unwrap();
-    assert_eq!(
-        zenius
-            .paths()
-            .iter()
-            .filter(|path| *path == "/simfiles_search_ajax.php")
-            .count(),
-        asked
-    );
+    assert_eq!(count(), asked);
 
-    TestSong::new("Top Song")
-        .with_artist("Top Artist")
+    TestSong::new("First Song")
+        .with_artist("Artist One")
         .write(&server.packs().join("Pack One"));
     server.refresh().await;
     let linked = server
@@ -707,7 +640,7 @@ async fn songs_in_ranking_search_link_and_loose_song_of_zenius() {
         )
         .await
         .unwrap();
-    assert_eq!(result_names(&linked), ["Top Song"], "{linked}");
+    assert_eq!(result_names(&linked), ["First Song"], "{linked}");
     assert!(
         linked["results"][0]["song"]
             .as_str()

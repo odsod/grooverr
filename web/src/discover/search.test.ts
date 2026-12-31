@@ -12,21 +12,17 @@ import {
   ordersOf,
   rankingName,
   readDiscoverSearch,
-  scoreName,
   topListsOf,
 } from "@/discover/search";
 import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import { type Ranking, RankingSchema } from "@/gen/api/grooverr/v1/ranking_pb";
 
-const ranking = (path: string, facts: Partial<Pick<Ranking, "entryType" | "periodDays" | "description">> = {}) =>
+const ranking = (path: string, facts: Partial<Pick<Ranking, "entryType" | "periodDays">> = {}) =>
   create(RankingSchema, { path, displayName: "Popular packs", entryType: RankingEntry_Type.PACK, ...facts });
 const typeName = ({ entryType }: Ranking) => RankingEntry_Type[entryType];
 const week = ranking("indexers/b/rankings/week", { periodDays: 7 });
 const random = ranking("indexers/a/rankings/random", { entryType: RankingEntry_Type.SONG });
-const top = ranking("indexers/b/rankings/top", {
-  entryType: RankingEntry_Type.SONG,
-  description: "In the order of downloads.",
-});
+const top = ranking("indexers/b/rankings/top", { entryType: RankingEntry_Type.SONG });
 const rankings = [week, random, top];
 
 test("without words and filters, all packs are there, also those of the library", () => {
@@ -65,11 +61,14 @@ test("a filter that a kind cannot use hides the kind", () => {
   expect(kindsOf({ list: top.path }, rankings)).toEqual(["songs"]);
 });
 
-test("songs have the top list by downloads until somebody looks for something or takes it away", () => {
-  expect(listOf({}, "songs", rankings)).toBe(top);
-  expect(listOf({}, "packs", rankings)).toBeUndefined();
-  expect(listOf({ tag: "stream" }, "songs", rankings)).toBeUndefined();
-  expect(listOf({ list: NO_LIST }, "songs", rankings)).toBeUndefined();
+test("step artists have their top list until somebody looks for something or takes it away", () => {
+  const artists = ranking("indexers/a/rankings/artists", { entryType: RankingEntry_Type.STEP_ARTIST });
+  const all = [...rankings, artists];
+  expect(listOf({}, "artists", all)).toBe(artists);
+  expect(listOf({}, "packs", all)).toBeUndefined();
+  expect(listOf({}, "songs", all)).toBeUndefined();
+  expect(listOf({ q: "a" }, "artists", all)).toBeUndefined();
+  expect(listOf({ list: NO_LIST }, "artists", all)).toBeUndefined();
 });
 
 test("each label takes away only its own filter", () => {
@@ -120,10 +119,8 @@ test("an address with nonsense is an address without it", () => {
   expect(readDiscoverSearch({ ...search, q: 303 })).toEqual({ ...search, q: "303" });
 });
 
-test("a ranking says its time and its site, and what its number is", () => {
+test("a ranking says its time and its site", () => {
   expect(rankingName(week, "Step Harbor")).toBe("This week on Step Harbor");
   expect(rankingName(ranking("a", { periodDays: 30 }), "Step Harbor")).toBe("Last 30 days on Step Harbor");
   expect(rankingName(ranking("a"), "Step Harbor")).toBe("Popular packs on Step Harbor");
-  expect(scoreName(ranking("a", { description: "The score is the number of downloads." }))).toBe("Downloads");
-  expect(scoreName(ranking("a"))).toBe("Score");
 });

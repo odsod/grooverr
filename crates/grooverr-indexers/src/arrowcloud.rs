@@ -31,7 +31,6 @@ pub(crate) static INFO: Info = Info {
         Provides::PLAYS,
         Provides::CHARTS,
     ],
-    song_archives: false,
 };
 
 pub(crate) struct ArrowCloud(Http);
@@ -118,7 +117,6 @@ impl Indexer for ArrowCloud {
             ),
             entries: popular,
             levels,
-            releases: HashMap::new(),
             pack_updates,
         };
         let week = RankingList {
@@ -134,7 +132,6 @@ impl Indexer for ArrowCloud {
             },
             entries: week,
             levels: HashMap::new(),
-            releases: HashMap::new(),
             pack_updates: HashMap::new(),
         };
         Ok(vec![popular, week])

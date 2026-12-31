@@ -24,7 +24,6 @@ pub(crate) static INFO: Info = Info {
     site_url: SITE,
     base_url: BASE,
     provides: &[Provides::TAGS, Provides::EVENTS, Provides::STEP_ARTISTS],
-    song_archives: false,
 };
 
 pub(crate) struct ItgPacks(Http);

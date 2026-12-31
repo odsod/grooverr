@@ -32,7 +32,6 @@ date: 2026-12-29
 
 - What ADR-0009 says for StepManiaOnline holds for each site that has the songs of a pack and a link to one file. The host must send parts of a file. If it does
   not, the answer is `NOT_IN_ARCHIVE`: get the whole pack.
-- A site that has an archive for each song, such as Zenius-I-vanisher, still uses that.
 
 ### A file that fails says nothing about the indexer
 

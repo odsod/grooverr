@@ -625,7 +625,6 @@ mod tests {
                 "indexers/one/rankings/popular/entries/1".to_owned(),
                 levels.clone(),
             )]),
-            releases: HashMap::new(),
             ..RankingList::default()
         }];
         let publications = join(&[one_site, site("two", vec![two])]);
@@ -752,7 +751,6 @@ mod tests {
                 },
             ],
             levels: HashMap::new(),
-            releases: HashMap::new(),
             ..RankingList::default()
         }];
         let publications = join(&[one, two, three]);
@@ -821,7 +819,6 @@ mod tests {
                 },
             ],
             levels: HashMap::new(),
-            releases: HashMap::new(),
             ..RankingList::default()
         }];
         let publications = join(&[one, two]);

@@ -30,17 +30,11 @@ date: 2026-12-28
   it.
 - **An indexer is one Rust module behind one trait.** What a site does not give, its module leaves out. The modules are private, so nothing else can depend on a single site.
   A new site is one file, with its tests, and one line in the list of all indexers.
-- Start with three indexers. They differ on purpose, so that they prove the interface:
-
-| Indexer                                               | Proves                        |
-| ----------------------------------------------------- | ----------------------------- |
-| [StepManiaOnline](../research/stepmaniaonline.md)     | Many packs, and previews      |
-| [Zenius-I-vanisher](../research/zenius-i-vanisher.md) | Web pages, single songs       |
-| Link or upload                                        | Everything without an indexer |
-
-- Next: [Etterna Online](../research/etterna-online.md),
-  [Simfile Archive](../research/simfile-archive.md), a web folder that lists zips, and
-  [ITGdb](../research/itgdb.md) for details.
+- The sites with packs are [StepManiaOnline](../research/stepmaniaonline.md), [Etterna Online](../research/etterna-online.md),
+  [ITGdb](../research/itgdb.md), the [reenigne mirror](../research/reenigne-mirror.md) and [Simfile Archive](../research/simfile-archive.md). A link or an upload brings
+  everything else.
+- **A site that does not want programs has no indexer.** So [Zenius-I-vanisher](../research/zenius-i-vanisher.md) has none: its `robots.txt` allows only Googlebot,
+  and it blocks programs. What a person gets there in a browser can be uploaded.
 
 ### From search to library
 
@@ -60,16 +54,16 @@ date: 2026-12-28
 
 A pack is large, and a person wants to choose first. Each step costs the site a little more, so each is a call of its own:
 
-| Step                    | Call                                      | StepManiaOnline                        | Zenius-I-vanisher       |
-| ----------------------- | ----------------------------------------- | -------------------------------------- | ----------------------- |
-| See the songs of a pack | ListReleases with `pack_release == "..."` | The page of the pack                   | The page of the pack    |
-| See all of one song     | GetRelease                                | The page of the song, with its levels  | The page of the song    |
-| Hear it, see its steps  | GetReleasePreview                         | Its files from the archive of the pack | The archive of the song |
-| Get it                  | CreateDownload                            | Its files from the archive of the pack | The archive of the song |
+| Step                    | Call                                      | StepManiaOnline                        |
+| ----------------------- | ----------------------------------------- | -------------------------------------- |
+| See the songs of a pack | ListReleases with `pack_release == "..."` | The page of the pack                   |
+| See all of one song     | GetRelease                                | The page of the song, with its levels  |
+| Hear it, see its steps  | GetReleasePreview                         | Its files from the archive of the pack |
+| Get it                  | CreateDownload                            | Its files from the archive of the pack |
 
 - **The songs come from a page, and not from the archive.** The site counts each read of an archive as a download, and an archive has no levels without
   its simfiles.
-- **StepManiaOnline has no archive of one song.** But it sends parts of an archive. Grooverr reads the list of files at its end, and then only the
+- **No site has an archive of one song.** But StepManiaOnline sends parts of an archive. Grooverr reads the list of files at its end, and then only the
   folder of the song.
   - Out of these parts it makes an archive of that song. So a preview and a download are the same for each site.
   - The title in the simfile decides, because the site has its titles from there. The name of the folder only says where to look first, without marks
@@ -85,8 +79,6 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
 
 - A single song goes to `packs/<Pack>/<Song>/`, under the pack it was published
   in. The pack is marked as incomplete, and can be completed later.
-- A category on Zenius-I-vanisher counts as a pack.
-- A user's own collection there, such as "<name>'s Simfiles", counts as one too.
 - A song with no known pack goes to `packs/Singles/`, wherever it came from. The same
   loose song can be on several sites, so one pack per site would split and repeat
   them. The database has the page that each came from.
@@ -106,8 +98,7 @@ As in Prowlarr:
 - **A site that refuses with status 401 or 403 blocks programs.** It is asked again by itself after 20 to 28 hours. The time is random, so that not all servers
   come back at once. To ask more often can make a block last longer. Grooverr does not act as if it was a browser to get in.
 - **There is no login and no cookie.** No site that we read needs one.
-- `robots.txt` is not checked. A user asks for each download, and the rules above
-  limit the load.
+- **We read the `robots.txt` of a site before we add it.** The program does not check it. A user asks for each download, and the rules above limit the load.
 
 ### Saved answers
 

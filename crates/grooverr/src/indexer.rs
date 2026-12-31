@@ -77,11 +77,6 @@ pub(crate) fn problem(failure: &Failure) -> Problem {
             "The site blocks programs for now. Grooverr asks it again in about a day.".to_owned(),
         ),
         Failure::Changed(message) => (Reason::INDEXER_CHANGED, message.clone()),
-        Failure::NoArchive => (
-            Reason::NO_ARCHIVE,
-            "The site has no pack archive. Get its songs one at a time: use ListReleases with a filter on `pack_release`."
-                .to_owned(),
-        ),
         Failure::NotInArchive(message) => (
             Reason::NOT_IN_ARCHIVE,
             format!("{message} Get the whole pack in its place."),
@@ -137,7 +132,6 @@ fn state_of(
         None
         | Some(
             Failure::NotFound
-            | Failure::NoArchive
             | Failure::NotInArchive(_)
             | Failure::HostDown(_)
             | Failure::UnsupportedLink(_)
@@ -238,11 +232,22 @@ pub(crate) async fn ask<T>(
     result.map_err(FetchError::from)
 }
 
-/// Makes the row of each indexer that this version knows, and keeps the rows that are there.
+/// Makes the row of each indexer that this version knows, and keeps the rows that are there. What is left of a site that Grooverr had
+/// before goes away.
 /// One whose site has changed is asked again, because this can be a version that reads the new site.
 pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
-    for info in indexers() {
-        let path = format!("indexers/{}", info.id);
+    let known: Vec<String> = indexers()
+        .map(|info| format!("indexers/{}", info.id))
+        .collect();
+    let paths = serde_json::to_string(&known).map_err(|error| error::internal(&error))?;
+    for (table, column) in [("site_answer", "source"), ("indexer", "path")] {
+        let sql = format!(
+            "DELETE FROM {table} WHERE {column} LIKE 'indexers/%'
+                AND {column} NOT IN (SELECT value FROM json_each(?))"
+        );
+        conn.execute(&sql, [&paths])?;
+    }
+    for path in known {
         conn.execute(
             "INSERT INTO indexer (path, enabled, state) VALUES (?, 1, 'ACTIVE')
                 ON CONFLICT(path) DO NOTHING",

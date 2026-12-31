@@ -25,7 +25,6 @@ pub(crate) static INFO: Info = Info {
     site_url: "https://itgdb.net/",
     base_url: "https://itgdb.net/",
     provides: &[Provides::RELEASES, Provides::TAGS],
-    song_archives: false,
 };
 
 pub(crate) struct Itgdb(Http);

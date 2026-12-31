@@ -39,18 +39,15 @@ message Problem {
     PLAYER_MISSING = 7;
     // A fault in Grooverr. Tell the person: the log has more.
     UNEXPECTED = 8;
-    // The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
-    // on `pack_release` for this pack. Do not try again.
-    NO_ARCHIVE = 9;
     // The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
-    NOT_IN_ARCHIVE = 10;
+    NOT_IN_ARCHIVE = 9;
     // The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
     // a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
     // those songs into a pack of their own, in a folder.
-    SONGS_IGNORED = 11;
+    SONGS_IGNORED = 10;
     // The link has no file, its host is not supported, or the host sent a web page instead of an archive. Do not try
     // again. Open the link in a browser, get the file, and upload it.
-    LINK_UNSUPPORTED = 12;
+    LINK_UNSUPPORTED = 11;
   }
 
   // What is wrong, for a person, with the name of the folder or file.

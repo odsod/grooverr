@@ -10,7 +10,6 @@ mod pack_archive;
 mod reenigne;
 mod simfile_archive;
 mod stepmania_online;
-mod zenius_i_vanisher;
 
 use std::{
     collections::HashMap,
@@ -49,8 +48,6 @@ pub struct Info {
     pub base_url: &'static str,
     /// What the site gives.
     pub provides: &'static [Provides],
-    /// If it has an archive for each song, as Zenius-I-vanisher does.
-    pub song_archives: bool,
 }
 
 impl Info {
@@ -115,7 +112,6 @@ pub(crate) type MakeIndexer = fn(Http) -> Box<dyn Indexer>;
 /// What a site is, and how it is made.
 pub(crate) static SITES: &[(&Info, MakeIndexer)] = &[
     (&stepmania_online::INFO, stepmania_online::new),
-    (&zenius_i_vanisher::INFO, zenius_i_vanisher::new),
     (&arrowcloud::INFO, arrowcloud::new),
     (&itgcontent::INFO, itgcontent::new),
     (&etterna_online::INFO, etterna_online::new),
@@ -174,9 +170,6 @@ pub struct RankingList {
     /// Levels of packs, by the path of their entry. Only some sites give them.
     #[serde(default)]
     pub levels: HashMap<String, Vec<LevelCount>>,
-    /// Where to get each song, by the path of its entry. Only some sites give them.
-    #[serde(default)]
-    pub releases: HashMap<String, Vec<String>>,
     /// The date on which each pack last changed, by its ID. Only some sites give them.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub pack_updates: HashMap<String, String>,
@@ -222,8 +215,6 @@ pub enum Failure {
     Changed(String),
     /// The site no longer has this release.
     NotFound,
-    /// The site has no pack archive for this category.
-    NoArchive,
     /// The song is not a single folder in the archive of its pack.
     NotInArchive(String),
     /// A host of a file did not answer, or refused the file for now.
@@ -448,32 +439,6 @@ impl Client {
         Ok(response)
     }
 
-    async fn post_form(
-        &self,
-        base: &str,
-        path: &str,
-        fields: &[(&str, String)],
-        max: usize,
-    ) -> Result<String, Failure> {
-        let url = format!("{}{}", base.trim_end_matches('/'), path);
-        let body = fields
-            .iter()
-            .map(|(name, value)| format!("{}={}", percent_encode(name), percent_encode(value)))
-            .collect::<Vec<_>>()
-            .join("&");
-        self.wait_for_request(&url).await;
-        let request = self
-            .http
-            .post(&url)
-            .header(
-                reqwest::header::CONTENT_TYPE,
-                "application/x-www-form-urlencoded",
-            )
-            .body(body);
-        let response = self.send_response(request, false).await?;
-        read_text(response, max).await
-    }
-
     async fn send_response(
         &self,
         request: reqwest::RequestBuilder,
@@ -619,15 +584,6 @@ impl Http {
             .await
     }
 
-    pub(crate) async fn post_form(
-        &self,
-        path: &str,
-        fields: &[(&str, String)],
-        max: usize,
-    ) -> Result<String, Failure> {
-        self.client.post_form(&self.base, path, fields, max).await
-    }
-
     pub(crate) async fn download_url(&self, url: &str) -> Result<Download, Failure> {
         self.client.download_url(url).await
     }
@@ -700,7 +656,6 @@ fn file_failure(failure: Failure, host: &str) -> Failure {
         Failure::HostDown(_)
         | Failure::UnsupportedLink(_)
         | Failure::NotInArchive(_)
-        | Failure::NoArchive
         | Failure::Storage(_) => failure,
     }
 }

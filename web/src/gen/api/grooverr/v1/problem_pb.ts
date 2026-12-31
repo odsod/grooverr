@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/problem.proto.
  */
 export const file_grooverr_v1_problem: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSL3BAoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIoUCCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxITCg9JTkRFWEVSX0JMT0NLRUQQBBITCg9JTkRFWEVSX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBIOCgpOT19BUkNISVZFEAkSEgoOTk9UX0lOX0FSQ0hJVkUQChIRCg1TT05HU19JR05PUkVEEAsSFAoQTElOS19VTlNVUFBPUlRFRBAMOvIBukjuARrrAQoOcHJvYmxlbS5yZWFzb24SamBJTlZBTElEX0ZJTEVgIGhhcyBhIGBmaWxlYCwgYFNUT1JBR0VfRkFJTEVEYCBhbmQgYFNPTkdTX0lHTk9SRURgIGhhdmUgYSBgZGlyZWN0b3J5YCwgYW5kIG90aGVycyBoYXZlIG5vbmUabXRoaXMucmVhc29uID09IDAgfHwgKGhhcyh0aGlzLmZpbGUpID09ICh0aGlzLnJlYXNvbiA9PSAxKSAmJiBoYXModGhpcy5kaXJlY3RvcnkpID09ICh0aGlzLnJlYXNvbiBpbiBbMiwgMTFdKSliCGVkaXRpb25zcOkH", [file_buf_validate_validate]);
+  fileDesc("Chlncm9vdmVyci92MS9wcm9ibGVtLnByb3RvEgtncm9vdmVyci52MSLnBAoHUHJvYmxlbRIrCgZyZWFzb24YASABKA4yGy5ncm9vdmVyci52MS5Qcm9ibGVtLlJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEhUKBGZpbGUYAyABKAlCB7pIBHICEAESGgoJZGlyZWN0b3J5GAQgASgJQge6SARyAhABIvUBCgZSZWFzb24SFgoSUkVBU09OX1VOU1BFQ0lGSUVEEAASEAoMSU5WQUxJRF9GSUxFEAESEgoOU1RPUkFHRV9GQUlMRUQQAhINCglTSVRFX0RPV04QAxITCg9JTkRFWEVSX0JMT0NLRUQQBBITCg9JTkRFWEVSX0NIQU5HRUQQBRITCg9BUkNISVZFX1JFRlVTRUQQBhISCg5QTEFZRVJfTUlTU0lORxAHEg4KClVORVhQRUNURUQQCBISCg5OT1RfSU5fQVJDSElWRRAJEhEKDVNPTkdTX0lHTk9SRUQQChIUChBMSU5LX1VOU1VQUE9SVEVEEAs68gG6SO4BGusBCg5wcm9ibGVtLnJlYXNvbhJqYElOVkFMSURfRklMRWAgaGFzIGEgYGZpbGVgLCBgU1RPUkFHRV9GQUlMRURgIGFuZCBgU09OR1NfSUdOT1JFRGAgaGF2ZSBhIGBkaXJlY3RvcnlgLCBhbmQgb3RoZXJzIGhhdmUgbm9uZRptdGhpcy5yZWFzb24gPT0gMCB8fCAoaGFzKHRoaXMuZmlsZSkgPT0gKHRoaXMucmVhc29uID09IDEpICYmIGhhcyh0aGlzLmRpcmVjdG9yeSkgPT0gKHRoaXMucmVhc29uIGluIFsyLCAxMV0pKWIIZWRpdGlvbnNw6Qc", [file_buf_validate_validate]);
 
 /**
  * Something that is wrong with a resource, or with what Grooverr needs, such as a disk. It stays until the
@@ -135,36 +135,28 @@ export enum Problem_Reason {
   UNEXPECTED = 8,
 
   /**
-   * The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
-   * on `pack_release` for this pack. Do not try again.
-   *
-   * @generated from enum value: NO_ARCHIVE = 9;
-   */
-  NO_ARCHIVE = 9,
-
-  /**
    * The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
    *
-   * @generated from enum value: NOT_IN_ARCHIVE = 10;
+   * @generated from enum value: NOT_IN_ARCHIVE = 9;
    */
-  NOT_IN_ARCHIVE = 10,
+  NOT_IN_ARCHIVE = 9,
 
   /**
    * The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
    * a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
    * those songs into a pack of their own, in a folder.
    *
-   * @generated from enum value: SONGS_IGNORED = 11;
+   * @generated from enum value: SONGS_IGNORED = 10;
    */
-  SONGS_IGNORED = 11,
+  SONGS_IGNORED = 10,
 
   /**
    * The link has no file, its host is not supported, or the host sent a web page instead of an archive. Do not try
    * again. Open the link in a browser, get the file, and upload it.
    *
-   * @generated from enum value: LINK_UNSUPPORTED = 12;
+   * @generated from enum value: LINK_UNSUPPORTED = 11;
    */
-  LINK_UNSUPPORTED = 12,
+  LINK_UNSUPPORTED = 11,
 }
 
 /**
