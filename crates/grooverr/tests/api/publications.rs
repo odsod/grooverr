@@ -12,10 +12,11 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
+    files::{download_release, songs_in},
     simfile_archive::{self, ArchivePack},
     site::{FakeSite, Reply},
     smo::{self, SiteData},
-    songs::TestSong,
+    songs::{TestSong, song_zip},
 };
 
 const SMO: &str = "indexers/stepmania-online";
@@ -142,6 +143,41 @@ async fn discovery_ac11_a_pack_on_two_sites_is_one_result_with_both_releases() {
                 == Some("indexers/stepmania-online/releases/pack-1")
         })
         .await;
+}
+
+#[tokio::test]
+async fn a_download_goes_into_the_folder_that_the_pack_has() {
+    let archive = song_zip("In the archive", &["First Song", "Second Song"]);
+    let catalog = simfile_archive::catalog(&[ArchivePack {
+        id: "a",
+        name: "Shared Pack",
+        songs: 2,
+        file: "shared.zip",
+        bytes: 1000,
+    }]);
+    let site = FakeSite::start(move |path| match path {
+        "/catalog.json" => Reply::ok(catalog.clone()),
+        _ => Reply::ok(archive.clone()),
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config
+        .indexer_sites
+        .insert("simfile-archive", site.url.clone());
+    let server = TestServer::with(
+        grooverr::server::start::start(config).await.unwrap(),
+        folder,
+    )
+    .await;
+    TestSong::new("First Song").write(&server.packs().join("Shared-Pack!"));
+    server.refresh().await;
+    let linked = json!({"filter": "pack != null"});
+    wait_for_count(&server, "ListPublications", linked, 1).await;
+    download_release(&server, "indexers/simfile-archive/releases/pack-a").await;
+    assert_eq!(songs_in(&server.packs().join("Shared-Pack!")).len(), 2);
+    assert!(!server.packs().join("Shared Pack").exists());
 }
 
 fn arrowcloud_reply(path: &str) -> Reply {

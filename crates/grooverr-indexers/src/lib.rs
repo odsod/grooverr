@@ -1,6 +1,7 @@
 //! The websites that have songs, and how to ask them.
 
 mod arrowcloud;
+mod ddrpad;
 mod etterna_online;
 mod itg_packs;
 mod itgcontent;
@@ -120,6 +121,7 @@ pub(crate) static SITES: &[(&Info, MakeIndexer)] = &[
     (&reenigne::INFO, reenigne::new),
     (&simfile_archive::INFO, simfile_archive::new),
     (&itg_packs::INFO, itg_packs::new),
+    (&ddrpad::INFO, ddrpad::new),
 ];
 
 /// All indexers that this version of Grooverr has.

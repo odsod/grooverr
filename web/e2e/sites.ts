@@ -9,6 +9,8 @@ const ETTERNA = "indexers/etterna-online";
 const CLOUD = "indexers/arrowcloud";
 
 type Json = Record<string, unknown>;
+/** The page of a release on its site. */
+const pageOf = (release: string) => `https://example.com/${release}`;
 type Named = Json & { path: string; displayName: string };
 
 const level = (at: number, chartCount: number) => ({ stepsType: "DANCE_SINGLE", level: at, chartCount });
@@ -62,6 +64,7 @@ const PACKS: Named[] = [
   plain("quiet-attic", "Quiet Attic"),
   {
     ...plain("lantern-cup-extras", "Lantern Cup Extras"),
+    releases: [`${SMO}/releases/lantern-cup-extras`, `${ETTERNA}/releases/pack-9`],
     event: "events/lantern-cup-2026",
     stepArtists: ["step-artists/m-vale"],
     tags: ["stream"],
@@ -310,7 +313,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   });
   // The library knows the event and the tags of its packs too. No pack has the event and the tag `mods`.
   await on("PackService/ListPacks", async (route, { filter }) => {
-    const ofOwn = lacksSongs ? { incomplete: true } : {};
+    const ofOwn = lacksSongs ? { incomplete: true, pageUrl: pageOf(`${ETTERNA}/releases/pack-9`) } : {};
     if (filter === "incomplete")
       return listOf(lacksSongs ? [{ path: ownPack, songCount: 3, levels: [level(8, 3)], ...ofOwn }] : [])(route);
     const answered: { results: Named[] } = await (await route.fetch()).json();
@@ -390,9 +393,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     const found = SONGS.find(({ releases }) => JSON.stringify(releases).includes(`"${String(path)}"`));
     const facts = found ? { type: "SONG", displayName: found.displayName, artist: found.artist } : { type: "PACK" };
     const site = String(path).startsWith(SMO) ? { sizeBytes: "45000000", publishTime: "2026-02-20T12:00:00Z" } : {};
-    return answer({ path, ...facts, ...site, pageUrl: "https://example.com/", readTime: "2026-03-01T12:00:00Z" })(
-      route,
-    );
+    return answer({ path, ...facts, ...site, pageUrl: pageOf(String(path)), readTime: "2026-03-01T12:00:00Z" })(route);
   });
 
   await on("ReleaseService/GetReleasePreview", (route, { path }) => {

@@ -29,12 +29,14 @@ date: 2026-12-30
 4. All beside it is left out, such as a readme, `smzip.ctl` or a theme.
 
 - The rule is the same for sites, links and uploads. No site has a rule of its own.
-- `Pack/Song/` gives the name of the pack folder. `Song/` does not: then the release gives it, its own name for a pack, and the name of its pack for a song. A link or
-  an upload has no release, so its song goes into `Singles`.
+- **A release gives the name of the pack folder:** its own name for a pack, and the name of its pack for a song. So the library has the pack under the name that it has in the
+  catalogue, also if the archive says `[22] DDR A`.
+- **If the library has the pack already, its folder stays,** also under another name.
+- A link or an upload has no release. Then `Pack/Song/` gives the name, and with `Song/` its song goes into `Singles`.
 
 ### What is refused
 
-- An archive without a simfile, or with songs still deeper than `Pack/Song/`.
+- An archive without a simfile, with only `.dwi` files, which DeadSync cannot read, or with songs still deeper than `Pack/Song/`.
 - **Two packs in one archive.** One download is one pack.
 - Several songs without a pack folder in a link or an upload, because nothing names the pack.
 - **What is not safe:** a path that leads outside, a link, a special file, two entries with one path, or more files or bytes than the limits. Then nothing is written.

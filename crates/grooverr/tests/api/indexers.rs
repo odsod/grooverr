@@ -33,6 +33,7 @@ const INDEXER: &str = "indexers/stepmania-online";
 const ETTERNA: &str = "indexers/etterna-online";
 const ITGDB: &str = "indexers/itgdb";
 const REENIGNE: &str = "indexers/reenigne";
+const DDRPAD: &str = "indexers/ddrpad";
 const SIMFILE_ARCHIVE: &str = "indexers/simfile-archive";
 const RELEASE: &str = "indexers/stepmania-online/releases/pack-1";
 const SONG: &str = "indexers/stepmania-online/releases/song-91";
@@ -138,7 +139,7 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 8);
+    assert_eq!(list.len(), 9);
     let expected = [
         (
             "indexers/arrowcloud",
@@ -175,6 +176,12 @@ async fn indexers_are_fixed_and_sorted() {
             "StepManiaOnline",
             "https://stepmaniaonline.net/",
             &["RELEASES", "STEP_ARTISTS"][..],
+        ),
+        (
+            DDRPAD,
+            "ddrpad.com",
+            "https://ddrpad.com/pages/stepmania",
+            &["RELEASES"][..],
         ),
         (
             "indexers/itgcontent",
@@ -597,7 +604,7 @@ async fn test_indexer_states_and_retry_after() {
     assert_eq!(results(&answer).len(), 0);
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER])
+        json!([DDRPAD, ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER])
     );
     assert_eq!(site.requests().len(), before);
 
@@ -1226,7 +1233,7 @@ async fn an_indexer_that_is_down_is_named() {
     assert_eq!(answer["totalSize"], 0);
     assert_eq!(
         answer["unreachable"],
-        json!([ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER])
+        json!([DDRPAD, ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER])
     );
     let indexer = server
         .member()
@@ -1276,7 +1283,7 @@ async fn discovery_ac1_one_indexer_down_keeps_others() {
     assert_eq!(paths(&answer), [format!("{ETTERNA}/releases/pack-7")]);
     assert_eq!(
         answer["unreachable"],
-        json!([ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER]),
+        json!([DDRPAD, ITGDB, REENIGNE, SIMFILE_ARCHIVE, INDEXER]),
         "{answer}"
     );
     for (path, state) in [(INDEXER, "SUSPENDED"), (ETTERNA, "ACTIVE")] {
@@ -3220,6 +3227,35 @@ fn archive_pack<'a>(
         file,
         bytes,
     }
+}
+
+#[tokio::test]
+async fn ddrpad_gives_a_pack_the_name_of_the_catalogue() {
+    let archive = song_zip("[22] DDR A", &["First Song"]);
+    let site = FakeSite::start(move |_| Reply::ok(archive.clone())).await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.indexer_sites = [("ddrpad", site.url.clone())].into();
+    let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    let listed = server
+        .list(
+            "ListReleases",
+            json!({"parent": DDRPAD, "filter": "search(\"dancedancerevolution a\")"}),
+        )
+        .await;
+    assert_eq!(listed.len(), 1, "{listed:?}");
+    assert_eq!(listed[0]["songCount"], 151);
+    assert!(site.paths().is_empty(), "a list asks nothing");
+    let done = download_release(&server, listed[0]["path"].as_str().unwrap()).await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    let name = "DanceDanceRevolution A (AC)";
+    assert!(
+        server
+            .packs()
+            .join(name)
+            .join("First Song/song.sm")
+            .is_file()
+    );
 }
 
 #[tokio::test]
