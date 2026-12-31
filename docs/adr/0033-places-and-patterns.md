@@ -64,7 +64,11 @@ flowchart LR
   many there are.
 - **A filter that a kind does not have hides the tab of that kind.** An event or a step artist that is open is a filter for packs, too.
 - **An empty list names the filter that caused it,** and has a button to take it away.
-- **Discover opens on all packs, the most played first,** also those that the library has.
+- **Discover opens on "All", which shows what is going on:** the active events, then the packs, the songs and the step artists that people play most, also those that the library has.
+- **Only active events are cards:** those that are on now, those that come, and those of this year without dates that people play. There are at most four, and without one there is no row.
+  A card is for something to take part in. **All else is a table,** because a person compares it.
+- **Events and step artists have columns with the numbers of their packs,** and orders by them. A narrow row has the most important ones below the name.
+- **A song that is in several packs shows once,** with the pack that people play most. Its details name the others. With a filter that leaves out packs, it shows for each.
 - **Charts have only their own tab.** In "All" they would be the same songs again. The tab is a table to compare and sort them.
 - Library and Discover search apart, because one searches the library and one the catalogue. A search in Library ends with a link to the same
   search in Discover.

@@ -1,26 +1,13 @@
-import { isFieldSet } from "@bufbuild/protobuf";
-
 import { FEW } from "@/components/few";
-import { ListSection } from "@/components/list-section";
-import { eventAbout } from "@/discover/format";
-import { LinkRow } from "@/discover/link-row";
+import { ArtistList } from "@/discover/artist-list";
+import { EventList } from "@/discover/event-list";
 import { Listed, totalOf } from "@/discover/listed";
 import { Nothing } from "@/discover/nothing";
 import { type Opened, PublicationList } from "@/discover/publication-list";
 import { PublicationSongs } from "@/discover/publication-songs";
 import { type DiscoverSearch, filterOf, type Kind, kindsOf, listOf, orderOf } from "@/discover/search";
-import {
-  resultsOf,
-  useEvents,
-  useFoundSongs,
-  usePublications,
-  useRankingEntries,
-  useStepArtists,
-} from "@/discover/use-catalogue";
-import { type Event, Event_State, EventSchema } from "@/gen/api/grooverr/v1/event_pb";
-import type { RankingEntry } from "@/gen/api/grooverr/v1/ranking_entry_pb";
+import { resultsOf, useEvents, useFoundSongs, usePublications, useStepArtists } from "@/discover/use-catalogue";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
-import type { StepArtist } from "@/gen/api/grooverr/v1/step_artist_pb";
 
 type Asked = { search: DiscoverSearch; rankings: Ranking[] };
 
@@ -31,13 +18,14 @@ export function useKindLists({ search, rankings }: Asked) {
   const ofPacks = listOf(search, "packs", rankings);
   const ofSongs = listOf(search, "songs", rankings);
   const orderBy = (kind: Kind, ranking: Ranking | undefined) => orderOf(kind, search, ranking).orderBy;
-  const hasArtists = kinds.includes("artists");
-  const events = useEvents(filterOf("events", search), kinds.includes("events"));
-  const ranked = useRankingEntries(hasArtists ? ofArtists?.path : undefined);
-  const named = useStepArtists(filterOf("artists", search), hasArtists && !ofArtists);
+  const events = useEvents(filterOf("events", search), orderBy("events", undefined), kinds.includes("events"));
+  const artists = useStepArtists(
+    filterOf("artists", search, ofArtists),
+    orderBy("artists", ofArtists),
+    kinds.includes("artists"),
+  );
   const packs = usePublications(filterOf("packs", search, ofPacks), orderBy("packs", ofPacks), kinds.includes("packs"));
   const songs = useFoundSongs(filterOf("songs", search, ofSongs), orderBy("songs", ofSongs), kinds.includes("songs"));
-  const artists = ofArtists ? ranked : named;
   const totals: Record<Kind, number | undefined> = {
     events: totalOf(events),
     artists: totalOf(artists),
@@ -60,16 +48,24 @@ type KindListProps = Asked & {
 
 /** What there is of one kind. */
 export function KindList({ kind, lists, isShort, opened, ...props }: KindListProps) {
-  const { search } = props;
+  const { search, rankings } = props;
   const count = isShort ? FEW : undefined;
   const songs = lists.songs.data?.pages.map(({ results }) => results) ?? [];
   return (
     <Listed list={lists[kind]} isShort={isShort} empty={<Nothing kind={kind} {...props} />}>
-      {kind === "events" && <EventList events={resultsOf(lists.events.data)} isShort={isShort} />}
+      {kind === "events" && (
+        <EventList
+          events={resultsOf(lists.events.data).slice(0, count)}
+          hasParts={!isShort && orderOf(kind, search, undefined).orderBy === undefined}
+        />
+      )}
       {kind === "artists" && (
-        <ul aria-label="Step artists">
-          {resultsOf<RankingEntry | StepArtist>(lists.artists.data).slice(0, count).map(artistRow)}
-        </ul>
+        <ArtistList
+          artists={resultsOf(lists.artists.data).slice(0, count)}
+          hasAliases={search.q !== undefined}
+          // Words leave some of a top list out.
+          hasPlaces={search.q === undefined && orderOf(kind, search, listOf(search, kind, rankings)).value === "list"}
+        />
       )}
       {kind === "packs" && (
         <PublicationList publications={resultsOf(lists.packs.data).slice(0, count)} levels={search} opened={opened} />
@@ -82,36 +78,4 @@ export function KindList({ kind, lists, isShort, opened, ...props }: KindListPro
       )}
     </Listed>
   );
-}
-
-function EventList({ events, isShort }: { events: Event[]; isShort: boolean }) {
-  if (isShort) return <ul aria-label="Events">{events.slice(0, FEW).map(eventRow)}</ul>;
-  // What is on now, then what comes, then the others by year. The server has them in this order.
-  return [...Map.groupBy(events, partOf)].map(([part, own]) => (
-    <ListSection key={part} name={part} note={String(own.length)}>
-      {own.map(eventRow)}
-    </ListSection>
-  ));
-}
-
-function eventRow(event: Event) {
-  const { path, displayName } = event;
-  return <LinkRow key={path} name={displayName} about={eventAbout(event)} search={{ event: path }} />;
-}
-
-function partOf(event: Event): string {
-  if (event.state === Event_State.CURRENT) return "On now";
-  if (event.state === Event_State.UPCOMING) return "To come";
-  return isFieldSet(event, EventSchema.field.year) ? String(event.year) : "Year not known";
-}
-
-function artistRow(each: RankingEntry | StepArtist) {
-  const { path, displayName } = each;
-  if ("knownAliases" in each) {
-    const about = each.knownAliases.length > 0 && `also ${each.knownAliases.join(", ")}`;
-    return <LinkRow key={path} name={displayName} about={about} search={{ artist: path }} />;
-  }
-  // The site can name somebody who is no step artist for Grooverr.
-  const search = each.stepArtist === "" ? undefined : { artist: each.stepArtist };
-  return <LinkRow key={path} name={displayName} search={search} place={each.position} />;
 }

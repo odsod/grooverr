@@ -53,6 +53,40 @@ const publication = ([displayName, songCount]: (typeof PACKS)[number], index: nu
 };
 const PUBLICATIONS = PACKS.map(publication);
 
+const EVENTS = [
+  ["Harbor Cup 2026", "CURRENT", "Online", 3, 1, 1240],
+  ["Winter Marathon 2026", undefined, "Online", 2, 0, 612],
+  ["Lantern Open 2026", undefined, "Step Harbor", 1, 1, 205],
+].map(
+  ([displayName, state, location, publicationCount, libraryPublicationCount, publicationWeeklyPlayCount], index) => ({
+    path: `events/${index + 1}`,
+    displayName,
+    state,
+    year: 2026,
+    location,
+    publicationCount,
+    libraryPublicationCount,
+    publicationWeeklyPlayCount,
+  }),
+);
+
+const STEP_ARTISTS = (
+  [
+    ["Juno Field", 14, 3, 1310, ["technical", "stream"]],
+    ["Oda North", 9, 1, 860, ["stream"]],
+    ["Kite Parade", 6, 0, 422, ["all-around", "fun"]],
+    ["Mira Vale", 11, 2, 305, ["mods", "fun"]],
+  ] as const
+).map(([displayName, publicationCount, libraryPublicationCount, publicationWeeklyPlayCount, tags], index) => ({
+  path: `step-artists/${index + 1}`,
+  displayName,
+  publicationCount,
+  libraryPublicationCount,
+  publicationWeeklyPlayCount,
+  tags,
+  latestPublishTime: `2026-12-${20 - index}T12:00:00Z`,
+}));
+
 /** The songs of the pack that is open in the picture. */
 const SONGS = (
   [
@@ -68,6 +102,7 @@ const SONGS = (
   displayName,
   artist,
   releases: [`${SMO}/song-${index + 1}`],
+  weeklyPlayCount: Math.round(310 / (index + 1)),
   lengthSeconds: 98 + index * 7,
   minBpm: bpm,
   maxBpm: bpm,
@@ -98,5 +133,6 @@ export async function useDemoSites(page: Page) {
   await on("PublicationSongService/ListPublicationSongs", () => list(SONGS));
   await on("PublicationSongService/GetPublicationSong", ({ path }) => SONGS.find((song) => song.path === path) ?? {});
   await on("ReleaseService/GetRelease", ({ path }) => ({ path, type: "PACK", sizeBytes: "74000000" }));
-  await on("EventService/ListEvents", () => list([]));
+  await on("EventService/ListEvents", () => list(EVENTS));
+  await on("StepArtistService/ListStepArtists", () => list(STEP_ARTISTS));
 }

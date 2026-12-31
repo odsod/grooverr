@@ -27,8 +27,9 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await page.getByRole("button", { name: "Close the preview" }).click();
 
   await page.getByRole("link", { name: "Discover" }).click();
-  await page.getByRole("button", { name: /^Slow Lantern/ }).click();
-  await page.getByRole("button", { name: /^Candle Engine/ }).click();
+  const packs = page.getByRole("region", { name: "Packs" });
+  await packs.getByRole("button", { name: /^Slow Lantern/ }).click();
+  await packs.getByRole("button", { name: /^Candle Engine/ }).click();
   await expect(page.getByRole("region", { name: "Candle Engine" }).getByRole("list", { name: "Levels" })).toBeVisible();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);

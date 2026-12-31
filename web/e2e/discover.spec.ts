@@ -6,8 +6,8 @@ import { makeUpSites, zipOf } from "./sites.ts";
 const STATS = "PublicationService/GetPublicationStats";
 const PACKS = "PublicationService/ListPublications";
 
-/** Opens Discover with made-up sites. The name starts as that of a hook, because the lint reads `makeUpSites` as one. */
-async function openDiscover(page: Page, grooverr: Grooverr, search = "") {
+/** Opens the packs of Discover, or something else of it, with made-up sites. The name starts as that of a hook, because the lint reads `makeUpSites` as one. */
+async function openDiscover(page: Page, grooverr: Grooverr, search = "?show=packs") {
   await grooverr.setUp();
   const sites = await makeUpSites(page, grooverr);
   await page.goto(`/discover${search}`);
@@ -23,6 +23,64 @@ const rows = (page: Page) =>
   packs(page).getByRole("button", { expanded: false }).and(page.locator(":not([aria-haspopup])"));
 const label = (page: Page, text: string) => page.getByRole("button", { name: `Take “${text}” away` });
 const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
+
+test("AC-27: Discover opens on all kinds, and shows only the events that are active as cards", async ({
+  page,
+  grooverr,
+}) => {
+  await openDiscover(page, grooverr, "");
+  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Top step artists/]);
+  await expect(tab(page, /^All/)).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Active eventsView all 3",
+    "Packs",
+    "Songs",
+    "Top step artists",
+  ]);
+  const cards = page.getByRole("list", { name: "Active events" }).getByRole("listitem");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("On now");
+  await expect(cards.first()).toContainText("2 packs · 946 plays this week");
+  await expect(cards.last()).toContainText("Tide Meet");
+  await expect(cards.last()).toContainText("No packs yet");
+  await page.getByRole("button", { name: "View all 3" }).click();
+  await expect(tab(page, /^Events 3/)).toHaveAttribute("aria-selected", "true");
+  await page.goBack();
+  await cards.first().getByRole("link").click();
+  await expect(label(page, "Lantern Cup 2026")).toBeVisible();
+  await expect(rows(page)).toHaveText(["Lantern Nights", "Lantern Cup Extras"]);
+});
+
+test("AC-26: a song of several packs is in the list of all songs once, and names its other packs", async ({
+  page,
+  grooverr,
+}) => {
+  await openDiscover(page, grooverr, "?show=songs");
+  const kite = page.getByRole("button", { name: /^Silver Kite/ });
+  await expect(kite).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem").first()).toContainText("312");
+  await kite.click();
+  const song = page.getByRole("region", { name: "Silver Kite" });
+  await song.getByRole("link", { name: "Copper Garden" }).click();
+  await expect(rows(page)).toHaveCount(0);
+  // With a filter for packs, the more played one can be left out.
+  await page.goto("/discover?show=songs&tag=waltz");
+  await expect(kite).toHaveCount(1);
+});
+
+test("compare step artists and events by their packs", async ({ page, grooverr }) => {
+  await openDiscover(page, grooverr, "?show=artists");
+  const artists = page.getByRole("list", { name: "Step artists" }).getByRole("listitem");
+  await expect(artists).toHaveText([/^1Oda North/, /^2M. Vale/]);
+  const order = page.getByLabel("Order");
+  await order.selectOption("Most played");
+  // The place is that of the top list.
+  await expect(artists).toHaveText([/^M. Vale.*946/, /^Oda North.*905/]);
+  await tab(page, /^Events/).click();
+  await expect(page.getByRole("list", { name: "Events" })).toBeVisible();
+  await order.selectOption("Time");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["On now1", "To come1", "20251"]);
+});
 
 test("find a pack by what is popular, look into it, and get it from another site", async ({
   page,
@@ -89,14 +147,14 @@ test("AC-21: another order never changes how many packs there are", async ({ pag
 });
 
 test("choose filters, see them as labels, and take one away", async ({ page, grooverr }) => {
-  await openDiscover(page, grooverr);
+  await openDiscover(page, grooverr, "");
   await page.getByRole("button", { name: "Filters" }).click();
   const area = page.getByRole("toolbar", { name: "Filters" });
   await area.getByRole("button", { name: "Level" }).click();
   await page.getByRole("menuitem", { name: "9", exact: true }).click();
   await page.getByRole("menuitem", { name: "11", exact: true }).click();
   await page.keyboard.press("Escape");
-  // With a filter, all kinds that can use it show.
+  // All kinds that can use the filter show.
   await expect(tab(page, /^All/)).toHaveAttribute("aria-selected", "true");
   await expect(tab(page, /^Events/)).toBeHidden();
   await expect(page.getByText("A pack or song is left out if no site knows this about it.")).toBeVisible();
@@ -176,9 +234,9 @@ test("find a step artist by another name, and what there is by them", async ({ p
   const sites = await openDiscover(page, grooverr);
   await tab(page, /^Top step artists/).click();
   const artists = page.getByRole("list", { name: "Step artists" }).getByRole("listitem");
-  await expect(artists).toHaveText(["1Oda North", "2M. Vale"]);
+  await expect(artists).toHaveText([/^1Oda North/, /^2M. Vale/]);
   await page.getByLabel("Search all sites").fill("mvale");
-  await expect(artists).toHaveText(["M. Valealso MVale"]);
+  await expect(artists).toHaveText([/^M. Valealso MVale/]);
   // This asks a site, so only for one that is open.
   const ofSongs = () => sites.asked(PACKS).filter((filter) => filter.includes("has_songs_by"));
   expect(ofSongs()).toEqual([]);
@@ -221,7 +279,7 @@ test("AC-22: a pack says the same in Packs, Events, Step artists and Library", a
 test("see all songs with their packs, and get a pack or only the song", async ({ page, grooverr }) => {
   const sites = await openDiscover(page, grooverr);
   await tab(page, /^Songs 7/).click();
-  await expect(page.getByLabel("Order").locator("option:checked")).toHaveText("Most played packs");
+  await expect(page.getByLabel("Order").locator("option:checked")).toHaveText("Most played");
   const arcade = page.getByRole("listitem").filter({ hasText: "Sunset Arcade" });
   await expect(arcade.getByRole("list", { name: "Levels" })).toContainText("Hard 9");
   // One call has the packs of all songs.
@@ -244,11 +302,11 @@ test("see all songs with their packs, and get a pack or only the song", async ({
   await expect(page.getByRole("list", { name: "Sites" })).toBeVisible();
 });
 
-test("see what people play at a level, by the plays of the packs or in another order", async ({ page, grooverr }) => {
+test("see what people play at a level, by its plays or in another order", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr, "?show=songs&min=9&max=9");
   const order = page.getByLabel("Order");
   const songs = page.getByRole("list", { name: "Songs" }).getByRole("button", { name: /Vale|Parade|North/ });
-  await expect(order.locator("option:checked")).toHaveText("Most played packs");
+  await expect(order.locator("option:checked")).toHaveText("Most played");
   await expect(songs.first()).toContainText("Silver Kite");
   await order.selectOption("Name");
   await expect(songs.first()).toContainText("Paper Moon");
@@ -272,7 +330,7 @@ test("a search finds events, step artists, packs and songs, and a pasted link st
   page,
   grooverr,
 }) => {
-  await openDiscover(page, grooverr);
+  await openDiscover(page, grooverr, "");
   const field = page.getByLabel("Search all sites");
   await field.fill("lantern");
   await expect(page.getByRole("region", { name: "Events" }).getByRole("link")).toHaveText([
@@ -304,7 +362,7 @@ test("a site that blocks programs says so, and a download from it offers other w
   await grooverr.setUp();
   const sites = await makeUpSites(page, grooverr);
   sites.blockOn("indexers/etterna-online");
-  await page.goto("/discover");
+  await page.goto("/discover?show=packs");
   await logIn(page);
   await expect(
     page.getByText(
@@ -443,7 +501,7 @@ test("without a pack, and with a site that is down, the page does not wait for e
   sites.forgetAll();
   sites.failOn("indexers/stepmania-online");
   await page.clock.install();
-  await page.goto("/discover");
+  await page.goto("/discover?show=packs");
   await logIn(page);
   await expect(page.getByText(/^StepManiaOnline: The site does not answer./)).toBeVisible();
   await expect(page.getByText("No site has given a list of packs yet.")).toBeVisible();

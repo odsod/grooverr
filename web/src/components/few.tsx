@@ -6,18 +6,20 @@ export const FEW = 8;
 type FewProps = {
   name: string;
   total: number;
+  /** How many show. */
+  shown?: number;
   onAll: () => void;
   children: ReactNode;
 };
 
 /** The first few of a longer list. Not there if the list is empty. */
-export function Few({ name, total, onAll, children }: FewProps) {
+export function Few({ name, total, shown = FEW, onAll, children }: FewProps) {
   if (total === 0) return null;
   return (
     <section aria-label={name}>
       <h2 className="sticky top-0 z-20 flex min-h-9 flex-wrap items-center justify-between gap-x-3 border-b bg-secondary px-3 font-display text-secondary-foreground">
         <span className="min-w-0 flex-1 truncate text-base">{name}</span>
-        {total > FEW && (
+        {total > shown && (
           <button
             type="button"
             onClick={onAll}

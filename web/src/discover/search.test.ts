@@ -27,7 +27,7 @@ const rankings = [week, random, top];
 
 test("without words and filters, all packs are there, also those of the library", () => {
   expect(filterOf("packs", {})).toBe("");
-  expect(kindsOf({}, rankings)).toEqual(["events", "artists", "packs", "songs"]);
+  expect(kindsOf({}, rankings)).toEqual(["events", "packs", "songs", "artists"]);
 });
 
 test("all filters are asked together, and words cannot leave their quotes", () => {
@@ -44,7 +44,13 @@ test("a pack needs enough charts at the levels, one end is enough, and a song ne
   expect(filterOf("packs", { max: 4, type: "DANCE_DOUBLE" })).toBe(
     'chart_count("DANCE_DOUBLE", 0, 4) >= 1 && "DANCE_DOUBLE" in steps_types',
   );
-  expect(filterOf("songs", { min: 9 })).toBe("min_level <= 99 && max_level >= 9");
+  expect(filterOf("songs", { min: 9 })).toBe("min_level <= 99 && max_level >= 9 && !repeat");
+});
+
+test("a song that is in several packs is there once, but not if a filter or a top list can leave out the other pack", () => {
+  expect(filterOf("songs", {})).toBe("!repeat");
+  expect(filterOf("songs", { event: "events/e" })).toBe('event == "events/e"');
+  expect(filterOf("songs", {}, top)).toBe('in_ranking("indexers/b/rankings/top")');
 });
 
 test("the last year counts to its end", () => {
@@ -90,14 +96,14 @@ test("the most played packs are first, or those of a top list as in the list", (
   expect(orderOf("packs", { order: "name" }, week).orderBy).toBe("display_name");
 });
 
-test("songs of the most played packs are first, also with a filter, but for a top list and words", () => {
+test("the most played songs are first, also with a filter, but for a top list and words", () => {
   expect(orderOf("songs", {}, undefined).orderBy).toBe("-weekly_play_count");
   expect(orderOf("songs", { min: 9, order: "newest" }, undefined).orderBy).toBe("-weekly_play_count");
   expect(orderOf("songs", { order: "artist" }, top).orderBy).toBe("artist");
   expect(orderOf("songs", {}, top).value).toBe("list");
   expect(ordersOf("songs", { q: "a" }, undefined).map(({ value }) => value)).toEqual([
     "match",
-    "played-packs",
+    "played",
     "name",
     "artist",
   ]);

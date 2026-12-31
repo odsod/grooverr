@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { PauseIcon, PlayIcon } from "lucide-react";
 
 import { bpmText } from "@/charts/format";
+import { counted } from "@/components/counted";
 import { PacksLink } from "@/components/pack-row";
 import { OPEN, ROW } from "@/components/row";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { packOf } from "@/discover/format";
 import { GetButton } from "@/discover/get-button";
 import type { Opened } from "@/discover/publication-list";
 import { SongLevels } from "@/discover/song-levels";
-import { usePublicationsOf } from "@/discover/use-catalogue";
+import { usePublicationsAt } from "@/discover/use-catalogue";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import { type PublicationSong, PublicationSongSchema } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { usePlayButton } from "@/preview/use-play";
@@ -28,6 +29,7 @@ type PublicationSongsProps = {
 /** The columns of a wide list. A narrow row has the pack and the levels below the title. */
 const PACK = "relative hidden w-44 shrink-0 @4xl:block";
 const LEVELS = "order-last basis-full @4xl:order-none @4xl:w-56 @4xl:shrink-0 @4xl:basis-auto";
+const PLAYS = "hidden w-24 shrink-0 text-right tabular-nums @4xl:block";
 const TEMPO = "hidden w-16 shrink-0 text-right tabular-nums @5xl:block";
 
 /** Songs of one pack or of many. */
@@ -39,6 +41,7 @@ export function PublicationSongs({ pages, publication, opened }: PublicationSong
         <span className="flex-1">Title</span>
         {!publication && <span className={PACK}>Pack</span>}
         <span className={LEVELS}>Levels</span>
+        <span className={PLAYS}>Plays this week</span>
         <span className={TEMPO}>BPM</span>
         <span className="w-32" />
       </div>
@@ -59,7 +62,7 @@ type SongPageProps = {
 
 /** One page of songs, which reads the packs of all of them at once. */
 function SongPage({ songs, publication, opened }: SongPageProps) {
-  const packs = usePublicationsOf(publication ? [] : songs);
+  const packs = usePublicationsAt(publication ? [] : songs.map(({ path }) => packOf(path)));
   return songs.map((song) => (
     <SongLine
       key={song.path}
@@ -80,6 +83,7 @@ type SongLineProps = {
 };
 
 function SongLine({ song, publication, withPack, opened }: SongLineProps) {
+  const isCounted = isFieldSet(song, PublicationSongSchema.field.weeklyPlayCount);
   const pack = publication && (
     <span className="line-clamp-2" title={publication.displayName}>
       <PacksLink search={{ q: publication.displayName, pack: publication.path }}>{publication.displayName}</PacksLink>
@@ -98,12 +102,16 @@ function SongLine({ song, publication, withPack, opened }: SongLineProps) {
           <span className="block truncate font-medium">{song.displayName}</span>
           <span className="block truncate text-xs text-muted-foreground">{song.artist}</span>
         </button>
-        {withPack && <span className="relative text-xs @4xl:hidden">{pack}</span>}
+        <span className="block text-xs text-muted-foreground tabular-nums @4xl:hidden">
+          {withPack && <span className="relative">{pack}</span>}
+          {isCounted && song.weeklyPlayCount > 0 && ` ${counted(song.weeklyPlayCount, "play")} this week`}
+        </span>
       </div>
       {withPack && <span className={PACK}>{pack}</span>}
       <span className={LEVELS}>
         <SongLevels song={song} />
       </span>
+      <span className={PLAYS}>{isCounted && song.weeklyPlayCount.toLocaleString("en")}</span>
       <span className={TEMPO}>{isFieldSet(song, PublicationSongSchema.field.minBpm) && bpmText(song)}</span>
       <span className="relative">
         <GetButton song={song} publication={publication} isInPack={!withPack} onGet={opened.onGet} />

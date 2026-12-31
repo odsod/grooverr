@@ -1,6 +1,7 @@
+import { isFieldSet } from "@bufbuild/protobuf";
 import { type Timestamp, timestampDate } from "@bufbuild/protobuf/wkt";
 
-import type { Event } from "@/gen/api/grooverr/v1/event_pb";
+import { type Event, Event_State, EventSchema } from "@/gen/api/grooverr/v1/event_pb";
 
 /** The path of the site that a release or a ranking is on, such as `indexers/arrowcloud`. */
 export function siteOf(path: string): string {
@@ -30,6 +31,37 @@ export function eventDays({ startDate, endDate }: Pick<Event, "startDate" | "end
   if (startDate && endDate) return format.formatRange(new Date(startDate), new Date(endDate));
   if (startDate) return `from ${format.format(new Date(startDate))}`;
   return endDate ? `until ${format.format(new Date(endDate))}` : "";
+}
+
+const DAY_MS = 86_400_000;
+
+/** How long until a day, such as `In 6 weeks`. */
+export function untilText(date: string, now = new Date()): string {
+  const days = Math.max(0, Math.ceil((new Date(date).getTime() - now.getTime()) / DAY_MS));
+  const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const text =
+    days < 14
+      ? format.format(days, "day")
+      : days < 70
+        ? format.format(Math.round(days / 7), "week")
+        : format.format(Math.round(days / 30.4), "month");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const byStart = (a: Event, b: Event) => (a.startDate || "9").localeCompare(b.startDate || "9");
+const byPlays = (a: Event, b: Event) => b.publicationWeeklyPlayCount - a.publicationWeeklyPlayCount;
+
+/** Those to show first: what is on now, then what people play although nobody knows its dates, then what comes, the next one first. */
+export function activeEvents(events: Event[]): Event[] {
+  const { year } = EventSchema.field;
+  // An event of a year that is over has the state `PAST`.
+  const isPlayed = (event: Event) =>
+    event.state === Event_State.STATE_UNSPECIFIED && isFieldSet(event, year) && event.publicationWeeklyPlayCount > 0;
+  return [
+    ...events.filter(({ state }) => state === Event_State.CURRENT).toSorted(byPlays),
+    ...events.filter(isPlayed).toSorted(byPlays),
+    ...events.filter(({ state }) => state === Event_State.UPCOMING).toSorted(byStart),
+  ];
 }
 
 /** What an event says below its name. */

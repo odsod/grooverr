@@ -5,7 +5,7 @@ import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 import { keyOf } from "@/library/search";
 import { HIGHEST_LEVEL, type LevelRange, readLevel } from "@/songs/levels";
 
-const SHOWS = ["all", "events", "artists", "packs", "songs"] as const;
+const SHOWS = ["all", "events", "packs", "songs", "artists"] as const;
 /** The tabs. */
 export type Show = (typeof SHOWS)[number];
 export type Kind = Exclude<Show, "all">;
@@ -30,7 +30,7 @@ export const NO_LIST = "none";
 
 /** What the address of Discover says: the tab, the words, the filters, the order, and what is open. */
 export type DiscoverSearch = LevelRange & {
-  /** Without words and filters it is the packs, and else all. */
+  /** Not set is all. */
   show?: Show | undefined;
   q?: string | undefined;
   event?: string | undefined;
@@ -95,6 +95,8 @@ type Filter = {
   text: (search: DiscoverSearch, names: Names) => string;
   /** No site says it for some packs and songs, which are then left out. */
   isOftenUnknown?: true;
+  /** It leaves out packs. A song of another pack must then show, also if a more played pack has the same one. */
+  isOfPack?: true;
 } & {
   /** What it asks of each kind, in the `filter` of its list. A kind without it has no tab while the filter is on. */
   [kind in Kind]?: (search: DiscoverSearch) => string;
@@ -106,15 +108,22 @@ const bySite = ({ site = "" }: DiscoverSearch) => `${quote(site)} in indexers`;
 
 /** All filters, in the order of their labels. */
 const FILTERS: Filter[] = [
-  { keys: ["event"], text: ({ event = "" }, names) => names.event(event), packs: byEvent, songs: byEvent },
+  {
+    keys: ["event"],
+    text: ({ event = "" }, names) => names.event(event),
+    isOfPack: true,
+    packs: byEvent,
+    songs: byEvent,
+  },
   {
     keys: ["artist"],
     text: ({ artist = "" }, names) => `Steps by ${names.artist(artist)}`,
+    isOfPack: true,
     // Also those with only some songs by them.
     packs: ({ artist = "" }) => `(${quote(artist)} in step_artists || has_songs_by(${quote(artist)}))`,
     songs: ({ artist = "" }) => `${quote(artist)} in step_artists`,
   },
-  { keys: ["tag"], text: ({ tag = "" }) => tag, isOftenUnknown: true, packs: byTag, songs: byTag },
+  { keys: ["tag"], text: ({ tag = "" }) => tag, isOftenUnknown: true, isOfPack: true, packs: byTag, songs: byTag },
   {
     keys: ["min", "max"],
     text: ({ min, max }) => `Level ${min === max ? min : `${min ?? 0}–${max ?? ""}`}`,
@@ -129,7 +138,13 @@ const FILTERS: Filter[] = [
     isOftenUnknown: true,
     packs: ({ type = "" }) => `${quote(type)} in steps_types`,
   },
-  { keys: ["site"], text: ({ site = "" }, names) => `On ${names.site(site)}`, packs: bySite, songs: bySite },
+  {
+    keys: ["site"],
+    text: ({ site = "" }, names) => `On ${names.site(site)}`,
+    isOfPack: true,
+    packs: bySite,
+    songs: bySite,
+  },
   {
     keys: ["from"],
     text: ({ from }) => `From ${from}`,
@@ -200,12 +215,14 @@ export function listOf(search: DiscoverSearch, kind: Kind, rankings: Ranking[]):
   return chosenList(search, rankings);
 }
 
-/** What fits the words and the filters, as the `filter` of the list of a kind. */
+/** What fits the words and the filters, as the `filter` of the list of a kind. A song that is in several packs is there once. */
 export function filterOf(kind: Kind, search: DiscoverSearch, ranking?: Ranking): string {
+  const filters = filtersOf(search);
   return [
     search.q !== undefined && `search(${quote(search.q)})`,
     ranking && `in_ranking(${quote(ranking.path)})`,
-    ...filtersOf(search).map((filter) => filter[kind]?.(search)),
+    ...filters.map((filter) => filter[kind]?.(search)),
+    kind === "songs" && !ranking && !filters.some(({ isOfPack }) => isOfPack) && "!repeat",
   ]
     .filter(Boolean)
     .join(" && ");
@@ -230,31 +247,37 @@ export function leavesOutUnknown(search: DiscoverSearch): boolean {
 export type Order = { value: string; name: string; orderBy?: string };
 
 const MOST_PLAYED: Order = { value: "played", name: "Most played", orderBy: "-weekly_play_count" };
-/** No site counts the plays of all songs. */
-const MOST_PLAYED_PACKS: Order = {
-  value: "played-packs",
-  name: "Most played packs",
-  orderBy: "-weekly_play_count",
-};
 const AS_IN_LIST: Order = { value: "list", name: "As in the list" };
 const BEST_MATCH: Order = { value: "match", name: "Best match" };
 const BY_NAME: Order = { value: "name", name: "Name", orderBy: "display_name" };
 const BY_ARTIST: Order = { value: "artist", name: "Artist", orderBy: "artist" };
 
-/** The orders of a kind. The first one is the usual one. The API has none for events and step artists. */
+/** Events and step artists have the plays of their packs. */
+const MOST_PLAYED_PACKS: Order = { ...MOST_PLAYED, orderBy: "-publication_weekly_play_count" };
+const MOST_PACKS: Order = { value: "packs", name: "Number of packs", orderBy: "-publication_count" };
+
+/** The orders of a kind. The first one is the usual one. */
 export function ordersOf(kind: Kind, { q }: DiscoverSearch, ranking: Ranking | undefined): Order[] {
-  if (kind === "songs") {
-    const usual = ranking ? [AS_IN_LIST] : q === undefined ? [] : [BEST_MATCH];
-    return [...usual, MOST_PLAYED_PACKS, BY_NAME, BY_ARTIST];
-  }
-  if (kind !== "packs") return [];
-  return [
-    ...(ranking ? [AS_IN_LIST] : []),
-    MOST_PLAYED,
-    { value: "newest", name: "Newest", orderBy: "-publish_time" },
-    BY_NAME,
-    { value: "songs", name: "Number of songs", orderBy: "-song_count" },
-  ];
+  const asInList = ranking ? [AS_IN_LIST] : [];
+  const orders: Record<Kind, Order[]> = {
+    events: [{ value: "time", name: "Time" }, MOST_PLAYED_PACKS, MOST_PACKS, BY_NAME],
+    packs: [
+      ...asInList,
+      MOST_PLAYED,
+      { value: "newest", name: "Newest", orderBy: "-publish_time" },
+      BY_NAME,
+      { value: "songs", name: "Number of songs", orderBy: "-song_count" },
+    ],
+    songs: [...(ranking || q === undefined ? asInList : [BEST_MATCH]), MOST_PLAYED, BY_NAME, BY_ARTIST],
+    artists: [
+      ...asInList,
+      MOST_PLAYED_PACKS,
+      MOST_PACKS,
+      { value: "newest", name: "Newest pack", orderBy: "-latest_publish_time" },
+      BY_NAME,
+    ],
+  };
+  return orders[kind];
 }
 
 /** The chosen order, or the usual one if the kind does not have it. */
