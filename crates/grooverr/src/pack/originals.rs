@@ -218,7 +218,7 @@ pub(crate) struct Planned {
 }
 
 impl Planned {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             ops: Vec::new(),
             times: Vec::new(),
@@ -236,7 +236,10 @@ impl Planned {
     }
 
     /// Does all of it. If a step fails, those before it are taken back.
-    pub(crate) fn apply(self, files: &FilesLock) -> Result<(), Error> {
+    pub(crate) fn apply(mut self, files: &FilesLock) -> Result<(), Error> {
+        // They cannot be taken back, so all else must be done before the first one.
+        self.ops
+            .sort_by_key(|op| matches!(op, Op::RemoveTree(_) | Op::RemoveSongOriginals { .. }));
         let mut result = Ok(());
         let mut undo = Vec::<Op>::new();
         for op in self.ops {
@@ -332,13 +335,14 @@ fn pack_ini_paths(pack_dir: &Path) -> Result<(Option<PathBuf>, Option<PathBuf>),
     Ok((present, original))
 }
 
+/// Says if the new file differs from its original, or nothing if the file stays as it is.
 fn append_pack_ini(
     planned: &mut Planned,
     pack_dir: &Path,
     values: &[(&'static str, String)],
-) -> Result<(), Error> {
+) -> Result<Option<bool>, Error> {
     if values.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
     let (present, original) = pack_ini_paths(pack_dir)?;
     let present_bytes = match &present {
@@ -347,9 +351,13 @@ fn append_pack_ini(
     };
     let new_bytes = edit_pack_ini(&present_bytes, values);
     if new_bytes == present_bytes {
-        return Ok(());
+        return Ok(None);
     }
     let target = present.unwrap_or_else(|| pack_dir.join("Pack.ini"));
+    let corrected = match &original {
+        Some(original) => read_file(original)? != new_bytes,
+        None => true,
+    };
     if original.is_none() {
         if !hidden_dir(pack_dir).exists() {
             planned.ops.push(Op::CreateDir(hidden_dir(pack_dir)));
@@ -366,7 +374,7 @@ fn append_pack_ini(
         path: target,
         bytes: new_bytes,
     });
-    Ok(())
+    Ok(Some(corrected))
 }
 
 fn append_restore_pack_ini(planned: &mut Planned, pack_dir: &Path) -> Result<(), Error> {
@@ -477,13 +485,14 @@ fn keep_layout_times(planned: &mut Planned, layout: &Layout) {
     }
 }
 
-/// Plans `UpdatePack`: writes only the named fields into `Pack.ini`.
-pub(crate) fn plan_update_pack(
+/// Adds an `UpdatePack` to a plan: writes only the named fields into `Pack.ini`. Gives what [`append_pack_ini`] gives.
+pub(crate) fn append_update_pack(
+    planned: &mut Planned,
     layout: &Layout,
     new: &Pack,
     fields: &[String],
-) -> Result<Planned, Error> {
-    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
+) -> Result<Option<bool>, Error> {
+    check_layout(layout)?;
     let has = |name: &str| fields.iter().any(|field| field == name);
     let mut values = Vec::new();
     if has("display_name") {
@@ -495,13 +504,17 @@ pub(crate) fn plan_update_pack(
             new.series_display_name.clone().unwrap_or_default(),
         ));
     }
+    if has("sort_title") {
+        values.push(("SortTitle", new.sort_title.clone().unwrap_or_default()));
+    }
     if has("year") {
         values.push(("Year", new.year.map_or_default(|year| year.to_string())));
     }
-    let mut planned = Planned::new();
-    append_pack_ini(&mut planned, &layout.pack_dir, &values)?;
-    keep_layout_times(&mut planned, layout);
-    Ok(planned)
+    let corrected = append_pack_ini(planned, &layout.pack_dir, &values)?;
+    if corrected.is_some() {
+        keep_layout_times(planned, layout);
+    }
+    Ok(corrected)
 }
 
 /// Plans `OrderSeries`: writes the text of its series into the `Pack.ini` of each pack, in this order.
@@ -531,49 +544,67 @@ pub(crate) fn plan_new_pack(
     Ok(planned)
 }
 
-fn plan_correct(layout: &Layout, pack_ini: bool) -> Result<Planned, Error> {
-    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
+/// Plans `CorrectPackSync` for some packs: every song of a pack first, then its `Pack.ini`.
+pub(crate) fn plan_correct_packs(layouts: &[Layout]) -> Result<Planned, Error> {
     let mut planned = Planned::new();
-    for song in &layout.songs {
-        append_correct_song(&mut planned, song)?;
+    for layout in layouts {
+        append_correct(&mut planned, layout)?;
+        let sync = [("SyncOffset", "NULL".to_owned())];
+        append_pack_ini(&mut planned, &layout.pack_dir, &sync)?;
+        keep_layout_times(&mut planned, layout);
     }
-    if pack_ini {
-        append_pack_ini(
-            &mut planned,
-            &layout.pack_dir,
-            &[("SyncOffset", "NULL".to_owned())],
-        )?;
-    }
-    keep_layout_times(&mut planned, layout);
     Ok(planned)
 }
 
-/// Plans `CorrectPackSync`: every song first, then `Pack.ini`.
-pub(crate) fn plan_correct_pack(layout: &Layout) -> Result<Planned, Error> {
-    plan_correct(layout, true)
+/// Plans `CorrectSongSync` for some songs: all simfiles of each.
+pub(crate) fn plan_correct_songs(layouts: &[Layout]) -> Result<Planned, Error> {
+    let mut planned = Planned::new();
+    for layout in layouts {
+        append_correct(&mut planned, layout)?;
+        keep_layout_times(&mut planned, layout);
+    }
+    Ok(planned)
 }
 
-/// Plans `CorrectSongSync`: all simfiles of one song.
-pub(crate) fn plan_correct_song(layout: &Layout) -> Result<Planned, Error> {
-    plan_correct(layout, false)
+fn append_correct(planned: &mut Planned, layout: &Layout) -> Result<(), Error> {
+    check_layout(layout)?;
+    for song in &layout.songs {
+        append_correct_song(planned, song)?;
+    }
+    Ok(())
 }
 
-/// Plans `RestorePack`: `Pack.ini` first, then every simfile, then the kept folders.
-pub(crate) fn plan_restore_pack(layout: &Layout, force: bool) -> Result<Planned, Error> {
-    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
+fn check_layout(layout: &Layout) -> Result<(), Error> {
+    for directory in [&layout.root, &layout.pack_dir] {
+        check_writable(directory).map_err(error::blocked_by_problem)?;
+    }
+    Ok(())
+}
+
+/// Plans `RestorePack` for some packs, each with its `force`.
+pub(crate) fn plan_restore_packs(layouts: &[(Layout, bool)]) -> Result<Planned, Error> {
+    let mut planned = Planned::new();
+    for (layout, force) in layouts {
+        append_restore_pack(&mut planned, layout, *force)?;
+    }
+    Ok(planned)
+}
+
+/// `Pack.ini` first, then every simfile, then the kept folders.
+fn append_restore_pack(planned: &mut Planned, layout: &Layout, force: bool) -> Result<(), Error> {
+    check_layout(layout)?;
     let mut pack_dirs = vec![layout.pack_dir.clone()];
     for song in &layout.songs {
         if !pack_dirs.contains(&song.pack_dir) {
             pack_dirs.push(song.pack_dir.clone());
         }
     }
-    let mut planned = Planned::new();
     for pack_dir in &pack_dirs {
-        append_restore_pack_ini(&mut planned, pack_dir)?;
+        append_restore_pack_ini(planned, pack_dir)?;
     }
     for pack_dir in &pack_dirs {
         let hidden = hidden_dir(pack_dir);
-        append_restore_originals(&mut planned, pack_dir, &hidden, Path::new(""), force)?;
+        append_restore_originals(planned, pack_dir, &hidden, Path::new(""), force)?;
     }
     for pack_dir in &pack_dirs {
         let hidden = hidden_dir(pack_dir);
@@ -586,28 +617,36 @@ pub(crate) fn plan_restore_pack(layout: &Layout, force: bool) -> Result<Planned,
             planned.keep_time(pack_dir);
         }
     }
-    keep_layout_times(&mut planned, layout);
+    keep_layout_times(planned, layout);
+    Ok(())
+}
+
+/// Plans `RestoreSong` for some songs, each with its `force`.
+pub(crate) fn plan_restore_songs(layouts: &[(Layout, bool)]) -> Result<Planned, Error> {
+    let mut planned = Planned::new();
+    for (layout, force) in layouts {
+        append_restore_song(&mut planned, layout, *force)?;
+    }
     Ok(planned)
 }
 
-/// Plans `RestoreSong`: its simfiles, then its kept folder.
-pub(crate) fn plan_restore_song(layout: &Layout, force: bool) -> Result<Planned, Error> {
-    check_writable(&layout.root).map_err(error::blocked_by_problem)?;
-    let mut planned = Planned::new();
+/// Its simfiles, then its kept folder.
+fn append_restore_song(planned: &mut Planned, layout: &Layout, force: bool) -> Result<(), Error> {
+    check_layout(layout)?;
     for song in &layout.songs {
         let hidden = hidden_dir(&song.pack_dir);
         let original_dir = hidden.join(&song.relative_dir);
         append_restore_originals(
-            &mut planned,
+            planned,
             &song.pack_dir,
             &original_dir,
             &song.relative_dir,
             force,
         )?;
-        append_remove_song_originals(&mut planned, song);
+        append_remove_song_originals(planned, song);
     }
-    keep_layout_times(&mut planned, layout);
-    Ok(planned)
+    keep_layout_times(planned, layout);
+    Ok(())
 }
 
 /// Deletes the originals of one song: its folder, then `._grooverr` if it is empty.

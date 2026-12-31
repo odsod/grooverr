@@ -35,6 +35,8 @@ pub struct JudgedPack {
     pub folder_name: String,
     /// The name that the game shows.
     pub display_name: String,
+    /// The text that the game sorts it by.
+    pub sort_title: String,
     /// The series in `Pack.ini`.
     pub series: String,
     /// The series implied by the folder nesting.
@@ -147,6 +149,7 @@ pub fn load(songs: &Path, cache: &Path) -> io::Result<Vec<JudgedPack>> {
     let packs = packs.iter().map(|pack| JudgedPack {
         folder_name: pack.group_name.clone(),
         display_name: pack.name.clone(),
+        sort_title: pack.sort_title.clone(),
         series: pack.series.clone(),
         folder_series: pack.folder_series.clone(),
         year: pack.year,

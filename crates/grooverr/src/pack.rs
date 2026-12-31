@@ -4,6 +4,7 @@ mod files;
 pub(crate) mod originals;
 
 pub use self::files::delete_files;
+use self::originals::Planned;
 
 use std::{collections::HashMap, path::Path};
 
@@ -12,14 +13,18 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id, text::fold};
 use grooverr_deadsync::series::{join, split};
 use grooverr_proto::v1::{
+    BatchCorrectPackSyncsRequest, BatchCorrectPackSyncsResponse, BatchRestorePacksRequest,
+    BatchRestorePacksResponse, BatchUpdatePacksRequest, BatchUpdatePacksResponse,
     CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, LevelCount, ListPacksRequest,
     ListPacksResponse, Pack, PackService, RestorePackRequest, StepsType, Sync, UpdatePackRequest,
+    pack::View,
 };
-use rusqlite::{Connection, OptionalExtension, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
 use crate::{
     app::{self, App},
     server::{
+        batch::Mistakes,
         caller::Caller,
         error::{self, Children, Error},
         filter::{self, Field, Kind, List, Order, Table},
@@ -194,12 +199,16 @@ impl PackService for App {
         let caller = Caller::of(&ctx).clone();
         let filter = request.filter.unwrap_or_default();
         let order_by = request.order_by.unwrap_or_default();
+        let view = match request.view.and_then(|view| view.as_known()) {
+            Some(View::FULL) => View::FULL,
+            _ => View::BASIC,
+        };
         let page = Page::new(
             request.max_page_size,
             request.page_token.as_deref(),
             &[&filter, &order_by],
         )?;
-        let read = move |conn: &Connection| list(conn, &caller, &filter, &order_by, &page);
+        let read = move |conn: &Connection| list(conn, &caller, &filter, &order_by, &page, view);
         Response::ok(self.db.read(read).await?)
     }
 
@@ -208,28 +217,49 @@ impl PackService for App {
         ctx: RequestContext,
         request: ServiceRequest<'_, UpdatePackRequest>,
     ) -> ServiceResult<Pack> {
-        let request = request.to_owned_message();
-        let path = request.path.expect("required");
-        let mut new = request.pack.into_option().expect("required");
-        let fields = mask::fields(request.update_mask.as_option(), &new);
+        let update = Update::new(request.to_owned_message());
+        if let Err(why) = update.check_series() {
+            return Err(error::invalid_field("pack.series_display_name", why).into());
+        }
         let root = self.config.packs_dir.clone();
-        let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
-            if let Some(name) = &mut new.series_display_name {
-                if split(name).0.is_some() {
-                    let why = "It must not start with two digits and a space: that is the place in the order. Write the name \
-                        only, and use OrderSeries for the order.";
-                    return Err(error::invalid_field("pack.series_display_name", why));
-                }
-                if let Some(text) = series_texts(conn)?.remove(name) {
-                    *name = text;
-                }
-            }
-            let layout = originals::load_pack(conn, &root, &path)?;
-            let planned = originals::plan_update_pack(&layout, &new, &fields)?;
-            Ok((path, planned))
+        let plan = move |conn: &Connection| {
+            let (planned, _) = plan_updates(conn, &root, std::slice::from_ref(&update))?;
+            Ok((vec![update.path], planned))
+        };
+        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
+        Response::ok(only(packs))
+    }
+
+    async fn batch_update_packs(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchUpdatePacksRequest>,
+    ) -> ServiceResult<BatchUpdatePacksResponse> {
+        let request = request.to_owned_message();
+        let updates = request.requests.into_iter().map(Update::new);
+        let updates = updates.collect::<Vec<_>>();
+        let root = self.config.packs_dir.clone();
+        let packs = if request.validate_only.unwrap_or_default() {
+            // It changes nothing, so it does not wait for a refresh.
+            let preview = move |tx: &Transaction<'_>, _: &mut _| {
+                check_updates(tx, &updates)?;
+                let (_, corrected) = plan_updates(tx, &root, &updates)?;
+                preview(tx, &updates, &corrected)
+            };
+            self.db.write(Caller::of(&ctx), preview).await?
+        } else {
+            let plan = move |conn: &Connection| {
+                check_updates(conn, &updates)?;
+                let (planned, _) = plan_updates(conn, &root, &updates)?;
+                let paths = updates.into_iter().map(|update| update.path);
+                Ok((paths.collect(), planned))
+            };
+            app::change_packs(self, Caller::of(&ctx).clone(), plan).await?
+        };
+        Response::ok(BatchUpdatePacksResponse {
+            results: basic(packs),
+            ..BatchUpdatePacksResponse::default()
         })
-        .await?;
-        Response::ok(updated)
     }
 
     async fn correct_pack_sync(
@@ -239,13 +269,40 @@ impl PackService for App {
     ) -> ServiceResult<Pack> {
         let path = request.to_owned_message().path.expect("required");
         let root = self.config.packs_dir.clone();
-        let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
+        let plan = move |conn: &Connection| {
             let layout = originals::load_pack(conn, &root, &path)?;
-            let planned = originals::plan_correct_pack(&layout)?;
-            Ok((path, planned))
+            let planned = originals::plan_correct_packs(&[layout])?;
+            Ok((vec![path], planned))
+        };
+        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
+        Response::ok(only(packs))
+    }
+
+    async fn batch_correct_pack_syncs(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchCorrectPackSyncsRequest>,
+    ) -> ServiceResult<BatchCorrectPackSyncsResponse> {
+        let requests = request.to_owned_message().requests.into_iter();
+        let paths = requests.map(|request| request.path.expect("required"));
+        let paths = paths.collect::<Vec<_>>();
+        let root = self.config.packs_dir.clone();
+        let plan = move |conn: &Connection| {
+            let mut mistakes = Mistakes::default();
+            mistakes.add_missing_paths(conn, "pack", &paths)?;
+            mistakes.check()?;
+            let layouts = paths
+                .iter()
+                .map(|path| originals::load_pack(conn, &root, path));
+            let layouts = layouts.collect::<Result<Vec<_>, _>>()?;
+            let planned = originals::plan_correct_packs(&layouts)?;
+            Ok((paths, planned))
+        };
+        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
+        Response::ok(BatchCorrectPackSyncsResponse {
+            results: basic(packs),
+            ..BatchCorrectPackSyncsResponse::default()
         })
-        .await?;
-        Response::ok(updated)
     }
 
     async fn restore_pack(
@@ -257,13 +314,47 @@ impl PackService for App {
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
         let root = self.config.packs_dir.clone();
-        let updated = crate::app::change(self, Caller::of(&ctx).clone(), move |conn| {
+        let plan = move |conn: &Connection| {
             let layout = originals::load_pack(conn, &root, &path)?;
-            let planned = originals::plan_restore_pack(&layout, force)?;
-            Ok((path, planned))
+            let planned = originals::plan_restore_packs(&[(layout, force)])?;
+            Ok((vec![path], planned))
+        };
+        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
+        Response::ok(only(packs))
+    }
+
+    async fn batch_restore_packs(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchRestorePacksRequest>,
+    ) -> ServiceResult<BatchRestorePacksResponse> {
+        let requests = request.to_owned_message().requests.into_iter();
+        let (paths, forces) = requests
+            .map(|request| {
+                (
+                    request.path.expect("required"),
+                    request.force.unwrap_or_default(),
+                )
+            })
+            .collect::<(Vec<_>, Vec<_>)>();
+        let root = self.config.packs_dir.clone();
+        let plan = move |conn: &Connection| {
+            let mut mistakes = Mistakes::default();
+            mistakes.add_missing_paths(conn, "pack", &paths)?;
+            mistakes.check()?;
+            let layouts = paths
+                .iter()
+                .zip(forces)
+                .map(|(path, force)| Ok((originals::load_pack(conn, &root, path)?, force)));
+            let layouts = layouts.collect::<Result<Vec<_>, Error>>()?;
+            let planned = originals::plan_restore_packs(&layouts)?;
+            Ok((paths, planned))
+        };
+        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
+        Response::ok(BatchRestorePacksResponse {
+            results: basic(packs),
+            ..BatchRestorePacksResponse::default()
         })
-        .await?;
-        Response::ok(updated)
     }
 
     async fn delete_pack(
@@ -303,6 +394,168 @@ impl PackService for App {
     }
 }
 
+/// One `UpdatePack`, alone or in a batch.
+struct Update {
+    path: String,
+    new: Pack,
+    /// The fields of `new` to write.
+    fields: Vec<String>,
+}
+
+impl Update {
+    fn new(request: UpdatePackRequest) -> Self {
+        let new = request.pack.into_option().expect("required");
+        Self {
+            path: request.path.expect("required"),
+            fields: mask::fields(request.update_mask.as_option(), &new),
+            new,
+        }
+    }
+
+    /// Says why the name of the series is wrong.
+    fn check_series(&self) -> Result<(), &'static str> {
+        match &self.new.series_display_name {
+            Some(name) if split(name).0.is_some() => Err(
+                "It must not start with two digits and a space: that is the place in the order. Write the name only, and use \
+                 OrderSeries for the order.",
+            ),
+            _ => Ok(()),
+        }
+    }
+
+    fn has(&self, field: &str) -> bool {
+        self.fields.iter().any(|name| name == field)
+    }
+}
+
+/// Finds all that is wrong in a batch, so that one answer names it.
+fn check_updates(conn: &Connection, updates: &[Update]) -> Result<(), Error> {
+    let mut mistakes = Mistakes::default();
+    mistakes.add_missing_paths(conn, "pack", updates.iter().map(|update| &update.path))?;
+    for (place, update) in updates.iter().enumerate() {
+        if let Err(why) = update.check_series() {
+            mistakes.add(place, "pack.series_display_name", why);
+        }
+    }
+    mistakes.check()
+}
+
+/// The answer of a method for one pack.
+fn only(mut packs: Vec<Pack>) -> Pack {
+    packs.pop().expect("one for each path")
+}
+
+/// The answer of a batch leaves out what is long, as a list does.
+fn basic(mut packs: Vec<Pack>) -> Vec<Pack> {
+    for pack in &mut packs {
+        pack.view = Some(View::BASIC.into());
+        pack.steps_type_counts.clear();
+        pack.levels.clear();
+    }
+    packs
+}
+
+/// Plans all of them as one change. A pack that comes into a series with a place gets its number (ADR-0034). Says for each if its
+/// `Pack.ini` then differs from the original, or nothing if it does not change.
+fn plan_updates(
+    conn: &Connection,
+    root: &Path,
+    updates: &[Update],
+) -> Result<(Planned, Vec<Option<bool>>), Error> {
+    let texts = series_texts(conn)?;
+    let mut planned = Planned::new();
+    let mut corrected = Vec::with_capacity(updates.len());
+    for update in updates {
+        let mut new = update.new.clone();
+        if let Some(name) = &mut new.series_display_name
+            && let Some(text) = texts.get(name)
+        {
+            name.clone_from(text);
+        }
+        let layout = originals::load_pack(conn, root, &update.path)?;
+        let change = originals::append_update_pack(&mut planned, &layout, &new, &update.fields)?;
+        corrected.push(change);
+    }
+    Ok((planned, corrected))
+}
+
+/// The packs as they are after the updates. It changes the index, reads them, and takes that back, so that all that follows from
+/// a name is right too, such as the event.
+fn preview(
+    tx: &Transaction<'_>,
+    updates: &[Update],
+    corrected: &[Option<bool>],
+) -> Result<Vec<Pack>, Error> {
+    tx.execute_batch("SAVEPOINT preview")?;
+    let mut packs = Vec::with_capacity(updates.len());
+    for (update, corrected) in updates.iter().zip(corrected) {
+        packs.push(preview_one(tx, update, *corrected)?);
+    }
+    tx.execute_batch("ROLLBACK TO preview; RELEASE preview")?;
+    Ok(packs)
+}
+
+fn preview_one(conn: &Connection, update: &Update, corrected: Option<bool>) -> Result<Pack, Error> {
+    let Update { path, new, .. } = update;
+    let mut pack = get(conn, path)?;
+    if update.has("display_name") {
+        pack.display_name = new
+            .display_name
+            .clone()
+            .or_else(|| pack.folder_name.clone());
+    }
+    if update.has("series_display_name") {
+        let name = new.series_display_name.clone();
+        pack.series_display_name = name.or_else(|| pack.series_folder_name.clone());
+    }
+    if update.has("sort_title") {
+        pack.sort_title.clone_from(&new.sort_title);
+    }
+    if update.has("year") {
+        pack.year = new.year;
+    }
+    // As the refresh reads it.
+    let is_name = |title: &String| {
+        Some(title) == pack.display_name.as_ref() || Some(title) == pack.folder_name.as_ref()
+    };
+    let sort_title = pack.sort_title.as_ref().filter(|title| !is_name(title));
+    let series = pack
+        .series_display_name
+        .as_deref()
+        .map(|name| split(name).1);
+    let slug = id::from_name_alone(pack.display_name.as_deref().unwrap_or_default());
+    let sql = "UPDATE pack SET display_name = ?2, series = ?3, series_display_name = ?4, sort_title = ?5, year = ?6, slug = ?7,
+            corrected = ifnull(?8, corrected) WHERE path = ?1";
+    conn.prepare_cached(sql)?.execute(params![
+        path,
+        pack.display_name,
+        series.map(series_path),
+        series,
+        sort_title,
+        pack.year,
+        slug,
+        corrected,
+    ])?;
+    get(conn, path)
+}
+
+fn series_path(name: &str) -> String {
+    format!("series/{}", id::from_name(name))
+}
+
+/// What [`from_row`] reads. Only `FULL` has what is long.
+fn columns(view: View) -> String {
+    let (counts, levels) = match view {
+        View::FULL => (STEPS_TYPE_COUNTS, LEVELS),
+        _ => ("NULL", "NULL"),
+    };
+    let view = row::name(view);
+    format!(
+        "pack.*, {SONG_COUNT} AS song_count, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags,
+            '{view}' AS view, {counts} AS steps_type_counts, {levels} AS levels"
+    )
+}
+
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
     let path = row.get::<_, String>("path")?;
     let url = |kind| -> rusqlite::Result<Option<String>> {
@@ -323,6 +576,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Pack> {
         sync: row::value(row, "sync")?,
         corrected: row.get("has_corrected")?,
         song_count: row.get("song_count")?,
+        view: row::value(row, "view")?,
         steps_type_counts: row::json(row, "steps_type_counts")?.unwrap_or_default(),
         levels: row::json::<Vec<LevelCount>>(row, "levels")?.unwrap_or_default(),
         incomplete: row.get("incomplete")?,
@@ -361,10 +615,21 @@ pub fn series_texts(conn: &Connection) -> Result<HashMap<String, String>, Error>
 /// `NOT_FOUND`.
 pub fn get(conn: &Connection, path: &str) -> Result<Pack, Error> {
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {LEVELS} AS levels, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE pack.path = ?"
+        "SELECT {} FROM pack WHERE pack.path = ?",
+        columns(View::FULL)
     );
-    let pack = conn.query_row(&sql, [path], from_row).optional()?;
+    let mut pack = conn.prepare_cached(&sql)?;
+    let pack = pack.query_row([path], from_row).optional()?;
     pack.ok_or_else(|| error::not_found(path))
+}
+
+/// Reads some packs, in this order.
+///
+/// # Errors
+///
+/// `NOT_FOUND`.
+pub fn get_all(conn: &Connection, paths: &[String]) -> Result<Vec<Pack>, Error> {
+    paths.iter().map(|path| get(conn, path)).collect()
 }
 
 /// The file for `/media/{path}/{kind}`, if there is one.
@@ -397,14 +662,15 @@ fn list(
     filter: &str,
     order_by: &str,
     page: &Page,
+    view: View,
 ) -> Result<ListPacksResponse, Error> {
     let condition = filter::compile(conn, &TABLE, caller, Some(filter))?;
     let count = format!("SELECT count(*) FROM pack WHERE {}", condition.sql);
     let order = filter::order(Some(order_by), "display_name", ORDERS, "", "pack.path");
     let limit = page.limit();
     let sql = format!(
-        "SELECT pack.*, {SONG_COUNT} AS song_count, {STEPS_TYPE_COUNTS} AS steps_type_counts, {LEVELS} AS levels, {CORRECTED} AS has_corrected, {EVENT_OF_PACK} AS event, {PACK_TAGS} AS tags FROM pack WHERE {}
-            ORDER BY {order} {limit}",
+        "SELECT {} FROM pack WHERE {} ORDER BY {order} {limit}",
+        columns(view),
         condition.sql
     );
     let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
@@ -464,7 +730,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         Some((position, name)) => (position, Some(name)),
         None => (None, None),
     };
-    let series = series_name.map(|name| format!("series/{}", id::from_name(name)));
+    let series = series_name.map(series_path);
     let update_time = found
         .ini_time
         .as_ref()

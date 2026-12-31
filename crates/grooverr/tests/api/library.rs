@@ -190,6 +190,31 @@ async fn a_song_that_cannot_be_read_says_why() {
     );
 }
 
+/// DeadSync makes no pack of it, so only a health issue can say why it is not there.
+#[tokio::test]
+async fn a_pack_with_only_old_simfiles_says_why() {
+    let server = TestServer::start().await;
+    TestSong::new("Good").write(&server.packs().join("Pack"));
+    for folder in ["Old Pack/Song", "Series/Old Pack 2/Song"] {
+        let folder = server.packs().join(folder);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("song.dwi"), "#TITLE:Old;").unwrap();
+    }
+    server.refresh().await;
+    let packs = server.list("ListPacks", json!({})).await;
+    assert_eq!(packs.len(), 1);
+    let issues = server.list("ListHealthIssues", json!({})).await;
+    let messages = issues
+        .iter()
+        .map(|issue| text(&issue["problem"], "message"));
+    let messages = messages.filter(|message| message.contains(".dwi"));
+    let messages = messages.collect::<Vec<_>>().join("\n");
+    for folder in ["/Old Pack`", "/Series/Old Pack 2`"] {
+        assert!(messages.contains(folder), "{messages}");
+    }
+    assert_eq!(messages.lines().count(), 2, "{messages}");
+}
+
 #[tokio::test]
 async fn charts_can_be_sorted_by_notes_and_bpm() {
     let server = TestServer::start().await;
@@ -412,7 +437,7 @@ async fn a_pack_counts_its_songs_for_each_steps_type() {
         .write(&pack);
     TestSong::new("Two").with_charts(vec![easy]).write(&pack);
     server.refresh().await;
-    let packs = server.list("ListPacks", json!({})).await;
+    let packs = server.list("ListPacks", json!({"view": "FULL"})).await;
     let counts = json!([
         {"stepsType": "DANCE_SINGLE", "songCount": 2},
         {"stepsType": "DANCE_DOUBLE", "songCount": 1}
@@ -444,7 +469,7 @@ async fn pack_levels_count_its_charts() {
         ])
         .write(&pack);
     server.refresh().await;
-    let packs = server.list("ListPacks", json!({})).await;
+    let packs = server.list("ListPacks", json!({"view": "FULL"})).await;
     assert_eq!(
         packs[0]["levels"],
         json!([

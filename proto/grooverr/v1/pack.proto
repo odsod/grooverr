@@ -44,8 +44,14 @@ message Pack {
   repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name in Latin letters, if `Pack.ini` has it (`TranslitTitle`).
   string translit_title = 6 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
-  string sort_title = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`. It gives the order
+  // of the packs in a series. The game compares it as text, so `10` comes before `2`, and `02` before `10`. No list of the
+  // game shows it. UpdatePack writes it to `Pack.ini`. Not set if it is the same as the name.
+  string sort_title = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.(one_line) = true
+  ];
   // The name of its directory, exactly as on disk. Playlists of the game use it.
   string folder_name = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The series it belongs to, if any. To change it, write `series_display_name`.
@@ -80,17 +86,6 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
-  repeated StepsTypeCount steps_type_counts = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-
-  // How many songs have charts of one steps type.
-  message StepsTypeCount {
-    // The steps type.
-    StepsType steps_type = 1;
-    // How many songs.
-    int32 song_count = 2 [(buf.validate.field).int32.gte = 1];
-  }
-
   // Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
   bool incomplete = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who
@@ -120,6 +115,33 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
+  // How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
+  // are empty. Only a list and the answer of a batch can be `BASIC`.
+  View view = 24 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // How much of a resource is in an answer.
+  export enum View {
+    // In a request, the same as `BASIC`. Never in an answer.
+    VIEW_UNSPECIFIED = 0;
+    // All fields except `steps_type_counts` and `levels`.
+    BASIC = 1;
+    // All fields.
+    FULL = 2;
+  }
+
+  // How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
+  // Only with the view `FULL`.
+  repeated StepsTypeCount steps_type_counts = 16 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // How many songs have charts of one steps type.
+  message StepsTypeCount {
+    // The steps type.
+    StepsType steps_type = 1;
+    // How many songs.
+    int32 song_count = 2 [(buf.validate.field).int32.gte = 1];
+  }
+
   // How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+  // Only with the view `FULL`.
   repeated LevelCount levels = 23 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 }

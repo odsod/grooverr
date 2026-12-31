@@ -36,6 +36,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 ## Guides
 
 - [Correct packs and songs](/docs/guides/correct-packs): From a pack with a wrong name, no series or the wrong sync to one that is right in the game.
+- [Put packs into series](/docs/guides/organize-packs): From a long list of packs to a few series, each with its packs in the right order.
 - [Put the series in an order](/docs/guides/order-series): From the wish of a person to a list in the game that starts with the series they play most.
 - [Suggest songs](/docs/guides/suggest-songs): From the wish of a person to songs on a playlist, with a reason.
 - [Find and download songs](/docs/guides/find-and-download): From a name or a link to songs in the library, and into the game.
@@ -53,7 +54,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [IndexerService](/docs/IndexerService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
-- [PackService](/docs/PackService): Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
+- [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year or sync, restore them, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.
 - [PublicationService](/docs/PublicationService): Find packs to get, from all sites at once.

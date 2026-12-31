@@ -18,6 +18,16 @@ pub type OwnedListIndexersResponseView = ::buffa::view::OwnedView<
 pub type OwnedUpdateIndexerRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::UpdateIndexerRequestView<'static>,
 >;
+///Shorthand for `OwnedView<BatchUpdateIndexersRequestView<'static>>`.
+pub type OwnedBatchUpdateIndexersRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersRequestView<'static>,
+>;
+///Shorthand for `OwnedView<BatchUpdateIndexersResponseView<'static>>`.
+pub type OwnedBatchUpdateIndexersResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersResponseView<
+        'static,
+    >,
+>;
 ///Shorthand for `OwnedView<RefreshIndexerRequestView<'static>>`.
 pub type OwnedRefreshIndexerRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::RefreshIndexerRequestView<'static>,
@@ -94,6 +104,42 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchUpdateIndexersResponse>
+for crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchUpdateIndexersResponse>
+for ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const INDEXER_SERVICE_SERVICE_NAME: &str = "grooverr.v1.IndexerService";
 /// Static [`Spec`](::connectrpc::Spec) for the `GetIndexer` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -111,6 +157,12 @@ pub const INDEXER_SERVICE_LIST_INDEXERS_SPEC: ::connectrpc::Spec = ::connectrpc:
 /// Static [`Spec`](::connectrpc::Spec) for the `UpdateIndexer` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const INDEXER_SERVICE_UPDATE_INDEXER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.IndexerService/UpdateIndexer",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `BatchUpdateIndexers` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const INDEXER_SERVICE_BATCH_UPDATE_INDEXERS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.IndexerService/BatchUpdateIndexers",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
@@ -243,6 +295,30 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::messages::grooverr::v1::Indexer,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Changes many indexers as UpdateIndexer does, such as to put them in a new order: all or none. An error names each request
+    /// that is wrong.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn batch_update_indexers<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::BatchUpdateIndexersRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::BatchUpdateIndexersResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -412,6 +488,35 @@ impl<S: IndexerService> IndexerServiceExt for S {
             .with_spec(INDEXER_SERVICE_UPDATE_INDEXER_SPEC)
             .route_view(
                 INDEXER_SERVICE_SERVICE_NAME,
+                "BatchUpdateIndexers",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::BatchUpdateIndexersRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.batch_update_indexers(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::messages::grooverr::v1::BatchUpdateIndexersResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(INDEXER_SERVICE_BATCH_UPDATE_INDEXERS_SPEC)
+            .route_view(
+                INDEXER_SERVICE_SERVICE_NAME,
                 "RefreshIndexer",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -536,6 +641,12 @@ impl<T: IndexerService> ::connectrpc::Dispatcher for IndexerServiceServer<T> {
                         .with_spec(INDEXER_SERVICE_UPDATE_INDEXER_SPEC),
                 )
             }
+            "BatchUpdateIndexers" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(INDEXER_SERVICE_BATCH_UPDATE_INDEXERS_SPEC),
+                )
+            }
             "RefreshIndexer" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -624,6 +735,28 @@ impl<T: IndexerService> ::connectrpc::Dispatcher for IndexerServiceServer<T> {
                     svc.update_indexer(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Indexer>(format)
+                })
+            }
+            "BatchUpdateIndexers" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::BatchUpdateIndexersRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::BatchUpdateIndexersRequest,
+                    >::from_parts(&req, &body);
+                    svc.batch_update_indexers(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::messages::grooverr::v1::BatchUpdateIndexersResponse,
+                        >(format)
                 })
             }
             "RefreshIndexer" => {
@@ -926,6 +1059,51 @@ where
                 &self.transport,
                 &self.config,
                 INDEXER_SERVICE_UPDATE_INDEXER_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the BatchUpdateIndexers RPC. Sends a request to /grooverr.v1.IndexerService/BatchUpdateIndexers.
+    pub async fn batch_update_indexers(
+        &self,
+        request: crate::messages::grooverr::v1::BatchUpdateIndexersRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.batch_update_indexers_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the BatchUpdateIndexers RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn batch_update_indexers_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::BatchUpdateIndexersRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchUpdateIndexersResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                INDEXER_SERVICE_BATCH_UPDATE_INDEXERS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

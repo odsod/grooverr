@@ -16,8 +16,9 @@ use buffa_types::google::protobuf::Empty;
 use bytes::Bytes;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
-    CreateDownloadRequest, DeleteDownloadRequest, Download, DownloadService, GetDownloadRequest,
-    ListDownloadsRequest, ListDownloadsResponse, Release, RetryDownloadRequest,
+    BatchCreateDownloadsRequest, BatchCreateDownloadsResponse, CreateDownloadRequest,
+    DeleteDownloadRequest, Download, DownloadService, GetDownloadRequest, ListDownloadsRequest,
+    ListDownloadsResponse, Release, RetryDownloadRequest,
     download::{Content, State, Type},
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -28,6 +29,7 @@ use crate::{
     indexer::{self, answer},
     release,
     server::{
+        batch::Mistakes,
         caller::Caller,
         error::{self, Error},
         files::check_writable,
@@ -147,51 +149,35 @@ impl DownloadService for App {
         request: ServiceRequest<'_, CreateDownloadRequest>,
     ) -> ServiceResult<Download> {
         let request = request.to_owned_message();
-        let download = request.download.into_option().expect("required");
-        let content = download.content.expect("required");
-        let (address, indexer, name, size) = match &content {
-            Content::Url(url) => (url.clone(), None, Some(display_name_of_url(url)), None),
-            Content::Release(path) => {
-                let indexer = release::indexer_path(path);
-                let indexer = indexer.ok_or_else(|| error::not_found(path))?;
-                // The worker asks the site for the rest.
-                let known = answer::release::<Release>(self, &indexer, path).await?;
-                let known = known.map_or_else(Release::default, |answer| answer.value);
-                let (name, size) = (known.display_name, known.size_bytes);
-                (path.clone(), Some(indexer), name, size)
+        let new = self.new_download(content_of(request)).await?;
+        let mut created = self.create_downloads(&ctx, vec![new]).await?;
+        Response::ok(created.pop().expect("one for each"))
+    }
+
+    async fn batch_create_downloads(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchCreateDownloadsRequest>,
+    ) -> ServiceResult<BatchCreateDownloadsResponse> {
+        let contents = request.to_owned_message().requests.into_iter();
+        let contents = contents.map(content_of).collect::<Vec<_>>();
+        let mut mistakes = Mistakes::default();
+        for (place, content) in contents.iter().enumerate() {
+            if let Content::Release(path) = content
+                && indexer_of(path).is_none()
+            {
+                mistakes.add_missing(place, "download.release", path);
             }
-            Content::FileName(_) => unreachable!("a call cannot set it"),
-        };
-        let writable = check_writable(&self.config.packs_dir);
-        let caller = Caller::of(&ctx);
-        let download = Download {
-            display_name: name,
-            content: Some(content),
-            user: caller.signed_in().map(|user| user.user.clone()),
-            downloaded_bytes: Some(0),
-            size_bytes: size,
-            ..Download::default()
-        };
-        let created = self.db.write(caller, move |tx, changes| {
-            if let Some(indexer) = indexer {
-                indexer::get(tx, &indexer)?;
-            }
-            let sql = "SELECT path FROM download WHERE ? IN (url, release)
-                AND state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1";
-            let existing = tx.query_row(sql, [&address], |row| row.get::<_, String>(0));
-            if let Some(path) = existing.optional()? {
-                return get(tx, &path);
-            }
-            writable.map_err(error::blocked_by_problem)?;
-            let path = insert(tx, &download, None)?;
-            let name = download.display_name.as_deref();
-            let id = address.rsplit('/').next().unwrap_or_default();
-            changes.create(&path, name.unwrap_or(id));
-            get(tx, &path)
-        });
-        let download = created.await?;
-        self.signals.downloads.wake();
-        Response::ok(download)
+        }
+        mistakes.check()?;
+        let mut new = Vec::with_capacity(contents.len());
+        for content in contents {
+            new.push(self.new_download(content).await?);
+        }
+        Response::ok(BatchCreateDownloadsResponse {
+            results: self.create_downloads(&ctx, new).await?,
+            ..BatchCreateDownloadsResponse::default()
+        })
     }
 
     async fn retry_download(
@@ -277,6 +263,78 @@ impl DownloadService for App {
             .await?;
         self.signals.downloads.wake();
         Response::ok(Empty::default())
+    }
+}
+
+fn content_of(request: CreateDownloadRequest) -> Content {
+    let download = request.download.into_option().expect("required");
+    download.content.expect("required")
+}
+
+/// The indexer of a release, if this version knows it.
+fn indexer_of(release: &str) -> Option<String> {
+    release::indexer_path(release).filter(|indexer| indexer::info_of(indexer).is_some())
+}
+
+impl App {
+    /// What is known about a download before it starts.
+    async fn new_download(&self, content: Content) -> Result<Download, Error> {
+        let (name, size) = match &content {
+            Content::Url(url) => (Some(display_name_of_url(url)), None),
+            Content::Release(path) => {
+                let indexer = indexer_of(path).ok_or_else(|| error::not_found(path))?;
+                // The worker asks the site for the rest.
+                let known = answer::release::<Release>(self, &indexer, path).await?;
+                let known = known.map_or_else(Release::default, |answer| answer.value);
+                (known.display_name, known.size_bytes)
+            }
+            Content::FileName(_) => unreachable!("a call cannot set it"),
+        };
+        Ok(Download {
+            display_name: name,
+            content: Some(content),
+            downloaded_bytes: Some(0),
+            size_bytes: size,
+            ..Download::default()
+        })
+    }
+
+    /// Puts downloads in the list, all or none. One that is on its way already is not made again.
+    async fn create_downloads(
+        &self,
+        ctx: &RequestContext,
+        downloads: Vec<Download>,
+    ) -> Result<Vec<Download>, Error> {
+        let writable = check_writable(&self.config.packs_dir);
+        let caller = Caller::of(ctx);
+        let user = caller.signed_in().map(|user| user.user.clone());
+        let created = self.db.write(caller, move |tx, changes| {
+            let mut created = Vec::with_capacity(downloads.len());
+            for mut download in downloads {
+                download.user.clone_from(&user);
+                let address = match &download.content {
+                    Some(Content::Url(address) | Content::Release(address)) => address.clone(),
+                    _ => unreachable!("a call cannot set it"),
+                };
+                let sql = "SELECT path FROM download WHERE ? IN (url, release)
+                    AND state IN ('PENDING', 'DOWNLOADING', 'IMPORTING') ORDER BY id LIMIT 1";
+                let existing = tx.query_row(sql, [&address], |row| row.get::<_, String>(0));
+                if let Some(path) = existing.optional()? {
+                    created.push(get(tx, &path)?);
+                    continue;
+                }
+                writable.clone().map_err(error::blocked_by_problem)?;
+                let path = insert(tx, &download, None)?;
+                let name = download.display_name.as_deref();
+                let id = address.rsplit('/').next().unwrap_or_default();
+                changes.create(&path, name.unwrap_or(id));
+                created.push(get(tx, &path)?);
+            }
+            Ok(created)
+        });
+        let created = created.await?;
+        self.signals.downloads.wake();
+        Ok(created)
     }
 }
 

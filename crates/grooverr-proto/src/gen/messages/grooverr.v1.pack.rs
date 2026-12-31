@@ -70,7 +70,9 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub translit_title: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
+    /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`. It gives the order
+    /// of the packs in a series. The game compares it as text, so `10` comes before `2`, and `02` before `10`. No list of the
+    /// game shows it. UpdatePack writes it to `Pack.ini`. Not set if it is the same as the name.
     ///
     /// Field 7: `sort_title`
     #[serde(
@@ -152,16 +154,6 @@ pub struct Pack {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub song_count: ::core::option::Option<i32>,
-    /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
-    ///
-    /// Field 16: `steps_type_counts`
-    #[serde(
-        rename = "stepsTypeCounts",
-        alias = "steps_type_counts",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-        deserialize_with = "::buffa::json_helpers::null_as_default"
-    )]
-    pub steps_type_counts: ::buffa::alloc::vec::Vec<pack::StepsTypeCount>,
     /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
     ///
     /// Field 17: `incomplete`
@@ -213,7 +205,29 @@ pub struct Pack {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub tags: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
+    /// are empty. Only a list and the answer of a batch can be `BASIC`.
+    ///
+    /// Field 24: `view`
+    #[serde(
+        rename = "view",
+        with = "::buffa::json_helpers::opt_enum",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub view: ::core::option::Option<::buffa::EnumValue<pack::View>>,
+    /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
+    /// Only with the view `FULL`.
+    ///
+    /// Field 16: `steps_type_counts`
+    #[serde(
+        rename = "stepsTypeCounts",
+        alias = "steps_type_counts",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub steps_type_counts: ::buffa::alloc::vec::Vec<pack::StepsTypeCount>,
     /// How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+    /// Only with the view `FULL`.
     ///
     /// Field 23: `levels`
     #[serde(
@@ -244,13 +258,14 @@ impl ::core::fmt::Debug for Pack {
             .field("sync", &self.sync)
             .field("corrected", &self.corrected)
             .field("song_count", &self.song_count)
-            .field("steps_type_counts", &self.steps_type_counts)
             .field("incomplete", &self.incomplete)
             .field("page_url", &self.page_url)
             .field("banner_url", &self.banner_url)
             .field("background_url", &self.background_url)
             .field("event", &self.event)
             .field("tags", &self.tags)
+            .field("view", &self.view)
+            .field("steps_type_counts", &self.steps_type_counts)
             .field("levels", &self.levels)
             .finish()
     }
@@ -416,6 +431,16 @@ impl Pack {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.event = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::view`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_view(
+        mut self,
+        value: impl Into<::buffa::EnumValue<pack::View>>,
+    ) -> Self {
+        self.view = Some(value.into());
         self
     }
 }
@@ -587,6 +612,9 @@ impl ::buffa::Message for Pack {
                 += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.view {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -690,6 +718,9 @@ impl ::buffa::Message for Pack {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if let Some(ref v) = self.view {
+            ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -956,6 +987,15 @@ impl ::buffa::Message for Pack {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.levels.push(elem);
             }
+            24u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.view = ::core::option::Option::Some(
+                    ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?),
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -987,6 +1027,7 @@ impl ::buffa::Message for Pack {
         self.event = ::core::option::Option::None;
         self.tags.clear();
         self.levels.clear();
+        self.view = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }
@@ -1022,6 +1063,153 @@ pub const __PACK_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_
 pub mod pack {
     #[allow(unused_imports)]
     use super::*;
+    /// How much of a resource is in an answer.
+    #[allow(non_camel_case_types)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+    #[repr(i32)]
+    pub enum View {
+        /// In a request, the same as `BASIC`. Never in an answer.
+        VIEW_UNSPECIFIED = 0i32,
+        /// All fields except `steps_type_counts` and `levels`.
+        BASIC = 1i32,
+        /// All fields.
+        FULL = 2i32,
+    }
+    impl View {
+        ///Idiomatic alias for [`Self::VIEW_UNSPECIFIED`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const ViewUnspecified: Self = Self::VIEW_UNSPECIFIED;
+        ///Idiomatic alias for [`Self::BASIC`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Basic: Self = Self::BASIC;
+        ///Idiomatic alias for [`Self::FULL`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Full: Self = Self::FULL;
+    }
+    impl ::core::default::Default for View {
+        fn default() -> Self {
+            Self::VIEW_UNSPECIFIED
+        }
+    }
+    impl ::serde::Serialize for View {
+        fn serialize<S: ::serde::Serializer>(
+            &self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            s.serialize_str(::buffa::Enumeration::proto_name(self))
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for View {
+        fn deserialize<D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            struct _V;
+            impl ::serde::de::Visitor<'_> for _V {
+                type Value = View;
+                fn expecting(
+                    &self,
+                    f: &mut ::core::fmt::Formatter<'_>,
+                ) -> ::core::fmt::Result {
+                    f.write_str(
+                        concat!("a string, integer, or null for ", stringify!(View)),
+                    )
+                }
+                fn visit_str<E: ::serde::de::Error>(
+                    self,
+                    v: &str,
+                ) -> ::core::result::Result<View, E> {
+                    <View as ::buffa::Enumeration>::from_proto_name(v)
+                        .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+                }
+                fn visit_i64<E: ::serde::de::Error>(
+                    self,
+                    v: i64,
+                ) -> ::core::result::Result<View, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <View as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_u64<E: ::serde::de::Error>(
+                    self,
+                    v: u64,
+                ) -> ::core::result::Result<View, E> {
+                    let v32 = i32::try_from(v)
+                        .map_err(|_| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                            )
+                        })?;
+                    <View as ::buffa::Enumeration>::from_i32(v32)
+                        .ok_or_else(|| {
+                            ::serde::de::Error::custom(
+                                ::buffa::alloc::format!("unknown enum value {v32}"),
+                            )
+                        })
+                }
+                fn visit_unit<E: ::serde::de::Error>(
+                    self,
+                ) -> ::core::result::Result<View, E> {
+                    ::core::result::Result::Ok(::core::default::Default::default())
+                }
+            }
+            d.deserialize_any(_V)
+        }
+    }
+    impl ::buffa::json_helpers::ProtoElemJson for View {
+        fn serialize_proto_json<S: ::serde::Serializer>(
+            v: &Self,
+            s: S,
+        ) -> ::core::result::Result<S::Ok, S::Error> {
+            ::serde::Serialize::serialize(v, s)
+        }
+        fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+            d: D,
+        ) -> ::core::result::Result<Self, D::Error> {
+            <Self as ::serde::Deserialize>::deserialize(d)
+        }
+    }
+    impl ::buffa::Enumeration for View {
+        fn from_i32(value: i32) -> ::core::option::Option<Self> {
+            match value {
+                0i32 => ::core::option::Option::Some(Self::VIEW_UNSPECIFIED),
+                1i32 => ::core::option::Option::Some(Self::BASIC),
+                2i32 => ::core::option::Option::Some(Self::FULL),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn to_i32(&self) -> i32 {
+            *self as i32
+        }
+        fn proto_name(&self) -> &'static str {
+            match self {
+                Self::VIEW_UNSPECIFIED => "VIEW_UNSPECIFIED",
+                Self::BASIC => "BASIC",
+                Self::FULL => "FULL",
+            }
+        }
+        fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+            match name {
+                "VIEW_UNSPECIFIED" => {
+                    ::core::option::Option::Some(Self::VIEW_UNSPECIFIED)
+                }
+                "BASIC" => ::core::option::Option::Some(Self::BASIC),
+                "FULL" => ::core::option::Option::Some(Self::FULL),
+                _ => ::core::option::Option::None,
+            }
+        }
+        fn values() -> &'static [Self] {
+            &[Self::VIEW_UNSPECIFIED, Self::BASIC, Self::FULL]
+        }
+    }
     /// How many songs have charts of one steps type.
     #[derive(Clone, PartialEq, Default)]
     #[derive(::serde::Serialize, ::serde::Deserialize)]

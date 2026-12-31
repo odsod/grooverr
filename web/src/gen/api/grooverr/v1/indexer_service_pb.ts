@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/indexer_service.proto.
  */
 export const file_grooverr_v1_indexer_service: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9pbmRleGVyX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldEluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAiJXChNMaXN0SW5kZXhlcnNSZXF1ZXN0EiQKDW1heF9wYWdlX3NpemUYASABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgCIAEoCUIGik8DGgEBIn4KFExpc3RJbmRleGVyc1Jlc3BvbnNlEjAKB3Jlc3VsdHMYASADKAsyFC5ncm9vdmVyci52MS5JbmRleGVyQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAi0QEKFFVwZGF0ZUluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAhIzCgdpbmRleGVyGAIgASgLMhQuZ3Jvb3ZlcnIudjEuSW5kZXhlckIMukgDyAEBik8DGgECElAKC3VwZGF0ZV9tYXNrGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IfukgW4gETEgdlbmFibGVkEghwcmlvcml0eYpPAxoBASJLChVSZWZyZXNoSW5kZXhlclJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9pbmRleGVyGgECIkgKElRlc3RJbmRleGVyUmVxdWVzdBIyCgRwYXRoGAEgASgJQiS6SAPIAQGKTxsSFmdyb292ZXJyLmRhbmNlL2luZGV4ZXIaAQIyvAMKDkluZGV4ZXJTZXJ2aWNlEk0KCkdldEluZGV4ZXISHi5ncm9vdmVyci52MS5HZXRJbmRleGVyUmVxdWVzdBoULmdyb292ZXJyLnYxLkluZGV4ZXIiCZACAYq1GAIIARJeCgxMaXN0SW5kZXhlcnMSIC5ncm9vdmVyci52MS5MaXN0SW5kZXhlcnNSZXF1ZXN0GiEuZ3Jvb3ZlcnIudjEuTGlzdEluZGV4ZXJzUmVzcG9uc2UiCZACAYq1GAIIARJTCg1VcGRhdGVJbmRleGVyEiEuZ3Jvb3ZlcnIudjEuVXBkYXRlSW5kZXhlclJlcXVlc3QaFC5ncm9vdmVyci52MS5JbmRleGVyIgmQAgKKtRgCCAMSVQoOUmVmcmVzaEluZGV4ZXISIi5ncm9vdmVyci52MS5SZWZyZXNoSW5kZXhlclJlcXVlc3QaFC5ncm9vdmVyci52MS5JbmRleGVyIgmQAgKKtRgCCAESTwoLVGVzdEluZGV4ZXISHy5ncm9vdmVyci52MS5UZXN0SW5kZXhlclJlcXVlc3QaFC5ncm9vdmVyci52MS5JbmRleGVyIgmQAgKKtRgCCANiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_indexer]);
+  fileDesc("CiFncm9vdmVyci92MS9pbmRleGVyX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkcKEUdldEluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAiJXChNMaXN0SW5kZXhlcnNSZXF1ZXN0EiQKDW1heF9wYWdlX3NpemUYASABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgCIAEoCUIGik8DGgEBIn4KFExpc3RJbmRleGVyc1Jlc3BvbnNlEjAKB3Jlc3VsdHMYASADKAsyFC5ncm9vdmVyci52MS5JbmRleGVyQgm6SAaSAQMQ6AcSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJEhsKCnRvdGFsX3NpemUYAyABKAVCB7pIBBoCKAAi0QEKFFVwZGF0ZUluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAhIzCgdpbmRleGVyGAIgASgLMhQuZ3Jvb3ZlcnIudjEuSW5kZXhlckIMukgDyAEBik8DGgECElAKC3VwZGF0ZV9tYXNrGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0IfukgW4gETEgdlbmFibGVkEghwcmlvcml0eYpPAxoBASLJAQoaQmF0Y2hVcGRhdGVJbmRleGVyc1JlcXVlc3QSRwoIcmVxdWVzdHMYASADKAsyIS5ncm9vdmVyci52MS5VcGRhdGVJbmRleGVyUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOmK6SF8aXQoNcmVxdWVzdHMucGF0aBIlZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGBwYXRoYBoldGhpcy5yZXF1ZXN0cy5tYXAociwgci5wYXRoKS51bmlxdWUoKSJEChtCYXRjaFVwZGF0ZUluZGV4ZXJzUmVzcG9uc2USJQoHcmVzdWx0cxgBIAMoCzIULmdyb292ZXJyLnYxLkluZGV4ZXIiSwoVUmVmcmVzaEluZGV4ZXJSZXF1ZXN0EjIKBHBhdGgYASABKAlCJLpIA8gBAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchoBAiJIChJUZXN0SW5kZXhlclJlcXVlc3QSMgoEcGF0aBgBIAEoCUIkukgDyAEBik8bEhZncm9vdmVyci5kYW5jZS9pbmRleGVyGgECMrEECg5JbmRleGVyU2VydmljZRJNCgpHZXRJbmRleGVyEh4uZ3Jvb3ZlcnIudjEuR2V0SW5kZXhlclJlcXVlc3QaFC5ncm9vdmVyci52MS5JbmRleGVyIgmQAgGKtRgCCAESXgoMTGlzdEluZGV4ZXJzEiAuZ3Jvb3ZlcnIudjEuTGlzdEluZGV4ZXJzUmVxdWVzdBohLmdyb292ZXJyLnYxLkxpc3RJbmRleGVyc1Jlc3BvbnNlIgmQAgGKtRgCCAESUwoNVXBkYXRlSW5kZXhlchIhLmdyb292ZXJyLnYxLlVwZGF0ZUluZGV4ZXJSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuSW5kZXhlciIJkAICirUYAggDEnMKE0JhdGNoVXBkYXRlSW5kZXhlcnMSJy5ncm9vdmVyci52MS5CYXRjaFVwZGF0ZUluZGV4ZXJzUmVxdWVzdBooLmdyb292ZXJyLnYxLkJhdGNoVXBkYXRlSW5kZXhlcnNSZXNwb25zZSIJkAICirUYAggDElUKDlJlZnJlc2hJbmRleGVyEiIuZ3Jvb3ZlcnIudjEuUmVmcmVzaEluZGV4ZXJSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuSW5kZXhlciIJkAICirUYAggBEk8KC1Rlc3RJbmRleGVyEh8uZ3Jvb3ZlcnIudjEuVGVzdEluZGV4ZXJSZXF1ZXN0GhQuZ3Jvb3ZlcnIudjEuSW5kZXhlciIJkAICirUYAggDYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_indexer]);
 
 /**
  * The request of GetIndexer.
@@ -140,6 +140,48 @@ export const UpdateIndexerRequestSchema: GenMessage<UpdateIndexerRequest> = /*@_
   messageDesc(file_grooverr_v1_indexer_service, 3);
 
 /**
+ * The request of BatchUpdateIndexers.
+ *
+ * @generated from message grooverr.v1.BatchUpdateIndexersRequest
+ */
+export type BatchUpdateIndexersRequest = Message<"grooverr.v1.BatchUpdateIndexersRequest"> & {
+  /**
+   * One for each indexer.
+   *
+   * @generated from field: repeated grooverr.v1.UpdateIndexerRequest requests = 1;
+   */
+  requests: UpdateIndexerRequest[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchUpdateIndexersRequest.
+ * Use `create(BatchUpdateIndexersRequestSchema)` to create a new message.
+ */
+export const BatchUpdateIndexersRequestSchema: GenMessage<BatchUpdateIndexersRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_indexer_service, 4);
+
+/**
+ * The answer of BatchUpdateIndexers.
+ *
+ * @generated from message grooverr.v1.BatchUpdateIndexersResponse
+ */
+export type BatchUpdateIndexersResponse = Message<"grooverr.v1.BatchUpdateIndexersResponse"> & {
+  /**
+   * The indexers after the change, in the order of the requests.
+   *
+   * @generated from field: repeated grooverr.v1.Indexer results = 1;
+   */
+  results: Indexer[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchUpdateIndexersResponse.
+ * Use `create(BatchUpdateIndexersResponseSchema)` to create a new message.
+ */
+export const BatchUpdateIndexersResponseSchema: GenMessage<BatchUpdateIndexersResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_indexer_service, 5);
+
+/**
  * The request of RefreshIndexer.
  *
  * @generated from message grooverr.v1.RefreshIndexerRequest
@@ -158,7 +200,7 @@ export type RefreshIndexerRequest = Message<"grooverr.v1.RefreshIndexerRequest">
  * Use `create(RefreshIndexerRequestSchema)` to create a new message.
  */
 export const RefreshIndexerRequestSchema: GenMessage<RefreshIndexerRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_indexer_service, 4);
+  messageDesc(file_grooverr_v1_indexer_service, 6);
 
 /**
  * The request of TestIndexer.
@@ -179,7 +221,7 @@ export type TestIndexerRequest = Message<"grooverr.v1.TestIndexerRequest"> & {
  * Use `create(TestIndexerRequestSchema)` to create a new message.
  */
 export const TestIndexerRequestSchema: GenMessage<TestIndexerRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_indexer_service, 5);
+  messageDesc(file_grooverr_v1_indexer_service, 7);
 
 /**
  * Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
@@ -216,6 +258,17 @@ export const IndexerService: GenService<{
     methodKind: "unary";
     input: typeof UpdateIndexerRequestSchema;
     output: typeof IndexerSchema;
+  },
+  /**
+   * Changes many indexers as UpdateIndexer does, such as to put them in a new order: all or none. An error names each request
+   * that is wrong.
+   *
+   * @generated from rpc grooverr.v1.IndexerService.BatchUpdateIndexers
+   */
+  batchUpdateIndexers: {
+    methodKind: "unary";
+    input: typeof BatchUpdateIndexersRequestSchema;
+    output: typeof BatchUpdateIndexersResponseSchema;
   },
   /**
    * Asks a site again for what Grooverr has saved of it, such as its packs and their numbers. It answers at once, and the reading goes on

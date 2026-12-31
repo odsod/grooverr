@@ -32,10 +32,21 @@ service SongService {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
+  // Corrects many songs as CorrectSongSync does, also in different packs: all or none. An error names each request that is
+  // wrong. For all songs of a pack, use CorrectPackSync.
+  rpc BatchCorrectSongSyncs(BatchCorrectSongSyncsRequest) returns (BatchCorrectSongSyncsResponse) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
   // Puts all simfiles of a song back from their originals, then deletes the originals. DeadSync shows a changed offset
   // only after "Reload Songs/Courses". If a simfile was changed by a person or the game since Grooverr corrected it,
   // this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the person.
   rpc RestoreSong(RestoreSongRequest) returns (Song) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Restores many songs as RestoreSong does, also in different packs: all or none. An error names each request that is wrong.
+  rpc BatchRestoreSongs(BatchRestoreSongsRequest) returns (BatchRestoreSongsResponse) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
@@ -154,6 +165,27 @@ message CorrectSongSyncRequest {
   ];
 }
 
+// The request of BatchCorrectSongSyncs.
+message BatchCorrectSongSyncsRequest {
+  // One for each song.
+  repeated CorrectSongSyncRequest requests = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have another `path`"
+    expression: "this.requests.map(r, r.path).unique()"
+  };
+}
+
+// The answer of BatchCorrectSongSyncs.
+message BatchCorrectSongSyncsResponse {
+  // The songs after the change, in the order of the requests.
+  repeated Song results = 1;
+}
+
 // The request of RestoreSong.
 message RestoreSongRequest {
   // The song.
@@ -164,6 +196,27 @@ message RestoreSongRequest {
   ];
   // Restore even if a simfile changed since Grooverr corrected it. The change of the person is lost.
   bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The request of BatchRestoreSongs.
+message BatchRestoreSongsRequest {
+  // One for each song.
+  repeated RestoreSongRequest requests = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have another `path`"
+    expression: "this.requests.map(r, r.path).unique()"
+  };
+}
+
+// The answer of BatchRestoreSongs.
+message BatchRestoreSongsResponse {
+  // The songs after the change, in the order of the requests.
+  repeated Song results = 1;
 }
 
 // The request of DeleteSong. It has no `force`, because a song has nothing below it but its preview.

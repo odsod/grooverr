@@ -1,6 +1,6 @@
 # Song
 
-Used by: [CorrectSongSync](/docs/CorrectSongSync), [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [RestoreSong](/docs/RestoreSong)
+Used by: [BatchCorrectSongSyncs](/docs/BatchCorrectSongSyncs), [BatchRestoreSongs](/docs/BatchRestoreSongs), [CorrectSongSync](/docs/CorrectSongSync), [GetSong](/docs/GetSong), [ListSongs](/docs/ListSongs), [RestoreSong](/docs/RestoreSong)
 
 ```ts
 /** `packs/{pack_id}/songs/{song_id}` */

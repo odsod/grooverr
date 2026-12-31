@@ -26,6 +26,13 @@ date: 2026-12-29
 - **A pack that a person copies into the library is not changed,** because a refresh changes no pack ([ADR-0004](0004-original-files.md)). In Grooverr it is in its series. In the
   game it is so after the next OrderSeries.
 
+### The packs in a series
+
+- **`SortTitle` in `Pack.ini` gives their order.** The game reads it, so we need no number of our own. Without one, the name of the pack counts.
+- **It is in the API as it is in the file, as `sort_title`,** and a client writes it with UpdatePack. The game compares text, so numbers need the same
+  number of digits, such as `ITL 02` and `ITL 10`.
+- No list of the game shows it, so the names stay as their makers wrote them.
+
 ### One call: OrderSeries
 
 - **It takes the series that come first, in order. All others that have a place follow, in the order that they have.** So one series alone moves to

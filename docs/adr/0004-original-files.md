@@ -36,12 +36,12 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
 
 ### Corrections
 
-| Correction           | File                                  | Call                             |
-| -------------------- | ------------------------------------- | -------------------------------- |
-| Name, series or year | `Pack.ini`                            | UpdatePack                       |
-| Order of the series  | `Pack.ini` of each pack               | OrderSeries                      |
-| ITG sync             | All simfiles of a song and `Pack.ini` | CorrectPackSync, CorrectSongSync |
-| Back to the original | All of these                          | RestorePack, RestoreSong         |
+| Correction                       | File                                  | Call                             |
+| -------------------------------- | ------------------------------------- | -------------------------------- |
+| Name, series, sort title or year | `Pack.ini`                            | UpdatePack, BatchUpdatePacks     |
+| Order of the series              | `Pack.ini` of each pack               | OrderSeries                      |
+| ITG sync                         | All simfiles of a song and `Pack.ini` | CorrectPackSync, CorrectSongSync |
+| Back to the original             | All of these                          | RestorePack, RestoreSong         |
 
 ### Rules
 

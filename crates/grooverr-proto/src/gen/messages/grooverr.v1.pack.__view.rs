@@ -43,7 +43,9 @@ pub struct PackView<'a> {
     ///
     /// Field 6: `translit_title`
     pub translit_title: ::core::option::Option<&'a str>,
-    /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
+    /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`. It gives the order
+    /// of the packs in a series. The game compares it as text, so `10` comes before `2`, and `02` before `10`. No list of the
+    /// game shows it. UpdatePack writes it to `Pack.ini`. Not set if it is the same as the name.
     ///
     /// Field 7: `sort_title`
     pub sort_title: ::core::option::Option<&'a str>,
@@ -84,13 +86,6 @@ pub struct PackView<'a> {
     ///
     /// Field 15: `song_count`
     pub song_count: ::core::option::Option<i32>,
-    /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
-    ///
-    /// Field 16: `steps_type_counts`
-    pub steps_type_counts: ::buffa::RepeatedView<
-        'a,
-        super::super::__buffa::view::pack::StepsTypeCountView<'a>,
-    >,
     /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
     ///
     /// Field 17: `incomplete`
@@ -117,7 +112,21 @@ pub struct PackView<'a> {
     ///
     /// Field 22: `tags`
     pub tags: ::buffa::RepeatedView<'a, &'a str>,
+    /// How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
+    /// are empty. Only a list and the answer of a batch can be `BASIC`.
+    ///
+    /// Field 24: `view`
+    pub view: ::core::option::Option<::buffa::EnumValue<super::super::pack::View>>,
+    /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
+    /// Only with the view `FULL`.
+    ///
+    /// Field 16: `steps_type_counts`
+    pub steps_type_counts: ::buffa::RepeatedView<
+        'a,
+        super::super::__buffa::view::pack::StepsTypeCountView<'a>,
+    >,
     /// How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+    /// Only with the view `FULL`.
     ///
     /// Field 23: `levels`
     pub levels: ::buffa::RepeatedView<
@@ -319,6 +328,15 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                 )?;
                 view.event = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            24u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.view = Some(
+                    ::buffa::EnumValue::from(::buffa::types::decode_int32(&mut cur)?),
+                );
+            }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -336,6 +354,17 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                             __sub_ctx,
                         )?,
                     );
+            }
+            22u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.tags.push(__elem);
             }
             16u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -356,17 +385,6 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
                             __sub_ctx,
                         )?,
                     );
-            }
-            22u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let __elem = ::buffa::types::borrow_str(&mut cur)?;
-                ctx.register_element_memory(
-                    ::buffa::__private::element_footprint(&__elem),
-                )?;
-                view.tags.push(__elem);
             }
             23u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -443,17 +461,18 @@ impl<'a> ::buffa::MessageView<'a> for PackView<'a> {
             sync: self.sync,
             corrected: self.corrected,
             song_count: self.song_count,
-            steps_type_counts: self
-                .steps_type_counts
-                .iter()
-                .map(|v| v.to_owned_from_source(__buffa_src))
-                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             incomplete: self.incomplete,
             page_url: self.page_url.map(|s| s.to_string()),
             banner_url: self.banner_url.map(|s| s.to_string()),
             background_url: self.background_url.map(|s| s.to_string()),
             event: self.event.map(|s| s.to_string()),
             tags: self.tags.iter().map(|s| s.to_string()).collect(),
+            view: self.view,
+            steps_type_counts: self
+                .steps_type_counts
+                .iter()
+                .map(|v| v.to_owned_from_source(__buffa_src))
+                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             levels: self
                 .levels
                 .iter()
@@ -564,6 +583,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
                 += 2u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(ref v) = self.view {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v.to_i32()) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -669,6 +691,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PackView<'a> {
             );
             v.write_to(__cache, buf);
         }
+        if let Some(ref v) = self.view {
+            ::buffa::types::put_int32_field(24u32, v.to_i32(), buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -739,9 +764,6 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         if let ::core::option::Option::Some(__v) = self.song_count {
             __map.serialize_entry("songCount", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
-        if !self.steps_type_counts.is_empty() {
-            __map.serialize_entry("stepsTypeCounts", &*self.steps_type_counts)?;
-        }
         if let ::core::option::Option::Some(__v) = self.incomplete {
             __map.serialize_entry("incomplete", &__v)?;
         }
@@ -759,6 +781,12 @@ impl<'__a> ::serde::Serialize for PackView<'__a> {
         }
         if !self.tags.is_empty() {
             __map.serialize_entry("tags", &*self.tags)?;
+        }
+        if let ::core::option::Option::Some(ref __v) = self.view {
+            __map.serialize_entry("view", __v)?;
+        }
+        if !self.steps_type_counts.is_empty() {
+            __map.serialize_entry("stepsTypeCounts", &*self.steps_type_counts)?;
         }
         if !self.levels.is_empty() {
             __map.serialize_entry("levels", &*self.levels)?;
@@ -903,7 +931,9 @@ impl PackOwnedView {
     pub fn translit_title(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().translit_title
     }
-    /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
+    /// The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`. It gives the order
+    /// of the packs in a series. The game compares it as text, so `10` comes before `2`, and `02` before `10`. No list of the
+    /// game shows it. UpdatePack writes it to `Pack.ini`. Not set if it is the same as the name.
     ///
     /// Field 7: `sort_title`
     #[must_use]
@@ -973,18 +1003,6 @@ impl PackOwnedView {
     pub fn song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().song_count
     }
-    /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
-    ///
-    /// Field 16: `steps_type_counts`
-    #[must_use]
-    pub fn steps_type_counts(
-        &self,
-    ) -> &::buffa::RepeatedView<
-        '_,
-        super::super::__buffa::view::pack::StepsTypeCountView<'_>,
-    > {
-        &self.0.reborrow().steps_type_counts
-    }
     /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
     ///
     /// Field 17: `incomplete`
@@ -1029,7 +1047,21 @@ impl PackOwnedView {
     pub fn tags(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().tags
     }
+    /// How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
+    /// Only with the view `FULL`.
+    ///
+    /// Field 16: `steps_type_counts`
+    #[must_use]
+    pub fn steps_type_counts(
+        &self,
+    ) -> &::buffa::RepeatedView<
+        '_,
+        super::super::__buffa::view::pack::StepsTypeCountView<'_>,
+    > {
+        &self.0.reborrow().steps_type_counts
+    }
     /// How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+    /// Only with the view `FULL`.
     ///
     /// Field 23: `levels`
     #[must_use]

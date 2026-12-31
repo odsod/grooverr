@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/download_service.proto.
  */
 export const file_grooverr_v1_download_service: GenFile = /*@__PURE__*/
-  fileDesc("CiJncm9vdmVyci92MS9kb3dubG9hZF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJJChJHZXREb3dubG9hZFJlcXVlc3QSMwoEcGF0aBgBIAEoCUIlukgDyAEBik8cEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAiJwChRMaXN0RG93bmxvYWRzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBASKAAQoVTGlzdERvd25sb2Fkc1Jlc3BvbnNlEjEKB3Jlc3VsdHMYASADKAsyFS5ncm9vdmVyci52MS5Eb3dubG9hZEIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIk4KFUNyZWF0ZURvd25sb2FkUmVxdWVzdBI1Cghkb3dubG9hZBgBIAEoCzIVLmdyb292ZXJyLnYxLkRvd25sb2FkQgy6SAPIAQGKTwMaAQIiSwoUUmV0cnlEb3dubG9hZFJlcXVlc3QSMwoEcGF0aBgBIAEoCUIlukgDyAEBik8cEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAiJMChVEZWxldGVEb3dubG9hZFJlcXVlc3QSMwoEcGF0aBgBIAEoCUIlukgDyAEBik8cEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAjLHAwoPRG93bmxvYWRTZXJ2aWNlElAKC0dldERvd25sb2FkEh8uZ3Jvb3ZlcnIudjEuR2V0RG93bmxvYWRSZXF1ZXN0GhUuZ3Jvb3ZlcnIudjEuRG93bmxvYWQiCZACAYq1GAIIARJhCg1MaXN0RG93bmxvYWRzEiEuZ3Jvb3ZlcnIudjEuTGlzdERvd25sb2Fkc1JlcXVlc3QaIi5ncm9vdmVyci52MS5MaXN0RG93bmxvYWRzUmVzcG9uc2UiCZACAYq1GAIIARJTCg5DcmVhdGVEb3dubG9hZBIiLmdyb292ZXJyLnYxLkNyZWF0ZURvd25sb2FkUmVxdWVzdBoVLmdyb292ZXJyLnYxLkRvd25sb2FkIgaKtRgCCAISVAoNUmV0cnlEb3dubG9hZBIhLmdyb292ZXJyLnYxLlJldHJ5RG93bmxvYWRSZXF1ZXN0GhUuZ3Jvb3ZlcnIudjEuRG93bmxvYWQiCZACAoq1GAIIAhJUCg5EZWxldGVEb3dubG9hZBIiLmdyb292ZXJyLnYxLkRlbGV0ZURvd25sb2FkUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIGirUYAggCYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_download]);
+  fileDesc("CiJncm9vdmVyci92MS9kb3dubG9hZF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJJChJHZXREb3dubG9hZFJlcXVlc3QSMwoEcGF0aBgBIAEoCUIlukgDyAEBik8cEhdncm9vdmVyci5kYW5jZS9kb3dubG9hZBoBAiJwChRMaXN0RG93bmxvYWRzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBASKAAQoVTGlzdERvd25sb2Fkc1Jlc3BvbnNlEjEKB3Jlc3VsdHMYASADKAsyFS5ncm9vdmVyci52MS5Eb3dubG9hZEIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIk4KFUNyZWF0ZURvd25sb2FkUmVxdWVzdBI1Cghkb3dubG9hZBgBIAEoCzIVLmdyb292ZXJyLnYxLkRvd25sb2FkQgy6SAPIAQGKTwMaAQIi+wEKG0JhdGNoQ3JlYXRlRG93bmxvYWRzUmVxdWVzdBJICghyZXF1ZXN0cxgBIAMoCzIiLmdyb292ZXJyLnYxLkNyZWF0ZURvd25sb2FkUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOpEBukiNARqKAQoRcmVxdWVzdHMuZG93bmxvYWQSMWVhY2ggcmVxdWVzdCBtdXN0IGhhdmUgYW5vdGhlciBgcmVsZWFzZWAgb3IgYHVybGAaQnRoaXMucmVxdWVzdHMubWFwKHIsIHIuZG93bmxvYWQucmVsZWFzZSArIHIuZG93bmxvYWQudXJsKS51bmlxdWUoKSJGChxCYXRjaENyZWF0ZURvd25sb2Fkc1Jlc3BvbnNlEiYKB3Jlc3VsdHMYASADKAsyFS5ncm9vdmVyci52MS5Eb3dubG9hZCJLChRSZXRyeURvd25sb2FkUmVxdWVzdBIzCgRwYXRoGAEgASgJQiW6SAPIAQGKTxwSF2dyb292ZXJyLmRhbmNlL2Rvd25sb2FkGgECIkwKFURlbGV0ZURvd25sb2FkUmVxdWVzdBIzCgRwYXRoGAEgASgJQiW6SAPIAQGKTxwSF2dyb292ZXJyLmRhbmNlL2Rvd25sb2FkGgECMrwECg9Eb3dubG9hZFNlcnZpY2USUAoLR2V0RG93bmxvYWQSHy5ncm9vdmVyci52MS5HZXREb3dubG9hZFJlcXVlc3QaFS5ncm9vdmVyci52MS5Eb3dubG9hZCIJkAIBirUYAggBEmEKDUxpc3REb3dubG9hZHMSIS5ncm9vdmVyci52MS5MaXN0RG93bmxvYWRzUmVxdWVzdBoiLmdyb292ZXJyLnYxLkxpc3REb3dubG9hZHNSZXNwb25zZSIJkAIBirUYAggBElMKDkNyZWF0ZURvd25sb2FkEiIuZ3Jvb3ZlcnIudjEuQ3JlYXRlRG93bmxvYWRSZXF1ZXN0GhUuZ3Jvb3ZlcnIudjEuRG93bmxvYWQiBoq1GAIIAhJzChRCYXRjaENyZWF0ZURvd25sb2FkcxIoLmdyb292ZXJyLnYxLkJhdGNoQ3JlYXRlRG93bmxvYWRzUmVxdWVzdBopLmdyb292ZXJyLnYxLkJhdGNoQ3JlYXRlRG93bmxvYWRzUmVzcG9uc2UiBoq1GAIIAhJUCg1SZXRyeURvd25sb2FkEiEuZ3Jvb3ZlcnIudjEuUmV0cnlEb3dubG9hZFJlcXVlc3QaFS5ncm9vdmVyci52MS5Eb3dubG9hZCIJkAICirUYAggCElQKDkRlbGV0ZURvd25sb2FkEiIuZ3Jvb3ZlcnIudjEuRGVsZXRlRG93bmxvYWRSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IgaKtRgCCAJiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_download]);
 
 /**
  * The request of GetDownload.
@@ -147,6 +147,48 @@ export const CreateDownloadRequestSchema: GenMessage<CreateDownloadRequest> = /*
   messageDesc(file_grooverr_v1_download_service, 3);
 
 /**
+ * The request of BatchCreateDownloads.
+ *
+ * @generated from message grooverr.v1.BatchCreateDownloadsRequest
+ */
+export type BatchCreateDownloadsRequest = Message<"grooverr.v1.BatchCreateDownloadsRequest"> & {
+  /**
+   * One for each pack or song.
+   *
+   * @generated from field: repeated grooverr.v1.CreateDownloadRequest requests = 1;
+   */
+  requests: CreateDownloadRequest[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchCreateDownloadsRequest.
+ * Use `create(BatchCreateDownloadsRequestSchema)` to create a new message.
+ */
+export const BatchCreateDownloadsRequestSchema: GenMessage<BatchCreateDownloadsRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_download_service, 4);
+
+/**
+ * The answer of BatchCreateDownloads.
+ *
+ * @generated from message grooverr.v1.BatchCreateDownloadsResponse
+ */
+export type BatchCreateDownloadsResponse = Message<"grooverr.v1.BatchCreateDownloadsResponse"> & {
+  /**
+   * The downloads, in the order of the requests.
+   *
+   * @generated from field: repeated grooverr.v1.Download results = 1;
+   */
+  results: Download[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchCreateDownloadsResponse.
+ * Use `create(BatchCreateDownloadsResponseSchema)` to create a new message.
+ */
+export const BatchCreateDownloadsResponseSchema: GenMessage<BatchCreateDownloadsResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_download_service, 5);
+
+/**
  * The request of RetryDownload.
  *
  * @generated from message grooverr.v1.RetryDownloadRequest
@@ -165,7 +207,7 @@ export type RetryDownloadRequest = Message<"grooverr.v1.RetryDownloadRequest"> &
  * Use `create(RetryDownloadRequestSchema)` to create a new message.
  */
 export const RetryDownloadRequestSchema: GenMessage<RetryDownloadRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_download_service, 4);
+  messageDesc(file_grooverr_v1_download_service, 6);
 
 /**
  * The request of DeleteDownload.
@@ -186,7 +228,7 @@ export type DeleteDownloadRequest = Message<"grooverr.v1.DeleteDownloadRequest">
  * Use `create(DeleteDownloadRequestSchema)` to create a new message.
  */
 export const DeleteDownloadRequestSchema: GenMessage<DeleteDownloadRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_download_service, 5);
+  messageDesc(file_grooverr_v1_download_service, 7);
 
 /**
  * Get packs and songs into the library, from a release, a link or an upload, and follow the progress.
@@ -229,6 +271,18 @@ export const DownloadService: GenService<{
     methodKind: "unary";
     input: typeof CreateDownloadRequestSchema;
     output: typeof DownloadSchema;
+  },
+  /**
+   * Gets many packs or songs into the library as CreateDownload does, such as all packs of an event: all are in the list, or
+   * none. An error names each request that is wrong. After that, each download goes its own way, and one that fails stops no
+   * other.
+   *
+   * @generated from rpc grooverr.v1.DownloadService.BatchCreateDownloads
+   */
+  batchCreateDownloads: {
+    methodKind: "unary";
+    input: typeof BatchCreateDownloadsRequestSchema;
+    output: typeof BatchCreateDownloadsResponseSchema;
   },
   /**
    * Starts a download again that has `FAILED`. In any other state nothing changes.

@@ -33,8 +33,8 @@ custom method only where none fits.** No call stands without a resource.
 | Resource       | Path                                  | Standard methods                                | Custom methods                                                               |
 | -------------- | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
 | Series         | `series/{id}`                         | Get, List                                       | OrderSeries                                                                  |
-| Pack           | `packs/{id}`                          | Get, List, Update, Delete                       | CorrectPackSync, RestorePack                                                 |
-| Song           | `packs/{id}/songs/{id}`               | Get, List, Delete                               | CorrectSongSync, RestoreSong                                                 |
+| Pack           | `packs/{id}`                          | Get, List, Update, Delete                       | CorrectPackSync, RestorePack. These and Update also in a batch               |
+| Song           | `packs/{id}/songs/{id}`               | Get, List, Delete                               | CorrectSongSync, RestoreSong, both also in a batch                           |
 | Chart          | `charts/{id}`                         | Get, List                                       |                                                                              |
 | SongPreview    | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                              |
 | Course         | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                              |
@@ -48,10 +48,10 @@ custom method only where none fits.** No call stands without a resource.
 | UserAccess     | `users/{id}/access`                   | Get, Update                                     |                                                                              |
 | ApiKey         | `users/{id}/api-keys/{id}`            | Get, List, Create, Delete                       |                                                                              |
 | Session        | `users/{id}/sessions/{id}`            | Get, List, Create, Delete                       |                                                                              |
-| Indexer        | `indexers/{id}`                       | Get, List, Update                               | TestIndexer, RefreshIndexer                                                  |
+| Indexer        | `indexers/{id}`                       | Get, List, Update                               | TestIndexer, RefreshIndexer. Update also in a batch                          |
 | Release        | `indexers/{id}/releases/{id}`         | Get, List                                       |                                                                              |
 | ReleasePreview | `indexers/{id}/releases/{id}/preview` | Get                                             |                                                                              |
-| Download       | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload                                                                |
+| Download       | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                        |
 | HealthIssue    | `health-issues/{id}`                  | Get, List                                       |                                                                              |
 | Activity       | `activities/{id}`                     | Get, List                                       |                                                                              |
 
@@ -158,7 +158,29 @@ How an ID is made from a name:
   a search.
 - **A song on a playlist is not.** It is a line in a list with an order, and has no identity of its
   own. So a playlist has Add and Remove (AEP-144), and Update for a new order.
+- **A series is not a resource that a client makes.** It is a name that packs share, so to put packs into one is BatchUpdatePacks. A CreateSeries
+  would have nothing to save.
 - A heart on a song is a batch with one for each chart of it and of its copies ([ADR-0020](0020-duplicates.md)).
+
+### Which methods have a batch
+
+**A method has a batch if one task often changes many things, and all or nothing can be kept.**
+
+| Batch                                        | The task                                                |
+| -------------------------------------------- | ------------------------------------------------------- |
+| BatchUpdatePacks                             | Put packs into series, with an order in each            |
+| BatchCorrectPackSyncs, BatchCorrectSongSyncs | Correct all that a search with ITG sync finds           |
+| BatchRestorePacks, BatchRestoreSongs         | Take a batch back                                       |
+| BatchCreateDownloads                         | Get all packs of an event                               |
+| BatchUpdateIndexers                          | A new order of the sites, never saved only in part      |
+| Those of Favorite and Playlist               | A heart on all charts of a song, a search to a playlist |
+
+These have none:
+
+- **DeletePack and DeleteSong.** Deleted files cannot be put back, so a batch that fails in the middle could not keep its promise.
+- **Get** (AEP-231). A list with a `filter` gives whole resources, so nobody calls Get for each.
+- **RetryDownload, TestIndexer and RefreshIndexer.** Each is about one site or file that fails by itself, so there is no all or nothing.
+- **Users, keys, courses and playlists.** A person makes one at a time.
 
 ### Other custom methods
 

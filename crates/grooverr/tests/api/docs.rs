@@ -482,6 +482,7 @@ async fn the_guides_and_skill_need_no_key() {
     let nobody = server.nobody();
     for task in [
         "correct-packs",
+        "organize-packs",
         "order-series",
         "suggest-songs",
         "find-and-download",

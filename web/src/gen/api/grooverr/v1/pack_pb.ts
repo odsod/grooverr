@@ -2,8 +2,8 @@
 // @generated from file grooverr/v1/pack.proto (package grooverr.v1, edition 2024)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
@@ -24,7 +24,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/pack.proto.
  */
 export const file_grooverr_v1_pack: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSKmCAoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgFIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgGIAEoCUIGik8DGgEDEhoKCnNvcnRfdGl0bGUYByABKAlCBopPAxoBAxIbCgtmb2xkZXJfbmFtZRgIIAEoCUIGik8DGgEDEi0KBnNlcmllcxgJIAEoCUIdik8aEhVncm9vdmVyci5kYW5jZS9zZXJpZXMaAQMSLgoTc2VyaWVzX2Rpc3BsYXlfbmFtZRgKIAEoCUIRukgIcgaItRgBEAGKTwMaAQESIgoSc2VyaWVzX2ZvbGRlcl9uYW1lGAsgASgJQgaKTwMaAQMSGwoEeWVhchgMIAEoBUINukgEGgIoAYpPAxoBARInCgRzeW5jGA0gASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IGik8DGgEDEhkKCWNvcnJlY3RlZBgOIAEoCEIGik8DGgEDEiEKCnNvbmdfY291bnQYDyABKAVCDbpIBBoCKACKTwMaAQMSQwoRc3RlcHNfdHlwZV9jb3VudHMYECADKAsyIC5ncm9vdmVyci52MS5QYWNrLlN0ZXBzVHlwZUNvdW50QgaKTwMaAQMSGgoKaW5jb21wbGV0ZRgRIAEoCEIGik8DGgEDEiEKCHBhZ2VfdXJsGBIgASgJQg+6SAZyBJC1GAGKTwMaAQMSIgoKYmFubmVyX3VybBgTIAEoCUIOukgFcgM6AS+KTwMaAQMSJgoOYmFja2dyb3VuZF91cmwYFCABKAlCDrpIBXIDOgEvik8DGgEDEisKBWV2ZW50GBUgASgJQhyKTxkSFGdyb292ZXJyLmRhbmNlL2V2ZW50GgEDEhwKBHRhZ3MYFiADKAlCDrpIBZIBAhgBik8DGgEDEi8KBmxldmVscxgXIAMoCzIXLmdyb292ZXJyLnYxLkxldmVsQ291bnRCBopPAxoBAxpZCg5TdGVwc1R5cGVDb3VudBIqCgpzdGVwc190eXBlGAEgASgOMhYuZ3Jvb3ZlcnIudjEuU3RlcHNUeXBlEhsKCnNvbmdfY291bnQYAiABKAVCB7pIBBoCKAE6NpJPMwoTZ3Jvb3ZlcnIuZGFuY2UvcGFjaxIPcGFja3Mve3BhY2tfaWR9GgRwYWNrIgVwYWNrc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
+  fileDesc("ChZncm9vdmVyci92MS9wYWNrLnByb3RvEgtncm9vdmVyci52MSKUCQoEUGFjaxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLY3JlYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSJwoMZGlzcGxheV9uYW1lGAQgASgJQhG6SAhyBoi1GAEQAYpPAxoBARIuCghwcm9ibGVtcxgFIAMoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAxIeCg50cmFuc2xpdF90aXRsZRgGIAEoCUIGik8DGgEDEiUKCnNvcnRfdGl0bGUYByABKAlCEbpICHIGiLUYARABik8DGgEBEhsKC2ZvbGRlcl9uYW1lGAggASgJQgaKTwMaAQMSLQoGc2VyaWVzGAkgASgJQh2KTxoSFWdyb292ZXJyLmRhbmNlL3NlcmllcxoBAxIuChNzZXJpZXNfZGlzcGxheV9uYW1lGAogASgJQhG6SAhyBoi1GAEQAYpPAxoBARIiChJzZXJpZXNfZm9sZGVyX25hbWUYCyABKAlCBopPAxoBAxIbCgR5ZWFyGAwgASgFQg26SAQaAigBik8DGgEBEicKBHN5bmMYDSABKA4yES5ncm9vdmVyci52MS5TeW5jQgaKTwMaAQMSGQoJY29ycmVjdGVkGA4gASgIQgaKTwMaAQMSIQoKc29uZ19jb3VudBgPIAEoBUINukgEGgIoAIpPAxoBAxIaCgppbmNvbXBsZXRlGBEgASgIQgaKTwMaAQMSIQoIcGFnZV91cmwYEiABKAlCD7pIBnIEkLUYAYpPAxoBAxIiCgpiYW5uZXJfdXJsGBMgASgJQg66SAVyAzoBL4pPAxoBAxImCg5iYWNrZ3JvdW5kX3VybBgUIAEoCUIOukgFcgM6AS+KTwMaAQMSKwoFZXZlbnQYFSABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQaAQMSHAoEdGFncxgWIAMoCUIOukgFkgECGAGKTwMaAQMSLAoEdmlldxgYIAEoDjIWLmdyb292ZXJyLnYxLlBhY2suVmlld0IGik8DGgEDEkMKEXN0ZXBzX3R5cGVfY291bnRzGBAgAygLMiAuZ3Jvb3ZlcnIudjEuUGFjay5TdGVwc1R5cGVDb3VudEIGik8DGgEDEi8KBmxldmVscxgXIAMoCzIXLmdyb292ZXJyLnYxLkxldmVsQ291bnRCBopPAxoBAxpZCg5TdGVwc1R5cGVDb3VudBIqCgpzdGVwc190eXBlGAEgASgOMhYuZ3Jvb3ZlcnIudjEuU3RlcHNUeXBlEhsKCnNvbmdfY291bnQYAiABKAVCB7pIBBoCKAEiMwoEVmlldxIUChBWSUVXX1VOU1BFQ0lGSUVEEAASCQoFQkFTSUMQARIICgRGVUxMEAIwAjo2kk8zChNncm9vdmVyci5kYW5jZS9wYWNrEg9wYWNrcy97cGFja19pZH0aBHBhY2siBXBhY2tzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_problem, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
 
 /**
  * A folder of songs, as its maker published it. It is the unit in which songs are shared: a download brings one or
@@ -83,7 +83,9 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   translitTitle: string;
 
   /**
-   * The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`.
+   * The text that the game sorts packs by, if `Pack.ini` has it (`SortTitle`), such as `101 DDR 1stMIX`. It gives the order
+   * of the packs in a series. The game compares it as text, so `10` comes before `2`, and `02` before `10`. No list of the
+   * game shows it. UpdatePack writes it to `Pack.ini`. Not set if it is the same as the name.
    *
    * @generated from field: string sort_title = 7;
    */
@@ -151,13 +153,6 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   songCount: number;
 
   /**
-   * How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
-   *
-   * @generated from field: repeated grooverr.v1.Pack.StepsTypeCount steps_type_counts = 16;
-   */
-  stepsTypeCounts: Pack_StepsTypeCount[];
-
-  /**
    * Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
    *
    * @generated from field: bool incomplete = 17;
@@ -202,7 +197,24 @@ export type Pack = Message<"grooverr.v1.Pack"> & {
   tags: string[];
 
   /**
+   * How much of the pack is here. With `BASIC`, `steps_type_counts` and `levels` are left out, which does not mean that they
+   * are empty. Only a list and the answer of a batch can be `BASIC`.
+   *
+   * @generated from field: grooverr.v1.Pack.View view = 24;
+   */
+  view: Pack_View;
+
+  /**
+   * How many of its songs have charts of each steps type, with the most songs first. A song can count in several.
+   * Only with the view `FULL`.
+   *
+   * @generated from field: repeated grooverr.v1.Pack.StepsTypeCount steps_type_counts = 16;
+   */
+  stepsTypeCounts: Pack_StepsTypeCount[];
+
+  /**
    * How many charts it has at each level, the easiest first. Those of a song that cannot be read are not counted.
+   * Only with the view `FULL`.
    *
    * @generated from field: repeated grooverr.v1.LevelCount levels = 23;
    */
@@ -243,4 +255,38 @@ export type Pack_StepsTypeCount = Message<"grooverr.v1.Pack.StepsTypeCount"> & {
  */
 export const Pack_StepsTypeCountSchema: GenMessage<Pack_StepsTypeCount> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_pack, 0, 0);
+
+/**
+ * How much of a resource is in an answer.
+ *
+ * @generated from enum grooverr.v1.Pack.View
+ */
+export enum Pack_View {
+  /**
+   * In a request, the same as `BASIC`. Never in an answer.
+   *
+   * @generated from enum value: VIEW_UNSPECIFIED = 0;
+   */
+  VIEW_UNSPECIFIED = 0,
+
+  /**
+   * All fields except `steps_type_counts` and `levels`.
+   *
+   * @generated from enum value: BASIC = 1;
+   */
+  BASIC = 1,
+
+  /**
+   * All fields.
+   *
+   * @generated from enum value: FULL = 2;
+   */
+  FULL = 2,
+}
+
+/**
+ * Describes the enum grooverr.v1.Pack.View.
+ */
+export const Pack_ViewSchema: GenEnum<Pack_View> = /*@__PURE__*/
+  enumDesc(file_grooverr_v1_pack, 0, 0);
 

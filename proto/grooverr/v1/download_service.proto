@@ -30,6 +30,12 @@ service DownloadService {
   rpc CreateDownload(CreateDownloadRequest) returns (Download) {
     option (access).role = EDITOR;
   }
+  // Gets many packs or songs into the library as CreateDownload does, such as all packs of an event: all are in the list, or
+  // none. An error names each request that is wrong. After that, each download goes its own way, and one that fails stops no
+  // other.
+  rpc BatchCreateDownloads(BatchCreateDownloadsRequest) returns (BatchCreateDownloadsResponse) {
+    option (access).role = EDITOR;
+  }
   // Starts a download again that has `FAILED`. In any other state nothing changes.
   rpc RetryDownload(RetryDownloadRequest) returns (Download) {
     option (access).role = EDITOR;
@@ -96,6 +102,27 @@ message CreateDownloadRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (buf.validate.field).required = true
   ];
+}
+
+// The request of BatchCreateDownloads.
+message BatchCreateDownloadsRequest {
+  // One for each pack or song.
+  repeated CreateDownloadRequest requests = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+  option (buf.validate.message).cel = {
+    id: "requests.download"
+    message: "each request must have another `release` or `url`"
+    expression: "this.requests.map(r, r.download.release + r.download.url).unique()"
+  };
+}
+
+// The answer of BatchCreateDownloads.
+message BatchCreateDownloadsResponse {
+  // The downloads, in the order of the requests.
+  repeated Download results = 1;
 }
 
 // The request of RetryDownload.
