@@ -1,27 +1,26 @@
-import { type Timestamp, timestampDate } from "@bufbuild/protobuf/wkt";
+import { useSiteNames } from "@/discover/use-catalogue";
 
-import { siteOf } from "@/discover/offer";
-import { useSiteNames } from "@/discover/use-releases";
-
-type UnreachableProps = {
-  sites: string[];
-  /** What shows. Something of a site that does not answer is from an earlier time. */
-  read: { path: string; readTime?: Timestamp | undefined }[];
-};
+const NAMES = new Intl.ListFormat("en-GB");
 
 /** Says which sites did not answer, so that nobody thinks that they have nothing, or nothing new. */
-export function Unreachable({ sites, read }: UnreachableProps) {
+export function Unreachable({ sites }: { sites: string[] }) {
   const nameOf = useSiteNames();
   if (sites.length === 0) return null;
-  const old = read
-    .filter(({ path }) => sites.includes(siteOf(path)))
-    .flatMap(({ readTime }) => (readTime ? [timestampDate(readTime).getTime()] : []));
-  const since =
-    old.length > 0 && new Date(Math.min(...old)).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
   return (
     <output className="block text-muted-foreground">
-      {sites.map(nameOf).join(" and ")} {sites.length === 1 ? "does" : "do"} not answer now, so{" "}
-      {since === false ? "something can be missing." : `you see what was there on ${since}.`}
+      {NAMES.format(sites.map(nameOf))} {sites.length === 1 ? "does" : "do"} not answer now, so something new can be
+      missing.
+    </output>
+  );
+}
+
+/** Says which sites Grooverr reads now. The page asks again by itself. */
+export function Reading({ sites }: { sites: string[] }) {
+  const nameOf = useSiteNames();
+  if (sites.length === 0) return null;
+  return (
+    <output className="block animate-pulse text-muted-foreground">
+      Grooverr reads {NAMES.format(sites.map(nameOf))} now. More can come.
     </output>
   );
 }

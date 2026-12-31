@@ -523,10 +523,8 @@ fn build_song(
     else {
         return Ok(None);
     };
-    for path in &publication.releases {
-        if !releases.contains(path) {
-            releases.push(path.clone());
-        }
+    if releases.is_empty() {
+        releases.clone_from(&publication.releases);
     }
     if releases.is_empty() {
         return Ok(None);
@@ -561,11 +559,9 @@ fn join(
 ) -> Result<Vec<PublicationSong>, Error> {
     let mut builders = Vec::<SongBuilder>::new();
     let mut by_publication = HashMap::<String, Vec<usize>>::new();
-    let mut skipped = 0_usize;
     for site in sites {
         for offer in site_offers(site) {
             let Some(publication) = catalogue.resolve(&offer) else {
-                skipped += 1;
                 continue;
             };
             let title = from_name_alone(offer.title());
@@ -609,7 +605,7 @@ fn join(
             .find(|row| row.path == builder.publication)
             .and_then(|row| row.pack.as_deref())
             .map(ToOwned::to_owned);
-        match build_song(
+        songs.extend(build_song(
             &builder,
             path,
             pack.as_deref(),
@@ -617,16 +613,7 @@ fn join(
             catalogue,
             names,
             library,
-        )? {
-            Some(song) => songs.push(song),
-            None => skipped += 1,
-        }
-    }
-    if skipped > 0 {
-        tracing::warn!(
-            skipped,
-            "songs without a pack were left out of the catalogue"
-        );
+        )?);
     }
     Ok(songs)
 }
@@ -749,13 +736,17 @@ impl PublicationSongService for App {
                 move |conn| filter::compile(conn, &TABLE, &caller, Some(&filter_text))
             })
             .await?;
-        let mut extra = Vec::new();
+        // The songs of one pack are only from the sites that have it.
+        let mut unreachable = Vec::new();
         if parent == "publications/-" {
+            unreachable = self
+                .db
+                .read(move |conn| publication::unreachable(conn, &since))
+                .await?;
             if let Some(words) = condition.search.as_deref() {
                 let targets = self.db.read(enabled_release_targets).await?;
-                let (_, unreachable) =
-                    release::ask_all(self, &targets, Want::Search(words)).await?;
-                extra.extend(unreachable);
+                let (_, failed) = release::ask_all(self, &targets, Want::Search(words)).await?;
+                unreachable.extend(failed);
             }
         } else {
             let (entry, enabled) = self
@@ -791,20 +782,17 @@ impl PublicationSongService for App {
                     let app = self;
                     async move {
                         let targets = [indexer_path];
-                        let (_, unreachable) =
+                        let (_, failed) =
                             release::ask_all(app, &targets, Want::Pack(&release_id)).await?;
-                        Ok::<_, Error>(unreachable)
+                        Ok::<_, Error>(failed)
                     }
                 });
             for result in futures_util::future::join_all(work).await {
-                extra.extend(result?);
+                unreachable.extend(result?);
             }
         }
-        let read = move |conn: &Connection| {
-            let mut unreachable = publication::unreachable(conn, &since)?;
-            unreachable.append(&mut extra);
-            list(conn, &parent, &condition, &order_by, &page, unreachable)
-        };
+        let read =
+            move |conn: &Connection| list(conn, &parent, &condition, &order_by, &page, unreachable);
         Response::ok(self.db.read(read).await?)
     }
 }

@@ -218,13 +218,15 @@ pub trait ReleaseService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Searches the indexers for packs and songs, by words, type, level, or what the library does not have. The same
-    /// pack in several indexers is one result, with the others in `copy_releases`.
+    /// Searches the indexers for packs and songs, by words, type, level, or what the library does not have.
     ///
     /// Use `indexers/-` as the parent to search all indexers that are on. If one of them fails, the results of
     /// the others are here, and `unreachable` names it. What it answered before is here too, with its `read_time`.
     ///
     /// The same list asks a site again only after a day. To ask now, call RefreshIndexer first.
+    ///
+    /// To find packs, use ListPublications, which asks no site. Never call this once for each pack of a list, because each new search asks all
+    /// sites.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

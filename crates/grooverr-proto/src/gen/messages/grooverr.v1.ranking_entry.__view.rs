@@ -3,9 +3,8 @@
 
 /// One line of a ranking: a pack, a song or a step artist, with its place and its numbers.
 ///
-/// `pack` or `song` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
-/// both are empty, search with its name in ListReleases. For a step artist, use `step_artist` in the filter of
-/// ListPublications.
+/// `pack` or `song` says if the library has it. If both are empty, search with its name in ListPublications. For a
+/// step artist, use `step_artist` in the filter of ListPublications.
 #[derive(Clone, Debug, Default)]
 pub struct RankingEntryView<'a> {
     /// The ID is that of the site, such as `304`, or the name of the step artist in the form of an ID.
@@ -59,16 +58,9 @@ pub struct RankingEntryView<'a> {
     ///
     /// Field 12: `pack_display_name`
     pub pack_display_name: ::core::option::Option<&'a str>,
-    /// Where to download it. For `PACK`: from all indexers that are on. For `SONG`: the song itself if the site of the
-    /// ranking has it, else the pack that it is in, from all indexers that are on. Packs are found by name, so an empty
-    /// list does not mean that no indexer has it. Compare `song_count` with that of the release to be sure that it is the
-    /// same pack.
-    ///
-    /// Field 13: `releases`
-    pub releases: ::buffa::RepeatedView<'a, &'a str>,
     /// For `STEP_ARTIST`: the step artist.
     ///
-    /// Field 16: `step_artist`
+    /// Field 13: `step_artist`
     pub step_artist: ::core::option::Option<&'a str>,
     /// How often it was played in each week, oldest first. Each number is for 7 days. The last one is the last 7 days.
     /// Empty if the site does not say.
@@ -198,23 +190,12 @@ impl<'a> ::buffa::MessageView<'a> for RankingEntryView<'a> {
                 )?;
                 view.pack_display_name = Some(::buffa::types::borrow_str(&mut cur)?);
             }
-            16u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.step_artist = Some(::buffa::types::borrow_str(&mut cur)?);
-            }
             13u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                let __elem = ::buffa::types::borrow_str(&mut cur)?;
-                ctx.register_element_memory(
-                    ::buffa::__private::element_footprint(&__elem),
-                )?;
-                view.releases.push(__elem);
+                view.step_artist = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             14u32 => {
                 if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
@@ -290,7 +271,6 @@ impl<'a> ::buffa::MessageView<'a> for RankingEntryView<'a> {
             song: self.song.map(|s| s.to_string()),
             artist: self.artist.map(|s| s.to_string()),
             pack_display_name: self.pack_display_name.map(|s| s.to_string()),
-            releases: self.releases.iter().map(|s| s.to_string()).collect(),
             step_artist: self.step_artist.map(|s| s.to_string()),
             weekly_play_counts: self.weekly_play_counts.to_vec(),
             weekly_player_counts: self.weekly_player_counts.to_vec(),
@@ -341,7 +321,7 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingEntryView<'a> {
         if let Some(ref v) = self.pack_display_name {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        for v in &self.releases {
+        if let Some(ref v) = self.step_artist {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if !self.weekly_play_counts.is_empty() {
@@ -359,9 +339,6 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingEntryView<'a> {
                 .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
                 .sum::<u64>();
             size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
-        }
-        if let Some(ref v) = self.step_artist {
-            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -410,7 +387,7 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingEntryView<'a> {
         if let Some(ref v) = self.pack_display_name {
             ::buffa::types::put_string_field(12u32, v, buf);
         }
-        for v in &self.releases {
+        if let Some(ref v) = self.step_artist {
             ::buffa::types::put_string_field(13u32, v, buf);
         }
         if !self.weekly_play_counts.is_empty() {
@@ -434,9 +411,6 @@ impl<'a> ::buffa::ViewEncode<'a> for RankingEntryView<'a> {
             for &v in &self.weekly_player_counts {
                 ::buffa::types::encode_int32(v, buf);
             }
-        }
-        if let Some(ref v) = self.step_artist {
-            ::buffa::types::put_string_field(16u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -498,9 +472,6 @@ impl<'__a> ::serde::Serialize for RankingEntryView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.pack_display_name {
             __map.serialize_entry("packDisplayName", __v)?;
-        }
-        if !self.releases.is_empty() {
-            __map.serialize_entry("releases", &*self.releases)?;
         }
         if let ::core::option::Option::Some(__v) = self.step_artist {
             __map.serialize_entry("stepArtist", __v)?;
@@ -697,19 +668,9 @@ impl RankingEntryOwnedView {
     pub fn pack_display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().pack_display_name
     }
-    /// Where to download it. For `PACK`: from all indexers that are on. For `SONG`: the song itself if the site of the
-    /// ranking has it, else the pack that it is in, from all indexers that are on. Packs are found by name, so an empty
-    /// list does not mean that no indexer has it. Compare `song_count` with that of the release to be sure that it is the
-    /// same pack.
-    ///
-    /// Field 13: `releases`
-    #[must_use]
-    pub fn releases(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().releases
-    }
     /// For `STEP_ARTIST`: the step artist.
     ///
-    /// Field 16: `step_artist`
+    /// Field 13: `step_artist`
     #[must_use]
     pub fn step_artist(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().step_artist

@@ -1,16 +1,12 @@
 //! What sites say is good (ADR-0030).
 
-use std::collections::HashMap;
-
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::text::fold;
-use grooverr_indexers::{Info, Packs, RankingList};
+use grooverr_indexers::{Info, RankingList};
 use grooverr_proto::v1::{
     GetRankingEntryRequest, GetRankingRequest, ListRankingEntriesRequest,
     ListRankingEntriesResponse, ListRankingsRequest, ListRankingsResponse, Ranking, RankingEntry,
-    RankingEntryService, RankingService, indexer::State as IndexerState,
-    ranking_entry::Type as EntryType, release::Type as ReleaseType,
+    RankingEntryService, RankingService, ranking_entry::Type as EntryType,
 };
 use rusqlite::Connection;
 
@@ -79,11 +75,6 @@ const ENTRY_TABLE: Table = Table {
             "stepArtist",
             Kind::Path(Some(("step_artist", "path")))
         ),
-        Field {
-            name: "releases",
-            sql: "COALESCE(json_extract(value, '$.releases'), '[]')",
-            kind: Kind::Texts,
-        },
         json_field!("position", "position", Kind::Number),
         json_field!("score", "score", Kind::Number),
         json_field!("play_count", "playCount", Kind::Number),
@@ -201,42 +192,7 @@ async fn ask_rankings(app: &App, targets: &[String]) -> Result<(Vec<Ranking>, Ve
     Ok((rankings, unreachable))
 }
 
-async fn release_packs(app: &App) -> Result<(HashMap<String, Vec<String>>, Vec<String>), Error> {
-    let targets = app
-        .db
-        .read(move |conn| {
-            Ok(indexer::list(conn)?
-                .into_iter()
-                .filter(|indexer| {
-                    indexer.state.and_then(|state| state.as_known()) == Some(IndexerState::ACTIVE)
-                })
-                .filter_map(|indexer| release::release_parent(&indexer))
-                .filter(|path| indexer::info_of(path).is_some_and(|info| info.packs == Packs::All))
-                .collect::<Vec<_>>())
-        })
-        .await?;
-    let (releases, unreachable) = release::all_packs(app, &targets).await?;
-    let mut by_name = HashMap::<String, Vec<String>>::new();
-    for release in releases {
-        let pack = release.r#type.and_then(|kind| kind.as_known()) == Some(ReleaseType::PACK);
-        let (Some(name), Some(path)) = (release.display_name.as_deref(), release.path) else {
-            continue;
-        };
-        if pack {
-            let paths = by_name.entry(fold(name)).or_default();
-            if !paths.contains(&path) {
-                paths.push(path);
-            }
-        }
-    }
-    Ok((by_name, unreachable))
-}
-
-fn link_entry(
-    entry: &mut RankingEntry,
-    library: &mut release::Library<'_>,
-    packs: &HashMap<String, Vec<String>>,
-) -> Result<(), Error> {
+fn link_entry(entry: &mut RankingEntry, library: &mut release::Library<'_>) -> Result<(), Error> {
     let kind = entry.r#type.and_then(|value| value.as_known());
     match kind {
         Some(EntryType::PACK) => {
@@ -256,25 +212,10 @@ fn link_entry(
         }
         _ => {}
     }
-    if entry.releases.is_empty() {
-        let pack_name = match kind {
-            Some(EntryType::PACK) => entry.display_name.as_deref(),
-            Some(EntryType::SONG) => entry.pack_display_name.as_deref(),
-            _ => None,
-        };
-        entry.releases = pack_name
-            .and_then(|name| packs.get(&fold(name)))
-            .cloned()
-            .unwrap_or_default();
-    }
     Ok(())
 }
 
-fn decorate_entries(
-    conn: &Connection,
-    entries: &mut [RankingEntry],
-    packs: &HashMap<String, Vec<String>>,
-) -> Result<(), Error> {
+fn decorate_entries(conn: &Connection, entries: &mut [RankingEntry]) -> Result<(), Error> {
     let mut library = release::Library::new(conn)?;
     for entry in entries {
         if entry.r#type.and_then(|kind| kind.as_known()) == Some(EntryType::STEP_ARTIST) {
@@ -284,7 +225,7 @@ fn decorate_entries(
             };
             continue;
         }
-        link_entry(entry, &mut library, packs)?;
+        link_entry(entry, &mut library)?;
     }
     Ok(())
 }
@@ -377,16 +318,8 @@ impl RankingEntryService for App {
             .into_iter()
             .find(|entry| entry.path.as_deref() == Some(path.as_str()))
             .ok_or_else(|| error::not_found(&path))?;
-        let packs = if entry.releases.is_empty()
-            && list.ranking.entry_type.and_then(|kind| kind.as_known())
-                != Some(EntryType::STEP_ARTIST)
-        {
-            release_packs(self).await?.0
-        } else {
-            HashMap::new()
-        };
         let read = move |conn: &Connection| {
-            decorate_entries(conn, std::slice::from_mut(&mut entry), &packs)?;
+            decorate_entries(conn, std::slice::from_mut(&mut entry))?;
             Ok(entry)
         };
         Response::ok(self.db.read(read).await?)
@@ -414,22 +347,13 @@ impl RankingEntryService for App {
         let Answer {
             value: list, old, ..
         } = ranking_list(self, &parent).await?;
-        let step_artist = list.ranking.entry_type.and_then(|kind| kind.as_known())
-            == Some(EntryType::STEP_ARTIST);
         let mut entries = list.entries;
-        let needs_packs = !step_artist && entries.iter().any(|entry| entry.releases.is_empty());
-        let (packs, mut unreachable) = if needs_packs {
-            release_packs(self).await?
-        } else {
-            (HashMap::new(), Vec::new())
-        };
+        let mut unreachable = Vec::new();
         if old && let Some((_, indexer_path)) = ranking_parts(&parent) {
             unreachable.push(indexer_path);
         }
-        unreachable.sort();
-        unreachable.dedup();
         let read = move |conn: &Connection| {
-            decorate_entries(conn, &mut entries, &packs)?;
+            decorate_entries(conn, &mut entries)?;
             let found = list::read(conn, &entries, &condition, &order_by, ENTRY_ORDERS, &page)?;
             Ok(ListRankingEntriesResponse {
                 results: found.results,

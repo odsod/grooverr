@@ -9,7 +9,7 @@ import { ErrorNotice, Notice } from "@/components/notice";
 import { Loading } from "@/components/page";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
-import { chartFilter, type LibrarySearch, type ChartSort } from "@/library/search";
+import { chartFilter, type ChartSort, type SongSearch } from "@/library/search";
 import { shortcuts } from "@/shortcuts";
 import { usePlayStyle } from "@/songs/play-style";
 
@@ -17,7 +17,7 @@ import { usePlayStyle } from "@/songs/play-style";
 const PAGE_SIZE = 500;
 
 type ChartResultsProps = {
-  search: LibrarySearch;
+  search: SongSearch;
   onOpen: (chart: string) => void;
   onSort: (sort: ChartSort) => void;
 };

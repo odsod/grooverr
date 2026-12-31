@@ -101,16 +101,6 @@ pub struct Release {
     /// Field 9: `pack`
     #[serde(rename = "pack", skip_serializing_if = "::core::option::Option::is_none")]
     pub pack: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The same pack or song in other indexers, if they were asked too.
-    ///
-    /// Field 10: `copy_releases`
-    #[serde(
-        rename = "copyReleases",
-        alias = "copy_releases",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-        deserialize_with = "::buffa::json_helpers::null_as_default"
-    )]
-    pub copy_releases: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     /// For `PACK`: how many songs it has. Not set if the indexer does not say.
     ///
     /// Field 11: `song_count`
@@ -241,7 +231,6 @@ impl ::core::fmt::Debug for Release {
             .field("read_time", &self.read_time)
             .field("page_url", &self.page_url)
             .field("pack", &self.pack)
-            .field("copy_releases", &self.copy_releases)
             .field("song_count", &self.song_count)
             .field("pack_release", &self.pack_release)
             .field("pack_display_name", &self.pack_display_name)
@@ -544,9 +533,6 @@ impl ::buffa::Message for Release {
         if let Some(ref v) = self.pack {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        for v in &self.copy_releases {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
         if let Some(v) = self.song_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
@@ -648,9 +634,6 @@ impl ::buffa::Message for Release {
         }
         if let Some(ref v) = self.pack {
             ::buffa::types::put_string_field(9u32, v, buf);
-        }
-        for v in &self.copy_releases {
-            ::buffa::types::put_string_field(10u32, v, buf);
         }
         if let Some(v) = self.song_count {
             ::buffa::types::put_int32_field(11u32, v, buf);
@@ -837,17 +820,6 @@ impl ::buffa::Message for Release {
                     buf,
                 )?;
             }
-            10u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let __elem = ::buffa::types::decode_string(buf)?;
-                ctx.register_element_memory(
-                    ::buffa::__private::element_footprint(&__elem),
-                )?;
-                self.copy_releases.push(__elem);
-            }
             11u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -1005,7 +977,6 @@ impl ::buffa::Message for Release {
         self.publish_time = ::buffa::MessageField::none();
         self.page_url = ::core::option::Option::None;
         self.pack = ::core::option::Option::None;
-        self.copy_releases.clear();
         self.song_count = ::core::option::Option::None;
         self.pack_release = ::core::option::Option::None;
         self.artist = ::core::option::Option::None;

@@ -26,7 +26,8 @@ message PublicationSong {
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The artist. Not set if no site says.
   string artist = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sites that offer it, best first. Give one to CreateDownload.
+  // The sites that offer it, best first. Give one to CreateDownload. If no site offers the song by itself, these are the releases of its
+  // whole pack, the same as those of the publication.
   repeated string releases = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/release",

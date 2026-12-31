@@ -90,8 +90,8 @@ message Indexer {
     message: "`retry_time` is set only in the state `SUSPENDED`"
     expression: "has(this.retry_time) == (this.state == 2)"
   };
-  // Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
-  // the first one that answers is the release, and the others are its `copy_releases`.
+  // Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
+  // first site that knows it, and orders the releases from it.
   int32 priority = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32 = {

@@ -243,45 +243,6 @@ impl ::protovalidate_buffa::Validate for RankingEntry {
                 }
             }
         }
-        {
-            let mut seen = ::std::collections::HashSet::with_capacity(
-                self.releases.len(),
-            );
-            let dup = self.releases.iter().any(|item| { !seen.insert(item) });
-            if dup {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(13i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("releases")), field_type :
-                                Some(::protovalidate_buffa::FieldType::String), key_type :
-                                None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(18i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                None, value_type : None, subscript : None, },
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(3i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                                None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "repeated value must contain unique items",
-                        ),
-                        for_key: false,
-                    });
-            }
-        }
         for (idx, elem) in self.weekly_play_counts.iter().enumerate() {
             if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
                 break;
@@ -438,25 +399,6 @@ impl ::protovalidate_buffa::Validate for RankingEntry {
                         rule_id: ::std::borrow::Cow::Borrowed("ranking_entry.song_only"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`song`, `artist` and `pack_display_name` are only for an entry of the type `SONG`",
-                        ),
-                        for_key: false,
-                    });
-            }
-        }
-        {
-            if !((((self
-                .r#type
-                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                != (3i64 as i64))
-                || ((((&self.releases)).len() as i64) == (0i64 as i64))))
-            {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath::default(),
-                        rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("ranking_entry.releases"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "an entry of the type `STEP_ARTIST` has no `releases`",
                         ),
                         for_key: false,
                     });
@@ -729,45 +671,6 @@ impl ::protovalidate_buffa::Validate for __buffa::view::RankingEntryView<'_> {
                 }
             }
         }
-        {
-            let mut seen = ::std::collections::HashSet::with_capacity(
-                self.releases.len(),
-            );
-            let dup = self.releases.iter().any(|item| { !seen.insert(item) });
-            if dup {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(13i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("releases")), field_type :
-                                Some(::protovalidate_buffa::FieldType::String), key_type :
-                                None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(18i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                None, value_type : None, subscript : None, },
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(3i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                                None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "repeated value must contain unique items",
-                        ),
-                        for_key: false,
-                    });
-            }
-        }
         for (idx, elem) in self.weekly_play_counts.iter().enumerate() {
             if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
                 break;
@@ -924,25 +827,6 @@ impl ::protovalidate_buffa::Validate for __buffa::view::RankingEntryView<'_> {
                         rule_id: ::std::borrow::Cow::Borrowed("ranking_entry.song_only"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`song`, `artist` and `pack_display_name` are only for an entry of the type `SONG`",
-                        ),
-                        for_key: false,
-                    });
-            }
-        }
-        {
-            if !((((self
-                .r#type
-                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                != (3i64 as i64))
-                || ((((&self.releases)).len() as i64) == (0i64 as i64))))
-            {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath::default(),
-                        rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("ranking_entry.releases"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "an entry of the type `STEP_ARTIST` has no `releases`",
                         ),
                         for_key: false,
                     });

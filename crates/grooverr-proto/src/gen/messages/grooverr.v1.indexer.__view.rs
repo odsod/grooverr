@@ -70,8 +70,8 @@ pub struct IndexerView<'a> {
     pub retry_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
-    /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
-    /// the first one that answers is the release, and the others are its `copy_releases`.
+    /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
+    /// first site that knows it, and orders the releases from it.
     ///
     /// Field 12: `priority`
     pub priority: ::core::option::Option<i32>,
@@ -694,8 +694,8 @@ impl IndexerOwnedView {
     > {
         &self.0.reborrow().retry_time
     }
-    /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. If several sites have the same pack,
-    /// the first one that answers is the release, and the others are its `copy_releases`.
+    /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
+    /// first site that knows it, and orders the releases from it.
     ///
     /// Field 12: `priority`
     #[must_use]

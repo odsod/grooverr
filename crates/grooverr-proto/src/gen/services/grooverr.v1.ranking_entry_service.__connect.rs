@@ -170,7 +170,7 @@ pub trait RankingEntryService: ::std::marker::Send + ::std::marker::Sync + 'stat
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Lists what is in one ranking, what of it the library has, and where to download the rest.
+    /// Lists what is in one ranking, and what of it the library has.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

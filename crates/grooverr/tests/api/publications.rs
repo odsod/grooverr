@@ -212,6 +212,84 @@ async fn filter_server() -> (FakeSite, FakeSite, TestServer) {
 }
 
 #[tokio::test]
+async fn discovery_ac16_level_filter_leaves_out_packs_with_unknown_levels() {
+    let (_arrowcloud, _smo, server) = filter_server().await;
+    let all = server
+        .member()
+        .call("ListPublications", json!({}))
+        .await
+        .unwrap();
+    let beta = all["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|publication| publication["displayName"] == "Beta Pack")
+        .unwrap();
+    assert!(beta.get("levels").is_none(), "{beta}");
+    let answer = server
+        .member()
+        .call(
+            "ListPublications",
+            json!({"filter": "chart_count(9, 11) >= 10"}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(result_names(&answer), ["Alpha Pack"], "{answer}");
+}
+
+#[tokio::test]
+async fn itgdb_reads_the_full_pack_list_to_the_last_page() {
+    let site = FakeSite::start_asked(|asked| {
+        let nav = r#"<a href="/pack_search/">Search</a>
+            <a href="/pack_search/?q=&search_by=name&page=1">1</a>
+            <a href="/pack_search/?q=&search_by=name&page=2">2</a>
+            <a href="/pack_search/?q=&search_by=name&page=3">3</a>
+            <a href="/pack_search/?q=&search_by=name&page=4">4</a>"#;
+        let page = |rows| Reply::ok(format!("{}{nav}", crate::support::itgdb::pack_list(rows)));
+        match asked.path.as_str() {
+            "/pack_search/?q=&search_by=name&page=1" => page(&[(1, "ITG Pack", "Dec 25, 2026", 1)]),
+            "/pack_search/?q=&search_by=name&page=2" => {
+                page(&[(2, "Other Pack", "Dec 25, 2026", 1)])
+            }
+            "/pack_search/?q=&search_by=name&page=3" => {
+                page(&[(3, "Third Pack", "Dec 25, 2026", 1)])
+            }
+            "/pack_search/?q=&search_by=name&page=4" => {
+                page(&[(4, "Fourth Pack", "Dec 25, 2026", 1)])
+            }
+            _ => Reply::status(404),
+        }
+    })
+    .await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config.indexer_sites.insert("itgdb", site.url.clone());
+    let running = grooverr::server::start::start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    server
+        .until(|| async {
+            server
+                .member()
+                .call("ListPublications", json!({}))
+                .await
+                .unwrap()["totalSize"]
+                == 4
+        })
+        .await;
+    let paths = site.paths();
+    for page in 1..=4 {
+        let path = format!("/pack_search/?q=&search_by=name&page={page}");
+        assert!(paths.contains(&path), "{paths:?}");
+    }
+    assert_eq!(
+        paths.iter().filter(|path| path.contains("&page=")).count(),
+        4,
+        "{paths:?}"
+    );
+}
+
+#[tokio::test]
 async fn publications_filter_and_order_by_every_thing_in_the_comment() {
     let (_arrowcloud, _smo, server) = filter_server().await;
     let names = |answer: &Json| result_names(answer);

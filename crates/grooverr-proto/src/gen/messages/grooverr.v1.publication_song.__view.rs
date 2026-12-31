@@ -19,7 +19,8 @@ pub struct PublicationSongView<'a> {
     ///
     /// Field 3: `artist`
     pub artist: ::core::option::Option<&'a str>,
-    /// The sites that offer it, best first. Give one to CreateDownload.
+    /// The sites that offer it, best first. Give one to CreateDownload. If no site offers the song by itself, these are the releases of its
+    /// whole pack, the same as those of the publication.
     ///
     /// Field 4: `releases`
     pub releases: ::buffa::RepeatedView<'a, &'a str>,
@@ -543,7 +544,8 @@ impl PublicationSongOwnedView {
     pub fn artist(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().artist
     }
-    /// The sites that offer it, best first. Give one to CreateDownload.
+    /// The sites that offer it, best first. Give one to CreateDownload. If no site offers the song by itself, these are the releases of its
+    /// whole pack, the same as those of the publication.
     ///
     /// Field 4: `releases`
     #[must_use]

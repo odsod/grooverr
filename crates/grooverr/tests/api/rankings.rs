@@ -1,4 +1,4 @@
-//! Rankings from `ArrowCloud`, and their links to releases and the library.
+//! Rankings from `ArrowCloud`, and their links to the library.
 
 use std::{
     fmt::Write as _,
@@ -15,9 +15,7 @@ use serde_json::{Value as Json, json};
 use crate::support::{
     TestServer, config as test_config,
     etterna::{EtternaPack, etterna_site},
-    files::{download_release, release_preview},
     site::{FakeSite, Reply},
-    smo::{pack_ranges, smo_pack_site},
     songs::TestSong,
 };
 
@@ -589,77 +587,6 @@ async fn entries_link_to_the_library_now_and_after_a_new_pack() {
 }
 
 #[tokio::test]
-async fn releases_come_from_both_sites() {
-    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Pack One", 2)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
-    let server = server_with(&arrowcloud.url, &smo.url, &zenius.url, |_| {}).await;
-
-    let answer = server
-        .member()
-        .call(
-            "ListRankingEntries",
-            json!({"parent": RANKING, "filter": "pack == null && size(releases) > 0"}),
-        )
-        .await
-        .unwrap();
-    assert_eq!(paths(&answer), vec![format!("{RANKING}/entries/402")]);
-    assert_eq!(
-        unreachable(&answer),
-        vec![
-            "indexers/etterna-online".to_owned(),
-            "indexers/itgdb".to_owned(),
-            "indexers/reenigne".to_owned(),
-            "indexers/simfile-archive".to_owned(),
-        ]
-    );
-    assert_eq!(
-        results(&answer)[0]["releases"],
-        json!([
-            "indexers/stepmania-online/releases/pack-1",
-            "indexers/zenius-i-vanisher/releases/pack-10",
-        ])
-    );
-}
-
-#[tokio::test]
-async fn rankings_do_not_ask_itgdb_for_all_packs() {
-    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let itgdb = FakeSite::start(|_| Reply::status(500)).await;
-    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(9, "Other Pack", 1)]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |config| {
-            config.indexer_sites.insert("itgdb", itgdb.url.clone());
-        },
-    )
-    .await;
-    let tested = server
-        .admin()
-        .call("TestIndexer", json!({"path": "indexers/itgdb"}))
-        .await
-        .unwrap();
-    assert_eq!(tested["state"], "SUSPENDED", "{tested}");
-    let asked = itgdb.requests().len();
-    let answer = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": RANKING}))
-        .await
-        .unwrap();
-    assert_eq!(results(&answer).len(), 4);
-    assert_eq!(itgdb.requests().len(), asked, "{:?}", itgdb.paths());
-    assert!(
-        !unreachable(&answer).contains(&"indexers/itgdb".to_owned()),
-        "{answer}"
-    );
-}
-
-#[tokio::test]
 async fn filters_orders_and_pages_read_every_example() {
     let (_site, server) = default_server().await;
     let list = |filter: &str, order: &str, size: i32, token: &str| {
@@ -739,7 +666,6 @@ async fn entry_filters_orders_and_pages_read_every_example() {
         (r#"display_name.startsWith("Pack")"#, 1),
         (r#"display_name.contains("One")"#, 1),
         (r"song == null", 4),
-        (r"size(releases) == 0", 4),
     ] {
         let answer = server
             .member()
@@ -894,7 +820,7 @@ async fn a_ranking_site_that_is_down_is_in_unreachable() {
 }
 
 #[tokio::test]
-async fn a_release_site_that_is_down_keeps_the_entries() {
+async fn a_release_site_that_is_down_is_not_asked_by_a_ranking() {
     let arrowcloud = FakeSite::start(arrowcloud_reply).await;
     let smo = FakeSite::start(|_| Reply::status(503).header("Retry-After", "60")).await;
     let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(10, "Pack One")]))).await;
@@ -905,31 +831,14 @@ async fn a_release_site_that_is_down_keeps_the_entries() {
         .await
         .unwrap();
     assert_eq!(results(&answer).len(), 4);
-    assert_eq!(
-        unreachable(&answer),
-        vec![
-            "indexers/etterna-online".to_owned(),
-            "indexers/itgdb".to_owned(),
-            "indexers/reenigne".to_owned(),
-            "indexers/simfile-archive".to_owned(),
-            SMO.to_owned(),
-        ]
-    );
-    let one = results(&answer)
-        .into_iter()
-        .find(|entry| entry["displayName"] == "Pack One")
-        .unwrap();
-    assert_eq!(
-        one["releases"],
-        json!(["indexers/zenius-i-vanisher/releases/pack-10"])
-    );
+    assert!(unreachable(&answer).is_empty(), "{answer}");
+    assert!(smo.requests().is_empty(), "{:?}", smo.paths());
     let indexer = server
         .member()
         .call("GetIndexer", json!({"path": SMO}))
         .await
         .unwrap();
-    assert_eq!(indexer["state"], "SUSPENDED", "{indexer}");
-    assert_eq!(indexer["problems"][0]["reason"], "SITE_DOWN", "{indexer}");
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
 }
 
 #[tokio::test]
@@ -1184,15 +1093,7 @@ async fn zenius_top_entries_link_to_the_library() {
     let entries = results(&answer);
     assert_eq!(entries[0]["song"], song_path);
     assert!(entries[0].get("pack").is_none(), "{}", entries[0]);
-    assert_eq!(
-        entries[0]["releases"],
-        json!(["indexers/zenius-i-vanisher/releases/song-101"])
-    );
     assert!(entries[1].get("song").is_none(), "{}", entries[1]);
-    assert_eq!(
-        entries[1]["releases"],
-        json!(["indexers/zenius-i-vanisher/releases/song-102"])
-    );
 }
 
 #[tokio::test]
@@ -1444,7 +1345,6 @@ async fn itgcontent_lists_rip_entries() {
     assert_eq!(entries[0]["type"], "STEP_ARTIST");
     assert_eq!(entries[0]["position"], 1);
     assert_eq!(entries[0]["score"], json!(410.0));
-    assert!(entries[0].get("releases").is_none(), "{}", entries[0]);
     assert_eq!(entries[1]["displayName"], "Émile");
     assert_eq!(entries[1]["score"], json!(300.0));
     let rip_path = "indexers/itgcontent/rankings/44e9980783b3bda7";
@@ -1527,11 +1427,6 @@ async fn song_entries_link_to_the_library_and_filter_step_artists() {
         .as_str()
         .unwrap()
         .to_owned();
-    let releases = json!([
-        "indexers/stepmania-online/releases/pack-1",
-        "indexers/zenius-i-vanisher/releases/pack-10",
-    ]);
-
     let rip_path = "indexers/itgcontent/rankings/44e9980783b3bda7";
     let answer = server
         .member()
@@ -1541,7 +1436,6 @@ async fn song_entries_link_to_the_library_and_filter_step_artists() {
     let entries = results(&answer);
     assert_eq!(entries[0]["song"], song_path);
     assert!(entries[0].get("pack").is_none(), "{}", entries[0]);
-    assert_eq!(entries[0]["releases"], releases);
     assert!(entries[1].get("song").is_none(), "{}", entries[1]);
 
     let artists = server
@@ -1672,98 +1566,6 @@ async fn rankings_are_saved_until_a_refresh_and_stay_if_the_site_is_down() {
     assert!(ranking["readTime"].is_string(), "{ranking}");
 }
 
-async fn ranking_library_server() -> (FakeSite, TestServer) {
-    let arrowcloud = FakeSite::start(arrowcloud_reply).await;
-    let smo = FakeSite::start(smo_pack_site("Pack One", 1)).await;
-    let itgcontent = FakeSite::start(itg_handler(default_itg_authors(), itg_rips_body(&[]))).await;
-    let zenius = FakeSite::start(zenius_handler(zenius_listing(&[(90, "Other Pack")]))).await;
-    let server = server_with_all(
-        &arrowcloud.url,
-        &itgcontent.url,
-        &smo.url,
-        &zenius.url,
-        |_| {},
-    )
-    .await;
-    (smo, server)
-}
-
-#[tokio::test]
-async fn from_a_ranking_to_the_library() {
-    let (smo, server) = ranking_library_server().await;
-    let rankings = server
-        .call("ListRankings", json!({"parent": "indexers/-"}))
-        .await;
-    assert!(results(&rankings).iter().any(|r| r["path"] == RANKING));
-    let first_filter = "pack == null && size(releases) > 0";
-    let entries = server
-        .call(
-            "ListRankingEntries",
-            json!({"parent": RANKING, "filter": first_filter}),
-        )
-        .await;
-    let entries = results(&entries);
-    assert_eq!(entries.len(), 1);
-    let entry_path = entries[0]["path"].as_str().unwrap().to_owned();
-    let pack_release = "indexers/stepmania-online/releases/pack-1";
-    assert_eq!(entries[0]["releases"], json!([pack_release]));
-
-    let pack_filter = format!("pack_release == \"{pack_release}\"");
-    let request = json!({"parent": "indexers/-", "filter": pack_filter});
-    let songs = results(&server.call("ListReleases", request.clone()).await);
-    assert_eq!(songs.len(), 2);
-    assert!(songs.iter().all(|song| song.get("song").is_none()));
-    let song_path = songs[0]["path"].as_str().unwrap().to_owned();
-
-    let preview = release_preview(&server, &song_path).await;
-    assert_ne!(preview["steps"].as_array().unwrap().len(), 0);
-    let audio = preview["audioUrl"].as_str().unwrap();
-    let sound = server.member().get(audio).await;
-    assert_eq!(sound.status(), 200);
-    assert!(sound.bytes().await.unwrap().starts_with(b"RIFF"));
-    assert_eq!(server.list("ListPacks", json!({})).await.len(), 0);
-    let all_songs = json!({"parent": "packs/-"});
-    assert_eq!(server.list("ListSongs", all_songs).await.len(), 0);
-
-    let before = pack_ranges(&smo).len();
-    let done = download_release(&server, &song_path).await;
-    assert_eq!(done["state"], "SUCCEEDED");
-    assert_eq!(pack_ranges(&smo).len(), before);
-    let songs = results(&server.call("ListReleases", request).await);
-    let song = songs.iter().find(|s| s["path"] == song_path).unwrap();
-    let packs = server.list("ListPacks", json!({})).await;
-    let pack_path = packs[0]["path"].as_str().unwrap().to_owned();
-    let known = server.list("ListSongs", json!({"parent": "packs/-"})).await;
-    assert_eq!(song["song"], known[0]["path"]);
-    assert_eq!(song["pack"], pack_path);
-
-    let done = download_release(&server, pack_release).await;
-    assert_eq!(done["state"], "SUCCEEDED");
-    let songs = server
-        .list(
-            "ListSongs",
-            json!({"parent": pack_path, "include_copies": true}),
-        )
-        .await;
-    let mut titles = songs
-        .iter()
-        .map(|song| song["displayName"].as_str().unwrap().to_owned())
-        .collect::<Vec<_>>();
-    titles.sort();
-    assert_eq!(titles, ["First Song", "Second Song"]);
-    let entry = server
-        .call("GetRankingEntry", json!({"path": entry_path}))
-        .await;
-    assert_eq!(entry["pack"], pack_path);
-    let none = server
-        .call(
-            "ListRankingEntries",
-            json!({"parent": RANKING, "filter": first_filter}),
-        )
-        .await;
-    assert_eq!(results(&none).len(), 0);
-}
-
 #[tokio::test]
 async fn list_rankings_sorts_by_display_name_by_default() {
     let (_site, server) = default_server().await;
@@ -1777,7 +1579,7 @@ async fn list_rankings_sorts_by_display_name_by_default() {
 }
 
 #[tokio::test]
-async fn etterna_lists_popular_packs_and_links_names() {
+async fn etterna_lists_popular_packs() {
     let etterna = etterna_site(
         vec![EtternaPack {
             id: 7,
@@ -1791,14 +1593,11 @@ async fn etterna_lists_popular_packs_and_links_names() {
         Vec::new(),
     )
     .await;
-    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Shared Pack", 2)]))).await;
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
-    config.indexer_sites = [
-        ("etterna-online", etterna.url.clone()),
-        ("stepmania-online", smo.url.clone()),
-    ]
-    .into();
+    config
+        .indexer_sites
+        .insert("etterna-online", etterna.url.clone());
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     let list = server
         .member()
@@ -1825,73 +1624,7 @@ async fn etterna_lists_popular_packs_and_links_names() {
     assert_eq!(entry["type"], "PACK");
     assert_eq!(entry["playCount"], 100);
     assert_eq!(entry["songCount"], 2);
-    let releases = entry["releases"].as_array().unwrap();
-    assert!(
-        releases
-            .iter()
-            .any(|path| path == "indexers/etterna-online/releases/pack-7"),
-        "{entry}"
-    );
-    assert!(
-        releases
-            .iter()
-            .any(|path| path == "indexers/stepmania-online/releases/pack-1"),
-        "{entry}"
-    );
-}
-
-#[tokio::test]
-async fn etterna_down_is_named_once_in_unreachable() {
-    let etterna = etterna_site(
-        vec![EtternaPack {
-            id: 7,
-            name: "Shared Pack".to_owned(),
-            file_name: "Shared Pack.zip".to_owned(),
-            song_count: 2,
-            play_count: 100,
-            size: "2.00 MB".to_owned(),
-            songs: Vec::new(),
-        }],
-        Vec::new(),
-    )
-    .await;
-    let smo = FakeSite::start(smo_handler(smo_pack_list(&[(1, "Shared Pack", 2)]))).await;
-    let folder = tempfile::tempdir().unwrap();
-    let mut config = test_config(folder.path());
-    config.indexer_sites = [
-        ("etterna-online", etterna.url.clone()),
-        ("stepmania-online", smo.url.clone()),
-    ]
-    .into();
-    let server = TestServer::with(start(config).await.unwrap(), folder).await;
-    server
-        .member()
-        .call("ListRankings", json!({"parent": ETTERNA}))
-        .await
-        .unwrap();
-    let smo_url = smo.url.clone();
-    let down = "http://127.0.0.1:1".to_owned();
-    let down_for = down.clone();
-    let server = server
-        .started_again_with(move |config| {
-            config.indexer_sites =
-                [("etterna-online", down_for), ("stepmania-online", smo_url)].into();
-        })
-        .await;
-    let answer = server
-        .member()
-        .call("ListRankingEntries", json!({"parent": ETTERNA_POPULAR}))
-        .await
-        .unwrap();
-    assert_eq!(results(&answer).len(), 1);
-    assert_eq!(
-        unreachable(&answer)
-            .iter()
-            .filter(|path| *path == ETTERNA)
-            .count(),
-        1,
-        "{answer}"
-    );
+    assert!(entry.get("releases").is_none(), "{entry}");
 }
 
 #[tokio::test]

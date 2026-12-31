@@ -1,7 +1,7 @@
 import { CircleAlertIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { size } from "@/discover/offer";
+import { sizeText } from "@/discover/format";
 import { useRetry } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { useCanChange } from "@/playlists/use-can-change";
@@ -44,7 +44,7 @@ export function DownloadProgress({ download }: { download: Download }) {
       <progress className="sr-only" aria-label={displayName} max={100} value={isComing ? percent : undefined} />
       <span aria-hidden className="absolute inset-y-0 left-0 bg-primary/30" style={{ width: `${filled}%` }} />
       <span className="relative font-display tabular-nums">
-        {isComing ? (percent === undefined ? size(downloadedBytes) : `${percent} %`) : WORDS[state]}
+        {isComing ? (percent === undefined ? sizeText(downloadedBytes) : `${percent} %`) : WORDS[state]}
       </span>
     </span>
   );

@@ -181,14 +181,6 @@ async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error>
         .await
 }
 
-/// Gets every pack of the indexers that have releases.
-pub(crate) async fn all_packs(
-    app: &App,
-    targets: &[String],
-) -> Result<(Vec<Release>, Vec<String>), Error> {
-    ask_all(app, targets, Want::AllPacks).await
-}
-
 /// Gets one release, from the cache or from its indexer.
 pub(crate) async fn fetch(app: &App, path: &str) -> Result<Release, FetchError> {
     fetch_with(app, path, false).await
@@ -333,7 +325,6 @@ impl ReleaseService for App {
         };
         let (mut releases, unreachable) = ask_all(self, &targets, want).await?;
         let read = move |conn: &Connection| {
-            merge_copies(&mut releases);
             decorate_all(conn, &mut releases)?;
             list(conn, &releases, &condition, &order_by, &page, unreachable)
         };
@@ -414,53 +405,6 @@ fn list(
         unreachable,
         ..ListReleasesResponse::default()
     })
-}
-
-fn pack_owner(release: &Release) -> Option<&str> {
-    let (owner, _) = release.path.as_deref()?.split_once("/releases/")?;
-    Some(owner)
-}
-
-fn merge_copies(releases: &mut Vec<Release>) {
-    let mut out: Vec<Release> = Vec::with_capacity(releases.len());
-    let mut by_name = HashMap::<String, Vec<usize>>::new();
-    for release in releases.drain(..) {
-        if release.r#type.and_then(|kind| kind.as_known()) != Some(Type::PACK) {
-            out.push(release);
-            continue;
-        }
-        let folded = release.display_name.as_deref().map(fold);
-        let index = folded
-            .as_ref()
-            .and_then(|name| by_name.get(name))
-            .and_then(|places| {
-                places.iter().copied().find(|&index| {
-                    let first = &out[index];
-                    let (Some(a), Some(b)) = (pack_owner(first), pack_owner(&release)) else {
-                        return false;
-                    };
-                    let count = match (first.song_count, release.song_count) {
-                        (Some(a), Some(b)) => a == b,
-                        _ => true,
-                    };
-                    a != b && count
-                })
-            });
-        if let Some(index) = index {
-            if let Some(path) = release.path
-                && !out[index].copy_releases.contains(&path)
-            {
-                out[index].copy_releases.push(path);
-            }
-            continue;
-        }
-        let index = out.len();
-        if let Some(name) = folded {
-            by_name.entry(name).or_default().push(index);
-        }
-        out.push(release);
-    }
-    *releases = out;
 }
 
 #[derive(Debug, Clone)]
@@ -680,45 +624,4 @@ fn load_songs(conn: &Connection, pack: i64) -> Result<Vec<SongRow>, Error> {
         })
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn pack(indexer: &str, name: &str, song_count: Option<i32>) -> Release {
-        Release {
-            path: Some(format!("indexers/{indexer}/releases/pack-1")),
-            display_name: Some(name.to_owned()),
-            r#type: Some(Type::PACK.into()),
-            song_count,
-            ..Release::default()
-        }
-    }
-
-    #[test]
-    fn copies_merge_when_the_names_match_and_the_counts_agree() {
-        let mut releases = vec![
-            pack("one", "Pack", Some(2)),
-            pack("two", "pack", Some(2)),
-            pack("three", "PACK", None),
-        ];
-        merge_copies(&mut releases);
-        assert_eq!(releases.len(), 1);
-        assert_eq!(
-            releases[0].copy_releases,
-            vec![
-                "indexers/two/releases/pack-1".to_owned(),
-                "indexers/three/releases/pack-1".to_owned()
-            ]
-        );
-
-        let mut releases = vec![pack("one", "Pack", Some(2)), pack("two", "Pack", Some(3))];
-        merge_copies(&mut releases);
-        assert_eq!(releases.len(), 2);
-
-        let mut releases = vec![pack("one", "Pack", Some(2)), pack("one", "Pack", Some(2))];
-        merge_copies(&mut releases);
-        assert_eq!(releases.len(), 2);
-    }
 }

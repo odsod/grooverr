@@ -70,12 +70,6 @@ message Release {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack"
   ];
-  // The same pack or song in other indexers, if they were asked too.
-  repeated string copy_releases = 10 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.dance/release",
-    (buf.validate.field).repeated.unique = true
-  ];
   // For `PACK`: how many songs it has. Not set if the indexer does not say.
   int32 song_count = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

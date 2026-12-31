@@ -1,6 +1,6 @@
 //! `Zenius-I-vanisher`. It reads HTML pages and downloads zips.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use grooverr_core::steps_type::from_simfile;
 use grooverr_proto::v1::{
@@ -103,14 +103,7 @@ pub(crate) async fn rankings(
     for (id, display_name) in [(TOP_OFFICIAL, "Official songs"), (TOP_USER, "User songs")] {
         let path = format!("/simfiles.php?category={id}");
         let html = page(client, base, &path, cookie).await?;
-        let entries = parse_top(&html, id).map_err(Failure::Changed)?;
-        let releases = entries
-            .iter()
-            .filter_map(|entry| {
-                let path = entry.path.clone()?;
-                (!entry.releases.is_empty()).then(|| (path, entry.releases.clone()))
-            })
-            .collect();
+        let (entries, releases) = parse_top(&html, id).map_err(Failure::Changed)?;
         let ranking = Ranking {
             path: Some(format!("indexers/{ID}/rankings/{id}")),
             display_name: Some(display_name.to_owned()),
@@ -304,13 +297,16 @@ fn time_of_age(age: &str, now: Timestamp) -> Option<buffa_types::google::protobu
     timestamp(now.checked_sub(age).ok()?)
 }
 
-fn parse_top(html: &str, ranking: &str) -> Result<Vec<RankingEntry>, String> {
+type Releases = HashMap<String, Vec<String>>;
+
+fn parse_top(html: &str, ranking: &str) -> Result<(Vec<RankingEntry>, Releases), String> {
     let document = Html::parse_document(html);
     let rows = selector("tr");
     let cells = selector("td");
     let links = selector("a[href]");
     let mut entries = Vec::new();
     let mut seen = HashSet::new();
+    let mut releases = HashMap::new();
     for row in document.select(&rows) {
         let anchors = row.select(&links).collect::<Vec<_>>();
         let Some(song) = row_simfile(&anchors, "top")? else {
@@ -330,25 +326,23 @@ fn parse_top(html: &str, ranking: &str) -> Result<Vec<RankingEntry>, String> {
             .and_then(|text| text.replace(',', "").parse::<f64>().ok())
             .filter(|value| value.is_finite() && *value >= 0.0)
             .ok_or_else(|| format!("song {} has no download count", song.id))?;
+        let path = format!("indexers/{ID}/rankings/{ranking}/entries/{}", song.id);
+        releases.insert(path.clone(), vec![release_path("song", song.id)]);
         entries.push(RankingEntry {
-            path: Some(format!(
-                "indexers/{ID}/rankings/{ranking}/entries/{}",
-                song.id
-            )),
+            path: Some(path),
             display_name: Some(song.name),
             r#type: Some(EntryType::SONG.into()),
             position: Some(number(entries.len() + 1)),
             score: Some(downloads),
             artist: song.artist,
             pack_display_name: Some(pack_name),
-            releases: vec![release_path("song", song.id)],
             ..RankingEntry::default()
         });
     }
     if entries.is_empty() {
         return Err(format!("the {ranking} page has no simfiles"));
     }
-    Ok(entries)
+    Ok((entries, releases))
 }
 
 fn parse_search(html: &str, base: &str) -> Result<Vec<Release>, String> {

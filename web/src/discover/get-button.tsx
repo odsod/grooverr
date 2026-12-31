@@ -9,41 +9,47 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DownloadProgress } from "@/discover/download-progress";
-import { type Offer, siteOf } from "@/discover/offer";
-import { downloadOf, useDownloads, type Wanted } from "@/discover/use-downloads";
-import { useSiteNames } from "@/discover/use-releases";
+import { packOf, siteOf } from "@/discover/format";
+import { useSiteNames } from "@/discover/use-catalogue";
+import { downloadOf, type PackOrSong, useDownloads, type Wanted } from "@/discover/use-downloads";
 import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { AddManyButton } from "@/playlists/add-many";
 import { useCanChange } from "@/playlists/use-can-change";
 
-type GetButtonProps = { offer: Offer; onGet: (wanted: Wanted) => void };
+type GetButtonProps = PackOrSong & { onGet: (wanted: Wanted) => void };
 
 /** One press gets it from the default site. Then the button is the progress, and then the way to it (ADR-0033). */
-export function GetButton({ offer, onGet }: GetButtonProps) {
+export function GetButton({ onGet, ...wanted }: GetButtonProps) {
   const { data: downloads = [] } = useDownloads();
   const nameOf = useSiteNames();
   const canGet = useCanChange()("");
-  const { name, releases, pack, packRelease } = offer;
-  const download = downloadOf(downloads, offer);
-  if (pack !== "") return <InLibrary name={name} pack={pack} song={offer.song} isSong={packRelease !== ""} />;
+  const { displayName: name, releases } = wanted.song ? wanted.song : wanted.publication;
+  // The library can have the pack of a song, and not the song.
+  const pack = wanted.song ? packOf(wanted.song.song) : wanted.publication.pack;
+  const [first] = releases;
+  const download = downloadOf(downloads, wanted);
+  if (pack !== "") return <InLibrary name={name} pack={pack} song={wanted.song?.song} />;
   // One that is done, and whose pack is gone again, can come a second time.
   const isDone = download?.state === Download_State.SUCCEEDED;
   if (isDone && download.packs[0] !== undefined)
-    return <InLibrary name={name} pack={download.packs[0]} song={download.song} isSong={packRelease !== ""} />;
+    return <InLibrary name={name} pack={download.packs[0]} song={wanted.song && download.song} />;
   if (download && !isDone) return <DownloadProgress download={download} />;
+  if (first === undefined) return null;
   const isAlone = releases.length === 1;
+  // No site offers this song by itself.
+  const isWholePack = wanted.song && wanted.publication?.releases.includes(first);
   return (
     <span className="inline-flex shrink-0">
       <Button
         variant="outline"
         className={isAlone ? "w-32 px-2" : "w-23 rounded-r-none px-2"}
-        aria-label={`Get ${name}`}
+        aria-label={isWholePack ? `Get the pack of ${name}` : `Get ${name}`}
         title={canGet ? undefined : "Only an Editor can get something"}
         disabled={!canGet}
-        onClick={() => onGet({ release: releases[0] })}
+        onClick={() => onGet({ release: first })}
       >
         <DownloadIcon />
-        Get
+        {isWholePack ? "Pack" : "Get"}
       </Button>
       {!isAlone && (
         <DropdownMenu>
@@ -75,14 +81,12 @@ export function GetButton({ offer, onGet }: GetButtonProps) {
 type InLibraryProps = {
   name: string;
   pack: string;
-  /** Empty for a pack, or if nobody knows which song of the pack it is. */
-  song: string;
-  isSong: boolean;
+  /** Not set for a pack, and empty if nobody knows which song of the pack it is. */
+  song: string | undefined;
 };
 
 /** The way to what the library has, and to put it on a playlist at once. */
-export function InLibrary({ name, pack, song, isSong }: InLibraryProps) {
-  const isKnown = song !== "" || !isSong;
+export function InLibrary({ name, pack, song }: InLibraryProps) {
   return (
     <span className="inline-flex w-32 shrink-0 justify-end">
       <Button asChild variant="ghost" className="flex-1 px-1 text-muted-foreground">
@@ -91,7 +95,7 @@ export function InLibrary({ name, pack, song, isSong }: InLibraryProps) {
           In library
         </Link>
       </Button>
-      {isKnown && <AddManyButton name={name} pack={pack} {...(song !== "" && { song })} />}
+      {song !== "" && <AddManyButton name={name} pack={pack} {...(song !== undefined && { song })} />}
     </span>
   );
 }

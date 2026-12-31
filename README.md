@@ -37,7 +37,10 @@ To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 - Hear a song and see its arrows in the browser.
 - Make playlists and courses, and set hearts. They show in the game.
 - See your scores, and what got better.
-- Find packs on StepManiaOnline, Zenius-I-vanisher, Etterna Online, ITGdb, the reenigne mirror and Simfile Archive, and download them.
+- See what the dance game sites know about the packs that you already have: event, step artists, tags and how much people play them. You do nothing for it,
+  and your files stay as they are.
+- Find packs in one catalogue of StepManiaOnline, Zenius-I-vanisher, Etterna Online, ITGdb, the reenigne mirror and Simfile Archive: by what people play now,
+  your level, an event or a step artist. Then download them.
 - Do the same from a script or an agent. The API is documented on your own server, at `/docs`.
 
 ![Discover, with the songs of a pack and the levels of one song](docs/screenshots/discover.png)

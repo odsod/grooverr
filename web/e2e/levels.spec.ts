@@ -1,7 +1,7 @@
 import { expect, type Locator } from "@playwright/test";
 
 import { logIn, test } from "./server.ts";
-import { useMadeUpSites } from "./sites.ts";
+import { makeUpSites } from "./sites.ts";
 
 const SLOTS = ["Beginner", "Easy", "Medium", "Hard", "Challenge"];
 const chart = (slot: string, index: number) =>
@@ -11,7 +11,7 @@ const FIVE = `#TITLE:Five Lamps;\n#ARTIST:Ada Reef;\n#OFFSET:0;\n#BPMS:0=120;\n$
 test("the five levels of a song are in one row", async ({ page, grooverr, isMobile }) => {
   await grooverr.setUp();
   await grooverr.addFiles({ "packs/Lamps/Five Lamps/song.sm": Buffer.from(FIVE) });
-  await useMadeUpSites(page, grooverr);
+  await makeUpSites(page, grooverr);
   // The smallest phone that is common.
   if (isMobile) await page.setViewportSize({ width: 360, height: 800 });
 

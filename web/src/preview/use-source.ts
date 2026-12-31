@@ -1,6 +1,6 @@
 import { useQuery } from "@connectrpc/connect-query";
 
-import { useRelease } from "@/discover/use-releases";
+import { useRelease } from "@/discover/use-catalogue";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 

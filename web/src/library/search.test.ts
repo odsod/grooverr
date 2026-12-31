@@ -38,7 +38,37 @@ test("songs and charts take the same filters, and a song needs one level that fi
   );
 });
 
-const pack = (displayName: string) => create(PackSchema, { path: `packs/${displayName}`, displayName });
+test("songs and charts are looked for in the packs of an event or a tag", () => {
+  const search = { min: 9, event: "events/e", packs: ["packs/a", "packs/b"] };
+  expect(songFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    'steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.level >= 9) && pack in ["packs/a", "packs/b"]',
+  );
+  expect(chartFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    'steps_type == "DANCE_SINGLE" && steps.exists(s, s.level >= 9 && (s.song.startsWith("packs/a/") || s.song.startsWith("packs/b/")))',
+  );
+});
+
+test("no chart is in no pack", () => {
+  expect(chartFilter({ min: 9, packs: [] }, StepsType.DANCE_SINGLE)).toBe("false");
+});
+
+const pack = (displayName: string, facts: { event?: string; tags?: string[] } = {}) =>
+  create(PackSchema, { path: `packs/${displayName}`, displayName, ...facts });
+
+test("a pack is found by its event and its tag", () => {
+  const packs = [
+    pack("One", { event: "events/e", tags: ["stream"] }),
+    pack("Two", { event: "events/e" }),
+    pack("Three"),
+  ];
+  const names = (search: object) =>
+    findPacks([{ path: "", name: "No series", packs }], search).flatMap((group) =>
+      group.packs.map((each) => each.displayName),
+    );
+  expect(names({ event: "events/e" })).toEqual(["One", "Two"]);
+  expect(names({ event: "events/e", tag: "stream" })).toEqual(["One"]);
+  expect(names({ event: "events/e", q: "two" })).toEqual(["Two"]);
+});
 
 test("a pack is found by words of its name and its series, without capitals and accents", () => {
   const groups = [

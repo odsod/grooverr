@@ -12,7 +12,15 @@ import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { ChartResults } from "@/library/chart-results";
 import { PackRow } from "@/library/pack-row";
 import { PackTree } from "@/library/pack-tree";
-import { chartFilter, findPacks, hasFilter, type LibrarySearch, songFilter } from "@/library/search";
+import {
+  chartFilter,
+  findPacks,
+  hasPackFilter,
+  hasSongFilter,
+  type LibrarySearch,
+  songFilter,
+  type SongSearch,
+} from "@/library/search";
 import { SearchFilters } from "@/library/search-filters";
 import { SongResults } from "@/library/song-results";
 import { useFoundSongs } from "@/library/use-found-songs";
@@ -29,11 +37,18 @@ type SearchResultsProps = {
 };
 
 /** What a search finds, with a tab for each type. */
-export function SearchResults({ groups, search, onChange }: SearchResultsProps) {
-  const { show = "all" } = search;
+export function SearchResults({ groups, search: asked, onChange }: SearchResultsProps) {
+  const { show = "all", q, event, tag } = asked;
   const { stepsType } = usePlayStyle();
-  // The filters are about songs and charts, so with one, no pack fits. Without words, all would.
-  const found = search.q === undefined || hasFilter(search) ? [] : findPacks(groups, search);
+  const isOfPacks = hasPackFilter(asked);
+  // Without words and without a filter for packs, all would fit.
+  const found = (q === undefined && !isOfPacks) || hasSongFilter(asked) ? [] : findPacks(groups, asked);
+  const search: SongSearch = {
+    ...asked,
+    packs: isOfPacks
+      ? findPacks(groups, { event, tag }).flatMap((group) => group.packs.map(({ path }) => path))
+      : undefined,
+  };
   const packs = found.flatMap((group) => group.packs);
   const songs = useFoundSongs(search, FEW);
   const charts = useQuery(
@@ -52,9 +67,11 @@ export function SearchResults({ groups, search, onChange }: SearchResultsProps) 
     <>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
         <ResultTabs tabs={tabs} value={show} onChange={(type) => onChange({ show: type })} />
-        {show !== "packs" && (
-          <SearchFilters search={search} onChange={(next) => onChange({ ...next, chart: undefined })} />
-        )}
+        <SearchFilters
+          packs={groups.flatMap((group) => group.packs)}
+          search={asked}
+          onChange={(next) => onChange({ ...next, chart: undefined })}
+        />
       </div>
       {/* A new search starts at the top of its list. */}
       {show === "all" && (
@@ -75,7 +92,7 @@ export function SearchResults({ groups, search, onChange }: SearchResultsProps) 
           onSort={(sort) => onChange({ sort })}
         />
       )}
-      {show === "packs" && packs.length === 0 && <Notice title="No packs">No pack or series has this name.</Notice>}
+      {show === "packs" && packs.length === 0 && <Notice title="No packs">No pack or series fits the search.</Notice>}
       {show === "packs" && packs.length > 0 && <PackTree groups={found} open={search} onChange={onChange} />}
       {search.q !== undefined && (
         <Button asChild variant="ghost" className="shrink-0 self-start text-primary">
@@ -89,7 +106,8 @@ export function SearchResults({ groups, search, onChange }: SearchResultsProps) 
   );
 }
 
-type AllResultsProps = Pick<SearchResultsProps, "search" | "onChange"> & {
+type AllResultsProps = Pick<SearchResultsProps, "onChange"> & {
+  search: SongSearch;
   packs: PackGroup["packs"];
   songs: ReturnType<typeof useFoundSongs>;
 };

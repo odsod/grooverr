@@ -283,7 +283,6 @@ pub struct ListRankingEntriesRequestView<'a> {
     ///   `startsWith()`. Capitals count.
     /// - Paths: `pack`, `song`, `step_artist`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
     ///   set.
-    /// - List of paths: `releases`. With `in` and `size()`.
     /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `weekly_play_counts.size()`,
     ///   `weekly_player_counts.size()`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///
@@ -291,7 +290,7 @@ pub struct ListRankingEntriesRequestView<'a> {
     /// supported.
     ///
     /// Examples:
-    /// - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+    /// - Packs that the library does not have: `pack == null`
     /// - The first ten: `position <= 10`
     ///
     /// Field 4: `filter`
@@ -615,7 +614,6 @@ impl ListRankingEntriesRequestOwnedView {
     ///   `startsWith()`. Capitals count.
     /// - Paths: `pack`, `song`, `step_artist`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not
     ///   set.
-    /// - List of paths: `releases`. With `in` and `size()`.
     /// - Numbers: `position`, `score`, `play_count`, `player_count`, `song_count`, `weekly_play_counts.size()`,
     ///   `weekly_player_counts.size()`. With `==`, `!=`, `<`, `<=`, `>` and `>=`.
     ///
@@ -623,7 +621,7 @@ impl ListRankingEntriesRequestOwnedView {
     /// supported.
     ///
     /// Examples:
-    /// - Packs that the library does not have, and that can be downloaded: `pack == null && size(releases) > 0`
+    /// - Packs that the library does not have: `pack == null`
     /// - The first ten: `position <= 10`
     ///
     /// Field 4: `filter`
@@ -687,8 +685,7 @@ pub struct ListRankingEntriesResponseView<'a> {
     ///
     /// Field 3: `total_size`
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/stepmania-online`. Their releases are missing in `releases`. GetIndexer says
-    /// why. More kinds of paths can be added.
+    /// The indexers that failed, such as the site of the ranking. GetIndexer says why. More kinds of paths can be added.
     ///
     /// Field 4: `unreachable`
     pub unreachable: ::buffa::RepeatedView<'a, &'a str>,
@@ -1012,8 +1009,7 @@ impl ListRankingEntriesResponseOwnedView {
     pub fn total_size(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_size
     }
-    /// The indexers that failed, such as `indexers/stepmania-online`. Their releases are missing in `releases`. GetIndexer says
-    /// why. More kinds of paths can be added.
+    /// The indexers that failed, such as the site of the ranking. GetIndexer says why. More kinds of paths can be added.
     ///
     /// Field 4: `unreachable`
     #[must_use]

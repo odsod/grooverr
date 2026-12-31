@@ -8,9 +8,8 @@ import "buf/validate/validate.proto";
 
 // One line of a ranking: a pack, a song or a step artist, with its place and its numbers.
 //
-// `pack` or `song` says if the library has it, and `releases` where to get it: give one to CreateDownload. If
-// both are empty, search with its name in ListReleases. For a step artist, use `step_artist` in the filter of
-// ListPublications.
+// `pack` or `song` says if the library has it. If both are empty, search with its name in ListPublications. For a
+// step artist, use `step_artist` in the filter of ListPublications.
 message RankingEntry {
   option (aep.api.resource) = {
     type: "grooverr.dance/ranking-entry"
@@ -88,22 +87,8 @@ message RankingEntry {
     message: "`song`, `artist` and `pack_display_name` are only for an entry of the type `SONG`"
     expression: "this.type == 2 || !(has(this.song) || has(this.artist) || has(this.pack_display_name))"
   };
-  // Where to download it. For `PACK`: from all indexers that are on. For `SONG`: the song itself if the site of the
-  // ranking has it, else the pack that it is in, from all indexers that are on. Packs are found by name, so an empty
-  // list does not mean that no indexer has it. Compare `song_count` with that of the release to be sure that it is the
-  // same pack.
-  repeated string releases = 13 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.dance/release",
-    (buf.validate.field).repeated.unique = true
-  ];
-  option (buf.validate.message).cel = {
-    id: "ranking_entry.releases"
-    message: "an entry of the type `STEP_ARTIST` has no `releases`"
-    expression: "this.type != 3 || this.releases.size() == 0"
-  };
   // For `STEP_ARTIST`: the step artist.
-  string step_artist = 16 [
+  string step_artist = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/step-artist"
   ];

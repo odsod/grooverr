@@ -142,5 +142,3 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - A pack that only a ranking names is not in the catalogue. The ranking still shows it.
 - A wrong name on one site makes two entries of one pack. Two packs with one name on different sites become one. Each release still shows what its site says.
 - Few packs have levels and a popularity, so a filter by level leaves out most. The page says so.
-- The lists for each site in Discover, and `copy_releases`, go away.
-- It is built for packs first. Until songs follow, the lists of songs stay as they are.

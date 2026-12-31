@@ -210,45 +210,6 @@ impl ::protovalidate_buffa::Validate for Release {
                 }
             }
         }
-        {
-            let mut seen = ::std::collections::HashSet::with_capacity(
-                self.copy_releases.len(),
-            );
-            let dup = self.copy_releases.iter().any(|item| { !seen.insert(item) });
-            if dup {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(10i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("copy_releases")),
-                                field_type : Some(::protovalidate_buffa::FieldType::String),
-                                key_type : None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(18i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                None, value_type : None, subscript : None, },
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(3i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                                None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "repeated value must contain unique items",
-                        ),
-                        for_key: false,
-                    });
-            }
-        }
         if let Some(v) = self.song_count {
             {
                 #[allow(
@@ -942,45 +903,6 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ReleaseView<'_> {
                             for_key: false,
                         });
                 }
-            }
-        }
-        {
-            let mut seen = ::std::collections::HashSet::with_capacity(
-                self.copy_releases.len(),
-            );
-            let dup = self.copy_releases.iter().any(|item| { !seen.insert(item) });
-            if dup {
-                violations
-                    .push(::protovalidate_buffa::Violation {
-                        field: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(10i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("copy_releases")),
-                                field_type : Some(::protovalidate_buffa::FieldType::String),
-                                key_type : None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule: ::protovalidate_buffa::FieldPath {
-                            elements: ::std::vec![
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(18i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                None, value_type : None, subscript : None, },
-                                ::protovalidate_buffa::FieldPathElement { field_number :
-                                Some(3i32), field_name :
-                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
-                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
-                                None, value_type : None, subscript : None, },
-                            ],
-                        },
-                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
-                        message: ::std::borrow::Cow::Borrowed(
-                            "repeated value must contain unique items",
-                        ),
-                        for_key: false,
-                    });
             }
         }
         if let Some(v) = self.song_count {
