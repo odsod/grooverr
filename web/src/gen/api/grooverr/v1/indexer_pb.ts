@@ -18,11 +18,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/indexer.proto.
  */
 export const file_grooverr_v1_indexer: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSKCCAoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESPwoIcHJvdmlkZXMYCCADKA4yHS5ncm9vdmVyci52MS5JbmRleGVyLlByb3ZpZGVzQg66SAWSAQIYAYpPAxoBAxI1CglyZWFkX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgLIAEoBUIPukgGGgQYMigBik8DGgEBIkUKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAMiiwEKCFByb3ZpZGVzEhgKFFBST1ZJREVTX1VOU1BFQ0lGSUVEEAASDAoIUkVMRUFTRVMQARIMCghSQU5LSU5HUxACEgoKBkxFVkVMUxADEgkKBVBMQVlTEAQSCgoGQ0hBUlRTEAUSCAoEVEFHUxAGEgoKBkVWRU5UUxAHEhAKDFNURVBfQVJUSVNUUxAIOsICukj5ARqCAQoQaW5kZXhlci5wcm9ibGVtcxI5YHByb2JsZW1zYCBzYXlzIHdoeSBpZiBgc3RhdGVgIGlzIGBTVVNQRU5ERURgIG9yIGBGQUlMRURgGjMhKHRoaXMuc3RhdGUgaW4gWzIsIDNdKSB8fCB0aGlzLnByb2JsZW1zLnNpemUoKSA+IDAacgoSaW5kZXhlci5yZXRyeV90aW1lEjFgcmV0cnlfdGltZWAgaXMgc2V0IG9ubHkgaW4gdGhlIHN0YXRlIGBTVVNQRU5ERURgGiloYXModGhpcy5yZXRyeV90aW1lKSA9PSAodGhpcy5zdGF0ZSA9PSAyKZJPQgoWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchIVaW5kZXhlcnMve2luZGV4ZXJfaWR9GgdpbmRleGVyIghpbmRleGVyc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
+  fileDesc("Chlncm9vdmVyci92MS9pbmRleGVyLnByb3RvEgtncm9vdmVyci52MSLzBwoHSW5kZXhlchIUCgRwYXRoGAEgASgJQgaKTwMaAQMSNwoLdXBkYXRlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAMgASgJQgaKTwMaAQMSMQoFc3RhdGUYBCABKA4yGi5ncm9vdmVyci52MS5JbmRleGVyLlN0YXRlQgaKTwMaAQMSLgoIcHJvYmxlbXMYBSADKAsyFC5ncm9vdmVyci52MS5Qcm9ibGVtQgaKTwMaAQMSIQoIc2l0ZV91cmwYBiABKAlCD7pIBnIEkLUYAYpPAxoBAxIXCgdlbmFibGVkGAcgASgIQgaKTwMaAQESPwoIcHJvdmlkZXMYCCADKA4yHS5ncm9vdmVyci52MS5JbmRleGVyLlByb3ZpZGVzQg66SAWSAQIYAYpPAxoBAxI1CglyZWFkX3RpbWUYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNgoKcmV0cnlfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIhCghwcmlvcml0eRgLIAEoBUIPukgGGgQYMigBik8DGgEBIkUKBVN0YXRlEhUKEVNUQVRFX1VOU1BFQ0lGSUVEEAASCgoGQUNUSVZFEAESDQoJU1VTUEVOREVEEAISCgoGRkFJTEVEEAMifQoIUHJvdmlkZXMSGAoUUFJPVklERVNfVU5TUEVDSUZJRUQQABIMCghSRUxFQVNFUxABEgoKBkxFVkVMUxADEgkKBVBMQVlTEAQSCgoGQ0hBUlRTEAUSCAoEVEFHUxAGEgoKBkVWRU5UUxAHEhAKDFNURVBfQVJUSVNUUxAIOsICukj5ARqCAQoQaW5kZXhlci5wcm9ibGVtcxI5YHByb2JsZW1zYCBzYXlzIHdoeSBpZiBgc3RhdGVgIGlzIGBTVVNQRU5ERURgIG9yIGBGQUlMRURgGjMhKHRoaXMuc3RhdGUgaW4gWzIsIDNdKSB8fCB0aGlzLnByb2JsZW1zLnNpemUoKSA+IDAacgoSaW5kZXhlci5yZXRyeV90aW1lEjFgcmV0cnlfdGltZWAgaXMgc2V0IG9ubHkgaW4gdGhlIHN0YXRlIGBTVVNQRU5ERURgGiloYXModGhpcy5yZXRyeV90aW1lKSA9PSAodGhpcy5zdGF0ZSA9PSAyKZJPQgoWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchIVaW5kZXhlcnMve2luZGV4ZXJfaWR9GgdpbmRleGVyIghpbmRleGVyc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_problem, file_grooverr_v1_rules]);
 
 /**
  * A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
- * CreateDownload gets what it found. ListRankings has their lists.
+ * CreateDownload gets what it found. What a site measures is in the fields with its name, such as
+ * `arrowcloud_popularity` of a publication.
  *
  * Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
  * comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
@@ -79,7 +80,7 @@ export type Indexer = Message<"grooverr.v1.Indexer"> & {
   siteUrl: string;
 
   /**
-   * Grooverr may ask it. If not, it is left out of searches and rankings.
+   * Grooverr may ask it. If not, it is left out of searches, and what it said is not in the catalogue.
    *
    * @generated from field: bool enabled = 7;
    */
@@ -183,13 +184,6 @@ export enum Indexer_Provides {
    * @generated from enum value: RELEASES = 1;
    */
   RELEASES = 1,
-
-  /**
-   * Lists of what is good: see RankingService.
-   *
-   * @generated from enum value: RANKINGS = 2;
-   */
-  RANKINGS = 2,
 
   /**
    * How many charts a pack has at each level.

@@ -2,7 +2,7 @@ import { counted } from "@/components/counted";
 import { Fold } from "@/components/fold";
 import { PackHeadings } from "@/components/pack-row";
 import { ListBox } from "@/components/page";
-import { usePackFacts } from "@/discover/pack-facts";
+import { LIBRARY_NUMBERS, usePackFacts } from "@/discover/pack-facts";
 import { usePublicationsOfLibrary } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { LibraryPack } from "@/library/pack-row";
@@ -25,7 +25,7 @@ export function PackTree({ groups, closed = [], onToggle, open, onChange }: Pack
   return (
     <ListBox>
       <div className="@container">
-        <PackHeadings hasPlays={false} />
+        <PackHeadings numbers={LIBRARY_NUMBERS} />
         {groups.map(({ path, name, packs }) => (
           <Fold
             key={path}

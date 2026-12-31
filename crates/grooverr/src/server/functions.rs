@@ -212,16 +212,6 @@ pub const PUBLICATION: &[Function] = &[
         )),
     },
     Function {
-        name: "in_ranking",
-        arguments: one(Argument::Path("publication_ranking", "ranking")),
-        sql: "publication.path IN (SELECT publication_ranking.publication FROM publication_ranking WHERE publication_ranking.ranking GLOB ?)",
-        number: false,
-        order: Some((
-            "(SELECT MIN(publication_ranking.position) FROM publication_ranking WHERE publication_ranking.publication = publication.path AND publication_ranking.ranking GLOB ?)",
-            1,
-        )),
-    },
-    Function {
         name: "chart_count",
         arguments: [Some(Argument::Number), Some(Argument::Number), None],
         sql: CHART_COUNT,

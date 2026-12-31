@@ -9,7 +9,7 @@ use rusqlite::{Connection, params};
 use crate::{
     app::App,
     indexer::{self, FetchError, answer},
-    publication_stats, ranking, release,
+    publication_stats, release,
     server::{error::Error, time},
 };
 
@@ -17,7 +17,6 @@ use crate::{
 pub(crate) enum Reading {
     AllPacks,
     Newest,
-    Rankings,
     Sheet,
     Charts { id: String, updated_at: String },
     Plays { id: String, expected: i32 },
@@ -30,15 +29,12 @@ enum Plan {
 
 /// The lists of a site, in the order that it reads them.
 pub(crate) fn lists(info: &Info) -> Vec<&'static str> {
-    let mut lists = Vec::new();
-    if info.gives(Provides::RELEASES) {
-        lists.extend([answer::ALL_PACKS, answer::NEWEST]);
-    }
-    if info.gives(Provides::RANKINGS) {
-        lists.push("rankings");
-    }
     if info.gives(Provides::EVENTS) {
-        lists.push(SHEET_QUERY);
+        return vec![SHEET_QUERY];
+    }
+    let mut lists = vec![answer::ALL_PACKS];
+    if info.gives(Provides::RELEASES) {
+        lists.push(answer::NEWEST);
     }
     lists
 }
@@ -121,7 +117,6 @@ fn reading_of(query: &str) -> Reading {
     match query {
         answer::ALL_PACKS => Reading::AllPacks,
         answer::NEWEST => Reading::Newest,
-        "rankings" => Reading::Rankings,
         _ => Reading::Sheet,
     }
 }
@@ -136,13 +131,11 @@ fn retry_wait(indexer: &Indexer) -> Option<Duration> {
 
 async fn read(app: &App, path: &str, reading: Reading) -> Result<(), FetchError> {
     match reading {
-        Reading::AllPacks => drop(release::ask_one(app, path, Want::AllPacks).await?),
-        Reading::Newest => drop(release::ask_one(app, path, Want::Newest).await?),
-        Reading::Rankings => {
-            let info = indexer::info_of(path).ok_or(FetchError::NotFound)?;
-            ranking::load(app, path, info).await?;
+        Reading::AllPacks => {
+            release::ask_one(app, path, Want::AllPacks).await?;
             super::remove_missing_packs(app, path).await?;
         }
+        Reading::Newest => drop(release::ask_one(app, path, Want::Newest).await?),
         Reading::Sheet => {
             let sheet = async |info: Info| app.indexers.site(info.id)?.sheet().await;
             answer::get(app, path, SHEET_QUERY, sheet).await?;

@@ -28,7 +28,7 @@ export function EventList({ events, hasParts }: EventListProps) {
         <span className={ORGANIZER}>Organizer</span>
         <span className={COLUMNS.number}>Packs</span>
         <span className={COLUMNS.number}>In library</span>
-        <span className={COLUMNS.plays}>Plays this week</span>
+        <span className={COLUMNS.ofSite}>Plays this week</span>
       </Headings>
       {hasParts ? (
         // The server has them in this order.
@@ -45,20 +45,20 @@ export function EventList({ events, hasParts }: EventListProps) {
 }
 
 function eventRow(event: Event) {
-  const { path, displayName, location, organizer, year, publicationCount, publicationWeeklyPlayCount } = event;
+  const { path, displayName, location, organizer, year, publicationCount, arrowcloudWeeklyPlayCount } = event;
   const when = eventDays(event) || (year === 0 ? "" : String(year));
-  const plays = publicationWeeklyPlayCount > 0 && counted(publicationWeeklyPlayCount, "play");
+  const plays = isFieldSet(event, EventSchema.field.arrowcloudWeeklyPlayCount) ? arrowcloudWeeklyPlayCount : undefined;
   return (
     <LinkRow
       key={path}
       name={displayName}
       search={{ event: path }}
-      narrow={[when, counted(publicationCount, "pack"), plays].filter(Boolean).join(" · ")}
+      narrow={[when, counted(publicationCount, "pack"), plays && counted(plays, "play")].filter(Boolean).join(" · ")}
     >
       <span className={WHEN}>{when}</span>
       <span className={PLACE}>{location}</span>
       <span className={ORGANIZER}>{organizer}</span>
-      <PackNumbers of={event} hasPlays={isFieldSet(event, EventSchema.field.publicationWeeklyPlayCount)} />
+      <PackNumbers of={event} number={plays} />
     </LinkRow>
   );
 }

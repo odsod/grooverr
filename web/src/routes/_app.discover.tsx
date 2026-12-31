@@ -15,7 +15,7 @@ import { Results } from "@/discover/results";
 import { type DiscoverSearch, isLink, readDiscoverSearch } from "@/discover/search";
 import { SongDetails } from "@/discover/song-details";
 import { Reading, Unreachable } from "@/discover/unreachable";
-import { useCatalogue, useCatalogueWatch, useRankings } from "@/discover/use-catalogue";
+import { useCatalogue, useCatalogueWatch } from "@/discover/use-catalogue";
 import { useDownloads, useGet, type Wanted } from "@/discover/use-downloads";
 import { useCanChange } from "@/playlists/use-can-change";
 import { useLookAgain, useSites } from "@/settings/use-sites";
@@ -39,11 +39,10 @@ function Discover() {
     if (searchRef.current && searchRef.current !== document.activeElement) searchRef.current.value = q ?? "";
   }, [q]);
 
-  const { data: sites = [], isSuccess } = useSites();
+  const { data: sites = [], isSuccess, isPending, error: sitesError } = useSites();
   const allOff = isSuccess && sites.every(({ enabled }) => !enabled);
   const { lookAgain, isLooking, error: lookError } = useLookAgain();
   const { isEmpty, isReading, reading, down } = useCatalogue();
-  const rankings = useRankings();
   const [hasFilterArea, setHasFilterArea] = useState(false);
   useCatalogueWatch();
   const canGet = useCanChange()("");
@@ -121,19 +120,19 @@ function Discover() {
         <>
           <Reading sites={reading} />
           <Unreachable sites={down} />
-          {rankings.error && <ErrorNotice error={rankings.error} />}
+          {sitesError && <ErrorNotice error={sitesError} />}
           {allOff && <AllOff />}
           {!allOff && isEmpty && isReading && (
             <Notice title="Grooverr reads the sites now">
               This is the first time, so it can take some minutes. The packs show here by themselves.
             </Notice>
           )}
-          {/* The usual list of the songs is one of them. */}
-          {rankings.isPending && <Loading />}
-          {!allOff && !(isEmpty && isReading) && !rankings.isPending && (
+          {/* The usual order depends on which of them are on. */}
+          {isPending && <Loading />}
+          {!allOff && !(isEmpty && isReading) && !isPending && (
             <Results
               search={search}
-              rankings={rankings.data?.results ?? []}
+              off={sites.filter(({ enabled }) => !enabled).map(({ path }) => path)}
               opened={opened}
               hasFilterArea={hasFilterArea}
               onChange={changeList}

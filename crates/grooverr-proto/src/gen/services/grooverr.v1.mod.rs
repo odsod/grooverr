@@ -14,8 +14,6 @@ include!("grooverr.v1.player_service.__connect.rs");
 include!("grooverr.v1.playlist_service.__connect.rs");
 include!("grooverr.v1.publication_service.__connect.rs");
 include!("grooverr.v1.publication_song_service.__connect.rs");
-include!("grooverr.v1.ranking_entry_service.__connect.rs");
-include!("grooverr.v1.ranking_service.__connect.rs");
 include!("grooverr.v1.release_service.__connect.rs");
 include!("grooverr.v1.score_service.__connect.rs");
 include!("grooverr.v1.series_service.__connect.rs");

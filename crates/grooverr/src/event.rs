@@ -83,7 +83,7 @@ END";
 const YEAR: &str = "CAST(json_extract(event.value, '$.year') AS INTEGER)";
 const PUBLICATION_COUNT: &str = "ifnull(event.value ->> 'publicationCount', 0)";
 const LIBRARY_COUNT: &str = "ifnull(owned.count, 0)";
-const WEEKLY_PLAY_COUNT: &str = "event.value ->> 'publicationWeeklyPlayCount'";
+const ARROWCLOUD_WEEKLY_PLAY_COUNT: &str = "event.value ->> 'arrowcloudWeeklyPlayCount'";
 
 /// The events, with how many of their packs the library has. The library changes on its own, so it is counted at each read.
 const FROM: &str = concat!(
@@ -135,8 +135,8 @@ const TABLE: Table = Table {
             kind: Kind::Number,
         },
         Field {
-            name: "publication_weekly_play_count",
-            sql: WEEKLY_PLAY_COUNT,
+            name: "arrowcloud_weekly_play_count",
+            sql: ARROWCLOUD_WEEKLY_PLAY_COUNT,
             kind: Kind::Number,
         },
     ],
@@ -158,7 +158,7 @@ const ORDERS: &[Order] = &[
     ("year", YEAR),
     ("publication_count", PUBLICATION_COUNT),
     ("library_publication_count", LIBRARY_COUNT),
-    ("publication_weekly_play_count", WEEKLY_PLAY_COUNT),
+    ("arrowcloud_weekly_play_count", ARROWCLOUD_WEEKLY_PLAY_COUNT),
 ];
 
 /// One event that the spreadsheet and our list make.

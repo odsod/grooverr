@@ -3,7 +3,7 @@ import { type Timestamp, timestampDate } from "@bufbuild/protobuf/wkt";
 
 import { type Event, Event_State, EventSchema } from "@/gen/api/grooverr/v1/event_pb";
 
-/** The path of the site that a release or a ranking is on, such as `indexers/arrowcloud`. */
+/** The path of the site that a release is on, such as `indexers/arrowcloud`. */
 export function siteOf(path: string): string {
   return path.split("/").slice(0, 2).join("/");
 }
@@ -49,14 +49,14 @@ export function untilText(date: string, now = new Date()): string {
 }
 
 const byStart = (a: Event, b: Event) => (a.startDate || "9").localeCompare(b.startDate || "9");
-const byPlays = (a: Event, b: Event) => b.publicationWeeklyPlayCount - a.publicationWeeklyPlayCount;
+const byPlays = (a: Event, b: Event) => b.arrowcloudWeeklyPlayCount - a.arrowcloudWeeklyPlayCount;
 
 /** Those to show first: what is on now, then what people play although nobody knows its dates, then what comes, the next one first. */
 export function activeEvents(events: Event[]): Event[] {
   const { year } = EventSchema.field;
   // An event of a year that is over has the state `PAST`.
   const isPlayed = (event: Event) =>
-    event.state === Event_State.STATE_UNSPECIFIED && isFieldSet(event, year) && event.publicationWeeklyPlayCount > 0;
+    event.state === Event_State.STATE_UNSPECIFIED && isFieldSet(event, year) && event.arrowcloudWeeklyPlayCount > 0;
   return [
     ...events.filter(({ state }) => state === Event_State.CURRENT).toSorted(byPlays),
     ...events.filter(isPlayed).toSorted(byPlays),

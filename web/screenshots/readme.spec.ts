@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { type Grooverr, logIn, test } from "../e2e/server.ts";
 import { takeWindow } from "./frame.ts";
-import { demoLibrary, PACKS } from "./library.ts";
+import { demoLibrary, OPEN, SONG_COUNT } from "./library.ts";
 import { useDemoSites } from "./sites.ts";
 
 const FOLDER = "../docs/screenshots";
@@ -11,12 +11,15 @@ test.use({ songs: { list: [] }, colorScheme: "dark", deviceScaleFactor: 2, viewp
 
 test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await grooverr.setUp();
-  await grooverr.addFiles(await demoLibrary(browser));
+  await grooverr.addFiles(await demoLibrary());
   const count = async () => (await grooverr.call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
-  await expect.poll(count, { timeout: 15_000 }).toBe(PACKS.flatMap(({ songs }) => songs).length);
+  await expect.poll(count, { timeout: 30_000 }).toBe(SONG_COUNT);
   await grooverr.addFiles(await plays(grooverr));
 
-  await useDemoSites(page);
+  const library = await grooverr.call("PackService/ListPacks", { maxPageSize: 100 });
+  // The day of the answers of the sites, because an event says how soon it is.
+  await page.clock.setFixedTime("2026-12-31T12:00:00Z");
+  await useDemoSites(page, library.results);
   await page.goto("/library");
   await logIn(page);
   await openSong(page);
@@ -26,11 +29,13 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await takeWindow(browser, page, `${FOLDER}/library.png`);
   await page.getByRole("button", { name: "Close the preview" }).click();
 
-  await page.getByRole("link", { name: "Discover" }).click();
+  await page.getByRole("link", { name: "Discover", exact: true }).click();
   const packs = page.getByRole("region", { name: "Packs" });
-  await packs.getByRole("button", { name: /^Slow Lantern/ }).click();
-  await packs.getByRole("button", { name: /^Candle Engine/ }).click();
-  await expect(page.getByRole("region", { name: "Candle Engine" }).getByRole("list", { name: "Levels" })).toBeVisible();
+  await packs.getByRole("button", { name: /^In The Golf - FA Fields/ }).click();
+  await packs.getByRole("button", { name: /^eye2eye/ }).click();
+  await expect(page.getByRole("region", { name: "eye2eye" }).getByRole("list", { name: "Levels" })).toBeVisible();
+  // The picture shows the list from its top.
+  await page.getByText("Active events").evaluate((heading) => heading.closest(".overflow-y-auto")?.scrollTo(0, 0));
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
   await takeWindow(browser, page, `${FOLDER}/discover.png`);
@@ -47,13 +52,13 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
 });
 
 async function openSong(page: Page) {
-  await page.getByRole("button", { name: /^Night Bus Collective 2\b(?!0)/ }).click();
+  await page.getByRole("button", { name: OPEN.pack, exact: true }).click();
   await page
-    .getByRole("button", { name: /^Neon Harbor/ })
+    .getByRole("button", { name: new RegExp(`^${OPEN.song}`) })
     .first()
     .click();
   await page
-    .getByRole("region", { name: "Neon Harbor" })
+    .getByRole("region", { name: OPEN.song })
     .getByRole("button", { name: /^Hard / })
     .click();
 }

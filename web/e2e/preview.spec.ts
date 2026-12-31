@@ -92,6 +92,7 @@ test("listen through a pack, with one press for each song", async ({ page, groov
     expect(songs.getByRole("button", { name: level })).toHaveAttribute("aria-current", "true");
   // Nothing plays until somebody asks for it. A press on a song keeps the difficulty.
   await page.getByRole("region", { name: "Neon Harbor" }).getByRole("button", { name: "Hard 9" }).click();
+  await isOpen("Hard 9");
   await songs.getByRole("button", { name: /^Paper Comet/ }).click();
   await isOpen("Hard 10");
   await expect(bar).toBeHidden();

@@ -499,33 +499,12 @@ async fn songs_from_two_sites_join_and_download_by_the_first_release() {
 
 #[tokio::test]
 #[expect(clippy::too_many_lines, reason = "one full flow of the songs")]
-async fn songs_of_a_top_list_and_a_search_link_to_the_library() {
+async fn songs_of_an_opened_pack_and_a_search_link_to_the_library() {
     let smo = FakeSite::start(smo::smo_pack_site("Pack One", 1)).await;
-    let rips = json!({"rips": [{
-        "id": "44e9980783b3bda7", "at": 1_798_521_008_848_i64, "eras": ["Modern"],
-        "lo": 8, "hi": 14, "full": false, "authors": [],
-        "songs": [{
-            "title": "First Song", "artist": "Artist One", "credit": "", "meter": 12,
-            "pack": "Pack One", "id": 3817, "folder": "First Song",
-        }],
-    }]})
-    .to_string();
-    let itgcontent = FakeSite::start(move |path| match path {
-        "/booster/authors.json" => {
-            Reply::ok(r#"{"built":"2026-12-28","since":"2024-12-28","packs":1,"authors":[]}"#)
-        }
-        "/api/rips" => Reply::ok(rips.clone()),
-        _ => Reply::status(404),
-    })
-    .await;
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [
-        ("stepmania-online", smo.url.clone()),
-        ("itgcontent", itgcontent.url.clone()),
-    ]
-    .into();
+    config.indexer_sites = [("stepmania-online", smo.url.clone())].into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
     server
         .until(|| async {
@@ -542,55 +521,24 @@ async fn songs_of_a_top_list_and_a_search_link_to_the_library() {
     server
         .call("ListPublicationSongs", json!({"parent": publication}))
         .await;
-    let ranking = "indexers/itgcontent/rankings/44e9980783b3bda7";
+    let named = r#"display_name == "First Song""#;
     let songs = server
         .member()
         .call(
             "ListPublicationSongs",
             json!({
                 "parent": "publications/-",
-                "filter": format!(r#"in_ranking("{ranking}") && song == null"#)
+                "filter": format!("{named} && song == null")
             }),
         )
         .await
         .unwrap();
     assert_eq!(result_names(&songs), ["First Song"], "{songs}");
-    let missing = server
-        .member()
-        .call(
-            "ListPublicationSongs",
-            json!({
-                "parent": "publications/-",
-                "filter": r#"in_ranking("indexers/itgcontent/rankings/nope")"#
-            }),
-        )
-        .await
-        .unwrap_err();
-    assert_eq!(missing.reason, "NOT_FOUND", "{missing}");
-    let wildcard = server
-        .member()
-        .call(
-            "ListPublicationSongs",
-            json!({
-                "parent": "publications/-",
-                "filter": r#"in_ranking("indexers/-/rankings/-")"#
-            }),
-        )
-        .await
-        .unwrap();
-    assert!(
-        result_names(&wildcard).contains(&"First Song".to_owned()),
-        "{wildcard}"
-    );
     let top = &songs["results"][0];
     assert_eq!(top["artist"], "Artist One", "{top}");
     assert!(top.get("song").is_none(), "{top}");
     assert_eq!(
         top["releases"][0], "indexers/stepmania-online/releases/song-91",
-        "{top}"
-    );
-    assert_eq!(
-        top["rankingEntries"][0]["displayName"], "First Song",
         "{top}"
     );
     assert_eq!(
@@ -636,7 +584,7 @@ async fn songs_of_a_top_list_and_a_search_link_to_the_library() {
             "ListPublicationSongs",
             json!({
                 "parent": "publications/-",
-                "filter": format!(r#"in_ranking("{ranking}") && song != null"#)
+                "filter": format!("{named} && song != null")
             }),
         )
         .await
@@ -655,7 +603,7 @@ async fn songs_of_a_top_list_and_a_search_link_to_the_library() {
             "ListPublicationSongs",
             json!({
                 "parent": "publications/-",
-                "filter": format!(r#"in_ranking("{ranking}") && song == null"#)
+                "filter": format!("{named} && song == null")
             }),
         )
         .await

@@ -1,0 +1,2537 @@
+[
+  {
+    "name": "In The Golf - Bandit Beach",
+    "series": "In The Golf",
+    "year": 2026,
+    "songs": [
+      {
+        "title": "Champion Sound (Medium)",
+        "artist": "Dr. Fresch, WA-FU, Scrufizzer",
+        "bpm": 135,
+        "seconds": 121,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 7]]
+      },
+      {
+        "title": "Edge of Seventeen (Medium)",
+        "artist": "Wuki",
+        "bpm": 128,
+        "seconds": 121,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 7]]
+      },
+      {
+        "title": "Losing Sleep (Medium)",
+        "artist": "Curbi & Helen",
+        "bpm": 122,
+        "seconds": 97,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 7]]
+      },
+      {
+        "title": "Moment (Hard)",
+        "artist": "DoubleTO ft. Nauts",
+        "bpm": 165,
+        "seconds": 125,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 8]]
+      },
+      {
+        "title": "My Body (Medium)",
+        "artist": "Corrupt",
+        "bpm": 125,
+        "seconds": 100,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 7]]
+      },
+      {
+        "title": "Prizma (Easy)",
+        "artist": "Nhato",
+        "bpm": 138,
+        "seconds": 135,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 8]]
+      },
+      {
+        "title": "Rockin The Drums (Medium)",
+        "artist": "longstoryshort, Pulsedriver & MC Hughie Babe",
+        "bpm": 132,
+        "seconds": 116,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 7]]
+      },
+      {
+        "title": "UFO-mie (Medium)",
+        "artist": "パソコン音楽クラブ feat. The Hair Kid",
+        "bpm": 130,
+        "seconds": 143,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 7]]
+      },
+      {
+        "title": "透明心淵 (Easy)",
+        "artist": "lapix ft. nayuta",
+        "bpm": 132,
+        "seconds": 118,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 7]]
+      }
+    ]
+  },
+  {
+    "name": "In The Golf - Beta Pines",
+    "series": "In The Golf",
+    "year": 2026,
+    "songs": [
+      {
+        "title": "BIRDS OF A FEATHER (Alohaii Remix) (Hard)",
+        "artist": "Billie Eilish",
+        "bpm": 138,
+        "seconds": 123,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Chemicals (Medium)",
+        "artist": "NGHTMRE, Staysick",
+        "bpm": 130,
+        "seconds": 145,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 9]]
+      },
+      {
+        "title": "Cloud Surfing",
+        "artist": "Wave Meow, Zentra",
+        "bpm": 140,
+        "seconds": 112,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 9]]
+      },
+      {
+        "title": "Damaio (Hard)",
+        "artist": "En\\-vy",
+        "bpm": 140,
+        "seconds": 114,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "DISCONNECTION (Hard)",
+        "artist": "Moe Shop",
+        "bpm": 145,
+        "seconds": 147,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 9]]
+      },
+      {
+        "title": "Do My Thing",
+        "artist": "KNSRK",
+        "bpm": 128,
+        "seconds": 130,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 9]]
+      },
+      {
+        "title": "Dr. Wilys Castle (Medium)",
+        "artist": "Bossfight",
+        "bpm": 175,
+        "seconds": 133,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 8]]
+      },
+      {
+        "title": "GIMME LOVE (Medium)",
+        "artist": "Łaszewo",
+        "bpm": 132,
+        "seconds": 96,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 8]]
+      },
+      {
+        "title": "Illuzion (Medium)",
+        "artist": "Shirobon",
+        "bpm": 145,
+        "seconds": 123,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 8]]
+      },
+      {
+        "title": "Kotake & Koume's Theme",
+        "artist": "Vector U",
+        "bpm": 114,
+        "seconds": 146,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 11]]
+      },
+      {
+        "title": "let you go (Medium)",
+        "artist": "Glitch Cat, RXMALIAN, TSVNEO",
+        "bpm": 160,
+        "seconds": 115,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 9]]
+      },
+      {
+        "title": "make you mine",
+        "artist": "Madison Beer",
+        "bpm": 123,
+        "seconds": 148,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 8]]
+      },
+      {
+        "title": "Nasty (Hard)",
+        "artist": "Tinashe remixed by Jane Remover",
+        "bpm": 142,
+        "seconds": 170,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Safe & Sound",
+        "artist": "Mesto",
+        "bpm": 130,
+        "seconds": 125,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Slow Burner",
+        "artist": "Interplanetary Criminal, Original Koffee",
+        "bpm": 136,
+        "seconds": 107,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Stratoliner (Medium)",
+        "artist": "C-Show",
+        "bpm": 175,
+        "seconds": 124,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 8]]
+      },
+      {
+        "title": "ULTRA SYNERGY MATRIX (Hard)",
+        "artist": "Tanchiky",
+        "bpm": 160,
+        "seconds": 203,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Uncontrollable (Medium)",
+        "artist": "Eleganto & Zadquiel",
+        "bpm": 125,
+        "seconds": 115,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 9]]
+      }
+    ]
+  },
+  {
+    "name": "In The Golf - Cryptic Caves",
+    "series": "In The Golf",
+    "year": 2026,
+    "songs": [
+      {
+        "title": "Call Ticketron",
+        "artist": "Run The Jewels",
+        "bpm": 120,
+        "seconds": 118,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 11]]
+      },
+      {
+        "title": "Devillic Sphere",
+        "artist": "3R2",
+        "bpm": 160,
+        "seconds": 113,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 11]]
+      },
+      {
+        "title": "#feelyourtouch e.d.e.n",
+        "artist": "Curren ft. vivlos",
+        "bpm": 155,
+        "seconds": 121,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Go Again",
+        "artist": "Thys feat. Nicholas Thayer",
+        "bpm": 160,
+        "seconds": 124,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 12]]
+      },
+      {
+        "title": "Highway",
+        "artist": "Suzi Wu",
+        "bpm": 110,
+        "seconds": 133,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Looting the Louvre",
+        "artist": "幡谷尚史",
+        "bpm": 160,
+        "seconds": 116,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Lov3 Me! (Edit)",
+        "artist": "TSK & KARUT ft. mami",
+        "bpm": 152,
+        "seconds": 136,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      },
+      {
+        "title": "Monster",
+        "artist": "Static-X",
+        "bpm": 150,
+        "seconds": 133,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 11]]
+      },
+      {
+        "title": "motion sickness",
+        "artist": "tsubi club",
+        "bpm": 122,
+        "seconds": 94,
+        "charts": [["DANCE_SINGLE", "CHALLENGE", 10]]
+      }
+    ]
+  },
+  {
+    "name": "In The Groove",
+    "series": "In The Groove",
+    "year": 2004,
+    "songs": [
+      {
+        "title": "Anubis",
+        "artist": "Banzai",
+        "bpm": 110,
+        "seconds": 114,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Bend Your Mind",
+        "artist": "Reflection Theory",
+        "bpm": 140,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 6],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 6],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Boogie Down",
+        "artist": "Inurvise",
+        "bpm": 175,
+        "seconds": 118,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Bouff",
+        "artist": "Machinae Supremacy",
+        "bpm": 200,
+        "seconds": 109,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Bubble Dancer",
+        "artist": "Crispy",
+        "bpm": 137,
+        "seconds": 120,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9]
+        ]
+      },
+      {
+        "title": "Changes",
+        "artist": "Rivera & Haze",
+        "bpm": 125,
+        "seconds": 118,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 1],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8]
+        ]
+      },
+      {
+        "title": "Charlene",
+        "artist": "Missing Heart",
+        "bpm": 138,
+        "seconds": 123,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Crazy",
+        "artist": "DJ Doo",
+        "bpm": 135,
+        "seconds": 123,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7]
+        ]
+      },
+      {
+        "title": "Da Roots",
+        "artist": "Mind Reflection",
+        "bpm": 134,
+        "seconds": 124,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Dawn",
+        "artist": "KaW",
+        "bpm": 138,
+        "seconds": 116,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Delirium",
+        "artist": "☺",
+        "bpm": 280,
+        "seconds": 119,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 6],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Disconnected",
+        "artist": "Inspector K",
+        "bpm": 200,
+        "seconds": 119,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "DJ Party",
+        "artist": "BB Hayes",
+        "bpm": 130,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_DOUBLE", "EASY", 1],
+          ["DANCE_DOUBLE", "MEDIUM", 4],
+          ["DANCE_DOUBLE", "HARD", 7]
+        ]
+      },
+      {
+        "title": "Do U Love Me",
+        "artist": "DJ Doo",
+        "bpm": 133,
+        "seconds": 117,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 4],
+          ["DANCE_DOUBLE", "HARD", 6],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Don't Promise Me",
+        "artist": "Reflection Theory",
+        "bpm": 132,
+        "seconds": 120,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Dreams of Passion",
+        "artist": "Dax",
+        "bpm": 97,
+        "seconds": 118,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 5],
+          ["DANCE_DOUBLE", "EASY", 1],
+          ["DANCE_DOUBLE", "MEDIUM", 2],
+          ["DANCE_DOUBLE", "HARD", 5]
+        ]
+      },
+      {
+        "title": "Drifting Away",
+        "artist": "Filo Bedo",
+        "bpm": 143,
+        "seconds": 118,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Driving Force Classical",
+        "artist": "Digital Explosion",
+        "bpm": 168,
+        "seconds": 120,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Euphoria",
+        "artist": "KaW feat. ☺",
+        "bpm": 140,
+        "seconds": 119,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Fly Away",
+        "artist": "Missing Heart",
+        "bpm": 138,
+        "seconds": 129,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Fly With Me",
+        "artist": "Nina",
+        "bpm": 137,
+        "seconds": 121,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Flying High",
+        "artist": "Filo Bedo",
+        "bpm": 146,
+        "seconds": 120,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Hand of Time",
+        "artist": "Reflection Theory",
+        "bpm": 184,
+        "seconds": 115,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Hardcore of the North",
+        "artist": "Digital Explosion",
+        "bpm": 169,
+        "seconds": 127,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Hip Hop Jam",
+        "artist": "Indiggo",
+        "bpm": 194,
+        "seconds": 123,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Hybrid",
+        "artist": "Machinae Supremacy",
+        "bpm": 185,
+        "seconds": 114,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "I Think I Like That Sound",
+        "artist": "Kid Whatever",
+        "bpm": 131,
+        "seconds": 117,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "I'll Get There Anyway",
+        "artist": "Sammi Morelli",
+        "bpm": 100,
+        "seconds": 118,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 1],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7]
+        ]
+      },
+      {
+        "title": "Infection",
+        "artist": "Inspector K",
+        "bpm": 170,
+        "seconds": 125,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "July",
+        "artist": "☺",
+        "bpm": 170,
+        "seconds": 124,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Kagami",
+        "artist": "KaW",
+        "bpm": 146,
+        "seconds": 121,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Kiss Me Red",
+        "artist": "Crispy",
+        "bpm": 138,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 6],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Land of the Rising Sun",
+        "artist": "Spacekats",
+        "bpm": 136,
+        "seconds": 117,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Lemmings on the Run",
+        "artist": "E-Rotic",
+        "bpm": 134,
+        "seconds": 118,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Let Me Be The One",
+        "artist": "Sammi Morelli",
+        "bpm": 123,
+        "seconds": 121,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7]
+        ]
+      },
+      {
+        "title": "Let My Love Go Blind",
+        "artist": "Nina",
+        "bpm": 160,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Mellow",
+        "artist": "Spacekats",
+        "bpm": 160,
+        "seconds": 125,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Mouth",
+        "artist": "Rochelle",
+        "bpm": 134,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "My Favourite Game",
+        "artist": "Natalie Browne",
+        "bpm": 136,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Mythology",
+        "artist": "Digital Explosion",
+        "bpm": 138,
+        "seconds": 126,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "No 1 Nation",
+        "artist": "Anet",
+        "bpm": 200,
+        "seconds": 116,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Normal",
+        "artist": "Anet",
+        "bpm": 141,
+        "seconds": 119,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 1],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8]
+        ]
+      },
+      {
+        "title": "Not Worth The Paper",
+        "artist": "Dax",
+        "bpm": 133,
+        "seconds": 120,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7]
+        ]
+      },
+      {
+        "title": "Oasis",
+        "artist": "KaW",
+        "bpm": 145,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "On a Day Like Today",
+        "artist": "Obsession",
+        "bpm": 134,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "PA Theme",
+        "artist": "MC Frontalot",
+        "bpm": 142,
+        "seconds": 124,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 3],
+          ["DANCE_DOUBLE", "HARD", 5]
+        ]
+      },
+      {
+        "title": "Pandemonium",
+        "artist": "ZiGZaG",
+        "bpm": 330,
+        "seconds": 112,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 9],
+          ["DANCE_SINGLE", "HARD", 11],
+          ["DANCE_SINGLE", "CHALLENGE", 13],
+          ["DANCE_DOUBLE", "EASY", 6],
+          ["DANCE_DOUBLE", "MEDIUM", 9],
+          ["DANCE_DOUBLE", "HARD", 10],
+          ["DANCE_DOUBLE", "CHALLENGE", 12]
+        ]
+      },
+      {
+        "title": "Perfect",
+        "artist": "Sammi Morelli",
+        "bpm": 100,
+        "seconds": 124,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Queen of Light",
+        "artist": "Missing Heart",
+        "bpm": 132,
+        "seconds": 121,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Remember December",
+        "artist": "Mind Reflection",
+        "bpm": 192,
+        "seconds": 125,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "ROM-eo & Juli8",
+        "artist": "Nina",
+        "bpm": 135,
+        "seconds": 121,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Solina",
+        "artist": "Evolution",
+        "bpm": 129,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Tell",
+        "artist": "Symphonious",
+        "bpm": 163,
+        "seconds": 110,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Tension",
+        "artist": "Inspector K",
+        "bpm": 180,
+        "seconds": 114,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "The Beginning",
+        "artist": "DJ Doo",
+        "bpm": 132,
+        "seconds": 119,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "The Game",
+        "artist": "Crispy",
+        "bpm": 138,
+        "seconds": 118,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Torn",
+        "artist": "Natalie Browne",
+        "bpm": 128,
+        "seconds": 126,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Touch Me",
+        "artist": "E-Rotic",
+        "bpm": 138,
+        "seconds": 127,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Tough Enough",
+        "artist": "Vanilla Ninja",
+        "bpm": 196,
+        "seconds": 110,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 1],
+          ["DANCE_DOUBLE", "MEDIUM", 2],
+          ["DANCE_DOUBLE", "HARD", 5],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Turn It On",
+        "artist": "Georgetown",
+        "bpm": 120,
+        "seconds": 128,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Tutorial",
+        "artist": "BB Hayes",
+        "bpm": 127,
+        "seconds": 239,
+        "charts": [["DANCE_SINGLE", "BEGINNER", 1]]
+      },
+      {
+        "title": "Utopia",
+        "artist": "☺",
+        "bpm": 166,
+        "seconds": 121,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "VerTex",
+        "artist": "ZiGZaG",
+        "bpm": 612,
+        "seconds": 124,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 6],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 10],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 6],
+          ["DANCE_DOUBLE", "MEDIUM", 9],
+          ["DANCE_DOUBLE", "HARD", 10],
+          ["DANCE_DOUBLE", "CHALLENGE", 12]
+        ]
+      },
+      {
+        "title": "Walking on Fire",
+        "artist": "Evolution",
+        "bpm": 138,
+        "seconds": 115,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Which MC Was That",
+        "artist": "MC Frontalot",
+        "bpm": 111,
+        "seconds": 122,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 3],
+          ["DANCE_DOUBLE", "HARD", 5]
+        ]
+      },
+      {
+        "title": "While Tha Rekkid Spinz",
+        "artist": "DJ Zombie",
+        "bpm": 140,
+        "seconds": 120,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Why Me",
+        "artist": "Desire",
+        "bpm": 126,
+        "seconds": 124,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 6],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 1],
+          ["DANCE_DOUBLE", "MEDIUM", 3],
+          ["DANCE_DOUBLE", "HARD", 6],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Xuxa",
+        "artist": "☺",
+        "bpm": 160,
+        "seconds": 120,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Zodiac",
+        "artist": "Banzai",
+        "bpm": 107,
+        "seconds": 112,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      }
+    ]
+  },
+  {
+    "name": "In The Groove 2",
+    "series": "In The Groove",
+    "year": 2005,
+    "songs": [
+      {
+        "title": "!",
+        "artist": "Onyx",
+        "bpm": 155,
+        "seconds": 112,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 13]
+        ]
+      },
+      {
+        "title": "Agent Blatant",
+        "artist": "Ernest + Julio",
+        "bpm": 162,
+        "seconds": 101,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Amore",
+        "artist": "Uniq",
+        "bpm": 143,
+        "seconds": 108,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Baby Baby",
+        "artist": "Bambee",
+        "bpm": 134,
+        "seconds": 101,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Baby Don't You Want Me",
+        "artist": "Nina",
+        "bpm": 135,
+        "seconds": 103,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 3],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Birdie",
+        "artist": "Doolittle",
+        "bpm": 136,
+        "seconds": 101,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Bloodrush",
+        "artist": "Tekno Dred",
+        "bpm": 158,
+        "seconds": 104,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 8],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Bumble Bee",
+        "artist": "Bambee",
+        "bpm": 138,
+        "seconds": 102,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Clockwork Genesis",
+        "artist": "Inspector K",
+        "bpm": 175,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Cryosleep",
+        "artist": "Machinae Supremacy",
+        "bpm": 137,
+        "seconds": 103,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "D-Code",
+        "artist": "Dust Devil",
+        "bpm": 100,
+        "seconds": 104,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Destiny",
+        "artist": "☺",
+        "bpm": 175,
+        "seconds": 110,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Determinator",
+        "artist": "Dust Devil",
+        "bpm": 147,
+        "seconds": 108,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 12]
+        ]
+      },
+      {
+        "title": "Disconnected Disco",
+        "artist": "Kid Whatever",
+        "bpm": 139,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Energizer",
+        "artist": "ZiGZaG",
+        "bpm": 303,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 9],
+          ["DANCE_SINGLE", "HARD", 10],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 6],
+          ["DANCE_DOUBLE", "MEDIUM", 9],
+          ["DANCE_DOUBLE", "HARD", 11],
+          ["DANCE_DOUBLE", "CHALLENGE", 13]
+        ]
+      },
+      {
+        "title": "Fleadh Uncut",
+        "artist": "Parker/Stiles",
+        "bpm": 132,
+        "seconds": 101,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Funk Factory",
+        "artist": "Money Deluxe",
+        "bpm": 130,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Get Happy",
+        "artist": "Boom Boom Room",
+        "bpm": 133,
+        "seconds": 110,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Go 60 Go",
+        "artist": "Takoyaki",
+        "bpm": 160,
+        "seconds": 109,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 12],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Habanera 1",
+        "artist": "Boom Boom Room",
+        "bpm": 158,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Hardcore Symphony",
+        "artist": "Digital Explosion",
+        "bpm": 174,
+        "seconds": 100,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "High",
+        "artist": "Digital Explosion",
+        "bpm": 138,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Hillbilly Hardcore",
+        "artist": "Benga Boys",
+        "bpm": 136,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Hispanic Panic",
+        "artist": "Chucho Merchan",
+        "bpm": 140,
+        "seconds": 104,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Holy Guacamole",
+        "artist": "Chucho Merchan",
+        "bpm": 140,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Hustle Beach",
+        "artist": "Papa J",
+        "bpm": 128,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Incognito",
+        "artist": "Inspector K",
+        "bpm": 150,
+        "seconds": 104,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Ize Pie",
+        "artist": "Headtwist & Pump",
+        "bpm": 136,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "July",
+        "artist": "js14",
+        "bpm": 145,
+        "seconds": 109,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Know Your Enemy",
+        "artist": "Hybrid",
+        "bpm": 130,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Life of a Butterfly",
+        "artist": "Nina",
+        "bpm": 136,
+        "seconds": 104,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7]
+        ]
+      },
+      {
+        "title": "Lipstick Kiss",
+        "artist": "Ernest + Julio",
+        "bpm": 165,
+        "seconds": 103,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Liquid Moon",
+        "artist": "Inspector K",
+        "bpm": 160,
+        "seconds": 109,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Little Kitty Mine",
+        "artist": "Ni Ni",
+        "bpm": 139,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Monolith",
+        "artist": "Affinity",
+        "bpm": 196,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 6],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 12]
+        ]
+      },
+      {
+        "title": "Music Pleeze",
+        "artist": "B. Dastardly",
+        "bpm": 124,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7]
+        ]
+      },
+      {
+        "title": "My Life Is So Crazy",
+        "artist": "DJ Zombie",
+        "bpm": 140,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "No Princess",
+        "artist": "Lynn",
+        "bpm": 141,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "One False Move",
+        "artist": "Dust Devil",
+        "bpm": 105,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Out of the Dark",
+        "artist": "Hybrid",
+        "bpm": 136,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Pick Me Up & Tango",
+        "artist": "Nina",
+        "bpm": 133,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8]
+        ]
+      },
+      {
+        "title": "Psalm Pilot",
+        "artist": "Jason Creasey",
+        "bpm": 130,
+        "seconds": 103,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Reactor",
+        "artist": "Jason Creasey",
+        "bpm": 125,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Renaissance",
+        "artist": "☺",
+        "bpm": 160,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Ride the Bass",
+        "artist": "DJ Zombie",
+        "bpm": 138,
+        "seconds": 104,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Robotix",
+        "artist": "Kbit",
+        "bpm": 150,
+        "seconds": 111,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 11],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Soapy Bubble",
+        "artist": "Fragmentz",
+        "bpm": 141,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Spaceman",
+        "artist": "Lynn",
+        "bpm": 137,
+        "seconds": 99,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Spacy Crazy Girl",
+        "artist": "Ni Ni",
+        "bpm": 135,
+        "seconds": 103,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Spin Chicken",
+        "artist": "Freebie & The Bean",
+        "bpm": 132,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Summer",
+        "artist": "☺",
+        "bpm": 185,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 13],
+          ["DANCE_DOUBLE", "EASY", 4],
+          ["DANCE_DOUBLE", "MEDIUM", 7],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Summer in Belize",
+        "artist": "Digital Explosion",
+        "bpm": 137,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Sunshine",
+        "artist": "Triple J",
+        "bpm": 170,
+        "seconds": 102,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Sweet World",
+        "artist": "Omega Men",
+        "bpm": 132,
+        "seconds": 109,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Temple of Boom",
+        "artist": "Yanis Kamarinos",
+        "bpm": 146,
+        "seconds": 107,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "The Message",
+        "artist": "Ni Ni",
+        "bpm": 133,
+        "seconds": 102,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "This is Rock & Roll",
+        "artist": "DJ Zombie",
+        "bpm": 140,
+        "seconds": 110,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Tribal Style",
+        "artist": "KaW",
+        "bpm": 140,
+        "seconds": 111,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 11]
+        ]
+      },
+      {
+        "title": "Twilight",
+        "artist": "KaW",
+        "bpm": 136,
+        "seconds": 106,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 6],
+          ["DANCE_SINGLE", "MEDIUM", 7],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Typical Tropical",
+        "artist": "Bambee",
+        "bpm": 137,
+        "seconds": 100,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 5],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 7],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "VerTex²",
+        "artist": "ZiGZaG",
+        "bpm": 555,
+        "seconds": 112,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 5],
+          ["DANCE_SINGLE", "MEDIUM", 8],
+          ["DANCE_SINGLE", "HARD", 11],
+          ["DANCE_SINGLE", "CHALLENGE", 13],
+          ["DANCE_DOUBLE", "EASY", 5],
+          ["DANCE_DOUBLE", "MEDIUM", 8],
+          ["DANCE_DOUBLE", "HARD", 10],
+          ["DANCE_DOUBLE", "CHALLENGE", 13]
+        ]
+      },
+      {
+        "title": "Visible Noise",
+        "artist": "Hybrid",
+        "bpm": 132,
+        "seconds": 104,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 9],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Vorsprung Durch",
+        "artist": "Sly/Fly/Badman",
+        "bpm": 132,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "Wake Up",
+        "artist": "Kid Whatever",
+        "bpm": 135,
+        "seconds": 103,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 4],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 6],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      },
+      {
+        "title": "Wanna Do",
+        "artist": "Nina",
+        "bpm": 149,
+        "seconds": 108,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 3],
+          ["DANCE_SINGLE", "MEDIUM", 6],
+          ["DANCE_SINGLE", "HARD", 8],
+          ["DANCE_SINGLE", "CHALLENGE", 10],
+          ["DANCE_DOUBLE", "EASY", 2],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 9],
+          ["DANCE_DOUBLE", "CHALLENGE", 10]
+        ]
+      },
+      {
+        "title": "We Know What To Do",
+        "artist": "Matiloe",
+        "bpm": 140,
+        "seconds": 105,
+        "charts": [
+          ["DANCE_SINGLE", "BEGINNER", 1],
+          ["DANCE_SINGLE", "EASY", 2],
+          ["DANCE_SINGLE", "MEDIUM", 4],
+          ["DANCE_SINGLE", "HARD", 7],
+          ["DANCE_SINGLE", "CHALLENGE", 9],
+          ["DANCE_DOUBLE", "EASY", 3],
+          ["DANCE_DOUBLE", "MEDIUM", 5],
+          ["DANCE_DOUBLE", "HARD", 8],
+          ["DANCE_DOUBLE", "CHALLENGE", 9]
+        ]
+      }
+    ]
+  }
+]

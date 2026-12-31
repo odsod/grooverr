@@ -74,9 +74,8 @@ test("compare step artists and events by their packs", async ({ page, grooverr }
   await expect(artists).toHaveText([/^M. Vale.*946/, /^Oda North.*905/]);
   const order = page.getByLabel("Order");
   await expect(order.locator("option:checked")).toHaveText("Most played");
-  // The place is that of the top list that somebody chose.
-  await page.goto("/discover?show=artists&list=indexers/itgcontent/rankings/step-artists");
-  await expect(artists).toHaveText([/^1Oda North/, /^2M. Vale/]);
+  await order.selectOption("Score on itgcontent.net");
+  await expect(artists).toHaveText([/^Oda North.*30/, /^M. Vale.*12\.5/]);
   await page.goto("/discover?show=events&order=played");
   await expect(page.getByRole("list", { name: "Events" })).toBeVisible();
   await order.selectOption("Time");
@@ -98,7 +97,7 @@ test("find a pack by what is popular, look into it, and get it from another site
   const wide = { visible: !isMobile };
   await expect(row.getByRole("img", { name: "Singles: level 3 to 12, 27 charts" })).toBeVisible(wide);
   await expect(row.getByRole("img", { name: /^Plays each week, oldest first: 18, 25.*905$/ })).toBeVisible(wide);
-  await expect(row.getByText("905 plays this week")).toBeVisible(wide);
+  await expect(row.getByText("905 plays this week").filter({ visible: true })).toBeVisible();
   await expect(row.getByText("M. Vale, Oda North")).toBeVisible(wide);
   await expect(row.getByText("2 songs · 3–12")).toBeVisible({ visible: isMobile });
   // What nobody knows has an empty place.
@@ -107,7 +106,8 @@ test("find a pack by what is popular, look into it, and get it from another site
 
   await pack(page, "Lantern Nights").click();
   await expect(page.getByRole("definition").getByRole("link", { name: "M. Vale" })).toBeVisible();
-  await expect(page.getByText("Place 1 · 905 plays · 129 players")).toBeVisible();
+  await expect(page.getByText("905 plays and 129 players this week · popularity 5,210.5")).toBeVisible();
+  await expect(page.getByText("20,417 plays", { exact: true })).toBeVisible();
   const offers = page.getByRole("list", { name: "Sites" }).getByRole("listitem");
   await expect(offers).toHaveText(["StepManiaOnline45 MB · 20 Feb 2026", "Etterna Onlinesize not known"]);
   await page.getByRole("button", { name: "Plays on ArrowCloud since 26 Feb 2026" }).click();
@@ -135,7 +135,15 @@ test("find a pack by what is popular, look into it, and get it from another site
 test("AC-21: another order never changes how many packs there are", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr);
   const order = page.getByLabel("Order");
-  for (const name of ["Newest", "Name", "Number of songs", "Most played"]) {
+  for (const name of [
+    "Most players",
+    "Popularity on ArrowCloud",
+    "Most played on Etterna Online",
+    "Newest",
+    "Name",
+    "Number of songs",
+    "Most played",
+  ]) {
     await order.selectOption(name);
     await expect(order.locator("option:checked")).toHaveText(name);
     await expect(tab(page, /^Packs 4$/)).toBeVisible();
@@ -182,18 +190,40 @@ test("choose filters, see them as labels, and take one away", async ({ page, gro
   await expect(rows(page)).toHaveCount(4);
 });
 
-test("a filter for packs only hides the other tabs, and a top list gives its order", async ({ page, grooverr }) => {
+test("a filter for packs only hides the other tabs, and they come back without it", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr, "?size=small&show=songs");
   await expect(tab(page, /./)).toHaveText([/^All/, /^Packs/]);
   await label(page, "Below 10 songs").click();
   await tab(page, /^Packs/).click();
-  await page.getByRole("button", { name: "Filters" }).click();
-  await page.getByRole("button", { name: "Top list" }).click();
-  await page.getByRole("menuitemradio", { name: "This week on ArrowCloud" }).click();
-  await expect(tab(page, /./)).toHaveText([/^All/, /^Packs/]);
-  await tab(page, /^Packs/).click();
-  await expect(page.getByLabel("Order").locator("option:checked")).toHaveText("As in the list");
-  await expect(rows(page)).toHaveText(["Lantern Nights", "Copper Garden"]);
+  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Step artists/]);
+});
+
+test("each number of a site is an order, and the list shows the number", async ({ page, grooverr }) => {
+  const sites = await openDiscover(page, grooverr);
+  const order = page.getByLabel("Order");
+  const first = packs(page).getByRole("listitem").first();
+  for (const [name, title, number] of [
+    ["Most players", "Lantern Nights", "129 players this week"],
+    ["Popularity on ArrowCloud", "Copper Garden", "popularity 6,433"],
+    ["Most played on Etterna Online", "Lantern Nights", "20,417 plays on Etterna"],
+  ] as const) {
+    await order.selectOption(name);
+    await expect(first).toContainText(title);
+    await expect(first.getByText(number).filter({ visible: true })).toBeVisible();
+  }
+  sites.turnOff("indexers/arrowcloud");
+  await page.goto("/discover?show=packs&order=popularity");
+  await expect(order.locator("option")).toHaveText([
+    "Most played on Etterna Online",
+    "Newest",
+    "Name",
+    "Number of songs",
+  ]);
+  await expect(order.locator("option:checked")).toHaveText("Most played on Etterna Online");
+  await expect(page.getByText("Players this week")).toHaveCount(0);
+  await page.goto("/discover?show=artists&order=name");
+  // A phone has no headings to see.
+  await expect(page.getByText("itgcontent.net score")).toHaveCount(1);
 });
 
 test("AC-23: an empty list names the filter that caused it, and takes it away", async ({ page, grooverr }) => {
@@ -259,7 +289,7 @@ test("AC-22: a pack says the same in Packs, Events, Step artists and Library, bu
     const row = page.getByRole("listitem").filter({ has: page.getByRole("button", { name, exact: true }) });
     await expect(row.getByRole("link", { name: "Lantern Cup 2026, on now" })).toBeVisible();
     if (isMobile) return [];
-    await expect(row.getByText("17 players this week")).toBeVisible();
+    await expect(row.getByText("17 players this week").filter({ visible: true })).toBeVisible();
     await expect(row.getByText("stream")).toBeVisible();
     await expect(row.getByText("M. Vale")).toBeVisible();
     await expect(row.getByText("2025", { exact: true })).toBeVisible();

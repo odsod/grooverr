@@ -1,6 +1,12 @@
 //! The catalogue of packs, joined from the sites that are on (ADR-0037).
 
-use std::time::Duration;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 use serde_json::{Value as Json, json};
 
@@ -295,10 +301,6 @@ async fn publications_filter_and_order_by_every_thing_in_the_comment() {
     let names = |answer: &Json| result_names(answer);
     for (filter, expected) in [
         (r#"search("alpha")"#, vec!["Alpha Pack"]),
-        (
-            r#"in_ranking("indexers/arrowcloud/rankings/popular-packs")"#,
-            vec!["Beta Pack", "Alpha Pack"],
-        ),
         (r"chart_count(9, 11) >= 10", vec!["Alpha Pack"]),
         (
             r#"chart_count("DANCE_SINGLE", 9, 11) == 12"#,
@@ -362,7 +364,7 @@ async fn publications_filter_and_order_by_every_thing_in_the_comment() {
         .member()
         .call(
             "ListPublications",
-            json!({"filter": r#"in_ranking("indexers/arrowcloud/rankings/nope")"#}),
+            json!({"filter": r#"event == "events/nope""#}),
         )
         .await
         .unwrap_err();
@@ -409,8 +411,6 @@ async fn a_publication_links_to_its_pack_after_an_import() {
         .await
         .unwrap();
     assert_eq!(got["pack"], pack);
-    let entry = got["rankingEntries"].as_array().unwrap()[0].clone();
-    assert_eq!(entry["pack"], pack);
     let without = names(
         &server
             .member()
@@ -1631,7 +1631,6 @@ async fn numbers_server() -> TestServer {
             let authors = [author("Bob", 30), author("Cleo", 20), author("Ann", 10)];
             Reply::ok(json!({"built": "2026-12-28", "since": "2024-12-28", "packs": 3, "authors": authors}).to_string())
         }
-        "/api/rips" => Reply::ok(json!({"rips": [], "total": 0, "page": 1, "size": 10}).to_string()),
         _ => Reply::status(404),
     })
     .await;
@@ -1646,7 +1645,7 @@ async fn numbers_server() -> TestServer {
         }
     })
     .await;
-    let ready = r#"publication_weekly_play_count == 14 && in_ranking("indexers/itgcontent/rankings/step-artists")"#;
+    let ready = "arrowcloud_weekly_play_count == 14 && itgcontent_score == 10";
     server
         .until(|| async {
             let artists = json!({"filter": ready});
@@ -1675,29 +1674,34 @@ async fn step_artists_and_events_count_their_packs_and_sort_by_them() {
     };
     let ann = artist("ann").await;
     assert_eq!(ann["publicationCount"], 2, "{ann}");
-    assert_eq!(ann["publicationWeeklyPlayCount"], 14, "{ann}");
+    assert_eq!(ann["arrowcloudWeeklyPlayCount"], 14, "{ann}");
     // The most frequent first.
     assert_eq!(ann["tags"], json!(["technical", "stamina"]), "{ann}");
     assert_eq!(ann["latestPublishTime"], "2026-12-25T00:00:00Z", "{ann}");
     assert_eq!(ann["libraryPublicationCount"].as_i64().unwrap_or(0), 0);
     let bob = artist("bob").await;
     assert_eq!(bob["publicationCount"], 2, "{bob}");
-    assert_eq!(bob["publicationWeeklyPlayCount"], 5, "{bob}");
+    assert_eq!(bob["arrowcloudWeeklyPlayCount"], 5, "{bob}");
     let cleo = artist("cleo").await;
     assert_eq!(cleo["publicationCount"].as_i64().unwrap_or(0), 0, "{cleo}");
     // Not known is not zero.
-    assert!(cleo.get("publicationWeeklyPlayCount").is_none(), "{cleo}");
+    assert!(cleo.get("arrowcloudWeeklyPlayCount").is_none(), "{cleo}");
     assert!(cleo.get("latestPublishTime").is_none(), "{cleo}");
 
     let names = async |method: &str, request: Json| {
         result_names(&server.member().call(method, request).await.unwrap())
     };
-    let ranked = r#"in_ranking("indexers/itgcontent/rankings/step-artists")"#;
+    assert_eq!(bob["itgcontentScore"], 30.0, "{bob}");
+    let ranked = "itgcontent_score != null";
     assert_eq!(
-        names("ListStepArtists", json!({"filter": ranked})).await,
+        names(
+            "ListStepArtists",
+            json!({"filter": ranked, "order_by": "-itgcontent_score"})
+        )
+        .await,
         ["Bob", "Cleo", "Ann"]
     );
-    let played = json!({"filter": ranked, "order_by": "-publication_weekly_play_count"});
+    let played = json!({"filter": ranked, "order_by": "-arrowcloud_weekly_play_count"});
     assert_eq!(
         names("ListStepArtists", played).await,
         ["Ann", "Bob", "Cleo"]
@@ -1715,12 +1719,162 @@ async fn step_artists_and_events_count_their_packs_and_sort_by_them() {
     assert_eq!(events.len(), 1, "{events:?}");
     assert_eq!(events[0]["publicationCount"], 2, "{events:?}");
     assert_eq!(events[0]["libraryPublicationCount"], 1, "{events:?}");
-    assert_eq!(events[0]["publicationWeeklyPlayCount"], 14, "{events:?}");
+    assert_eq!(events[0]["arrowcloudWeeklyPlayCount"], 14, "{events:?}");
     let sorted = server
         .list(
             "ListEvents",
-            json!({"order_by": "-publication_weekly_play_count"}),
+            json!({"order_by": "-arrowcloud_weekly_play_count"}),
         )
         .await;
     assert_eq!(sorted[0]["path"], events[0]["path"], "{sorted:?}");
+}
+
+/// One pack of `ArrowCloud`, and the site that offers it.
+fn one_played_pack(bucket_days: u64) -> impl Fn(&str) -> Reply + Send + Sync + 'static {
+    move |path| {
+        let pack = json!({"id": 402, "name": "Alpha Pack", "simfileCount": 2, "popularity": 6433.24, "difficulty": null,
+            "popularityTrend": {"bucketDays": bucket_days, "plays": [4, 7], "players": [1, 3]}});
+        match path {
+            "/packs?page=1&limit=100&orderBy=popularity&orderDirection=desc" => {
+                Reply::ok(json!({"data": [pack], "meta": {"hasNextPage": true}}).to_string())
+            }
+            "/packs?page=2&limit=100&orderBy=popularity&orderDirection=desc" => {
+                Reply::ok(json!({"data": [], "meta": {"hasNextPage": false}}).to_string())
+            }
+            _ => Reply::status(404),
+        }
+    }
+}
+
+async fn alpha_site() -> FakeSite {
+    FakeSite::start(smo::handler(SiteData {
+        pack_list: smo::pack_list(&[(1, "Alpha Pack", 2, 1000, "null")]),
+        ..SiteData::default()
+    }))
+    .await
+}
+
+/// The only pack, when `ArrowCloud` has said something of it.
+async fn counted_pack(server: &TestServer) -> Json {
+    let counted = json!({"filter": "arrowcloud_popularity != null"});
+    wait_for_count(server, "ListPublications", counted.clone(), 1).await;
+    server.list("ListPublications", counted).await.remove(0)
+}
+
+fn lists_asked(site: &FakeSite) -> usize {
+    let paths = site.paths();
+    let lists = paths.iter().filter(|path| path.starts_with("/packs?"));
+    lists.count()
+}
+
+#[tokio::test]
+async fn numbers_of_a_week_are_only_from_weeks_of_seven_days() {
+    for (days, plays) in [(7, json!(7)), (30, Json::Null)] {
+        let arrowcloud = FakeSite::start(one_played_pack(days)).await;
+        let server = arrowcloud_server(&arrowcloud, &alpha_site().await).await;
+        let pack = counted_pack(&server).await;
+        assert_eq!(pack["arrowcloudPopularity"], 6433.24, "{pack}");
+        assert_eq!(pack["arrowcloudWeeklyPlayCount"], plays, "{pack}");
+        let has_weeks = pack.get("arrowcloudWeeklyPlayCounts").is_some();
+        assert_eq!(has_weeks, days == 7, "{pack}");
+    }
+}
+
+#[tokio::test]
+async fn the_numbers_of_a_site_are_asked_once_and_stay_while_it_is_down() {
+    let down = Arc::new(AtomicBool::new(false));
+    let is_down = Arc::clone(&down);
+    let site = one_played_pack(7);
+    let arrowcloud = FakeSite::start(move |path| {
+        if is_down.load(Ordering::Relaxed) {
+            Reply::status(503).header("Retry-After", "60")
+        } else {
+            site(path)
+        }
+    })
+    .await;
+    let smo = alpha_site().await;
+    let server = arrowcloud_server(&arrowcloud, &smo).await;
+    let before = counted_pack(&server).await;
+    // One list with two pages.
+    assert_eq!(lists_asked(&arrowcloud), 2, "{:?}", arrowcloud.paths());
+
+    let (url, smo_url) = (arrowcloud.url.clone(), smo.url.clone());
+    let server = server
+        .started_again_with(move |config| {
+            config.catalogue = true;
+            config.indexer_sites.insert("arrowcloud", url);
+            config.indexer_sites.insert("stepmania-online", smo_url);
+        })
+        .await;
+    assert_eq!(counted_pack(&server).await, before);
+    assert_eq!(lists_asked(&arrowcloud), 2, "{:?}", arrowcloud.paths());
+
+    down.store(true, Ordering::Relaxed);
+    let path = json!({"path": "indexers/arrowcloud"});
+    server.call("RefreshIndexer", path.clone()).await;
+    server
+        .until(|| async { server.call("GetIndexer", path.clone()).await["state"] == "SUSPENDED" })
+        .await;
+    let indexer = server.call("GetIndexer", path).await;
+    assert_eq!(indexer["problems"][0]["reason"], "SITE_DOWN", "{indexer}");
+    assert_eq!(counted_pack(&server).await, before);
+    let answer = server.call("ListPublications", json!({})).await;
+    let unreachable = answer["unreachable"].as_array().unwrap();
+    assert!(
+        unreachable.contains(&json!("indexers/arrowcloud")),
+        "{answer}"
+    );
+}
+
+#[tokio::test]
+async fn a_site_with_numbers_that_is_off_is_not_asked_until_it_is_on() {
+    let arrowcloud = FakeSite::start(one_played_pack(7)).await;
+    let smo = alpha_site().await;
+    let (url, smo_url) = (arrowcloud.url.clone(), smo.url.clone());
+    let server = TestServer::start().await;
+    let turn = |enabled: bool| json!({"path": "indexers/arrowcloud", "indexer": {"enabled": enabled}, "update_mask": "enabled"});
+    server
+        .admin()
+        .call("UpdateIndexer", turn(false))
+        .await
+        .unwrap();
+    let server = server
+        .started_again_with(move |config| {
+            config.catalogue = true;
+            config.indexer_sites.insert("arrowcloud", url);
+            config.indexer_sites.insert("stepmania-online", smo_url);
+        })
+        .await;
+    let alpha = json!({"filter": r#"display_name == "Alpha Pack""#});
+    wait_for_count(&server, "ListPublications", alpha.clone(), 1).await;
+    let pack = server.list("ListPublications", alpha).await.remove(0);
+    assert!(pack.get("arrowcloudPopularity").is_none(), "{pack}");
+    assert!(arrowcloud.requests().is_empty(), "{:?}", arrowcloud.paths());
+
+    server
+        .admin()
+        .call("UpdateIndexer", turn(true))
+        .await
+        .unwrap();
+    assert_eq!(counted_pack(&server).await["arrowcloudWeeklyPlayCount"], 7);
+}
+
+#[tokio::test]
+async fn a_list_of_step_artists_that_nobody_can_read_is_a_changed_site() {
+    let itgcontent = FakeSite::start(|_| Reply::ok("not json")).await;
+    let server = sheet_server(events_csv(&[]), index_csv(&[]), |config| {
+        config
+            .indexer_sites
+            .insert("itgcontent", itgcontent.url.clone());
+    })
+    .await;
+    let path = json!({"path": "indexers/itgcontent"});
+    server
+        .until(|| async { server.call("GetIndexer", path.clone()).await["state"] == "FAILED" })
+        .await;
+    let indexer = server.call("GetIndexer", path).await;
+    let reason = &indexer["problems"][0]["reason"];
+    assert_eq!(reason, "INDEXER_CHANGED", "{indexer}");
+    assert_eq!(itgcontent.paths(), ["/booster/authors.json"]);
 }

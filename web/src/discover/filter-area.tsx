@@ -1,17 +1,7 @@
 import { ChoiceFilter, Filters, LevelFilter, NameFilter, ToggleFilter } from "@/components/filters";
-import { siteOf } from "@/discover/format";
-import {
-  type DiscoverSearch,
-  isNarrowed,
-  NO_FILTERS,
-  rankingName,
-  SIZES,
-  STEPS_TYPES,
-  topListsOf,
-} from "@/discover/search";
-import { resultsOf, useEvents, useSiteNames, useStepArtists } from "@/discover/use-catalogue";
+import { type DiscoverSearch, isNarrowed, NO_FILTERS, SIZES, STEPS_TYPES } from "@/discover/search";
+import { resultsOf, useEvents, useStepArtists } from "@/discover/use-catalogue";
 import { Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
-import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 import { keysOf } from "@/library/search";
 import { useSites } from "@/settings/use-sites";
 
@@ -51,19 +41,17 @@ function optionsOf(all: { path: string; displayName: string }[]) {
 
 type FilterAreaProps = {
   search: DiscoverSearch;
-  rankings: Ranking[];
   onChange: (change: DiscoverSearch) => void;
 };
 
 /** All filters of Discover, the same for each tab. */
-export function FilterArea({ search, rankings, onChange }: FilterAreaProps) {
-  const { event, artist, tag, min, max, type, site, list, from, to, size, missing } = search;
+export function FilterArea({ search, onChange }: FilterAreaProps) {
+  const { event, artist, tag, min, max, type, site, from, to, size, missing } = search;
   const { data: sites = [] } = useSites();
-  const siteName = useSiteNames();
   const events = resultsOf(useEvents().data);
   const artists = resultsOf(useStepArtists().data);
   return (
-    <Filters wraps onClear={isNarrowed(search, rankings) ? () => onChange(NO_FILTERS) : undefined}>
+    <Filters wraps onClear={isNarrowed(search) ? () => onChange(NO_FILTERS) : undefined}>
       <NameFilter
         name="Event"
         options={optionsOf(events)}
@@ -96,12 +84,6 @@ export function FilterArea({ search, rankings, onChange }: FilterAreaProps) {
         )}
         value={site}
         onChange={(next) => onChange({ site: next })}
-      />
-      <ChoiceFilter
-        name="Top list"
-        options={topListsOf(rankings, list, (each) => rankingName(each, siteName(siteOf(each.path))))}
-        value={list}
-        onChange={(next) => onChange({ list: next })}
       />
       <ChoiceFilter
         name="Published from"

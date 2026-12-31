@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/event_service.proto.
  */
 export const file_grooverr_v1_event_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch9ncm9vdmVyci92MS9ldmVudF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJDCg9HZXRFdmVudFJlcXVlc3QSMAoEcGF0aBgBIAEoCUIiukgDyAEBik8ZEhRncm9vdmVyci5kYW5jZS9ldmVudBoBAiKyBAoRTGlzdEV2ZW50c1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQESwgMKCG9yZGVyX2J5GAQgASgJQq8DukilA7oBoQMKCG9yZGVyX2J5ErgBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgeWVhcmAsIGBwdWJsaWNhdGlvbl9jb3VudGAsIGBsaWJyYXJ5X3B1YmxpY2F0aW9uX2NvdW50YCwgYHB1YmxpY2F0aW9uX3dlZWtseV9wbGF5X2NvdW50YBrZAXRoaXMubWF0Y2hlcygnXigtPyhkaXNwbGF5X25hbWV8eWVhcnxwdWJsaWNhdGlvbl9jb3VudHxsaWJyYXJ5X3B1YmxpY2F0aW9uX2NvdW50fHB1YmxpY2F0aW9uX3dlZWtseV9wbGF5X2NvdW50KSgsICotPyhkaXNwbGF5X25hbWV8eWVhcnxwdWJsaWNhdGlvbl9jb3VudHxsaWJyYXJ5X3B1YmxpY2F0aW9uX2NvdW50fHB1YmxpY2F0aW9uX3dlZWtseV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEiegoSTGlzdEV2ZW50c1Jlc3BvbnNlEi4KB3Jlc3VsdHMYASADKAsyEi5ncm9vdmVyci52MS5FdmVudEIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAMrEBCgxFdmVudFNlcnZpY2USRwoIR2V0RXZlbnQSHC5ncm9vdmVyci52MS5HZXRFdmVudFJlcXVlc3QaEi5ncm9vdmVyci52MS5FdmVudCIJkAIBirUYAggBElgKCkxpc3RFdmVudHMSHi5ncm9vdmVyci52MS5MaXN0RXZlbnRzUmVxdWVzdBofLmdyb292ZXJyLnYxLkxpc3RFdmVudHNSZXNwb25zZSIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_event]);
+  fileDesc("Ch9ncm9vdmVyci92MS9ldmVudF9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJDCg9HZXRFdmVudFJlcXVlc3QSMAoEcGF0aBgBIAEoCUIiukgDyAEBik8ZEhRncm9vdmVyci5kYW5jZS9ldmVudBoBAiKvBAoRTGlzdEV2ZW50c1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQESvwMKCG9yZGVyX2J5GAQgASgJQqwDukiiA7oBngMKCG9yZGVyX2J5ErcBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgeWVhcmAsIGBwdWJsaWNhdGlvbl9jb3VudGAsIGBsaWJyYXJ5X3B1YmxpY2F0aW9uX2NvdW50YCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgGtcBdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXx5ZWFyfHB1YmxpY2F0aW9uX2NvdW50fGxpYnJhcnlfcHVibGljYXRpb25fY291bnR8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfHllYXJ8cHVibGljYXRpb25fY291bnR8bGlicmFyeV9wdWJsaWNhdGlvbl9jb3VudHxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEiegoSTGlzdEV2ZW50c1Jlc3BvbnNlEi4KB3Jlc3VsdHMYASADKAsyEi5ncm9vdmVyci52MS5FdmVudEIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAMrEBCgxFdmVudFNlcnZpY2USRwoIR2V0RXZlbnQSHC5ncm9vdmVyci52MS5HZXRFdmVudFJlcXVlc3QaEi5ncm9vdmVyci52MS5FdmVudCIJkAIBirUYAggBElgKCkxpc3RFdmVudHMSHi5ncm9vdmVyci52MS5MaXN0RXZlbnRzUmVxdWVzdBofLmdyb292ZXJyLnYxLkxpc3RFdmVudHNSZXNwb25zZSIJkAIBirUYAggBYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_event]);
 
 /**
  * The request of GetEvent.
@@ -65,7 +65,8 @@ export type ListEventsRequest = Message<"grooverr.v1.ListEventsRequest"> & {
    * - `search("words")`: events with all of these words in the name.
    * - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
    * - Names of values: `state`. With `==`, `!=` and `in`.
-   * - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
+   * - Numbers: `year`, `publication_count`, `library_publication_count`,
+   *   `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
    *   finds those that are not set.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -80,7 +81,7 @@ export type ListEventsRequest = Message<"grooverr.v1.ListEventsRequest"> & {
   filter: string;
 
   /**
-   * Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+   * Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
    *
    * @generated from field: string order_by = 4;
    */

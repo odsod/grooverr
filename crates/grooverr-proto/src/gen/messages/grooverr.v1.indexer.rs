@@ -2,7 +2,8 @@
 // source: grooverr/v1/indexer.proto
 
 /// A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
-/// CreateDownload gets what it found. ListRankings has their lists.
+/// CreateDownload gets what it found. What a site measures is in the fields with its name, such as
+/// `arrowcloud_popularity` of a publication.
 ///
 /// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
 /// comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
@@ -69,7 +70,7 @@ pub struct Indexer {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub site_url: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Grooverr may ask it. If not, it is left out of searches and rankings.
+    /// Grooverr may ask it. If not, it is left out of searches, and what it said is not in the catalogue.
     ///
     /// Field 7: `enabled`
     #[serde(rename = "enabled", skip_serializing_if = "::core::option::Option::is_none")]
@@ -780,8 +781,6 @@ pub mod indexer {
         PROVIDES_UNSPECIFIED = 0i32,
         /// Packs or songs to download: see ReleaseService. Only then does `priority` say where a download comes from.
         RELEASES = 1i32,
-        /// Lists of what is good: see RankingService.
-        RANKINGS = 2i32,
         /// How many charts a pack has at each level.
         LEVELS = 3i32,
         /// The plays of each chart in the last days: see GetPublicationStats.
@@ -802,9 +801,6 @@ pub mod indexer {
         ///Idiomatic alias for [`Self::RELEASES`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Releases: Self = Self::RELEASES;
-        ///Idiomatic alias for [`Self::RANKINGS`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const Rankings: Self = Self::RANKINGS;
         ///Idiomatic alias for [`Self::LEVELS`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Levels: Self = Self::LEVELS;
@@ -920,7 +916,6 @@ pub mod indexer {
             match value {
                 0i32 => ::core::option::Option::Some(Self::PROVIDES_UNSPECIFIED),
                 1i32 => ::core::option::Option::Some(Self::RELEASES),
-                2i32 => ::core::option::Option::Some(Self::RANKINGS),
                 3i32 => ::core::option::Option::Some(Self::LEVELS),
                 4i32 => ::core::option::Option::Some(Self::PLAYS),
                 5i32 => ::core::option::Option::Some(Self::CHARTS),
@@ -937,7 +932,6 @@ pub mod indexer {
             match self {
                 Self::PROVIDES_UNSPECIFIED => "PROVIDES_UNSPECIFIED",
                 Self::RELEASES => "RELEASES",
-                Self::RANKINGS => "RANKINGS",
                 Self::LEVELS => "LEVELS",
                 Self::PLAYS => "PLAYS",
                 Self::CHARTS => "CHARTS",
@@ -952,7 +946,6 @@ pub mod indexer {
                     ::core::option::Option::Some(Self::PROVIDES_UNSPECIFIED)
                 }
                 "RELEASES" => ::core::option::Option::Some(Self::RELEASES),
-                "RANKINGS" => ::core::option::Option::Some(Self::RANKINGS),
                 "LEVELS" => ::core::option::Option::Some(Self::LEVELS),
                 "PLAYS" => ::core::option::Option::Some(Self::PLAYS),
                 "CHARTS" => ::core::option::Option::Some(Self::CHARTS),
@@ -966,7 +959,6 @@ pub mod indexer {
             &[
                 Self::PROVIDES_UNSPECIFIED,
                 Self::RELEASES,
-                Self::RANKINGS,
                 Self::LEVELS,
                 Self::PLAYS,
                 Self::CHARTS,

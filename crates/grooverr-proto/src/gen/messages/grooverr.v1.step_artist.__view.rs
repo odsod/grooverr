@@ -5,10 +5,10 @@
 ///
 /// Use it to find more by somebody whose steps a player likes. For their packs, use ListPublications with
 /// `"step-artists/..." in step_artists`. For their charts in the library, use ListCharts with
-/// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, use ListStepArtists with
-/// `in_ranking()`, or sort by `publication_weekly_play_count`.
+/// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, sort ListStepArtists by
+/// `-arrowcloud_weekly_play_count` or `-itgcontent_score`.
 ///
-/// Only a site makes one: it ranks them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
+/// Only a site makes one: it has a score of them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
 /// and never makes one, because it is free text. To look in that text, use `has_step_artist()` in ListCharts.
 #[derive(Clone, Debug, Default)]
 pub struct StepArtistView<'a> {
@@ -34,11 +34,6 @@ pub struct StepArtistView<'a> {
     ///
     /// Field 5: `library_publication_count`
     pub library_publication_count: ::core::option::Option<i32>,
-    /// The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
-    /// for each of them. Not set if no site counted one of the packs.
-    ///
-    /// Field 6: `publication_weekly_play_count`
-    pub publication_weekly_play_count: ::core::option::Option<i32>,
     /// The words that sites use for those packs, such as `stream` or `technical`, the most frequent first. They hint at a style. Empty if no site says.
     ///
     /// Field 7: `tags`
@@ -50,6 +45,16 @@ pub struct StepArtistView<'a> {
     pub latest_publish_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
+    /// The plays of those packs on ArrowCloud in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists
+    /// counts for each of them. Not set if ArrowCloud counted none of the packs.
+    ///
+    /// Field 9: `arrowcloud_weekly_play_count`
+    pub arrowcloud_weekly_play_count: ::core::option::Option<i32>,
+    /// Their score on itgcontent.net. The site gives a higher one to those with new packs that people play, and does not say how it works it out. Not set if the
+    /// site does not have them, is off, or was not read yet.
+    ///
+    /// Field 10: `itgcontent_score`
+    pub itgcontent_score: ::core::option::Option<f64>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for StepArtistView<'a> {
@@ -112,15 +117,6 @@ impl<'a> ::buffa::MessageView<'a> for StepArtistView<'a> {
                     ::buffa::types::decode_int32(&mut cur)?,
                 );
             }
-            6u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.publication_weekly_play_count = Some(
-                    ::buffa::types::decode_int32(&mut cur)?,
-                );
-            }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -141,6 +137,22 @@ impl<'a> ::buffa::MessageView<'a> for StepArtistView<'a> {
                         );
                     }
                 }
+            }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.arrowcloud_weekly_play_count = Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                view.itgcontent_score = Some(::buffa::types::decode_double(&mut cur)?);
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -191,7 +203,6 @@ impl<'a> ::buffa::MessageView<'a> for StepArtistView<'a> {
             known_aliases: self.known_aliases.iter().map(|s| s.to_string()).collect(),
             publication_count: self.publication_count,
             library_publication_count: self.library_publication_count,
-            publication_weekly_play_count: self.publication_weekly_play_count,
             tags: self.tags.iter().map(|s| s.to_string()).collect(),
             latest_publish_time: match self.latest_publish_time.as_option() {
                 Some(v) => {
@@ -202,6 +213,8 @@ impl<'a> ::buffa::MessageView<'a> for StepArtistView<'a> {
                 }
                 None => ::buffa::MessageField::none(),
             },
+            arrowcloud_weekly_play_count: self.arrowcloud_weekly_play_count,
+            itgcontent_score: self.itgcontent_score,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -228,9 +241,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StepArtistView<'a> {
         if let Some(v) = self.library_publication_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(v) = self.publication_weekly_play_count {
-            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-        }
         for v in &self.tags {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
@@ -241,6 +251,12 @@ impl<'a> ::buffa::ViewEncode<'a> for StepArtistView<'a> {
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if self.itgcontent_score.is_some() {
+            size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -268,9 +284,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StepArtistView<'a> {
         if let Some(v) = self.library_publication_count {
             ::buffa::types::put_int32_field(5u32, v, buf);
         }
-        if let Some(v) = self.publication_weekly_play_count {
-            ::buffa::types::put_int32_field(6u32, v, buf);
-        }
         for v in &self.tags {
             ::buffa::types::put_string_field(7u32, v, buf);
         }
@@ -281,6 +294,12 @@ impl<'a> ::buffa::ViewEncode<'a> for StepArtistView<'a> {
                 buf,
             );
             self.latest_publish_time.write_to(__cache, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            ::buffa::types::put_int32_field(9u32, v, buf);
+        }
+        if let Some(v) = self.itgcontent_score {
+            ::buffa::types::put_double_field(10u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -326,13 +345,6 @@ impl<'__a> ::serde::Serialize for StepArtistView<'__a> {
                     &::buffa::json_helpers::ProtoJson(&__v),
                 )?;
         }
-        if let ::core::option::Option::Some(__v) = self.publication_weekly_play_count {
-            __map
-                .serialize_entry(
-                    "publicationWeeklyPlayCount",
-                    &::buffa::json_helpers::ProtoJson(&__v),
-                )?;
-        }
         if !self.tags.is_empty() {
             __map.serialize_entry("tags", &*self.tags)?;
         }
@@ -343,6 +355,20 @@ impl<'__a> ::serde::Serialize for StepArtistView<'__a> {
             {
                 __map.serialize_entry("latestPublishTime", __v)?;
             }
+        }
+        if let ::core::option::Option::Some(__v) = self.arrowcloud_weekly_play_count {
+            __map
+                .serialize_entry(
+                    "arrowcloudWeeklyPlayCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.itgcontent_score {
+            __map
+                .serialize_entry(
+                    "itgcontentScore",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
         }
         __map.end()
     }
@@ -472,14 +498,6 @@ impl StepArtistOwnedView {
     pub fn library_publication_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().library_publication_count
     }
-    /// The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
-    /// for each of them. Not set if no site counted one of the packs.
-    ///
-    /// Field 6: `publication_weekly_play_count`
-    #[must_use]
-    pub fn publication_weekly_play_count(&self) -> ::core::option::Option<i32> {
-        self.0.reborrow().publication_weekly_play_count
-    }
     /// The words that sites use for those packs, such as `stream` or `technical`, the most frequent first. They hint at a style. Empty if no site says.
     ///
     /// Field 7: `tags`
@@ -498,6 +516,22 @@ impl StepArtistOwnedView {
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
     > {
         &self.0.reborrow().latest_publish_time
+    }
+    /// The plays of those packs on ArrowCloud in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists
+    /// counts for each of them. Not set if ArrowCloud counted none of the packs.
+    ///
+    /// Field 9: `arrowcloud_weekly_play_count`
+    #[must_use]
+    pub fn arrowcloud_weekly_play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().arrowcloud_weekly_play_count
+    }
+    /// Their score on itgcontent.net. The site gives a higher one to those with new packs that people play, and does not say how it works it out. Not set if the
+    /// site does not have them, is off, or was not read yet.
+    ///
+    /// Field 10: `itgcontent_score`
+    #[must_use]
+    pub fn itgcontent_score(&self) -> ::core::option::Option<f64> {
+        self.0.reborrow().itgcontent_score
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<StepArtistView<'static>>>

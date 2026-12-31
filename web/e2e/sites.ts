@@ -7,17 +7,13 @@ import { type Grooverr, tone } from "./server.ts";
 const SMO = "indexers/stepmania-online";
 const ETTERNA = "indexers/etterna-online";
 const CLOUD = "indexers/arrowcloud";
-const WEEK = `${CLOUD}/rankings/popular-packs-week`;
-const POPULAR = `${CLOUD}/rankings/popular-packs`;
-const RANDOM = "indexers/itgcontent/rankings/random";
-const ARTISTS = "indexers/itgcontent/rankings/step-artists";
 
 type Json = Record<string, unknown>;
 type Named = Json & { path: string; displayName: string };
 
 const level = (at: number, chartCount: number) => ({ stepsType: "DANCE_SINGLE", level: at, chartCount });
-const weeklyPlayCounts = [18, 25, 33, 41, 55, 72, 88, 110, 145, 210, 304, 905];
-const weeklyPlayerCounts = [9, 12, 15, 18, 24, 31, 38, 47, 58, 72, 89, 129];
+const arrowcloudWeeklyPlayCounts = [18, 25, 33, 41, 55, 72, 88, 110, 145, 210, 304, 905];
+const arrowcloudWeeklyPlayerCounts = [9, 12, 15, 18, 24, 31, 38, 47, 58, 72, 89, 129];
 
 /** A pack that only one site has, and that says little. */
 const plain = (id: string, displayName: string): Named => ({
@@ -38,20 +34,13 @@ const PACKS: Named[] = [
     stepArtists: ["step-artists/m-vale", "step-artists/oda-north"],
     tags: ["stream", "technical"],
     levels: [level(3, 2), level(6, 4), level(9, 12), level(10, 7), level(12, 2)],
-    weeklyPlayCount: 905,
+    arrowcloudPopularity: 5210.5,
+    arrowcloudWeeklyPlayCount: 905,
+    arrowcloudWeeklyPlayerCount: 129,
+    arrowcloudWeeklyPlayCounts,
+    arrowcloudWeeklyPlayerCounts,
+    etternaOnlinePlayCount: 20417,
     songsKnown: true,
-    rankingEntries: [
-      {
-        path: `${WEEK}/entries/1`,
-        displayName: "Lantern Nights",
-        type: "PACK",
-        position: 1,
-        playCount: 905,
-        playerCount: 129,
-        weeklyPlayCounts,
-        weeklyPlayerCounts,
-      },
-    ],
   },
   {
     path: "publications/copper-garden",
@@ -62,21 +51,12 @@ const PACKS: Named[] = [
     // Not one of the common ones.
     tags: ["waltz"],
     levels: [level(1, 12), level(3, 12), level(5, 11), level(7, 6)],
-    weeklyPlayCount: 74,
+    arrowcloudPopularity: 6433.24,
+    arrowcloudWeeklyPlayCount: 74,
+    arrowcloudWeeklyPlayerCount: 31,
+    arrowcloudWeeklyPlayCounts: [90, 74],
+    arrowcloudWeeklyPlayerCounts: [40, 31],
     songsKnown: true,
-    rankingEntries: [
-      {
-        path: `${WEEK}/entries/2`,
-        displayName: "Copper Garden",
-        type: "PACK",
-        position: 2,
-        playCount: 74,
-        playerCount: 31,
-        weeklyPlayCounts: [90, 74],
-        weeklyPlayerCounts: [40, 31],
-      },
-      { path: `${POPULAR}/entries/2`, displayName: "Copper Garden", type: "PACK", position: 1, score: 6433.24 },
-    ],
   },
   // No site knows how many songs it has, nor its levels.
   plain("quiet-attic", "Quiet Attic"),
@@ -88,17 +68,10 @@ const PACKS: Named[] = [
     levels: [level(8, 5)],
     songCount: 5,
     publishTime: "2025-03-01T12:00:00Z",
-    weeklyPlayCount: 41,
-    rankingEntries: [
-      {
-        path: `${POPULAR}/entries/9`,
-        displayName: "Lantern Cup Extras",
-        type: "PACK",
-        position: 9,
-        weeklyPlayCounts: [12, 41],
-        weeklyPlayerCounts: [6, 17],
-      },
-    ],
+    arrowcloudWeeklyPlayCount: 41,
+    arrowcloudWeeklyPlayerCount: 17,
+    arrowcloudWeeklyPlayCounts: [12, 41],
+    arrowcloudWeeklyPlayerCounts: [6, 17],
     owned: true,
   },
 ];
@@ -114,8 +87,7 @@ const song = (
   release: string,
   displayName: string,
   artist: string,
-  weeklyPlayCount?: number,
-  rankings: object[] = [],
+  arrowcloudWeeklyPlayCount?: number,
 ): Named => ({
   path: `publications/${pack}/songs/${displayName.toLowerCase().replaceAll(" ", "-")}`,
   displayName,
@@ -128,19 +100,17 @@ const song = (
   steps,
   minLevel: 0,
   maxLevel: 12,
-  rankingEntries: rankings,
-  ...(weeklyPlayCount !== undefined && { weeklyPlayCount }),
+  ...(arrowcloudWeeklyPlayCount !== undefined && { arrowcloudWeeklyPlayCount }),
 });
-const inRandom = (position: number) => ({ path: `${RANDOM}/entries/${position}`, type: "SONG", position });
 const SONGS: Named[] = [
   {
     ...song("lantern-nights", `${SMO}/releases/song-1`, "Silver Kite", "Mira Vale", 312),
     otherPublications: ["publications/copper-garden"],
   },
   song("lantern-nights", `${SMO}/releases/song-2`, "Slow Lantern", "Mira Vale", 1),
-  song("lantern-nights", `${ETTERNA}/releases/song-40`, "Sunset Arcade", "Mira Vale", undefined, [inRandom(1)]),
+  song("lantern-nights", `${ETTERNA}/releases/song-40`, "Sunset Arcade", "Mira Vale"),
   {
-    ...song("copper-garden", `${ETTERNA}/releases/song-41`, "Neon Parade", "Kite Parade", 40, [inRandom(2)]),
+    ...song("copper-garden", `${ETTERNA}/releases/song-41`, "Neon Parade", "Kite Parade", 40),
     steps: [{ stepsType: "DANCE_DOUBLE", difficulty: "HARD", level: 13 }],
     minLevel: 13,
     maxLevel: 13,
@@ -157,7 +127,6 @@ const SONGS: Named[] = [
     path: "publications/copper-garden/songs/tin-roof",
     displayName: "Tin Roof",
     releases: [`${SMO}/releases/pack-2`],
-    rankingEntries: [],
   },
 ];
 
@@ -182,7 +151,7 @@ const EVENTS = [
     pageUrl: "https://example.com/cup",
     publicationCount: 2,
     libraryPublicationCount: 1,
-    publicationWeeklyPlayCount: 946,
+    arrowcloudWeeklyPlayCount: 946,
   },
   { path: "events/tide-meet", displayName: "Tide Meet", state: "UPCOMING", year: 2026 },
   { path: "events/lantern-cup-2025", displayName: "Lantern Cup 2025", state: "PAST", year: 2025, publicationCount: 3 },
@@ -195,28 +164,21 @@ const STEP_ARTISTS = [
     knownAliases: ["MVale"],
     publicationCount: 2,
     libraryPublicationCount: 1,
-    publicationWeeklyPlayCount: 946,
+    arrowcloudWeeklyPlayCount: 946,
+    itgcontentScore: 12.5,
     tags: ["stream", "technical"],
     latestPublishTime: "2026-02-20T12:00:00Z",
-    rankingEntries: [{ path: `${ARTISTS}/entries/2`, position: 2 }],
   },
   {
     path: "step-artists/oda-north",
     displayName: "Oda North",
     publicationCount: 1,
     libraryPublicationCount: 0,
-    publicationWeeklyPlayCount: 905,
+    arrowcloudWeeklyPlayCount: 905,
+    itgcontentScore: 30,
     tags: ["stream"],
     latestPublishTime: "2026-02-20T12:00:00Z",
-    rankingEntries: [{ path: `${ARTISTS}/entries/1`, position: 1 }],
   },
-];
-
-const RANKINGS = [
-  { path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 },
-  { path: WEEK, displayName: "Popular packs this week", entryType: "PACK", entryCount: 2, periodDays: 7 },
-  { path: RANDOM, displayName: "Random songs, level 8 to 14", entryType: "SONG", entryCount: 2 },
-  { path: ARTISTS, displayName: "Step artists", entryType: "STEP_ARTIST", entryCount: 2 },
 ];
 
 const answer = (value: object) => (route: Route) => route.fulfill({ json: value });
@@ -225,15 +187,9 @@ const listOf = (results: object[], unreachable: string[] = []) =>
 /** The text in the quotes of a part of a filter, such as that of `search("...")`. */
 const inFilter = (filter: string, part: RegExp) => new RegExp(`${part.source}"([^"]*)"`).exec(filter)?.[1];
 const hasWords = ({ displayName }: Named, words = "") => displayName.toLowerCase().includes(words.toLowerCase());
-const placeIn = (ranking: string, { rankingEntries }: Json): number | undefined =>
-  Array.isArray(rankingEntries)
-    ? rankingEntries.find(({ path }) => String(path).startsWith(`${ranking}/entries/`))?.position
-    : undefined;
-
 /** The part of the filters that the flows use. A song has the event and the tags of its pack. */
 function fits(filter: string, packs: Named[] = []) {
   const words = inFilter(filter, /search\(/);
-  const ranking = inFilter(filter, /in_ranking\(/);
   const event = inFilter(filter, /event == /);
   const artist = /"(step-artists\/[^"]+)" in step_artists/.exec(filter)?.[1];
   const paths = /path in \[([^\]]*)\]/.exec(filter)?.[1];
@@ -252,7 +208,6 @@ function fits(filter: string, packs: Named[] = []) {
       .reduce((sum, { chartCount }) => sum + Number(chartCount), 0);
     return [
       words === undefined || hasWords(each, words),
-      ranking === undefined || placeIn(ranking, each) !== undefined,
       event === undefined || pack.event === event,
       artist === undefined || JSON.stringify(each.stepArtists ?? []).includes(`"${artist}"`),
       paths === undefined || paths.includes(`"${each.path}"`),
@@ -269,8 +224,16 @@ function fits(filter: string, packs: Named[] = []) {
   };
 }
 
-/** The highest first, and those without a number last. */
-const byNumber = (field: string) => (a: Json, b: Json) => Number(b[field] ?? -1) - Number(a[field] ?? -1);
+/** As the server sorts by one field: a number from the highest, and those without one last. */
+const inOrder = (orderBy: unknown) => {
+  const field = String(orderBy)
+    .replace("-", "")
+    .replaceAll(/_(.)/g, (_, letter: string) => letter.toUpperCase());
+  return (a: Named, b: Named) => {
+    if (field === "displayName") return a.displayName.localeCompare(b.displayName);
+    return orderBy === "" ? 0 : Number(b[field] ?? -1) - Number(a[field] ?? -1);
+  };
+};
 
 /** A site that Grooverr asks again tomorrow at 14:10. */
 function trouble(isBlocked: boolean) {
@@ -283,7 +246,7 @@ function trouble(isBlocked: boolean) {
 }
 
 /** What only this file knows, so the real server says 404 to it. */
-const MADE_UP = new Set([...PACKS, ...EVENTS, ...STEP_ARTISTS, ...RANKINGS].map(({ path }) => path));
+const MADE_UP = new Set([...PACKS, ...EVENTS, ...STEP_ARTISTS].map(({ path }) => path));
 
 /**
  * Stops the test if the real server does not take the request. It stops at the first path that it does not know, so what is made up
@@ -298,7 +261,7 @@ async function mustTake(route: Route, request: Json): Promise<void> {
     throw new Error(
       `The real server says ${real.status()} to ${route.request().url()} ${JSON.stringify(request)}: ${said}`,
     );
-  // The songs or the entries of something made up. There is nothing left to ask.
+  // The songs of something made up. There is nothing left to ask.
   if (request.parent === missing) return;
   const parts = String(request.filter).split(" && ");
   const rest = parts.filter((part) => !part.includes(`"${missing}"`));
@@ -318,6 +281,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   let packs = PACKS.map(({ owned, ...each }) => (owned ? { ...each, pack: ownPack } : each));
   const down: string[] = [];
   const blocked: string[] = [];
+  const off: string[] = [];
   let lacksSongs = false;
   /** Those that Grooverr has not come to yet. */
   let reading: string[] = [];
@@ -338,7 +302,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     yesterday.setDate(yesterday.getDate() - 1);
     const results = answered.results.map((site) => ({
       ...site,
-      enabled: true,
+      enabled: !off.includes(site.path),
       readTime: yesterday.toISOString(),
       ...(down.includes(site.path) ? trouble(blocked.includes(site.path)) : { state: "ACTIVE" }),
     }));
@@ -357,7 +321,6 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     }));
     return answer({ ...answered, results })(route);
   });
-  await on("RankingService/ListRankings", listOf(RANKINGS));
   await on("PublicationService/ListPublications", (route, { filter = "", orderBy = "" }) => {
     const text = String(filter);
     const behind = [...down, ...reading];
@@ -370,13 +333,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
         : [];
       return listOf(found, behind)(route);
     }
-    const ranking = inFilter(text, /in_ranking\(/);
-    const found = packs.filter(fits(text));
-    if (ranking !== undefined) found.sort((a, b) => (placeIn(ranking, a) ?? 0) - (placeIn(ranking, b) ?? 0));
-    if (orderBy === "-weekly_play_count") found.sort(byNumber("weeklyPlayCount"));
-    if (orderBy === "-song_count") found.sort(byNumber("songCount"));
-    if (orderBy === "display_name") found.sort((a, b) => a.displayName.localeCompare(b.displayName));
-    return listOf(found, behind)(route);
+    return listOf(packs.filter(fits(text)).toSorted(inOrder(orderBy)), behind)(route);
   });
   await on("PublicationService/GetPublication", (route, { path }) =>
     answer(packs.find((each) => each.path === path) ?? {})(route),
@@ -400,17 +357,16 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   await on("PublicationSongService/ListPublicationSongs", (route, { parent, filter = "", orderBy = "" }) => {
     const text = String(filter);
     const songs = SONGS.filter((each) => parent === "publications/-" || each.path.startsWith(`${String(parent)}/`));
-    if (orderBy === "-weekly_play_count") songs.sort(byNumber("weeklyPlayCount"));
-    if (orderBy === "display_name") songs.sort((a, b) => a.displayName.localeCompare(b.displayName));
-    return listOf(songs.filter(fits(text, packs)), text.includes("search(") ? [ETTERNA] : [])(route);
+    return listOf(
+      songs.filter(fits(text, packs)).toSorted(inOrder(orderBy)),
+      text.includes("search(") ? [ETTERNA] : [],
+    )(route);
   });
   await on("PublicationSongService/GetPublicationSong", (route, { path }) =>
     answer(SONGS.find((each) => each.path === path) ?? {})(route),
   );
   await on("EventService/ListEvents", (route, { filter = "", orderBy = "" }) => {
-    const events = EVENTS.filter(fits(String(filter)));
-    if (orderBy === "display_name") events.sort((a, b) => a.displayName.localeCompare(b.displayName));
-    return listOf(events)(route);
+    return listOf(EVENTS.filter(fits(String(filter))).toSorted(inOrder(orderBy)))(route);
   });
   await page.route("**/grooverr.v1.SongService/ListSongs", async (route) => {
     const request: Json = route.request().postDataJSON();
@@ -428,10 +384,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   await on("StepArtistService/ListStepArtists", (route, { filter = "", orderBy = "" }) => {
     const words = inFilter(String(filter), /search\(/);
     const found = STEP_ARTISTS.filter((each) => hasWords({ ...each, displayName: JSON.stringify(each) }, words));
-    if (String(filter).includes("in_ranking("))
-      found.sort((a, b) => Number(placeIn(ARTISTS, a)) - Number(placeIn(ARTISTS, b)));
-    if (orderBy === "-publication_weekly_play_count") found.sort(byNumber("publicationWeeklyPlayCount"));
-    return listOf(found)(route);
+    return listOf(found.toSorted(inOrder(orderBy)))(route);
   });
   await on("ReleaseService/GetRelease", (route, { path }) => {
     const found = SONGS.find(({ releases }) => JSON.stringify(releases).includes(`"${String(path)}"`));
@@ -499,6 +452,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       packs = [...packs, plain(name.toLowerCase().replaceAll(" ", "-"), name)];
     },
     failOn: (site: string) => down.push(site),
+    turnOff: (site: string) => off.push(site),
     blockOn: (site: string) => {
       down.push(site);
       blocked.push(site);

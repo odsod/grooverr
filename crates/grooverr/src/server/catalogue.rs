@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
-use grooverr_indexers::{ChartSong, RankingList};
-use grooverr_proto::v1::{LevelCount, Release};
+use grooverr_indexers::{ChartSong, SitePack};
+use grooverr_proto::v1::{LevelCount, Release, StepArtist};
 
 /// The saved answers of one site that are joined into the catalogue.
 #[derive(Debug, Default)]
@@ -14,8 +14,10 @@ pub struct Site {
     pub releases: Vec<Release>,
     /// The newest packs, which have dates that some full lists lack. Songs are left out.
     pub newest: Vec<Release>,
-    /// The rankings of the site.
-    pub rankings: Vec<RankingList>,
+    /// What the site knows of packs, also of those that it does not offer.
+    pub packs: Vec<SitePack>,
+    /// What the site knows of step artists.
+    pub step_artists: Vec<StepArtist>,
     /// Tags of packs, by the path of their release.
     pub tags: HashMap<String, Vec<String>>,
     /// Levels of a pack from its saved page, by the path of its release.

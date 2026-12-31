@@ -23,8 +23,8 @@ date: 2026-12-28
 - **An Admin says which site comes first,** with a `priority` from 1 to 50, as in Sonarr. If several have the same pack, the
   first one that answers is the result.
 - Each has a test, and a state: it works, it waits after a failure, or its site has changed.
-- **A site that only says what is good is an indexer too,** without releases: see [ADR-0030](0030-rankings.md).
-- **An indexer says once what it gives** (`provides`): releases, rankings, levels, plays, charts, tags, events or step artists. The server asks by that, and names no site.
+- **A site that only says what is good is an indexer too,** without releases: see [ADR-0042](0042-numbers-of-sites.md).
+- **An indexer says once what it gives** (`provides`): releases, levels, plays, charts, tags, events or step artists. The server asks by that, and names no site.
 - Each result says if it is a pack or a song, and if it has a preview.
 - All indexers return the same kind of result, with an ID that is used to download
   it.
@@ -102,14 +102,14 @@ As in Prowlarr:
 
 ### Saved answers
 
-- **What a site answers is saved in the database:** the newest, a search, the songs of a pack, the details of a release, all packs, and the rankings
-  ([ADR-0030](0030-rankings.md)). So a new start of the server asks no site again, and the next page of a search asks none.
+- **What a site answers is saved in the database:** the newest, a search, the songs of a pack, the details of a release, and the full list
+  ([ADR-0042](0042-numbers-of-sites.md#a-site-gives-all-that-it-knows-in-one-list)). So a new start of the server asks no site again, and the next page of a search asks none.
 - **An answer is good for 24 hours.** `GROOVERR_SITE_CACHE_HOURS` changes that ([ADR-0018](0018-deployment.md#settings)). It is one time for all sites and all
   questions, because a person cannot know what is right for each.
 - **RefreshIndexer is the way to ask now.** From then on, all saved answers of that site are old, and the next list asks the site. It asks nothing by
   itself, so it costs the site only what somebody looks at. The limit of requests and the pause after a failure stay.
 - **An old answer is better than none.** If the site cannot be asked, the old answer is the result, and `unreachable` still names the site.
-- **`read_time` says how old it is,** in each release and each ranking: when Grooverr read it on the site.
+- **`read_time` says how old it is,** in each release: when Grooverr read it on the site.
 - An answer is deleted 30 days after it was read. The full lists and the songs of a pack stay: see [ADR-0037](0037-one-catalogue.md#no-database-stands-behind-it).
 - If the site says that a release is gone, the old answer is not used.
 

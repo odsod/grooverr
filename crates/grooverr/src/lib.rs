@@ -19,7 +19,6 @@ pub mod playlist;
 pub mod publication;
 pub mod publication_song;
 pub mod publication_stats;
-pub mod ranking;
 pub mod release;
 pub mod score;
 pub mod series;

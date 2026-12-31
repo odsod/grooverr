@@ -223,7 +223,8 @@ pub struct ListEventsRequest {
     /// - `search("words")`: events with all of these words in the name.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
-    /// - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
+    /// - Numbers: `year`, `publication_count`, `library_publication_count`,
+    ///   `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
     ///   finds those that are not set.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -236,7 +237,7 @@ pub struct ListEventsRequest {
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
     ///
     /// Field 4: `order_by`
     #[serde(

@@ -60,7 +60,7 @@ CREATE TABLE indexer (
 CREATE TABLE site_answer (
   -- An indexer path, or another source of an answer. No reference, because not every source is an indexer.
   source TEXT NOT NULL,
-  -- `newest`, `search:<words>`, `pack:<id>`, `release:<id>`, `all-packs`, `rankings`, `credit:<slug>` or `sheet`.
+  -- `newest`, `search:<words>`, `pack:<id>`, `release:<id>`, `all-packs`, `credit:<slug>` or `sheet`.
   query TEXT NOT NULL,
   -- A JSON answer, as the reader of the source made it.
   answer TEXT NOT NULL,

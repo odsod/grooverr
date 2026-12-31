@@ -1,20 +1,19 @@
-//! `ArrowCloud`. Its pack ranking comes from the same API as DeadSync.
+//! `ArrowCloud`. It counts what people play, on the same API as DeadSync.
 
 use std::{
-    cmp::Reverse,
     collections::{HashMap, HashSet},
     time::SystemTime,
 };
 
 use buffa_types::google::protobuf::Timestamp;
-use grooverr_proto::v1::{
-    Difficulty as DifficultySlot, LevelCount, Ranking, RankingEntry, StepsType, ranking_entry::Type,
-};
+use grooverr_proto::v1::{Difficulty as DifficultySlot, LevelCount, Publication, StepsType};
 use serde::{Deserialize, Serialize};
 
 use async_trait::async_trait;
 
-use crate::{Failure, Http, Indexer, Info, Provides, RankingList, number, parse_json, timestamp};
+use crate::{
+    Failure, Http, Indexer, Info, PackList, Provides, SitePack, Want, number, parse_json, timestamp,
+};
 
 pub(crate) const ID: &str = "arrowcloud";
 const SITE: &str = "https://arrowcloud.dance/";
@@ -25,12 +24,7 @@ pub(crate) static INFO: Info = Info {
     display_name: "ArrowCloud",
     site_url: SITE,
     base_url: BASE,
-    provides: &[
-        Provides::RANKINGS,
-        Provides::LEVELS,
-        Provides::PLAYS,
-        Provides::CHARTS,
-    ],
+    provides: &[Provides::LEVELS, Provides::PLAYS, Provides::CHARTS],
 };
 
 pub(crate) struct ArrowCloud(Http);
@@ -51,90 +45,20 @@ impl Indexer for ArrowCloud {
         let text = http.get_text(path, MAX_BODY_BYTES).await?;
         let response: Response = parse_json(&text, "ArrowCloud")?;
         if response.data.is_empty() {
-            return Err(Failure::Changed(
-                "ArrowCloud has no packs in its ranking.".to_owned(),
-            ));
+            return Err(Failure::Changed("ArrowCloud has no packs.".to_owned()));
         }
         Ok(())
     }
 
-    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
-        let http = &self.0;
-        let packs = fetch_packs(http).await?;
-        let update_time = newest_update(&packs);
-        let popular = packs
-            .iter()
-            .enumerate()
-            .map(|(index, pack)| entry(pack, POPULAR, index + 1, Some(pack.popularity), None))
-            .collect::<Vec<_>>();
-        let mut played = packs
-            .iter()
-            .filter_map(|pack| {
-                let trend = pack.popularity_trend.as_ref()?;
-                // The numbers go from oldest to newest.
-                let plays = trend.plays.last().copied().unwrap_or(0);
-                let players = trend.players.last().copied().unwrap_or(0);
-                (plays > 0).then_some((pack, plays, players))
-            })
-            .collect::<Vec<_>>();
-        played.sort_by_key(|pack| Reverse(pack.1));
-        let week = played
-            .iter()
-            .enumerate()
-            .map(|(index, (pack, plays, players))| {
-                entry(
-                    pack,
-                    WEEK,
-                    index + 1,
-                    None,
-                    Some((number(*plays), number(*players))),
-                )
-            })
-            .collect::<Vec<_>>();
-        let pack_updates = packs
-            .iter()
-            .filter_map(|pack| {
-                let updated_at = pack.updated_at.as_deref()?;
-                (!updated_at.is_empty()).then(|| (pack.id.to_string(), updated_at.to_owned()))
-            })
-            .collect::<HashMap<_, _>>();
-        let levels = packs
-            .iter()
-            .zip(&popular)
-            .filter_map(|(pack, entry)| {
-                let levels = levels_of(pack);
-                let path = entry.path.clone()?;
-                (!levels.is_empty()).then_some((path, levels))
-            })
-            .collect::<HashMap<_, _>>();
-        let popular = RankingList {
-            ranking: ranking(
-                POPULAR,
-                "Popular packs",
-                "Packs in the order of the ArrowCloud popularity ranking, the most popular first. The score is the popularity of the pack.",
-                update_time.clone(),
-                popular.len(),
-            ),
-            entries: popular,
-            levels,
-            pack_updates,
-        };
-        let week = RankingList {
-            ranking: Ranking {
-                period_days: Some(7),
-                ..ranking(
-                    WEEK,
-                    "Popular packs this week",
-                    "Packs played in the last 7 days, the most played first. The play count and the player count are for those 7 days.",
-                    update_time,
-                    week.len(),
-                )
-            },
-            entries: week,
-            levels: HashMap::new(),
-            pack_updates: HashMap::new(),
-        };
-        Ok(vec![popular, week])
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        if want != Want::AllPacks {
+            return Err(Failure::NotFound);
+        }
+        let packs = fetch_packs(&self.0).await?;
+        Ok(PackList {
+            packs: packs.iter().map(site_pack).collect(),
+            ..PackList::default()
+        })
     }
 
     async fn charts(&self, pack_id: &str) -> Result<Vec<ChartSong>, Failure> {
@@ -289,8 +213,6 @@ impl Indexer for ArrowCloud {
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PAGES: usize = 20;
 const HASHES_MAX_PAGES: usize = 100;
-const POPULAR: &str = "popular-packs";
-const WEEK: &str = "popular-packs-week";
 
 #[derive(Deserialize)]
 struct Response {
@@ -388,8 +310,6 @@ struct Entry {
     updated_at: Option<String>,
     popularity: f64,
     #[serde(default)]
-    popularity_updated_at: Option<String>,
-    #[serde(default)]
     popularity_trend: Option<Trend>,
     #[serde(default)]
     difficulty: Option<Difficulty>,
@@ -436,74 +356,37 @@ async fn fetch_packs(http: &Http) -> Result<Vec<Entry>, Failure> {
         }
     }
     if packs.is_empty() {
-        return Err(Failure::Changed(
-            "ArrowCloud has no packs in its ranking.".to_owned(),
-        ));
+        return Err(Failure::Changed("ArrowCloud has no packs.".to_owned()));
     }
     Ok(packs)
 }
 
-fn newest_update(packs: &[Entry]) -> Option<Timestamp> {
-    let newest = packs
-        .iter()
-        .filter_map(|pack| pack.popularity_updated_at.as_deref())
-        .filter_map(|text| text.parse::<jiff::Timestamp>().ok())
-        .max()?;
-    timestamp(newest)
-}
-
-fn ranking(
-    id: &str,
-    display_name: &str,
-    description: &str,
-    update_time: Option<Timestamp>,
-    entries: usize,
-) -> Ranking {
-    Ranking {
-        path: Some(format!("indexers/{ID}/rankings/{id}")),
-        update_time: update_time.into(),
-        display_name: Some(display_name.to_owned()),
-        description: Some(description.to_owned()),
-        entry_type: Some(Type::PACK.into()),
-        entry_count: Some(number(entries)),
-        page_url: Some(SITE.to_owned()),
-        ..Ranking::default()
-    }
-}
-
-fn entry(
-    pack: &Entry,
-    ranking: &str,
-    position: usize,
-    score: Option<f64>,
-    counts: Option<(i32, i32)>,
-) -> RankingEntry {
-    let (weekly_play_counts, weekly_player_counts) = match pack.popularity_trend.as_ref() {
-        Some(Trend {
-            bucket_days: Some(7),
-            plays,
-            players,
-        }) => (
-            plays.iter().map(|&count| number(count)).collect(),
-            players.iter().map(|&count| number(count)).collect(),
-        ),
+fn site_pack(pack: &Entry) -> SitePack {
+    let weeks = |counts: &[u64]| {
+        counts
+            .iter()
+            .map(|&count| number(count))
+            .collect::<Vec<_>>()
+    };
+    let (plays, players) = match pack.popularity_trend.as_ref() {
+        // The numbers go from oldest to newest.
+        Some(trend) if trend.bucket_days == Some(7) => (weeks(&trend.plays), weeks(&trend.players)),
         _ => (Vec::new(), Vec::new()),
     };
-    RankingEntry {
-        path: Some(format!(
-            "indexers/{ID}/rankings/{ranking}/entries/{}",
-            pack.id
-        )),
-        display_name: Some(pack.name.clone()),
-        r#type: Some(Type::PACK.into()),
-        position: Some(number(position)),
-        score,
-        play_count: counts.map(|(plays, _)| plays),
-        player_count: counts.map(|(_, players)| players),
-        song_count: pack.simfile_count.filter(|count| *count >= 0),
-        weekly_play_counts,
-        weekly_player_counts,
-        ..RankingEntry::default()
+    SitePack {
+        id: pack.id.to_string(),
+        updated_at: pack.updated_at.clone().filter(|time| !time.is_empty()),
+        publication: Publication {
+            display_name: Some(pack.name.clone()),
+            song_count: pack.simfile_count.filter(|count| *count >= 0),
+            levels: levels_of(pack),
+            arrowcloud_popularity: Some(pack.popularity),
+            arrowcloud_weekly_play_count: plays.last().copied(),
+            arrowcloud_weekly_player_count: players.last().copied(),
+            arrowcloud_weekly_play_counts: plays,
+            arrowcloud_weekly_player_counts: players,
+            ..Publication::default()
+        },
     }
 }
 

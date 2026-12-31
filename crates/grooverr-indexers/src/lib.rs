@@ -24,7 +24,7 @@ use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
 pub use grooverr_proto::v1::indexer::Provides;
-use grooverr_proto::v1::{LevelCount, Ranking, RankingEntry, Release};
+use grooverr_proto::v1::{LevelCount, Publication, Release, StepArtist};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
 use serde::{Deserialize, Serialize};
@@ -75,10 +75,6 @@ pub trait Indexer: Send + Sync {
     }
     /// Starts a download of one release.
     async fn download(&self, _release: &Release) -> Result<Download, Failure> {
-        Err(Failure::NotFound)
-    }
-    /// Reads all rankings of this site.
-    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
         Err(Failure::NotFound)
     }
     /// Reads the songs and charts of one pack.
@@ -154,6 +150,24 @@ pub struct PackList {
     /// Levels of one pack, from its page. Only some sites give them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub levels: Vec<LevelCount>,
+    /// What the site knows of packs, also of those that it does not offer. Only in the list of all packs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packs: Vec<SitePack>,
+    /// What the site knows of step artists. Only in the list of all packs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub step_artists: Vec<StepArtist>,
+}
+
+/// What a site knows of one pack.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SitePack {
+    /// Its ID at the site, such as `304`. If the site offers it, its release has the ID `pack-304`.
+    pub id: String,
+    /// When it last changed. Only some sites give it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+    /// Only what the site says: its name, and such as its numbers.
+    pub publication: Publication,
 }
 
 impl From<Vec<Release>> for PackList {
@@ -163,21 +177,6 @@ impl From<Vec<Release>> for PackList {
             ..Self::default()
         }
     }
-}
-
-/// All rankings of one site, with their entries.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct RankingList {
-    /// The ranking.
-    pub ranking: Ranking,
-    /// Its entries, in the order of the site.
-    pub entries: Vec<RankingEntry>,
-    /// Levels of packs, by the path of their entry. Only some sites give them.
-    #[serde(default)]
-    pub levels: HashMap<String, Vec<LevelCount>>,
-    /// The date on which each pack last changed, by its ID. Only some sites give them.
-    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub pack_updates: HashMap<String, String>,
 }
 
 /// The address of each site, by the ID of its indexer. Tests point them at a fake site.
@@ -804,14 +803,6 @@ pub(crate) fn timestamp(time: jiff::Timestamp) -> Option<Timestamp> {
     Some(time.into())
 }
 
-pub(crate) fn parse_timestamp(text: &str) -> Option<Timestamp> {
-    timestamp(text.parse::<jiff::Timestamp>().ok()?)
-}
-
-pub(crate) fn timestamp_from_millis(millis: i64) -> Option<Timestamp> {
-    timestamp(jiff::Timestamp::from_millisecond(millis).ok()?)
-}
-
 pub(crate) fn number<T: TryInto<i32>>(value: T) -> i32 {
     value.try_into().unwrap_or(i32::MAX)
 }
@@ -936,12 +927,7 @@ mod tests {
         let arrowcloud = info("arrowcloud").unwrap();
         assert_eq!(
             arrowcloud.provides,
-            [
-                Provides::RANKINGS,
-                Provides::LEVELS,
-                Provides::PLAYS,
-                Provides::CHARTS,
-            ]
+            [Provides::LEVELS, Provides::PLAYS, Provides::CHARTS,]
         );
         let itg_packs = info("itg-packs").unwrap();
         assert_eq!(

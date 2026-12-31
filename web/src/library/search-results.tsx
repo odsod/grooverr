@@ -9,6 +9,7 @@ import { PackHeadings } from "@/components/pack-row";
 import { ListBox, Loading } from "@/components/page";
 import { ResultTabs } from "@/components/result-tabs";
 import { Button } from "@/components/ui/button";
+import { LIBRARY_NUMBERS } from "@/discover/pack-facts";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { ChartResults } from "@/library/chart-results";
 import { LibraryPacks, PackTree } from "@/library/pack-tree";
@@ -125,7 +126,7 @@ function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
     <ListBox>
       <Few name="Packs" total={packs.length} onAll={() => onChange({ show: "packs" })}>
         <div className="@container">
-          <PackHeadings hasPlays={false} />
+          <PackHeadings numbers={LIBRARY_NUMBERS} />
           <ul>
             <LibraryPacks
               packs={packs.slice(0, FEW)}

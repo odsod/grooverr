@@ -6,7 +6,6 @@ import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 const PROVIDES: Record<Indexer_Provides, string> = {
   [Indexer_Provides.PROVIDES_UNSPECIFIED]: "",
   [Indexer_Provides.RELEASES]: "downloads",
-  [Indexer_Provides.RANKINGS]: "top lists",
   [Indexer_Provides.LEVELS]: "levels",
   [Indexer_Provides.PLAYS]: "plays",
   [Indexer_Provides.CHARTS]: "the packs of a song",

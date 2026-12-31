@@ -15,17 +15,17 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/step_artist.proto.
  */
 export const file_grooverr_v1_step_artist: GenFile = /*@__PURE__*/
-  fileDesc("Ch1ncm9vdmVyci92MS9zdGVwX2FydGlzdC5wcm90bxILZ3Jvb3ZlcnIudjEiswMKClN0ZXBBcnRpc3QSFAoEcGF0aBgBIAEoCUIGik8DGgEDEhwKDGRpc3BsYXlfbmFtZRgCIAEoCUIGik8DGgEDEiUKDWtub3duX2FsaWFzZXMYAyADKAlCDrpIBZIBAhgBik8DGgEDEigKEXB1YmxpY2F0aW9uX2NvdW50GAQgASgFQg26SAQaAigAik8DGgEDEjAKGWxpYnJhcnlfcHVibGljYXRpb25fY291bnQYBSABKAVCDbpIBBoCKACKTwMaAQMSNAodcHVibGljYXRpb25fd2Vla2x5X3BsYXlfY291bnQYBiABKAVCDbpIBBoCKACKTwMaAQMSHAoEdGFncxgHIAMoCUIOukgFkgECGAGKTwMaAQMSPwoTbGF0ZXN0X3B1Ymxpc2hfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAzpZkk9WChpncm9vdmVyci5kYW5jZS9zdGVwLWFydGlzdBIdc3RlcC1hcnRpc3RzL3tzdGVwX2FydGlzdF9pZH0aC3N0ZXAtYXJ0aXN0IgxzdGVwLWFydGlzdHNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("Ch1ncm9vdmVyci92MS9zdGVwX2FydGlzdC5wcm90bxILZ3Jvb3ZlcnIudjEi2wMKClN0ZXBBcnRpc3QSFAoEcGF0aBgBIAEoCUIGik8DGgEDEhwKDGRpc3BsYXlfbmFtZRgCIAEoCUIGik8DGgEDEiUKDWtub3duX2FsaWFzZXMYAyADKAlCDrpIBZIBAhgBik8DGgEDEigKEXB1YmxpY2F0aW9uX2NvdW50GAQgASgFQg26SAQaAigAik8DGgEDEjAKGWxpYnJhcnlfcHVibGljYXRpb25fY291bnQYBSABKAVCDbpIBBoCKACKTwMaAQMSHAoEdGFncxgHIAMoCUIOukgFkgECGAGKTwMaAQMSPwoTbGF0ZXN0X3B1Ymxpc2hfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIzChxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50GAkgASgFQg26SAQaAigAik8DGgEDEicKEGl0Z2NvbnRlbnRfc2NvcmUYCiABKAFCDbpIBBICQAGKTwMaAQM6WZJPVgoaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QSHXN0ZXAtYXJ0aXN0cy97c3RlcF9hcnRpc3RfaWR9GgtzdGVwLWFydGlzdCIMc3RlcC1hcnRpc3RzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * Somebody who makes steps, as the sites name them. It has names, and numbers of their packs. It has nothing about the person.
  *
  * Use it to find more by somebody whose steps a player likes. For their packs, use ListPublications with
  * `"step-artists/..." in step_artists`. For their charts in the library, use ListCharts with
- * `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, use ListStepArtists with
- * `in_ranking()`, or sort by `publication_weekly_play_count`.
+ * `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, sort ListStepArtists by
+ * `-arrowcloud_weekly_play_count` or `-itgcontent_score`.
  *
- * Only a site makes one: it ranks them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
+ * Only a site makes one: it has a score of them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
  * and never makes one, because it is free text. To look in that text, use `has_step_artist()` in ListCharts.
  *
  * @generated from message grooverr.v1.StepArtist
@@ -69,14 +69,6 @@ export type StepArtist = Message<"grooverr.v1.StepArtist"> & {
   libraryPublicationCount: number;
 
   /**
-   * The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
-   * for each of them. Not set if no site counted one of the packs.
-   *
-   * @generated from field: int32 publication_weekly_play_count = 6;
-   */
-  publicationWeeklyPlayCount: number;
-
-  /**
    * The words that sites use for those packs, such as `stream` or `technical`, the most frequent first. They hint at a style. Empty if no site says.
    *
    * @generated from field: repeated string tags = 7;
@@ -90,6 +82,22 @@ export type StepArtist = Message<"grooverr.v1.StepArtist"> & {
    * @generated from field: google.protobuf.Timestamp latest_publish_time = 8;
    */
   latestPublishTime?: Timestamp | undefined;
+
+  /**
+   * The plays of those packs on ArrowCloud in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists
+   * counts for each of them. Not set if ArrowCloud counted none of the packs.
+   *
+   * @generated from field: int32 arrowcloud_weekly_play_count = 9;
+   */
+  arrowcloudWeeklyPlayCount: number;
+
+  /**
+   * Their score on itgcontent.net. The site gives a higher one to those with new packs that people play, and does not say how it works it out. Not set if the
+   * site does not have them, is off, or was not read yet.
+   *
+   * @generated from field: double itgcontent_score = 10;
+   */
+  itgcontentScore: number;
 };
 
 /**

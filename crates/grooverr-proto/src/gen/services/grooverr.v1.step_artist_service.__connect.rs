@@ -170,7 +170,7 @@ pub trait StepArtistService: ::std::marker::Send + ::std::marker::Sync + 'static
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Finds step artists, such as by name, by a ranking, or by the packs that they made.
+    /// Finds step artists, such as by name, or by the packs that they made.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

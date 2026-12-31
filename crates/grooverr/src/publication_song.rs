@@ -8,11 +8,11 @@ use grooverr_core::{
     id::{from_name_alone, sha256},
     text::fold,
 };
-use grooverr_indexers::{ChartSong, PackCharts, PackList, Plays, Provides, RankingList, Want};
+use grooverr_indexers::{ChartSong, PackCharts, PackList, Plays, Provides, Want};
 use grooverr_proto::v1::{
     GetPublicationSongRequest, ListPublicationSongsRequest, ListPublicationSongsResponse,
-    PublicationSong, PublicationSongService, RankingEntry, Release, indexer::State as IndexerState,
-    ranking_entry::Type as EntryType, release::Type as ReleaseType,
+    PublicationSong, PublicationSongService, Release, indexer::State as IndexerState,
+    release::Type as ReleaseType,
 };
 use rusqlite::Connection;
 use serde::Serialize;
@@ -40,31 +40,19 @@ const MIN_BPM: &str = "CAST(json_extract(item.value, '$.minBpm') AS REAL)";
 const MAX_BPM: &str = "CAST(json_extract(item.value, '$.maxBpm') AS REAL)";
 const MIN_LEVEL: &str = "json_extract(item.value, '$.minLevel')";
 const MAX_LEVEL: &str = "json_extract(item.value, '$.maxLevel')";
-const WEEKLY_PLAY_COUNT: &str = "CAST(json_extract(item.value, '$.weeklyPlayCount') AS INTEGER)";
+const ARROWCLOUD_WEEKLY_PLAY_COUNT: &str = "item.value ->> 'arrowcloudWeeklyPlayCount'";
 const STEP_ARTISTS: &str = "COALESCE(json_extract(item.value, '$.stepArtists'), '[]')";
 
-const FUNCTIONS: &[Function] = &[
-    Function {
-        name: "search",
-        arguments: [Some(Argument::Folded), None, None],
-        sql: "has_words(json_extract(item.value, '$.search'), ?)",
-        number: false,
-        order: Some((
-            "CASE WHEN json_extract(item.value, '$.title') = ? THEN 0 WHEN instr(json_extract(item.value, '$.search'), ?) > 0 THEN 1 ELSE 2 END",
-            2,
-        )),
-    },
-    Function {
-        name: "in_ranking",
-        arguments: [Some(Argument::AnyPath), None, None],
-        sql: "EXISTS (SELECT 1 FROM json_each(json_extract(item.value, '$.rankings')) r WHERE json_extract(r.value, '$.ranking') GLOB ?)",
-        number: false,
-        order: Some((
-            "(SELECT MIN(CAST(json_extract(r.value, '$.position') AS INTEGER)) FROM json_each(json_extract(item.value, '$.rankings')) r WHERE json_extract(r.value, '$.ranking') GLOB ?)",
-            1,
-        )),
-    },
-];
+const FUNCTIONS: &[Function] = &[Function {
+    name: "search",
+    arguments: [Some(Argument::Folded), None, None],
+    sql: "has_words(json_extract(item.value, '$.search'), ?)",
+    number: false,
+    order: Some((
+        "CASE WHEN json_extract(item.value, '$.title') = ? THEN 0 WHEN instr(json_extract(item.value, '$.search'), ?) > 0 THEN 1 ELSE 2 END",
+        2,
+    )),
+}];
 
 const fn field(name: &'static str, sql: &'static str, kind: Kind) -> Field {
     Field { name, sql, kind }
@@ -79,7 +67,11 @@ const TABLE: Table = Table {
         field("max_bpm", MAX_BPM, Kind::Number),
         field("min_level", MIN_LEVEL, Kind::Number),
         field("max_level", MAX_LEVEL, Kind::Number),
-        field("weekly_play_count", WEEKLY_PLAY_COUNT, Kind::Number),
+        field(
+            "arrowcloud_weekly_play_count",
+            ARROWCLOUD_WEEKLY_PLAY_COUNT,
+            Kind::Number,
+        ),
         field(
             "repeat",
             "ifnull(json_extract(item.value, '$.repeat'), FALSE)",
@@ -134,14 +126,8 @@ const ORDERS: &[Order] = &[
         "length_seconds",
         "CAST(json_extract(item.value, '$.lengthSeconds') AS INTEGER)",
     ),
-    ("weekly_play_count", WEEKLY_PLAY_COUNT),
+    ("arrowcloud_weekly_play_count", ARROWCLOUD_WEEKLY_PLAY_COUNT),
 ];
-
-#[derive(Clone, Serialize)]
-struct RankingRef {
-    ranking: String,
-    position: i32,
-}
 
 #[derive(Clone, Serialize)]
 struct SongItem<'a> {
@@ -150,7 +136,6 @@ struct SongItem<'a> {
     indexers: Vec<String>,
     title: String,
     search: String,
-    rankings: Vec<RankingRef>,
     publication: &'a str,
     event: Option<&'a str>,
     tags: &'a [String],
@@ -164,22 +149,6 @@ impl<'a> SongItem<'a> {
                 indexers.insert(indexer.to_owned());
             }
         }
-        let mut rankings = Vec::new();
-        for entry in &song.ranking_entries {
-            let Some(path) = entry.path.as_deref() else {
-                continue;
-            };
-            let Some((ranking, _)) = path.split_once("/entries/") else {
-                continue;
-            };
-            if let Some((indexer, _)) = ranking.split_once("/rankings/") {
-                indexers.insert(indexer.to_owned());
-            }
-            rankings.push(RankingRef {
-                ranking: ranking.to_owned(),
-                position: entry.position.unwrap_or(0),
-            });
-        }
         let title = fold(song.display_name.as_deref().unwrap_or_default());
         let artist = fold(song.artist.as_deref().unwrap_or_default());
         let search = format!("{title} {artist}");
@@ -188,7 +157,6 @@ impl<'a> SongItem<'a> {
             indexers: indexers.into_iter().collect(),
             title,
             search,
-            rankings,
             publication: &publication.path,
             event: publication.event.as_deref(),
             tags: &publication.tags,
@@ -200,6 +168,8 @@ struct Catalogue {
     rows: Vec<SongPublication>,
     by_path: HashMap<String, usize>,
     by_release: HashMap<String, String>,
+    /// By the path of an indexer and the ID of the pack there.
+    by_site_pack: HashMap<(String, String), String>,
     by_slug: HashMap<String, Vec<usize>>,
 }
 
@@ -207,11 +177,15 @@ impl Catalogue {
     fn new(rows: Vec<SongPublication>) -> Self {
         let mut by_path = HashMap::new();
         let mut by_release = HashMap::new();
+        let mut by_site_pack = HashMap::new();
         let mut by_slug = HashMap::<String, Vec<usize>>::new();
         for (index, row) in rows.iter().enumerate() {
             by_path.insert(row.path.clone(), index);
             for release in &row.releases {
                 by_release.insert(release.clone(), row.path.clone());
+            }
+            for site_pack in &row.site_packs {
+                by_site_pack.insert(site_pack.clone(), row.path.clone());
             }
             by_slug.entry(row.slug.clone()).or_default().push(index);
         }
@@ -219,11 +193,15 @@ impl Catalogue {
             rows,
             by_path,
             by_release,
+            by_site_pack,
             by_slug,
         }
     }
 
     fn resolve(&self, offer: &SongOffer) -> Option<String> {
+        if offer.publication.is_some() {
+            return offer.publication.clone();
+        }
         if let Some(pack_release) = offer.release.pack_release.as_deref()
             && let Some(path) = self.by_release.get(pack_release)
         {
@@ -253,7 +231,6 @@ struct SiteData {
     newest: PackList,
     searches: Vec<PackList>,
     packs: Vec<Release>,
-    rankings: Vec<RankingList>,
     chart_songs: Vec<(String, Vec<ChartSong>)>,
     /// The plays of the charts of each pack that was counted, by its ID and their hashes.
     plays: HashMap<String, HashMap<String, i32>>,
@@ -263,13 +240,14 @@ struct SiteData {
 struct SongOffer {
     site: usize,
     release: Release,
-    ranking: Option<(String, RankingEntry)>,
+    /// Its pack, if it is known by its ID at the site.
+    publication: Option<String>,
     /// The hashes of its charts, with their plays this week if its pack was counted.
     charts: Vec<(String, Option<i32>)>,
 }
 
 impl SongOffer {
-    fn new(site: usize, release: Release, ranking: Option<(String, RankingEntry)>) -> Option<Self> {
+    fn new(site: usize, release: Release) -> Option<Self> {
         let song = release.r#type.and_then(|kind| kind.as_known()) == Some(ReleaseType::SONG);
         let named = release
             .display_name
@@ -278,7 +256,7 @@ impl SongOffer {
         (song && named).then_some(Self {
             site,
             release,
-            ranking,
+            publication: None,
             charts: Vec::new(),
         })
     }
@@ -325,26 +303,8 @@ impl SongBuilder {
         if let Some(path) = self.offers.iter().find_map(SongOffer::release_path) {
             return path.to_owned();
         }
-        if let Some((path, _)) = self.offers.iter().find_map(|offer| offer.ranking.as_ref()) {
-            return path.clone();
-        }
         format!("{}\0{}", self.title(), self.artist().unwrap_or_default())
     }
-}
-
-fn ranking_offer(entry: &RankingEntry, site: usize) -> Option<SongOffer> {
-    if entry.r#type.and_then(|kind| kind.as_known()) != Some(EntryType::SONG) {
-        return None;
-    }
-    let path = entry.path.clone().filter(|path| !path.is_empty())?;
-    let release = Release {
-        display_name: entry.display_name.clone(),
-        r#type: Some(ReleaseType::SONG.into()),
-        artist: entry.artist.clone(),
-        pack_display_name: entry.pack_display_name.clone(),
-        ..Release::default()
-    };
-    SongOffer::new(site, release, Some((path, entry.clone())))
 }
 
 fn song_slug(title: &str, artist: Option<&str>) -> String {
@@ -367,8 +327,6 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
             continue;
         };
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
-        let rankings =
-            answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default();
         let chart_songs = if info.gives(Provides::CHARTS) {
             answer::saved_prefix::<PackCharts>(conn, &path, "charts:")?
                 .into_iter()
@@ -396,7 +354,6 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
             newest,
             searches,
             packs: Vec::new(),
-            rankings,
             chart_songs,
             plays,
             path,
@@ -447,7 +404,7 @@ fn load_step_artist_names(conn: &Connection) -> Result<HashMap<String, String>, 
     Ok(names)
 }
 
-fn site_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
+fn site_offers(index: usize, site: &SiteData, catalogue: &Catalogue) -> Vec<SongOffer> {
     let mut offers = Vec::new();
     let releases = site
         .packs
@@ -455,46 +412,21 @@ fn site_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
         .chain(&site.newest.releases)
         .chain(site.searches.iter().flat_map(|search| &search.releases));
     for release in releases {
-        if let Some(offer) = SongOffer::new(index, release.clone(), None) {
+        if let Some(offer) = SongOffer::new(index, release.clone()) {
             offers.push(offer);
         }
     }
-    for offer in chart_offers(index, site) {
+    for offer in chart_offers(index, site, catalogue) {
         offers.push(offer);
-    }
-    for list in &site.rankings {
-        offers.extend(
-            list.entries
-                .iter()
-                .filter_map(|entry| ranking_offer(entry, index)),
-        );
     }
     offers
 }
 
-fn chart_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
-    let mut pack_names = HashMap::<&str, &str>::new();
-    for list in &site.rankings {
-        for entry in &list.entries {
-            if entry.r#type.and_then(|kind| kind.as_known()) != Some(EntryType::PACK) {
-                continue;
-            }
-            let Some(id) = entry
-                .path
-                .as_deref()
-                .and_then(|path| path.rsplit_once("/entries/"))
-                .map(|(_, id)| id)
-            else {
-                continue;
-            };
-            if let Some(name) = entry.display_name.as_deref() {
-                pack_names.entry(id).or_insert(name);
-            }
-        }
-    }
+fn chart_offers(index: usize, site: &SiteData, catalogue: &Catalogue) -> Vec<SongOffer> {
     let mut offers = Vec::new();
     for (id, songs) in &site.chart_songs {
-        let Some(name) = pack_names.get(id.as_str()) else {
+        let site_pack = (site.path.clone(), id.clone());
+        let Some(publication) = catalogue.by_site_pack.get(&site_pack) else {
             continue;
         };
         let plays = site.plays.get(id);
@@ -513,11 +445,11 @@ fn chart_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
                 display_name: Some(song.title.clone()),
                 r#type: Some(ReleaseType::SONG.into()),
                 artist: song.artist.clone(),
-                pack_display_name: Some((*name).to_owned()),
                 steps,
                 ..Release::default()
             };
-            if let Some(mut offer) = SongOffer::new(index, release, None) {
+            if let Some(mut offer) = SongOffer::new(index, release) {
+                offer.publication = Some(publication.clone());
                 // A chart that nobody played is not in the counts.
                 let count = |hash| plays.map(|plays| plays.get(hash).copied().unwrap_or(0));
                 offer.charts = song
@@ -565,7 +497,7 @@ fn load_shared_charts(conn: &Connection) -> Result<SharedCharts, Error> {
         "SELECT chart_publication.hash, publication.path FROM chart_publication
             JOIN publication ON publication.path = chart_publication.publication
             WHERE chart_publication.hash IN (SELECT hash FROM chart_publication GROUP BY hash HAVING count(*) > 1)
-            ORDER BY publication.value ->> 'weeklyPlayCount' DESC NULLS LAST, publication.path",
+            ORDER BY publication.value ->> 'arrowcloudWeeklyPlayCount' DESC NULLS LAST, publication.path",
     )?;
     let mut shared = SharedCharts::new();
     for row in statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))? {
@@ -637,9 +569,9 @@ fn build_song(
         .flat_map(|offer| &offer.charts)
         .map(|(hash, plays)| (hash, *plays))
         .collect::<BTreeMap<_, _>>();
-    song.weekly_play_count = charts.values().copied().sum::<Option<i32>>();
+    song.arrowcloud_weekly_play_count = charts.values().copied().sum::<Option<i32>>();
     if charts.is_empty() {
-        song.weekly_play_count = None;
+        song.arrowcloud_weekly_play_count = None;
     }
     for hash in charts.keys() {
         let packs = context.shared.get(*hash).map_or(&[][..], Vec::as_slice);
@@ -654,19 +586,6 @@ fn build_song(
                 song.other_publications.push(other.clone());
             }
         }
-    }
-    let mut seen = HashSet::new();
-    for offer in &builder.offers {
-        let Some((entry_path, entry)) = &offer.ranking else {
-            continue;
-        };
-        if !seen.insert(entry_path.clone()) {
-            continue;
-        }
-        let mut entry = entry.clone();
-        entry.pack = None;
-        entry.song = None;
-        song.ranking_entries.push(entry);
     }
     if let Some(pack) = pack {
         let title = song.display_name.clone().unwrap_or_default();
@@ -739,7 +658,7 @@ fn join(
     let mut builders = Vec::<SongBuilder>::new();
     let mut by_publication = HashMap::<String, Vec<usize>>::new();
     for (index, site) in sites.iter().enumerate() {
-        for offer in site_offers(index, site) {
+        for offer in site_offers(index, site, catalogue) {
             let Some(publication) = catalogue.resolve(&offer) else {
                 continue;
             };
@@ -859,15 +778,6 @@ fn list(
     }
     let catalogue = Catalogue::new(rows);
     let mut sites = load_sites(conn)?;
-    if let Some(ranking) = condition.ranking.as_deref()
-        && !sites.iter().any(|site| {
-            site.rankings
-                .iter()
-                .any(|list| list.ranking.path.as_deref() == Some(ranking))
-        })
-    {
-        return Err(error::not_found(ranking));
-    }
     if only.is_some() {
         let releases = catalogue.all_releases();
         add_pack_answers(conn, &mut sites, &releases)?;

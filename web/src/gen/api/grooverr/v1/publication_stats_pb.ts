@@ -20,7 +20,8 @@ export const file_grooverr_v1_publication_stats: GenFile = /*@__PURE__*/
 /**
  * What people play in a publication, in numbers, as each site measures it. A publication has exactly one.
  *
- * Use it to see which songs of a pack are played now. What a site says of the whole pack is in `ranking_entries` of the publication.
+ * Use it to see which songs of a pack are played now. What a site says of the whole pack is in the fields
+ * of the publication with the name of the site.
  *
  * Grooverr asks the sites when somebody calls GetPublicationStats, and counts. It keeps nothing about the players.
  *

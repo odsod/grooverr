@@ -10,7 +10,8 @@ import "grooverr/v1/problem.proto";
 import "grooverr/v1/rules.proto";
 
 // A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
-// CreateDownload gets what it found. ListRankings has their lists.
+// CreateDownload gets what it found. What a site measures is in the fields with its name, such as
+// `arrowcloud_popularity` of a publication.
 //
 // Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
 // comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
@@ -61,7 +62,7 @@ message Indexer {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).string.(web_url) = true
   ];
-  // Grooverr may ask it. If not, it is left out of searches and rankings.
+  // Grooverr may ask it. If not, it is left out of searches, and what it said is not in the catalogue.
   bool enabled = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
   // What the site gives. It is the same for all users, and changes only with a new version of Grooverr.
   repeated Provides provides = 8 [
@@ -75,8 +76,6 @@ message Indexer {
     PROVIDES_UNSPECIFIED = 0;
     // Packs or songs to download: see ReleaseService. Only then does `priority` say where a download comes from.
     RELEASES = 1;
-    // Lists of what is good: see RankingService.
-    RANKINGS = 2;
     // How many charts a pack has at each level.
     LEVELS = 3;
     // The plays of each chart in the last days: see GetPublicationStats.

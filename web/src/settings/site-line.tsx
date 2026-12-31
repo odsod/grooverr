@@ -7,8 +7,6 @@ import { dayWord, givesText, siteTrouble } from "@/settings/site-words";
 
 type SiteLineProps = {
   site: Indexer;
-  /** The names of its top lists. */
-  rankings: string[];
   /** For a role that can only look. */
   disabled: boolean;
   onTurn: (enabled: boolean) => void;
@@ -20,7 +18,7 @@ type SiteLineProps = {
 
 /** One site: if Grooverr asks it, and how that goes. */
 export function SiteLine(props: SiteLineProps) {
-  const { site, rankings, disabled, onTurn, onTest, isTesting, works } = props;
+  const { site, disabled, onTurn, onTest, isTesting, works } = props;
   const { displayName, siteUrl, enabled } = site;
   return (
     <div className="grid grid-cols-1 gap-1 py-3 pr-3">
@@ -41,9 +39,7 @@ export function SiteLine(props: SiteLineProps) {
         </Button>
         <Switch aria-label={displayName} checked={enabled} disabled={disabled} onCheckedChange={onTurn} />
       </div>
-      <p className="text-muted-foreground">
-        Gives {givesText(site)}.{rankings.length > 0 && ` Ranks by: ${[...new Set(rankings)].join(" · ")}.`}
-      </p>
+      <p className="text-muted-foreground">Gives {givesText(site)}.</p>
       <SiteState site={site} works={works} />
     </div>
   );

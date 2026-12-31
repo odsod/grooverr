@@ -1,14 +1,17 @@
 //! `GetPublicationStats`: the plays of the charts of a publication, counted from the list of a site (ADR-0037).
 
 use buffa_types::google::protobuf::Timestamp;
-use grooverr_indexers::{Provides, indexers_that};
+use grooverr_indexers::Provides;
 use grooverr_proto::v1::{PublicationStats, publication_stats};
 use rusqlite::{Connection, OptionalExtension};
 
 use crate::{
     app::App,
-    indexer::{FetchError, answer},
-    server::error::{self, Error},
+    indexer::{self, FetchError, answer},
+    server::{
+        error::{self, Error},
+        row,
+    },
 };
 
 const WEEK_SECONDS: i64 = 7 * 24 * 60 * 60;
@@ -25,71 +28,27 @@ fn target(
     publication_path: &str,
     full_path: &str,
 ) -> Result<Option<Target>, Error> {
-    let exists: bool = conn.query_row(
-        "SELECT EXISTS (SELECT 1 FROM publication WHERE path = ?)",
-        [publication_path],
-        |row| row.get(0),
-    )?;
-    if !exists {
-        return Err(error::not_found(full_path));
-    }
-    let plays = indexers_that(Provides::PLAYS)
-        .map(|info| info.id)
-        .collect::<Vec<_>>();
-    let mut statement = conn.prepare(
-        "SELECT ranking, json_extract(entry, '$.path'),
-                (SELECT ifnull(max(entry ->> 'playCount'), 0) FROM publication_ranking played
-                    WHERE played.publication = publication_ranking.publication)
-            FROM publication_ranking
-            WHERE publication = ? ORDER BY ranking, position",
-    )?;
-    let rows = statement.query_map([publication_path], |row| {
-        Ok((
-            row.get::<_, String>(0)?,
-            row.get::<_, Option<String>>(1)?,
-            row.get::<_, i32>(2)?,
-        ))
-    })?;
-    let mut found = None;
-    for row in rows {
-        let (ranking, Some(entry_path), expected) = row? else {
-            continue;
-        };
-        let Some(indexer) = ranking
-            .strip_prefix("indexers/")
-            .and_then(|rest| rest.split('/').next())
-            .filter(|indexer| plays.contains(indexer))
-        else {
-            continue;
-        };
-        let Some(pack_id) = entry_path
-            .rsplit('/')
-            .next()
-            .filter(|part| !part.is_empty())
-        else {
-            continue;
-        };
-        found = Some((format!("indexers/{indexer}"), pack_id.to_owned(), expected));
-        break;
-    }
-    let Some((indexer, pack_id, expected)) = found else {
-        return Ok(None);
-    };
-    let enabled: Option<bool> = conn
+    let found = conn
         .query_row(
-            "SELECT enabled FROM indexer WHERE path = ?",
-            [&indexer],
-            |row| row.get(0),
+            "SELECT site_packs, ifnull(value ->> 'arrowcloudWeeklyPlayCount', 0) FROM publication WHERE path = ?",
+            [publication_path],
+            |row| Ok((row::json::<Vec<(String, String)>>(row, "site_packs")?, row.get(1)?)),
         )
         .optional()?;
-    if enabled != Some(true) {
-        return Ok(None);
+    let Some((site_packs, expected)) = found else {
+        return Err(error::not_found(full_path));
+    };
+    for (indexer, pack_id) in site_packs.unwrap_or_default() {
+        let counts = indexer::info_of(&indexer).is_some_and(|info| info.gives(Provides::PLAYS));
+        if counts && indexer::get(conn, &indexer)?.enabled == Some(true) {
+            return Ok(Some(Target {
+                indexer,
+                pack_id,
+                expected,
+            }));
+        }
     }
-    Ok(Some(Target {
-        indexer,
-        pack_id,
-        expected,
-    }))
+    Ok(None)
 }
 
 pub(crate) fn since_week() -> Timestamp {

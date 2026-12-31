@@ -319,7 +319,7 @@ impl ::protovalidate_buffa::Validate for Event {
                 }
             }
         }
-        if let Some(v) = self.publication_weekly_play_count {
+        if let Some(v) = self.arrowcloud_weekly_play_count {
             {
                 #[allow(
                     unused_imports,
@@ -336,8 +336,8 @@ impl ::protovalidate_buffa::Validate for Event {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(12i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("publication_weekly_play_count")),
+                                    Some(13i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("arrowcloud_weekly_play_count")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
                                 ],
@@ -705,7 +705,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::EventView<'_> {
                 }
             }
         }
-        if let Some(v) = self.publication_weekly_play_count {
+        if let Some(v) = self.arrowcloud_weekly_play_count {
             {
                 #[allow(
                     unused_imports,
@@ -722,8 +722,8 @@ impl ::protovalidate_buffa::Validate for __buffa::view::EventView<'_> {
                             field: ::protovalidate_buffa::FieldPath {
                                 elements: ::std::vec![
                                     ::protovalidate_buffa::FieldPathElement { field_number :
-                                    Some(12i32), field_name :
-                                    Some(::std::borrow::Cow::Borrowed("publication_weekly_play_count")),
+                                    Some(13i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("arrowcloud_weekly_play_count")),
                                     field_type : Some(::protovalidate_buffa::FieldType::Int32),
                                     key_type : None, value_type : None, subscript : None, },
                                 ],

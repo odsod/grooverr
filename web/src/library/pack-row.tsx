@@ -6,6 +6,7 @@ import { ErrorNotice } from "@/components/notice";
 import { type PackFacts, PackRow } from "@/components/pack-row";
 import { Button } from "@/components/ui/button";
 import { GetButton } from "@/discover/get-button";
+import { LIBRARY_NUMBERS } from "@/discover/pack-facts";
 import { hasFacts, PublicationFacts } from "@/discover/publication-facts";
 import { useGet } from "@/discover/use-downloads";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
@@ -34,7 +35,7 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
     <PackRow
       facts={facts}
       picture={pack.bannerUrl}
-      hasPlays={false}
+      numbers={LIBRARY_NUMBERS}
       isOpen={isOpen}
       onToggle={onToggle}
       action={

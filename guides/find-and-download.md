@@ -31,13 +31,13 @@ For a name:
 
 If the person asks for something good and names nothing, use `ListPublications` with one of these filters. Add `pack == null` to each, for what the library does not have:
 
-- What people play now: `orderBy: "-weekly_play_count"`, without a filter. For songs at a level, call `ListPublicationSongs` with the same order and
+- What people play now: `orderBy: "-arrowcloud_weekly_play_count"`, without a filter. For songs at a level, call `ListPublicationSongs` with the same order and
   `min_level <= 11 && max_level >= 9`: it gives the songs of the most played packs first.
-- The top list of one site: `in_ranking("indexers/.../rankings/...")`. `ListRankings` with `parent: "indexers/-"` has the paths. `rankingEntries` has the plays and the players.
+- By another number of one site: sort by `-arrowcloud_popularity`, `-arrowcloud_weekly_player_count` or `-etterna_online_play_count`. A field with the name of a site is what that site measures. Do not add up or compare the numbers of two sites. The plays on Etterna Online are of all time and on a keyboard.
 - For the level of the person: `chart_count(9, 11) >= 10`. It leaves out the packs whose levels no site knows. Say so, and do not search for those one by one, because each search asks the sites.
 - By kind: `"stream" in tags`. It leaves out the packs without tags.
 - Of an event: `event == "events/..."`. `ListEvents` has the paths.
-- By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-publication_weekly_play_count` or
+- By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-arrowcloud_weekly_play_count`, `-itgcontent_score` or
   `-latest_publish_time`. Those plays are of whole packs, also of those by many people, so do not say that they are of the charts of one person. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
 
 For what you found:
@@ -46,7 +46,7 @@ For what you found:
 - A field that is not set is not known. It is not zero.
 - Check `unreachable`: if an indexer failed, call `GetIndexer` to see why and tell the person. What it said before is still in the results. If the catalogue is empty, the sites are not read yet: call `RefreshIndexer`, or try again after some minutes.
 - To see the songs of a pack without downloading it, call `ListPublicationSongs` with the publication as `parent`.
-- What people play now: `ListPublicationSongs` with `parent: "publications/-"`, `order_by: "-weekly_play_count"` and `filter: "!repeat"`, so that a song in several packs is
+- What people play now: `ListPublicationSongs` with `parent: "publications/-"`, `order_by: "-arrowcloud_weekly_play_count"` and `filter: "!repeat"`, so that a song in several packs is
   there once. Add a level, such as `min_level <= 11 && max_level >= 9`.
 - For the plays and players of each chart of one pack, call `GetPublicationStats`. Do not call it for each pack of a list, because it asks a site.
 - If a person wants to hear or see a song first, call `GetReleasePreview` with its `releasePreview`. It can take some seconds, because the server gets the song from the site. A download of it after that asks the site for no file.

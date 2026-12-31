@@ -6,13 +6,11 @@ import { useEffect, useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { isCatalogue } from "@/api/from-sites";
-import { siteOf } from "@/discover/format";
-import { type Names, rankingName } from "@/discover/search";
+import type { Names } from "@/discover/search";
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
 import { Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
 import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_service_pb";
-import { RankingService } from "@/gen/api/grooverr/v1/ranking_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
@@ -132,11 +130,6 @@ export function useSiteNames() {
   return nameIn(useSites().data ?? []);
 }
 
-/** The lists that sites publish, such as the popular packs. */
-export function useRankings() {
-  return useQuery(RankingService.method.listRankings, { parent: "indexers/-", maxPageSize: LARGEST_PAGE }, kept);
-}
-
 /** Events, as the server orders them. There are some hundreds. */
 export function useEvents(filter = "", orderBy = "", enabled = true) {
   return useInfiniteQuery(
@@ -165,15 +158,10 @@ export function useNames(): Names {
   const siteName = useSiteNames();
   const events = resultsOf(useEvents().data);
   const artists = resultsOf(useStepArtists().data);
-  const rankings = useRankings().data?.results ?? [];
   return {
     event: nameIn(events),
     artist: nameIn(artists),
     site: siteName,
-    list: (path) => {
-      const ranking = rankings.find((each) => each.path === path);
-      return ranking ? rankingName(ranking, siteName(siteOf(path))) : idOf(path);
-    },
   };
 }
 
