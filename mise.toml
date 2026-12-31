@@ -208,7 +208,7 @@ dir = "web"
 run = "node tools/pictures.ts"
 
 [tasks."web:screenshots"]
-description = "Make the pictures of the README again, with a library that is made for them"
+description = "Make the pictures of the README again: `IN_THE_GROOVE=<folder of the pack> mise run web:screenshots`"
 depends = ["web:build"]
 dir = "web"
 run = ["cargo build --quiet --package grooverr", "playwright test --config screenshots/playwright.config.ts"]

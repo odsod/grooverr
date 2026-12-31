@@ -1,18 +1,30 @@
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 /**
  * A library for the pictures in the README, with real packs of In The Golf and In The Groove: their names, songs, levels and small banners. The
- * steps and the music are made here, because those of the packs belong to their makers.
+ * steps and the music are made here, because those of the packs belong to their makers. Only the open song has its real steps.
  */
 import packs from "./library.json" with { type: "json" };
 
 type Song = (typeof packs)[number]["songs"][number];
 
 export const SONG_COUNT = packs.flatMap(({ songs }) => songs).length;
-/** The song that is open in the pictures. It has a banner too. */
-export const OPEN = { pack: "In The Groove 2", song: "Agent Blatant" };
+/** The song that is open in the pictures. It is the real one, so that its arrows and its radar are. */
+export const OPEN = { pack: "In The Groove", song: "Bend Your Mind" };
 
 const banner = (name: string) => readFile(new URL(`banners/${name}.jpg`, import.meta.url));
+
+/** A file of the open song. It belongs to its makers, so it is not in the repo. */
+async function realFile(name: string): Promise<Buffer> {
+  const pack = process.env.IN_THE_GROOVE;
+  if (!pack) throw new Error(`set IN_THE_GROOVE to the folder of the pack "${OPEN.pack}"`);
+  const file = await readFile(join(pack, OPEN.song, name));
+  if (!name.endsWith(".sm")) return file;
+  const text = file.toString("latin1");
+  const named = text.replace(/#MUSIC:[^;]*;/, "#MUSIC:song.wav;").replace(/#BANNER:[^;]*;/, "#BANNER:banner.png;");
+  return Buffer.from(named, "latin1");
+}
 
 /** The files of the library, by their paths. */
 export async function demoLibrary(): Promise<Record<string, Buffer>> {
@@ -26,10 +38,11 @@ export async function demoLibrary(): Promise<Record<string, Buffer>> {
     files[`${pack}/banner.jpg`] = await banner(name);
     for (const [index, song] of songs.entries()) {
       seed += 1;
-      files[`${pack}/${index}/song.ssc`] = Buffer.from(simfile(song, seed));
       files[`${pack}/${index}/song.wav`] = silence(song.seconds);
-      if (name === OPEN.pack && song.title === OPEN.song)
-        files[`${pack}/${index}/banner.jpg`] = await banner(song.title);
+      if (name === OPEN.pack && song.title === OPEN.song) {
+        files[`${pack}/${index}/song.sm`] = await realFile(`${song.title}.sm`);
+        files[`${pack}/${index}/banner.png`] = await realFile(`${song.title}-banner.png`);
+      } else files[`${pack}/${index}/song.ssc`] = Buffer.from(simfile(song, seed));
     }
   }
   return files;
@@ -65,7 +78,9 @@ function steps(level: number, { bpm, seconds }: Song, random: () => number, colu
   const rows = 16;
   return Array.from({ length: measures }, (_, measure) => {
     const busy = 0.35 + 0.65 * Math.abs(Math.sin((measure / measures) * Math.PI * 2.5));
-    const every = rows / Math.max(1, Math.min(grid, grid * busy > grid / 2 ? grid : grid / 2));
+    // Only the busiest parts have sixteenths, as a chart of this level has.
+    const isFull = busy > (grid === rows ? 0.88 : 0.5);
+    const every = rows / Math.max(1, isFull ? grid : grid / 2);
     const lines = Array.from({ length: rows }, () => Array.from({ length: columns }, () => "0"));
     if (measure > 1)
       for (let row = 0; row < rows; row += every) {
@@ -76,10 +91,14 @@ function steps(level: number, { bpm, seconds }: Song, random: () => number, colu
         if (row % 8 === 0 && grid > 2 && random() < 0.3) line[(column + 2) % columns] = "1";
         last = column;
       }
-    if (measure > 1 && every >= 4 && random() < 0.4) {
+    if (measure > 1 && every >= 2 && random() < 0.4) {
       const [first, end] = [lines[0], lines[3]];
       const free = first?.indexOf("1") ?? -1;
-      if (first && end && free >= 0) [first[free], end[free]] = ["2", "3"];
+      if (first && end && free >= 0) {
+        [first[free], end[free]] = ["2", "3"];
+        // The arrow is held, so no other step is on it.
+        for (const line of lines.slice(1, 3)) line[free] = "0";
+      }
     }
     return lines.map((line) => line.join("")).join("\n");
   }).join("\n,\n");

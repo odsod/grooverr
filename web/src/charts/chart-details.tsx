@@ -5,6 +5,7 @@ import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } 
 import { useState } from "react";
 
 import { quote } from "@/api/filter";
+import { ChartRadar } from "@/charts/chart-radar";
 import { formatBpm, formatLength, formatMovement, UNKNOWN } from "@/charts/format";
 import { MovementHint } from "@/charts/movement-hint";
 import { HeartButton } from "@/components/heart-button";
@@ -170,6 +171,9 @@ export function ChartCard(props: ChartCardProps) {
           {isWhole ? "Less" : "More"}
           {isWhole ? <ChevronDownIcon /> : <ChevronUpIcon />}
         </Button>
+      </div>
+      <div className={cn(!isWhole && "max-md:hidden")}>
+        <ChartRadar chart={chart} />
       </div>
       <dl className={cn("grid grid-cols-[auto_1fr] gap-x-4 gap-y-1", !isWhole && "max-md:hidden")}>
         <div className="contents">

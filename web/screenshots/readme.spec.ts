@@ -24,7 +24,7 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
   await logIn(page);
   await openSong(page);
   await page.getByRole("button", { name: "Play this chart" }).click();
-  await page.getByRole("region", { name: "Preview" }).getByRole("slider", { name: "Place in the song" }).fill("48");
+  await page.getByRole("region", { name: "Preview" }).getByRole("slider", { name: "Place in the song" }).fill("24");
   await page.waitForTimeout(800);
   await takeWindow(browser, page, `${FOLDER}/library.png`);
   await page.getByRole("button", { name: "Close the preview" }).click();
@@ -53,14 +53,14 @@ test("the pictures of the README", async ({ page, browser, grooverr }) => {
 
 async function openSong(page: Page) {
   await page.getByRole("button", { name: OPEN.pack, exact: true }).click();
-  await page
-    .getByRole("button", { name: new RegExp(`^${OPEN.song}`) })
-    .first()
-    .click();
+  const row = page.getByRole("button", { name: new RegExp(`^${OPEN.song}`) }).first();
+  await row.click();
   await page
     .getByRole("region", { name: OPEN.song })
-    .getByRole("button", { name: /^Hard / })
+    .getByRole("button", { name: /^Challenge / })
     .click();
+  // The song is in the picture, also below the long head of its pack.
+  await row.evaluate((button) => button.scrollIntoView({ block: "center" }));
 }
 
 /** From which share of the points each grade of a passed play is, from four stars to C-. The number of a grade is its place. */

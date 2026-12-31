@@ -9,6 +9,7 @@ use std::{
 };
 
 use deadlib_audio_decode::{DecodeOptions, file_length_seconds};
+use deadsync_rules::stream::stream_measure_densities;
 use deadsync_simfile::{
     cache::{SerializableChartData, SerializableSongData},
     song::{ParseSongOptions, SongAnalyzer, SongParseScratch, parse_song_file_in},
@@ -377,6 +378,7 @@ fn stats(parsed: &SerializableChartData, steps_type: StepsType) -> chart::Stats 
         peak_notes_per_second: parsed.max_nps.is_finite().then_some(parsed.max_nps),
         measure_count: i32::try_from(parsed.total_measures).ok(),
         stream_measure_count: Some(count(parsed.total_streams)),
+        timed_stream_measure_count: timed_stream_measures(parsed),
         stream_breakdown: text(&parsed.detailed_breakdown),
         // DeadSync has 0 for a chart with too few streams.
         matrix_rating: (parsed.matrix_rating > 0.0).then_some(parsed.matrix_rating),
@@ -403,6 +405,24 @@ fn stats(parsed: &SerializableChartData, steps_type: StepsType) -> chart::Stats 
         stats.patterns = patterns(parsed).into();
     }
     stats
+}
+
+/// The steps of a measure of stream, as DeadSync counts them.
+const STREAM_STEPS: u8 = 16;
+/// The steps of a measure of stream that takes a second or less.
+const FAST_STREAM_STEPS: u8 = 8;
+
+/// Measures of stream, also those of a fast song, which has its runs in eighths.
+fn timed_stream_measures(parsed: &SerializableChartData) -> Option<i32> {
+    let lanes = rssp::supported_stepstype_lanes_bytes(parsed.chart_type.as_bytes())?;
+    let steps = stream_measure_densities(&parsed.notes, lanes);
+    let measures = steps.iter().zip(&parsed.measure_nps_vec);
+    let streams = measures.filter(|&(&steps, &steps_per_second)| {
+        // In a second or less, there are at least as many steps per second as steps. DeadSync rounds the first.
+        let is_fast = steps_per_second + 0.001 >= f64::from(steps);
+        steps >= STREAM_STEPS || (is_fast && steps >= FAST_STREAM_STEPS)
+    });
+    i32::try_from(streams.count()).ok()
 }
 
 fn patterns(parsed: &SerializableChartData) -> chart::stats::Patterns {
@@ -495,4 +515,42 @@ fn whole_seconds(seconds: f32) -> Option<i32> {
 /// The API has `int32`, as protobuf advises for JSON. No count is near its end.
 pub(crate) fn count(value: u32) -> i32 {
     i32::try_from(value).unwrap_or(i32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The measures of stream of ten measures with so many steps at this tempo: as DeadSync counts them, and by time.
+    fn streams(steps_in_measure: usize, bpm: &str) -> [Option<i32>; 2] {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("song.sm");
+        let rows = ["1000", "0100", "0010", "0001"].iter().cycle();
+        let rows = rows.take(steps_in_measure).copied().collect::<Vec<_>>();
+        let notes = vec![rows.join("\n"); 10].join("\n,\n");
+        let song = format!(
+            "#TITLE:Song;\n#OFFSET:0;\n#BPMS:{bpm};\n#STOPS:;\n#NOTES:\ndance-single:\n:\nHard:\n9:\n0,0,0,0,0:\n{notes}\n;\n"
+        );
+        fs::write(&file, song).unwrap();
+        let read = SongReader::default().read(&file).unwrap();
+        let stats = read.charts[0].stats.as_option().unwrap();
+        [stats.stream_measure_count, stats.timed_stream_measure_count]
+    }
+
+    #[test]
+    fn library_ac35_eighths_of_a_fast_song_are_stream_by_time() {
+        for (steps, bpm, expected) in [
+            (16, "0=120", [10, 10]),
+            (8, "0=120", [0, 0]),
+            (8, "0=239", [0, 0]),
+            (8, "0=240", [0, 10]),
+            (8, "0=300", [0, 10]),
+            (4, "0=300", [0, 0]),
+            // Only the last five measures are fast.
+            (8, "0=150,20=300", [0, 5]),
+        ] {
+            let found = streams(steps, bpm);
+            assert_eq!(found, expected.map(Some), "{steps} steps at {bpm}");
+        }
+    }
 }

@@ -39,6 +39,30 @@ design:
 - Filter songs, such as by a playlist or by "on no list" → all songs found can be put on a list at once.
 - Refresh the library → it starts at once, and the page shows the progress.
 
+### Grooverr Radar
+
+- Open a chart → a shape with six axes shows its character: what it is about, and not how hard it is. The level says that.
+- Each axis has its name and its value as text. A screen reader reads the same.
+
+| Axis       | Is                                                                     | Outer edge | The popup says                                                                                                         |
+| ---------- | ---------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Speed**  | The most notes in one second                                           | 16         | The most notes in one second, at the fastest place of the chart.                                                       |
+| **Stream** | Measures of stream, as a part of all measures                          | 80%        | How much of the chart is stream: measures with 16 steps or more, or with 8 in a fast song, from 240 BPM.               |
+| **Holds**  | Holds and rolls, for each step                                         | 25%        | How often an arrow must be held down, or tapped many times.                                                            |
+| **Jumps**  | Jumps, as a part of all steps                                          | 20%        | How many of the steps are two or more arrows at once.                                                                  |
+| **Twist**  | Crossovers, for each step                                              | 10%        | How often the legs cross, so that the body turns.                                                                      |
+| **Tricks** | Footswitches, sideswitches, jacks and brackets together, for each step | 15%        | How often the feet do something special: change on one arrow, repeat an arrow fast, or press two arrows with one foot. |
+
+- Point at the name of an axis, press it, or reach it with the keyboard → a popup explains it, with the counts behind the value, such as "8 footswitches,
+  2 jacks". Escape or a press beside it closes it.
+- A measure is stream if it has 16 steps, or if it has 8 and takes one second or less, as from 240 BPM on. A fast song has its runs in eighths, and they feel the same.
+  Stream of the game, such as in a breakdown, counts only those with 16.
+- The axes are in this order, clockwise from the top. The edges are the same for all charts, so two shapes can be compared.
+- A value above the edge → the shape stops at the edge, and the text has the real value.
+- More than zero, but less than half a percent → the text is "<1%".
+- Zero is on a small ring, at 10% of the way from the center to the edge, so that the shape stays whole. An axis at zero has no dot.
+- On a phone, the radar is behind "More", with the other numbers.
+
 ### Corrections
 
 - Correct the name, series, sort title or year of a pack → the game shows it after the sync and its next start.
@@ -69,6 +93,9 @@ design:
 - An old song cannot be converted → it stays as it is and says why. The others of its pack are converted.
 - What a chart plays like is not known, such as for two pads, for an easy chart or for a keyboard → the page says so, and never shows zero.
   A filter by it does not find the chart.
+- An axis of the radar is not known, such as Twist and Tricks for a pad where nobody knows which foot takes an arrow → its line is dashed, its text says
+  "not known", and the shape is open there. It never looks like zero.
+- The steps of a chart are not counted, or it has none → the page says so in place of the radar, and shows no empty shape.
 - The library cannot be written → all else works. A correction says so, and changes nothing.
 - A pack of a series cannot be written → the order is not saved, nothing changes, and the page names the pack.
 - A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone. To restore the original asks first, because the
@@ -131,6 +158,16 @@ design:
 28. **AC-28** A pack is converted, and then restored → each of its files is byte-identical to before, and no file is left over, also if the database was deleted
     in between. To convert it twice changes nothing. _Check: system test._
 29. **AC-29** One song of a pack cannot be converted → it says why, no file of it changes, and the others are converted. _Check: system test._
+30. **AC-30** An opened chart with counted steps → the radar has the six axes in their order, and the value of each as text that a screen reader reads.
+    _Check: page flow._
+31. **AC-31** A value of zero is on the inner ring without a dot, half of the edge is halfway between the ring and the edge, and a value above the edge is on the
+    edge with its real value as text. _Check: page flow._
+32. **AC-32** A chart without counts of the feet → Twist and Tricks say "not known", and the shape is open there. A chart without counted steps → a text and no
+    shape. _Check: page flow._
+33. **AC-33** The radar can be read in light and dark, and on a screen 360 px wide. _Check: manual._
+34. **AC-34** Each axis has a popup with its explanation and its counts. It opens with the mouse, by touch and with the keyboard, and Escape closes it. _Check: page
+    flow._
+35. **AC-35** Measures of 8 steps are stream at 240 BPM, and not at 239 BPM. In a song that changes its tempo, only the fast measures are. _Check: system test._
 
 ## Boundaries
 
@@ -142,6 +179,7 @@ design:
 ### Not planned
 
 - Rate how hard a chart is to read, or to score well on. The rating is only about movement.
+- Two charts in one radar, a radar for a whole pack, and one for what a player is good at. They can follow.
 - Hide songs in the game. A player chooses with playlists.
 - Edit steps or make simfiles, but for a copy of an old one in a format that the game reads.
 - Merge songs from several packs into a new pack

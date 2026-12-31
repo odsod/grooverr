@@ -139,6 +139,9 @@ message Chart {
     int32 measure_count = 11 [(buf.validate.field).int32.gte = 0];
     // Measures of stream: at least 16 steps in the measure.
     int32 stream_measure_count = 12 [(buf.validate.field).int32.gte = 0];
+    // Measures of stream by time: those of `stream_measure_count`, and those with at least 8 steps in one second or less, as
+    // at 240 beats per minute and above. A fast song has its runs in eighths, so `stream_measure_count` does not see them.
+    int32 timed_stream_measure_count = 29 [(buf.validate.field).int32.gte = 0];
     // The streams and the breaks between them, in measures, such as `16 (4) 32`: 16 of stream, a break of 4, and
     // 32 of stream.
     string stream_breakdown = 13;
