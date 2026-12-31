@@ -11,7 +11,7 @@ use grooverr_core::text::fold;
 use reqwest::header::CONTENT_RANGE;
 use zip::{ZipArchive, ZipWriter};
 
-use crate::{Client, Failure, link::unsupported, temporary_file};
+use crate::{Failure, Http, Indexer, Want, link::unsupported, temporary_file};
 
 const TAIL_BYTES: u64 = 1024 * 1024;
 const LARGE_TAIL_BYTES: u64 = 16 * 1024 * 1024;
@@ -99,10 +99,10 @@ impl Seek for PartsReader {
     }
 }
 
-pub(crate) async fn fetch_pack_end(client: &Client, url: &str) -> Result<PackEnd, Failure> {
+pub(crate) async fn fetch_pack_end(http: &Http, url: &str) -> Result<PackEnd, Failure> {
     for wanted in [TAIL_BYTES, LARGE_TAIL_BYTES] {
         let range = format!("bytes=-{wanted}");
-        let response = client.file(url, Some(&range)).await?;
+        let response = http.file(url, Some(&range)).await?;
         let mut bytes = Vec::new();
         let total = read_range(response, &range, &mut bytes).await?;
         let end = PackEnd {
@@ -175,8 +175,8 @@ async fn read_range(
     Ok(total)
 }
 
-async fn fetch_span(client: &Client, url: &str, range: &str, total: u64) -> Result<File, Failure> {
-    let response = client.file(url, Some(range)).await?;
+async fn fetch_span(http: &Http, url: &str, range: &str, total: u64) -> Result<File, Failure> {
+    let response = http.file(url, Some(range)).await?;
     let mut span = tempfile::tempfile().map_err(|error| temporary_file(&error))?;
     if read_range(response, range, &mut span).await? != total {
         return Err(unsupported("The pack changed on the site."));
@@ -184,23 +184,21 @@ async fn fetch_span(client: &Client, url: &str, range: &str, total: u64) -> Resu
     Ok(span)
 }
 
-/// The archive of one song, made from the parts of the pack at `url` that have it. The indexer `id` knows the pack as
-/// `pack_release_id`.
+/// The archive of one song, made from the parts of the pack at `url` that have it.
 pub(crate) async fn song_archive(
-    client: &Client,
-    id: &str,
+    http: &Http,
+    indexer: &dyn Indexer,
     pack_release_id: &str,
     url: &str,
     title: &str,
-    cookie: Option<&str>,
 ) -> Result<File, Failure> {
-    let end = client.pack_end(url).await?;
-    match find_song(client, id, pack_release_id, &end, title, cookie).await {
+    let end = http.pack_end(url).await?;
+    match find_song(http, indexer, pack_release_id, &end, title).await {
         // The pack can have another file since its end was kept.
         Err(Failure::UnsupportedLink(_)) => {
-            client.forget_pack_end(url).await;
-            let end = client.pack_end(url).await?;
-            find_song(client, id, pack_release_id, &end, title, cookie).await
+            http.forget_pack_end(url).await;
+            let end = http.pack_end(url).await?;
+            find_song(http, indexer, pack_release_id, &end, title).await
         }
         found => found,
     }
@@ -209,12 +207,11 @@ pub(crate) async fn song_archive(
 /// The title in the simfile decides. The name of the folder only says where to look first, and then come the folders that
 /// have the name of no song of the pack.
 async fn find_song(
-    client: &Client,
-    id: &str,
+    http: &Http,
+    indexer: &dyn Indexer,
     pack_release_id: &str,
     end: &PackEnd,
     title: &str,
-    cookie: Option<&str>,
 ) -> Result<File, Failure> {
     let pack = Pack::read(end)?;
     let folders = pack.song_folders();
@@ -229,16 +226,18 @@ async fn find_song(
         )));
     }
     for folder in named {
-        let song = pack.fetch_folder(client, folder).await?;
-        if has_title(client, &song, title)? {
+        let song = pack.fetch_folder(http, folder).await?;
+        if has_title(http, &song, title)? {
             return Ok(song);
         }
     }
-    let titles = client
-        .pack_titles(id, pack_release_id, cookie)
+    let titles = indexer
+        .list(Want::Pack(pack_release_id))
         .await?
+        .releases
         .iter()
-        .map(|title| normalized_name(title))
+        .filter_map(|release| release.display_name.as_deref())
+        .map(normalized_name)
         .collect::<HashSet<_>>();
     let others = folders
         .iter()
@@ -246,8 +245,8 @@ async fn find_song(
         .collect::<Vec<_>>();
     if others.len() <= MAX_OTHER_FOLDERS {
         for folder in others {
-            let song = pack.fetch_folder(client, folder).await?;
-            if has_title(client, &song, title)? {
+            let song = pack.fetch_folder(http, folder).await?;
+            if has_title(http, &song, title)? {
                 return Ok(song);
             }
         }
@@ -258,7 +257,7 @@ async fn find_song(
 }
 
 /// If a simfile in the archive of a song has this title.
-fn has_title(client: &Client, song: &File, title: &str) -> Result<bool, Failure> {
+fn has_title(http: &Http, song: &File, title: &str) -> Result<bool, Failure> {
     let mut archive = ZipArchive::new(song).map_err(zip_failure)?;
     for index in 0..archive.len() {
         let file = archive.by_index(index).map_err(zip_failure)?;
@@ -270,7 +269,7 @@ fn has_title(client: &Client, song: &File, title: &str) -> Result<bool, Failure>
         file.take(MAX_SIMFILE_BYTES)
             .read_to_end(&mut bytes)
             .map_err(zip_failure)?;
-        let found = (client.read_title)(&bytes, extension);
+        let found = http.read_title(&bytes, extension);
         if found.is_some_and(|found| fold(&found) == fold(title)) {
             return Ok(true);
         }
@@ -319,7 +318,7 @@ impl<'a> Pack<'a> {
     }
 
     /// Gets one folder from the site, as an archive of its own.
-    async fn fetch_folder(&self, client: &Client, folder: &str) -> Result<File, Failure> {
+    async fn fetch_folder(&self, http: &Http, folder: &str) -> Result<File, Failure> {
         let prefix = format!("{folder}/");
         let files = self
             .entries
@@ -343,7 +342,7 @@ impl<'a> Pack<'a> {
             )));
         }
         let range = format!("bytes={start}-{}", end_offset - 1);
-        let span = fetch_span(client, &self.end.url, &range, self.end.total).await?;
+        let span = fetch_span(http, &self.end.url, &range, self.end.total).await?;
         let reader = PartsReader::new(self.end, Some((start, length, span)));
         let mut archive = ZipArchive::new(reader).map_err(zip_failure)?;
         let mut writer =

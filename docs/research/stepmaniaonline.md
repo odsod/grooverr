@@ -2,6 +2,7 @@
 date: 2026-12-28
 sources:
   - https://stepmaniaonline.net
+  - https://github.com/concubidated/simfile-pack-search
 ---
 
 # StepManiaOnline
@@ -57,3 +58,26 @@ Each installation of Grooverr adds load to the site.
   - the Expert chart: hands in one row of twenty or more, or jumps in nearly
     half of the rows at 7 notes per second or more. None of 70 sampled pad
     charts crossed a limit.
+
+## Source code of the site (2026-12-30)
+
+The site is open source: [simfile-pack-search](https://github.com/concubidated/simfile-pack-search), a Django program. We read commit `313a726d` of
+2026-11-13. The repository names no license, so we read it for facts and copy no code.
+
+All calls of its API (`api/urls.py`):
+
+| Path                    | Gives                                                                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `/api/packs`            | The catalogue as CSV                                                                                                         |
+| `/api/packs/datatables` | Banners, dates, chart types                                                                                                  |
+| `/api/search/`          | Packs, with the titles of the songs that match. `type` is `title`, `artist`, `credit` or `pack`; `exact=1` is the whole name |
+| `/api/chart/<id>`       | One chart: level, difficulty, notes, counts of steps, notes per second, key, song, and all packs that have it                |
+| `/api/chart/key/<key>`  | The same, by the key of the chart                                                                                            |
+
+- **No call gives the levels of many songs.** `/api/search/` gives no levels.
+- **The page of a pack** has the lowest and highest level of each song ("Meter Range"), and for the whole pack the number of charts at each level, in the
+  code of its diagram. Seen on 2026-12-30 on two pages. The difficulties, and the levels between, are only on the page of each song.
+- A song keeps also a transliterated title and artist, a credit as a list, and its banner.
+- A pack keeps also a second name, a SHA-1 of its zip, authors, a source, comments and a number of downloads. We did not check where the site shows them.
+- `substyle` is `technical`, `mods`, `stamina`, `dump` or `all around`.
+- The key of a chart comes from `#CHARTKEY`, and starts with `X`. That looks like the key of Etterna, not the hash of ArrowCloud. Not checked.

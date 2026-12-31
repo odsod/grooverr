@@ -7,15 +7,165 @@ use grooverr_proto::v1::{
 };
 use serde::Deserialize;
 
+use async_trait::async_trait;
+
 use crate::{
-    Client, Failure, Want, link, number, pack_id_of, parse_json, percent_encode, song_ref,
+    Failure, Http, Indexer, Info, PackList, Provides, RankingList, Want, link, number, pack_id_of,
+    parse_json, percent_encode, song_ref,
 };
 
 pub(crate) const ID: &str = "etterna-online";
 const SITE: &str = "https://etternaonline.com/";
+
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "Etterna Online",
+    site_url: SITE,
+    base_url: "https://api.etternaonline.com/",
+    provides: &[Provides::RELEASES, Provides::RANKINGS],
+    song_archives: false,
+};
+
+pub(crate) struct EtternaOnline(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(EtternaOnline(http))
+}
+
 const POPULAR: &str = "popular-packs";
 const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PAGES: u32 = 100;
+
+#[async_trait]
+impl Indexer for EtternaOnline {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        let http = &self.0;
+        let response = pack_page(http, "/api/packs?limit=1").await?;
+        if response.data.is_empty() {
+            return Err(Failure::Changed("Etterna Online has no packs.".to_owned()));
+        }
+        Ok(())
+    }
+
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        let http = &self.0;
+        let releases: Vec<Release> = (match want {
+            Want::Newest => {
+                let packs = pack_page(http, "/api/packs?limit=200&sort=-date").await?;
+                Ok(packs.data.iter().map(pack_release).collect())
+            }
+            Want::Search(words) => {
+                let path = format!(
+                    "/api/packs?filter[search]={}&limit=200",
+                    percent_encode(words)
+                );
+                let packs = pack_page(http, &path).await?;
+                Ok(packs.data.iter().map(pack_release).collect())
+            }
+            Want::Pack(release_id) => {
+                let pack_id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
+                let songs = fetch_songs(http, pack_id).await?;
+                Ok(songs
+                    .iter()
+                    .map(|song| song_release(song, pack_id))
+                    .collect())
+            }
+            Want::AllPacks => {
+                let mut packs = Vec::new();
+                for page in 1..=MAX_PAGES {
+                    let path = format!("/api/packs?limit=1000&page={page}");
+                    let response = pack_page(http, &path).await?;
+                    let last = response.meta.last_page.max(page);
+                    let empty = response.data.is_empty();
+                    packs.extend(response.data);
+                    if empty || page >= last {
+                        break;
+                    }
+                }
+                Ok(packs.iter().map(pack_release).collect())
+            }
+        })?;
+        Ok(PackList::from(releases))
+    }
+
+    async fn get(&self, release_id: &str) -> Result<Release, Failure> {
+        let http = &self.0;
+        if let Some(id) = pack_id_of(release_id) {
+            return Ok(pack_release(&fetch_pack(http, id).await?));
+        }
+        let (pack_id, song_id) = song_ref(release_id).ok_or(Failure::NotFound)?;
+        let songs = fetch_songs(http, pack_id).await?;
+        let song = songs
+            .iter()
+            .find(|song| song.id == song_id)
+            .ok_or(Failure::NotFound)?;
+        Ok(song_release(song, pack_id))
+    }
+
+    async fn download(&self, release: &Release) -> Result<crate::Download, Failure> {
+        let http = &self.0;
+        let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
+        if let Some(pack_id) = pack_id_of(release_id) {
+            let url = pack_url(http, pack_id).await?;
+            return http.download_url(&url).await;
+        }
+        let (pack_id, _) = song_ref(release_id).ok_or(Failure::NotFound)?;
+        let url = pack_url(http, pack_id).await?;
+        let title = release.display_name.as_deref().unwrap_or_default();
+        let pack_release = format!("pack-{pack_id}");
+        http.song_archive(self, &pack_release, &url, title).await
+    }
+
+    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
+        let http = &self.0;
+        let response = pack_page(http, "/api/packs?limit=200&sort=-popularity").await?;
+        if response.data.is_empty() {
+            return Err(Failure::Changed(
+                "Etterna Online has no packs in its ranking.".to_owned(),
+            ));
+        }
+        let entries = response
+            .data
+            .iter()
+            .enumerate()
+            .map(|(index, pack)| RankingEntry {
+                path: Some(format!(
+                    "indexers/{ID}/rankings/{POPULAR}/entries/{}",
+                    pack.id
+                )),
+                display_name: Some(pack.name.clone()),
+                r#type: Some(EntryType::PACK.into()),
+                position: Some(number(index + 1)),
+                play_count: pack.play_count.filter(|count| *count >= 0).map(number),
+                song_count: pack.song_count.filter(|count| *count >= 0),
+                ..RankingEntry::default()
+            })
+            .collect::<Vec<_>>();
+        let ranking = Ranking {
+        path: Some(format!("indexers/{ID}/rankings/{POPULAR}")),
+        display_name: Some("Popular packs".to_owned()),
+        description: Some(
+            "Packs in the order of popularity on Etterna Online. The play count is the number of plays of the pack."
+                .to_owned(),
+        ),
+        entry_type: Some(EntryType::PACK.into()),
+        entry_count: Some(number(entries.len())),
+        page_url: Some(SITE.to_owned()),
+        ..Ranking::default()
+    };
+        Ok(vec![crate::RankingList {
+            ranking,
+            entries,
+            levels: std::collections::HashMap::new(),
+            releases: std::collections::HashMap::new(),
+            ..crate::RankingList::default()
+        }])
+    }
+}
 
 #[derive(Deserialize)]
 struct PackPage {
@@ -91,185 +241,25 @@ struct PackRef {
     name: String,
 }
 
-pub(crate) async fn list(
-    client: &Client,
-    base: &str,
-    want: Want<'_>,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
-    match want {
-        Want::Newest => {
-            let packs = pack_page(client, base, "/api/packs?limit=200&sort=-date", cookie).await?;
-            Ok(packs.data.iter().map(pack_release).collect())
-        }
-        Want::Search(words) => {
-            let path = format!(
-                "/api/packs?filter[search]={}&limit=200",
-                percent_encode(words)
-            );
-            let packs = pack_page(client, base, &path, cookie).await?;
-            Ok(packs.data.iter().map(pack_release).collect())
-        }
-        Want::Pack(release_id) => {
-            let pack_id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
-            let songs = fetch_songs(client, base, pack_id, cookie).await?;
-            Ok(songs
-                .iter()
-                .map(|song| song_release(song, pack_id))
-                .collect())
-        }
-        Want::AllPacks => {
-            let mut packs = Vec::new();
-            for page in 1..=MAX_PAGES {
-                let path = format!("/api/packs?limit=1000&page={page}");
-                let response = pack_page(client, base, &path, cookie).await?;
-                let last = response.meta.last_page.max(page);
-                let empty = response.data.is_empty();
-                packs.extend(response.data);
-                if empty || page >= last {
-                    break;
-                }
-            }
-            Ok(packs.iter().map(pack_release).collect())
-        }
-    }
-}
-
-pub(crate) async fn get(
-    client: &Client,
-    base: &str,
-    release_id: &str,
-    cookie: Option<&str>,
-) -> Result<Release, Failure> {
-    if let Some(id) = pack_id_of(release_id) {
-        return Ok(pack_release(&fetch_pack(client, base, id, cookie).await?));
-    }
-    let (pack_id, song_id) = song_ref(release_id).ok_or(Failure::NotFound)?;
-    let songs = fetch_songs(client, base, pack_id, cookie).await?;
-    let song = songs
-        .iter()
-        .find(|song| song.id == song_id)
-        .ok_or(Failure::NotFound)?;
-    Ok(song_release(song, pack_id))
-}
-
-pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    let response = pack_page(client, base, "/api/packs?limit=1", cookie).await?;
-    if response.data.is_empty() {
-        return Err(Failure::Changed("Etterna Online has no packs.".to_owned()));
-    }
-    Ok(())
-}
-
-pub(crate) async fn download(
-    client: &Client,
-    base: &str,
-    release: &Release,
-    cookie: Option<&str>,
-) -> Result<crate::Download, Failure> {
-    let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
-    if let Some(pack_id) = pack_id_of(release_id) {
-        let url = pack_url(client, base, pack_id, cookie).await?;
-        return client.download_url(&url).await;
-    }
-    let (pack_id, _) = song_ref(release_id).ok_or(Failure::NotFound)?;
-    let url = pack_url(client, base, pack_id, cookie).await?;
-    let title = release.display_name.as_deref().unwrap_or_default();
-    let pack_release = format!("pack-{pack_id}");
-    let file =
-        crate::pack_archive::song_archive(client, ID, &pack_release, &url, title, cookie).await?;
-    crate::Download::file(file)
-}
-
-pub(crate) async fn rankings(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<crate::RankingList>, Failure> {
-    let response = pack_page(
-        client,
-        base,
-        "/api/packs?limit=200&sort=-popularity",
-        cookie,
-    )
-    .await?;
-    if response.data.is_empty() {
-        return Err(Failure::Changed(
-            "Etterna Online has no packs in its ranking.".to_owned(),
-        ));
-    }
-    let entries = response
-        .data
-        .iter()
-        .enumerate()
-        .map(|(index, pack)| RankingEntry {
-            path: Some(format!(
-                "indexers/{ID}/rankings/{POPULAR}/entries/{}",
-                pack.id
-            )),
-            display_name: Some(pack.name.clone()),
-            r#type: Some(EntryType::PACK.into()),
-            position: Some(number(index + 1)),
-            play_count: pack.play_count.filter(|count| *count >= 0).map(number),
-            song_count: pack.song_count.filter(|count| *count >= 0),
-            ..RankingEntry::default()
-        })
-        .collect::<Vec<_>>();
-    let ranking = Ranking {
-        path: Some(format!("indexers/{ID}/rankings/{POPULAR}")),
-        display_name: Some("Popular packs".to_owned()),
-        description: Some(
-            "Packs in the order of popularity on Etterna Online. The play count is the number of plays of the pack."
-                .to_owned(),
-        ),
-        entry_type: Some(EntryType::PACK.into()),
-        entry_count: Some(number(entries.len())),
-        page_url: Some(SITE.to_owned()),
-        ..Ranking::default()
-    };
-    Ok(vec![crate::RankingList {
-        ranking,
-        entries,
-        levels: std::collections::HashMap::new(),
-        releases: std::collections::HashMap::new(),
-        ..crate::RankingList::default()
-    }])
-}
-
-async fn pack_page(
-    client: &Client,
-    base: &str,
-    path: &str,
-    cookie: Option<&str>,
-) -> Result<PackPage, Failure> {
-    let response = client.get_response(base, path, cookie, true, None).await?;
+async fn pack_page(http: &Http, path: &str) -> Result<PackPage, Failure> {
+    let response = http.get_response(path, true, None).await?;
     let text = crate::read_text(response, MAX_BODY_BYTES).await?;
     parse_json(&text, "Etterna Online")
 }
 
-async fn fetch_pack(
-    client: &Client,
-    base: &str,
-    id: u64,
-    cookie: Option<&str>,
-) -> Result<Pack, Failure> {
+async fn fetch_pack(http: &Http, id: u64) -> Result<Pack, Failure> {
     let path = format!("/api/packs/{id}");
-    let response = client.get_response(base, &path, cookie, true, None).await?;
+    let response = http.get_response(&path, true, None).await?;
     let text = crate::read_text(response, MAX_BODY_BYTES).await?;
     let one: PackOne = parse_json(&text, "Etterna Online")?;
     Ok(one.data)
 }
 
-async fn fetch_songs(
-    client: &Client,
-    base: &str,
-    pack_id: u64,
-    cookie: Option<&str>,
-) -> Result<Vec<Song>, Failure> {
+async fn fetch_songs(http: &Http, pack_id: u64) -> Result<Vec<Song>, Failure> {
     let mut songs = Vec::new();
     for page in 1..=MAX_PAGES {
         let path = format!("/api/packs/{pack_id}/songs?limit=500&page={page}");
-        let response = client.get_response(base, &path, cookie, true, None).await?;
+        let response = http.get_response(&path, true, None).await?;
         let text = crate::read_text(response, MAX_BODY_BYTES).await?;
         let response: SongPage = parse_json(&text, "Etterna Online")?;
         let last = response.meta.last_page.max(page);
@@ -284,13 +274,8 @@ async fn fetch_songs(
     ))
 }
 
-async fn pack_url(
-    client: &Client,
-    base: &str,
-    pack_id: u64,
-    cookie: Option<&str>,
-) -> Result<String, Failure> {
-    let pack = fetch_pack(client, base, pack_id, cookie).await?;
+async fn pack_url(http: &Http, pack_id: u64) -> Result<String, Failure> {
+    let pack = fetch_pack(http, pack_id).await?;
     pack.download
         .filter(|url| !url.trim().is_empty())
         .ok_or_else(|| link::unsupported("The pack has no download link."))

@@ -2,18 +2,21 @@
 
 mod corrections;
 mod join;
+pub(crate) mod site;
 mod worker;
 
 use std::collections::{BTreeSet, HashMap};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::{Hashes, PackList, Packs, RankingList, packs_sheet};
+use grooverr_indexers::{
+    Hashes, PackList, Provides, RankingList, SHEET_QUERY, Sheet, indexers_that,
+};
 use grooverr_proto::v1::{
     GetPublicationRequest, GetPublicationStatsRequest, ListPublicationsRequest,
     ListPublicationsResponse, Publication, PublicationService, PublicationStats, StepArtist,
 };
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use crate::{
     app::App,
@@ -32,7 +35,7 @@ use crate::{
     step_artist,
 };
 
-pub(crate) use worker::{State, run, unreachable};
+pub(crate) use worker::{run, unreachable};
 
 /// Makes the event, step artist and publication tables again from the saved answers, in one transaction.
 pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
@@ -48,17 +51,15 @@ pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
 }
 
 fn load_hashes(conn: &Connection) -> Result<HashMap<String, Hashes>, Error> {
-    let mut statement = conn.prepare(
-        "SELECT query, answer FROM site_answer
-            WHERE source = 'indexers/arrowcloud' AND query LIKE 'hashes:%'",
-    )?;
+    let mut statement =
+        conn.prepare("SELECT query, answer FROM site_answer WHERE query LIKE 'charts:%'")?;
     let rows = statement.query_map([], |row| {
         Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
     })?;
     let mut found = HashMap::new();
     for row in rows {
         let (query, json) = row?;
-        let Some(id) = query.strip_prefix("hashes:") else {
+        let Some(id) = query.strip_prefix("charts:") else {
             continue;
         };
         if let Ok(hashes) = serde_json::from_str::<Hashes>(&json) {
@@ -68,8 +69,53 @@ fn load_hashes(conn: &Connection) -> Result<HashMap<String, Hashes>, Error> {
     Ok(found)
 }
 
-fn load_sheet(conn: &Connection) -> Result<Option<packs_sheet::Sheet>, Error> {
-    answer::saved(conn, packs_sheet::ID, packs_sheet::QUERY)
+pub(crate) fn chart_due(conn: &Connection, path: &str) -> Result<Option<site::Reading>, Error> {
+    let mismatch: Option<(String, String)> = conn
+        .query_row(
+            "SELECT updates.key, updates.value
+                FROM site_answer AS rankings,
+                    json_each(rankings.answer) AS list,
+                    json_each(json_extract(list.value, '$.pack_updates')) AS updates
+                LEFT JOIN site_answer AS charts
+                    ON charts.source = rankings.source
+                   AND charts.query = 'charts:' || updates.key
+                   AND json_extract(charts.answer, '$.updatedAt') = updates.value
+                WHERE rankings.source = ? AND rankings.query = 'rankings'
+                  AND charts.query IS NULL
+                ORDER BY updates.key LIMIT 1",
+            [path],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    Ok(mismatch.map(|(id, updated_at)| site::Reading::Charts { id, updated_at }))
+}
+
+pub(crate) async fn remove_missing_charts(app: &App, path: &str) -> Result<(), Error> {
+    let path = path.to_owned();
+    let write = move |tx: &Transaction<'_>, _: &mut _| {
+        tx.execute(
+            "DELETE FROM site_answer WHERE source = ?1 AND query LIKE 'charts:%'
+                AND query NOT IN (
+                    SELECT 'charts:' || updates.key
+                    FROM site_answer, json_each(site_answer.answer) AS list,
+                        json_each(json_extract(list.value, '$.pack_updates')) AS updates
+                    WHERE site_answer.source = ?1 AND site_answer.query = 'rankings')",
+            [&path],
+        )?;
+        Ok(())
+    };
+    app.db.write(&Caller::server(), write).await
+}
+
+fn load_sheet(conn: &Connection) -> Result<Option<Sheet>, Error> {
+    let Some(info) = indexers_that(Provides::EVENTS).next() else {
+        return Ok(None);
+    };
+    let path = format!("indexers/{}", info.id);
+    if indexer::get(conn, &path)?.enabled != Some(true) {
+        return Ok(None);
+    }
+    answer::saved(conn, &path, SHEET_QUERY)
 }
 
 fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
@@ -81,20 +127,13 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
         let Some(path) = indexer.path else {
             continue;
         };
-        let Some(info) = indexer::info_of(&path) else {
+        if indexer::info_of(&path).is_none() {
             continue;
-        };
+        }
         let all = answer::saved::<PackList>(conn, &path, answer::ALL_PACKS)?.unwrap_or_default();
-        let newest = if info.packs == Packs::None {
-            PackList::default()
-        } else {
-            answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default()
-        };
-        let rankings = if info.has_rankings {
-            answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default()
-        } else {
-            Vec::new()
-        };
+        let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
+        let rankings =
+            answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default();
         let mut tags = all.tags;
         for (release, list) in newest.tags {
             tags.entry(release).or_default().extend(list);
@@ -211,6 +250,9 @@ fn insert_hashes(
     publications: &[Publication],
     hashes: &HashMap<String, Hashes>,
 ) -> Result<(), Error> {
+    let chart_rankings = indexers_that(Provides::CHARTS)
+        .map(|info| format!("indexers/{}/rankings/", info.id))
+        .collect::<Vec<_>>();
     let mut pack_publications = HashMap::<&str, &str>::new();
     for publication in publications {
         let Some(path) = publication.path.as_deref() else {
@@ -218,7 +260,9 @@ fn insert_hashes(
         };
         for entry in &publication.ranking_entries {
             if let Some(entry_path) = entry.path.as_deref()
-                && entry_path.starts_with("indexers/arrowcloud/rankings/")
+                && chart_rankings
+                    .iter()
+                    .any(|prefix| entry_path.starts_with(prefix))
                 && let Some((_, id)) = entry_path.rsplit_once("/entries/")
             {
                 pack_publications.insert(id, path);
@@ -442,35 +486,40 @@ fn list(
     })
 }
 
-async fn fetch_credit(app: &App, path: &str, names: &[String]) -> Result<bool, Error> {
+async fn fetch_credit(
+    app: &App,
+    path: &str,
+    names: &[String],
+    sources: &[String],
+) -> Result<Vec<String>, Error> {
     let slug = path
         .strip_prefix("step-artists/")
         .unwrap_or(path)
         .to_owned();
     let query = format!("credit:{slug}");
-    let result = answer::get(
-        app,
-        "indexers/stepmania-online",
-        &query,
-        async move |info, cookie| {
+    let mut unreachable = Vec::new();
+    for source in sources {
+        let source = source.clone();
+        let wanted = names.to_vec();
+        let result = answer::get(app, &source, &query, async move |info| {
+            let site = app.indexers.site(info.id)?;
             let mut packs = Vec::new();
-            for name in names {
-                packs.extend(
-                    app.indexers
-                        .credit(info.id, name, cookie.as_deref())
-                        .await?,
-                );
+            for name in &wanted {
+                packs.extend(site.credit(name).await?);
             }
             Ok(packs)
-        },
-    )
-    .await;
-    match result {
-        Ok(answer) => Ok(answer.old),
-        Err(FetchError::Site(_)) => Ok(true),
-        Err(FetchError::Fault(error)) => Err(error),
-        Err(FetchError::NotFound) => Ok(false),
+        })
+        .await;
+        match result {
+            Ok(answer) if answer.old => unreachable.push(source),
+            Ok(_) | Err(FetchError::NotFound) => {}
+            Err(FetchError::Site(_)) => unreachable.push(source),
+            Err(FetchError::Fault(error)) => return Err(error),
+        }
     }
+    unreachable.sort();
+    unreachable.dedup();
+    Ok(unreachable)
 }
 
 #[expect(
@@ -505,17 +554,28 @@ impl PublicationService for App {
         let read = move |conn: &Connection| {
             let condition = filter::compile(conn, &TABLE, &caller, Some(&filter_text))?;
             let credit = match condition.credit.as_deref() {
-                Some(path) => Some((path.to_owned(), step_artist::names(conn, path)?)),
+                Some(path) => {
+                    let names = step_artist::names(conn, path)?;
+                    let sources = indexer::list(conn)?
+                        .into_iter()
+                        .filter(|indexer| indexer.enabled == Some(true))
+                        .filter_map(|indexer| indexer.path)
+                        .filter(|path| {
+                            indexer::info_of(path).is_some_and(|info| {
+                                info.gives(Provides::RELEASES) && info.gives(Provides::STEP_ARTISTS)
+                            })
+                        })
+                        .collect::<Vec<_>>();
+                    Some((path.to_owned(), names, sources))
+                }
                 None => None,
             };
             Ok((condition, credit))
         };
         let (condition, credit) = self.db.read(read).await?;
         let mut extra = Vec::new();
-        if let Some((path, names)) = credit
-            && fetch_credit(self, &path, &names).await?
-        {
-            extra.push("indexers/stepmania-online".to_owned());
+        if let Some((path, names, sources)) = credit {
+            extra.extend(fetch_credit(self, &path, &names, &sources).await?);
         }
         let read = move |conn: &Connection| list(conn, &condition, &order_by, &page, &since, extra);
         Response::ok(self.db.read(read).await?)

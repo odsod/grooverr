@@ -18,6 +18,7 @@ grooverr-indexers = { path = "crates/grooverr-indexers" }
 deadsync-judge = { path = "crates/deadsync-judge" }
 
 anyhow = "1"
+async-trait = "0.1"
 argon2 = "0.6"
 axum = "0.8"
 # The versions of `buffa` and `connectrpc` must be those of the plugins in `mise.toml`.
@@ -27,6 +28,7 @@ buffa-types = { version = "0.9.2", features = ["json"] }
 bytes = "1"
 cel = { version = "0.16.1", default-features = false }
 connectrpc = { version = "0.10.0", features = ["axum", "server"] }
+fastrand = "2"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 governor = { version = "0.10.4", default-features = false, features = ["std"] }
 jiff = "1"

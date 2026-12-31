@@ -23,6 +23,7 @@ import { StepArtistPacks, StepArtistsView } from "@/discover/step-artists-view";
 import { Reading, Unreachable } from "@/discover/unreachable";
 import { useCatalogue, useCatalogueWatch, useRankings } from "@/discover/use-catalogue";
 import { useDownloads, useGet, type Wanted } from "@/discover/use-downloads";
+import { Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
 import { RankingEntry_Type } from "@/gen/api/grooverr/v1/ranking_entry_pb";
 import { useCanChange } from "@/playlists/use-can-change";
 import { useLookAgain, useSites } from "@/settings/use-sites";
@@ -55,7 +56,7 @@ function Discover() {
 
   const { data: sites = [], isSuccess } = useSites();
   const allOff = isSuccess && sites.every(({ enabled }) => !enabled);
-  const withFiles = sites.filter(({ enabled, hasReleases }) => enabled && hasReleases);
+  const withFiles = sites.filter(({ enabled, provides }) => enabled && provides.includes(Indexer_Provides.RELEASES));
   const { lookAgain, isLooking, error: lookError } = useLookAgain();
   const { isEmpty, isReading, reading, down } = useCatalogue();
   useCatalogueWatch();

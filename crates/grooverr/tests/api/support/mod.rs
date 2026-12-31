@@ -88,7 +88,7 @@ pub fn config(folder: &Path) -> Config {
             ("itgdb", "http://127.0.0.1:1".to_owned()),
             ("reenigne", "http://127.0.0.1:1".to_owned()),
             ("simfile-archive", "http://127.0.0.1:1".to_owned()),
-            ("packs-sheet", "http://127.0.0.1:1".to_owned()),
+            ("itg-packs", "http://127.0.0.1:1".to_owned()),
         ]
         .into(),
         indexer_delay: Duration::from_nanos(1),
@@ -96,6 +96,7 @@ pub fn config(folder: &Path) -> Config {
         indexer_retry_cap: Duration::from_millis(4),
         site_cache: Duration::from_hours(24),
         catalogue: false,
+        join_pause: Duration::from_millis(100),
     }
 }
 

@@ -6,7 +6,7 @@ import { meQuery } from "@/api/client";
 import { ErrorNotice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { SortableList } from "@/components/sortable-list";
-import { type Indexer, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import { type Indexer, Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Role } from "@/gen/api/grooverr/v1/role_pb";
 import { BOX, Section } from "@/settings/section";
 import { SiteLine } from "@/settings/site-line";
@@ -21,8 +21,8 @@ function Sites() {
   const sites = useSites();
   const { turn, order, test } = useSiteChanges();
   const error = sites.error ?? turn.error ?? order.error ?? test.error;
-  const withFiles = sites.data?.filter(({ hasReleases }) => hasReleases) ?? [];
-  const withRankings = sites.data?.filter(({ hasReleases }) => !hasReleases) ?? [];
+  const withFiles = sites.data?.filter(({ provides }) => provides.includes(Indexer_Provides.RELEASES)) ?? [];
+  const withRankings = sites.data?.filter(({ provides }) => !provides.includes(Indexer_Provides.RELEASES)) ?? [];
   const lineOf = (site: Indexer) => (
     <SiteLine
       site={site}

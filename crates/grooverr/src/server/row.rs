@@ -88,13 +88,15 @@ pub fn json<T: DeserializeOwned>(row: &Row<'_>, column: &str) -> rusqlite::Resul
     Ok(Some(value))
 }
 
-/// The column `problems`.
+/// The column `problems`. One of an older version that this version does not know is left out.
 ///
 /// # Errors
 ///
 /// If there is no such column, or it is not a list of problems.
 pub fn problems(row: &Row<'_>) -> rusqlite::Result<Vec<Problem>> {
-    Ok(json(row, "problems")?.unwrap_or_default())
+    let saved: Vec<serde_json::Value> = json(row, "problems")?.unwrap_or_default();
+    let known = saved.into_iter().map(serde_json::from_value);
+    Ok(known.filter_map(Result::ok).collect())
 }
 
 fn wrong(

@@ -73,13 +73,13 @@ async fn health_issues_from_resources_and_server() {
         .unwrap();
     assert_eq!(missing["problem"]["reason"], "PLAYER_MISSING");
 
-    let filter = json!({"filter": "problem.reason == \"INDEXER_NEEDS_COOKIE\""});
+    let filter = json!({"filter": "problem.reason == \"INDEXER_BLOCKED\""});
     let filtered = call(&server, "ListHealthIssues", filter).await.unwrap();
     assert_eq!(filtered["totalSize"], 1);
     let issue = &filtered["results"][0];
     assert_eq!(issue["resource"], "indexers/enabled");
     let path = issue["path"].as_str().unwrap().to_owned();
-    assert!(path.starts_with("health-issues/indexer-needs-cookie-"));
+    assert!(path.starts_with("health-issues/indexer-blocked-"));
     let got = call(&server, "GetHealthIssue", json!({"path": path}))
         .await
         .unwrap();
@@ -115,7 +115,7 @@ async fn seed(db: &Db) {
         tx.execute_batch(
             r#"
             INSERT INTO indexer (path, enabled, state, problems) VALUES
-                ('indexers/enabled', 1, 'FAILED', '[{"reason":"INDEXER_NEEDS_COOKIE"}]'),
+                ('indexers/enabled', 1, 'FAILED', '[{"reason":"INDEXER_BLOCKED"}]'),
                 ('indexers/disabled', 0, 'FAILED', '[]'),
                 ('indexers/suspended', 1, 'SUSPENDED', '[]');
             INSERT INTO download (display_name, type, state, problems, create_time, update_time) VALUES

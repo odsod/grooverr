@@ -10,12 +10,114 @@ use grooverr_proto::v1::{
 };
 use scraper::{ElementRef, Html};
 
+use async_trait::async_trait;
+
 use crate::{
-    Client, Failure, Want, element_text, fill_levels, href, id_after, numbers, pack_id_of,
-    page_url, parse_bpm, percent_encode, selector, song_id_of,
+    Failure, Http, Indexer, Info, PackList, Provides, Want, element_text, fill_levels, href,
+    id_after, numbers, pack_id_of, page_url, parse_bpm, percent_encode, selector, song_id_of,
 };
 
 pub(crate) const ID: &str = "stepmania-online";
+const BASE: &str = "https://stepmaniaonline.net/";
+
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "StepManiaOnline",
+    site_url: BASE,
+    base_url: BASE,
+    provides: &[Provides::RELEASES, Provides::STEP_ARTISTS],
+    song_archives: false,
+};
+
+pub(crate) struct StepManiaOnline(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(StepManiaOnline(http))
+}
+
+#[async_trait]
+impl Indexer for StepManiaOnline {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        let http = &self.0;
+        fetch_packs(http).await.map(|_| ())
+    }
+
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        let http = &self.0;
+        let releases: Vec<Release> = (match want {
+            Want::Newest => newest(http).await,
+            Want::Search(words) => search(http, words).await,
+            Want::Pack(release_id) => {
+                let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
+                let path = format!("/pack/{id}");
+                let html = http.get_text(&path, MAX_PAGE_BYTES).await?;
+                parse_pack_page(&html, http.base(), id).map_err(Failure::Changed)
+            }
+            Want::AllPacks => {
+                let packs = fetch_packs(http).await?;
+                Ok(packs
+                    .iter()
+                    .map(|pack| release(http.base(), pack, None))
+                    .collect())
+            }
+        })?;
+        Ok(PackList::from(releases))
+    }
+
+    async fn get(&self, release_id: &str) -> Result<Release, Failure> {
+        let http = &self.0;
+        if let Some(id) = pack_id_of(release_id) {
+            let packs = fetch_packs(http).await?;
+            let pack = packs
+                .into_iter()
+                .find(|pack| pack.id == id)
+                .ok_or(Failure::NotFound)?;
+            return Ok(release(http.base(), &pack, None));
+        }
+        if let Some(id) = song_id_of(release_id) {
+            let path = format!("/song/{id}");
+            let html = http.get_text(&path, MAX_PAGE_BYTES).await?;
+            return parse_song_page(&html, http.base(), id).map_err(Failure::Changed);
+        }
+        Err(Failure::NotFound)
+    }
+
+    async fn download(&self, release: &Release) -> Result<crate::Download, Failure> {
+        let http = &self.0;
+        let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
+        if let Some(pack_id) = pack_id_of(release_id) {
+            let url = http.page_url(&format!("/download/pack/{pack_id}/"));
+            return http.download_url(&url).await;
+        }
+        let path = release.pack_release.as_deref().ok_or(Failure::NotFound)?;
+        let (_, pack_release_id) = path.rsplit_once("/releases/").ok_or(Failure::NotFound)?;
+        let pack_id = pack_id_of(pack_release_id).ok_or(Failure::NotFound)?;
+        let title = release.display_name.as_deref().unwrap_or_default();
+        let url = http.page_url(&format!("/download/pack/{pack_id}/"));
+        http.song_archive(self, pack_release_id, &url, title).await
+    }
+
+    async fn credit(&self, name: &str) -> Result<Vec<String>, Failure> {
+        let http = &self.0;
+        let text = http
+            .get_text(
+                // Without `exact`, "Ele" also finds "Electro".
+                &format!(
+                    "/api/search/?query={}&type=credit&exact=1",
+                    percent_encode(name)
+                ),
+                MAX_BODY_BYTES,
+            )
+            .await?;
+        let found = parse_search(&text).map_err(Failure::Changed)?;
+        Ok(found.into_iter().filter_map(|result| result.name).collect())
+    }
+}
+
 const MAX_PACK_LIST_BYTES: usize = 8 * 1024 * 1024;
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PAGE_BYTES: usize = 2 * 1024 * 1024;
@@ -51,86 +153,13 @@ struct SearchResult {
     matching_songs: Vec<String>,
 }
 
-pub(crate) async fn list(
-    client: &Client,
-    base: &str,
-    want: Want<'_>,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
-    match want {
-        Want::Newest => newest(client, base, cookie).await,
-        Want::Search(words) => search(client, base, words, cookie).await,
-        Want::Pack(release_id) => {
-            let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
-            let path = format!("/pack/{id}");
-            let html = client.get_text(base, &path, cookie, MAX_PAGE_BYTES).await?;
-            parse_pack_page(&html, base, id).map_err(Failure::Changed)
-        }
-        Want::AllPacks => {
-            let packs = fetch_packs(client, base, cookie).await?;
-            Ok(packs.iter().map(|pack| release(base, pack, None)).collect())
-        }
-    }
-}
-
-pub(crate) async fn get(
-    client: &Client,
-    base: &str,
-    release_id: &str,
-    cookie: Option<&str>,
-) -> Result<Release, Failure> {
-    if let Some(id) = pack_id_of(release_id) {
-        let packs = fetch_packs(client, base, cookie).await?;
-        let pack = packs
-            .into_iter()
-            .find(|pack| pack.id == id)
-            .ok_or(Failure::NotFound)?;
-        return Ok(release(base, &pack, None));
-    }
-    if let Some(id) = song_id_of(release_id) {
-        let path = format!("/song/{id}");
-        let html = client.get_text(base, &path, cookie, MAX_PAGE_BYTES).await?;
-        return parse_song_page(&html, base, id).map_err(Failure::Changed);
-    }
-    Err(Failure::NotFound)
-}
-
-pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    fetch_packs(client, base, cookie).await.map(|_| ())
-}
-
-pub(crate) async fn download(
-    client: &Client,
-    base: &str,
-    release: &Release,
-    cookie: Option<&str>,
-) -> Result<crate::Download, Failure> {
-    let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
-    if let Some(pack_id) = pack_id_of(release_id) {
-        let url = page_url(base, &format!("/download/pack/{pack_id}/"));
-        return client.download_url(&url).await;
-    }
-    let path = release.pack_release.as_deref().ok_or(Failure::NotFound)?;
-    let (_, pack_release_id) = path.rsplit_once("/releases/").ok_or(Failure::NotFound)?;
-    let pack_id = pack_id_of(pack_release_id).ok_or(Failure::NotFound)?;
-    let title = release.display_name.as_deref().unwrap_or_default();
-    let url = page_url(base, &format!("/download/pack/{pack_id}/"));
-    let file =
-        crate::pack_archive::song_archive(client, ID, pack_release_id, &url, title, cookie).await?;
-    crate::Download::file(file)
-}
-
-async fn newest(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
+async fn newest(http: &Http) -> Result<Vec<Release>, Failure> {
     let path = format!(
         "/api/packs/datatables?start=0&length={PAGE_LEN}&order%5B0%5D%5Bcolumn%5D=5&order%5B0%5D%5Bdir%5D=desc"
     );
-    let text = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
+    let text = http.get_text(&path, MAX_BODY_BYTES).await?;
     let details = parse_details(&text).map_err(Failure::Changed)?;
-    let packs = fetch_packs(client, base, cookie).await?;
+    let packs = fetch_packs(http).await?;
     let mut by_id = packs
         .into_iter()
         .map(|pack| (pack.id, pack))
@@ -154,60 +183,29 @@ async fn newest(
                 None => continue,
             },
         };
-        releases.push(release(base, &pack, detail.date_added.as_deref()));
+        releases.push(release(http.base(), &pack, detail.date_added.as_deref()));
     }
     Ok(releases)
 }
 
-pub(crate) async fn credit(
-    client: &Client,
-    base: &str,
-    name: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<String>, Failure> {
-    let text = client
+async fn search(http: &Http, words: &str) -> Result<Vec<Release>, Failure> {
+    let packs = fetch_packs(http).await?;
+    let credit_text = http
         .get_text(
-            base,
-            // Without `exact`, "Ele" also finds "Electro".
-            &format!(
-                "/api/search/?query={}&type=credit&exact=1",
-                percent_encode(name)
-            ),
-            cookie,
-            MAX_BODY_BYTES,
-        )
-        .await?;
-    let found = parse_search(&text).map_err(Failure::Changed)?;
-    Ok(found.into_iter().filter_map(|result| result.name).collect())
-}
-
-async fn search(
-    client: &Client,
-    base: &str,
-    words: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
-    let packs = fetch_packs(client, base, cookie).await?;
-    let credit_text = client
-        .get_text(
-            base,
             &format!(
                 "/api/search/?query={}&type=credit&exact=0",
                 percent_encode(words)
             ),
-            cookie,
             MAX_BODY_BYTES,
         )
         .await?;
     let credit = parse_search(&credit_text).map_err(Failure::Changed)?;
-    let title_text = client
+    let title_text = http
         .get_text(
-            base,
             &format!(
                 "/api/search/?query={}&type=title&exact=0",
                 percent_encode(words)
             ),
-            cookie,
             MAX_BODY_BYTES,
         )
         .await?;
@@ -258,7 +256,7 @@ async fn search(
                     sync: None,
                 },
             };
-            Some(release(base, &pack, None))
+            Some(release(http.base(), &pack, None))
         })
         .collect())
 }
@@ -334,14 +332,8 @@ fn pack_for_result(packs: &[Pack], result: &SearchResult) -> Option<Pack> {
     packs.iter().find(|pack| pack.id == result.id).cloned()
 }
 
-async fn fetch_packs(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Pack>, Failure> {
-    let text = client
-        .get_text(base, "/api/packs", cookie, MAX_PACK_LIST_BYTES)
-        .await?;
+async fn fetch_packs(http: &Http) -> Result<Vec<Pack>, Failure> {
+    let text = http.get_text("/api/packs", MAX_PACK_LIST_BYTES).await?;
     parse_packs(&text).map_err(Failure::Changed)
 }
 

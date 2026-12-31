@@ -13,12 +13,12 @@ import "grooverr/v1/rules.proto";
 // CreateDownload gets what it found. ListRankings has their lists.
 //
 // Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-// comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
-// login. To get songs from another site, use a link or an upload: see DownloadService.
+// comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
+// site, use a link or an upload: see DownloadService.
 //
-// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
-// `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
-// again whose site had changed, because a new version may read it.
+// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
+// read before stays in the catalogue in both states, and `read_time` says how old it is.
 message Indexer {
   option (aep.api.resource) = {
     type: "grooverr.dance/indexer"
@@ -63,28 +63,38 @@ message Indexer {
   ];
   // Grooverr may ask it. If not, it is left out of searches and rankings.
   bool enabled = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // It can use the cookie of a login. If not, `cookie` cannot be set.
-  bool accepts_cookie = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
-  bool has_releases = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
-  // never returned: `has_cookie` says if there is one.
-  string cookie = 9 [
-    debug_redact = true,
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_INPUT_ONLY,
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
-    (buf.validate.field).string.(one_line) = true,
-    (buf.validate.field).string.min_len = 1
+  // What the site gives. It is the same for all users, and changes only with a new version of Grooverr.
+  repeated Provides provides = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
   ];
-  // There is a cookie.
-  bool has_cookie = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  option (buf.validate.message).cel = {
-    id: "indexer.has_cookie"
-    message: "`has_cookie` is true only if `accepts_cookie` is"
-    expression: "!this.has_cookie || this.accepts_cookie"
-  };
+
+  // One kind of thing that a site gives. New values can be added.
+  enum Provides {
+    // Never used.
+    PROVIDES_UNSPECIFIED = 0;
+    // Packs or songs to download: see ReleaseService. Only then does `priority` say where a download comes from.
+    RELEASES = 1;
+    // Lists of what is good: see RankingService.
+    RANKINGS = 2;
+    // How many charts a pack has at each level.
+    LEVELS = 3;
+    // The plays of each chart in the last days: see GetPublicationStats.
+    PLAYS = 4;
+    // The charts of a pack, which tell what pack a song is from.
+    CHARTS = 5;
+    // Words for a pack, such as `technical`.
+    TAGS = 6;
+    // Events, with their dates.
+    EVENTS = 7;
+    // Who made a pack.
+    STEP_ARTISTS = 8;
+  }
+
+  // When its lists were read: the oldest of them. Not set if none was read yet.
+  google.protobuf.Timestamp read_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // When Grooverr asks it again. Only set in the state `SUSPENDED`.
-  google.protobuf.Timestamp retry_time = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  google.protobuf.Timestamp retry_time = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
     id: "indexer.retry_time"
     message: "`retry_time` is set only in the state `SUSPENDED`"
@@ -92,7 +102,7 @@ message Indexer {
   };
   // Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
   // first site that knows it, and orders the releases from it.
-  int32 priority = 12 [
+  int32 priority = 11 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).int32 = {
       gte: 1

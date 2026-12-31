@@ -1,6 +1,6 @@
 //! Work in the background (ADR-0028). No other code starts a task that lives longer than its call.
 
-use std::{panic::AssertUnwindSafe, sync::Arc, time::Duration};
+use std::{collections::HashMap, panic::AssertUnwindSafe, sync::Arc, time::Duration};
 
 use futures_util::FutureExt;
 use grooverr_proto::v1::problem::Reason;
@@ -17,7 +17,7 @@ use crate::server::{
 };
 
 /// Wakes the workers, and tells them to stop. A clone wakes the same ones.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Signals {
     /// The folders must be read again.
     pub refresh: Signal,
@@ -29,8 +29,38 @@ pub struct Signals {
     pub downloads: Signal,
     /// The catalogue may need to be made again.
     pub catalogue: Signal,
+    /// One signal for each site worker, by the ID of the indexer.
+    pub sites: HashMap<&'static str, Signal>,
     /// The server stops. A worker looks at it after each small step.
     pub stop: CancellationToken,
+}
+
+impl Default for Signals {
+    fn default() -> Self {
+        Self {
+            refresh: Signal::default(),
+            folder_change: Signal::default(),
+            small_folders: Signal::default(),
+            downloads: Signal::default(),
+            catalogue: Signal::default(),
+            sites: grooverr_indexers::indexers()
+                .map(|info| (info.id, Signal::default()))
+                .collect(),
+            stop: CancellationToken::new(),
+        }
+    }
+}
+
+impl Signals {
+    /// Wakes the worker of the site with this indexer path.
+    pub fn wake_site(&self, path: &str) {
+        if let Some(signal) = path
+            .strip_prefix("indexers/")
+            .and_then(|id| self.sites.get(id))
+        {
+            signal.wake();
+        }
+    }
 }
 
 /// Wakes one worker. It has nothing in it: the worker looks for itself what there is to do.

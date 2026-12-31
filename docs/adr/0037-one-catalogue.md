@@ -98,11 +98,11 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 - **A song of the library names the packs that have the same chart, by the hash of its charts, and never by its title.** The same music can have
   another title in a folder of one's own, and two songs with one title can have other charts.
-- **The hashes of a pack of ArrowCloud are read from `/simfiles?packId=<id>`.** The list of its packs and their `updatedAt` comes from the
+- **Only ArrowCloud gives the hashes of a pack now, from `/simfiles?packId=<id>`.** The list of its packs and their `updatedAt` comes from the
   answer that its rankings already get, and is not asked again. The songs of a pack are read only when its `updatedAt` is not the one that
-  was saved. Each pack is saved as `hashes:<id>`, with its `updatedAt` and its hashes only. A pack that the list no longer has loses its
+  was saved. Each pack is saved as `charts:<id>`, with its `updatedAt` and its hashes only. A pack that the list no longer has loses its
   answer.
-- The table is made again with the publications, once at the end of a reading and not after each pack.
+- The table is made again with the publications.
 - **The API has no new field for it.** `Song` comes before `Publication` in the order of resources (ADR-0022). A client asks with a filter:
   `ListPublications` has `has_song("packs/.../songs/...")`, and `ListSongs` has `in_publication("publications/...")`.
 - Without an order, `has_song()` gives the oldest `publish_time` first, because that is most likely the original pack. A date that no site
@@ -130,7 +130,10 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 - **Grooverr reads the full list of packs of each site that is on once a day,** in the background, within the limits of [ADR-0009](0009-indexers.md#access-and-load). Until now it did so
   only when somebody looked.
-- This is one more worker of [ADR-0028](0028-background-work.md). It works out the catalogue again when an answer has changed.
+- **Each site has a worker of its own,** and one more works out the catalogue when an answer has changed ([ADR-0028](0028-background-work.md)). It waits a
+  little after each time, so that many new answers lead to few rounds.
+- **A list is due** if there is none, if it is older than a day, or if somebody asked to look again. The songs of a pack are due when the site says that the pack
+  changed.
 - So [ITGdb](../research/itgdb.md) is in the catalogue like the others. Its list is dozens of pages, and nobody waits for it.
 - A site that is down keeps its old answer, and is named.
 

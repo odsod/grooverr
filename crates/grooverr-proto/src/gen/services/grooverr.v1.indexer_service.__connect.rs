@@ -126,7 +126,7 @@ pub const INDEXER_SERVICE_TEST_INDEXER_SPEC: ::connectrpc::Spec = ::connectrpc::
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
-/// Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
+/// Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 ///
 /// # Implementing handlers
 ///
@@ -223,7 +223,7 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Turns an indexer on or off, or sets its cookie or `priority`. A cookie for an indexer without `accepts_cookie` is an error.
+    /// Turns an indexer on or off, or sets its `priority`.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -246,9 +246,9 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Asks a site again for what Grooverr has saved of it, such as its newest packs and its rankings. The background
-    /// catalogue worker reads the full lists and the rankings at once. Without it, the worker reads them again after a day.
-    /// If the site is down, what was saved is still there.
+    /// Asks a site again for what Grooverr has saved of it, such as its packs and its rankings. It answers at once, and the reading goes on
+    /// in the background: `read_time` says when it is done. Without it, Grooverr reads them again after a day. A site that is `SUSPENDED` is asked
+    /// at its `retry_time`. What was saved stays until then.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -271,7 +271,7 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Checks now if a site works, such as after a new cookie. It asks the site one time, also if it is off or
+    /// Checks now if a site works. It asks the site one time, also if it is off or
     /// suspended, and answers when it is done: `state` says if it works.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).

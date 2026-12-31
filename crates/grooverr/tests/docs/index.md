@@ -51,7 +51,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [EventService](/docs/EventService): Find the events that people play in, now and before.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
-- [IndexerService](/docs/IndexerService): Set up the sites that ReleaseService searches: turn them on, give them a cookie, and test them.
+- [IndexerService](/docs/IndexerService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.

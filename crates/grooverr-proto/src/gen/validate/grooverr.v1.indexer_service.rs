@@ -611,7 +611,7 @@ impl ::protovalidate_buffa::Validate for UpdateIndexerRequest {
                 )]
                 use ::buffa::Enumeration as _;
                 {
-                    const ALLOWED: &[&str] = &["enabled", "cookie", "priority"];
+                    const ALLOWED: &[&str] = &["enabled", "priority"];
                     let ok = ((inner))
                         .paths
                         .iter()
@@ -777,7 +777,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::UpdateIndexerRequestView
                 )]
                 use ::buffa::Enumeration as _;
                 {
-                    const ALLOWED: &[&str] = &["enabled", "cookie", "priority"];
+                    const ALLOWED: &[&str] = &["enabled", "priority"];
                     let ok = ((inner))
                         .paths
                         .iter()

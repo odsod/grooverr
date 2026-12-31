@@ -47,7 +47,7 @@ design:
 
 - An indexer is down → the other results still show, and the indexer is named with
   the reason. What it answered before still shows, with its age.
-- A site needs a login → the indexer says so, and asks for a cookie.
+- A site blocks programs → its packs stay, with the age of its lists. The indexer says so, and when Grooverr asks again. A download from it stops at once, and names the page of the file.
 - A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
 - A link has no file that Grooverr can get, such as one to Mega or to a web page → the queue says so, and to get the file in a browser and upload it.
@@ -67,20 +67,21 @@ design:
    to the library. _Check: system test._
 5. **AC-5** Getting one song and then its pack gives the same files as getting the
    pack at once. _Check: system test._
-6. **AC-6** A saved cookie is in no API answer and no log. _Check: system test._
-7. **AC-7** To list the songs of a pack reads no archive of the site. _Check: system test._
-8. **AC-8** To download a song after its preview fetches no file twice. _Check: system test._
-9. **AC-9** The same list asks no site again within 24 hours, also after a new start of the server. _Check: system test._
-10. **AC-10** With an indexer down, what it answered before shows with its age, and the indexer is named. _Check: system test._
-11. **AC-11** A pack that several indexers have is one result, with each of them. _Check: system test._
-12. **AC-12** With an indexer down, also after 30 days, its packs stay, and it is named. With it turned off, they go. _Check: system test._
-13. **AC-13** After the first reading, a list of all packs asks no site. _Check: system test._
-14. **AC-14** A pack of an event shows under it in Discover and in the library, also if it was there before. _Check: system test._
-15. **AC-16** A filter by level leaves out packs whose levels are not known, and the page says so. _Check: system test._
-16. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
+6. **AC-7** To list the songs of a pack reads no archive of the site. _Check: system test._
+7. **AC-8** To download a song after its preview fetches no file twice. _Check: system test._
+8. **AC-9** The same list asks no site again within 24 hours, also after a new start of the server. _Check: system test._
+9. **AC-10** With an indexer down, what it answered before shows with its age, and the indexer is named. _Check: system test._
+10. **AC-11** A pack that several indexers have is one result, with each of them. _Check: system test._
+11. **AC-12** With an indexer down, also after 30 days, its packs stay, and it is named. With it turned off, they go. _Check: system test._
+12. **AC-13** After the first reading, a list of all packs asks no site. _Check: system test._
+13. **AC-14** A pack of an event shows under it in Discover and in the library, also if it was there before. _Check: system test._
+14. **AC-16** A filter by level leaves out packs whose levels are not known, and the page says so. _Check: system test._
+15. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
     a new start. _Check: system test._
-17. **AC-15** After the plays of a pack were counted, no name, ID or score of a player is in the database, a log or an answer. _Check: system test._
-18. **AC-18** A song in a folder of a person's own names the packs of the catalogue that have the same chart. A song that no site knows says nothing. _Check: system test._
+16. **AC-15** After the plays of a pack were counted, no name, ID or score of a player is in the database, a log or an answer. _Check: system test._
+17. **AC-18** A song in a folder of a person's own names the packs of the catalogue that have the same chart. A song that no site knows says nothing. _Check: system test._
+18. **AC-19** A site that refuses with status 403 keeps its lists, is named as blocked, and is asked again by itself, also after a new start. _Check: system test._
+19. **AC-20** A site that is slow or blocked does not hold up the reading of another one, and a person does not wait for a reading in the background. _Check: system test._
 
 ## Boundaries
 

@@ -70,7 +70,8 @@ When it reaches an end state:
 
 - `SUCCEEDED`: the songs are in the library. Use `song` (for one song) or `packs` with `ListSongs` (for a pack) to get their paths.
 - `FAILED`: nothing entered the library. Check `problems`:
-  - `SITE_DOWN` or `INDEXER_NEEDS_COOKIE`: call `RetryDownload` after the site recovers or an Admin fixes the cookie.
+  - `SITE_DOWN`: call `RetryDownload` after the site recovers.
+  - `INDEXER_BLOCKED`: do not retry today. Use the next of `releases`, or give the person the `pageUrl` of the release, to get the file in a browser and upload it.
   - `NO_ARCHIVE`: list the songs with `ListPublicationSongs` and download them one by one.
   - `NOT_IN_ARCHIVE`: download the whole pack instead.
   - `LINK_UNSUPPORTED`: do not retry. Give the person the link, to get the file in a browser and upload it.

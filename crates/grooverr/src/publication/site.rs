@@ -1,0 +1,159 @@
+//! One worker for each site. It reads one list at a time.
+
+use std::{collections::HashMap, time::Duration};
+
+use grooverr_indexers::{Failure, Hashes, Info, Provides, SHEET_QUERY, Want};
+use grooverr_proto::v1::{Indexer, indexer::State};
+use rusqlite::{Connection, params};
+
+use crate::{
+    app::App,
+    indexer::{self, FetchError, answer},
+    ranking, release,
+    server::{error::Error, time},
+};
+
+/// One list that a site must read.
+pub(crate) enum Reading {
+    AllPacks,
+    Newest,
+    Rankings,
+    Sheet,
+    Charts { id: String, updated_at: String },
+}
+
+enum Plan {
+    Reading(Reading),
+    Wait(Option<Duration>),
+}
+
+/// The lists of a site, in the order that it reads them.
+pub(crate) fn lists(info: &Info) -> Vec<&'static str> {
+    let mut lists = Vec::new();
+    if info.gives(Provides::RELEASES) {
+        lists.extend([answer::ALL_PACKS, answer::NEWEST]);
+    }
+    if info.gives(Provides::RANKINGS) {
+        lists.push("rankings");
+    }
+    if info.gives(Provides::EVENTS) {
+        lists.push(SHEET_QUERY);
+    }
+    lists
+}
+
+/// Reads one due list, or waits until the next is due or the site can be asked again.
+pub(crate) async fn run(app: &App, path: &str) -> Result<Option<Duration>, Error> {
+    let (since, cache) = (
+        time::before_now(app.config.site_cache),
+        app.config.site_cache,
+    );
+    let wanted = path.to_owned();
+    let reading = match app
+        .db
+        .read(move |conn| plan(conn, &wanted, &since, cache))
+        .await?
+    {
+        Plan::Wait(wait) => return Ok(wait),
+        Plan::Reading(reading) => reading,
+    };
+    let done = tokio::select! {
+        () = app.signals.stop.cancelled() => return Ok(None),
+        done = read(app, path, reading) => done,
+    };
+    match done {
+        // After a failure, the state of the indexer says how long to wait.
+        Ok(()) | Err(FetchError::Site(_)) => {}
+        Err(FetchError::NotFound) => {
+            let gone = Failure::Changed("The site no longer has one of its lists.".to_owned());
+            indexer::record(app, path, Some(&gone)).await?;
+        }
+        Err(FetchError::Fault(error)) => return Err(error),
+    }
+    Ok(Some(Duration::ZERO))
+}
+
+fn plan(conn: &Connection, path: &str, since: &str, cache: Duration) -> Result<Plan, Error> {
+    let Some(info) = indexer::info_of(path) else {
+        return Ok(Plan::Wait(None));
+    };
+    let indexer = indexer::get(conn, path)?;
+    let state = indexer.state.and_then(|state| state.as_known());
+    if indexer.enabled != Some(true) || state == Some(State::FAILED) {
+        return Ok(Plan::Wait(None));
+    }
+    if let Some(wait) = retry_wait(&indexer) {
+        return Ok(Plan::Wait(Some(wait)));
+    }
+    let mut statement = conn.prepare(
+        "SELECT site_answer.query, site_answer.read_time FROM site_answer
+            JOIN indexer ON indexer.path = site_answer.source
+            WHERE site_answer.source = ? AND site_answer.read_time > ?
+              AND site_answer.read_time > ifnull(indexer.refresh_time, '')",
+    )?;
+    let fresh = statement
+        .query_map(params![path, since], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?
+        .collect::<Result<HashMap<_, _>, _>>()?;
+    let mut wait: Option<Duration> = None;
+    let now = jiff::Timestamp::now();
+    for query in lists(info) {
+        let Some(time) = fresh.get(query) else {
+            return Ok(Plan::Reading(reading_of(query)));
+        };
+        if let Ok(time) = time.parse::<jiff::Timestamp>() {
+            let due = time.saturating_add(cache).unwrap_or(jiff::Timestamp::MAX);
+            let left = Duration::try_from(due.duration_since(now)).unwrap_or(Duration::ZERO);
+            wait = Some(wait.map_or(left, |old| old.min(left)));
+        }
+    }
+    if info.gives(Provides::CHARTS)
+        && let Some(reading) = super::chart_due(conn, path)?
+    {
+        return Ok(Plan::Reading(reading));
+    }
+    Ok(Plan::Wait(wait))
+}
+
+fn reading_of(query: &str) -> Reading {
+    match query {
+        answer::ALL_PACKS => Reading::AllPacks,
+        answer::NEWEST => Reading::Newest,
+        "rankings" => Reading::Rankings,
+        _ => Reading::Sheet,
+    }
+}
+
+fn retry_wait(indexer: &Indexer) -> Option<Duration> {
+    if indexer.state.and_then(|state| state.as_known()) != Some(State::SUSPENDED) {
+        return None;
+    }
+    let retry = std::time::SystemTime::try_from(indexer.retry_time.as_option()?.clone()).ok()?;
+    retry.duration_since(std::time::SystemTime::now()).ok()
+}
+
+async fn read(app: &App, path: &str, reading: Reading) -> Result<(), FetchError> {
+    match reading {
+        Reading::AllPacks => drop(release::ask_one(app, path, Want::AllPacks).await?),
+        Reading::Newest => drop(release::ask_one(app, path, Want::Newest).await?),
+        Reading::Rankings => {
+            let info = indexer::info_of(path).ok_or(FetchError::NotFound)?;
+            ranking::load(app, path, info).await?;
+            super::remove_missing_charts(app, path).await?;
+        }
+        Reading::Sheet => {
+            let sheet = async |info: Info| app.indexers.site(info.id)?.sheet().await;
+            answer::get(app, path, SHEET_QUERY, sheet).await?;
+        }
+        Reading::Charts { id, updated_at } => {
+            let charts = async |info: Info| {
+                let hashes = app.indexers.site(info.id)?.charts(&id).await?;
+                Ok(Hashes { updated_at, hashes })
+            };
+            let hashes = indexer::ask(app, path, charts).await?;
+            answer::remember(app, path, &format!("charts:{id}"), &hashes).await?;
+        }
+    }
+    Ok(())
+}

@@ -9,12 +9,92 @@ use grooverr_proto::v1::{
 };
 use scraper::{ElementRef, Html};
 
+use async_trait::async_trait;
+
 use crate::{
-    Client, Failure, PackList, Want, element_text, fill_levels, href, id_after, link, pack_id_of,
-    page_url, parse_bpm, percent_encode, rounded, selector, song_ref, timestamp,
+    Failure, Http, Indexer, Info, PackList, Provides, Want, element_text, fill_levels, href,
+    id_after, link, pack_id_of, page_url, parse_bpm, percent_encode, rounded, selector, song_ref,
+    timestamp,
 };
 
 pub(crate) const ID: &str = "itgdb";
+
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "ITGdb",
+    site_url: "https://itgdb.net/",
+    base_url: "https://itgdb.net/",
+    provides: &[Provides::RELEASES, Provides::TAGS],
+    song_archives: false,
+};
+
+pub(crate) struct Itgdb(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(Itgdb(http))
+}
+
+#[async_trait]
+impl Indexer for Itgdb {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        let http = &self.0;
+        newest(http).await.map(|_| ())
+    }
+
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        let http = &self.0;
+        match want {
+            Want::Newest => newest(http).await,
+            Want::Search(words) => {
+                let path = format!("/pack_search/?q={}&search_by=name", percent_encode(words));
+                let html = http.get_text(&path, MAX_BODY_BYTES).await?;
+                parse_list(&html, http.base()).map_err(Failure::Changed)
+            }
+            Want::Pack(release_id) => {
+                let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
+                Ok(fetch_pack_page(http, id).await?.songs.into())
+            }
+            Want::AllPacks => all_packs(http).await,
+        }
+    }
+
+    async fn get(&self, release_id: &str) -> Result<Release, Failure> {
+        let http = &self.0;
+        if let Some(id) = pack_id_of(release_id) {
+            return Ok(fetch_pack_page(http, id).await?.pack);
+        }
+        let (pack_id, song_id) = song_ref(release_id).ok_or(Failure::NotFound)?;
+        let path = format!("indexers/{ID}/releases/song-{pack_id}-{song_id}");
+        fetch_pack_page(http, pack_id)
+            .await?
+            .songs
+            .into_iter()
+            .find(|song| song.path.as_deref() == Some(path.as_str()))
+            .ok_or(Failure::NotFound)
+    }
+
+    async fn download(&self, release: &Release) -> Result<crate::Download, Failure> {
+        let http = &self.0;
+        let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
+        if let Some(pack_id) = pack_id_of(release_id) {
+            let page = fetch_pack_page(http, pack_id).await?;
+            let link = choose_link(http, &page.links)?;
+            return http.download_url(&link).await;
+        }
+        let (pack_id, _) = song_ref(release_id).ok_or(Failure::NotFound)?;
+        let page = fetch_pack_page(http, pack_id).await?;
+        let link = choose_link(http, &page.links)?;
+        let title = release.display_name.as_deref().unwrap_or_default();
+        let pack_release_id = format!("pack-{pack_id}");
+        http.song_archive(self, &pack_release_id, &link, title)
+            .await
+    }
+}
+
 const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
 const NEWEST: &str = "/pack_search/?q=&search_by=name&order_by=upload_date&order_dir=desc";
 
@@ -39,84 +119,14 @@ struct PackPage {
     songs: Vec<Release>,
 }
 
-pub(crate) async fn list(
-    client: &Client,
-    base: &str,
-    want: Want<'_>,
-    cookie: Option<&str>,
-) -> Result<PackList, Failure> {
-    match want {
-        Want::Newest => newest(client, base, cookie).await,
-        Want::Search(words) => {
-            let path = format!("/pack_search/?q={}&search_by=name", percent_encode(words));
-            let html = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
-            parse_list(&html, base).map_err(Failure::Changed)
-        }
-        Want::Pack(release_id) => {
-            let id = pack_id_of(release_id).ok_or(Failure::NotFound)?;
-            Ok(fetch_pack_page(client, base, id, cookie)
-                .await?
-                .songs
-                .into())
-        }
-        Want::AllPacks => all_packs(client, base, cookie).await,
-    }
-}
-
-pub(crate) async fn get(
-    client: &Client,
-    base: &str,
-    release_id: &str,
-    cookie: Option<&str>,
-) -> Result<Release, Failure> {
-    if let Some(id) = pack_id_of(release_id) {
-        return Ok(fetch_pack_page(client, base, id, cookie).await?.pack);
-    }
-    let (pack_id, song_id) = song_ref(release_id).ok_or(Failure::NotFound)?;
-    let path = format!("indexers/{ID}/releases/song-{pack_id}-{song_id}");
-    fetch_pack_page(client, base, pack_id, cookie)
-        .await?
-        .songs
-        .into_iter()
-        .find(|song| song.path.as_deref() == Some(path.as_str()))
-        .ok_or(Failure::NotFound)
-}
-
-pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    newest(client, base, cookie).await.map(|_| ())
-}
-
-pub(crate) async fn download(
-    client: &Client,
-    base: &str,
-    release: &Release,
-    cookie: Option<&str>,
-) -> Result<crate::Download, Failure> {
-    let release_id = crate::release_id(release).ok_or(Failure::NotFound)?;
-    if let Some(pack_id) = pack_id_of(release_id) {
-        let page = fetch_pack_page(client, base, pack_id, cookie).await?;
-        let link = choose_link(client, &page.links)?;
-        return client.download_url(&link).await;
-    }
-    let (pack_id, _) = song_ref(release_id).ok_or(Failure::NotFound)?;
-    let page = fetch_pack_page(client, base, pack_id, cookie).await?;
-    let link = choose_link(client, &page.links)?;
-    let title = release.display_name.as_deref().unwrap_or_default();
-    let pack_release_id = format!("pack-{pack_id}");
-    let file =
-        crate::pack_archive::song_archive(client, ID, &pack_release_id, &link, title, cookie)
-            .await?;
-    crate::Download::file(file)
-}
-
 /// Reads the pages of the pack list, to the last one that the site links to.
-async fn all_packs(client: &Client, base: &str, cookie: Option<&str>) -> Result<PackList, Failure> {
+async fn all_packs(http: &Http) -> Result<PackList, Failure> {
     let mut seen = HashSet::new();
     let mut found = PackList::default();
     for page in 1.. {
         let path = format!("/pack_search/?q=&search_by=name&page={page}");
-        let html = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
-        let page_list = parse_list(&html, base).map_err(Failure::Changed)?;
+        let html = http.get_text(&path, MAX_BODY_BYTES).await?;
+        let page_list = parse_list(&html, http.base()).map_err(Failure::Changed)?;
         found.tags.extend(page_list.tags);
         for release in page_list.releases {
             if seen.insert(release.path.clone()) {
@@ -134,36 +144,29 @@ async fn all_packs(client: &Client, base: &str, cookie: Option<&str>) -> Result<
     Ok(found)
 }
 
-async fn newest(client: &Client, base: &str, cookie: Option<&str>) -> Result<PackList, Failure> {
-    let html = client
-        .get_text(base, NEWEST, cookie, MAX_BODY_BYTES)
-        .await?;
-    let found = parse_list(&html, base).map_err(Failure::Changed)?;
+async fn newest(http: &Http) -> Result<PackList, Failure> {
+    let html = http.get_text(NEWEST, MAX_BODY_BYTES).await?;
+    let found = parse_list(&html, http.base()).map_err(Failure::Changed)?;
     if found.releases.is_empty() {
         return Err(Failure::Changed("ITGdb has no packs.".to_owned()));
     }
     Ok(found)
 }
 
-async fn fetch_pack_page(
-    client: &Client,
-    base: &str,
-    pack_id: u64,
-    cookie: Option<&str>,
-) -> Result<PackPage, Failure> {
+async fn fetch_pack_page(http: &Http, pack_id: u64) -> Result<PackPage, Failure> {
     let path = format!("/packs/{pack_id}/");
-    let response = client.get_response(base, &path, cookie, true, None).await?;
+    let response = http.get_response(&path, true, None).await?;
     let html = crate::read_text(response, MAX_BODY_BYTES).await?;
-    let mut page = parse_pack_page(&html, base, pack_id).map_err(Failure::Changed)?;
-    let has_preview = choose_link(client, &page.links).is_ok();
+    let mut page = parse_pack_page(&html, http.base(), pack_id).map_err(Failure::Changed)?;
+    let has_preview = choose_link(http, &page.links).is_ok();
     for song in &mut page.songs {
         song.has_preview = Some(has_preview);
     }
     Ok(page)
 }
 
-fn choose_link(client: &Client, links: &[String]) -> Result<String, Failure> {
-    if let Some(link) = links.iter().find(|link| client.resolve_link(link).is_ok()) {
+fn choose_link(http: &Http, links: &[String]) -> Result<String, Failure> {
+    if let Some(link) = links.iter().find(|link| http.resolve_link(link).is_ok()) {
         return Ok(link.clone());
     }
     let what = links.first().map_or_else(

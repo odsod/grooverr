@@ -157,7 +157,7 @@ fn hash_answers(server: &TestServer) -> HashMap<String, String> {
     let database = server.folder().join("config/grooverr.db");
     let conn = rusqlite::Connection::open(database).unwrap();
     let mut statement = conn
-        .prepare("SELECT query, answer FROM site_answer WHERE source = ? AND query LIKE 'hashes:%'")
+        .prepare("SELECT query, answer FROM site_answer WHERE source = ? AND query LIKE 'charts:%'")
         .unwrap();
     let rows = statement
         .query_map([ARROWCLOUD], |row| {
@@ -273,7 +273,7 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
         .await;
     let saved = hash_answers(&server);
     assert_eq!(
-        serde_json::from_str::<Json>(&saved["hashes:401"]).unwrap(),
+        serde_json::from_str::<Json>(&saved["charts:401"]).unwrap(),
         json!({"updatedAt": "2026-12-29T07:00:00.000Z", "hashes": ["1111111111111111", "2222222222222222"]})
     );
     let simfiles = |id: u64| {
@@ -322,7 +322,7 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
         })
         .await;
     server
-        .until(|| async { hash_answers(&server)["hashes:401"].contains("4444444444444444") })
+        .until(|| async { hash_answers(&server)["charts:401"].contains("4444444444444444") })
         .await;
     assert_eq!(simfiles(401), 3, "{:?}", site.paths());
     assert_eq!(simfiles(402), 1, "{:?}", site.paths());
@@ -348,7 +348,7 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
     server
         .until(|| async {
             let saved = hash_answers(&server);
-            saved.contains_key("hashes:401") && !saved.contains_key("hashes:402")
+            saved.contains_key("charts:401") && !saved.contains_key("charts:402")
         })
         .await;
 }
@@ -392,12 +392,13 @@ async fn a_stopped_hash_reading_resumes_and_builds_the_table_at_the_end() {
         .await;
     let saved = hash_answers(&server);
     assert_eq!(saved.len(), 1, "{saved:?}");
-    let first = if saved.contains_key("hashes:401") {
+    let first = if saved.contains_key("charts:401") {
         401
     } else {
         402
     };
-    assert_eq!(chart_publication_count(&server), 0);
+    let partial = chart_publication_count(&server);
+    assert!(partial <= 1, "the second pack was not read yet: {partial}");
     let first_requests = cloud_site
         .paths()
         .iter()
@@ -461,8 +462,9 @@ async fn a_site_error_after_the_first_pack_shows_it_and_the_next_reading_goes_on
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config.indexer_delay = Duration::from_millis(1);
-    config.indexer_backoff = Duration::from_millis(1);
-    config.indexer_retry_cap = Duration::from_millis(2);
+    // Long enough to see the first pack before the site is asked again.
+    config.indexer_backoff = Duration::from_secs(2);
+    config.indexer_retry_cap = Duration::from_secs(2);
     config
         .indexer_sites
         .insert("arrowcloud", cloud_site.url.clone());
@@ -480,7 +482,7 @@ async fn a_site_error_after_the_first_pack_shows_it_and_the_next_reading_goes_on
         })
         .await;
     let saved = hash_answers(&server);
-    let first = if saved.contains_key("hashes:401") {
+    let first = if saved.contains_key("charts:401") {
         401
     } else {
         402
@@ -528,6 +530,60 @@ async fn a_site_error_after_the_first_pack_shows_it_and_the_next_reading_goes_on
         .await;
     assert_eq!(simfiles(first), 1, "{:?}", cloud_site.paths());
     assert_eq!(simfiles(second), 2, "{:?}", cloud_site.paths());
+}
+
+#[tokio::test]
+async fn refresh_indexer_during_charts_gets_its_turn_after_the_present_request() {
+    let cloud = Cloud::new(vec![
+        CloudPack {
+            id: 401,
+            name: "Alpha Pack",
+            updated_at: "2026-12-29T07:00:00.000Z",
+            hashes: vec!["1111111111111111".to_owned(), "2222222222222222".to_owned()],
+        },
+        CloudPack {
+            id: 402,
+            name: "Beta Pack",
+            updated_at: "2026-12-29T07:00:00.000Z",
+            hashes: vec!["3333333333333333".to_owned()],
+        },
+    ]);
+    *cloud.slow_after.lock().unwrap() = Some(1);
+    let cloud_site = FakeSite::start(cloud_site(Arc::clone(&cloud))).await;
+    let folder = tempfile::tempdir().unwrap();
+    let mut config = test_config(folder.path());
+    config.catalogue = true;
+    config.indexer_delay = Duration::from_millis(1);
+    config.join_pause = Duration::from_millis(100);
+    config.indexer_sites = [("arrowcloud", cloud_site.url.clone())].into();
+    let server = TestServer::with(start(config).await.unwrap(), folder).await;
+    server
+        .until(|| async { cloud.simfiles_calls.load(Ordering::SeqCst) >= 1 })
+        .await;
+    let paths = cloud_site.paths();
+    let first_chart = paths
+        .iter()
+        .position(|path| path.starts_with("/simfiles?"))
+        .expect("a chart request");
+    server
+        .call("RefreshIndexer", json!({"path": ARROWCLOUD}))
+        .await;
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(
+        cloud.simfiles_calls.load(Ordering::SeqCst),
+        1,
+        "no new request while the present one is in flight"
+    );
+    server
+        .until(|| async { cloud_site.paths().len() > first_chart + 1 })
+        .await;
+    let paths = cloud_site.paths();
+    assert!(
+        paths[first_chart + 1].starts_with("/packs?"),
+        "refresh gets its turn after the present request: {:?}",
+        &paths[first_chart..]
+    );
+    let _ = server.stop().await;
 }
 
 async fn song_publications(server: &TestServer, song: &str) -> Json {

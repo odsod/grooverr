@@ -8,72 +8,88 @@ use grooverr_proto::v1::{Release, release::Type};
 use percent_encoding::percent_decode_str;
 use scraper::Html;
 
-use crate::{Client, Failure, Want, href, name_matches, page_url, selector, timestamp};
+use async_trait::async_trait;
+
+use crate::{
+    Failure, Http, Indexer, Info, PackList, Provides, Want, href, name_matches, page_url, selector,
+    timestamp,
+};
 
 pub(crate) const ID: &str = "reenigne";
-const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
-const NEWEST_COUNT: usize = 200;
 
-pub(crate) async fn list(
-    client: &Client,
-    base: &str,
-    want: Want<'_>,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
-    match want {
-        Want::Newest => {
-            let mut releases = folder(client, base, cookie).await?;
-            releases.sort_by_key(|release| {
-                Reverse(release.publish_time.as_option().map(|time| time.seconds))
-            });
-            releases.truncate(NEWEST_COUNT);
-            Ok(releases)
-        }
-        Want::Search(words) => Ok(folder(client, base, cookie)
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "reenigne mirror",
+    site_url: "http://mirror.reenigne.net/simfiles/",
+    base_url: "http://mirror.reenigne.net/simfiles/",
+    provides: &[Provides::RELEASES],
+    song_archives: false,
+};
+
+pub(crate) struct Reenigne(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(Reenigne(http))
+}
+
+#[async_trait]
+impl Indexer for Reenigne {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        let http = &self.0;
+        folder(http).await.map(|_| ())
+    }
+
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        let http = &self.0;
+        let releases: Vec<Release> = (match want {
+            Want::Newest => {
+                let mut releases = folder(http).await?;
+                releases.sort_by_key(|release| {
+                    Reverse(release.publish_time.as_option().map(|time| time.seconds))
+                });
+                releases.truncate(NEWEST_COUNT);
+                Ok(releases)
+            }
+            Want::Search(words) => Ok(folder(http)
+                .await?
+                .into_iter()
+                .filter(|release| {
+                    name_matches(release.display_name.as_deref().unwrap_or_default(), words)
+                })
+                .collect()),
+            Want::Pack(_) => Ok(Vec::new()),
+            Want::AllPacks => folder(http).await,
+        })?;
+        Ok(PackList::from(releases))
+    }
+
+    async fn get(&self, release_id: &str) -> Result<Release, Failure> {
+        let http = &self.0;
+        let path = format!("indexers/{ID}/releases/{release_id}");
+        folder(http)
             .await?
             .into_iter()
-            .filter(|release| {
-                name_matches(release.display_name.as_deref().unwrap_or_default(), words)
-            })
-            .collect()),
-        Want::Pack(_) => Ok(Vec::new()),
-        Want::AllPacks => folder(client, base, cookie).await,
+            .find(|release| release.path.as_deref() == Some(path.as_str()))
+            .ok_or(Failure::NotFound)
+    }
+
+    async fn download(&self, release: &Release) -> Result<crate::Download, Failure> {
+        let http = &self.0;
+        let url = release.page_url.as_deref().ok_or(Failure::NotFound)?;
+        http.download_url(url).await
     }
 }
 
-pub(crate) async fn get(
-    client: &Client,
-    base: &str,
-    release_id: &str,
-    cookie: Option<&str>,
-) -> Result<Release, Failure> {
-    let path = format!("indexers/{ID}/releases/{release_id}");
-    folder(client, base, cookie)
-        .await?
-        .into_iter()
-        .find(|release| release.path.as_deref() == Some(path.as_str()))
-        .ok_or(Failure::NotFound)
-}
+const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
+const NEWEST_COUNT: usize = 200;
 
-pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    folder(client, base, cookie).await.map(|_| ())
-}
-
-pub(crate) async fn download(
-    client: &Client,
-    release: &Release,
-) -> Result<crate::Download, Failure> {
-    let url = release.page_url.as_deref().ok_or(Failure::NotFound)?;
-    client.download_url(url).await
-}
-
-async fn folder(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Release>, Failure> {
-    let html = client.get_text(base, "/", cookie, MAX_BODY_BYTES).await?;
-    parse_folder(&html, base).map_err(Failure::Changed)
+async fn folder(http: &Http) -> Result<Vec<Release>, Failure> {
+    let html = http.get_text("/", MAX_BODY_BYTES).await?;
+    parse_folder(&html, http.base()).map_err(Failure::Changed)
 }
 
 fn parse_folder(html: &str, base: &str) -> Result<Vec<Release>, String> {

@@ -105,3 +105,9 @@ The base is `https://api.arrowcloud.dance`. All of these answered without a logi
 - If a player can hide their plays, and what the lists show then.
 - What the site thinks of clients that read these lists.
 - How `/users` finds a player by name.
+
+## What `/simfiles` says of a chart (2026-12-30)
+
+- Each chart has `hash`, `stepsType` (`dance-single`), `difficulty` (`hard`, `challenge`) and `meter`. Each simfile has `title`, `subtitle`, `artist` and addresses of
+  banners. Read with one song of pack 100.
+- So one answer has the levels of all songs of a pack, with the hashes.

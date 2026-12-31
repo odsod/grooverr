@@ -5,13 +5,13 @@
 /// CreateDownload gets what it found. ListRankings has their lists.
 ///
 /// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
-/// comes with a new version of Grooverr. An Admin turns an indexer on or off, says which comes first, and gives it a cookie if the site needs a
-/// login. To get songs from another site, use a link or an upload: see DownloadService.
+/// comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
+/// site, use a link or an upload: see DownloadService.
 ///
-/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If it is
-/// `FAILED`, a person must correct something first, and TestIndexer then says if it works. A new start of the server asks one
-/// again whose site had changed, because a new version may read it.
-#[derive(Clone, Default)]
+/// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+/// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
+/// read before stays in the catalogue in both states, and `read_time` says how old it is.
+#[derive(Clone, Debug, Default)]
 pub struct IndexerView<'a> {
     /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud` or
     /// `indexers/itgcontent`. More can be added, and ListIndexers has all of them.
@@ -47,54 +47,31 @@ pub struct IndexerView<'a> {
     ///
     /// Field 7: `enabled`
     pub enabled: ::core::option::Option<bool>,
-    /// It can use the cookie of a login. If not, `cookie` cannot be set.
+    /// What the site gives. It is the same for all users, and changes only with a new version of Grooverr.
     ///
-    /// Field 8: `accepts_cookie`
-    pub accepts_cookie: ::core::option::Option<bool>,
-    /// It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+    /// Field 8: `provides`
+    pub provides: ::buffa::RepeatedView<
+        'a,
+        ::buffa::EnumValue<super::super::indexer::Provides>,
+    >,
+    /// When its lists were read: the oldest of them. Not set if none was read yet.
     ///
-    /// Field 13: `has_releases`
-    pub has_releases: ::core::option::Option<bool>,
-    /// The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
-    /// never returned: `has_cookie` says if there is one.
-    ///
-    /// Field 9: `cookie`
-    pub cookie: ::core::option::Option<&'a str>,
-    /// There is a cookie.
-    ///
-    /// Field 10: `has_cookie`
-    pub has_cookie: ::core::option::Option<bool>,
+    /// Field 9: `read_time`
+    pub read_time: ::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+    >,
     /// When Grooverr asks it again. Only set in the state `SUSPENDED`.
     ///
-    /// Field 11: `retry_time`
+    /// Field 10: `retry_time`
     pub retry_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
     /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
     /// first site that knows it, and orders the releases from it.
     ///
-    /// Field 12: `priority`
+    /// Field 11: `priority`
     pub priority: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
-}
-impl<'a> ::core::fmt::Debug for IndexerView<'a> {
-    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("IndexerView")
-            .field("path", &self.path)
-            .field("update_time", &self.update_time)
-            .field("display_name", &self.display_name)
-            .field("state", &self.state)
-            .field("problems", &self.problems)
-            .field("site_url", &self.site_url)
-            .field("enabled", &self.enabled)
-            .field("accepts_cookie", &self.accepts_cookie)
-            .field("has_releases", &self.has_releases)
-            .field("cookie", &::core::format_args!("[REDACTED]"))
-            .field("has_cookie", &self.has_cookie)
-            .field("retry_time", &self.retry_time)
-            .field("priority", &self.priority)
-            .finish()
-    }
 }
 impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
     type Owned = super::super::Indexer;
@@ -184,35 +161,28 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
                 )?;
                 view.enabled = Some(::buffa::types::decode_bool(&mut cur)?);
             }
-            8u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.accepts_cookie = Some(::buffa::types::decode_bool(&mut cur)?);
-            }
-            13u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.has_releases = Some(::buffa::types::decode_bool(&mut cur)?);
-            }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.cookie = Some(::buffa::types::borrow_str(&mut cur)?);
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.read_time.as_mut() {
+                    Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.read_time = ::buffa::MessageFieldView::set(
+                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
             }
             10u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.has_cookie = Some(::buffa::types::decode_bool(&mut cur)?);
-            }
-            11u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -233,7 +203,7 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
                     }
                 }
             }
-            12u32 => {
+            11u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::Varint,
@@ -257,6 +227,35 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
                             __sub_ctx,
                         )?,
                     );
+            }
+            8u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                    view.provides.reserve(::buffa::encoding::count_varints(payload));
+                    let mut pcur: &[u8] = payload;
+                    while !pcur.is_empty() {
+                        view.provides
+                            .push(
+                                ::buffa::EnumValue::from(
+                                    ::buffa::types::decode_int32_packed(&mut pcur)?,
+                                ),
+                            );
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    view.provides
+                        .push(
+                            ::buffa::EnumValue::from(
+                                ::buffa::types::decode_int32(&mut cur)?,
+                            ),
+                        );
+                } else {
+                    return Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -299,10 +298,16 @@ impl<'a> ::buffa::MessageView<'a> for IndexerView<'a> {
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
             site_url: self.site_url.map(|s| s.to_string()),
             enabled: self.enabled,
-            accepts_cookie: self.accepts_cookie,
-            has_releases: self.has_releases,
-            cookie: self.cookie.map(|s| s.to_string()),
-            has_cookie: self.has_cookie,
+            provides: self.provides.to_vec(),
+            read_time: match self.read_time.as_option() {
+                Some(v) => {
+                    ::buffa::MessageField::<
+                        ::buffa_types::google::protobuf::Timestamp,
+                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                None => ::buffa::MessageField::none(),
+            },
             retry_time: match self.retry_time.as_option() {
                 Some(v) => {
                     ::buffa::MessageField::<
@@ -355,14 +360,21 @@ impl<'a> ::buffa::ViewEncode<'a> for IndexerView<'a> {
         if self.enabled.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if self.accepts_cookie.is_some() {
-            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        if !self.provides.is_empty() {
+            let payload: u64 = self
+                .provides
+                .iter()
+                .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
+                .sum::<u64>();
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
         }
-        if let Some(ref v) = self.cookie {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if self.has_cookie.is_some() {
-            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        if self.read_time.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.read_time.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
         }
         if self.retry_time.is_set() {
             let __slot = __cache.reserve();
@@ -374,9 +386,6 @@ impl<'a> ::buffa::ViewEncode<'a> for IndexerView<'a> {
         }
         if let Some(v) = self.priority {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-        }
-        if self.has_releases.is_some() {
-            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -420,28 +429,35 @@ impl<'a> ::buffa::ViewEncode<'a> for IndexerView<'a> {
         if let Some(v) = self.enabled {
             ::buffa::types::put_bool_field(7u32, v, buf);
         }
-        if let Some(v) = self.accepts_cookie {
-            ::buffa::types::put_bool_field(8u32, v, buf);
+        if !self.provides.is_empty() {
+            let payload: u64 = self
+                .provides
+                .iter()
+                .map(|v| ::buffa::types::int32_encoded_len(v.to_i32()) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(8u32, payload, buf);
+            for v in &self.provides {
+                ::buffa::types::encode_int32(v.to_i32(), buf);
+            }
         }
-        if let Some(ref v) = self.cookie {
-            ::buffa::types::put_string_field(9u32, v, buf);
-        }
-        if let Some(v) = self.has_cookie {
-            ::buffa::types::put_bool_field(10u32, v, buf);
+        if self.read_time.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                9u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.read_time.write_to(__cache, buf);
         }
         if self.retry_time.is_set() {
             ::buffa::types::put_len_delimited_header(
-                11u32,
+                10u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
             self.retry_time.write_to(__cache, buf);
         }
         if let Some(v) = self.priority {
-            ::buffa::types::put_int32_field(12u32, v, buf);
-        }
-        if let Some(v) = self.has_releases {
-            ::buffa::types::put_bool_field(13u32, v, buf);
+            ::buffa::types::put_int32_field(11u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -487,17 +503,17 @@ impl<'__a> ::serde::Serialize for IndexerView<'__a> {
         if let ::core::option::Option::Some(__v) = self.enabled {
             __map.serialize_entry("enabled", &__v)?;
         }
-        if let ::core::option::Option::Some(__v) = self.accepts_cookie {
-            __map.serialize_entry("acceptsCookie", &__v)?;
+        if !self.provides.is_empty() {
+            __map
+                .serialize_entry(
+                    "provides",
+                    &::buffa::json_helpers::EnumSeqJson(&self.provides),
+                )?;
         }
-        if let ::core::option::Option::Some(__v) = self.has_releases {
-            __map.serialize_entry("hasReleases", &__v)?;
-        }
-        if let ::core::option::Option::Some(__v) = self.cookie {
-            __map.serialize_entry("cookie", __v)?;
-        }
-        if let ::core::option::Option::Some(__v) = self.has_cookie {
-            __map.serialize_entry("hasCookie", &__v)?;
+        {
+            if let ::core::option::Option::Some(__v) = self.read_time.as_option() {
+                __map.serialize_entry("readTime", __v)?;
+            }
         }
         {
             if let ::core::option::Option::Some(__v) = self.retry_time.as_option() {
@@ -654,38 +670,32 @@ impl IndexerOwnedView {
     pub fn enabled(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().enabled
     }
-    /// It can use the cookie of a login. If not, `cookie` cannot be set.
+    /// What the site gives. It is the same for all users, and changes only with a new version of Grooverr.
     ///
-    /// Field 8: `accepts_cookie`
+    /// Field 8: `provides`
     #[must_use]
-    pub fn accepts_cookie(&self) -> ::core::option::Option<bool> {
-        self.0.reborrow().accepts_cookie
+    pub fn provides(
+        &self,
+    ) -> &::buffa::RepeatedView<
+        '_,
+        ::buffa::EnumValue<super::super::indexer::Provides>,
+    > {
+        &self.0.reborrow().provides
     }
-    /// It has packs or songs to list and download: see ReleaseService. If not, it only says what is good: see RankingService.
+    /// When its lists were read: the oldest of them. Not set if none was read yet.
     ///
-    /// Field 13: `has_releases`
+    /// Field 9: `read_time`
     #[must_use]
-    pub fn has_releases(&self) -> ::core::option::Option<bool> {
-        self.0.reborrow().has_releases
-    }
-    /// The cookie of a browser that is logged in to the site, as in the header `Cookie`. Only if `accepts_cookie`. It is
-    /// never returned: `has_cookie` says if there is one.
-    ///
-    /// Field 9: `cookie`
-    #[must_use]
-    pub fn cookie(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().cookie
-    }
-    /// There is a cookie.
-    ///
-    /// Field 10: `has_cookie`
-    #[must_use]
-    pub fn has_cookie(&self) -> ::core::option::Option<bool> {
-        self.0.reborrow().has_cookie
+    pub fn read_time(
+        &self,
+    ) -> &::buffa::MessageFieldView<
+        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
+    > {
+        &self.0.reborrow().read_time
     }
     /// When Grooverr asks it again. Only set in the state `SUSPENDED`.
     ///
-    /// Field 11: `retry_time`
+    /// Field 10: `retry_time`
     #[must_use]
     pub fn retry_time(
         &self,
@@ -697,7 +707,7 @@ impl IndexerOwnedView {
     /// Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
     /// first site that knows it, and orders the releases from it.
     ///
-    /// Field 12: `priority`
+    /// Field 11: `priority`
     #[must_use]
     pub fn priority(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().priority

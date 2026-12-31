@@ -4,7 +4,7 @@ use std::{
     fs,
     sync::{
         Arc,
-        atomic::{AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
     },
     time::Duration,
 };
@@ -140,49 +140,73 @@ async fn indexers_are_fixed_and_sorted() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
     let list = server.list("ListIndexers", json!({})).await;
-    assert_eq!(list.len(), 8);
+    assert_eq!(list.len(), 9);
     let expected = [
         (
             "indexers/arrowcloud",
             "ArrowCloud",
             "https://arrowcloud.dance/",
+            &["RANKINGS", "LEVELS", "PLAYS", "CHARTS"][..],
         ),
-        (ETTERNA, "Etterna Online", "https://etternaonline.com/"),
-        (ITGDB, "ITGdb", "https://itgdb.net/"),
+        (
+            ETTERNA,
+            "Etterna Online",
+            "https://etternaonline.com/",
+            &["RELEASES", "RANKINGS"][..],
+        ),
+        (
+            "indexers/itg-packs",
+            "ITG Packs",
+            "https://docs.google.com/spreadsheets/d/1F1IURV1UAYiICTLhAOKIJfwUN1iG12ZOufHZuDKiP48/edit",
+            &["TAGS", "EVENTS", "STEP_ARTISTS"][..],
+        ),
+        (
+            ITGDB,
+            "ITGdb",
+            "https://itgdb.net/",
+            &["RELEASES", "TAGS"][..],
+        ),
         (
             SIMFILE_ARCHIVE,
             "Simfile Archive",
             "https://simfilearchive.dev/",
+            &["RELEASES"][..],
         ),
-        (INDEXER, "StepManiaOnline", "https://stepmaniaonline.net/"),
+        (
+            INDEXER,
+            "StepManiaOnline",
+            "https://stepmaniaonline.net/",
+            &["RELEASES", "STEP_ARTISTS"][..],
+        ),
         (
             ZENIUS,
             "Zenius-I-vanisher",
             "https://zenius-i-vanisher.com/",
+            &["RELEASES", "RANKINGS"][..],
         ),
         (
             "indexers/itgcontent",
             "itgcontent.net",
             "https://itgcontent.net/",
+            &["RANKINGS"][..],
         ),
         (
             REENIGNE,
             "reenigne mirror",
             "http://mirror.reenigne.net/simfiles/",
+            &["RELEASES"][..],
         ),
     ];
-    for (indexer, (path, name, site_url)) in list.iter().zip(expected) {
+    for (indexer, (path, name, site_url, provides)) in list.iter().zip(expected) {
         assert_eq!(indexer["path"], path);
         assert_eq!(indexer["displayName"], name);
         assert_eq!(indexer["siteUrl"], site_url);
         assert_eq!(indexer["state"], "ACTIVE");
         assert_eq!(indexer["enabled"], true);
-        assert_eq!(indexer["acceptsCookie"], false);
-        assert_eq!(indexer["hasCookie"], false);
-        assert_eq!(
-            indexer["hasReleases"],
-            [INDEXER, ZENIUS, ETTERNA, ITGDB, REENIGNE, SIMFILE_ARCHIVE].contains(&path)
-        );
+        assert_eq!(indexer["provides"], json!(provides));
+        for absent in ["acceptsCookie", "hasCookie", "cookie", "hasReleases"] {
+            assert!(indexer.get(absent).is_none(), "{absent}: {indexer}");
+        }
         let got = server.call("GetIndexer", json!({"path": path})).await;
         assert_eq!(&got, indexer);
     }
@@ -504,29 +528,17 @@ async fn etterna_changed_answer_is_indexer_changed() {
 }
 
 #[tokio::test]
-async fn update_indexer_refuses_a_cookie_that_the_site_does_not_use() {
+async fn update_indexer_changes_enabled_and_priority_without_a_cookie_field() {
     let site = FakeSite::start(handler(SiteData::default())).await;
     let server = server_for(&site).await;
-    let failure = server
-        .admin()
-        .call(
-            "UpdateIndexer",
-            json!({"path": INDEXER, "indexer": {"cookie": "session=secret"}}),
-        )
-        .await
-        .unwrap_err();
-    assert_eq!(failure.reason, "INVALID_FIELD", "{failure}");
-    assert!(
-        !failure.json.to_string().contains("session=secret"),
-        "{failure}"
-    );
     let list = server
         .member()
         .call("ListIndexers", json!({}))
         .await
         .unwrap();
-    assert!(!list.to_string().contains("session=secret"), "{list}");
-    assert_eq!(list["results"][0]["hasCookie"], false);
+    for absent in ["acceptsCookie", "hasCookie", "cookie"] {
+        assert!(list["results"][0].get(absent).is_none(), "{absent}: {list}");
+    }
 
     let updated = server
         .admin()
@@ -541,16 +553,16 @@ async fn update_indexer_refuses_a_cookie_that_the_site_does_not_use() {
     let got = server.call("GetIndexer", json!({"path": INDEXER})).await;
     assert_eq!(got["enabled"], false);
 
-    let cleared = server
+    let ordered = server
         .admin()
         .call(
             "UpdateIndexer",
-            json!({"path": INDEXER, "indexer": {}, "update_mask": "cookie"}),
+            json!({"path": INDEXER, "indexer": {"priority": 3}, "update_mask": "priority"}),
         )
         .await
         .unwrap();
-    assert_eq!(cleared["enabled"], false);
-    assert_eq!(cleared["hasCookie"], false);
+    assert_eq!(ordered["priority"], 3);
+    assert_eq!(ordered["enabled"], false);
 
     let enabled = server
         .admin()
@@ -636,6 +648,152 @@ async fn test_indexer_states_and_retry_after() {
 }
 
 #[tokio::test]
+async fn a_problem_of_an_older_version_that_this_one_does_not_know_is_left_out() {
+    let site = FakeSite::start(handler(SiteData::default())).await;
+    let server = server_for(&site).await;
+    let made = create_release(&server, RELEASE).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let database = server.folder().join("config/grooverr.db");
+    let conn = rusqlite::Connection::open(database).unwrap();
+    for table in ["indexer", "download"] {
+        let sql = format!(
+            r#"UPDATE {table} SET state = 'FAILED', problems = '[{{"reason":"INDEXER_GONE_WORD","message":"Old."}}]'"#
+        );
+        conn.execute(&sql, []).unwrap();
+    }
+    drop(conn);
+    let server = server.started_again().await;
+    let get = json!({"path": INDEXER});
+    let indexer = server.admin().call("GetIndexer", get).await.unwrap();
+    assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+    let download = server.editor().call("GetDownload", json!({"path": path}));
+    let download = download.await.unwrap();
+    assert_eq!(download["state"], "FAILED", "{download}");
+}
+
+#[tokio::test]
+async fn a_blocked_site_suspends_and_is_asked_again_after_its_time_and_a_new_start() {
+    let blocked = Arc::new(AtomicBool::new(true));
+    let flag = Arc::clone(&blocked);
+    let site = FakeSite::start(move |path| {
+        if flag.load(Ordering::Relaxed) {
+            Reply::status(403)
+        } else {
+            handler(SiteData::default())(path)
+        }
+    })
+    .await;
+    let server = server_for(&site).await;
+    let failed = server
+        .admin()
+        .call("TestIndexer", json!({"path": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(failed["state"], "SUSPENDED", "{failed}");
+    assert_eq!(
+        failed["problems"][0]["reason"], "INDEXER_BLOCKED",
+        "{failed}"
+    );
+    assert_eq!(
+        failed["problems"][0]["message"],
+        "The site blocks programs for now. Grooverr asks it again in about a day.",
+        "{failed}"
+    );
+    let retry: jiff::Timestamp = failed["retryTime"].as_str().unwrap().parse().unwrap();
+    let wait = Duration::try_from(retry.duration_since(jiff::Timestamp::now())).unwrap();
+    assert!(
+        wait >= Duration::from_hours(20).saturating_sub(Duration::from_mins(1)),
+        "{wait:?}"
+    );
+    assert!(
+        wait <= Duration::from_hours(28) + Duration::from_mins(1),
+        "{wait:?}"
+    );
+
+    let asked = site.requests().len();
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(site.requests().len(), asked);
+    assert_eq!(answer["unreachable"], json!([INDEXER]), "{answer}");
+
+    let made = create_release(&server, RELEASE).await;
+    let path = made["path"].as_str().unwrap().to_owned();
+    let failed = wait_state(&server, &path, "FAILED").await;
+    assert_eq!(
+        failed["problems"][0]["reason"], "INDEXER_BLOCKED",
+        "{failed}"
+    );
+    assert_eq!(site.requests().len(), asked);
+
+    // A new start before its time still does not ask the site.
+    blocked.store(false, Ordering::Relaxed);
+    let url = site.url.clone();
+    let server = server
+        .started_again_with(move |config| {
+            config.indexer_sites.insert("stepmania-online", url);
+        })
+        .await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(site.requests().len(), asked);
+    assert_eq!(answer["unreachable"], json!([INDEXER]), "{answer}");
+
+    // After its time, a new start asks the site again.
+    let database = server.folder().join("config/grooverr.db");
+    let conn = rusqlite::Connection::open(database).unwrap();
+    conn.execute(
+        "UPDATE indexer SET retry_time = '2000-01-01T00:00:00.000Z' WHERE path = ?",
+        [INDEXER],
+    )
+    .unwrap();
+    let url = site.url.clone();
+    let server = server
+        .started_again_with(move |config| {
+            config.indexer_sites.insert("stepmania-online", url);
+        })
+        .await;
+    let answer = server
+        .member()
+        .call("ListReleases", json!({"parent": INDEXER}))
+        .await
+        .unwrap();
+    assert_eq!(results(&answer).len(), 3, "{answer}");
+    assert!(answer.get("unreachable").is_none(), "{answer}");
+    assert!(site.requests().len() > asked);
+    let active = server.call("GetIndexer", json!({"path": INDEXER})).await;
+    assert_eq!(active["state"], "ACTIVE", "{active}");
+    assert!(active.get("retryTime").is_none(), "{active}");
+}
+
+#[tokio::test]
+async fn indexer_read_time_is_the_oldest_saved_list() {
+    let site = FakeSite::start(handler(SiteData::default())).await;
+    let server = server_for(&site).await;
+    let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
+    for (query, time) in [
+        ("all-packs", "2026-01-03T00:00:00.000Z"),
+        ("newest", "2026-01-01T00:00:00.000Z"),
+        ("rankings", "2026-01-02T00:00:00.000Z"),
+        ("sheet", "2026-01-04T00:00:00.000Z"),
+        ("release:pack-1", "2025-01-01T00:00:00.000Z"),
+    ] {
+        conn.execute(
+            "INSERT INTO site_answer (source, query, answer, read_time) VALUES (?, ?, '[]', ?)",
+            [INDEXER, query, time],
+        )
+        .unwrap();
+    }
+    let indexer = server.call("GetIndexer", json!({"path": INDEXER})).await;
+    assert_eq!(indexer["readTime"], "2026-01-01T00:00:00Z", "{indexer}");
+}
+
+#[tokio::test]
 async fn five_requests_go_at_once_and_the_sixth_waits() {
     let first =
         FakeSite::start(|_| Reply::ok(r#"{"data":[{"id":1,"name":"Pack","popularity":1}]}"#)).await;
@@ -645,21 +803,21 @@ async fn five_requests_go_at_once_and_the_sixth_waits() {
         ("itgcontent", second.url.clone()),
     ]
     .into();
-    let client = grooverr_indexers::Client::new(
+    let client = Arc::new(grooverr_indexers::Indexers::new(
         reqwest::Client::new(),
         sites,
         Duration::from_millis(400),
         |_, _| None,
-    );
+    ));
     let start = std::time::Instant::now();
     let mut tasks = tokio::task::JoinSet::new();
     for _ in 0..6 {
-        let client = client.clone();
-        tasks.spawn(async move { client.test("arrowcloud", None).await });
+        let client = Arc::clone(&client);
+        tasks.spawn(async move { client.site("arrowcloud").unwrap().test().await });
     }
     let other = {
-        let client = client.clone();
-        tokio::spawn(async move { client.test("itgcontent", None).await })
+        let client = Arc::clone(&client);
+        tokio::spawn(async move { client.site("itgcontent").unwrap().test().await })
     };
     while let Some(result) = tasks.join_next().await {
         result.unwrap().unwrap();
@@ -2120,12 +2278,13 @@ async fn stepmania_two_songs_at_once_ask_the_end_once() {
 
     let archive = song_zip("Alpha", &["First Song", "Second Song"]);
     let site = FakeSite::start(smo_alpha_site_with(Some(archive))).await;
-    let client = grooverr_indexers::Client::new(
+    let client = grooverr_indexers::Indexers::new(
         reqwest::Client::new(),
         [("stepmania-online", site.url.clone())].into(),
         Duration::from_nanos(1),
         grooverr_deadsync::song::title,
     );
+    let online = client.site("stepmania-online").unwrap();
     let release = |id: &str, title: &str| Release {
         path: Some(format!("indexers/stepmania-online/releases/song-{id}")),
         display_name: Some(title.to_owned()),
@@ -2136,8 +2295,8 @@ async fn stepmania_two_songs_at_once_ask_the_end_once() {
     let first_release = release("91", "First Song");
     let second_release = release("92", "Second Song");
     let (first, second) = tokio::join!(
-        client.download(&first_release, None),
-        client.download(&second_release, None),
+        online.download(&first_release),
+        online.download(&second_release),
     );
     let mut first = first.unwrap();
     let mut second = second.unwrap();

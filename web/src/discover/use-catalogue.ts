@@ -7,7 +7,7 @@ import { quote } from "@/api/filter";
 import { isCatalogue } from "@/api/from-sites";
 import { packOf } from "@/discover/format";
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
-import { Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import { Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
 import type { PublicationSong } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_service_pb";
@@ -154,7 +154,8 @@ export function useCatalogue() {
   const down = behind.filter(({ state }) => state !== Indexer_State.ACTIVE).map(({ path }) => path);
   const isEmpty = data?.totalSize === 0;
   // A site without files brings no pack, and one that is down brings none now.
-  const canFill = down.length === 0 && sites.some(({ enabled, hasReleases }) => enabled && hasReleases);
+  const canFill =
+    down.length === 0 && sites.some(({ enabled, provides }) => enabled && provides.includes(Indexer_Provides.RELEASES));
   const isReading = reading.length > 0 || (isEmpty && canFill);
   return { isEmpty, isReading, reading, down };
 }

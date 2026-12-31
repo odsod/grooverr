@@ -22,9 +22,8 @@ date: 2026-12-29
 
 ### A site is an indexer, also without files
 
-- **There is one resource for a site, `Indexer`.** On and off, the cookie, the state and the wait after a failure are the same for both kinds.
-- **An indexer says if it has releases** ([ADR-0009](0009-indexers.md)). If it has rankings is not listed: one without lists has none.
-  ListRankings for `indexers/-` shows what there is.
+- **There is one resource for a site, `Indexer`.** On and off, the state and the wait after a failure are the same for both kinds.
+- **An indexer says if it has releases, rankings or both** ([ADR-0009](0009-indexers.md)). ListRankings for `indexers/-` shows them.
 
 ### Two resources
 
@@ -68,14 +67,14 @@ date: 2026-12-29
 - **Grooverr does not read names or scores of players on these sites,** and no field can hold them. It asks for no leaderboard.
 - Lists of plays: see [ADR-0037](0037-one-catalogue.md#plays-of-a-chart).
 - Step artists are credited in the files that they publish, so their names stay.
-- **A site that needs a login uses the cookie of its indexer.** Grooverr does not take the API key of a player: the key can send scores in their name, and the file with it is
+- Grooverr does not take the API key of a player: the key can send scores in their name, and the file with it is
   never opened ([ADR-0005](0005-player-data.md)).
 
 ## Alternatives considered
 
 ### A resource of its own for sites that rank
 
-- It would repeat on and off, cookie, state, problems and test. And a site that has both would be there twice, with two states.
+- It would repeat on and off, state, problems and test. And a site that has both would be there twice, with two states.
 
 ### Fields on Release, such as its popularity
 

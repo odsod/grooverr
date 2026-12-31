@@ -8,7 +8,7 @@ use grooverr_core::{
     id::{from_name_alone, sha256},
     text::fold,
 };
-use grooverr_indexers::{PackList, Packs, RankingList, Want};
+use grooverr_indexers::{PackList, RankingList, Want};
 use grooverr_proto::v1::{
     GetPublicationSongRequest, ListPublicationSongsRequest, ListPublicationSongsResponse,
     PublicationSong, PublicationSongService, RankingEntry, Release,
@@ -343,16 +343,9 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
         let Some(info) = indexer::info_of(&path) else {
             continue;
         };
-        let newest = if info.packs == Packs::None {
-            PackList::default()
-        } else {
-            answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default()
-        };
-        let rankings = if info.has_rankings {
-            answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default()
-        } else {
-            Vec::new()
-        };
+        let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
+        let rankings =
+            answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default();
         sites.push(SiteData {
             newest,
             searches: answer::saved_like::<PackList>(conn, &path, "search:%")?,

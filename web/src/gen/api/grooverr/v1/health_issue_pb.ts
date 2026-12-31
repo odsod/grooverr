@@ -17,7 +17,7 @@ export const file_grooverr_v1_health_issue: GenFile = /*@__PURE__*/
   fileDesc("Ch5ncm9vdmVyci92MS9oZWFsdGhfaXNzdWUucHJvdG8SC2dyb292ZXJyLnYxIsICCgtIZWFsdGhJc3N1ZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSjQEKCHJlc291cmNlGAIgASgJQnuKT3gSFmdyb292ZXJyLmRhbmNlL2xpYnJhcnkSFWdyb292ZXJyLmRhbmNlL3BsYXllchITZ3Jvb3ZlcnIuZGFuY2UvdXNlchIWZ3Jvb3ZlcnIuZGFuY2UvaW5kZXhlchIXZ3Jvb3ZlcnIuZGFuY2UvZG93bmxvYWQaAQMSLQoHcHJvYmxlbRgDIAEoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAzpekk9bChtncm9vdmVyci5kYW5jZS9oZWFsdGgtaXNzdWUSH2hlYWx0aC1pc3N1ZXMve2hlYWx0aF9pc3N1ZV9pZH0aDGhlYWx0aC1pc3N1ZSINaGVhbHRoLWlzc3Vlc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_grooverr_v1_problem]);
 
 /**
- * Something that a person must correct, such as a full disk or a site that needs a new cookie. If there is none, all is
+ * Something that a person must correct, such as a full disk or a site that has changed. If there is none, all is
  * well.
  *
  * Use the list to answer "does it work?" with one call, such as for a sign on the page, or before an agent starts a
@@ -34,7 +34,7 @@ export const file_grooverr_v1_health_issue: GenFile = /*@__PURE__*/
  */
 export type HealthIssue = Message<"grooverr.v1.HealthIssue"> & {
   /**
-   * The ID is made from the problem and what has it, such as `indexer-needs-cookie-7d1e0c`. It is the same as long as
+   * The ID is made from the problem and what has it, such as `indexer-changed-7d1e0c`. It is the same as long as
    * the problem is there.
    *
    * @generated from field: string path = 1;

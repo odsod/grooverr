@@ -12,10 +12,252 @@ use grooverr_proto::v1::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{Client, Failure, RankingList, number, parse_json, timestamp};
+use async_trait::async_trait;
+
+use crate::{Failure, Http, Indexer, Info, Provides, RankingList, number, parse_json, timestamp};
 
 pub(crate) const ID: &str = "arrowcloud";
 const SITE: &str = "https://arrowcloud.dance/";
+const BASE: &str = "https://api.arrowcloud.dance/";
+
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "ArrowCloud",
+    site_url: SITE,
+    base_url: BASE,
+    provides: &[
+        Provides::RANKINGS,
+        Provides::LEVELS,
+        Provides::PLAYS,
+        Provides::CHARTS,
+    ],
+    song_archives: false,
+};
+
+pub(crate) struct ArrowCloud(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(ArrowCloud(http))
+}
+
+#[async_trait]
+impl Indexer for ArrowCloud {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        let http = &self.0;
+        let path = "/packs?page=1&limit=1&orderBy=popularity&orderDirection=desc";
+        let text = http.get_text(path, MAX_BODY_BYTES).await?;
+        let response: Response = parse_json(&text, "ArrowCloud")?;
+        if response.data.is_empty() {
+            return Err(Failure::Changed(
+                "ArrowCloud has no packs in its ranking.".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
+        let http = &self.0;
+        let packs = fetch_packs(http).await?;
+        let update_time = newest_update(&packs);
+        let popular = packs
+            .iter()
+            .enumerate()
+            .map(|(index, pack)| entry(pack, POPULAR, index + 1, Some(pack.popularity), None))
+            .collect::<Vec<_>>();
+        let mut played = packs
+            .iter()
+            .filter_map(|pack| {
+                let trend = pack.popularity_trend.as_ref()?;
+                // The numbers go from oldest to newest.
+                let plays = trend.plays.last().copied().unwrap_or(0);
+                let players = trend.players.last().copied().unwrap_or(0);
+                (plays > 0).then_some((pack, plays, players))
+            })
+            .collect::<Vec<_>>();
+        played.sort_by_key(|pack| Reverse(pack.1));
+        let week = played
+            .iter()
+            .enumerate()
+            .map(|(index, (pack, plays, players))| {
+                entry(
+                    pack,
+                    WEEK,
+                    index + 1,
+                    None,
+                    Some((number(*plays), number(*players))),
+                )
+            })
+            .collect::<Vec<_>>();
+        let pack_updates = packs
+            .iter()
+            .filter_map(|pack| {
+                let updated_at = pack.updated_at.as_deref()?;
+                (!updated_at.is_empty()).then(|| (pack.id.to_string(), updated_at.to_owned()))
+            })
+            .collect::<HashMap<_, _>>();
+        let levels = packs
+            .iter()
+            .zip(&popular)
+            .filter_map(|(pack, entry)| {
+                let levels = levels_of(pack);
+                let path = entry.path.clone()?;
+                (!levels.is_empty()).then_some((path, levels))
+            })
+            .collect::<HashMap<_, _>>();
+        let popular = RankingList {
+            ranking: ranking(
+                POPULAR,
+                "Popular packs",
+                "Packs in the order of the ArrowCloud popularity ranking, the most popular first. The score is the popularity of the pack.",
+                update_time.clone(),
+                popular.len(),
+            ),
+            entries: popular,
+            levels,
+            releases: HashMap::new(),
+            pack_updates,
+        };
+        let week = RankingList {
+            ranking: Ranking {
+                period_days: Some(7),
+                ..ranking(
+                    WEEK,
+                    "Popular packs this week",
+                    "Packs played in the last 7 days, the most played first. The play count and the player count are for those 7 days.",
+                    update_time,
+                    week.len(),
+                )
+            },
+            entries: week,
+            levels: HashMap::new(),
+            releases: HashMap::new(),
+            pack_updates: HashMap::new(),
+        };
+        Ok(vec![popular, week])
+    }
+
+    async fn charts(&self, pack_id: &str) -> Result<Vec<String>, Failure> {
+        let http = &self.0;
+        let mut seen = HashSet::new();
+        let mut hashes = Vec::new();
+        for page in 1..=HASHES_MAX_PAGES {
+            let path = format!("/simfiles?packId={pack_id}&page={page}&limit=100");
+            let text = http.get_text(&path, MAX_BODY_BYTES).await?;
+            let answer: Simfiles = parse_json(&text, "ArrowCloud")?;
+            let count = answer.data.len();
+            for simfile in answer.data {
+                for chart in simfile.charts {
+                    let hash = chart.hash.trim();
+                    if !hash.is_empty() && seen.insert(hash.to_owned()) {
+                        hashes.push(hash.to_owned());
+                    }
+                }
+            }
+            if count == 0 || !answer.meta.has_next_page {
+                break;
+            }
+        }
+        Ok(hashes)
+    }
+
+    async fn plays(&self, pack_id: &str, since: Timestamp) -> Result<Plays, Failure> {
+        let http = &self.0;
+        let since_time = jiff_time(&since).ok_or_else(unreadable_plays)?;
+        let mut counts = HashMap::<String, Counts>::new();
+        let mut players = HashSet::<(String, String)>::new();
+        let mut total = 0_usize;
+        let mut oldest: Option<Timestamp> = None;
+        for page in 1..=PLAYS_MAX_PAGES {
+            let path = format!("/pack/{pack_id}/recent-plays?page={page}&limit={PLAYS_PAGE}");
+            let text = http.get_text(&path, MAX_BODY_BYTES).await?;
+            let RecentPlays { data, meta } = parse_recent_plays(&text)?;
+            if data.is_empty() {
+                break;
+            }
+            let mut stop = false;
+            for play in data {
+                if total >= PLAYS_MAX {
+                    stop = true;
+                    break;
+                }
+                let created = play
+                    .created_at
+                    .parse::<jiff::Timestamp>()
+                    .map_err(|_error| unreadable_plays())?;
+                if created < since_time {
+                    stop = true;
+                    break;
+                }
+                let created_time = timestamp(created).ok_or_else(unreadable_plays)?;
+                oldest = Some(match oldest {
+                    Some(ref old)
+                        if (old.seconds, old.nanos)
+                            <= (created_time.seconds, created_time.nanos) =>
+                    {
+                        old.clone()
+                    }
+                    _ => created_time,
+                });
+                let hash = play.chart.hash;
+                let level = play.chart.meter.filter(|meter| *meter >= 0);
+                let entry = counts.entry(hash.clone()).or_insert_with(|| Counts {
+                    title: play.chart.title.clone().unwrap_or_default(),
+                    level,
+                    plays: 0,
+                });
+                if entry.title.is_empty()
+                    && let Some(title) = play.chart.title
+                {
+                    entry.title = title;
+                }
+                if entry.level.is_none() {
+                    entry.level = level;
+                }
+                entry.plays += 1;
+                players.insert((hash, play.user.id));
+                total += 1;
+            }
+            if stop || total >= PLAYS_MAX || !meta.has_next_page {
+                break;
+            }
+        }
+        let mut player_counts = HashMap::<String, i32>::new();
+        for (hash, _) in &players {
+            *player_counts.entry(hash.clone()).or_default() += 1;
+        }
+        let mut charts = counts
+            .into_iter()
+            .map(|(hash, counts)| PlayCount {
+                title: counts.title,
+                level: counts.level,
+                play_count: counts.plays,
+                player_count: player_counts.get(&hash).copied().unwrap_or(0),
+                hash,
+            })
+            .collect::<Vec<_>>();
+        charts.sort_by(|a, b| {
+            b.play_count
+                .cmp(&a.play_count)
+                .then_with(|| a.title.cmp(&b.title))
+                .then_with(|| a.hash.cmp(&b.hash))
+        });
+        let start_time = if total >= PLAYS_MAX {
+            oldest.unwrap_or_else(|| since.clone())
+        } else {
+            since
+        };
+        Ok(Plays {
+            start_time: Some(start_time),
+            end_time: Some(Timestamp::now()),
+            charts,
+        })
+    }
+}
+
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_PAGES: usize = 20;
 const HASHES_MAX_PAGES: usize = 100;
@@ -57,7 +299,7 @@ struct SimfileChart {
     hash: String,
 }
 
-/// The chart hashes of one pack, as an answer of `hashes:<id>`.
+/// The chart hashes of one pack, as an answer of `charts:<id>`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Hashes {
@@ -113,111 +355,11 @@ struct Trend {
     players: Vec<u64>,
 }
 
-pub(crate) async fn test(client: &Client, base: &str, cookie: Option<&str>) -> Result<(), Failure> {
-    let path = "/packs?page=1&limit=1&orderBy=popularity&orderDirection=desc";
-    let text = client.get_text(base, path, cookie, MAX_BODY_BYTES).await?;
-    let response: Response = parse_json(&text, "ArrowCloud")?;
-    if response.data.is_empty() {
-        return Err(Failure::Changed(
-            "ArrowCloud has no packs in its ranking.".to_owned(),
-        ));
-    }
-    Ok(())
-}
-
-pub(crate) async fn rankings(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<RankingList>, Failure> {
-    let packs = fetch_packs(client, base, cookie).await?;
-    let update_time = newest_update(&packs);
-    let popular = packs
-        .iter()
-        .enumerate()
-        .map(|(index, pack)| entry(pack, POPULAR, index + 1, Some(pack.popularity), None))
-        .collect::<Vec<_>>();
-    let mut played = packs
-        .iter()
-        .filter_map(|pack| {
-            let trend = pack.popularity_trend.as_ref()?;
-            // The numbers go from oldest to newest.
-            let plays = trend.plays.last().copied().unwrap_or(0);
-            let players = trend.players.last().copied().unwrap_or(0);
-            (plays > 0).then_some((pack, plays, players))
-        })
-        .collect::<Vec<_>>();
-    played.sort_by_key(|pack| Reverse(pack.1));
-    let week = played
-        .iter()
-        .enumerate()
-        .map(|(index, (pack, plays, players))| {
-            entry(
-                pack,
-                WEEK,
-                index + 1,
-                None,
-                Some((number(*plays), number(*players))),
-            )
-        })
-        .collect::<Vec<_>>();
-    let pack_updates = packs
-        .iter()
-        .filter_map(|pack| {
-            let updated_at = pack.updated_at.as_deref()?;
-            (!updated_at.is_empty()).then(|| (pack.id.to_string(), updated_at.to_owned()))
-        })
-        .collect::<HashMap<_, _>>();
-    let levels = packs
-        .iter()
-        .zip(&popular)
-        .filter_map(|(pack, entry)| {
-            let levels = levels_of(pack);
-            let path = entry.path.clone()?;
-            (!levels.is_empty()).then_some((path, levels))
-        })
-        .collect::<HashMap<_, _>>();
-    let popular = RankingList {
-        ranking: ranking(
-            POPULAR,
-            "Popular packs",
-            "Packs in the order of the ArrowCloud popularity ranking, the most popular first. The score is the popularity of the pack.",
-            update_time.clone(),
-            popular.len(),
-        ),
-        entries: popular,
-        levels,
-        releases: HashMap::new(),
-        pack_updates,
-    };
-    let week = RankingList {
-        ranking: Ranking {
-            period_days: Some(7),
-            ..ranking(
-                WEEK,
-                "Popular packs this week",
-                "Packs played in the last 7 days, the most played first. The play count and the player count are for those 7 days.",
-                update_time,
-                week.len(),
-            )
-        },
-        entries: week,
-        levels: HashMap::new(),
-        releases: HashMap::new(),
-        pack_updates: HashMap::new(),
-    };
-    Ok(vec![popular, week])
-}
-
-async fn fetch_packs(
-    client: &Client,
-    base: &str,
-    cookie: Option<&str>,
-) -> Result<Vec<Entry>, Failure> {
+async fn fetch_packs(http: &Http) -> Result<Vec<Entry>, Failure> {
     let mut packs = Vec::new();
     for page in 1..=MAX_PAGES {
         let path = format!("/packs?page={page}&limit=100&orderBy=popularity&orderDirection=desc");
-        let text = client.get_text(base, &path, cookie, MAX_BODY_BYTES).await?;
+        let text = http.get_text(&path, MAX_BODY_BYTES).await?;
         let response: Response = parse_json(&text, "ArrowCloud")?;
         let count = response.data.len();
         packs.extend(response.data);
@@ -231,34 +373,6 @@ async fn fetch_packs(
         ));
     }
     Ok(packs)
-}
-
-/// Reads the chart hashes of one pack, page after page.
-pub(crate) async fn hashes(
-    client: &Client,
-    base: &str,
-    pack_id: &str,
-) -> Result<Vec<String>, Failure> {
-    let mut seen = HashSet::new();
-    let mut hashes = Vec::new();
-    for page in 1..=HASHES_MAX_PAGES {
-        let path = format!("/simfiles?packId={pack_id}&page={page}&limit=100");
-        let text = client.get_text(base, &path, None, MAX_BODY_BYTES).await?;
-        let answer: Simfiles = parse_json(&text, "ArrowCloud")?;
-        let count = answer.data.len();
-        for simfile in answer.data {
-            for chart in simfile.charts {
-                let hash = chart.hash.trim();
-                if !hash.is_empty() && seen.insert(hash.to_owned()) {
-                    hashes.push(hash.to_owned());
-                }
-            }
-        }
-        if count == 0 || !answer.meta.has_next_page {
-            break;
-        }
-    }
-    Ok(hashes)
 }
 
 fn newest_update(packs: &[Entry]) -> Option<Timestamp> {
@@ -433,102 +547,6 @@ struct Counts {
     title: String,
     level: Option<i32>,
     plays: i32,
-}
-
-pub(crate) async fn plays(
-    client: &Client,
-    base: &str,
-    pack_id: &str,
-    since: Timestamp,
-) -> Result<Plays, Failure> {
-    let since_time = jiff_time(&since).ok_or_else(unreadable_plays)?;
-    let mut counts = HashMap::<String, Counts>::new();
-    let mut players = HashSet::<(String, String)>::new();
-    let mut total = 0_usize;
-    let mut oldest: Option<Timestamp> = None;
-    for page in 1..=PLAYS_MAX_PAGES {
-        let path = format!("/pack/{pack_id}/recent-plays?page={page}&limit={PLAYS_PAGE}");
-        let text = client.get_text(base, &path, None, MAX_BODY_BYTES).await?;
-        let RecentPlays { data, meta } = parse_recent_plays(&text)?;
-        if data.is_empty() {
-            break;
-        }
-        let mut stop = false;
-        for play in data {
-            if total >= PLAYS_MAX {
-                stop = true;
-                break;
-            }
-            let created = play
-                .created_at
-                .parse::<jiff::Timestamp>()
-                .map_err(|_error| unreadable_plays())?;
-            if created < since_time {
-                stop = true;
-                break;
-            }
-            let created_time = timestamp(created).ok_or_else(unreadable_plays)?;
-            oldest = Some(match oldest {
-                Some(ref old)
-                    if (old.seconds, old.nanos) <= (created_time.seconds, created_time.nanos) =>
-                {
-                    old.clone()
-                }
-                _ => created_time,
-            });
-            let hash = play.chart.hash;
-            let level = play.chart.meter.filter(|meter| *meter >= 0);
-            let entry = counts.entry(hash.clone()).or_insert_with(|| Counts {
-                title: play.chart.title.clone().unwrap_or_default(),
-                level,
-                plays: 0,
-            });
-            if entry.title.is_empty()
-                && let Some(title) = play.chart.title
-            {
-                entry.title = title;
-            }
-            if entry.level.is_none() {
-                entry.level = level;
-            }
-            entry.plays += 1;
-            players.insert((hash, play.user.id));
-            total += 1;
-        }
-        if stop || total >= PLAYS_MAX || !meta.has_next_page {
-            break;
-        }
-    }
-    let mut player_counts = HashMap::<String, i32>::new();
-    for (hash, _) in &players {
-        *player_counts.entry(hash.clone()).or_default() += 1;
-    }
-    let mut charts = counts
-        .into_iter()
-        .map(|(hash, counts)| PlayCount {
-            title: counts.title,
-            level: counts.level,
-            play_count: counts.plays,
-            player_count: player_counts.get(&hash).copied().unwrap_or(0),
-            hash,
-        })
-        .collect::<Vec<_>>();
-    charts.sort_by(|a, b| {
-        b.play_count
-            .cmp(&a.play_count)
-            .then_with(|| a.title.cmp(&b.title))
-            .then_with(|| a.hash.cmp(&b.hash))
-    });
-    let start_time = if total >= PLAYS_MAX {
-        oldest.unwrap_or_else(|| since.clone())
-    } else {
-        since
-    };
-    Ok(Plays {
-        start_time: Some(start_time),
-        end_time: Some(Timestamp::now()),
-        charts,
-    })
 }
 
 fn levels_of(pack: &Entry) -> Vec<Level> {

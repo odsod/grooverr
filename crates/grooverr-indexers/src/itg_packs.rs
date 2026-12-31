@@ -2,17 +2,36 @@
 
 use std::collections::HashMap;
 
+use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
-use crate::{Client, Failure};
+use crate::{Failure, Http, Indexer, Info, Provides};
 
 /// The ID of the spreadsheet, which is also the name of its source.
-pub const ID: &str = "packs-sheet";
-/// The real address of the spreadsheet.
-pub const BASE_URL: &str =
+pub(crate) const ID: &str = "itg-packs";
+/// The address of the spreadsheet for requests.
+const BASE: &str =
     "https://docs.google.com/spreadsheets/d/1F1IURV1UAYiICTLhAOKIJfwUN1iG12ZOufHZuDKiP48";
+/// The address of the spreadsheet for a person.
+const SITE: &str =
+    "https://docs.google.com/spreadsheets/d/1F1IURV1UAYiICTLhAOKIJfwUN1iG12ZOufHZuDKiP48/edit";
 /// The saved query of the sheet.
 pub const QUERY: &str = "sheet";
+
+pub(crate) static INFO: Info = Info {
+    id: ID,
+    display_name: "ITG Packs",
+    site_url: SITE,
+    base_url: BASE,
+    provides: &[Provides::TAGS, Provides::EVENTS, Provides::STEP_ARTISTS],
+    song_archives: false,
+};
+
+pub(crate) struct ItgPacks(Http);
+
+pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
+    Box::new(ItgPacks(http))
+}
 const EVENTS_GID: &str = "363173862";
 const INDEX_GID: &str = "424051864";
 const MAX_BYTES: usize = 8 * 1024 * 1024;
@@ -70,30 +89,26 @@ pub struct SheetPack {
     pub tags: Vec<String>,
 }
 
-/// Reads both tabs of the spreadsheet.
-///
-/// # Errors
-///
-/// If the site does not answer, or a tab has another header.
-pub async fn fetch(client: &Client, base: &str, cookie: Option<&str>) -> Result<Sheet, Failure> {
-    let base = base.trim_end_matches('/');
-    let events = client
-        .get_text(
-            base,
-            &format!("/export?format=csv&gid={EVENTS_GID}"),
-            cookie,
-            MAX_BYTES,
-        )
-        .await?;
-    let index = client
-        .get_text(
-            base,
-            &format!("/export?format=csv&gid={INDEX_GID}"),
-            cookie,
-            MAX_BYTES,
-        )
-        .await?;
-    parse(&events, &index).map_err(Failure::Changed)
+#[async_trait]
+impl Indexer for ItgPacks {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    async fn test(&self) -> Result<(), Failure> {
+        self.sheet().await.map(|_| ())
+    }
+
+    async fn sheet(&self) -> Result<Sheet, Failure> {
+        let http = &self.0;
+        let events = http
+            .get_text(&format!("/export?format=csv&gid={EVENTS_GID}"), MAX_BYTES)
+            .await?;
+        let index = http
+            .get_text(&format!("/export?format=csv&gid={INDEX_GID}"), MAX_BYTES)
+            .await?;
+        parse(&events, &index).map_err(Failure::Changed)
+    }
 }
 
 fn parse(events: &str, index: &str) -> Result<Sheet, String> {

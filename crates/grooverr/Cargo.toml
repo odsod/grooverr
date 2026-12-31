@@ -21,6 +21,7 @@ buffa-types.workspace = true
 bytes.workspace = true
 cel.workspace = true
 connectrpc.workspace = true
+fastrand.workspace = true
 futures-util.workspace = true
 grooverr-core.workspace = true
 grooverr-deadsync.workspace = true

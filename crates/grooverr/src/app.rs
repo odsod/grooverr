@@ -53,7 +53,7 @@ pub struct App {
     /// What the schema says.
     pub schema: Arc<Schema>,
     /// The sites that Grooverr asks for songs.
-    pub indexers: grooverr_indexers::Client,
+    pub indexers: Arc<grooverr_indexers::Indexers>,
     /// Lets only one call at a time ask a site for an answer that is saved.
     pub locks: indexer::answer::Locks,
     /// The cache of previews of releases.
@@ -132,12 +132,12 @@ impl App {
             .build()
             .context("Cannot make the web client")?;
         let sites = config.indexer_sites.clone();
-        let indexers = grooverr_indexers::Client::new(
+        let indexers = Arc::new(grooverr_indexers::Indexers::new(
             web,
             sites,
             config.indexer_delay,
             grooverr_deadsync::song::title,
-        );
+        ));
         Ok(Self {
             config: Arc::new(config),
             db,
@@ -241,11 +241,7 @@ impl App {
             Ok(Some(app.config.small_folders_every))
         };
         let downloads = |app: Self| async move { download::worker::run(&app).await };
-        let catalogue_seen = Arc::new(std::sync::Mutex::new(publication::State::default()));
-        let catalogue = move |app: Self| {
-            let seen = Arc::clone(&catalogue_seen);
-            async move { publication::run(&app, &seen).await }
-        };
+        let catalogue = |app: Self| async move { publication::run(&app).await };
         let signals = &self.signals;
         let mut workers = vec![
             self.start_worker("refresh", &signals.refresh, refresh),
@@ -255,6 +251,24 @@ impl App {
         ];
         if self.config.catalogue {
             workers.push(self.start_worker("catalogue", &signals.catalogue, catalogue));
+            for info in grooverr_indexers::indexers() {
+                if self.indexers.site(info.id).is_err() {
+                    continue;
+                }
+                let path = format!("indexers/{}", info.id);
+                let work = move |app: Self| {
+                    let path = path.clone();
+                    async move {
+                        grooverr_indexers::site_worker(async move {
+                            publication::site::run(&app, &path).await
+                        })
+                        .await
+                    }
+                };
+                if let Some(signal) = signals.sites.get(info.id) {
+                    workers.push(self.start_worker(info.id, signal, work));
+                }
+            }
         }
         workers
     }

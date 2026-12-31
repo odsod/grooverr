@@ -110,24 +110,24 @@ guess or look up where a call is.
 
 **An ID is readable, in lower-kebab-case, and never changes while the thing keeps its name.**
 
-| Resource                                        | ID                                                                             | Example                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------- |
-| Pack, Song                                      | Name of the folder, and hash                                                   | `get-lucky-c86adc`            |
-| Series, Playlist                                | Name, and hash                                                                 | `not-for-me-d81123`           |
-| Course                                          | Name of the file, and hash of its path                                         | `weekend-25014b`              |
-| Score                                           | Date in UTC, and hash of what and when                                         | `2026-12-28-c86adc`           |
-| Favorite                                        | `chart-`, `pack-` or `series-`, and its ID                                     | `chart-4084bc61acb512d3`      |
-| Chart                                           | The chart hash of GrooveStats                                                  | `4084bc61acb512d3`            |
-| Player                                          | The `Guid` of the game                                                         |                               |
-| ApiKey                                          | Name, and hash                                                                 | `laptop-agent-3f2a91`         |
-| User                                            | Chosen. It is the name to log in with                                          | `alice`                       |
-| Indexer                                         | Fixed, the name of the site                                                    | `stepmania-online`            |
-| HealthIssue                                     | Reason, and hash of the problem and its resource                               | `indexer-needs-cookie-7d1e0c` |
-| Release                                         | Its ID at the indexer                                                          | `pack-1234`                   |
-| Ranking                                         | Fixed, or its ID at the site                                                   | `popular-packs`               |
-| RankingEntry                                    | Its ID at the site, the chart hash, or the name of the step artist             | `304`                         |
-| Event, StepArtist, Publication, PublicationSong | The slug of the name alone ([ADR-0037](0037-one-catalogue.md#one-way-to-join)) | `g-rosewood`                  |
-| Download, Session, Activity                     | A number                                                                       | `42`                          |
+| Resource                                        | ID                                                                             | Example                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------ |
+| Pack, Song                                      | Name of the folder, and hash                                                   | `get-lucky-c86adc`       |
+| Series, Playlist                                | Name, and hash                                                                 | `not-for-me-d81123`      |
+| Course                                          | Name of the file, and hash of its path                                         | `weekend-25014b`         |
+| Score                                           | Date in UTC, and hash of what and when                                         | `2026-12-28-c86adc`      |
+| Favorite                                        | `chart-`, `pack-` or `series-`, and its ID                                     | `chart-4084bc61acb512d3` |
+| Chart                                           | The chart hash of GrooveStats                                                  | `4084bc61acb512d3`       |
+| Player                                          | The `Guid` of the game                                                         |                          |
+| ApiKey                                          | Name, and hash                                                                 | `laptop-agent-3f2a91`    |
+| User                                            | Chosen. It is the name to log in with                                          | `alice`                  |
+| Indexer                                         | Fixed, the name of the site                                                    | `stepmania-online`       |
+| HealthIssue                                     | Reason, and hash of the problem and its resource                               | `indexer-changed-7d1e0c` |
+| Release                                         | Its ID at the indexer                                                          | `pack-1234`              |
+| Ranking                                         | Fixed, or its ID at the site                                                   | `popular-packs`          |
+| RankingEntry                                    | Its ID at the site, the chart hash, or the name of the step artist             | `304`                    |
+| Event, StepArtist, Publication, PublicationSong | The slug of the name alone ([ADR-0037](0037-one-catalogue.md#one-way-to-join)) | `g-rosewood`             |
+| Download, Session, Activity                     | A number                                                                       | `42`                     |
 
 How an ID is made from a name:
 
