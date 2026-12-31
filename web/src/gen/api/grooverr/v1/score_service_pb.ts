@@ -6,6 +6,8 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
+import type { EmptySchema } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_empty } from "@bufbuild/protobuf/wkt";
 import { file_grooverr_v1_access } from "./access_pb";
 import type { Score, ScoreSchema } from "./score_pb";
 import { file_grooverr_v1_score } from "./score_pb";
@@ -15,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/score_service.proto.
  */
 export const file_grooverr_v1_score_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch9ncm9vdmVyci92MS9zY29yZV9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJDCg9HZXRTY29yZVJlcXVlc3QSMAoEcGF0aBgBIAEoCUIiukgDyAEBik8ZEhRncm9vdmVyci5kYW5jZS9zY29yZRoBAiKGBAoRTGlzdFNjb3Jlc1JlcXVlc3QSMgoGcGFyZW50GAEgASgJQiK6SAPIAQGKTxkaAQIiFGdyb292ZXJyLmRhbmNlL3Njb3JlEiQKDW1heF9wYWdlX3NpemUYAiABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgDIAEoCUIGik8DGgEBEhYKBmZpbHRlchgEIAEoCUIGik8DGgEBEuICCghvcmRlcl9ieRgFIAEoCULPArpIxQK6AcECCghvcmRlcl9ieRKYAW11c3QgYmUgbmFtZXMgd2l0aCBgLGAgYmV0d2VlbiB0aGVtLCBhbmQgYC1gIGJlZm9yZSBvbmUgZm9yIHRoZSBoaWdoZXN0IGZpcnN0OiBgcGxheV90aW1lYCwgYGRpc3BsYXlfbmFtZWAsIGBsZXZlbGAsIGBzY29yZV9wZXJjZW50YCwgYGV4X3Njb3JlX3BlcmNlbnRgGpkBdGhpcy5tYXRjaGVzKCdeKC0/KHBsYXlfdGltZXxkaXNwbGF5X25hbWV8bGV2ZWx8c2NvcmVfcGVyY2VudHxleF9zY29yZV9wZXJjZW50KSgsICotPyhwbGF5X3RpbWV8ZGlzcGxheV9uYW1lfGxldmVsfHNjb3JlX3BlcmNlbnR8ZXhfc2NvcmVfcGVyY2VudCkpKik/JCcpik8DGgEBInoKEkxpc3RTY29yZXNSZXNwb25zZRIuCgdyZXN1bHRzGAEgAygLMhIuZ3Jvb3ZlcnIudjEuU2NvcmVCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoADKxAQoMU2NvcmVTZXJ2aWNlEkcKCEdldFNjb3JlEhwuZ3Jvb3ZlcnIudjEuR2V0U2NvcmVSZXF1ZXN0GhIuZ3Jvb3ZlcnIudjEuU2NvcmUiCZACAYq1GAIIARJYCgpMaXN0U2NvcmVzEh4uZ3Jvb3ZlcnIudjEuTGlzdFNjb3Jlc1JlcXVlc3QaHy5ncm9vdmVyci52MS5MaXN0U2NvcmVzUmVzcG9uc2UiCZACAYq1GAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_score]);
+  fileDesc("Ch9ncm9vdmVyci92MS9zY29yZV9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJDCg9HZXRTY29yZVJlcXVlc3QSMAoEcGF0aBgBIAEoCUIiukgDyAEBik8ZEhRncm9vdmVyci5kYW5jZS9zY29yZRoBAiKGBAoRTGlzdFNjb3Jlc1JlcXVlc3QSMgoGcGFyZW50GAEgASgJQiK6SAPIAQGKTxkaAQIiFGdyb292ZXJyLmRhbmNlL3Njb3JlEiQKDW1heF9wYWdlX3NpemUYAiABKAVCDbpIBBoCKACKTwMaAQESGgoKcGFnZV90b2tlbhgDIAEoCUIGik8DGgEBEhYKBmZpbHRlchgEIAEoCUIGik8DGgEBEuICCghvcmRlcl9ieRgFIAEoCULPArpIxQK6AcECCghvcmRlcl9ieRKYAW11c3QgYmUgbmFtZXMgd2l0aCBgLGAgYmV0d2VlbiB0aGVtLCBhbmQgYC1gIGJlZm9yZSBvbmUgZm9yIHRoZSBoaWdoZXN0IGZpcnN0OiBgcGxheV90aW1lYCwgYGRpc3BsYXlfbmFtZWAsIGBsZXZlbGAsIGBzY29yZV9wZXJjZW50YCwgYGV4X3Njb3JlX3BlcmNlbnRgGpkBdGhpcy5tYXRjaGVzKCdeKC0/KHBsYXlfdGltZXxkaXNwbGF5X25hbWV8bGV2ZWx8c2NvcmVfcGVyY2VudHxleF9zY29yZV9wZXJjZW50KSgsICotPyhwbGF5X3RpbWV8ZGlzcGxheV9uYW1lfGxldmVsfHNjb3JlX3BlcmNlbnR8ZXhfc2NvcmVfcGVyY2VudCkpKik/JCcpik8DGgEBInoKEkxpc3RTY29yZXNSZXNwb25zZRIuCgdyZXN1bHRzGAEgAygLMhIuZ3Jvb3ZlcnIudjEuU2NvcmVCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoACJGChJEZWxldGVTY29yZVJlcXVlc3QSMAoEcGF0aBgBIAEoCUIiukgDyAEBik8ZEhRncm9vdmVyci5kYW5jZS9zY29yZRoBAjKFAgoMU2NvcmVTZXJ2aWNlEkcKCEdldFNjb3JlEhwuZ3Jvb3ZlcnIudjEuR2V0U2NvcmVSZXF1ZXN0GhIuZ3Jvb3ZlcnIudjEuU2NvcmUiCZACAYq1GAIIARJYCgpMaXN0U2NvcmVzEh4uZ3Jvb3ZlcnIudjEuTGlzdFNjb3Jlc1JlcXVlc3QaHy5ncm9vdmVyci52MS5MaXN0U2NvcmVzUmVzcG9uc2UiCZACAYq1GAIIARJSCgtEZWxldGVTY29yZRIfLmdyb292ZXJyLnYxLkRlbGV0ZVNjb3JlUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIKirUYBhoECAEQAmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_score]);
 
 /**
  * The request of GetScore.
@@ -145,6 +147,27 @@ export const ListScoresResponseSchema: GenMessage<ListScoresResponse> = /*@__PUR
   messageDesc(file_grooverr_v1_score_service, 2);
 
 /**
+ * The request of DeleteScore.
+ *
+ * @generated from message grooverr.v1.DeleteScoreRequest
+ */
+export type DeleteScoreRequest = Message<"grooverr.v1.DeleteScoreRequest"> & {
+  /**
+   * The score.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+};
+
+/**
+ * Describes the message grooverr.v1.DeleteScoreRequest.
+ * Use `create(DeleteScoreRequestSchema)` to create a new message.
+ */
+export const DeleteScoreRequestSchema: GenMessage<DeleteScoreRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_score_service, 3);
+
+/**
  * See what players have played, when, and how well.
  *
  * @generated from service grooverr.v1.ScoreService
@@ -169,6 +192,18 @@ export const ScoreService: GenService<{
     methodKind: "unary";
     input: typeof ListScoresRequestSchema;
     output: typeof ListScoresResponseSchema;
+  },
+  /**
+   * Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
+   * The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
+   * closed, because a game that runs can still show the old best score. What the game sent to a site stays there.
+   *
+   * @generated from rpc grooverr.v1.ScoreService.DeleteScore
+   */
+  deleteScore: {
+    methodKind: "unary";
+    input: typeof DeleteScoreRequestSchema;
+    output: typeof EmptySchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_grooverr_v1_score_service, 0);

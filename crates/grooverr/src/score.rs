@@ -3,9 +3,11 @@
 
 mod files;
 
+use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
-    GetScoreRequest, ListScoresRequest, ListScoresResponse, Score, ScoreService, StepsType,
+    DeleteScoreRequest, GetScoreRequest, ListScoresRequest, ListScoresResponse, Score,
+    ScoreService, StepsType,
     score::{Grade, Judgments, Played, Type},
 };
 use rusqlite::{Connection, OptionalExtension, Row};
@@ -20,6 +22,7 @@ use crate::{
         filter::{self, Field, Kind, Order, Table},
         page::Page,
         row,
+        work::blocking,
     },
 };
 
@@ -229,6 +232,30 @@ impl ScoreService for App {
         )?;
         let read = move |conn: &Connection| list(conn, &caller, &parent, &filter, &order_by, &page);
         Response::ok(self.db.read(read).await?)
+    }
+
+    async fn delete_score(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, DeleteScoreRequest>,
+    ) -> ServiceResult<Empty> {
+        let path = request.to_owned_message().path.expect("required");
+        let files = self.files.lock().await;
+        let wanted = path.clone();
+        let read = move |conn: &Connection| {
+            let score = get(conn, &wanted)?;
+            let (player, id) = wanted.split_once("/scores/").expect("a player");
+            Ok((player::folder(conn, player)?.folder, id.to_owned(), score))
+        };
+        let (profile, id, score) = self.db.read(read).await?;
+        blocking(move || files::delete(&files, &profile, &id)).await?;
+        let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
+            tx.execute("DELETE FROM score WHERE path = ?", [&path])?;
+            changes.delete(&path, score.display_name.as_deref().unwrap_or_default());
+            Ok(())
+        });
+        deleted.await?;
+        Response::ok(Empty::default())
     }
 }
 

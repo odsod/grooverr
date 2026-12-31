@@ -24,7 +24,7 @@ and its `Guid` is the identity.
 | -------------------------------------------------------------- | ----------------- | ------------------------------------------------------------ |
 | `playlists/*.txt`, in a profile or for everybody               | Grooverr          | Edits                                                        |
 | `favorites.txt`, `favorited_packs.txt`, `favorited_series.txt` | Grooverr and game | Edits, and repairs lost edits                                |
-| `scores/local/`                                                | Game              | Reads                                                        |
+| `scores/local/`                                                | Game              | Reads, and deletes a play if a user asks                     |
 | `profile.ini`                                                  | Grooverr and game | Reads `Guid` and name, makes a new one, and changes the name |
 | `groovestats.ini`, `arrowcloud.ini`                            | Game              | Never opens them: they hold login keys                       |
 
@@ -33,6 +33,12 @@ and its `Guid` is the identity.
 - **A new player** is a new folder with a `profile.ini`. The game makes the other files itself when it loads the
   profile, also those with login keys. So Grooverr does not touch them.
 - **A new name** changes only `DisplayName`, and new initials only `PlayerInitials`. The folder keeps its name.
+- **A score is never changed, but a play can be deleted.** Somebody can dance with the profile of another person, and then the play is in the
+  wrong history.
+  - Grooverr deletes the file of the play, and `index.bin`, where the game keeps the best scores. The game makes that again from the plays that
+    are left ([research](../research/deadsync-profiles.md#profiles)).
+  - It cannot be put back. A game that runs has the best scores in memory, and can still show the old one.
+  - Not now: move the play to the right player, or a button in the web page.
 - **No player is deleted in Grooverr.** The scores and login keys would be gone.
 
 ### Lost edits in favorites

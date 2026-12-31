@@ -14,6 +14,10 @@ pub type OwnedListScoresRequestView = ::buffa::view::OwnedView<
 pub type OwnedListScoresResponseView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::ListScoresResponseView<'static>,
 >;
+///Shorthand for `OwnedView<DeleteScoreRequestView<'static>>`.
+pub type OwnedDeleteScoreRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::DeleteScoreRequestView<'static>,
+>;
 impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Score>
 for crate::messages::grooverr::v1::__buffa::view::ScoreView<'_> {
     fn encode(
@@ -96,6 +100,12 @@ pub const SCORE_SERVICE_LIST_SCORES_SPEC: ::connectrpc::Spec = ::connectrpc::Spe
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
+/// Static [`Spec`](::connectrpc::Spec) for the `DeleteScore` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SCORE_SERVICE_DELETE_SCORE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.ScoreService/DeleteScore",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
 /// See what players have played, when, and how well.
 ///
 /// # Implementing handlers
@@ -193,6 +203,31 @@ pub trait ScoreService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
+    /// Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
+    /// The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
+    /// closed, because a game that runs can still show the old best score. What the game sent to a site stays there.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn delete_score<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::DeleteScoreRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                ::buffa_types::google::protobuf::Empty,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
 }
 /// Extension trait for registering a service implementation with a Router.
 ///
@@ -281,6 +316,33 @@ impl<S: ScoreService> ScoreServiceExt for S {
                 },
             )
             .with_spec(SCORE_SERVICE_LIST_SCORES_SPEC)
+            .route_view(
+                SCORE_SERVICE_SERVICE_NAME,
+                "DeleteScore",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::DeleteScoreRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::DeleteScoreRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.delete_score(ctx, sreq)
+                                .await?
+                                .encode::<::buffa_types::google::protobuf::Empty>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(SCORE_SERVICE_DELETE_SCORE_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
@@ -347,6 +409,12 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
                         .with_spec(SCORE_SERVICE_LIST_SCORES_SPEC),
                 )
             }
+            "DeleteScore" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(SCORE_SERVICE_DELETE_SCORE_SPEC),
+                )
+            }
             _ => ::std::option::Option::None,
         }
     }
@@ -403,6 +471,26 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
                         .encode::<
                             crate::messages::grooverr::v1::ListScoresResponse,
                         >(format)
+                })
+            }
+            "DeleteScore" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::DeleteScoreRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::DeleteScoreRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::DeleteScoreRequest,
+                    >::from_parts(&req, &body);
+                    svc.delete_score(ctx, req)
+                        .await?
+                        .encode::<::buffa_types::google::protobuf::Empty>(format)
                 })
             }
             _ => ::connectrpc::dispatcher::codegen::unimplemented_unary(path),
@@ -624,6 +712,47 @@ where
                 &self.transport,
                 &self.config,
                 SCORE_SERVICE_LIST_SCORES_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the DeleteScore RPC. Sends a request to /grooverr.v1.ScoreService/DeleteScore.
+    pub async fn delete_score(
+        &self,
+        request: crate::messages::grooverr::v1::DeleteScoreRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                ::buffa_types::google::protobuf::__buffa::view::EmptyView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.delete_score_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the DeleteScore RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn delete_score_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::DeleteScoreRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                ::buffa_types::google::protobuf::__buffa::view::EmptyView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                SCORE_SERVICE_DELETE_SCORE_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

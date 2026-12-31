@@ -52,6 +52,7 @@ rules! {
     DeleteFavoriteRequest
     DeletePackRequest
     DeletePlaylistRequest
+    DeleteScoreRequest
     DeleteSessionRequest
     DeleteSongRequest
     DeleteUserRequest

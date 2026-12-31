@@ -42,7 +42,7 @@ custom method only where none fits.** No call stands without a resource.
 | Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                                             |
 | Favorite       | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                                             |
 | Playlist       | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch                |
-| Score          | `players/{id}/scores/{id}`            | Get, List                                       |                                                                                             |
+| Score          | `players/{id}/scores/{id}`            | Get, List, Delete                               |                                                                                             |
 | PlayerStats    | `players/{id}/stats`                  | Get                                             |                                                                                             |
 | User           | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                                             |
 | UserAccess     | `users/{id}/access`                   | Get, Update                                     |                                                                                             |
@@ -178,7 +178,7 @@ How an ID is made from a name:
 
 These have none:
 
-- **DeletePack and DeleteSong.** Deleted files cannot be put back, so a batch that fails in the middle could not keep its promise.
+- **DeletePack, DeleteSong and DeleteScore.** Deleted files cannot be put back, so a batch that fails in the middle could not keep its promise.
 - **Get** (AEP-231). A list with a `filter` gives whole resources, so nobody calls Get for each.
 - **RetryDownload, TestIndexer and RefreshIndexer.** Each is about one site or file that fails by itself, so there is no all or nothing.
 - **ConvertPack and ConvertSong.** A pack is the batch of its songs, and it converts what it can, so there is no all or nothing.
@@ -202,7 +202,7 @@ has no method here has a reason:
 
 | Not possible            | Because                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| Scores                  | The game writes them. A changed score is not a score                                                 |
+| Change a score          | The game writes them. A changed score is not a score                                                 |
 | Steps, titles and audio | They are the work of the maker. Only the sync can be corrected ([ADR-0010](0010-sync-correction.md)) |
 | Charts                  | They are the content of songs                                                                        |
 | Delete a player         | The scores and login keys would be gone ([ADR-0005](0005-player-data.md))                            |
