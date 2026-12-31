@@ -11,12 +11,13 @@ use crate::server::error::{self, Error, Mistake};
 /// Checks the bytes of one kind of request.
 pub type Rules = fn(&[u8]) -> Result<Vec<Mistake>, Error>;
 
+macro_rules! rules {
+    ($($request:ident)*) => { HashMap::from([$((v1::$request::FULL_NAME, check::<v1::$request> as Rules)),*]) };
+}
+
 /// The rules by the full name of the request. A request that is missing here stops the server at start.
 #[must_use]
 pub fn all() -> HashMap<&'static str, Rules> {
-    macro_rules! rules {
-        ($($request:ident)*) => { HashMap::from([$((v1::$request::FULL_NAME, check::<v1::$request> as Rules)),*]) };
-    }
     rules! {
         AddPlaylistSongRequest
         BatchAddPlaylistSongsRequest
@@ -113,6 +114,7 @@ pub fn all() -> HashMap<&'static str, Rules> {
         UpdatePlaylistRequest
         UpdateUserAccessRequest
         UpdateUserRequest
+        UploadPackBannerRequest
     }
 }
 

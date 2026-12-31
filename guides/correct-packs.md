@@ -25,7 +25,21 @@ Call `UpdatePack` with only the fields to correct:
 
 Packs with exactly the same `seriesDisplayName` are one series. Look in `ListSeries` first, and use a name that is there if it fits. To put many packs into series, see `/docs/guides/organize-packs`. To choose which series the game shows first, see `/docs/guides/order-series`.
 
-## 3. Correct the sync
+## 3. Give a pack a banner
+
+Page: `/docs/UploadPackBanner`
+
+- Packs without one have no `bannerUrl`. Look at the page of the pack first (`pageUrl`): some makers show a banner there.
+- Show the person the image before you send it.
+- `image` is the content of a PNG or JPEG file in base64. It is long, so write the request to a file and send that:
+
+```sh
+jq -n --arg path "packs/dance-pack-3-1f0c2a" --rawfile image <(base64 -w0 banner.png) '{path: $path, image: $image}' > request.json
+```
+
+The images of the pack stay as they are. To send another image replaces only the one that you sent before.
+
+## 4. Correct the sync
 
 Page: `/docs/CorrectPackSync,CorrectSongSync,BatchCorrectPackSyncs,BatchCorrectSongSyncs`
 
@@ -36,10 +50,10 @@ Do this only if the person or the pack says that the songs have ITG sync. Groove
 
 Tell the person to use "Reload Songs/Courses" in the game. A normal start of DeadSync does not see a new offset.
 
-## 4. Take it back
+## 5. Take it back
 
 Page: `/docs/RestorePack,RestoreSong,BatchRestorePacks,BatchRestoreSongs`
 
-`RestorePack` puts all files of the pack back: name, series, sort title, year and the sync of all songs. `RestoreSong` does so for one song. For more than one, `BatchRestorePacks` and `BatchRestoreSongs` restore all or none. After it, the game needs "Reload Songs/Courses" too.
+`RestorePack` puts all files of the pack back: name, series, sort title, year, banner and the sync of all songs. `RestoreSong` does so for one song. For more than one, `BatchRestorePacks` and `BatchRestoreSongs` restore all or none. After it, the game needs "Reload Songs/Courses" too.
 
 If it fails with `FILE_CHANGED`, somebody changed the sync in the game after the correction. Ask the person before you send `force: true`, because their change is lost.

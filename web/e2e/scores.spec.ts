@@ -35,7 +35,7 @@ test("the plays of a player, and those of one level", async ({ page, grooverr })
   await page.getByRole("button", { name: "Singles, Level 9: 1 of 1 passed" }).click();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "2026-12-02" })).toBeHidden();
-  await page.getByRole("button", { name: /Neon Harbor 95.50/ }).click();
+  await page.getByRole("button", { name: /Neon Harbor Singles 95.50/ }).click();
   await expect(page.getByRole("region", { name: "Neon Harbor" })).toBeVisible();
   await page.reload();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
@@ -55,4 +55,15 @@ test("a player without a play", async ({ page, grooverr }) => {
   await page.goto("/scores");
   await logIn(page);
   await expect(page.getByText("No plays yet")).toBeVisible();
+});
+
+test("a user without a player learns how to get one", async ({ page, grooverr }) => {
+  await grooverr.setUp();
+  const access = { path: "users/alice/access", userAccess: {}, updateMask: "player" };
+  await grooverr.call("UserService/UpdateUserAccess", access);
+  await page.goto("/scores");
+  await logIn(page);
+  await expect(page.getByText("Your user is not linked to a player.")).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "People" }).click();
+  await expect(page).toHaveURL(/settings\/people/);
 });

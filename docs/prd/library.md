@@ -33,6 +33,7 @@ design:
 ### Corrections
 
 - Correct the name, series, sort title or year of a pack → the game shows it after the sync and its next start.
+- Give a pack a banner → the game shows it after the sync and its next start. The images of the pack stay.
 - Correct many packs in one step → all of them change, or none.
 - Ask an agent to put the packs into series → it shows which packs come into which series, and does it after a yes.
 - Give the packs of a series a sort title → the game shows them in that order.
@@ -97,6 +98,8 @@ design:
     each pack gives its own files back. _Check: system test._
 18. **AC-18** One request of many is wrong, or one pack cannot be written → no file changes, and the error names each wrong request. _Check: system
     test._
+19. **AC-19** A pack gets a banner, and then another one → the game shows the last one, and a restore gives its own files back and leaves no
+    other file. _Check: system test._
 
 ## Boundaries
 

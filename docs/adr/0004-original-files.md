@@ -30,7 +30,8 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
   index of that. If it is wrong or lost, it is made again from the files ([ADR-0021](0021-database-model.md)).
 - **The originals are in the pack.** So they follow when a person renames, moves, copies or deletes it. DeadSync skips names that
   start with `._`.
-- **Only small text files change:** `Pack.ini` and simfiles. Never music, images or steps.
+- **Only small text files change:** `Pack.ini` and simfiles. Never music, images or steps. A new banner is a file of its own beside the
+  images of the pack.
 - **Only because a user asked,** with a call that says so. No refresh and no download changes a file that is there. A new pack from a
   download gets the number of its series ([ADR-0034](0034-order-of-the-series.md)).
 
@@ -39,6 +40,7 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
 | Correction                       | File                                  | Call                             |
 | -------------------------------- | ------------------------------------- | -------------------------------- |
 | Name, series, sort title or year | `Pack.ini`                            | UpdatePack, BatchUpdatePacks     |
+| Banner                           | A new image, and `Pack.ini`           | UploadPackBanner                 |
 | Order of the series              | `Pack.ini` of each pack               | OrderSeries                      |
 | ITG sync                         | All simfiles of a song and `Pack.ini` | CorrectPackSync, CorrectSongSync |
 | Back to the original             | All of these                          | RestorePack, RestoreSong         |
@@ -50,13 +52,15 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
    there is nothing to do.
 3. **`Pack.ini` can be edited again and again.** Each edit changes only its own lines, and the first original stays.
 4. **A pack without a `Pack.ini`** gets one. Its original is an empty file, and to restore it deletes ours.
-5. **Work of a person is not lost.** The game can save another offset in a corrected simfile. Then to correct does nothing, and to restore
+5. **A banner is a new file,** `grooverr-banner-<hash>.png` or `.jpg`, and `Banner=` in `Pack.ini` names it. Its original is an empty file
+   too, so to restore the pack deletes it. Another banner takes the place of ours, and never of an image of the pack.
+6. **Work of a person is not lost.** The game can save another offset in a corrected simfile. Then to correct does nothing, and to restore
    fails with `FILE_CHANGED`, until the user says `force`.
-6. **Whole files only.** A file is written beside the old one and renamed over it. So a hardlink to it in another folder, such as that of a
+7. **Whole files only.** A file is written beside the old one and renamed over it. So a hardlink to it in another folder, such as that of a
    torrent client, keeps the old content.
-7. **To correct a pack: the songs first, then `Pack.ini`. To restore: `Pack.ini` first.** So each state in between is true. A call that
+8. **To correct a pack: the songs first, then `Pack.ini`. To restore: `Pack.ini` first.** So each state in between is true. A call that
    was stopped is called again, and does the rest.
-8. **All is checked before the first write:** the folder can be written, and each simfile can be read.
+9. **All is checked before the first write:** the folder can be written, and each simfile can be read.
 
 ### What goes with what
 

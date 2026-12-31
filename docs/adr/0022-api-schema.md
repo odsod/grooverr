@@ -30,30 +30,30 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Resource       | Path                                  | Standard methods                                | Custom methods                                                               |
-| -------------- | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Series         | `series/{id}`                         | Get, List                                       | OrderSeries                                                                  |
-| Pack           | `packs/{id}`                          | Get, List, Update, Delete                       | CorrectPackSync, RestorePack. These and Update also in a batch               |
-| Song           | `packs/{id}/songs/{id}`               | Get, List, Delete                               | CorrectSongSync, RestoreSong, both also in a batch                           |
-| Chart          | `charts/{id}`                         | Get, List                                       |                                                                              |
-| SongPreview    | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                              |
-| Course         | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                              |
-| Library        | `library`                             | Get                                             | RefreshLibrary                                                               |
-| Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                              |
-| Favorite       | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                              |
-| Playlist       | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
-| Score          | `players/{id}/scores/{id}`            | Get, List                                       |                                                                              |
-| PlayerStats    | `players/{id}/stats`                  | Get                                             |                                                                              |
-| User           | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                              |
-| UserAccess     | `users/{id}/access`                   | Get, Update                                     |                                                                              |
-| ApiKey         | `users/{id}/api-keys/{id}`            | Get, List, Create, Delete                       |                                                                              |
-| Session        | `users/{id}/sessions/{id}`            | Get, List, Create, Delete                       |                                                                              |
-| Indexer        | `indexers/{id}`                       | Get, List, Update                               | TestIndexer, RefreshIndexer. Update also in a batch                          |
-| Release        | `indexers/{id}/releases/{id}`         | Get, List                                       |                                                                              |
-| ReleasePreview | `indexers/{id}/releases/{id}/preview` | Get                                             |                                                                              |
-| Download       | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                        |
-| HealthIssue    | `health-issues/{id}`                  | Get, List                                       |                                                                              |
-| Activity       | `activities/{id}`                     | Get, List                                       |                                                                              |
+| Resource       | Path                                  | Standard methods                                | Custom methods                                                                 |
+| -------------- | ------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| Series         | `series/{id}`                         | Get, List                                       | OrderSeries                                                                    |
+| Pack           | `packs/{id}`                          | Get, List, Update, Delete                       | UploadPackBanner. CorrectPackSync, RestorePack and Update, all also in a batch |
+| Song           | `packs/{id}/songs/{id}`               | Get, List, Delete                               | CorrectSongSync, RestoreSong, both also in a batch                             |
+| Chart          | `charts/{id}`                         | Get, List                                       |                                                                                |
+| SongPreview    | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                                |
+| Course         | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                                |
+| Library        | `library`                             | Get                                             | RefreshLibrary                                                                 |
+| Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                                |
+| Favorite       | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                                |
+| Playlist       | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch   |
+| Score          | `players/{id}/scores/{id}`            | Get, List                                       |                                                                                |
+| PlayerStats    | `players/{id}/stats`                  | Get                                             |                                                                                |
+| User           | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                                |
+| UserAccess     | `users/{id}/access`                   | Get, Update                                     |                                                                                |
+| ApiKey         | `users/{id}/api-keys/{id}`            | Get, List, Create, Delete                       |                                                                                |
+| Session        | `users/{id}/sessions/{id}`            | Get, List, Create, Delete                       |                                                                                |
+| Indexer        | `indexers/{id}`                       | Get, List, Update                               | TestIndexer, RefreshIndexer. Update also in a batch                            |
+| Release        | `indexers/{id}/releases/{id}`         | Get, List                                       |                                                                                |
+| ReleasePreview | `indexers/{id}/releases/{id}/preview` | Get                                             |                                                                                |
+| Download       | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                          |
+| HealthIssue    | `health-issues/{id}`                  | Get, List                                       |                                                                                |
+| Activity       | `activities/{id}`                     | Get, List                                       |                                                                                |
 
 ### Order
 
@@ -180,6 +180,7 @@ These have none:
 - **DeletePack and DeleteSong.** Deleted files cannot be put back, so a batch that fails in the middle could not keep its promise.
 - **Get** (AEP-231). A list with a `filter` gives whole resources, so nobody calls Get for each.
 - **RetryDownload, TestIndexer and RefreshIndexer.** Each is about one site or file that fails by itself, so there is no all or nothing.
+- **UploadPackBanner.** Each has an image of its own, and a call has a size limit.
 - **Users, keys, courses and playlists.** A person makes one at a time.
 
 ### Other custom methods
@@ -189,6 +190,8 @@ These have none:
   ([ADR-0034](0034-order-of-the-series.md)).
 - **CorrectPackSync and not a field:** a user says that the songs have ITG sync, and then they do not have it any more. A field that reads
   as something else than what was written would be wrong.
+- **UploadPackBanner and not a field:** `banner_url` says where to read the image, and what is written is the image itself. It is in the call,
+  because an address that the server reads could be one inside the network of its owner.
 
 ### What can be changed
 

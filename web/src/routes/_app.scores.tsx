@@ -10,6 +10,7 @@ import { ListBox, Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PlayerService } from "@/gen/api/grooverr/v1/player_service_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { LevelChart } from "@/scores/level-chart";
 import { byDay, findWins, sumUp, trendOf } from "@/scores/progress";
@@ -38,7 +39,9 @@ function ScoresPage() {
   if (player !== "") return <Scores key={player} player={player} />;
   return (
     <Page title="Scores" tools={<PlayerMenu />}>
-      <Notice title="You have no player">Choose one above to see its scores.</Notice>
+      <Notice title="Whose scores?">
+        <NoPlayer /> To see the scores of another player, choose one above.
+      </Notice>
     </Page>
   );
 }
