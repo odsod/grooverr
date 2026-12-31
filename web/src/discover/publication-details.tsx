@@ -10,7 +10,13 @@ import { dayText, siteOf, sizeText } from "@/discover/format";
 import { PublicationFacts } from "@/discover/publication-facts";
 import { type OpenedSong, PublicationSongs } from "@/discover/publication-songs";
 import { Unreachable } from "@/discover/unreachable";
-import { useCatalogue, usePublicationStats, useRelease, useSiteNames } from "@/discover/use-catalogue";
+import {
+  useCatalogue,
+  usePublicationStats,
+  useRelease,
+  useSiteNames,
+  useSongsInPublication,
+} from "@/discover/use-catalogue";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import {
   type PublicationStats_Chart,
@@ -33,10 +39,19 @@ export function PublicationDetails({ publication, opened }: PublicationDetailsPr
           ))}
         </ul>
       </div>
+      <InLibrary publication={publication} />
       <Plays publication={publication.path} />
       <PublicationSongs publication={publication} empty="No site says which songs are in this pack." opened={opened} />
     </div>
   );
+}
+
+/** Songs of the library that have a chart of this pack, if the library does not have the pack itself. */
+function InLibrary({ publication }: { publication: Publication }) {
+  const own = publication.pack !== "";
+  const count = useSongsInPublication(publication.path, !own);
+  if (own || count === 0) return null;
+  return <p className="border-b p-3 text-muted-foreground">You have {counted(count, "song")} of it.</p>;
 }
 
 /** What one site offers of it. */

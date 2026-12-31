@@ -246,6 +246,15 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   await on("PublicationService/ListPublications", (route, { filter = "", orderBy = "" }) => {
     const text = String(filter);
     const behind = [...down, ...reading];
+    const songPath = inFilter(text, /has_song\(/);
+    if (songPath !== undefined) {
+      const found = songPath.includes("neon-harbor")
+        ? packs.filter(
+            ({ path }) => path === "publications/lantern-nights" || path === "publications/lantern-cup-extras",
+          )
+        : [];
+      return listOf(found, behind)(route);
+    }
     if (text.includes("has_songs_by")) return listOf(packs.slice(1, 2), behind)(route);
     if (text.includes("in step_artists")) return listOf(packs.slice(0, 1), behind)(route);
     const ranking = inFilter(text, /in_ranking\(/);
@@ -282,6 +291,19 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     answer(SONGS.find((each) => each.path === path) ?? {})(route),
   );
   await on("EventService/ListEvents", (route, { filter = "" }) => listOf(EVENTS.filter(fits(String(filter))))(route));
+  await page.route("**/grooverr.v1.SongService/ListSongs", async (route) => {
+    const request: Json = route.request().postDataJSON();
+    const text = typeof request.filter === "string" ? request.filter : "";
+    if (!text.includes("in_publication(")) return route.continue();
+    const publication = /in_publication\("([^"]*)"\)/.exec(text)?.[1];
+    const count = publication === "publications/copper-garden" ? 2 : 0;
+    const results = Array.from({ length: count }, (_, index) => ({
+      path: `packs/made-up-pack/songs/known-${index}`,
+      displayName: `Known ${index + 1}`,
+    }));
+    return answer({ results, totalSize: count })(route);
+  });
+
   await on("StepArtistService/ListStepArtists", (route, { filter = "" }) => {
     const words = inFilter(String(filter), /search\(/);
     return listOf(STEP_ARTISTS.filter((each) => hasWords({ ...each, displayName: JSON.stringify(each) }, words)))(

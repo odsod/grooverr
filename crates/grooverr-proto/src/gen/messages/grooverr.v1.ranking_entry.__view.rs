@@ -3,8 +3,8 @@
 
 /// One line of a ranking: a pack, a song or a step artist, with its place and its numbers.
 ///
-/// `pack` or `song` says if the library has it. If both are empty, search with its name in ListPublications. For a
-/// step artist, use `step_artist` in the filter of ListPublications.
+/// `pack` or `song` says if the library has it. To see where to get what is in a ranking, use `in_ranking()` in ListPublications or
+/// ListPublicationSongs. For a step artist, use `step_artist` in the filter of ListPublications.
 #[derive(Clone, Debug, Default)]
 pub struct RankingEntryView<'a> {
     /// The ID is that of the site, such as `304`, or the name of the step artist in the form of an ID.

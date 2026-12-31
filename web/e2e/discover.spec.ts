@@ -278,6 +278,40 @@ test("without a pack, and with a site that is down, the page does not wait for e
   expect(sites.asked(PACKS)).toHaveLength(asked);
 });
 
+test("a song of the library shows the packs that have its chart, and says nothing if no site knows it", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
+  await grooverr.setUp();
+  await makeUpSites(page, grooverr);
+  await page.goto("/library");
+  await logIn(page);
+  await page.getByRole("button", { name: /^Made-up Pack/ }).click();
+  await page.getByRole("button", { name: "Neon Harbor" }).click();
+  const known = page.getByRole("region", { name: "Neon Harbor" });
+  // On a phone, the facts are folded.
+  if (isMobile) await known.getByRole("button", { name: "More" }).click();
+  await expect(known.getByText("Found in")).toBeVisible();
+  await expect(known.getByRole("link", { name: "Lantern Nights" })).toBeVisible();
+  // The publication of its own pack is left out.
+  await expect(known.getByRole("link", { name: "Lantern Cup Extras" })).toBeHidden();
+  await known.getByRole("link", { name: "Lantern Nights" }).click();
+  await expect(page).toHaveURL(/\/discover\?/);
+
+  await page.goto("/library");
+  await page.getByRole("button", { name: /^Made-up Pack/ }).click();
+  await page.getByRole("button", { name: "Paper Comet" }).click();
+  const unknown = page.getByRole("region", { name: "Paper Comet" });
+  await expect(unknown.getByText("Found in")).toBeHidden();
+});
+
+test("an opened pack in Discover says how many of its songs the library has", async ({ page, grooverr }) => {
+  await openDiscover(page, grooverr);
+  await pack(page, "Copper Garden").click();
+  await expect(page.getByText("You have 2 songs of it.")).toBeVisible();
+});
+
 test("the library says what the sites know of a pack, and finds packs by event and tag", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await makeUpSites(page, grooverr);

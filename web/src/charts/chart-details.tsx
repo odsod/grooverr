@@ -1,4 +1,5 @@
 import { useQuery } from "@connectrpc/connect-query";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { HeartButton } from "@/components/heart-button";
 import { LevelChoice } from "@/components/level-choice";
 import { ErrorNotice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
+import { usePublicationsOfSong } from "@/discover/use-catalogue";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import type { Song } from "@/gen/api/grooverr/v1/song_pb";
@@ -60,6 +62,29 @@ export function ChartDetails({ path, onClose, ...rest }: ChartDetailsProps) {
       onWhole={setIsWhole}
       {...rest}
     />
+  );
+}
+
+/** The other packs of the catalogue that have a chart of this song. */
+function FoundIn({ song }: { song: Song }) {
+  const others = usePublicationsOfSong(song.path).filter((publication) => publication.pack !== song.pack);
+  if (others.length === 0) return null;
+  return (
+    <div className="contents">
+      <dt className="text-muted-foreground">Found in</dt>
+      <dd className="grid justify-items-end gap-1 text-right">
+        {others.map(({ path, displayName }) => (
+          <Link
+            key={path}
+            to="/discover"
+            search={{ q: displayName, show: "packs", pack: path }}
+            className="rounded-sm text-primary wrap-anywhere outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {displayName}
+          </Link>
+        ))}
+      </dd>
+    </div>
   );
 }
 
@@ -152,6 +177,7 @@ export function ChartCard(props: ChartCardProps) {
             <dd className="text-right wrap-anywhere tabular-nums">{value ?? UNKNOWN}</dd>
           </div>
         ))}
+        {song && <FoundIn song={song} />}
       </dl>
     </section>
   );

@@ -14,6 +14,7 @@ import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_s
 import { RankingEntryService } from "@/gen/api/grooverr/v1/ranking_entry_service_pb";
 import { RankingService } from "@/gen/api/grooverr/v1/ranking_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
+import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
 import { SITES, useSites } from "@/settings/use-sites";
 
@@ -63,6 +64,22 @@ export function usePublicationsOf(songs: PublicationSong[]) {
 export function usePublicationOf(pack: string) {
   const request = { filter: `pack == ${quote(pack)}`, maxPageSize: 1 };
   return useQuery(PublicationService.method.listPublications, request, kept).data?.results[0];
+}
+
+/** The packs of the catalogue that have a chart of this song of the library. */
+export function usePublicationsOfSong(song: string) {
+  const request = { filter: `has_song(${quote(song)})`, maxPageSize: LARGEST_PAGE };
+  const options = { ...kept, enabled: song !== "" };
+  return useQuery(PublicationService.method.listPublications, request, options).data?.results ?? [];
+}
+
+/** How many songs of the library have a chart of this publication. */
+export function useSongsInPublication(publication: string, enabled = true) {
+  const request = { parent: "packs/-", filter: `in_publication(${quote(publication)})`, maxPageSize: 1 };
+  return (
+    useQuery(SongService.method.listSongs, request, { ...kept, enabled: enabled && publication !== "" }).data
+      ?.totalSize ?? 0
+  );
 }
 
 /** This asks the sites, so only for a pack that somebody opened. */

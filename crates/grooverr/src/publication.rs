@@ -4,11 +4,11 @@ mod corrections;
 mod join;
 mod worker;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::{PackList, Packs, RankingList, packs_sheet};
+use grooverr_indexers::{Hashes, PackList, Packs, RankingList, packs_sheet};
 use grooverr_proto::v1::{
     GetPublicationRequest, GetPublicationStatsRequest, ListPublicationsRequest,
     ListPublicationsResponse, Publication, PublicationService, PublicationStats, StepArtist,
@@ -41,9 +41,31 @@ pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
     let events = event::join(&sheet);
     let (step_artists, names) = step_artist::join(&sites, &sheet);
     let publications = join::join_with(&sites, &sheet, &names);
-    replace(conn, &publications, &events, &step_artists)?;
+    let hashes = load_hashes(conn)?;
+    replace(conn, &publications, &events, &step_artists, &hashes)?;
     step_artist::link_credits(conn)?;
     Ok(())
+}
+
+fn load_hashes(conn: &Connection) -> Result<HashMap<String, Hashes>, Error> {
+    let mut statement = conn.prepare(
+        "SELECT query, answer FROM site_answer
+            WHERE source = 'indexers/arrowcloud' AND query LIKE 'hashes:%'",
+    )?;
+    let rows = statement.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let mut found = HashMap::new();
+    for row in rows {
+        let (query, json) = row?;
+        let Some(id) = query.strip_prefix("hashes:") else {
+            continue;
+        };
+        if let Ok(hashes) = serde_json::from_str::<Hashes>(&json) {
+            found.insert(id.to_owned(), hashes);
+        }
+    }
+    Ok(found)
 }
 
 fn load_sheet(conn: &Connection) -> Result<Option<packs_sheet::Sheet>, Error> {
@@ -92,7 +114,9 @@ fn replace(
     publications: &[Publication],
     events: &[event::EventEntry],
     step_artists: &[StepArtist],
+    hashes: &HashMap<String, Hashes>,
 ) -> Result<(), Error> {
+    conn.execute("DELETE FROM chart_publication", [])?;
     conn.execute("DELETE FROM publication_ranking", [])?;
     conn.execute("DELETE FROM publication", [])?;
     conn.execute("DELETE FROM event", [])?;
@@ -177,6 +201,41 @@ fn replace(
             };
             let json = serde_json::to_string(entry).map_err(|error| error::internal(&error))?;
             insert_ranking.execute(params![path, ranking, entry.position.unwrap_or(0), json])?;
+        }
+    }
+    insert_hashes(conn, publications, hashes)
+}
+
+fn insert_hashes(
+    conn: &Connection,
+    publications: &[Publication],
+    hashes: &HashMap<String, Hashes>,
+) -> Result<(), Error> {
+    let mut pack_publications = HashMap::<&str, &str>::new();
+    for publication in publications {
+        let Some(path) = publication.path.as_deref() else {
+            continue;
+        };
+        for entry in &publication.ranking_entries {
+            if let Some(entry_path) = entry.path.as_deref()
+                && entry_path.starts_with("indexers/arrowcloud/rankings/")
+                && let Some((_, id)) = entry_path.rsplit_once("/entries/")
+            {
+                pack_publications.insert(id, path);
+            }
+        }
+    }
+    let mut insert_hash = conn.prepare_cached(
+        "INSERT OR IGNORE INTO chart_publication (hash, publication) VALUES (?, ?)",
+    )?;
+    for (id, hashes) in hashes {
+        let Some(publication) = pack_publications.get(id.as_str()) else {
+            continue;
+        };
+        for hash in &hashes.hashes {
+            if !hash.is_empty() {
+                insert_hash.execute(params![hash, publication])?;
+            }
         }
     }
     Ok(())

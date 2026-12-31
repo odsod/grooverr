@@ -40,6 +40,7 @@ interface ListSongsRequest {
    * - True or false: `hasLua`, `corrected`.
    * - Problems: `problems.size()` as a number, and `problems.exists(p, p.reason == "INVALID_FILE")`.
    * - Questions about what uses the song, each with a path. `-` in it means any:
+   *   - `in_publication("publications/...")`: it has at least one chart of this publication.
    *   - `in_playlist("playlists/party-5e1c0b")`: it or a copy is on the playlist.
    *   - `in_playlist_of("players/me")`: it or a copy is on a playlist of the player.
    *   - `in_course("courses/-")`: the course names it. A song that a rule can pick does not count.
@@ -64,6 +65,7 @@ interface ListSongsRequest {
    * - Not in some packs, such as those for keyboards: `!(pack in ["packs/finger-work-0a51bc"])`
    * - Songs with a sync that nobody knows: `sync == "SYNC_UNKNOWN"`
    * - Songs that Grooverr corrected: `corrected`
+   * - Songs with a chart of a pack of the catalogue: `in_publication("publications/lantern-nights")`
    */
   filter?: string;
   /** Fields to sort by, such as `-createTime`. `random` stays the same on all pages. By `displayName` if not set. Must be names with `,` between them, and `-` before one for the highest first: `displayName`, `artist`, `packDisplayName`, `lengthSeconds`, `minBpm`, `maxBpm`, `createTime`, or only `random`. */

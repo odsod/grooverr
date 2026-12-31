@@ -80,6 +80,7 @@ design:
 16. **AC-17** A pack that was in the library before gets its tags and its event without an action of a person, and keeps them with the sites down and after
     a new start. _Check: system test._
 17. **AC-15** After the plays of a pack were counted, no name, ID or score of a player is in the database, a log or an answer. _Check: system test._
+18. **AC-18** A song in a folder of a person's own names the packs of the catalogue that have the same chart. A song that no site knows says nothing. _Check: system test._
 
 ## Boundaries
 
