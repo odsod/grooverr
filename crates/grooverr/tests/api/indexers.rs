@@ -1751,8 +1751,8 @@ async fn stepmania_finds_a_song_by_its_title_if_no_folder_has_its_name() {
     assert_eq!(done["state"], "SUCCEEDED", "{done}");
     assert!(server.packs().join("Alpha/Premier Chant/song.sm").is_file());
     assert_eq!(songs_in(&server.packs()), ["Alpha/Premier Chant"]);
-    // The end, and the two folders that have the name of no song.
-    assert_eq!(pack_ranges(&site).len(), 3);
+    // The end, the simfiles of the two folders that have the name of no song, and the folder of the song.
+    assert_eq!(pack_ranges(&site).len(), 4);
 }
 
 #[tokio::test]
@@ -1769,6 +1769,21 @@ async fn stepmania_finds_a_song_whose_folder_has_more_than_its_name() {
         assert_eq!(done["state"], "SUCCEEDED", "{done}");
         assert_eq!(songs_in(&server.packs()), [format!("Alpha/{name}")]);
     }
+}
+
+#[tokio::test]
+async fn stepmania_finds_a_song_whose_folder_has_a_part_of_its_name() {
+    let others = ["a", "b", "c", "d", "e", "f", "g"].map(|name| (name, "Not On The Page"));
+    let mut folders = others.to_vec();
+    folders.push(("dp-firstcut", "First Song"));
+    let (site, server) = smo_alpha_with(renamed_pack(&folders)).await;
+    server.refresh().await;
+    list_alpha_songs(&server).await;
+    let done = download_release(&server, "indexers/stepmania-online/releases/song-91").await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
+    assert_eq!(songs_in(&server.packs()), ["Alpha/dp-firstcut"]);
+    // The end, the simfile of the first folder to look in, and that folder.
+    assert_eq!(pack_ranges(&site).len(), 3);
 }
 
 #[tokio::test]

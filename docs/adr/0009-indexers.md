@@ -71,8 +71,9 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
   - Out of these parts it makes an archive of that song. So a preview and a download are the same for each site.
   - The title in the simfile decides, because the site has its titles from there. The name of the folder only says where to look first, without marks
     and without what is in brackets.
-  - Then come the 5 shortest folder names that have the title in them, such as `[Food Week] - First Song` or `179428first_song`.
-  - If that is not the song, Grooverr reads the folders that have the name of no song of the pack, but only if there are at most 5.
+  - Then come the folders with another name, those that share the most words with the title first, such as `[Food Week] - First Song`,
+    `179428first_song` or `dp-firstcut`. A folder that has the name of another song of the pack comes last.
+  - Of these, Grooverr reads only the simfile, because it is small. It looks into at most 20, because a site gets only a few requests at once.
   - If none or several fit, the download fails with `NOT_IN_ARCHIVE`, and says to get the whole pack.
   - `HEAD` is never sent, and two reads of one pack wait for each other.
 - **A preview fetches ahead for the download.** What it got goes into the cache of previews ([ADR-0014](0014-chart-preview.md)), and the download of the song takes it from there.
