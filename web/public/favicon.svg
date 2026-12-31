@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <linearGradient id="a"><stop stop-color="#e8200c"/><stop offset=".45" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffe600"/></linearGradient>
-  <path d="M8 4h22l-6 24H2z" fill="url(#a)" stroke="#3a0d00" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M15 8v9l-3.500-3.500-2 2.200 7 7 7-7-2-2.200L18 17V8z" fill="#fff"/>
+  <linearGradient id="a" y2=".35"><stop stop-color="#d4087c"/><stop offset=".45" stop-color="#ff4a5a"/><stop offset="1" stop-color="#ffc02e"/></linearGradient>
+  <rect width="32" height="32" rx="7" fill="url(#a)"/>
+  <path transform="translate(16 16) skewX(-12) scale(1.36) translate(-5.52 6.87)" d="M5.21 2.84Q4.07 2.84 3.25 2.73Q2.44 2.61 1.79 2.32Q1.15 2.02 0.5 1.49L1.83 -0.78Q3.26 0.08 4.69 0.08Q5.63 0.08 6.09 -0.52Q6.55 -1.13 6.55 -2.09V-3.7Q6.08 -2.01 4.05 -2.01Q2.88 -2.01 2.15 -2.57Q1.43 -3.13 1.1 -4.08Q0.78 -5.03 0.78 -6.2V-12.1Q0.78 -13.42 1.06 -14.43Q1.35 -15.44 2.06 -16.01Q2.77 -16.58 4.05 -16.58Q5.13 -16.58 5.74 -16.03Q6.34 -15.49 6.55 -14.56V-16.41H10.54V-2.34Q10.54 0.45 9.26 1.65Q7.97 2.84 5.21 2.84ZM5.63 -4.97Q6.55 -4.97 6.55 -6.63V-12.21Q6.55 -12.65 6.29 -13.12Q6.04 -13.6 5.59 -13.6Q5.02 -13.6 4.88 -13.17Q4.74 -12.75 4.74 -12.21V-6.63Q4.74 -6.04 4.88 -5.5Q5.03 -4.97 5.63 -4.97Z" fill="#3d0326"/>
 </svg>
