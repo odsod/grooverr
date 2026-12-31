@@ -86,6 +86,36 @@ pub struct Event {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub page_url: ::core::option::Option<::buffa::alloc::string::String>,
+    /// How many packs of the catalogue are of this event.
+    ///
+    /// Field 10: `publication_count`
+    #[serde(
+        rename = "publicationCount",
+        alias = "publication_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub publication_count: ::core::option::Option<i32>,
+    /// How many of those packs the library has.
+    ///
+    /// Field 11: `library_publication_count`
+    #[serde(
+        rename = "libraryPublicationCount",
+        alias = "library_publication_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub library_publication_count: ::core::option::Option<i32>,
+    /// The plays of those packs in the last 7 days, added up. Not set if no site counted one of the packs.
+    ///
+    /// Field 12: `publication_weekly_play_count`
+    #[serde(
+        rename = "publicationWeeklyPlayCount",
+        alias = "publication_weekly_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub publication_weekly_play_count: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -102,6 +132,9 @@ impl ::core::fmt::Debug for Event {
             .field("organizer", &self.organizer)
             .field("location", &self.location)
             .field("page_url", &self.page_url)
+            .field("publication_count", &self.publication_count)
+            .field("library_publication_count", &self.library_publication_count)
+            .field("publication_weekly_play_count", &self.publication_weekly_play_count)
             .finish()
     }
 }
@@ -198,6 +231,27 @@ impl Event {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.page_url = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::publication_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_publication_count(mut self, value: i32) -> Self {
+        self.publication_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::library_publication_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_library_publication_count(mut self, value: i32) -> Self {
+        self.library_publication_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::publication_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_publication_weekly_play_count(mut self, value: i32) -> Self {
+        self.publication_weekly_play_count = Some(value);
         self
     }
 }
@@ -302,6 +356,15 @@ impl ::buffa::Message for Event {
         if let Some(ref v) = self.page_url {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.publication_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.library_publication_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.publication_weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -338,6 +401,15 @@ impl ::buffa::Message for Event {
         }
         if let Some(ref v) = self.page_url {
             ::buffa::types::put_string_field(9u32, v, buf);
+        }
+        if let Some(v) = self.publication_count {
+            ::buffa::types::put_int32_field(10u32, v, buf);
+        }
+        if let Some(v) = self.library_publication_count {
+            ::buffa::types::put_int32_field(11u32, v, buf);
+        }
+        if let Some(v) = self.publication_weekly_play_count {
+            ::buffa::types::put_int32_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -452,6 +524,33 @@ impl ::buffa::Message for Event {
                     buf,
                 )?;
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.publication_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.library_publication_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.publication_weekly_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -469,6 +568,9 @@ impl ::buffa::Message for Event {
         self.organizer = ::core::option::Option::None;
         self.location = ::core::option::Option::None;
         self.page_url = ::core::option::Option::None;
+        self.publication_count = ::core::option::Option::None;
+        self.library_publication_count = ::core::option::Option::None;
+        self.publication_weekly_play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

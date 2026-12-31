@@ -66,7 +66,10 @@ understood, built and tested without what comes later.
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
-- **A resource can count its own contents**, such as the songs of a pack.
+- **A resource can count its own contents**, such as the songs of a pack, **and the publications that name it**, as Event and StepArtist do. A number names nothing, and
+  without it a list of hundreds would need a call for each line.
+- **A number is on the resource if lists sort, filter or compare by it, and no site must be asked for it.** All else is in a singleton, such as
+  `publications/{id}/stats`, which asks a site.
 - **A song can name other songs**, such as its copies. The server finds them, so no client must write
   a circle.
 - **The other direction is a question to the later resource.** Some more calls are the price, and we
@@ -83,7 +86,7 @@ understood, built and tested without what comes later.
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
-  has nothing of it, and the messages stay free of later resources.
+  has nothing of it, and the messages stay free of later resources. So `in_ranking()` gives the step artists of a ranking in its order, and StepArtist has no place in it.
 
 AEP-121 forbids circles only for fields that a client writes. We are stricter, because a field that
 only the server writes still ties the two resources together.

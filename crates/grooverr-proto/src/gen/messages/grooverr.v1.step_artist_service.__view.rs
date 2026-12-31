@@ -276,16 +276,26 @@ pub struct ListStepArtistsRequestView<'a> {
     ///
     /// Supported:
     /// - `search("words")`: those with all of these words in the name, or in one of the known aliases.
+    /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking. Without `order_by`, they are in its order.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+    /// - Numbers: `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
+    ///   those that are not set.
+    /// - Times: `latest_publish_time`, with `timestamp("2026-01-01T00:00:00Z")`.
+    /// - List of text: `tags`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
     ///
     /// Examples:
     /// - By a part of the name: `search("wood")`
+    /// - Who made a technical pack since 2026: `"technical" in tags && latest_publish_time >= timestamp("2026-01-01T00:00:00Z")`
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
+    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, the order of `in_ranking()`, or the names.
+    ///
+    /// Field 4: `order_by`
+    pub order_by: ::core::option::Option<&'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for ListStepArtistsRequestView<'a> {
@@ -339,6 +349,13 @@ impl<'a> ::buffa::MessageView<'a> for ListStepArtistsRequestView<'a> {
                 )?;
                 view.filter = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.order_by = Some(::buffa::types::borrow_str(&mut cur)?);
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -370,6 +387,7 @@ impl<'a> ::buffa::MessageView<'a> for ListStepArtistsRequestView<'a> {
             max_page_size: self.max_page_size,
             page_token: self.page_token.map(|s| s.to_string()),
             filter: self.filter.map(|s| s.to_string()),
+            order_by: self.order_by.map(|s| s.to_string()),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -388,6 +406,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ListStepArtistsRequestView<'a> {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.filter {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let Some(ref v) = self.order_by {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -409,6 +430,9 @@ impl<'a> ::buffa::ViewEncode<'a> for ListStepArtistsRequestView<'a> {
         }
         if let Some(ref v) = self.filter {
             ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        if let Some(ref v) = self.order_by {
+            ::buffa::types::put_string_field(4u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -443,6 +467,9 @@ impl<'__a> ::serde::Serialize for ListStepArtistsRequestView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.filter {
             __map.serialize_entry("filter", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.order_by {
+            __map.serialize_entry("orderBy", __v)?;
         }
         __map.end()
     }
@@ -557,18 +584,31 @@ impl ListStepArtistsRequestOwnedView {
     ///
     /// Supported:
     /// - `search("words")`: those with all of these words in the name, or in one of the known aliases.
+    /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking. Without `order_by`, they are in its order.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+    /// - Numbers: `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
+    ///   those that are not set.
+    /// - Times: `latest_publish_time`, with `timestamp("2026-01-01T00:00:00Z")`.
+    /// - List of text: `tags`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
     ///
     /// Examples:
     /// - By a part of the name: `search("wood")`
+    /// - Who made a technical pack since 2026: `"technical" in tags && latest_publish_time >= timestamp("2026-01-01T00:00:00Z")`
     ///
     /// Field 3: `filter`
     #[must_use]
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
+    }
+    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, the order of `in_ranking()`, or the names.
+    ///
+    /// Field 4: `order_by`
+    #[must_use]
+    pub fn order_by(&self) -> ::core::option::Option<&'_ str> {
+        self.0.reborrow().order_by
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<ListStepArtistsRequestView<'static>>>

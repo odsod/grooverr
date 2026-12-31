@@ -45,6 +45,18 @@ pub struct EventView<'a> {
     ///
     /// Field 9: `page_url`
     pub page_url: ::core::option::Option<&'a str>,
+    /// How many packs of the catalogue are of this event.
+    ///
+    /// Field 10: `publication_count`
+    pub publication_count: ::core::option::Option<i32>,
+    /// How many of those packs the library has.
+    ///
+    /// Field 11: `library_publication_count`
+    pub library_publication_count: ::core::option::Option<i32>,
+    /// The plays of those packs in the last 7 days, added up. Not set if no site counted one of the packs.
+    ///
+    /// Field 12: `publication_weekly_play_count`
+    pub publication_weekly_play_count: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for EventView<'a> {
@@ -142,6 +154,31 @@ impl<'a> ::buffa::MessageView<'a> for EventView<'a> {
                 )?;
                 view.page_url = Some(::buffa::types::borrow_str(&mut cur)?);
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.publication_count = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            11u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.library_publication_count = Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            12u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.publication_weekly_play_count = Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -173,6 +210,9 @@ impl<'a> ::buffa::MessageView<'a> for EventView<'a> {
             organizer: self.organizer.map(|s| s.to_string()),
             location: self.location.map(|s| s.to_string()),
             page_url: self.page_url.map(|s| s.to_string()),
+            publication_count: self.publication_count,
+            library_publication_count: self.library_publication_count,
+            publication_weekly_play_count: self.publication_weekly_play_count,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -211,6 +251,15 @@ impl<'a> ::buffa::ViewEncode<'a> for EventView<'a> {
         if let Some(ref v) = self.page_url {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(v) = self.publication_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.library_publication_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.publication_weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -248,6 +297,15 @@ impl<'a> ::buffa::ViewEncode<'a> for EventView<'a> {
         }
         if let Some(ref v) = self.page_url {
             ::buffa::types::put_string_field(9u32, v, buf);
+        }
+        if let Some(v) = self.publication_count {
+            ::buffa::types::put_int32_field(10u32, v, buf);
+        }
+        if let Some(v) = self.library_publication_count {
+            ::buffa::types::put_int32_field(11u32, v, buf);
+        }
+        if let Some(v) = self.publication_weekly_play_count {
+            ::buffa::types::put_int32_field(12u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -296,6 +354,27 @@ impl<'__a> ::serde::Serialize for EventView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.page_url {
             __map.serialize_entry("pageUrl", __v)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.publication_count {
+            __map
+                .serialize_entry(
+                    "publicationCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.library_publication_count {
+            __map
+                .serialize_entry(
+                    "libraryPublicationCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.publication_weekly_play_count {
+            __map
+                .serialize_entry(
+                    "publicationWeeklyPlayCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
         }
         __map.end()
     }
@@ -448,6 +527,27 @@ impl EventOwnedView {
     #[must_use]
     pub fn page_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().page_url
+    }
+    /// How many packs of the catalogue are of this event.
+    ///
+    /// Field 10: `publication_count`
+    #[must_use]
+    pub fn publication_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().publication_count
+    }
+    /// How many of those packs the library has.
+    ///
+    /// Field 11: `library_publication_count`
+    #[must_use]
+    pub fn library_publication_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().library_publication_count
+    }
+    /// The plays of those packs in the last 7 days, added up. Not set if no site counted one of the packs.
+    ///
+    /// Field 12: `publication_weekly_play_count`
+    #[must_use]
+    pub fn publication_weekly_play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().publication_weekly_play_count
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<EventView<'static>>> for EventOwnedView {

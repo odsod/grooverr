@@ -21,6 +21,7 @@ date: 2026-12-30
 - `events/{id}` has a name, dates, organizer, place and page.
 - **A publication and a pack of the library say their `event`.** So the same filter finds the packs of an event in Discover and in the library.
 - **An event is not a series.** "ITL Online" is a series over the years. "ITL Online 2026" is an event.
+- **It has numbers of its packs:** how many there are, how many the library has, and their plays of this week.
 - Nobody edits an event in Grooverr.
 
 ### Which events there are

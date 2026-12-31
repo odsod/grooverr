@@ -295,6 +295,14 @@ CREATE TABLE step_artist (
   search TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
+-- The place of each step artist in the rankings, for `in_ranking()`.
+CREATE TABLE step_artist_ranking (
+  step_artist TEXT NOT NULL REFERENCES step_artist (path) ON DELETE CASCADE,
+  ranking TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (step_artist, ranking)
+) STRICT, WITHOUT ROWID;
+
 -- The names of each step artist, by their slugs, to link rankings and credits.
 CREATE TABLE step_artist_name (
   slug TEXT NOT NULL PRIMARY KEY,

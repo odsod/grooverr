@@ -10,6 +10,7 @@ use std::{
     time::Duration,
 };
 
+use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
 use grooverr_indexers::{
@@ -18,6 +19,7 @@ use grooverr_indexers::{
 use grooverr_proto::v1::{
     GetPublicationRequest, GetPublicationStatsRequest, ListPublicationsRequest,
     ListPublicationsResponse, Publication, PublicationService, PublicationStats, StepArtist,
+    ranking_entry::Type as EntryType,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -25,13 +27,12 @@ use crate::{
     app::App,
     event,
     indexer::{self, FetchError, answer},
-    pack::publication_of_pack,
     server::{
         caller::Caller,
         catalogue::Site,
         error::{self, Error},
         filter::{self, Field, Kind, Order, Table},
-        functions,
+        functions::{self, publication_of_pack},
         page::Page,
         row, time,
     },
@@ -204,6 +205,7 @@ fn replace(
     conn.execute("DELETE FROM publication_ranking", [])?;
     conn.execute("DELETE FROM publication", [])?;
     conn.execute("DELETE FROM event", [])?;
+    conn.execute("DELETE FROM step_artist_ranking", [])?;
     conn.execute("DELETE FROM step_artist_name", [])?;
     conn.execute("DELETE FROM credit_step_artist", [])?;
     conn.execute("DELETE FROM step_artist", [])?;
@@ -219,30 +221,6 @@ fn replace(
         let slug = from_name_alone(entry.event.display_name.as_deref().unwrap_or_default());
         insert_event.execute(params![path, value, search, slug, entry.ongoing])?;
     }
-    let mut insert_artist =
-        conn.prepare_cached("INSERT INTO step_artist (path, value, search) VALUES (?, ?, ?)")?;
-    let mut insert_name = conn.prepare_cached(
-        "INSERT OR IGNORE INTO step_artist_name (slug, step_artist) VALUES (?, ?)",
-    )?;
-    for artist in step_artists {
-        let Some(path) = artist.path.as_deref() else {
-            continue;
-        };
-        let value = serde_json::to_string(artist).map_err(|error| error::internal(&error))?;
-        let mut names = vec![
-            artist
-                .display_name
-                .as_deref()
-                .unwrap_or_default()
-                .to_owned(),
-        ];
-        names.extend(artist.known_aliases.iter().cloned());
-        let search = fold(&names.join(" "));
-        insert_artist.execute(params![path, value, search])?;
-        for name in names {
-            insert_name.execute(params![from_name_alone(&name), path])?;
-        }
-    }
     let mut insert_publication = conn.prepare_cached(
         "INSERT INTO publication (path, value, search, slug, indexers) VALUES (?, ?, ?, ?, ?)",
     )?;
@@ -250,6 +228,8 @@ fn replace(
         "INSERT OR REPLACE INTO publication_ranking (publication, ranking, position, entry)
             VALUES (?, ?, ?, ?)",
     )?;
+    let mut of_events = HashMap::<String, PackNumbers>::new();
+    let mut of_artists = HashMap::<String, PackNumbers>::new();
     for publication in publications {
         let Some(path) = publication.path.as_deref() else {
             continue;
@@ -258,6 +238,12 @@ fn replace(
         let mut stored = publication.clone();
         stored.ranking_entries.clear();
         stored.event = event::of_slug(conn, &slug)?;
+        if let Some(event) = &stored.event {
+            of_events.entry(event.clone()).or_default().add(&stored);
+        }
+        for artist in &stored.step_artists {
+            of_artists.entry(artist.clone()).or_default().add(&stored);
+        }
         let value = serde_json::to_string(&stored).map_err(|error| error::internal(&error))?;
         let search = fold(publication.display_name.as_deref().unwrap_or_default());
         let mut indexers = BTreeSet::new();
@@ -287,7 +273,112 @@ fn replace(
             insert_ranking.execute(params![path, ranking, entry.position.unwrap_or(0), json])?;
         }
     }
-    insert_chart_hashes(conn, publications, sites)
+    insert_chart_hashes(conn, publications, sites)?;
+    let mut update_event = conn.prepare_cached("UPDATE event SET value = ? WHERE path = ?")?;
+    for entry in events {
+        let mut event = entry.event.clone();
+        let Some(path) = event.path.clone() else {
+            continue;
+        };
+        let numbers = of_events.remove(&path).unwrap_or_default();
+        event.publication_count = Some(numbers.count);
+        event.publication_weekly_play_count = numbers.weekly_play_count;
+        let value = serde_json::to_string(&event).map_err(|error| error::internal(&error))?;
+        update_event.execute([&value, &path])?;
+    }
+    insert_step_artists(conn, step_artists, of_artists, sites)
+}
+
+/// What the packs of an event or a step artist say together.
+#[derive(Default)]
+struct PackNumbers {
+    count: i32,
+    weekly_play_count: Option<i32>,
+    latest_publish_time: Option<Timestamp>,
+    tags: HashMap<String, usize>,
+}
+
+impl PackNumbers {
+    fn add(&mut self, publication: &Publication) {
+        self.count += 1;
+        if let Some(plays) = publication.weekly_play_count {
+            self.weekly_play_count = Some(self.weekly_play_count.unwrap_or(0) + plays);
+        }
+        if let Some(time) = publication.publish_time.as_option() {
+            let key = |time: &Timestamp| (time.seconds, time.nanos);
+            if self.latest_publish_time.as_ref().map(key) < Some(key(time)) {
+                self.latest_publish_time = Some(time.clone());
+            }
+        }
+        for tag in &publication.tags {
+            *self.tags.entry(tag.clone()).or_default() += 1;
+        }
+    }
+
+    /// The most frequent first.
+    fn tags(self) -> Vec<String> {
+        let mut tags = self.tags.into_iter().collect::<Vec<_>>();
+        tags.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        tags.into_iter().map(|(tag, _)| tag).collect()
+    }
+}
+
+fn insert_step_artists(
+    conn: &Connection,
+    step_artists: &[StepArtist],
+    mut numbers: HashMap<String, PackNumbers>,
+    sites: &[Site],
+) -> Result<(), Error> {
+    let mut insert_artist =
+        conn.prepare_cached("INSERT INTO step_artist (path, value, search) VALUES (?, ?, ?)")?;
+    let mut insert_name = conn.prepare_cached(
+        "INSERT OR IGNORE INTO step_artist_name (slug, step_artist) VALUES (?, ?)",
+    )?;
+    for artist in step_artists {
+        let Some(path) = artist.path.as_deref() else {
+            continue;
+        };
+        let numbers = numbers.remove(path).unwrap_or_default();
+        let stored = StepArtist {
+            publication_count: Some(numbers.count),
+            publication_weekly_play_count: numbers.weekly_play_count,
+            latest_publish_time: numbers.latest_publish_time.clone().into(),
+            tags: numbers.tags(),
+            ..artist.clone()
+        };
+        let value = serde_json::to_string(&stored).map_err(|error| error::internal(&error))?;
+        let mut names = vec![
+            artist
+                .display_name
+                .as_deref()
+                .unwrap_or_default()
+                .to_owned(),
+        ];
+        names.extend(artist.known_aliases.iter().cloned());
+        let search = fold(&names.join(" "));
+        insert_artist.execute(params![path, value, search])?;
+        for name in names {
+            insert_name.execute(params![from_name_alone(&name), path])?;
+        }
+    }
+    let mut insert_ranking = conn.prepare_cached(
+        "INSERT OR IGNORE INTO step_artist_ranking (step_artist, ranking, position)
+            SELECT step_artist, ?, ? FROM step_artist_name WHERE slug = ?",
+    )?;
+    for list in sites.iter().flat_map(|site| &site.rankings) {
+        for entry in &list.entries {
+            if entry.r#type.and_then(|kind| kind.as_known()) == Some(EntryType::STEP_ARTIST)
+                && let Some(name) = entry.display_name.as_deref()
+            {
+                insert_ranking.execute(params![
+                    list.ranking.path,
+                    entry.position.unwrap_or(0),
+                    from_name_alone(name)
+                ])?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn insert_chart_hashes(

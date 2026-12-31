@@ -7,21 +7,23 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file grooverr/v1/step_artist.proto.
  */
 export const file_grooverr_v1_step_artist: GenFile = /*@__PURE__*/
-  fileDesc("Ch1ncm9vdmVyci92MS9zdGVwX2FydGlzdC5wcm90bxILZ3Jvb3ZlcnIudjEiwgEKClN0ZXBBcnRpc3QSFAoEcGF0aBgBIAEoCUIGik8DGgEDEhwKDGRpc3BsYXlfbmFtZRgCIAEoCUIGik8DGgEDEiUKDWtub3duX2FsaWFzZXMYAyADKAlCDrpIBZIBAhgBik8DGgEDOlmST1YKGmdyb292ZXJyLmRhbmNlL3N0ZXAtYXJ0aXN0Eh1zdGVwLWFydGlzdHMve3N0ZXBfYXJ0aXN0X2lkfRoLc3RlcC1hcnRpc3QiDHN0ZXAtYXJ0aXN0c2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate]);
+  fileDesc("Ch1ncm9vdmVyci92MS9zdGVwX2FydGlzdC5wcm90bxILZ3Jvb3ZlcnIudjEiswMKClN0ZXBBcnRpc3QSFAoEcGF0aBgBIAEoCUIGik8DGgEDEhwKDGRpc3BsYXlfbmFtZRgCIAEoCUIGik8DGgEDEiUKDWtub3duX2FsaWFzZXMYAyADKAlCDrpIBZIBAhgBik8DGgEDEigKEXB1YmxpY2F0aW9uX2NvdW50GAQgASgFQg26SAQaAigAik8DGgEDEjAKGWxpYnJhcnlfcHVibGljYXRpb25fY291bnQYBSABKAVCDbpIBBoCKACKTwMaAQMSNAodcHVibGljYXRpb25fd2Vla2x5X3BsYXlfY291bnQYBiABKAVCDbpIBBoCKACKTwMaAQMSHAoEdGFncxgHIAMoCUIOukgFkgECGAGKTwMaAQMSPwoTbGF0ZXN0X3B1Ymxpc2hfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAzpZkk9WChpncm9vdmVyci5kYW5jZS9zdGVwLWFydGlzdBIdc3RlcC1hcnRpc3RzL3tzdGVwX2FydGlzdF9pZH0aC3N0ZXAtYXJ0aXN0IgxzdGVwLWFydGlzdHNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
- * Somebody who makes steps, as the sites name them. It has only names, and nothing else about the person.
+ * Somebody who makes steps, as the sites name them. It has names, and numbers of their packs. It has nothing about the person.
  *
  * Use it to find more by somebody whose steps a player likes. For their packs, use ListPublications with
  * `"step-artists/..." in step_artists`. For their charts in the library, use ListCharts with
- * `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, see the rankings with
- * `entry_type == "STEP_ARTIST"`.
+ * `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, use ListStepArtists with
+ * `in_ranking()`, or sort by `publication_weekly_play_count`.
  *
  * Only a site makes one: it ranks them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
  * and never makes one, because it is free text. To look in that text, use `has_step_artist()` in ListCharts.
@@ -51,6 +53,43 @@ export type StepArtist = Message<"grooverr.v1.StepArtist"> & {
    * @generated from field: repeated string known_aliases = 3;
    */
   knownAliases: string[];
+
+  /**
+   * How many packs of the catalogue name them in `step_artists`. Those with only some songs by them do not count.
+   *
+   * @generated from field: int32 publication_count = 4;
+   */
+  publicationCount: number;
+
+  /**
+   * How many of those packs the library has.
+   *
+   * @generated from field: int32 library_publication_count = 5;
+   */
+  libraryPublicationCount: number;
+
+  /**
+   * The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
+   * for each of them. Not set if no site counted one of the packs.
+   *
+   * @generated from field: int32 publication_weekly_play_count = 6;
+   */
+  publicationWeeklyPlayCount: number;
+
+  /**
+   * The words that sites use for those packs, such as `stream` or `technical`, the most frequent first. They hint at a style. Empty if no site says.
+   *
+   * @generated from field: repeated string tags = 7;
+   */
+  tags: string[];
+
+  /**
+   * When the newest of those packs was published. It shows if somebody still makes packs, but a pack by many can leave out their name. Not set if no
+   * date is known.
+   *
+   * @generated from field: google.protobuf.Timestamp latest_publish_time = 8;
+   */
+  latestPublishTime?: Timestamp | undefined;
 };
 
 /**

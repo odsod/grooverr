@@ -223,7 +223,8 @@ pub struct ListEventsRequest {
     /// - `search("words")`: events with all of these words in the name.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
-    /// - Numbers: `year`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+    /// - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
+    ///   finds those that are not set.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -235,6 +236,15 @@ pub struct ListEventsRequest {
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
+    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+    ///
+    /// Field 4: `order_by`
+    #[serde(
+        rename = "orderBy",
+        alias = "order_by",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub order_by: ::core::option::Option<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -245,6 +255,7 @@ impl ::core::fmt::Debug for ListEventsRequest {
             .field("max_page_size", &self.max_page_size)
             .field("page_token", &self.page_token)
             .field("filter", &self.filter)
+            .field("order_by", &self.order_by)
             .finish()
     }
 }
@@ -281,6 +292,16 @@ impl ListEventsRequest {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.filter = Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::order_by`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_order_by(
+        mut self,
+        value: impl Into<::buffa::alloc::string::String>,
+    ) -> Self {
+        self.order_by = Some(value.into());
         self
     }
 }
@@ -367,6 +388,9 @@ impl ::buffa::Message for ListEventsRequest {
         if let Some(ref v) = self.filter {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        if let Some(ref v) = self.order_by {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -385,6 +409,9 @@ impl ::buffa::Message for ListEventsRequest {
         }
         if let Some(ref v) = self.filter {
             ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        if let Some(ref v) = self.order_by {
+            ::buffa::types::put_string_field(4u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -430,6 +457,18 @@ impl ::buffa::Message for ListEventsRequest {
                     buf,
                 )?;
             }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(
+                    self
+                        .order_by
+                        .get_or_insert_with(::buffa::alloc::string::String::new),
+                    buf,
+                )?;
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -441,6 +480,7 @@ impl ::buffa::Message for ListEventsRequest {
         self.max_page_size = ::core::option::Option::None;
         self.page_token = ::core::option::Option::None;
         self.filter = ::core::option::Option::None;
+        self.order_by = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

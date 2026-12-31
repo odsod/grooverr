@@ -7,6 +7,20 @@ use grooverr_proto::v1::StepsType;
 
 use crate::server::filter::{Argument, Function, names};
 
+/// The publication that is this pack, by slug, exact name and song count (ADR-0037).
+macro_rules! publication_of_pack {
+    () => {
+        "(SELECT publication.path FROM publication
+            WHERE publication.slug = pack.slug
+            ORDER BY (publication.search = pack.folded_name) DESC,
+                (CAST(json_extract(publication.value, '$.songCount') AS INTEGER) IS NOT NULL
+                    AND CAST(json_extract(publication.value, '$.songCount') AS INTEGER)
+                        = (SELECT count(*) FROM song WHERE song.pack = pack.id)) DESC,
+                publication.path LIMIT 1)"
+    };
+}
+pub(crate) use publication_of_pack;
+
 const fn one(argument: Argument) -> [Option<Argument>; 3] {
     [Some(argument), None, None]
 }

@@ -145,6 +145,58 @@ impl ::protovalidate_buffa::Validate for ListStepArtistsRequest {
                 }
             }
         }
+        if let Some(v) = self.order_by.as_deref() {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                if !(({
+                    static __RE: ::std::sync::OnceLock<
+                        ::protovalidate_buffa::regex::Regex,
+                    > = ::std::sync::OnceLock::new();
+                    let re = __RE
+                        .get_or_init(|| {
+                            ::protovalidate_buffa::regex::Regex::new(
+                                    "^(-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time)(, *-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time))*)?$",
+                                )
+                                .expect("the generator compiled this pattern")
+                        });
+                    re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
+                })) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("order_by")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::String), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    { let mut element = ::protovalidate_buffa::FieldPathElement
+                                    { field_number : Some(23i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("cel")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, }; element
+                                    .subscript =
+                                    Some(::protovalidate_buffa::Subscript::Index(0u64)); element
+                                    }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("order_by"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `latest_publish_time`",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
         ::protovalidate_buffa::__private::validation_result(violations)
     }
 }
@@ -202,6 +254,58 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListStepArtistsRequestVi
                             rule_id: ::std::borrow::Cow::Borrowed("int32.gte"),
                             message: ::std::borrow::Cow::Borrowed(
                                 "value must satisfy int32.gte",
+                            ),
+                            for_key: false,
+                        });
+                }
+            }
+        }
+        if let Some(v) = self.order_by.as_deref() {
+            {
+                #[allow(
+                    unused_imports,
+                    reason = "closed enums need the Enumeration trait"
+                )]
+                use ::buffa::Enumeration as _;
+                if !(({
+                    static __RE: ::std::sync::OnceLock<
+                        ::protovalidate_buffa::regex::Regex,
+                    > = ::std::sync::OnceLock::new();
+                    let re = __RE
+                        .get_or_init(|| {
+                            ::protovalidate_buffa::regex::Regex::new(
+                                    "^(-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time)(, *-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time))*)?$",
+                                )
+                                .expect("the generator compiled this pattern")
+                        });
+                    re.is_match(((::core::convert::AsRef::<str>::as_ref(&(v)))))
+                })) {
+                    violations
+                        .push(::protovalidate_buffa::Violation {
+                            field: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    ::protovalidate_buffa::FieldPathElement { field_number :
+                                    Some(4i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("order_by")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::String), key_type :
+                                    None, value_type : None, subscript : None, },
+                                ],
+                            },
+                            rule: ::protovalidate_buffa::FieldPath {
+                                elements: ::std::vec![
+                                    { let mut element = ::protovalidate_buffa::FieldPathElement
+                                    { field_number : Some(23i32), field_name :
+                                    Some(::std::borrow::Cow::Borrowed("cel")), field_type :
+                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                    None, value_type : None, subscript : None, }; element
+                                    .subscript =
+                                    Some(::protovalidate_buffa::Subscript::Index(0u64)); element
+                                    }
+                                ],
+                            },
+                            rule_id: ::std::borrow::Cow::Borrowed("order_by"),
+                            message: ::std::borrow::Cow::Borrowed(
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `latest_publish_time`",
                             ),
                             for_key: false,
                         });

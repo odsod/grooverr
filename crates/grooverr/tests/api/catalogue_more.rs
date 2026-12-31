@@ -1211,6 +1211,8 @@ async fn empty_order_by_is_the_same_as_none_in_each_list() {
             json!({"parent": "indexers/arrowcloud/rankings/popular-packs"}),
         ),
         ("ListScores", json!({"parent": "players/-"})),
+        ("ListEvents", json!({})),
+        ("ListStepArtists", json!({})),
         ("ListPublications", json!({})),
         ("ListPublicationSongs", json!({"parent": "publications/-"})),
     ];

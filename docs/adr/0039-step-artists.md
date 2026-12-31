@@ -20,6 +20,11 @@ date: 2026-12-30
 - **`known_aliases` has the other names:** how other sites write it, and those that our short list of corrections joins, such as `DVogan` for `D.Vogan`. A search
   finds them, and a credit with one links to the step artist.
 - **A publication, a line of a ranking and the steps of a chart say their `step_artists`.** So the same filter finds the packs in Discover and the charts in the library.
+- **It has numbers of their packs:** how many there are, how many the library has, the plays of this week, the most frequent tags, and when the newest was published.
+  Lists sort and filter by them, so a person can compare.
+- **The plays are those of the packs, and not of the charts.** Sites rarely say who made a single chart. A pack by several people counts for each of them, and the
+  name of the field says so: `publication_weekly_play_count`.
+- **There is no number of charts or songs,** because it would be too low for nearly everybody, for the same reason.
 - Discover shows the step artists in the order of a ranking. Each opens to their packs.
 
 ### Who is one

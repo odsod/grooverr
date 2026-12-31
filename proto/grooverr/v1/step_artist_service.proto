@@ -14,7 +14,7 @@ service StepArtistService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Finds step artists by name. They are in the order of their names.
+  // Finds step artists, such as by name, by a ranking, or by the packs that they made.
   rpc ListStepArtists(ListStepArtistsRequest) returns (ListStepArtistsResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -44,14 +44,29 @@ message ListStepArtistsRequest {
   //
   // Supported:
   // - `search("words")`: those with all of these words in the name, or in one of the known aliases.
+  // - `in_ranking("indexers/.../rankings/...")`: those in this ranking. Without `order_by`, they are in its order.
   // - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
+  // - Numbers: `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
+  //   those that are not set.
+  // - Times: `latest_publish_time`, with `timestamp("2026-01-01T00:00:00Z")`.
+  // - List of text: `tags`. With `in` and `size()`.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.
   //
   // Examples:
   // - By a part of the name: `search("wood")`
+  // - Who made a technical pack since 2026: `"technical" in tags && latest_publish_time >= timestamp("2026-01-01T00:00:00Z")`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, the order of `in_ranking()`, or the names.
+  string order_by = 4 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).cel = {
+      id: "order_by"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `latest_publish_time`"
+      expression: "this.matches('^(-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time)(, *-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time))*)?$')"
+    }
+  ];
 }
 
 // The answer of ListStepArtists.

@@ -37,7 +37,8 @@ If the person asks for something good and names nothing, use `ListPublications` 
 - For the level of the person: `chart_count(9, 11) >= 10`. It leaves out the packs whose levels no site knows. Say so, and do not search for those one by one, because each search asks the sites.
 - By kind: `"stream" in tags`. It leaves out the packs without tags.
 - Of an event: `event == "events/..."`. `ListEvents` has the paths.
-- By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
+- By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-publication_weekly_play_count` or
+  `-latest_publish_time`. Those plays are of whole packs, also of those by many people, so do not say that they are of the charts of one person. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
 
 For what you found:
 

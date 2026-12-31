@@ -23,7 +23,8 @@ use crate::{
         caller::Caller,
         error::{self, Children, Error},
         filter::{self, Field, Kind, List, Order, Table},
-        functions, mask,
+        functions::{self, publication_of_pack},
+        mask,
         media::{self, MediaFile},
         page::Page,
         problems, row,
@@ -51,20 +52,6 @@ const LEVELS: &str = "(SELECT json_group_array(json_object(
         FROM song JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart
         WHERE song.pack = pack.id
         GROUP BY chart.steps_type, steps.level))";
-
-/// The publication that is this pack, by slug, exact name and song count (ADR-0037).
-macro_rules! publication_of_pack {
-    () => {
-        "(SELECT publication.path FROM publication
-            WHERE publication.slug = pack.slug
-            ORDER BY (publication.search = pack.folded_name) DESC,
-                (CAST(json_extract(publication.value, '$.songCount') AS INTEGER) IS NOT NULL
-                    AND CAST(json_extract(publication.value, '$.songCount') AS INTEGER)
-                        = (SELECT count(*) FROM song WHERE song.pack = pack.id)) DESC,
-                publication.path LIMIT 1)"
-    };
-}
-pub(crate) use publication_of_pack;
 
 /// The event of a pack, by the longest name that fits (ADR-0038).
 const EVENT_OF_PACK: &str = crate::event::event_of!("pack.slug");
