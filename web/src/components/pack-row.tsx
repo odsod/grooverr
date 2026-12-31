@@ -41,11 +41,11 @@ export type PackFacts = {
 };
 
 /** The columns of a wide list. A narrow one has the most important of them below the name, and the opened pack says the rest. */
-const SONGS = "hidden w-20 shrink-0 text-right tabular-nums @xl:block";
-const LEVELS = "hidden w-40 shrink-0 @xl:flex";
+const SONGS = "hidden w-20 shrink-0 text-right tabular-nums @3xl:block";
+const LEVELS = "hidden w-40 shrink-0 @3xl:flex";
 const NUMBER = "hidden w-28 shrink-0 items-center gap-2";
 const YEAR = "hidden w-10 shrink-0 text-right tabular-nums @5xl:block";
-const ACTION = "relative ml-auto flex shrink-0 justify-end @xl:w-32";
+const ACTION = "relative ml-auto flex shrink-0 justify-end @3xl:w-32";
 
 /** The first number has room sooner than the second. */
 function numberFrom(index: number) {
@@ -59,7 +59,7 @@ function rounded(value: number): string {
 /** The names of the columns. The list around it is a `@container`, because the room of the list decides, and not the window. */
 export function PackHeadings({ numbers }: { numbers: PackNumber[] }) {
   return (
-    <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @xl:flex">
+    <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @3xl:flex">
       <span className="flex-1">Pack</span>
       <span className={SONGS}>Songs</span>
       <span className={LEVELS}>Levels</span>
@@ -106,7 +106,7 @@ export function PackRow({ facts, levels = {}, picture, numbers, isOpen, onToggle
       <div
         className={cn(
           ROW,
-          "flex-wrap gap-2 @xl:flex-nowrap @xl:gap-3",
+          "flex-wrap gap-2 @3xl:flex-nowrap @3xl:gap-3",
           isOpen && "sticky top-9 z-10 rounded-none bg-accent",
         )}
       >
@@ -115,11 +115,11 @@ export function PackRow({ facts, levels = {}, picture, numbers, isOpen, onToggle
         <div className="min-w-36 flex-1">
           <button type="button" aria-expanded={isOpen} onClick={onToggle} className={cn(OPEN, "block w-full")}>
             {/* Many names in a series start the same, so a phone shows two lines. */}
-            <span className="line-clamp-2 leading-tight font-medium wrap-anywhere @xl:line-clamp-1">{name}</span>
+            <span className="line-clamp-2 leading-tight font-medium wrap-anywhere @3xl:line-clamp-1">{name}</span>
           </button>
-          <div className="mt-0.5 flex flex-wrap items-center gap-1 overflow-hidden text-xs text-muted-foreground @xl:flex-nowrap @xl:gap-1.5">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 overflow-hidden text-xs text-muted-foreground @3xl:flex-nowrap @3xl:gap-1.5">
             {event && <EventBadge {...event} />}
-            <span className="truncate tabular-nums @xl:hidden">
+            <span className="truncate tabular-nums @3xl:hidden">
               <SongCount facts={facts} />
               {range !== "" && ` · ${range}`}
             </span>
@@ -127,11 +127,11 @@ export function PackRow({ facts, levels = {}, picture, numbers, isOpen, onToggle
               <span className="shrink-0 tabular-nums @5xl:hidden">{NUMBERS[first].text(firstNumber.value)}</span>
             )}
             {tags.map((tag) => (
-              <Tag key={tag} className="hidden @xl:inline-block">
+              <Tag key={tag} className="hidden @3xl:inline-block">
                 {tag}
               </Tag>
             ))}
-            <span className="relative hidden min-w-0 truncate @xl:block">
+            <span className="relative hidden min-w-0 truncate @3xl:block">
               <StepArtistLinks stepArtists={stepArtists} />
             </span>
           </div>
@@ -182,7 +182,7 @@ function SongCount({ facts: { songCount, isIncomplete, publishedSongCount } }: {
     <>
       {isIncomplete && `${songCount.toLocaleString("en")} of `}
       {all?.toLocaleString("en")}
-      <span className="@xl:sr-only"> {all === 1 ? "song" : "songs"}</span>
+      <span className="@3xl:sr-only"> {all === 1 ? "song" : "songs"}</span>
     </>
   );
 }
