@@ -38,9 +38,23 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 - **The name is the identity, and the ID is its slug:** `G. Rosewood` is `g-rosewood`. Names with the same slug are the same thing. So case, signs and accents do not
   count, and spaces do. A name of only signs has its hash.
 - The slug has no hash behind it and is not cut, as other IDs are ([ADR-0022](0022-api-schema.md#ids)): two spellings must give one ID.
-- **They are worked out from saved answers,** and nobody edits them.
-- **The library links to them,** and is never changed by them. The link is made at each read.
+- **They are worked out from saved answers,** and nobody edits what the sites say.
+- **The library links to them,** and is never changed by them. The link is made at each read, by the name.
 - **What the sites lack or get wrong is a short list in this repo,** put on top of the answers. A kind gets such a list only when it needs one.
+
+### The release of a pack
+
+A name says what a pack is, and not which copy of it the library has. So a publication has a second link to the library, `pack_release`: the release that the files of the pack
+are from. It is on the publication and not on the pack, because a pack comes before a release in the [order](0022-api-schema.md#order). This one is explicit:
+
+- **Grooverr never guesses it.** It is not set until a download or a person sets it.
+- A download of a pack sets it. A download of one song sets it if the pack has none yet: to the pack that the song is offered in.
+- An Editor sets, changes or clears it with LinkPublication, only to one of its `releases`. That changes no file.
+- **To complete a pack is to download its `pack_release`.** The link says if songs are missing: a release with more songs than the pack makes it `incomplete`. A
+  download of the whole release makes it complete, also if the site counts another number of songs.
+- **Two copies never mix.** A pack release goes into a pack that is there only if its archive has all songs of that pack, by the names of their folders. Else
+  the download fails and says so, because one song can have two folder names, and the pack would have it twice.
+- The link stays if the site no longer offers the release.
 
 ### Three kinds of facts
 

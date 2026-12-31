@@ -112,8 +112,8 @@ export enum Problem_Reason {
   INDEXER_CHANGED = 5,
 
   /**
-   * An archive has no songs, is damaged, or is not safe to open. Do not try again. Delete the download, and
-   * get the songs from another place.
+   * An archive has no songs, is damaged, is not safe to open, or is another copy of a pack that the library has. Do not try again.
+   * Delete the download, and get the songs from another place.
    *
    * @generated from enum value: ARCHIVE_REFUSED = 6;
    */

@@ -10,17 +10,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { DownloadProgress } from "@/discover/download-progress";
 import { packOf, siteOf } from "@/discover/format";
-import { useReleases, useSiteNames } from "@/discover/use-catalogue";
+import { useSiteNames } from "@/discover/use-catalogue";
 import { downloadOf, type PackOrSong, useDownloads, type Wanted } from "@/discover/use-downloads";
 import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
-import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { AddManyButton } from "@/playlists/add-many";
 import { useCanChange } from "@/playlists/use-can-change";
 
 type GetButtonProps = PackOrSong & {
   onGet: (wanted: Wanted) => void;
-  /** The pack of the library, if it has only some of the songs. */
-  incomplete?: Pack | undefined;
+  /** The library has only some songs of the pack. */
+  isIncomplete?: boolean;
   /** A song in its opened pack, which has its own button. */
   isInPack?: boolean;
 };
@@ -29,21 +28,19 @@ type GetButtonProps = PackOrSong & {
  * One press gets the pack from the first site, also for a song, because most people want whole packs. The rest of a
  * pack comes from where its first songs came. The menu has the other ways, each for one time. Then the button is the progress, and then the way to it (ADR-0033).
  */
-export function GetButton({ onGet, incomplete, isInPack = false, ...wanted }: GetButtonProps) {
+export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wanted }: GetButtonProps) {
   const { data: downloads = [] } = useDownloads();
   const nameOf = useSiteNames();
   const canGet = useCanChange()("");
   const { song, publication } = wanted;
-  const isIncomplete = incomplete !== undefined;
   const name = (song ?? publication)?.displayName ?? "";
   // The library can have the pack of a song, and not the song.
   const pack = song ? packOf(song.song) : publication.pack;
   const releases = publication?.releases ?? [];
   // Not set if no site offers this song by itself.
   const onlySong = song?.releases.find((release) => !releases.includes(release));
-  const known = useReleases(releases, isIncomplete);
-  const same = isIncomplete && known.find(({ data }) => data && data.pageUrl === incomplete.pageUrl)?.data?.path;
-  const first = isInPack ? onlySong : same || releases[0];
+  const same = releases.find((release) => isIncomplete && release === publication?.packRelease);
+  const first = isInPack ? onlySong : (same ?? releases[0]);
   const download = downloadOf(downloads, wanted);
   const isDone = download?.state === Download_State.SUCCEEDED;
   if (pack !== "" && !isIncomplete) return <InLibrary name={name} pack={pack} song={song?.song} />;
@@ -67,7 +64,7 @@ export function GetButton({ onGet, incomplete, isInPack = false, ...wanted }: Ge
           song && !isInPack ? `Get the pack of ${name}` : isIncomplete ? `Get all songs of ${name}` : `Get ${name}`
         }
         title={canGet ? undefined : "Only an Editor can get something"}
-        disabled={!canGet || (isIncomplete && known.some(({ isLoading }) => isLoading))}
+        disabled={!canGet}
         onClick={() => onGet({ release: first })}
       >
         {!song && <DownloadIcon />}

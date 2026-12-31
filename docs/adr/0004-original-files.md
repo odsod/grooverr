@@ -66,7 +66,7 @@ packs/<Pack>/._grooverr/<Song>/song.ssc
 
 - **A pack that is deleted is gone,** with its originals. That needs the Admin role and a clear question.
 - **A download adds only the songs that a pack does not have.** All that is there stays, with its corrections. To get a fresh copy, delete
-  the pack first.
+  the pack first. A pack that is another copy adds nothing: see [ADR-0037](0037-one-catalogue.md#the-release-of-a-pack).
 - A pack that we have only in part is marked as incomplete in the database.
 - The same song in two packs stays twice: they were published two times. They share hearts and scores
   ([ADR-0020](0020-duplicates.md)). Each has its own files, so each is corrected by itself.

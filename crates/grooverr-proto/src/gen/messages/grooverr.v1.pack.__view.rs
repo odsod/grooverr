@@ -86,7 +86,8 @@ pub struct PackView<'a> {
     ///
     /// Field 15: `song_count`
     pub song_count: ::core::option::Option<i32>,
-    /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
+    /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published. To get them, download the
+    /// `pack_release` of its publication.
     ///
     /// Field 17: `incomplete`
     pub incomplete: ::core::option::Option<bool>,
@@ -1003,7 +1004,8 @@ impl PackOwnedView {
     pub fn song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().song_count
     }
-    /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
+    /// Some songs of the published pack are missing. Not set if Grooverr does not know what was published. To get them, download the
+    /// `pack_release` of its publication.
     ///
     /// Field 17: `incomplete`
     #[must_use]

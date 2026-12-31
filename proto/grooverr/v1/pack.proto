@@ -86,7 +86,8 @@ message Pack {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // Some songs of the published pack are missing. Not set if Grooverr does not know what was published.
+  // Some songs of the published pack are missing. Not set if Grooverr does not know what was published. To get them, download the
+  // `pack_release` of its publication.
   bool incomplete = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The page on the web where it came from, if Grooverr downloaded it. It stays when the download is deleted. To see who
   // asked for it and when, use ListDownloads with the filter `"packs/itl-online-2024-e29c1c" in packs`.

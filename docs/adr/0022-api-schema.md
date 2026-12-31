@@ -51,6 +51,7 @@ custom method only where none fits.** No call stands without a resource.
 | Indexer        | `indexers/{id}`                       | Get, List, Update                               | TestIndexer, RefreshIndexer. Update also in a batch                            |
 | Release        | `indexers/{id}/releases/{id}`         | Get, List                                       |                                                                                |
 | ReleasePreview | `indexers/{id}/releases/{id}/preview` | Get                                             |                                                                                |
+| Publication    | `publications/{id}`                   | Get, List                                       | LinkPublication                                                                |
 | Download       | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload. Create also in a batch                                          |
 | HealthIssue    | `health-issues/{id}`                  | Get, List                                       |                                                                                |
 | Activity       | `activities/{id}`                     | Get, List                                       |                                                                                |

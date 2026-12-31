@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_service.proto.
  */
 export const file_grooverr_v1_publication_service: GenFile = /*@__PURE__*/
-  fileDesc("CiVncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJPChVHZXRQdWJsaWNhdGlvblJlcXVlc3QSNgoEcGF0aBgBIAEoCUIoukgDyAEBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAiLdBQoXTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQES5wQKCG9yZGVyX2J5GAQgASgJQtQEukjKBLoBxgQKCG9yZGVyX2J5EvMBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgc29uZ19jb3VudGAsIGBwdWJsaXNoX3RpbWVgLCBgYXJyb3djbG91ZF9wb3B1bGFyaXR5YCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgLCBgYXJyb3djbG91ZF93ZWVrbHlfcGxheWVyX2NvdW50YCwgYGV0dGVybmFfb25saW5lX3BsYXlfY291bnRgGsMCdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXxzb25nX2NvdW50fHB1Ymxpc2hfdGltZXxhcnJvd2Nsb3VkX3BvcHVsYXJpdHl8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudHxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5ZXJfY291bnR8ZXR0ZXJuYV9vbmxpbmVfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfHNvbmdfY291bnR8cHVibGlzaF90aW1lfGFycm93Y2xvdWRfcG9wdWxhcml0eXxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50fGFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHxldHRlcm5hX29ubGluZV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEipQEKGExpc3RQdWJsaWNhdGlvbnNSZXNwb25zZRI0CgdyZXN1bHRzGAEgAygLMhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25CCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABIdCgt1bnJlYWNoYWJsZRgEIAMoCUIIukgFkgECGAEiWgoaR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QSPAoEcGF0aBgBIAEoCUIuukgDyAEBik8lEiBncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zdGF0cxoBAjLFAgoSUHVibGljYXRpb25TZXJ2aWNlElkKDkdldFB1YmxpY2F0aW9uEiIuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAYq1GAIIARJqChBMaXN0UHVibGljYXRpb25zEiQuZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QaJS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25zUmVzcG9uc2UiCZACAYq1GAIIARJoChNHZXRQdWJsaWNhdGlvblN0YXRzEicuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QaHS5ncm9vdmVyci52MS5QdWJsaWNhdGlvblN0YXRzIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication, file_grooverr_v1_publication_stats]);
+  fileDesc("CiVncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zZXJ2aWNlLnByb3RvEgtncm9vdmVyci52MSJPChVHZXRQdWJsaWNhdGlvblJlcXVlc3QSNgoEcGF0aBgBIAEoCUIoukgDyAEBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAiKBAQoWTGlua1B1YmxpY2F0aW9uUmVxdWVzdBI2CgRwYXRoGAEgASgJQii6SAPIAQGKTx8SGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uGgECEi8KB3JlbGVhc2UYAiABKAlCHopPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBASLdBQoXTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QSJAoNbWF4X3BhZ2Vfc2l6ZRgBIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAIgASgJQgaKTwMaAQESFgoGZmlsdGVyGAMgASgJQgaKTwMaAQES5wQKCG9yZGVyX2J5GAQgASgJQtQEukjKBLoBxgQKCG9yZGVyX2J5EvMBbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgc29uZ19jb3VudGAsIGBwdWJsaXNoX3RpbWVgLCBgYXJyb3djbG91ZF9wb3B1bGFyaXR5YCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgLCBgYXJyb3djbG91ZF93ZWVrbHlfcGxheWVyX2NvdW50YCwgYGV0dGVybmFfb25saW5lX3BsYXlfY291bnRgGsMCdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXxzb25nX2NvdW50fHB1Ymxpc2hfdGltZXxhcnJvd2Nsb3VkX3BvcHVsYXJpdHl8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudHxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5ZXJfY291bnR8ZXR0ZXJuYV9vbmxpbmVfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfHNvbmdfY291bnR8cHVibGlzaF90aW1lfGFycm93Y2xvdWRfcG9wdWxhcml0eXxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50fGFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHxldHRlcm5hX29ubGluZV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEipQEKGExpc3RQdWJsaWNhdGlvbnNSZXNwb25zZRI0CgdyZXN1bHRzGAEgAygLMhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25CCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoABIdCgt1bnJlYWNoYWJsZRgEIAMoCUIIukgFkgECGAEiWgoaR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QSPAoEcGF0aBgBIAEoCUIuukgDyAEBik8lEiBncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zdGF0cxoBAjKiAwoSUHVibGljYXRpb25TZXJ2aWNlElkKDkdldFB1YmxpY2F0aW9uEiIuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAYq1GAIIARJqChBMaXN0UHVibGljYXRpb25zEiQuZ3Jvb3ZlcnIudjEuTGlzdFB1YmxpY2F0aW9uc1JlcXVlc3QaJS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25zUmVzcG9uc2UiCZACAYq1GAIIARJbCg9MaW5rUHVibGljYXRpb24SIy5ncm9vdmVyci52MS5MaW5rUHVibGljYXRpb25SZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuUHVibGljYXRpb24iCZACAoq1GAIIAhJoChNHZXRQdWJsaWNhdGlvblN0YXRzEicuZ3Jvb3ZlcnIudjEuR2V0UHVibGljYXRpb25TdGF0c1JlcXVlc3QaHS5ncm9vdmVyci52MS5QdWJsaWNhdGlvblN0YXRzIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication, file_grooverr_v1_publication_stats]);
 
 /**
  * The request of GetPublication.
@@ -39,6 +39,34 @@ export type GetPublicationRequest = Message<"grooverr.v1.GetPublicationRequest">
  */
 export const GetPublicationRequestSchema: GenMessage<GetPublicationRequest> = /*@__PURE__*/
   messageDesc(file_grooverr_v1_publication_service, 0);
+
+/**
+ * The request of LinkPublication.
+ *
+ * @generated from message grooverr.v1.LinkPublicationRequest
+ */
+export type LinkPublicationRequest = Message<"grooverr.v1.LinkPublicationRequest"> & {
+  /**
+   * The publication. The library must have its pack.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * The new `pack_release`: one of the `releases` of the publication. Not set takes the link away.
+   *
+   * @generated from field: string release = 2;
+   */
+  release: string;
+};
+
+/**
+ * Describes the message grooverr.v1.LinkPublicationRequest.
+ * Use `create(LinkPublicationRequestSchema)` to create a new message.
+ */
+export const LinkPublicationRequestSchema: GenMessage<LinkPublicationRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_publication_service, 1);
 
 /**
  * The request of ListPublications.
@@ -75,7 +103,7 @@ export type ListPublicationsRequest = Message<"grooverr.v1.ListPublicationsReque
    * - Numbers: `song_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
    *   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
    * - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-   * - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
+   * - Paths: `path`, `pack`, `pack_release`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
    * - Lists of paths: `indexers`, the sites that offer it or have numbers of it, and `step_artists`. With `in` and `size()`.
    * - List of text: `tags`. With `in` and `size()`.
    * - List of names of values: `steps_types`. With `in` and `size()`.
@@ -92,6 +120,7 @@ export type ListPublicationsRequest = Message<"grooverr.v1.ListPublicationsReque
    * - All packs of an event: `event == "events/itl-online-2026"`
    * - Technical packs: `"technical" in tags`
    * - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
+   * - Packs of the library whose copy nobody knows: `pack != null && pack_release == null`
    * - The packs that have a chart of a song of the library: `has_song("packs/my-pack/songs/my-song")`
    *
    * @generated from field: string filter = 3;
@@ -112,7 +141,7 @@ export type ListPublicationsRequest = Message<"grooverr.v1.ListPublicationsReque
  * Use `create(ListPublicationsRequestSchema)` to create a new message.
  */
 export const ListPublicationsRequestSchema: GenMessage<ListPublicationsRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_publication_service, 1);
+  messageDesc(file_grooverr_v1_publication_service, 2);
 
 /**
  * The answer of ListPublications.
@@ -155,7 +184,7 @@ export type ListPublicationsResponse = Message<"grooverr.v1.ListPublicationsResp
  * Use `create(ListPublicationsResponseSchema)` to create a new message.
  */
 export const ListPublicationsResponseSchema: GenMessage<ListPublicationsResponse> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_publication_service, 2);
+  messageDesc(file_grooverr_v1_publication_service, 3);
 
 /**
  * The request of GetPublicationStats.
@@ -176,7 +205,7 @@ export type GetPublicationStatsRequest = Message<"grooverr.v1.GetPublicationStat
  * Use `create(GetPublicationStatsRequestSchema)` to create a new message.
  */
 export const GetPublicationStatsRequestSchema: GenMessage<GetPublicationStatsRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_publication_service, 3);
+  messageDesc(file_grooverr_v1_publication_service, 4);
 
 /**
  * Find packs to get, from all sites at once. To get one, use CreateDownload.
@@ -206,6 +235,17 @@ export const PublicationService: GenService<{
     methodKind: "unary";
     input: typeof ListPublicationsRequestSchema;
     output: typeof ListPublicationsResponseSchema;
+  },
+  /**
+   * Says which release the files of the `pack` are from. It changes no file. If that release has more songs than the pack, the pack is then `incomplete`, and a download
+   * of the release brings the rest. Fails with `BUSY` while the library is `CREATING`, because its songs are not counted yet.
+   *
+   * @generated from rpc grooverr.v1.PublicationService.LinkPublication
+   */
+  linkPublication: {
+    methodKind: "unary";
+    input: typeof LinkPublicationRequestSchema;
+    output: typeof PublicationSchema;
   },
   /**
    * Counts the plays of each chart in the last 7 days. Call it only for a pack that somebody chose, and never for a whole list,

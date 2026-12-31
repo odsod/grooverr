@@ -15,8 +15,9 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
 use grooverr_indexers::{PackCharts, PackList, Provides, SHEET_QUERY, Sheet, indexers_that};
 use grooverr_proto::v1::{
-    GetPublicationRequest, GetPublicationStatsRequest, ListPublicationsRequest,
-    ListPublicationsResponse, Publication, PublicationService, PublicationStats, StepArtist,
+    GetPublicationRequest, GetPublicationStatsRequest, LinkPublicationRequest,
+    ListPublicationsRequest, ListPublicationsResponse, Publication, PublicationService,
+    PublicationStats, StepArtist,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -25,9 +26,11 @@ use crate::{
     app::App,
     event,
     indexer::{self, FetchError, answer},
+    library, pack,
     server::{
         caller::Caller,
         catalogue::Site,
+        database::Changes,
         error::{self, Error},
         filter::{self, Field, Kind, Order, Table},
         functions::{self, publication_of_pack},
@@ -375,17 +378,72 @@ const ETTERNA_ONLINE_PLAY_COUNT: &str = "publication.value ->> 'etternaOnlinePla
 const SONGS_KNOWN: &str = "ifnull(json_extract(publication.value, '$.songsKnown'), FALSE)";
 const PUBLISH_TIME: &str =
     "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(publication.value, '$.publishTime'))";
-const PACK: &str = concat!(
-    "(SELECT pack.path FROM pack
+/// A column of the pack of the library that a publication is.
+macro_rules! of_pack {
+    ($column:literal) => {
+        concat!(
+            "(SELECT pack.",
+            $column,
+            " FROM pack
         WHERE pack.slug = publication.slug AND ",
-    publication_of_pack!(),
-    " = publication.path
+            publication_of_pack!(),
+            " = publication.path
         ORDER BY (pack.folded_name = publication.search) DESC,
             (CAST(json_extract(publication.value, '$.songCount') AS INTEGER) IS NOT NULL
                 AND (SELECT count(*) FROM song WHERE song.pack = pack.id)
                     = CAST(json_extract(publication.value, '$.songCount') AS INTEGER)) DESC,
             pack.path LIMIT 1)"
-);
+        )
+    };
+}
+const PACK: &str = of_pack!("path");
+const PACK_RELEASE: &str = of_pack!("release");
+
+/// Links the pack of a publication to the release that its files are from, or to none (ADR-0037). It is incomplete if the release has more songs.
+fn link(
+    conn: &Connection,
+    changes: &mut Changes,
+    path: &str,
+    release: Option<&str>,
+) -> Result<Publication, Error> {
+    if !library::is_read(conn)? {
+        // The pack would have too few songs.
+        return Err(error::busy(Duration::from_secs(60)));
+    }
+    let publication = get(conn, path)?;
+    let Some(pack) = &publication.pack else {
+        return Err(error::invalid_field(
+            "path",
+            "The library does not have this pack, so there is nothing to link.",
+        ));
+    };
+    if release.is_some_and(|release| {
+        !publication
+            .releases
+            .iter()
+            .any(|offered| offered == release)
+    }) {
+        return Err(error::invalid_field(
+            "release",
+            "It must be one of the `releases` of this publication.",
+        ));
+    }
+    let sql = "INSERT INTO origin (pack_folder, release, complete, create_time)
+            SELECT pack.folder_name, ?2, (SELECT count(*) FROM song WHERE song.pack = pack.id) >= (
+                    SELECT item.value ->> 'songCount' FROM site_answer, json_each(site_answer.answer, '$.releases') AS item
+                    WHERE site_answer.query = 'all-packs' AND item.value ->> 'path' = ?2),
+                pack.create_time
+            FROM pack WHERE pack.path = ?1
+            ON CONFLICT DO UPDATE SET release = excluded.release, complete = excluded.complete
+            RETURNING pack_folder";
+    let folder = conn.query_row(sql, params![pack, release], |row| row.get::<_, String>(0))?;
+    pack::apply_origin_and_sync(conn, &folder)?;
+    if publication.pack_release.as_deref() != release {
+        let name = publication.display_name.as_deref().unwrap_or_default();
+        changes.update(path, name, vec!["pack_release".to_owned()]);
+    }
+    get(conn, path)
+}
 
 /// The place of the pack of the library that a release is, as the catalogue links them.
 pub(crate) fn place_of(conn: &Connection, release: &str) -> Result<Option<String>, Error> {
@@ -472,6 +530,7 @@ const TABLE: Table = Table {
         field("song_count", SONG_COUNT, Kind::Number),
         field("publish_time", PUBLISH_TIME, Kind::Time),
         field("pack", PACK, Kind::Path(Some(("pack", "path")))),
+        field("pack_release", PACK_RELEASE, Kind::Path(None)),
         field("event", EVENT, Kind::Path(Some(("event", "path")))),
         field("step_artists", STEP_ARTISTS, Kind::Texts),
         field("tags", TAGS, Kind::Texts),
@@ -516,13 +575,14 @@ const ORDERS: &[Order] = &[
 ];
 
 fn select_sql() -> String {
-    format!("SELECT publication.*, {PACK} AS pack FROM publication")
+    format!("SELECT publication.*, {PACK} AS pack, {PACK_RELEASE} AS pack_release FROM publication")
 }
 
 fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Publication> {
     let mut publication: Publication = row::json(row, "value")?.unwrap_or_default();
     publication.path = row.get("path")?;
     publication.pack = row.get("pack")?;
+    publication.pack_release = row.get("pack_release")?;
     Ok(publication)
 }
 
@@ -688,6 +748,19 @@ impl PublicationService for App {
         }
         let read = move |conn: &Connection| list(conn, &condition, &order_by, &page, &since, extra);
         Response::ok(self.db.read(read).await?)
+    }
+
+    async fn link_publication(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, LinkPublicationRequest>,
+    ) -> ServiceResult<Publication> {
+        let request = request.to_owned_message();
+        let path = request.path.expect("required");
+        let save = move |tx: &Transaction<'_>, changes: &mut Changes| {
+            link(tx, changes, &path, request.release.as_deref())
+        };
+        Response::ok(self.db.write(Caller::of(&ctx), save).await?)
     }
 
     async fn get_publication_stats(

@@ -81,7 +81,7 @@ A pack is large, and a person wants to choose first. Each step costs the site a 
 ### Single songs stay in their pack
 
 - A single song goes to `packs/<Pack>/<Song>/`, under the pack it was published
-  in. The pack is marked as incomplete, and can be completed later.
+  in. The pack is marked as incomplete, and can be completed later from [its release](0037-one-catalogue.md#the-release-of-a-pack).
 - A song with no known pack goes to `packs/Singles/`, wherever it came from. The same
   loose song can be on several sites, so one pack per site would split and repeat
   them. The database has the page that each came from.

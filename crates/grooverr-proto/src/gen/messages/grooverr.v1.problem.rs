@@ -330,8 +330,8 @@ pub mod problem {
         /// A site has changed, and Grooverr cannot read its answer. Do not try again. Use another indexer, or a
         /// link, until there is a new version of Grooverr.
         INDEXER_CHANGED = 5i32,
-        /// An archive has no songs, is damaged, or is not safe to open. Do not try again. Delete the download, and
-        /// get the songs from another place.
+        /// An archive has no songs, is damaged, is not safe to open, or is another copy of a pack that the library has. Do not try again.
+        /// Delete the download, and get the songs from another place.
         ARCHIVE_REFUSED = 6i32,
         /// The profile of the player of a user is gone from the folder of the players. Bring the profile back, or set another
         /// `player` with UpdateUserAccess.

@@ -14,7 +14,7 @@ For a pack or song name, search the library before you ask external sites:
 A pack of the library has the `event` and the `tags` that the sites know. So `ListPacks` with `filter: 'event == "events/..."'` or `'"stream" in tags'` finds what the
 person has already. For its plays, step artists and date, use `ListPublications` with `filter: 'pack == "packs/..."'`.
 
-If the library already has the song or complete pack, stop and tell the person. A pack with `incomplete: true` is missing songs; you can complete it by downloading it again.
+If the library already has the song or complete pack, stop and tell the person. A pack with `incomplete: true` is missing songs; you can complete it by downloading the `packRelease` of its publication.
 
 If the person gave a direct archive URL, skip to step 3.
 
@@ -59,7 +59,10 @@ Page: `/docs/GetRelease`
 
 Before you download a whole pack, call `GetRelease` with the first of its `releases`. Tell the person `sizeBytes` (a string in JSON) and `songCount`, and ask them to confirm. Offer a single song instead if `ListPublicationSongs` lists the songs.
 
-The order of `releases` is that of the sites in the settings. To complete a pack of the library with `incomplete: true`, use the release whose `pageUrl` is that of the pack.
+The order of `releases` is that of the sites in the settings. To complete a pack of the library with `incomplete: true`, download the `packRelease` of its publication.
+
+If `packRelease` is not set, nobody knows which copy the library has. If the person knows where it is from, or wants to complete it, call `GetRelease` for each of the `releases` of its publication, show `songCount` and
+`sizeBytes`, and set the one that they choose: `LinkPublication` with `{"path": "publications/...", "release": "indexers/.../releases/..."}`. It changes no file. Do not guess it.
 
 ## 4. Start and follow the download
 
@@ -83,7 +86,8 @@ When it reaches an end state:
   - `INDEXER_BLOCKED`: do not retry today. Use the next of `releases`, or give the person the `pageUrl` of the release, to get the file in a browser and upload it.
   - `NOT_IN_ARCHIVE`: download the whole pack instead.
   - `LINK_UNSUPPORTED`: do not retry. Give the person the link, to get the file in a browser and upload it.
-  - `ARCHIVE_REFUSED` or `INDEXER_CHANGED`: do not retry; call `DeleteDownload` and use the next of `releases`.
+  - `ARCHIVE_REFUSED` or `INDEXER_CHANGED`: do not retry; call `DeleteDownload` and use the next of `releases`. If the message says that the library has another copy, show it to the person: to get this one, an
+    Admin deletes the pack first.
 
 ## 5. Tell the person how to see them
 

@@ -104,6 +104,8 @@ CREATE TABLE origin (
   -- Not set for a whole pack.
   song_folder TEXT,
   page_url TEXT,
+  -- Of a pack: the path of the release that its files are from.
+  release TEXT,
   -- What the indexer says about the sync.
   sync TEXT,
   -- If the pack has all songs that were published. Not set if we do not know.

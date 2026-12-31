@@ -281,11 +281,16 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   const { results: own } = await call("PackService/ListPacks", {});
   const ownPack = Array.isArray(own) ? String(own[0]?.path) : "";
 
-  let packs = PACKS.map(({ owned, ...each }) => (owned ? { ...each, pack: ownPack } : each));
   const down: string[] = [];
   const blocked: string[] = [];
   const off: string[] = [];
   let lacksSongs = false;
+  /** The release that the pack of the library is from. */
+  const own9 = `${ETTERNA}/releases/pack-9`;
+  let packs = PACKS.map(({ owned, ...each }) => (owned ? { ...each, pack: ownPack, packRelease: own9 } : each));
+  const setRelease = (packRelease: string) => {
+    packs = packs.map((each) => ("packRelease" in each ? { ...each, packRelease } : each));
+  };
   /** Those that Grooverr has not come to yet. */
   let reading: string[] = [];
   const asked: Record<string, string[]> = {};
@@ -313,9 +318,11 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   });
   // The library knows the event and the tags of its packs too. No pack has the event and the tag `mods`.
   await on("PackService/ListPacks", async (route, { filter }) => {
-    const ofOwn = lacksSongs ? { incomplete: true, pageUrl: pageOf(`${ETTERNA}/releases/pack-9`) } : {};
+    // Nobody knows what is missing without a release.
+    const isIncomplete = lacksSongs && packs.some((each) => "packRelease" in each && each.packRelease !== "");
+    const ofOwn = isIncomplete ? { incomplete: true } : {};
     if (filter === "incomplete")
-      return listOf(lacksSongs ? [{ path: ownPack, songCount: 3, levels: [level(8, 3)], ...ofOwn }] : [])(route);
+      return listOf(isIncomplete ? [{ path: ownPack, songCount: 3, levels: [level(8, 3)], ...ofOwn }] : [])(route);
     const answered: { results: Named[] } = await (await route.fetch()).json();
     const facts = { event: "events/lantern-cup-2026", tags: ["stream"], levels: [level(8, lacksSongs ? 3 : 5)] };
     const results = answered.results.map((each) => ({
@@ -323,6 +330,10 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       ...(each.path === ownPack ? { ...facts, ...ofOwn } : { tags: ["mods"] }),
     }));
     return answer({ ...answered, results })(route);
+  });
+  await on("PublicationService/LinkPublication", (route, { path, release = "" }) => {
+    setRelease(String(release));
+    return answer(packs.find((each) => each.path === path) ?? {})(route);
   });
   await on("PublicationService/ListPublications", (route, { filter = "", orderBy = "" }) => {
     const text = String(filter);
@@ -461,6 +472,10 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     /** The library has only 3 of the 5 songs of its pack. */
     loseSongs: () => {
       lacksSongs = true;
+    },
+    /** Its pack was copied in by hand, so nobody knows where it is from. */
+    forgetRelease: () => {
+      setRelease("");
     },
     /** No site says that a pack belongs to an event. */
     forgetEvents: () => {

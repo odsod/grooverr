@@ -232,8 +232,12 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
         let pack_name = origin.pack_name.clone();
         blocking(move || Ok(unpack::inspect(&archive, pack_name.as_deref()))).await??
     };
+    let is_pack_release = origin.pack_release.is_some() && origin.is_complete == Some(true);
     origin.is_complete = Some(origin.is_complete.unwrap_or(plan.has_pack_folder()));
     let mut destination = destination(app, &plan.pack_folder, origin.pack_release.clone()).await?;
+    if is_pack_release && let Some(place) = destination.pack.clone() {
+        must_be_same_copy(app, place, plan.songs.clone()).await?;
+    }
     let tree = staging(&destination.directory)
         .join(id.to_string())
         .join("tree");
@@ -403,15 +407,40 @@ async fn destination(
     })
 }
 
+/// Two copies of a pack can have other folder names for one song, and then the pack would have it twice (ADR-0037).
+async fn must_be_same_copy(app: &App, place: String, songs: Vec<String>) -> Result<(), Halt> {
+    let read = move |conn: &Connection| {
+        let sql = "SELECT song.folder_name FROM song JOIN pack ON pack.id = song.pack WHERE pack.place = ? ORDER BY song.folder_name";
+        let mut statement = conn.prepare(sql)?;
+        let names = statement.query_map([place], |row| row.get::<_, String>(0))?;
+        Ok(names.collect::<Result<Vec<_>, _>>()?)
+    };
+    let own = app.db.read(read).await?;
+    let is_new = |name: &&String| !songs.iter().any(|song| song.eq_ignore_ascii_case(name));
+    let others = own.iter().filter(is_new).collect::<Vec<_>>();
+    let Some(first) = others.first() else {
+        return Ok(());
+    };
+    Err(failed(problems::new(
+        Reason::ARCHIVE_REFUSED,
+        format!(
+            "The library has another copy of this pack: {} of its {} songs are not in this download, such as `{first}`. To get this copy, delete the pack first.",
+            others.len(),
+            own.len(),
+        ),
+    )))
+}
+
 /// Saves where the pack and its song are from, also if somebody deleted the download now: the songs are there.
 async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), Error> {
     let Committed { pack, song } = committed.clone();
     let save = move |tx: &Transaction<'_>, _: &mut _| {
         let is_complete = origin.is_complete.unwrap_or(false);
-        let sql = "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time)
-            VALUES (?, ?, ?, ?, ?, ?)
+        let sql = "INSERT INTO origin (pack_folder, song_folder, page_url, sync, complete, create_time, release)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT DO UPDATE SET page_url = coalesce(page_url, excluded.page_url),
-                sync = coalesce(sync, excluded.sync), complete = max(coalesce(complete, 0), excluded.complete)";
+                sync = coalesce(sync, excluded.sync), complete = max(coalesce(complete, 0), excluded.complete),
+                release = CASE WHEN excluded.complete THEN coalesce(excluded.release, release) ELSE coalesce(release, excluded.release) END";
         let mut insert = tx.prepare_cached(sql)?;
         let now = time::now();
         insert.execute(params![
@@ -420,7 +449,8 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
             origin.pack_page_url,
             origin.sync,
             is_complete,
-            now
+            now,
+            origin.pack_release,
         ])?;
         if let Some(song) = song {
             insert.execute(params![
@@ -429,7 +459,8 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
                 origin.song_page_url,
                 origin.sync,
                 false,
-                now
+                now,
+                None::<&str>,
             ])?;
         }
         Ok(())

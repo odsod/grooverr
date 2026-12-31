@@ -12,7 +12,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
-    files::{download_release, songs_in},
+    files::{create_release, download_release, files_under, songs_in, wait_state},
     simfile_archive::{self, ArchivePack},
     site::{FakeSite, Reply},
     smo::{self, SiteData},
@@ -145,8 +145,8 @@ async fn discovery_ac11_a_pack_on_two_sites_is_one_result_with_both_releases() {
         .await;
 }
 
-#[tokio::test]
-async fn a_download_goes_into_the_folder_that_the_pack_has() {
+/// A server whose catalogue has one pack with two songs, and a library that has some songs in a folder of the same name.
+pub async fn shared_pack_server(folder_name: &str, own: &[&'static str]) -> TestServer {
     let archive = song_zip("In the archive", &["First Song", "Second Song"]);
     let catalog = simfile_archive::catalog(&[ArchivePack {
         id: "a",
@@ -166,18 +166,79 @@ async fn a_download_goes_into_the_folder_that_the_pack_has() {
     config
         .indexer_sites
         .insert("simfile-archive", site.url.clone());
-    let server = TestServer::with(
-        grooverr::server::start::start(config).await.unwrap(),
-        folder,
-    )
-    .await;
-    TestSong::new("First Song").write(&server.packs().join("Shared-Pack!"));
+    let running = grooverr::server::start::start(config).await.unwrap();
+    let server = TestServer::with(running, folder).await;
+    for song in own {
+        TestSong::new(song).write(&server.packs().join(folder_name));
+    }
     server.refresh().await;
     let linked = json!({"filter": "pack != null"});
     wait_for_count(&server, "ListPublications", linked, 1).await;
-    download_release(&server, "indexers/simfile-archive/releases/pack-a").await;
+    server
+}
+
+pub const SHARED: &str = "indexers/simfile-archive/releases/pack-a";
+
+async fn only_pack(server: &TestServer) -> Json {
+    server.list("ListPacks", json!({})).await.remove(0)
+}
+
+#[tokio::test]
+async fn library_ac20_a_pack_of_a_person_is_linked_and_then_completed() {
+    let server = shared_pack_server("Shared-Pack!", &["First Song"]).await;
+    let pack = only_pack(&server).await;
+    let publication = async || server.list("ListPublications", json!({})).await.remove(0);
+    let unlinked = json!({"filter": "pack != null && pack_release == null"});
+    let unlinked = server.list("ListPublications", unlinked).await;
+    assert_eq!(unlinked.len(), 1, "nobody guesses it");
+    let before = files_under(&server.packs());
+    let update = |release: &str| json!({"path": "publications/shared-pack", "release": release});
+
+    let wrong = update("indexers/simfile-archive/releases/pack-b");
+    let failure = server.editor().call("LinkPublication", wrong).await;
+    let failure = failure.unwrap_err();
+    assert_eq!(failure.status, 400, "{}", failure.json);
+    let refused = server.member().call("LinkPublication", update(SHARED));
+    assert_eq!(refused.await.unwrap_err().status, 403);
+
+    let set_state = |state: &str| {
+        let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
+        conn.execute("UPDATE library SET state = ?", [state])
+            .unwrap();
+    };
+    set_state("CREATING");
+    let early = server.editor().call("LinkPublication", update(SHARED));
+    assert_eq!(early.await.unwrap_err().reason, "BUSY");
+    set_state("ACTIVE");
+
+    let linked = server.editor().call("LinkPublication", update(SHARED));
+    assert_eq!(linked.await.unwrap()["packRelease"], SHARED);
+    let incomplete = only_pack(&server).await;
+    assert_eq!(incomplete["incomplete"], true, "{incomplete}");
+    assert_eq!(incomplete["createTime"], pack["createTime"]);
+    assert_eq!(files_under(&server.packs()), before);
+
+    let done = download_release(&server, SHARED).await;
+    assert_eq!(done["state"], "SUCCEEDED", "{done}");
     assert_eq!(songs_in(&server.packs().join("Shared-Pack!")).len(), 2);
     assert!(!server.packs().join("Shared Pack").exists());
+    assert_eq!(only_pack(&server).await["incomplete"], false);
+    assert_eq!(publication().await["packRelease"], SHARED);
+
+    let clear = json!({"path": "publications/shared-pack"});
+    let cleared = server.editor().call("LinkPublication", clear).await;
+    assert!(cleared.unwrap().get("packRelease").is_none());
+}
+
+#[tokio::test]
+async fn library_ac21_another_copy_of_a_pack_adds_nothing() {
+    let server = shared_pack_server("Shared Pack", &["First Song", "Other Name"]).await;
+    let before = files_under(&server.packs());
+    let made = create_release(&server, SHARED).await;
+    let failed = wait_state(&server, made["path"].as_str().unwrap(), "FAILED").await;
+    let message = failed["problems"][0]["message"].as_str().unwrap();
+    assert!(message.contains("`Other Name`"), "{failed}");
+    assert_eq!(files_under(&server.packs()), before);
 }
 
 fn arrowcloud_reply(path: &str) -> Reply {

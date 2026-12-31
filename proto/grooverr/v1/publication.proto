@@ -43,6 +43,12 @@ message Publication {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (aep.api.field_info).resource_reference = "grooverr.dance/pack"
   ];
+  // The release that the files of `pack` are from: which copy the library has. A download sets it, or a person with LinkPublication. Not set if nobody knows
+  // it, such as for a pack that was copied in by hand. Do not guess it: ask the person. It stays if the site no longer offers it, and then `releases` does not have it.
+  string pack_release = 21 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/release"
+  ];
   // How many songs it has. Not set if no site says.
   int32 song_count = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

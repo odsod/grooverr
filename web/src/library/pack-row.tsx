@@ -11,6 +11,7 @@ import { hasFacts, PublicationFacts } from "@/discover/publication-facts";
 import { useGet } from "@/discover/use-downloads";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
+import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
@@ -41,7 +42,7 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
       action={
         publication &&
         (pack.incomplete ? (
-          <GetButton publication={publication} incomplete={pack} onGet={(wanted) => get.mutate(wanted)} />
+          <GetButton publication={publication} isIncomplete onGet={(wanted) => get.mutate(wanted)} />
         ) : (
           <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
             <Link
@@ -57,9 +58,12 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
       }
     >
       {get.error && <ErrorNotice error={get.error} />}
-      {publication && hasFacts(publication) && (
-        <div className="border-b p-3">
-          <PublicationFacts publication={change(PublicationSchema, publication, { levels: facts.levels })} />
+      {publication && (
+        <div className="grid gap-3 border-b p-3">
+          {hasFacts(publication) && (
+            <PublicationFacts publication={change(PublicationSchema, publication, { levels: facts.levels })} />
+          )}
+          <PackRelease publication={publication} />
         </div>
       )}
       <PackSongs pack={pack} chart={chart} onChart={onChart} />
