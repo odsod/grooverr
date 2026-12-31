@@ -853,3 +853,73 @@ async fn assert_index_matches_files(server: &TestServer, _action: &str) {
         && fs::read(&present_ini).ok() != fs::read(&original_ini).ok();
     assert_eq!(pack["corrected"], ini_corrected || song_corrected, "{pack}");
 }
+
+/// The start of a file, and the same in base64.
+const PNG: (&[u8], &str) = (b"\x89PNG\r\n\x1a\n\0", "iVBORw0KGgoA");
+const JPEG: (&[u8], &str) = (b"\xff\xd8\xff\0\0\0", "/9j/AAAA");
+
+async fn set_banner(server: &TestServer, image: &str) -> Json {
+    let request = json!({"path": pack_path("Pack"), "image": image});
+    let editor = server.editor();
+    editor.call("UploadPackBanner", request).await.unwrap()
+}
+
+/// The banner that the game shows for the only pack.
+fn banner_in_game(server: &TestServer) -> Vec<u8> {
+    let cache = tempfile::tempdir().unwrap();
+    let packs = deadsync_judge::load(&server.packs(), cache.path()).unwrap();
+    fs::read(packs[0].banner.as_ref().unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn library_ac19_a_pack_gets_a_banner_and_a_restore_takes_it_away() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Song").write(&pack);
+    // Without a word in `Pack.ini`, the game takes the first image.
+    fs::write(pack.join("a.png"), "of the maker").unwrap();
+    server.refresh().await;
+    let files = tree(&server.packs());
+
+    let first = set_banner(&server, PNG.1).await;
+    assert_eq!(first["corrected"], true);
+    assert_eq!(banner_in_game(&server), PNG.0);
+    set_banner(&server, JPEG.1).await;
+    assert_eq!(banner_in_game(&server), JPEG.0);
+    let own = fs::read_dir(&pack).unwrap().filter(|entry| {
+        let name = entry.as_ref().unwrap().file_name();
+        name.to_str().unwrap().starts_with("grooverr-banner-")
+    });
+    assert_eq!(own.count(), 1);
+    assert_eq!(fs::read(pack.join("a.png")).unwrap(), b"of the maker");
+
+    // The same call again changes nothing.
+    let with_banner = tree(&server.packs());
+    set_banner(&server, JPEG.1).await;
+    assert_eq!(tree(&server.packs()), with_banner);
+
+    let filter = json!({"filter": r#"method == "UploadPackBanner""#, "view": "FULL"});
+    let activities = server.list("ListActivities", filter).await;
+    let changes = activities.iter().map(|activity| &activity["changeCount"]);
+    assert_eq!(changes.collect::<Vec<_>>(), [1, 1], "{activities:?}");
+
+    let restore = json!({"path": pack_path("Pack")});
+    server.editor().call("RestorePack", restore).await.unwrap();
+    assert_eq!(tree(&server.packs()), files);
+}
+
+#[tokio::test]
+async fn a_banner_must_be_an_image() {
+    let server = TestServer::start().await;
+    let pack = server.packs().join("Pack");
+    TestSong::new("Song").write(&pack);
+    server.refresh().await;
+    let files = tree(&server.packs());
+    let too_large = PNG.1.to_owned() + &"AAAA".repeat(2 * 1024 * 1024 / 3);
+    for image in ["R0lGODlh", "", &too_large] {
+        let request = json!({"path": pack_path("Pack"), "image": image});
+        let failure = server.editor().call("UploadPackBanner", request).await;
+        assert_eq!(failure.unwrap_err().reason, "INVALID_FIELD");
+    }
+    assert_eq!(tree(&server.packs()), files);
+}

@@ -10,6 +10,7 @@ use std::{
     time::SystemTime,
 };
 
+use grooverr_core::id::sha256;
 use grooverr_deadsync::{
     correct::{ITG_OFFSET_SECONDS, edit_pack_ini, is_simfile, move_offsets, series_in},
     series::split,
@@ -24,6 +25,8 @@ use crate::server::{
 };
 
 const HIDDEN: &str = "._grooverr";
+/// How the name of a banner starts that is ours. Its hash follows, so another image is another file.
+const BANNER: &str = "grooverr-banner-";
 
 fn hidden_dir(pack_dir: &Path) -> PathBuf {
     pack_dir.join(HIDDEN)
@@ -517,6 +520,51 @@ pub(crate) fn append_update_pack(
     Ok(corrected)
 }
 
+/// Plans `UploadPackBanner`: our image as a new file, and its name in `Pack.ini`. Its original is an empty file, as for a new `Pack.ini`.
+pub(crate) fn plan_banner(
+    layout: &Layout,
+    image: Vec<u8>,
+    extension: &str,
+) -> Result<Planned, Error> {
+    check_layout(layout)?;
+    let mut planned = Planned::new();
+    let pack_dir = &layout.pack_dir;
+    let hash = sha256(&image);
+    let name = format!("{BANNER}{}.{extension}", &hash[..8]);
+    let banner = pack_dir.join(&name);
+    if !banner.exists() {
+        planned.ops.push(Op::CreateDir(hidden_dir(pack_dir)));
+        planned.ops.push(Op::Write {
+            path: original_path(pack_dir, Path::new(&name)),
+            bytes: Vec::new(),
+        });
+        planned.ops.push(Op::Write {
+            path: banner.clone(),
+            bytes: image,
+        });
+    }
+    append_pack_ini(&mut planned, pack_dir, &[("Banner", name)])?;
+    for (old, original) in own_banners(pack_dir)? {
+        if old != banner {
+            planned.ops.extend([Op::Delete(old), Op::Delete(original)]);
+        }
+    }
+    keep_layout_times(&mut planned, layout);
+    Ok(planned)
+}
+
+/// The banners that we put into a pack, each with its original.
+fn own_banners(pack_dir: &Path) -> Result<Vec<(PathBuf, PathBuf)>, Error> {
+    let hidden = hidden_dir(pack_dir);
+    let originals = list(&hidden).map_err(|error| storage(&hidden, &error))?;
+    let banners = originals.into_iter().flatten().filter_map(|original| {
+        let name = original.file_name()?.to_str()?;
+        name.starts_with(BANNER)
+            .then(|| (pack_dir.join(name), original.clone()))
+    });
+    Ok(banners.collect())
+}
+
 /// Plans `OrderSeries`: writes the text of its series into the `Pack.ini` of each pack, in this order.
 pub(crate) fn plan_series(packs: &[(PathBuf, String)]) -> Result<Planned, Error> {
     let mut planned = Planned::new();
@@ -601,6 +649,10 @@ fn append_restore_pack(planned: &mut Planned, layout: &Layout, force: bool) -> R
     }
     for pack_dir in &pack_dirs {
         append_restore_pack_ini(planned, pack_dir)?;
+        let banners = own_banners(pack_dir)?.into_iter();
+        planned
+            .ops
+            .extend(banners.map(|(banner, _)| Op::Delete(banner)));
     }
     for pack_dir in &pack_dirs {
         let hidden = hidden_dir(pack_dir);

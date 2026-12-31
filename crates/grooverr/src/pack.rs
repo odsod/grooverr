@@ -17,7 +17,7 @@ use grooverr_proto::v1::{
     BatchRestorePacksResponse, BatchUpdatePacksRequest, BatchUpdatePacksResponse,
     CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, LevelCount, ListPacksRequest,
     ListPacksResponse, Pack, PackService, RestorePackRequest, StepsType, Sync, UpdatePackRequest,
-    pack::View,
+    UploadPackBannerRequest, pack::View,
 };
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
@@ -263,6 +263,28 @@ impl PackService for App {
         })
     }
 
+    async fn upload_pack_banner(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, UploadPackBannerRequest>,
+    ) -> ServiceResult<Pack> {
+        let request = request.to_owned_message();
+        let path = request.path.expect("required");
+        let image = request.image.expect("required");
+        let Some(extension) = image_extension(&image) else {
+            let why = "It must be the content of a PNG or JPEG file.";
+            return Err(error::invalid_field("image", why).into());
+        };
+        let root = self.config.packs_dir.clone();
+        let plan = move |conn: &Connection| {
+            let layout = originals::load_pack(conn, &root, &path)?;
+            let planned = originals::plan_banner(&layout, image, extension)?;
+            Ok((vec![path], planned))
+        };
+        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
+        Response::ok(only(packs))
+    }
+
     async fn correct_pack_sync(
         &self,
         ctx: RequestContext,
@@ -392,6 +414,17 @@ impl PackService for App {
         deleted.await?;
         self.signals.refresh.wake();
         Response::ok(Empty::default())
+    }
+}
+
+/// What the name of an image ends with, by how its content starts. Nothing for a kind that we do not take.
+fn image_extension(image: &[u8]) -> Option<&'static str> {
+    if image.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("png")
+    } else if image.starts_with(b"\xff\xd8\xff") {
+        Some("jpg")
+    } else {
+        None
     }
 }
 

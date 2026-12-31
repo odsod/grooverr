@@ -59,6 +59,7 @@ fn field_rules(
     match &rules.r#type {
         None => {}
         Some(Rule::String(rules)) => string(doc, &mut docs, rules, name)?,
+        Some(Rule::Bytes(rules)) => bytes(&mut docs, rules, name)?,
         Some(Rule::Int32(rules)) => int32(&mut docs, rules, name)?,
         Some(Rule::Int64(rules)) => int64(&mut docs, rules, name)?,
         Some(Rule::Double(rules)) => double(&mut docs, rules, name)?,
@@ -120,6 +121,20 @@ fn sentence(doc: &Doc<'_>, text: &str) -> String {
 
 fn unknown(place: &str, rule: &str) -> DocsError {
     DocsError::render(format!("unknown rule ({rule}) at `{place}`"))
+}
+
+fn bytes(out: &mut FieldDocs, rules: &proto::BytesRules, field: &str) -> Result<(), DocsError> {
+    let known = proto::BytesRules {
+        max_len: rules.max_len,
+        ..proto::BytesRules::default()
+    };
+    if *rules != known {
+        return Err(unknown(field, "bytes"));
+    }
+    if let Some(most) = rules.max_len {
+        out.sentences.push(format!("At most {most} bytes."));
+    }
+    Ok(())
 }
 
 fn string(

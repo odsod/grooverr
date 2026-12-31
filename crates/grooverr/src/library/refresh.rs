@@ -441,6 +441,9 @@ fn save(conn: &Connection, directory: &Path, batch: Vec<Read>) -> Result<(), Err
 /// Songs by their path, with the sync and if they are corrected.
 type OldSongs = HashMap<String, (Option<String>, bool)>;
 
+/// The file of its banner. Its address is the same for each image.
+const BANNER_FILE: &str = "SELECT banner FROM pack WHERE path = ?";
+
 /// Reads only some packs again, after a correction, and writes the activity of the change.
 pub(crate) async fn reload_packs(
     app: &App,
@@ -459,6 +462,7 @@ pub(crate) async fn reload_packs(
             for path in wanted.iter() {
                 before.push((
                     pack::get(conn, path)?,
+                    conn.query_row(BANNER_FILE, [path], |row| row.get::<_, Option<String>>(0))?,
                     before_change(conn, path, &mut places)?,
                 ));
             }
@@ -476,8 +480,8 @@ pub(crate) async fn reload_packs(
     };
     // Only a look at the whole library finds the songs that are too deep, and a correction moves none.
     for (found, _) in &mut found.packs {
-        let old = before.iter().find(|(old, _)| old.path == found.pack.path);
-        if let Some((old, _)) = old {
+        let old = before.iter().find(|(old, ..)| old.path == found.pack.path);
+        if let Some((old, ..)) = old {
             found.pack.problems.clone_from(&old.problems);
         }
     }
@@ -494,8 +498,8 @@ pub(crate) async fn reload_packs(
             }
             app::settle(tx)?;
             let packs = pack::get_all(tx, &paths)?;
-            for ((path, new), (old, old_songs)) in paths.iter().zip(&packs).zip(&before) {
-                record_pack_changes(changes, tx, path, old, new, old_songs)?;
+            for (new, (old, old_banner, old_songs)) in packs.iter().zip(&before) {
+                record_pack_changes(changes, tx, new, old, old_banner.as_deref(), old_songs)?;
             }
             Ok(packs)
         })
@@ -554,11 +558,12 @@ async fn read_batch(directory: PathBuf, todo: Vec<Todo>) -> Result<Vec<Read>, Er
 fn record_pack_changes(
     changes: &mut Changes,
     tx: &Connection,
-    pack_path: &str,
-    old: &Pack,
     new: &Pack,
+    old: &Pack,
+    old_banner: Option<&str>,
     old_songs: &OldSongs,
 ) -> Result<(), Error> {
+    let pack_path = new.path.as_deref().unwrap_or_default();
     let mut fields = Vec::new();
     if old.display_name != new.display_name {
         fields.push("display_name");
@@ -571,6 +576,12 @@ fn record_pack_changes(
     }
     if old.year != new.year {
         fields.push("year");
+    }
+    let banner = tx.query_row(BANNER_FILE, [pack_path], |row| {
+        row.get::<_, Option<String>>(0)
+    })?;
+    if old_banner != banner.as_deref() {
+        fields.push("banner_url");
     }
     if old.sync != new.sync {
         fields.push("sync");

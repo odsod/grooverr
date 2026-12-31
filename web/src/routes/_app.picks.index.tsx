@@ -18,6 +18,7 @@ import { NewCourse } from "@/courses/new-course";
 import { useCourses } from "@/courses/use-courses";
 import type { Course } from "@/gen/api/grooverr/v1/course_pb";
 import type { Playlist } from "@/gen/api/grooverr/v1/playlist_pb";
+import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { NewPlaylist } from "@/playlists/new-playlist";
 import { useCanChange } from "@/playlists/use-can-change";
@@ -103,7 +104,7 @@ function Picks() {
         <ListBox>
           {player === "" ? (
             <p className="border-b px-4 py-3 text-muted-foreground">
-              You have no player, so you have no hearts and no playlists of your own.
+              <NoPlayer /> Then your hearts and playlists show here.
             </p>
           ) : (
             <>

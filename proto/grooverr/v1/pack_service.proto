@@ -9,7 +9,7 @@ import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/pack.proto";
 
-// Find the packs of the library, correct their name, series, sort title, year or sync, restore them, and delete them.
+// Find the packs of the library, correct their name, series, sort title, year, banner or sync, restore them, and delete them.
 service PackService {
   // Gets a pack.
   rpc GetPack(GetPackRequest) returns (Pack) {
@@ -33,6 +33,12 @@ service PackService {
   //
   // Call it with `validate_only` first, show the person the answer, and call it again without when they agree.
   rpc BatchUpdatePacks(BatchUpdatePacksRequest) returns (BatchUpdatePacksResponse) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Gives a pack a banner, or another one. The image becomes a new file in the pack, and `Pack.ini` names it. Images that are
+  // there stay as they are, and RestorePack takes the new one away. The game shows it at its next start, when it has the files.
+  rpc UploadPackBanner(UploadPackBannerRequest) returns (Pack) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
@@ -190,6 +196,22 @@ message BatchUpdatePacksRequest {
 message BatchUpdatePacksResponse {
   // The packs after the change, in the order of the requests, with the view `BASIC`.
   repeated Pack results = 1;
+}
+
+// The request of UploadPackBanner.
+message UploadPackBannerRequest {
+  // The pack.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/pack",
+    (buf.validate.field).required = true
+  ];
+  // The content of a PNG or JPEG file, of 2 MiB at most. In JSON, it is base64. Most banners have 418 x 164 pixels.
+  bytes image = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).bytes.max_len = 2097152
+  ];
 }
 
 // The request of CorrectPackSync.

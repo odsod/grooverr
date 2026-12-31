@@ -361,6 +361,11 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
             vec![format!("UPDATE {doomed_series}")],
         ),
         (
+            "UploadPackBanner",
+            json!({"path": doomed_pack, "image": "iVBORw0KGgo="}),
+            vec![format!("UPDATE {doomed_pack}")],
+        ),
+        (
             "CorrectPackSync",
             json!({"path": doomed_pack}),
             vec![

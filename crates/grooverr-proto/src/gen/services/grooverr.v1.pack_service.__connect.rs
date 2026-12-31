@@ -26,6 +26,10 @@ pub type OwnedBatchUpdatePacksRequestView = ::buffa::view::OwnedView<
 pub type OwnedBatchUpdatePacksResponseView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::BatchUpdatePacksResponseView<'static>,
 >;
+///Shorthand for `OwnedView<UploadPackBannerRequestView<'static>>`.
+pub type OwnedUploadPackBannerRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::UploadPackBannerRequestView<'static>,
+>;
 ///Shorthand for `OwnedView<CorrectPackSyncRequestView<'static>>`.
 pub type OwnedCorrectPackSyncRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::CorrectPackSyncRequestView<'static>,
@@ -260,6 +264,12 @@ pub const PACK_SERVICE_BATCH_UPDATE_PACKS_SPEC: ::connectrpc::Spec = ::connectrp
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `UploadPackBanner` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.PackService/UploadPackBanner",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
 /// Static [`Spec`](::connectrpc::Spec) for the `CorrectPackSync` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const PACK_SERVICE_CORRECT_PACK_SYNC_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.PackService/CorrectPackSync",
@@ -290,7 +300,7 @@ pub const PACK_SERVICE_DELETE_PACK_SPEC: ::connectrpc::Spec = ::connectrpc::Spec
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
-/// Find the packs of the library, correct their name, series, sort title, year or sync, restore them, and delete them.
+/// Find the packs of the library, correct their name, series, sort title, year, banner or sync, restore them, and delete them.
 ///
 /// # Implementing handlers
 ///
@@ -435,6 +445,30 @@ pub trait PackService: ::std::marker::Send + ::std::marker::Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::messages::grooverr::v1::BatchUpdatePacksResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Gives a pack a banner, or another one. The image becomes a new file in the pack, and `Pack.ini` names it. Images that are
+    /// there stay as they are, and RestorePack takes the new one away. The game shows it at its next start, when it has the files.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn upload_pack_banner<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::UploadPackBannerRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::Pack,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -705,6 +739,33 @@ impl<S: PackService> PackServiceExt for S {
             .with_spec(PACK_SERVICE_BATCH_UPDATE_PACKS_SPEC)
             .route_view(
                 PACK_SERVICE_SERVICE_NAME,
+                "UploadPackBanner",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::UploadPackBannerRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::UploadPackBannerRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.upload_pack_banner(ctx, sreq)
+                                .await?
+                                .encode::<crate::messages::grooverr::v1::Pack>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC)
+            .route_view(
+                PACK_SERVICE_SERVICE_NAME,
                 "CorrectPackSync",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -920,6 +981,12 @@ impl<T: PackService> ::connectrpc::Dispatcher for PackServiceServer<T> {
                         .with_spec(PACK_SERVICE_BATCH_UPDATE_PACKS_SPEC),
                 )
             }
+            "UploadPackBanner" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC),
+                )
+            }
             "CorrectPackSync" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -1048,6 +1115,26 @@ impl<T: PackService> ::connectrpc::Dispatcher for PackServiceServer<T> {
                         .encode::<
                             crate::messages::grooverr::v1::BatchUpdatePacksResponse,
                         >(format)
+                })
+            }
+            "UploadPackBanner" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::UploadPackBannerRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::UploadPackBannerRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::UploadPackBannerRequest,
+                    >::from_parts(&req, &body);
+                    svc.upload_pack_banner(ctx, req)
+                        .await?
+                        .encode::<crate::messages::grooverr::v1::Pack>(format)
                 })
             }
             "CorrectPackSync" => {
@@ -1455,6 +1542,47 @@ where
                 &self.transport,
                 &self.config,
                 PACK_SERVICE_BATCH_UPDATE_PACKS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the UploadPackBanner RPC. Sends a request to /grooverr.v1.PackService/UploadPackBanner.
+    pub async fn upload_pack_banner(
+        &self,
+        request: crate::messages::grooverr::v1::UploadPackBannerRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.upload_pack_banner_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the UploadPackBanner RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn upload_pack_banner_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::UploadPackBannerRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::PackView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                PACK_SERVICE_UPLOAD_PACK_BANNER_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
