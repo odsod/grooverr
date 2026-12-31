@@ -59,11 +59,13 @@ The command above is enough to look around. To make playlists and download packs
 
 Grooverr changes a pack only when you ask it to correct one, and it keeps the original.
 
-## Thanks to DeadSync
+## Thanks
 
 Grooverr is built from parts of [DeadSync](https://www.deadsync.dance), a free dance game engine by [pnn64](https://github.com/pnn64).
 
 If you like Grooverr, [buy the author of DeadSync a coffee](https://www.buymeacoffee.com/PerfectTaste).
+
+Thank you to [ArrowCloud](https://arrowcloud.dance) for an open API to track scores and popularity. It is how Discover knows what people play now.
 
 ## State
 
