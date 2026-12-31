@@ -1,5 +1,6 @@
 ---
-status: active
+status: done
+done: 2026-12-31
 design:
   - ../adr/0043-movement-rating.md
   - ../adr/0016-code-structure.md
@@ -39,9 +40,14 @@ Issue: [#66](https://github.com/odsod/grooverr/issues/66)
 - AC-25 holds for ITL Online 2022 and 2025, and for Stamina RPG 4, 5 and 9, each on its own.
 - For charts that the original rates 7 or more, the median difference is at most 0.3.
 - `mise run validate` finds nothing new in a real library, and AC-6 still holds.
-- A person has looked at charts that they know.
+- A person has looked at charts that they know (skipped, see the log).
 
 ## Progress log
 
 - 2026-12-31: The design is written, and the maintainer accepted it.
 - 2026-12-31: Steps 1 to 5 are done. The first draft of the research counted 2,365 charts in the fit. They were about 1,600, and all its numbers are measured again with the final code.
+- 2026-12-31: Arrows in a warp counted as steps, and a chart with many warps lost real ones. Both are corrected, and all is measured again.
+- 2026-12-31: AC-25 does not hold above level 20, where 89.9% or less are within one level. The maintainer accepts that, so AC-25 is for charts up to level 20.
+- 2026-12-31: `mise run validate` finds no differences in four complete packs. In the simfiles of a library of 18,101 songs, it finds the same as without this change, and the first read is well within AC-6.
+- 2026-12-31: A difference of less than one level within one scale says little, and the page says so. The solver of the original is looked at again later.
+- 2026-12-31: The maintainer skips the look at known charts by a person. A test with players is part of [#140](https://github.com/odsod/grooverr/issues/140).
