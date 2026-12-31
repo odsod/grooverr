@@ -1,6 +1,7 @@
 //! The end of a pack archive, and one song made from a byte range of it.
 
 use std::{
+    cmp::Reverse,
     collections::{BTreeSet, HashSet},
     fs::File,
     io::{Read, Seek, SeekFrom, Write},
@@ -17,8 +18,8 @@ const TAIL_BYTES: u64 = 1024 * 1024;
 const LARGE_TAIL_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_SONG_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_SIMFILE_BYTES: u64 = 16 * 1024 * 1024;
-/// With more folders that have the name of no song, none of them is read.
-const MAX_OTHER_FOLDERS: usize = 5;
+/// How many folders with another name are looked into for one song.
+const MAX_OTHER_FOLDERS: usize = 20;
 
 /// The end of a pack archive that was kept for the next song of that pack.
 #[derive(Debug, Clone)]
@@ -203,8 +204,8 @@ pub(crate) async fn song_archive(
     }
 }
 
-/// The title in the simfile decides. The name of the folder only says where to look first. Then come the folders with the title in their
-/// name, and then those that have the name of no song of the pack.
+/// The title in the simfile decides. The name of the folder only says where to look first. In a folder with another name, only the simfile is
+/// read, because it is small.
 async fn find_song(
     http: &Http,
     indexer: &dyn Indexer,
@@ -224,16 +225,7 @@ async fn find_song(
             "The archive of the pack has more than one folder for `{title}`."
         )));
     }
-    let letters = letters_of(title);
-    let mut near = folders
-        .iter()
-        .filter(|folder| !letters.is_empty() && folder_name(folder) != wanted)
-        .filter(|folder| letters_of(last_part(folder)).contains(&letters))
-        .collect::<Vec<_>>();
-    // The less there is around the title, the better it fits.
-    near.sort_by_key(|folder| last_part(folder).len());
-    near.truncate(MAX_OTHER_FOLDERS);
-    for folder in named.into_iter().chain(near) {
+    for folder in named {
         let song = pack.fetch_folder(http, folder).await?;
         if has_title(http, &song, title)? {
             return Ok(song);
@@ -247,16 +239,19 @@ async fn find_song(
         .filter_map(|release| release.display_name.as_deref())
         .map(normalized_name)
         .collect::<HashSet<_>>();
-    let others = folders
+    let mut others = folders
         .iter()
-        .filter(|folder| !titles.contains(&folder_name(folder)))
+        .filter(|folder| folder_name(folder) != wanted)
         .collect::<Vec<_>>();
-    if others.len() <= MAX_OTHER_FOLDERS {
-        for folder in others {
-            let song = pack.fetch_folder(http, folder).await?;
-            if has_title(http, &song, title)? {
-                return Ok(song);
-            }
+    others.sort_by_cached_key(|folder| {
+        let of_another_song = titles.contains(&folder_name(folder));
+        let shared = shared_letters(title, last_part(folder));
+        (of_another_song, Reverse(shared), last_part(folder).len())
+    });
+    for folder in others.into_iter().take(MAX_OTHER_FOLDERS) {
+        let simfile = pack.fetch_simfile(http, folder).await?;
+        if has_title(http, &simfile, title)? {
+            return pack.fetch_folder(http, folder).await;
         }
     }
     Err(not_in_archive(format!(
@@ -328,10 +323,21 @@ impl<'a> Pack<'a> {
     /// Gets one folder from the site, as an archive of its own.
     async fn fetch_folder(&self, http: &Http, folder: &str) -> Result<File, Failure> {
         let prefix = format!("{folder}/");
-        let files = self
-            .entries
-            .iter()
-            .filter(|entry| entry.name.starts_with(&prefix));
+        self.fetch(http, |name| name.starts_with(&prefix)).await
+    }
+
+    /// Gets the first simfile of a folder, as an archive of its own.
+    async fn fetch_simfile(&self, http: &Http, folder: &str) -> Result<File, Failure> {
+        let simfile = self.entries.iter().map(|entry| &entry.name).find(|name| {
+            is_simfile(name) && name.rsplit_once('/').is_some_and(|(of, _)| of == folder)
+        });
+        self.fetch(http, |name| Some(name) == simfile.map(String::as_str))
+            .await
+    }
+
+    /// Gets the part of the archive that has these files.
+    async fn fetch(&self, http: &Http, wanted: impl Fn(&str) -> bool) -> Result<File, Failure> {
+        let files = self.entries.iter().filter(|entry| wanted(&entry.name));
         let (start, last) = files.clone().fold((u64::MAX, 0), |(start, last), entry| {
             (start.min(entry.header_start), last.max(entry.header_start))
         });
@@ -392,9 +398,14 @@ fn last_part(folder: &str) -> &str {
     folder.rsplit('/').next().unwrap_or(folder)
 }
 
-/// Without spaces and signs, so that `179428first_song` has `First Song` in it.
-fn letters_of(text: &str) -> String {
-    fold(text).chars().filter(|c| c.is_alphanumeric()).collect()
+/// How many letters of the title are in the name of a folder, by whole words: `dp-firstcut` has 5 of `First Song`.
+fn shared_letters(title: &str, folder: &str) -> usize {
+    let folder = fold(folder);
+    fold(title)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| folder.contains(word))
+        .map(str::len)
+        .sum()
 }
 
 fn normalized_name(text: &str) -> String {
