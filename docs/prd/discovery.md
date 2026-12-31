@@ -21,8 +21,8 @@ design:
 
 ## Behavior
 
-- Open Discover without a search → all packs, those that people play most first. The songs are in the order of the plays of their packs, because no site counts
-  the plays of all songs. A top list says which site it comes from.
+- Open Discover without a search → all packs, those that people play most first. The songs are those that people play most this week, each
+  once, whatever pack they are in. A top list says which site it comes from.
 - Where a site says it, a popular pack shows its plays and players of this week, how the players changed from week to week, and its score beside that of the
   others. Where a site does not, nothing takes that place.
 - Search → results from all enabled indexers in one list. Each result shows its
@@ -86,6 +86,8 @@ design:
 21. **AC-22** A pack shows the same facts in Packs, Events, Step artists and Library. _Check: page flow._
 22. **AC-23** An empty list names the filter that caused it, and says that the library has all only if that is so. _Check: page flow._
 23. **AC-24** A song of a top list has a preview if a site that works has its file. _Check: system test._
+24. **AC-25** The plays of the most played packs are counted first, and those of a pack not again within 7 days, also after a new start. _Check: system test._
+25. **AC-26** A song that is in several packs can show once, and names its other packs. _Check: system test._
 
 ## Boundaries
 

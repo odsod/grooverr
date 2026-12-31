@@ -5,7 +5,10 @@ mod join;
 pub(crate) mod site;
 mod worker;
 
-use std::collections::{BTreeSet, HashMap};
+use std::{
+    collections::{BTreeSet, HashMap},
+    time::Duration,
+};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
@@ -49,29 +52,65 @@ pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
     Ok(())
 }
 
-pub(crate) fn chart_due(conn: &Connection, path: &str) -> Result<Option<site::Reading>, Error> {
-    let mismatch: Option<(String, String)> = conn
-        .query_row(
-            "SELECT updates.key, updates.value
-                FROM site_answer AS rankings,
-                    json_each(rankings.answer) AS list,
-                    json_each(json_extract(list.value, '$.pack_updates')) AS updates
-                LEFT JOIN site_answer AS charts
-                    ON charts.source = rankings.source
-                   AND charts.query = 'charts:' || updates.key
-                   AND json_extract(charts.answer, '$.updatedAt') = updates.value
-                   AND json_type(charts.answer, '$.songs') = 'array'
-                WHERE rankings.source = ? AND rankings.query = 'rankings'
-                  AND charts.query IS NULL
-                ORDER BY updates.key LIMIT 1",
-            [path],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+/// How long the plays of a pack are good. What is popular changes slowly, and each reading is large.
+const PLAYS_KEPT: Duration = Duration::from_hours(7 * 24);
+
+/// The next pack whose charts or plays a site must read. The most played packs are first, each with its charts and then its plays, so that
+/// the popular songs are there soon after the first start.
+pub(crate) fn pack_due(
+    conn: &Connection,
+    path: &str,
+    with_plays: bool,
+    cache: Duration,
+) -> Result<Option<site::Reading>, Error> {
+    let since = time::before_now(cache.max(PLAYS_KEPT));
+    let mut statement = conn.prepare(
+        "WITH list AS MATERIALIZED (
+            SELECT list.value FROM site_answer, json_each(site_answer.answer) AS list
+                WHERE site_answer.source = ?1 AND site_answer.query = 'rankings'
+        ), week AS MATERIALIZED (
+            SELECT replace(entry.value ->> 'path', (list.value ->> '$.ranking.path') || '/entries/', '') AS id,
+                    entry.value ->> 'playCount' AS plays
+                FROM list, json_each(list.value, '$.entries') AS entry
+                WHERE list.value ->> '$.ranking.periodDays' = 7
+        ), pack AS (
+            SELECT updates.key AS id, updates.value AS updated_at, ifnull(week.plays, 0) AS plays
+                FROM list, json_each(list.value, '$.pack_updates') AS updates
+                LEFT JOIN week ON week.id = updates.key
         )
-        .optional()?;
-    Ok(mismatch.map(|(id, updated_at)| site::Reading::Charts { id, updated_at }))
+        SELECT pack.id, pack.updated_at, pack.plays, charts.query IS NULL
+            FROM pack
+            LEFT JOIN site_answer AS charts
+                ON charts.source = ?1
+               AND charts.query = 'charts:' || pack.id
+               AND json_extract(charts.answer, '$.updatedAt') = pack.updated_at
+               AND json_type(charts.answer, '$.songs') = 'array'
+            LEFT JOIN site_answer AS plays
+                ON plays.source = ?1
+               AND plays.query = 'plays:' || pack.id
+               AND plays.read_time > ?2
+            WHERE charts.query IS NULL OR (?3 AND pack.plays > 0 AND plays.query IS NULL)
+            ORDER BY pack.plays DESC, pack.id LIMIT 1",
+    )?;
+    let due = statement.query_row(params![path, since, with_plays], |row| {
+        let id = row.get(0)?;
+        Ok(if row.get(3)? {
+            site::Reading::Charts {
+                id,
+                updated_at: row.get(1)?,
+            }
+        } else {
+            site::Reading::Plays {
+                id,
+                expected: row.get(2)?,
+            }
+        })
+    });
+    Ok(due.optional()?)
 }
 
-pub(crate) async fn remove_missing_charts(app: &App, path: &str) -> Result<(), Error> {
+/// Forgets the charts of packs that a site no longer has, and the plays of packs that nobody played this week.
+pub(crate) async fn remove_missing_packs(app: &App, path: &str) -> Result<(), Error> {
     let path = path.to_owned();
     let write = move |tx: &Transaction<'_>, _: &mut _| {
         tx.execute(
@@ -81,6 +120,16 @@ pub(crate) async fn remove_missing_charts(app: &App, path: &str) -> Result<(), E
                     FROM site_answer, json_each(site_answer.answer) AS list,
                         json_each(json_extract(list.value, '$.pack_updates')) AS updates
                     WHERE site_answer.source = ?1 AND site_answer.query = 'rankings')",
+            [&path],
+        )?;
+        tx.execute(
+            "DELETE FROM site_answer WHERE source = ?1 AND query LIKE 'plays:%'
+                AND query NOT IN (
+                    SELECT 'plays:' || replace(entry.value ->> 'path', (list.value ->> '$.ranking.path') || '/entries/', '')
+                    FROM site_answer, json_each(site_answer.answer) AS list,
+                        json_each(list.value, '$.entries') AS entry
+                    WHERE site_answer.source = ?1 AND site_answer.query = 'rankings'
+                        AND list.value ->> '$.ranking.periodDays' = 7)",
             [&path],
         )?;
         Ok(())
@@ -318,7 +367,6 @@ pub(crate) struct SongPublication {
     pub(crate) pack: Option<String>,
     pub(crate) event: Option<String>,
     pub(crate) tags: Vec<String>,
-    pub(crate) weekly_play_count: Option<i32>,
 }
 
 /// Reads publications for the join of songs, or one of them.
@@ -331,8 +379,7 @@ pub(crate) fn song_publications(
             json_extract(publication.value, '$.displayName') AS display_name,
             COALESCE(json_extract(publication.value, '$.releases'), '[]') AS releases,
             json_extract(publication.value, '$.event') AS event,
-            COALESCE(json_extract(publication.value, '$.tags'), '[]') AS tags,
-            {WEEKLY_PLAY_COUNT} AS weekly_play_count
+            COALESCE(json_extract(publication.value, '$.tags'), '[]') AS tags
          FROM publication"
     );
     let sql = if only.is_some() {
@@ -350,7 +397,6 @@ pub(crate) fn song_publications(
             releases: row::json(row, "releases")?.unwrap_or_default(),
             event: row.get("event")?,
             tags: row::json(row, "tags")?.unwrap_or_default(),
-            weekly_play_count: row.get("weekly_play_count")?,
         })
     };
     let mut statement = conn.prepare(&sql)?;

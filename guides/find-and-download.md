@@ -45,7 +45,9 @@ For what you found:
 - A field that is not set is not known. It is not zero.
 - Check `unreachable`: if an indexer failed, call `GetIndexer` to see why and tell the person. What it said before is still in the results. If the catalogue is empty, the sites are not read yet: call `RefreshIndexer`, or try again after some minutes.
 - To see the songs of a pack without downloading it, call `ListPublicationSongs` with the publication as `parent`.
-- To see which songs of one pack people play now, call `GetPublicationStats`. Do not call it for each pack of a list, because it asks a site.
+- What people play now: `ListPublicationSongs` with `parent: "publications/-"`, `order_by: "-weekly_play_count"` and `filter: "!repeat"`, so that a song in several packs is
+  there once. Add a level, such as `min_level <= 11 && max_level >= 9`.
+- For the plays and players of each chart of one pack, call `GetPublicationStats`. Do not call it for each pack of a list, because it asks a site.
 - If a person wants to hear or see a song first, call `GetReleasePreview` with its `releasePreview`. It can take some seconds, because the server gets the song from the site. A download of it after that asks the site for no file.
 
 ## 3. Confirm before a large download

@@ -1,14 +1,14 @@
 //! `PublicationSongService`: the songs of the catalogue, joined at each read from the saved answers of all sites that are on
 //! (ADR-0037).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{
     id::{from_name_alone, sha256},
     text::fold,
 };
-use grooverr_indexers::{ChartSong, PackCharts, PackList, Provides, RankingList, Want};
+use grooverr_indexers::{ChartSong, PackCharts, PackList, Plays, Provides, RankingList, Want};
 use grooverr_proto::v1::{
     GetPublicationSongRequest, ListPublicationSongsRequest, ListPublicationSongsResponse,
     PublicationSong, PublicationSongService, RankingEntry, Release, indexer::State as IndexerState,
@@ -40,6 +40,7 @@ const MIN_BPM: &str = "CAST(json_extract(item.value, '$.minBpm') AS REAL)";
 const MAX_BPM: &str = "CAST(json_extract(item.value, '$.maxBpm') AS REAL)";
 const MIN_LEVEL: &str = "json_extract(item.value, '$.minLevel')";
 const MAX_LEVEL: &str = "json_extract(item.value, '$.maxLevel')";
+const WEEKLY_PLAY_COUNT: &str = "CAST(json_extract(item.value, '$.weeklyPlayCount') AS INTEGER)";
 const STEP_ARTISTS: &str = "COALESCE(json_extract(item.value, '$.stepArtists'), '[]')";
 
 const FUNCTIONS: &[Function] = &[
@@ -78,6 +79,17 @@ const TABLE: Table = Table {
         field("max_bpm", MAX_BPM, Kind::Number),
         field("min_level", MIN_LEVEL, Kind::Number),
         field("max_level", MAX_LEVEL, Kind::Number),
+        field("weekly_play_count", WEEKLY_PLAY_COUNT, Kind::Number),
+        field(
+            "repeat",
+            "ifnull(json_extract(item.value, '$.repeat'), FALSE)",
+            Kind::Flag,
+        ),
+        field(
+            "other_publications",
+            "COALESCE(json_extract(item.value, '$.otherPublications'), '[]')",
+            Kind::Texts,
+        ),
         field(
             "song",
             "json_extract(item.value, '$.song')",
@@ -122,10 +134,7 @@ const ORDERS: &[Order] = &[
         "length_seconds",
         "CAST(json_extract(item.value, '$.lengthSeconds') AS INTEGER)",
     ),
-    (
-        "weekly_play_count",
-        "json_extract(item.value, '$.weekly_play_count')",
-    ),
+    ("weekly_play_count", WEEKLY_PLAY_COUNT),
 ];
 
 #[derive(Clone, Serialize)]
@@ -145,7 +154,6 @@ struct SongItem<'a> {
     publication: &'a str,
     event: Option<&'a str>,
     tags: &'a [String],
-    weekly_play_count: Option<i32>,
 }
 
 impl<'a> SongItem<'a> {
@@ -184,7 +192,6 @@ impl<'a> SongItem<'a> {
             publication: &publication.path,
             event: publication.event.as_deref(),
             tags: &publication.tags,
-            weekly_play_count: publication.weekly_play_count,
         }
     }
 }
@@ -248,6 +255,8 @@ struct SiteData {
     packs: Vec<Release>,
     rankings: Vec<RankingList>,
     chart_songs: Vec<(String, Vec<ChartSong>)>,
+    /// The plays of the charts of each pack that was counted, by its ID and their hashes.
+    plays: HashMap<String, HashMap<String, i32>>,
     ready: bool,
 }
 
@@ -255,6 +264,8 @@ struct SongOffer {
     site: usize,
     release: Release,
     ranking: Option<(String, RankingEntry)>,
+    /// The hashes of its charts, with their plays this week if its pack was counted.
+    charts: Vec<(String, Option<i32>)>,
 }
 
 impl SongOffer {
@@ -268,6 +279,7 @@ impl SongOffer {
             site,
             release,
             ranking,
+            charts: Vec::new(),
         })
     }
 
@@ -365,6 +377,16 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
         } else {
             Vec::new()
         };
+        let plays = answer::saved_prefix::<Plays>(conn, &path, "plays:")?
+            .into_iter()
+            .map(|(id, plays)| {
+                let counts = plays.charts.into_iter();
+                (
+                    id,
+                    counts.map(|chart| (chart.hash, chart.play_count)).collect(),
+                )
+            })
+            .collect();
         let searches = answer::saved_prefix::<PackList>(conn, &path, "search:")?
             .into_iter()
             .map(|(_, pack)| pack)
@@ -376,6 +398,7 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
             packs: Vec::new(),
             rankings,
             chart_songs,
+            plays,
             path,
             ready: !matches!(state, Some(IndexerState::SUSPENDED | IndexerState::FAILED)),
         });
@@ -474,6 +497,7 @@ fn chart_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
         let Some(name) = pack_names.get(id.as_str()) else {
             continue;
         };
+        let plays = site.plays.get(id);
         for song in songs {
             let steps = song
                 .charts
@@ -493,7 +517,14 @@ fn chart_offers(index: usize, site: &SiteData) -> Vec<SongOffer> {
                 steps,
                 ..Release::default()
             };
-            if let Some(offer) = SongOffer::new(index, release, None) {
+            if let Some(mut offer) = SongOffer::new(index, release, None) {
+                // A chart that nobody played is not in the counts.
+                let count = |hash| plays.map(|plays| plays.get(hash).copied().unwrap_or(0));
+                offer.charts = song
+                    .charts
+                    .iter()
+                    .map(|chart| (chart.hash.clone(), count(&chart.hash)))
+                    .collect();
                 offers.push(offer);
             }
         }
@@ -523,6 +554,25 @@ struct BuildContext<'a> {
     sites: &'a [SiteData],
     catalogue: &'a Catalogue,
     names: &'a HashMap<String, String>,
+    shared: &'a SharedCharts,
+}
+
+/// The packs of each chart that is in more than one, the most played first.
+type SharedCharts = HashMap<String, Vec<String>>;
+
+fn load_shared_charts(conn: &Connection) -> Result<SharedCharts, Error> {
+    let mut statement = conn.prepare(
+        "SELECT chart_publication.hash, publication.path FROM chart_publication
+            JOIN publication ON publication.path = chart_publication.publication
+            WHERE chart_publication.hash IN (SELECT hash FROM chart_publication GROUP BY hash HAVING count(*) > 1)
+            ORDER BY publication.value ->> 'weeklyPlayCount' DESC NULLS LAST, publication.path",
+    )?;
+    let mut shared = SharedCharts::new();
+    for row in statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))? {
+        let (hash, publication) = row?;
+        shared.entry(hash).or_default().push(publication);
+    }
+    Ok(shared)
 }
 
 fn build_song(
@@ -581,6 +631,30 @@ fn build_song(
         return Ok(None);
     }
     song.releases = releases;
+    let charts = builder
+        .offers
+        .iter()
+        .flat_map(|offer| &offer.charts)
+        .map(|(hash, plays)| (hash, *plays))
+        .collect::<BTreeMap<_, _>>();
+    song.weekly_play_count = charts.values().copied().sum::<Option<i32>>();
+    if charts.is_empty() {
+        song.weekly_play_count = None;
+    }
+    for hash in charts.keys() {
+        let packs = context.shared.get(*hash).map_or(&[][..], Vec::as_slice);
+        if packs
+            .first()
+            .is_some_and(|first| *first != publication.path)
+        {
+            song.repeat = Some(true);
+        }
+        for other in packs {
+            if *other != publication.path && !song.other_publications.contains(other) {
+                song.other_publications.push(other.clone());
+            }
+        }
+    }
     let mut seen = HashSet::new();
     for offer in &builder.offers {
         let Some((entry_path, entry)) = &offer.ranking else {
@@ -659,6 +733,7 @@ fn join(
     sites: &[SiteData],
     catalogue: &Catalogue,
     names: &HashMap<String, String>,
+    shared: &SharedCharts,
     library: &mut release::Library<'_>,
 ) -> Result<Vec<PublicationSong>, Error> {
     let mut builders = Vec::<SongBuilder>::new();
@@ -688,6 +763,7 @@ fn join(
         sites,
         catalogue,
         names,
+        shared,
     };
     let mut duplicates = HashMap::<(String, String), usize>::new();
     let mut songs = Vec::with_capacity(builders.len());
@@ -741,8 +817,9 @@ fn published_songs(
     let releases = catalogue.all_releases();
     add_pack_answers(conn, &mut sites, &releases)?;
     let names = load_step_artist_names(conn)?;
+    let shared = load_shared_charts(conn)?;
     let mut library = release::Library::new(conn)?;
-    join(&sites, &catalogue, &names, &mut library)
+    join(&sites, &catalogue, &names, &shared, &mut library)
 }
 
 fn get(conn: &Connection, path: &str) -> Result<PublicationSong, Error> {
@@ -798,8 +875,9 @@ fn list(
         add_all_packs(conn, &mut sites)?;
     }
     let names = load_step_artist_names(conn)?;
+    let shared = load_shared_charts(conn)?;
     let mut library = release::Library::new(conn)?;
-    let songs = join(&sites, &catalogue, &names, &mut library)?;
+    let songs = join(&sites, &catalogue, &names, &shared, &mut library)?;
     unreachable.sort();
     unreachable.dedup();
     let items = songs

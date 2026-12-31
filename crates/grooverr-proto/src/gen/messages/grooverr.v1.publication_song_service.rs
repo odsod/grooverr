@@ -229,10 +229,11 @@ pub struct ListPublicationSongsRequest {
     /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
     ///   its order.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
-    /// - Lists of paths: `indexers`, the sites that offer or rank it, and `step_artists`. With `in` and `size()`.
+    /// - Lists of paths: `indexers`, the sites that offer or rank it, `step_artists` and `other_publications`. With `in` and `size()`.
     /// - List of text: `tags`, those of its pack. With `in` and `size()`.
+    /// - Yes or no: `repeat`. `!repeat` leaves out a song that a more played pack has too.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -240,13 +241,13 @@ pub struct ListPublicationSongsRequest {
     /// Examples:
     /// - By title: `search("butterfly")`
     /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
-    /// - Songs at a level that the library does not have: `min_level <= 11 && max_level >= 9 && song == null`, with `order_by` `-weekly_play_count`
+    /// - What people play at a level, and the library does not have: `min_level <= 11 && max_level >= 9 && song == null && !repeat`, with `order_by`
+    ///   `-weekly_play_count`
     ///
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, such as `-length_seconds`. `weekly_play_count` is that of its pack, because no site counts it for all songs, and unknown
-    /// comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the pack.
+    /// Fields to sort by, such as `-length_seconds`. What is not known comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the pack.
     ///
     /// Field 5: `order_by`
     #[serde(

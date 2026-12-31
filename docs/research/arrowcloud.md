@@ -111,3 +111,15 @@ The base is `https://api.arrowcloud.dance`. All of these answered without a logi
 - Each chart has `hash`, `stepsType` (`dance-single`), `difficulty` (`hard`, `challenge`) and `meter`. Each simfile has `title`, `subtitle`, `artist` and addresses of
   banners. Read with one song of pack 100.
 - So one answer has the levels of all songs of a pack, with the hashes.
+
+## What its source says (2026-12-31)
+
+[Arrow-Cloud/arrow-cloud](https://github.com/Arrow-Cloud/arrow-cloud) has the source, with the license AGPL-3.0. We read it at `662d497` of 2026-10-16. The service is newer: its
+`popularityTrend` is not in there.
+
+- **No address orders songs or charts by plays.**
+- **The popularity of a pack is a sum over its plays of the last 90 days.** A play of today counts 1, and that falls evenly to 0 after 90 days. It is made every 6 hours.
+- It counts all plays. The lists of plays have only those with a score for ITG, EX or HardEX, which can be why they have fewer.
+- **`/scores/recent` has the plays of all packs.** It gives 50 to a page and 10 pages, on purpose. On one morning, 500 plays went back 8 hours.
+- A list of plays cannot leave out fields, and the API does not compress. A play has about 6 kB, and most of that is about the chart.
+- New features are first talked about on their Discord.

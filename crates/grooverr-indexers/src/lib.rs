@@ -85,8 +85,13 @@ pub trait Indexer: Send + Sync {
     async fn charts(&self, _pack_id: &str) -> Result<Vec<ChartSong>, Failure> {
         Err(Failure::NotFound)
     }
-    /// Counts the recent plays of one pack.
-    async fn plays(&self, _pack_id: &str, _since: Timestamp) -> Result<Plays, Failure> {
+    /// Counts the recent plays of one pack. `expected` is about how many there are, so that no more is read than that.
+    async fn plays(
+        &self,
+        _pack_id: &str,
+        _since: Timestamp,
+        _expected: i32,
+    ) -> Result<Plays, Failure> {
         Err(Failure::NotFound)
     }
     /// Finds the packs of one step artist.

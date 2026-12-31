@@ -264,7 +264,7 @@ async fn discovery_ac15_plays_leave_no_player_data_and_count_plays() {
 }
 
 #[tokio::test]
-async fn stats_count_seven_days_and_stop_at_one_thousand() {
+async fn stats_count_seven_days_and_ask_for_no_more() {
     let now = jiff::Timestamp::now();
     let at = move |minutes: i64| {
         let time = now
@@ -281,7 +281,7 @@ async fn stats_count_seven_days_and_stop_at_one_thousand() {
                 "meta": {"page": 1, "limit": 100, "total": 1, "totalPages": 1, "hasNextPage": false}
             }).to_string());
         }
-        if path == "/pack/401/recent-plays?page=1&limit=100" {
+        if path == "/pack/401/recent-plays?page=1&limit=10" {
             return Reply::ok(
                 json!({
                     "data": [
@@ -322,7 +322,7 @@ async fn stats_count_seven_days_and_stop_at_one_thousand() {
 }
 
 #[tokio::test]
-async fn stats_at_one_thousand_plays_start_at_the_oldest() {
+async fn stats_stop_at_ten_thousand_plays_and_start_at_the_oldest() {
     let now = jiff::Timestamp::now();
     let at = move |minutes: i64| {
         let time = now
@@ -330,12 +330,13 @@ async fn stats_at_one_thousand_plays_start_at_the_oldest() {
             .unwrap();
         format!("{time:.3}")
     };
-    let expected_oldest = at(999);
+    let expected_oldest = at(9999);
     let arrowcloud = FakeSite::start(move |path| {
         if path.starts_with("/packs?") {
             return Reply::ok(json!({
                 "data": [{"id": 401, "name": "Alpha Pack", "simfileCount": 2, "popularity": 100.0,
-                    "popularityUpdatedAt": "2026-12-29T07:00:00.000Z", "difficulty": null}],
+                    "popularityUpdatedAt": "2026-12-29T07:00:00.000Z", "difficulty": null,
+                    "popularityTrend": {"bucketDays": 7, "plays": [12000], "players": [2]}}],
                 "meta": {"page": 1, "limit": 100, "total": 1, "totalPages": 1, "hasNextPage": false}
             }).to_string());
         }
@@ -344,7 +345,7 @@ async fn stats_at_one_thousand_plays_start_at_the_oldest() {
                 .split_once("&limit=100")
                 .and_then(|(page, _)| page.parse::<i64>().ok())
                 .unwrap_or(0);
-            if (1..=10).contains(&page) {
+            if (1..=100).contains(&page) {
                 let first = (page - 1) * 100;
                 let data = (0..100)
                     .map(|offset| {
@@ -359,7 +360,7 @@ async fn stats_at_one_thousand_plays_start_at_the_oldest() {
                 return Reply::ok(
                     json!({
                         "data": data,
-                        "meta": {"hasNextPage": page < 20}
+                        "meta": {"hasNextPage": page < 200}
                     })
                     .to_string(),
                 );
@@ -380,7 +381,7 @@ async fn stats_at_one_thousand_plays_start_at_the_oldest() {
         .await
         .unwrap();
     let stats = &answer["indexerStats"][0];
-    assert_eq!(stats["charts"][0]["playCount"], 1000, "{answer}");
+    assert_eq!(stats["charts"][0]["playCount"], 10_000, "{answer}");
     assert_eq!(stats["charts"][0]["playerCount"], 2, "{answer}");
     let start: jiff::Timestamp = stats["startTime"].as_str().unwrap().parse().unwrap();
     let expected: jiff::Timestamp = expected_oldest.parse().unwrap();
@@ -390,7 +391,7 @@ async fn stats_at_one_thousand_plays_start_at_the_oldest() {
         .iter()
         .filter(|path| path.starts_with("/pack/401/recent-plays"))
         .count();
-    assert_eq!(asked, 10);
+    assert_eq!(asked, 100);
 }
 
 #[tokio::test]

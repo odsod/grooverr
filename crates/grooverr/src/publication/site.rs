@@ -9,7 +9,7 @@ use rusqlite::{Connection, params};
 use crate::{
     app::App,
     indexer::{self, FetchError, answer},
-    ranking, release,
+    publication_stats, ranking, release,
     server::{error::Error, time},
 };
 
@@ -20,6 +20,7 @@ pub(crate) enum Reading {
     Rankings,
     Sheet,
     Charts { id: String, updated_at: String },
+    Plays { id: String, expected: i32 },
 }
 
 enum Plan {
@@ -109,7 +110,7 @@ fn plan(conn: &Connection, path: &str, since: &str, cache: Duration) -> Result<P
         }
     }
     if info.gives(Provides::CHARTS)
-        && let Some(reading) = super::chart_due(conn, path)?
+        && let Some(reading) = super::pack_due(conn, path, info.gives(Provides::PLAYS), cache)?
     {
         return Ok(Plan::Reading(reading));
     }
@@ -140,7 +141,7 @@ async fn read(app: &App, path: &str, reading: Reading) -> Result<(), FetchError>
         Reading::Rankings => {
             let info = indexer::info_of(path).ok_or(FetchError::NotFound)?;
             ranking::load(app, path, info).await?;
-            super::remove_missing_charts(app, path).await?;
+            super::remove_missing_packs(app, path).await?;
         }
         Reading::Sheet => {
             let sheet = async |info: Info| app.indexers.site(info.id)?.sheet().await;
@@ -153,6 +154,15 @@ async fn read(app: &App, path: &str, reading: Reading) -> Result<(), FetchError>
             };
             let pack_charts = indexer::ask(app, path, charts).await?;
             answer::remember(app, path, &format!("charts:{id}"), &pack_charts).await?;
+        }
+        Reading::Plays { id, expected } => {
+            let plays = async |info: Info| {
+                let site = app.indexers.site(info.id)?;
+                site.plays(&id, publication_stats::since_week(), expected)
+                    .await
+            };
+            let plays = indexer::ask(app, path, plays).await?;
+            answer::remember(app, path, &format!("plays:{id}"), &plays).await?;
         }
     }
     Ok(())

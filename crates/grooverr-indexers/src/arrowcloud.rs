@@ -185,15 +185,22 @@ impl Indexer for ArrowCloud {
         Ok(songs)
     }
 
-    async fn plays(&self, pack_id: &str, since: Timestamp) -> Result<Plays, Failure> {
+    async fn plays(
+        &self,
+        pack_id: &str,
+        since: Timestamp,
+        expected: i32,
+    ) -> Result<Plays, Failure> {
         let http = &self.0;
         let since_time = jiff_time(&since).ok_or_else(unreadable_plays)?;
         let mut counts = HashMap::<String, Counts>::new();
         let mut players = HashSet::<(String, String)>::new();
         let mut total = 0_usize;
         let mut oldest: Option<Timestamp> = None;
+        // Each play is some kB, so a page for all plays of a quiet pack would mostly be older ones.
+        let limit = expected.saturating_add(expected / 4).clamp(10, PLAYS_PAGE);
         for page in 1..=PLAYS_MAX_PAGES {
-            let path = format!("/pack/{pack_id}/recent-plays?page={page}&limit={PLAYS_PAGE}");
+            let path = format!("/pack/{pack_id}/recent-plays?page={page}&limit={limit}");
             let text = http.get_text(&path, MAX_BODY_BYTES).await?;
             let RecentPlays { data, meta } = parse_recent_plays(&text)?;
             if data.is_empty() {
@@ -526,8 +533,8 @@ pub struct PlayCount {
     pub player_count: i32,
 }
 
-const PLAYS_PAGE: usize = 100;
-const PLAYS_MAX: usize = 1000;
+const PLAYS_PAGE: i32 = 100;
+const PLAYS_MAX: usize = 10_000;
 const PLAYS_MAX_PAGES: usize = 1000;
 
 #[derive(Deserialize)]
