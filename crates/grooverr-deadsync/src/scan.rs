@@ -72,7 +72,10 @@ pub fn song_simfile(folder: &Path) -> Option<PathBuf> {
 #[must_use]
 pub fn scan(directory: &Path) -> Scan {
     let (packs, failures) = scan_song_roots(&[directory.to_owned()]);
-    finish(packs, failures)
+    let unreadable = unreadable_packs(directory, &packs, &failures);
+    let mut scan = finish(packs, failures);
+    scan.refused.extend(unreadable);
+    scan
 }
 
 /// Looks through some packs of it, with the same rules as [`scan`].
@@ -111,14 +114,52 @@ fn add_unreadable_songs(pack: &mut PackScan) {
     // A folder that cannot be listed is a failure of the scan already.
     let folders = files_in(&pack.dir).filter(|folder| folder.is_dir() && !known.contains(folder));
     for dir in folders {
-        let simfile = files_in(&dir).find(|file| {
-            file.extension().is_some_and(|extension| {
-                extension.eq_ignore_ascii_case("dwi") || extension.eq_ignore_ascii_case("sma")
-            })
-        });
+        let simfile = unreadable_simfile(&dir);
         pack.songs
             .extend(simfile.map(|simfile| SongScan { dir, simfile }));
     }
+}
+
+/// The packs with no song that DeadSync reads. It makes no pack of them, also without a word.
+fn unreadable_packs(
+    directory: &Path,
+    packs: &[PackScan],
+    failures: &[ScanFailure],
+) -> Vec<Refused> {
+    let songs = packs.iter().flat_map(|pack| &pack.songs);
+    let known = packs
+        .iter()
+        .map(|pack| pack.dir.as_path())
+        .chain(songs.filter_map(|song| song.dir.parent()))
+        .chain(failures.iter().map(|failure| failure.path.as_path()))
+        .collect::<HashSet<_>>();
+    // A pack is in the directory, or in the folder of a series.
+    let mut unreadable = Vec::new();
+    for folder in files_in(directory).filter(|folder| !known.contains(folder.as_path())) {
+        if has_unreadable_song(&folder) {
+            unreadable.push(folder);
+        } else {
+            let packs = files_in(&folder).filter(|pack| !known.contains(pack.as_path()));
+            unreadable.extend(packs.filter(|pack| has_unreadable_song(pack)));
+        }
+    }
+    let refused = unreadable.into_iter().map(|folder| Refused {
+        folder,
+        reason: "it has only `.dwi` or `.sma` simfiles, which DeadSync cannot read".to_owned(),
+    });
+    refused.collect()
+}
+
+fn has_unreadable_song(pack: &Path) -> bool {
+    files_in(pack).any(|song| unreadable_simfile(&song).is_some())
+}
+
+fn unreadable_simfile(song: &Path) -> Option<PathBuf> {
+    files_in(song).find(|file| {
+        file.extension().is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("dwi") || extension.eq_ignore_ascii_case("sma")
+        })
+    })
 }
 
 fn files_in(folder: &Path) -> impl Iterator<Item = PathBuf> {
