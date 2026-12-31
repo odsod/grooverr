@@ -9,15 +9,14 @@ import { dayText, scoreText } from "@/discover/format";
 import { useNames } from "@/discover/use-catalogue";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
 
-/** If there is something to say about it. */
-export function hasFacts(publication: Publication): boolean {
-  const { publishTime, event, stepArtists, tags, levels } = publication;
-  const texts = [event, stepArtists, tags, levels, arrowcloudText(publication), etternaText(publication)];
-  return publishTime !== undefined || texts.some(({ length }) => length > 0);
-}
+type PublicationFactsProps = {
+  publication: Publication;
+  /** More facts, such as what only the library knows. */
+  children?: ReactNode;
+};
 
 /** What the sites know about a pack. What none of them says has no place here. */
-export function PublicationFacts({ publication }: { publication: Publication }) {
+export function PublicationFacts({ publication, children }: PublicationFactsProps) {
   const { publishTime, event, stepArtists, tags, levels } = publication;
   const [arrowcloud, etterna] = [arrowcloudText(publication), etternaText(publication)];
   const names = useNames();
@@ -65,6 +64,7 @@ export function PublicationFacts({ publication }: { publication: Publication }) 
           <span className="tabular-nums">{etterna}</span>
         </Fact>
       )}
+      {children}
     </dl>
   );
 }
@@ -89,7 +89,7 @@ function etternaText(publication: Publication): string {
   return isKnown ? counted(publication.etternaOnlinePlayCount, "play") : "";
 }
 
-function Fact({ name, children }: { name: string; children: ReactNode }) {
+export function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="contents">
       <dt className="text-muted-foreground">{name}</dt>

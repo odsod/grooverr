@@ -8,10 +8,11 @@ const { events, songs, stepArtists, totals } = catalogue;
 type LibraryPack = { path: string; displayName: string };
 
 export async function useDemoSites(page: Page, packs: LibraryPack[]) {
-  const publications = [...catalogue.publications, ...catalogue.morePublications].map((each) => ({
-    ...each,
-    pack: packs.find(({ displayName }) => displayName === each.displayName)?.path,
-  }));
+  const publications = [...catalogue.publications, ...catalogue.morePublications].map((each) => {
+    const pack = packs.find(({ displayName }) => displayName === each.displayName)?.path;
+    // Each pack of the library is from the first site that has it.
+    return { ...each, pack, packRelease: pack && each.releases[0] };
+  });
   const on = (method: string, answer: (request: Record<string, unknown>) => object) =>
     page.route(`**/grooverr.v1.${method}`, (route) => route.fulfill({ json: answer(route.request().postDataJSON()) }));
   await on("PublicationService/ListPublications", ({ filter = "" }) => {

@@ -7,7 +7,7 @@ import { type PackFacts, PackRow } from "@/components/pack-row";
 import { Button } from "@/components/ui/button";
 import { GetButton } from "@/discover/get-button";
 import { LIBRARY_NUMBERS } from "@/discover/pack-facts";
-import { hasFacts, PublicationFacts } from "@/discover/publication-facts";
+import { Fact, PublicationFacts } from "@/discover/publication-facts";
 import { useGet } from "@/discover/use-downloads";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
@@ -60,10 +60,11 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
       {get.error && <ErrorNotice error={get.error} />}
       {publication && (
         <div className="grid gap-3 border-b p-3">
-          {hasFacts(publication) && (
-            <PublicationFacts publication={change(PublicationSchema, publication, { levels: facts.levels })} />
-          )}
-          <PackRelease publication={publication} />
+          <PublicationFacts publication={change(PublicationSchema, publication, { levels: facts.levels })}>
+            <Fact name="Source">
+              <PackRelease publication={publication} />
+            </Fact>
+          </PublicationFacts>
         </div>
       )}
       <PackSongs pack={pack} chart={chart} onChart={onChart} />
