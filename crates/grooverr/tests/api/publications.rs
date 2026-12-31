@@ -206,10 +206,13 @@ async fn library_ac20_a_pack_of_a_person_is_linked_and_then_completed() {
         conn.execute("UPDATE library SET state = ?", [state])
             .unwrap();
     };
+    // The server looks for new songs by itself, and would set the state back.
+    let no_refresh = server.running.app.refreshing.lock().await;
     set_state("CREATING");
     let early = server.editor().call("LinkPublication", update(SHARED));
     assert_eq!(early.await.unwrap_err().reason, "BUSY");
     set_state("ACTIVE");
+    drop(no_refresh);
 
     let linked = server.editor().call("LinkPublication", update(SHARED));
     assert_eq!(linked.await.unwrap()["packRelease"], SHARED);
