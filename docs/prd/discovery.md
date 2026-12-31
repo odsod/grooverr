@@ -72,6 +72,9 @@ design:
 8. **AC-8** To download a song after its preview fetches no file twice. _Check: system test._
 9. **AC-9** The same list asks no site again within 24 hours, also after a new start of the server. _Check: system test._
 10. **AC-10** With an indexer down, what it answered before shows with its age, and the indexer is named. _Check: system test._
+11. **AC-11** A pack that several indexers have is one result, with each of them. _Check: system test._
+12. **AC-12** With an indexer down, also after 30 days, its packs stay, and it is named. With it turned off, they go. _Check: system test._
+13. **AC-13** After the first reading, a list of all packs asks no site. _Check: system test._
 
 ## Boundaries
 

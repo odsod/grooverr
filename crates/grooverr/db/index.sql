@@ -34,6 +34,8 @@ CREATE TABLE pack (
   folder_time TEXT NOT NULL,
   -- What `Pack.ini` and the folders say.
   display_name TEXT NOT NULL,
+  -- The name without capitals and accents, for publication lookups.
+  folded_name TEXT NOT NULL,
   translit_title TEXT,
   sort_title TEXT,
   series_folder_name TEXT,
@@ -57,6 +59,7 @@ CREATE TABLE pack (
 ) STRICT;
 
 CREATE INDEX pack_series ON pack (series);
+CREATE INDEX pack_folded_name ON pack (folded_name);
 
 CREATE TABLE song (
   id INTEGER PRIMARY KEY,
@@ -264,3 +267,25 @@ CREATE TABLE score (
 ) STRICT;
 
 CREATE INDEX score_hash ON score (hash);
+
+-- A pack as its makers published it, joined from the sites that are on (ADR-0037). It is made again from the saved answers.
+CREATE TABLE publication (
+  path TEXT NOT NULL PRIMARY KEY,
+  -- The JSON of `Publication`, without `pack` and `ranking_entries`. Both are made at each read.
+  value TEXT NOT NULL,
+  -- `display_name` without capitals and accents, for `search()`.
+  search TEXT NOT NULL,
+  -- A JSON list of the paths of the indexers that offer or rank it.
+  indexers TEXT NOT NULL
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE publication_ranking (
+  publication TEXT NOT NULL REFERENCES publication (path) ON DELETE CASCADE,
+  ranking TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  -- The JSON of `RankingEntry`, without `pack`.
+  entry TEXT NOT NULL,
+  PRIMARY KEY (publication, ranking, position)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX publication_ranking_ranking ON publication_ranking (ranking, position);

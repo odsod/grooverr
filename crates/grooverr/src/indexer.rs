@@ -208,13 +208,13 @@ pub(crate) async fn ask<T>(
             Ok((indexer, cookie))
         })
         .await?;
-    let now = jiff::Timestamp::now().as_second();
+    let now = buffa_types::google::protobuf::Timestamp::now();
     let can_ask = match indexer.state.and_then(|state| state.as_known()) {
         Some(State::FAILED) => false,
         Some(State::SUSPENDED) => indexer
             .retry_time
             .as_option()
-            .is_none_or(|retry| retry.seconds <= now),
+            .is_none_or(|retry| (retry.seconds, retry.nanos) <= (now.seconds, now.nanos)),
         _ => true,
     };
     let info = info_of(path).ok_or(FetchError::NotFound)?;
@@ -399,21 +399,28 @@ impl IndexerService for App {
                 }
             }
             if changed.is_empty() {
-                return Ok(old);
+                return Ok((old, false));
             }
             tx.execute(
                 "UPDATE indexer SET update_time = ? WHERE path = ?",
                 [&time::now(), &wanted],
             )?;
             let new = get(tx, &wanted)?;
+            let wake = changed
+                .iter()
+                .any(|field| field == "enabled" || field == "priority");
             changes.update(
                 &wanted,
                 new.display_name.as_deref().unwrap_or_default(),
                 changed,
             );
-            Ok(new)
+            Ok((new, wake))
         });
-        Response::ok(updated.await?)
+        let (updated, wake) = updated.await?;
+        if wake {
+            self.signals.catalogue.wake();
+        }
+        Response::ok(updated)
     }
 
     async fn refresh_indexer(
@@ -427,7 +434,9 @@ impl IndexerService for App {
             tx.execute(sql, [&time::now(), &path])?;
             get(tx, &path)
         };
-        Response::ok(self.db.write(Caller::of(&ctx), refresh).await?)
+        let updated = self.db.write(Caller::of(&ctx), refresh).await?;
+        self.signals.catalogue.wake();
+        Response::ok(updated)
     }
 
     async fn test_indexer(

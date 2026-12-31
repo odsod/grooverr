@@ -22,7 +22,7 @@ use std::{
 use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
-use grooverr_proto::v1::{Ranking, RankingEntry, Release};
+use grooverr_proto::v1::{Ranking, RankingEntry, Release, publication::Level};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
 use serde::{Deserialize, Serialize};
@@ -35,9 +35,7 @@ use pack_archive::PackEnd;
 pub enum Packs {
     /// The site has only rankings.
     None,
-    /// Its packs can be searched, but the full list takes too many requests.
-    Searched,
-    /// Its full list of packs takes only a few requests.
+    /// Its full list of packs can be read in the background.
     All,
 }
 
@@ -67,6 +65,9 @@ pub struct RankingList {
     pub ranking: Ranking,
     /// Its entries, in the order of the site.
     pub entries: Vec<RankingEntry>,
+    /// Levels of packs, by the path of their entry. Only some sites give them.
+    #[serde(default)]
+    pub levels: HashMap<String, Vec<Level>>,
 }
 
 /// All indexers that this version of Grooverr has.
@@ -122,7 +123,7 @@ pub const INDEXERS: &[Info] = &[
         site_url: "https://itgdb.net/",
         base_url: "https://itgdb.net/",
         accepts_cookie: false,
-        packs: Packs::Searched,
+        packs: Packs::All,
         has_rankings: false,
     },
     Info {

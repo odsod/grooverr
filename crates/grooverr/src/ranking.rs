@@ -9,8 +9,8 @@ use grooverr_indexers::{Info, Packs, RankingList};
 use grooverr_proto::v1::{
     GetRankingEntryRequest, GetRankingRequest, ListRankingEntriesRequest,
     ListRankingEntriesResponse, ListRankingsRequest, ListRankingsResponse, Ranking, RankingEntry,
-    RankingEntryService, RankingService, ranking_entry::Type as EntryType,
-    release::Type as ReleaseType,
+    RankingEntryService, RankingService, indexer::State as IndexerState,
+    ranking_entry::Type as EntryType, release::Type as ReleaseType,
 };
 use rusqlite::Connection;
 
@@ -139,7 +139,7 @@ async fn enabled(app: &App, indexer_path: &str) -> Result<bool, Error> {
 }
 
 /// Reads all rankings of one site, saved or from the site.
-async fn load(
+pub(crate) async fn load(
     app: &App,
     path: &str,
     info: &Info,
@@ -164,14 +164,18 @@ async fn ranking_list(app: &App, path: &str) -> Result<Answer<RankingList>, Erro
     if !enabled(app, &indexer_path).await? {
         return Err(error::not_found(path));
     }
-    let Answer { value, old } = load(app, &indexer_path, info)
+    let Answer { value, old, .. } = load(app, &indexer_path, info)
         .await
         .map_err(|failure| failure.into_error(path))?;
     let value = value
         .into_iter()
         .find(|list| list.ranking.path.as_deref() == Some(path))
         .ok_or_else(|| error::not_found(path))?;
-    Ok(Answer { value, old })
+    Ok(Answer {
+        value,
+        old,
+        fresh: false,
+    })
 }
 
 async fn ask_rankings(app: &App, targets: &[String]) -> Result<(Vec<Ranking>, Vec<String>), Error> {
@@ -202,6 +206,9 @@ async fn release_packs(app: &App) -> Result<(HashMap<String, Vec<String>>, Vec<S
         .read(move |conn| {
             Ok(indexer::list(conn)?
                 .into_iter()
+                .filter(|indexer| {
+                    indexer.state.and_then(|state| state.as_known()) == Some(IndexerState::ACTIVE)
+                })
                 .filter_map(|indexer| release::release_parent(&indexer))
                 .filter(|path| indexer::info_of(path).is_some_and(|info| info.packs == Packs::All))
                 .collect::<Vec<_>>())
@@ -397,7 +404,9 @@ impl RankingEntryService for App {
             .db
             .read(move |conn| filter::compile(conn, &ENTRY_TABLE, &caller, Some(&filter)))
             .await?;
-        let Answer { value: list, old } = ranking_list(self, &parent).await?;
+        let Answer {
+            value: list, old, ..
+        } = ranking_list(self, &parent).await?;
         let step_artist = list.ranking.entry_type.and_then(|kind| kind.as_known())
             == Some(EntryType::STEP_ARTIST);
         let mut entries = list.entries;

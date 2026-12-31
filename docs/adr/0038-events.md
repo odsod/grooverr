@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-30
 ---
 
@@ -40,7 +40,7 @@ date: 2026-12-30
 
 ### Dates
 
-- **A date that is not known is not guessed.** "Q3" stays a text for a person.
+- **A date that is not known is not guessed.** An event with only a month or "Q3" has its year, and no date.
 - An event is current if today is between its start and its end, or if our list says that it is still going on. Discover shows the current ones first, then the others by
   year.
 

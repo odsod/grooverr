@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-30
 ---
 
@@ -17,6 +17,8 @@ date: 2026-12-30
 ### A step artist is a resource
 
 - **`step-artists/{id}`** has a name, and is joined by the rules of [ADR-0037](0037-one-catalogue.md#one-way-to-join). It has no facts about the person.
+- **`known_aliases` has the other names:** how other sites write it, and those that our short list of corrections joins, such as `DVogan` for `D.Vogan`. A search
+  finds them, and a credit with one links to the step artist.
 - **A publication, a line of a ranking and the steps of a chart say their `step_artists`.** So the same filter finds the packs in Discover and the charts in the library.
 - Discover shows the step artists in the order of a ranking. Each opens to their packs.
 
@@ -52,13 +54,13 @@ date: 2026-12-30
 
 - Nobody is missed. But then thousands of texts that are no person are in the list.
 
-### A list of known aliases from the start
+### Aliases that people edit
 
-- Two really different names of one person are two step artists for now. The list can come later as one more patch, and changes no API and no saved data. Real use shows
-  which names it needs.
+- Each server would have its own list, and all would do the same work. The list of corrections in the repo is for all, and grows by pull requests.
 
 ## Consequences
 
 - Two people with one name are one step artist.
+- One person with two really different names is two, until the list of corrections joins them.
 - A step artist that no site names is found only by text.
 - When a site that names somebody is turned off, and no other does, the step artist is gone. The credits stay.

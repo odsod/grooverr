@@ -94,6 +94,7 @@ pub fn config(folder: &Path) -> Config {
         indexer_backoff: Duration::from_millis(1),
         indexer_retry_cap: Duration::from_millis(4),
         site_cache: Duration::from_hours(24),
+        catalogue: false,
     }
 }
 

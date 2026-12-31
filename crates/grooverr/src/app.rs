@@ -9,16 +9,16 @@ use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
     FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt, LibraryServiceExt, Pack,
-    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, RankingEntryServiceExt,
-    RankingServiceExt, ReleaseServiceExt, ScoreServiceExt, SeriesServiceExt, SessionServiceExt,
-    Song, SongServiceExt, UserServiceExt,
+    PackServiceExt, PlayerServiceExt, PlaylistServiceExt, PublicationServiceExt,
+    RankingEntryServiceExt, RankingServiceExt, ReleaseServiceExt, ScoreServiceExt,
+    SeriesServiceExt, SessionServiceExt, Song, SongServiceExt, UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, indexer, library, pack, player, playlist, release, score,
-    series,
+    chart, course, download, favorite, indexer, library, pack, player, playlist, publication,
+    release, score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -167,6 +167,7 @@ impl App {
         router = PackServiceExt::register(Arc::clone(&app), router);
         router = PlayerServiceExt::register(Arc::clone(&app), router);
         router = PlaylistServiceExt::register(Arc::clone(&app), router);
+        router = PublicationServiceExt::register(Arc::clone(&app), router);
         router = RankingEntryServiceExt::register(Arc::clone(&app), router);
         router = RankingServiceExt::register(Arc::clone(&app), router);
         router = ReleaseServiceExt::register(Arc::clone(&app), router);
@@ -235,13 +236,22 @@ impl App {
             Ok(Some(app.config.small_folders_every))
         };
         let downloads = |app: Self| async move { download::worker::run(&app).await };
+        let catalogue_seen = Arc::new(std::sync::Mutex::new(None));
+        let catalogue = move |app: Self| {
+            let seen = Arc::clone(&catalogue_seen);
+            async move { publication::run(&app, &seen).await }
+        };
         let signals = &self.signals;
-        vec![
+        let mut workers = vec![
             self.start_worker("refresh", &signals.refresh, refresh),
             self.start_worker("folder changes", &signals.folder_change, quiet),
             self.start_worker("small folders", &signals.small_folders, small),
             self.start_worker("downloads", &signals.downloads, downloads),
-        ]
+        ];
+        if self.config.catalogue {
+            workers.push(self.start_worker("catalogue", &signals.catalogue, catalogue));
+        }
+        workers
     }
 
     /// Reads the files that the game and Grooverr share, now and not only after 30 seconds.

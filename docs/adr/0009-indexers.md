@@ -115,7 +115,7 @@ As in Prowlarr:
   itself, so it costs the site only what somebody looks at. The limit of requests and the pause after a failure stay.
 - **An old answer is better than none.** If the site cannot be asked, the old answer is the result, and `unreachable` still names the site.
 - **`read_time` says how old it is,** in each release and each ranking: when Grooverr read it on the site.
-- An answer is deleted 30 days after it was read.
+- An answer is deleted 30 days after it was read. The full lists stay: see [ADR-0037](0037-one-catalogue.md#no-database-stands-behind-it).
 - If the site says that a release is gone, the old answer is not used.
 
 ## Alternatives considered

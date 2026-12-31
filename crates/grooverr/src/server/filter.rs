@@ -83,27 +83,36 @@ pub enum Kind {
     Message,
 }
 
-/// A question with one argument. Its SQL has one `?`, and should have the form `x IN (SELECT ...)`: with `EXISTS`, SQLite can
-/// choose a slow way.
+/// A question with arguments. Its SQL has one `?` for each argument, and should have the form `x IN (SELECT ...)`: with
+/// `EXISTS`, SQLite can choose a slow way.
 #[derive(Debug)]
 pub struct Function {
     /// Such as `in_playlist`.
     pub name: &'static str,
-    /// What it takes.
-    pub argument: Argument,
-    /// True for what is asked for.
+    /// What it takes, in their order.
+    pub arguments: [Option<Argument>; 3],
+    /// True for what is asked for, or the number that it gives.
     pub sql: &'static str,
+    /// True if it gives a number to compare, such as `chart_count()`.
+    pub number: bool,
+    /// The SQL of the default order that it sets, with `?` for its first value, and how often that value is used.
+    pub order: Option<(&'static str, usize)>,
 }
 
 /// What a function takes.
 #[derive(Debug, Clone, Copy)]
 pub enum Argument {
-    /// The path of a resource in this table. The SQL compares it with `GLOB`, because a `-` in it means any.
-    Path(&'static str),
+    /// The path of a resource by its table and column, such as `("playlist", "path")`. The SQL compares it with `GLOB`,
+    /// because a `-` in it means any.
+    Path(&'static str, &'static str),
     /// Words to search for, for FTS5. The start of a word is enough.
     Words,
     /// Text without capitals and accents.
     Folded,
+    /// A number.
+    Number,
+    /// The name of a value of an enum, as for [`Kind::Name`].
+    Name(fn() -> Vec<&'static str>),
 }
 
 /// A list in the resource.
@@ -130,6 +139,17 @@ pub struct Condition {
     pub search: Option<String>,
     /// Paths required with `==` outside `||` and `!`.
     pub exact_paths: Vec<(&'static str, String)>,
+    /// The order that a function sets as the default, such as `in_ranking()`.
+    pub order: Option<DefaultOrder>,
+}
+
+/// The default order of a list, from a function such as `in_ranking()`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DefaultOrder {
+    /// SQL for after `ORDER BY`, with `?` for each value.
+    pub sql: String,
+    /// The values for the `?` in `sql`.
+    pub values: Vec<Value>,
 }
 
 /// The names of all values of an enum, for [`Kind::Name`].
@@ -162,6 +182,7 @@ pub fn compile(
             filter: String::new(),
             search: None,
             exact_paths: Vec::new(),
+            order: None,
         });
     }
     let (expression, source) = match Parser::new().parse_with_source_info(filter) {
@@ -188,6 +209,8 @@ pub fn compile(
         replaced: Vec::new(),
         search: None,
         exact_paths: Vec::new(),
+        order: None,
+        in_ranking: false,
         in_disjunction: false,
     };
     let fields = Scope {
@@ -201,6 +224,7 @@ pub fn compile(
         mut replaced,
         search,
         exact_paths,
+        order,
         ..
     } = compiler;
     let mut filter = filter.to_owned();
@@ -215,6 +239,7 @@ pub fn compile(
         filter,
         search,
         exact_paths,
+        order,
     })
 }
 
@@ -267,6 +292,10 @@ struct Compiler<'a> {
     search: Option<String>,
     /// Paths required with `==` outside `||` and `!`.
     exact_paths: Vec<(&'static str, String)>,
+    /// The default order that a function set.
+    order: Option<DefaultOrder>,
+    /// True if `in_ranking()` was used.
+    in_ranking: bool,
     /// True inside `||` or `!`, where `search()` may not be.
     in_disjunction: bool,
 }
@@ -329,15 +358,15 @@ impl Compiler<'_> {
             ("contains" | "startsWith", Some(target), [text]) => {
                 self.has_part(call, target, text, scope)
             }
-            (name, None, [argument]) if scope.variable.is_none() => {
-                self.function(expression, name, argument)
-            }
             (operator, None, [field, value]) if comparison(operator).is_some() => self.compare(
                 field,
                 comparison(operator).expect("just checked"),
                 value,
                 scope,
             ),
+            (name, None, arguments) if scope.variable.is_none() => {
+                self.function(expression, name, arguments)
+            }
             (name, ..) => Err(self.wrong(
                 expression,
                 &format!("`{}` is not supported here.", name.trim_matches('_')),
@@ -367,32 +396,68 @@ impl Compiler<'_> {
         right: &IdedExpr,
         scope: &Scope,
     ) -> Result<(), Error> {
-        let field = self.field(left, scope)?;
+        let field = self.field(left, scope);
+        let function = self.number_function(left, scope);
+        let (sql, kind, name, extra_values, is_function) = match (field, function) {
+            (Ok(field), _) => (
+                field.sql.to_owned(),
+                field.kind,
+                field.name,
+                Vec::new(),
+                false,
+            ),
+            (Err(_), Some((function, call))) => {
+                let name = function.name;
+                let call_args = &call.args;
+                let values = self.function_values(name, function, call_args)?;
+                (
+                    function.sql.to_owned(),
+                    Kind::Number,
+                    function.name,
+                    values,
+                    true,
+                )
+            }
+            (Err(error), None) => return Err(error),
+        };
         let equal = matches!(operator, "IS" | "IS NOT");
         let value = match &right.expr {
             Expr::Literal(LiteralValue::Null) if equal => Value::Null,
-            _ if !equal && !matches!(field.kind, Kind::Number | Kind::Time) => {
-                return Err(self.wrong(
-                    right,
-                    &format!("`{}` has no order: use `==` or `!=`.", field.name),
-                ));
+            _ if !equal && !matches!(kind, Kind::Number | Kind::Time) => {
+                return Err(self.wrong(right, &format!("`{name}` has no order: use `==` or `!=`.")));
             }
-            _ => self.value(field, right)?,
+            _ => self.value(name, kind, right)?,
         };
-        if !self.in_disjunction
+        if !is_function
+            && !self.in_disjunction
             && scope.variable.is_none()
             && operator == "IS"
-            && matches!(field.kind, Kind::Path(None))
+            && matches!(kind, Kind::Path(None))
             && let Value::Text(text) = &value
         {
-            self.exact_paths.push((field.name, text.clone()));
+            self.exact_paths.push((name, text.clone()));
         }
+        let null = matches!(value, Value::Null);
+        self.values.extend(extra_values);
         self.values.push(value);
-        self.push(&if equal {
-            format!("{} {operator} ?", field.sql)
+        if is_function {
+            let op = if null {
+                operator
+            } else {
+                match operator {
+                    "IS" => "=",
+                    "IS NOT" => "!=",
+                    other => other,
+                }
+            };
+            self.push(&format!("ifnull(({sql}) {op} ?, FALSE)"));
         } else {
-            format!("ifnull({} {operator} ?, FALSE)", field.sql)
-        });
+            self.push(&if equal {
+                format!("{sql} {operator} ?")
+            } else {
+                format!("ifnull({sql} {operator} ?, FALSE)")
+            });
+        }
         Ok(())
     }
 
@@ -403,7 +468,7 @@ impl Compiler<'_> {
             return Err(self.wrong(value, &format!("`{}` does not support `in`.", field.name)));
         }
         for item in items {
-            let item = self.value(field, item)?;
+            let item = self.value(field.name, field.kind, item)?;
             self.values.push(item);
         }
         let marks = vec!["?"; items.len()].join(", ");
@@ -457,39 +522,28 @@ impl Compiler<'_> {
         &mut self,
         expression: &IdedExpr,
         name: &str,
-        argument: &IdedExpr,
+        arguments: &[IdedExpr],
     ) -> Result<(), Error> {
         let name = to_snake_case(name);
-        let Some(function) = self
-            .table
-            .functions
-            .iter()
-            .find(|function| function.name == name)
-        else {
-            return Err(self.wrong(expression, &format!("There is no `{name}()` here.")));
+        let Some(function) = self.table.functions.iter().find(|function| {
+            function.name == name && function.arguments.iter().flatten().count() == arguments.len()
+        }) else {
+            let message = if self
+                .table
+                .functions
+                .iter()
+                .any(|function| function.name == name)
+            {
+                format!("`{name}()` has another number of arguments.")
+            } else {
+                format!("There is no `{name}()` here.")
+            };
+            return Err(self.wrong(expression, &message));
         };
-        let Some(text) = text_of(argument) else {
-            return Err(self.wrong(argument, &format!("`{name}()` needs a text in quotes.")));
-        };
-        let value = match function.argument {
-            Argument::Path(table) => self
-                .path(argument, text, Some((table, "path")))?
-                .split('/')
-                .map(or_any)
-                .collect::<Vec<_>>()
-                .join("/"),
-            Argument::Words => {
-                let words = text
-                    .split_whitespace()
-                    .map(|word| format!("\"{}\"*", word.replace('"', "\"\"")));
-                words.collect::<Vec<_>>().join(" ")
-            }
-            Argument::Folded => fold(text),
-        };
-        if value.is_empty() {
+        if function.number {
             return Err(self.wrong(
-                argument,
-                &format!("`{name}()` needs a text that is not empty."),
+                expression,
+                &format!("`{name}()` gives a number. Compare it with something."),
             ));
         }
         if name == "search" {
@@ -499,11 +553,139 @@ impl Compiler<'_> {
             if self.search.is_some() {
                 return Err(self.wrong(expression, "`search()` can be used only once."));
             }
+            let text = arguments
+                .first()
+                .and_then(text_of)
+                .ok_or_else(|| self.wrong(expression, "`search()` needs words in quotes."))?;
             self.search = Some(text.to_owned());
         }
-        self.values.push(value.into());
+        if name == "in_ranking" {
+            if self.in_disjunction {
+                return Err(self.wrong(expression, "`in_ranking()` cannot be inside `||` or `!`."));
+            }
+            if self.in_ranking {
+                return Err(self.wrong(expression, "`in_ranking()` can be used only once."));
+            }
+            self.in_ranking = true;
+        }
+        let values = self.function_values(&name, function, arguments)?;
+        if let Some((sql, times)) = function.order
+            && (self.order.is_none() || name == "in_ranking")
+        {
+            let first = values.first().cloned().unwrap_or(Value::Null);
+            self.order = Some(DefaultOrder {
+                sql: sql.to_owned(),
+                values: vec![first; times],
+            });
+        }
+        self.values.extend(values);
         self.push(function.sql);
         Ok(())
+    }
+
+    fn number_function<'a>(
+        &self,
+        expression: &'a IdedExpr,
+        scope: &Scope,
+    ) -> Option<(&'static Function, &'a CallExpr)> {
+        if scope.variable.is_some() {
+            return None;
+        }
+        let Expr::Call(call) = &expression.expr else {
+            return None;
+        };
+        if call.target.is_some() {
+            return None;
+        }
+        let name = to_snake_case(&call.func_name);
+        self.table
+            .functions
+            .iter()
+            .find(|function| {
+                function.name == name
+                    && function.arguments.iter().flatten().count() == call.args.len()
+                    && function.number
+            })
+            .map(|function| (function, call))
+    }
+
+    fn function_values(
+        &mut self,
+        name: &str,
+        function: &Function,
+        arguments: &[IdedExpr],
+    ) -> Result<Vec<Value>, Error> {
+        let parameters = function.arguments.iter().flatten().copied();
+        let mut values = Vec::with_capacity(arguments.len());
+        for (argument, argument_expression) in parameters.zip(arguments) {
+            let value = match argument {
+                Argument::Path(table, column) => {
+                    self.path_argument(argument_expression, name, Some((table, column)))?
+                }
+                Argument::Words => {
+                    let text = self.text_argument(argument_expression, name, "words in quotes")?;
+                    text.split_whitespace()
+                        .map(|word| format!("\"{}\"*", word.replace('"', "\"\"")))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .into()
+                }
+                Argument::Folded => self
+                    .text_argument(argument_expression, name, "text in quotes")
+                    .map(|text| fold(text).into())?,
+                Argument::Number => number_of(argument_expression).ok_or_else(|| {
+                    self.wrong(argument_expression, &format!("`{name}()` needs a number."))
+                })?,
+                Argument::Name(names) => {
+                    let text = self.text_argument(argument_expression, name, "a name in quotes")?;
+                    if !names().contains(&text) {
+                        return Err(self.wrong(
+                            argument_expression,
+                            &format!("`{name}()` needs one of \"{}\".", names().join("\", \"")),
+                        ));
+                    }
+                    text.to_owned().into()
+                }
+            };
+            if let Value::Text(text) = &value
+                && text.is_empty()
+            {
+                return Err(self.wrong(
+                    argument_expression,
+                    &format!("`{name}()` needs a value that is not empty."),
+                ));
+            }
+            values.push(value);
+        }
+        Ok(values)
+    }
+
+    fn text_argument<'a>(
+        &self,
+        expression: &'a IdedExpr,
+        name: &str,
+        what: &str,
+    ) -> Result<&'a str, Error> {
+        text_of(expression)
+            .ok_or_else(|| self.wrong(expression, &format!("`{name}()` needs {what}.")))
+    }
+
+    fn path_argument(
+        &mut self,
+        expression: &IdedExpr,
+        name: &str,
+        place: Option<(&str, &str)>,
+    ) -> Result<Value, Error> {
+        let text = text_of(expression).ok_or_else(|| {
+            self.wrong(expression, &format!("`{name}()` needs a path in quotes."))
+        })?;
+        let real = self.path(expression, text, place)?;
+        Ok(real
+            .split('/')
+            .map(or_any)
+            .collect::<Vec<_>>()
+            .join("/")
+            .into())
     }
 
     /// The parser has already turned `steps.exists(s, ...)` into a loop with `||` in each step.
@@ -550,14 +732,14 @@ impl Compiler<'_> {
         field.ok_or_else(|| self.wrong(expression, &format!("There is no field `{name}` here.")))
     }
 
-    fn value(&mut self, field: &Field, expression: &IdedExpr) -> Result<Value, Error> {
+    fn value(&mut self, name: &str, kind: Kind, expression: &IdedExpr) -> Result<Value, Error> {
         let wrong = |what: &str| {
             Err(self.wrong(
                 expression,
-                &format!("`{}` must be compared with {what}.", field.name),
+                &format!("`{name}` must be compared with {what}."),
             ))
         };
-        match (field.kind, &expression.expr) {
+        match (kind, &expression.expr) {
             (Kind::Text, _) => match text_of(expression) {
                 Some(text) => Ok(text.to_owned().into()),
                 None => wrong("a text in quotes"),
@@ -821,13 +1003,41 @@ mod tests {
         functions: &[
             Function {
                 name: "in_playlist",
-                argument: Argument::Path("playlist"),
+                arguments: [Some(Argument::Path("playlist", "path")), None, None],
                 sql: "song.title IN (SELECT title FROM entry WHERE playlist GLOB ?)",
+                number: false,
+                order: None,
             },
             Function {
                 name: "has_step_artist",
-                argument: Argument::Folded,
+                arguments: [Some(Argument::Folded), None, None],
                 sql: "instr(song.credit, ?) > 0",
+                number: false,
+                order: None,
+            },
+            Function {
+                name: "chart_count",
+                arguments: [Some(Argument::Number), Some(Argument::Number), None],
+                sql: "CASE WHEN song.levels IS NULL THEN NULL ELSE (SELECT COALESCE(sum(json_extract(item.value, '$.chartCount')), 0) FROM json_each(song.levels) item WHERE json_extract(item.value, '$.level') BETWEEN ? AND ?) END",
+                number: true,
+                order: None,
+            },
+            Function {
+                name: "search",
+                arguments: [Some(Argument::Folded), None, None],
+                sql: "? IS NOT NULL",
+                number: false,
+                order: Some(("CASE WHEN song.title = ? THEN 0 ELSE 1 END", 1)),
+            },
+            Function {
+                name: "in_ranking",
+                arguments: [Some(Argument::Path("ranking_entry", "ranking")), None, None],
+                sql: "song.title IN (SELECT title FROM ranking_entry WHERE ranking GLOB ?)",
+                number: false,
+                order: Some((
+                    "(SELECT MIN(position) FROM ranking_entry WHERE title = song.title AND ranking GLOB ?)",
+                    1,
+                )),
             },
         ],
         lists: &[List {
@@ -889,6 +1099,87 @@ mod tests {
             })
             .unwrap();
         Ok(found.map(Result::unwrap).collect())
+    }
+
+    #[test]
+    fn number_functions_and_ranking_set_the_default_order() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(DATA).unwrap();
+        conn.execute_batch(
+            "ALTER TABLE song ADD COLUMN levels TEXT;
+            UPDATE song SET levels = '[{\"level\": 9, \"chartCount\": 3}, {\"level\": 11, \"chartCount\": 2}]'
+                WHERE title = 'One';
+            CREATE TABLE ranking_entry (ranking TEXT, title TEXT, position INTEGER);
+            INSERT INTO ranking_entry VALUES ('rankings/a', 'Two', 1), ('rankings/a', 'One', 2);",
+        )
+        .unwrap();
+        let run = |filter: &str| -> Result<(Vec<String>, Option<DefaultOrder>), Error> {
+            let condition = compile(&conn, &TABLE, &alice(), Some(filter))?;
+            let mut statement = conn
+                .prepare(&format!(
+                    "SELECT title FROM song WHERE {} ORDER BY rowid",
+                    condition.sql
+                ))
+                .unwrap();
+            let titles = statement
+                .query_map(rusqlite::params_from_iter(condition.values), |row| {
+                    row.get(0)
+                })
+                .unwrap()
+                .map(Result::unwrap)
+                .collect::<Vec<_>>();
+            Ok((titles, condition.order))
+        };
+        assert_eq!(run("chart_count(9, 11) == 5").unwrap().0, ["One"]);
+        assert_eq!(
+            run("chart_count(1, 2) >= 1").unwrap().0,
+            Vec::<String>::new()
+        );
+        assert_eq!(run("chart_count(9, 11) < 6").unwrap().0, ["One"]);
+        assert_eq!(run("chart_count(9, 11) != 3").unwrap().0, ["One"]);
+        assert_eq!(run("chart_count(1, 2) == 0").unwrap().0, ["One"]);
+        assert_eq!(run("chart_count(1, 2) <= 2").unwrap().0, ["One"]);
+        assert_eq!(run("chart_count(1, 2) >= 0").unwrap().0, ["One"]);
+        assert_eq!(run("chart_count(1, 2) != 3").unwrap().0, ["One"]);
+        assert_eq!(
+            run("chart_count(9, 11) == null").unwrap().0,
+            ["Two", "50%_O'ne"]
+        );
+        let (titles, order) = run(r#"in_ranking("rankings/a")"#).unwrap();
+        assert_eq!(titles, ["One", "Two"]);
+        let order = order.unwrap();
+        assert!(
+            order.sql.contains("ranking_entry.position") || order.sql.contains("MIN(position)")
+        );
+        assert_eq!(order.values, [Value::Text("rankings/a".to_owned())]);
+        for filter in [
+            r#"in_ranking("rankings/a") && search("One")"#,
+            r#"search("One") && in_ranking("rankings/a")"#,
+        ] {
+            let (_, order) = run(filter).unwrap();
+            let order = order.unwrap();
+            assert!(
+                order.sql.contains("ranking_entry.position") || order.sql.contains("MIN(position)"),
+                "{filter}: {order:?}"
+            );
+            assert_eq!(order.values, [Value::Text("rankings/a".to_owned())]);
+        }
+        for filter in [
+            r#"in_ranking("rankings/none")"#,
+            r#"in_ranking("rankings/a") && in_ranking("rankings/a")"#,
+            r#"in_ranking("rankings/a") || in_ranking("rankings/a")"#,
+            r#"chart_count("DANCE_SINGLE", 9, 11) >= 1"#,
+            r"chart_count(9) >= 1",
+            r"chart_count(9, 11)",
+        ] {
+            let error = run(filter).unwrap_err();
+            let reason = if filter.contains("rankings/none") {
+                "NOT_FOUND"
+            } else {
+                "INVALID_FILTER"
+            };
+            assert_eq!(error.reason().proto_name(), reason, "{filter}");
+        }
     }
 
     #[test]

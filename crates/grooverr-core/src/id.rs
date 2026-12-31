@@ -12,6 +12,18 @@ pub fn from_name(name: &str) -> String {
     from_name_and(name, name)
 }
 
+/// The ID of something that is known by its name alone and is not cut, such as a publication: `G. Rosewood` is
+/// `g-rosewood`.
+#[must_use]
+pub fn from_name_alone(name: &str) -> String {
+    let slug = slug::slugify(name);
+    if slug.is_empty() {
+        sha256(name.nfc().collect::<String>().as_bytes())[..6].to_owned()
+    } else {
+        slug
+    }
+}
+
 /// The ID of something that needs more than its name to be known, such as a folder by its directory.
 ///
 /// `hashed` has all that tells it apart from others with the same name.
@@ -69,6 +81,15 @@ mod tests {
     #[test]
     fn both_unicode_forms_are_the_same_name() {
         assert_eq!(from_name("Caf\u{e9}"), from_name("Cafe\u{301}"));
+    }
+
+    #[test]
+    fn names_alone_have_only_their_slug() {
+        assert_eq!(from_name_alone("G. Rosewood"), "g-rosewood");
+        assert_eq!(from_name_alone("Spooty!"), from_name_alone("Spooty"));
+        assert_eq!(from_name_alone("♪").len(), 6);
+        let long = "a".repeat(50);
+        assert_eq!(from_name_alone(&long), long);
     }
 
     #[test]

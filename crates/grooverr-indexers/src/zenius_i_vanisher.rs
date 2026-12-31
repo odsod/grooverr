@@ -116,7 +116,11 @@ pub(crate) async fn rankings(
             page_url: Some(format!("{SITE}simfiles.php?category={id}")),
             ..Ranking::default()
         };
-        lists.push(RankingList { ranking, entries });
+        lists.push(RankingList {
+            ranking,
+            entries,
+            levels: std::collections::HashMap::new(),
+        });
     }
     Ok(lists)
 }

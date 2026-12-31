@@ -43,4 +43,5 @@ The model to copy is Library: [`_app.library.tsx`](src/routes/_app.library.tsx) 
 ## Tests
 
 - A flow that a person does: Playwright in `e2e/`, against the real program with made-up songs. Find things by role and name.
+- **No test asks a real site.** [`server.ts`](e2e/server.ts) cuts the program off from them, and a flow that needs one gives its answer itself.
 - A function with rules: Vitest beside it. No test of how a component is built inside.

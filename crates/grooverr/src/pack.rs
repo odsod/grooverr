@@ -9,7 +9,7 @@ use std::{collections::HashMap, path::Path};
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
-use grooverr_core::id;
+use grooverr_core::{id, text::fold};
 use grooverr_deadsync::series::{join, split};
 use grooverr_proto::v1::{
     CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, ListPacksRequest, ListPacksResponse,
@@ -437,18 +437,18 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         .unwrap_or(&found.folder_time);
     let sql = "INSERT INTO pack (path, folder_name, place, folder_time, display_name, translit_title,
             sort_title, series_folder_name, series, series_display_name, year, sync, corrected, banner, background,
-            problems, incomplete, page_url, create_time, update_time, series_position)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18)
+            problems, incomplete, page_url, create_time, update_time, series_position, folded_name)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, NULL, NULL, ?4, ?17, ?18, ?19)
         ON CONFLICT (path) DO UPDATE SET place = ?3, folder_time = ?4, display_name = ?5,
             translit_title = ?6, sort_title = ?7, series_folder_name = ?8, series = ?9,
             series_display_name = ?10, year = ?11, sync = ?12, corrected = ?13, banner = ?14, background = ?15,
-            problems = ?16, update_time = ?17, series_position = ?18";
+            problems = ?16, update_time = ?17, series_position = ?18, folded_name = ?19";
     conn.prepare_cached(sql)?.execute(params![
         pack.path,
         pack.folder_name,
         found.place,
         found.folder_time,
-        display_name,
+        &display_name,
         pack.translit_title,
         pack.sort_title,
         pack.series_folder_name,
@@ -466,6 +466,7 @@ pub fn insert(conn: &Connection, found: &OnDisk) -> Result<(), Error> {
         problems::to_json(&pack.problems)?,
         update_time,
         series_position,
+        fold(&display_name),
     ])?;
     let sql = "UPDATE song_text SET pack = ?1
         WHERE rowid IN (SELECT song.id FROM song JOIN pack ON pack.id = song.pack WHERE pack.path = ?2)";
