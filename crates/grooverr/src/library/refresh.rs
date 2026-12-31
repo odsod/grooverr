@@ -470,10 +470,17 @@ pub(crate) async fn reload_packs(
             Ok((pack_dirs, before))
         })
         .await?;
-    let found = {
+    let mut found = {
         let directory = directory.clone();
         blocking(move || Ok(on_disk(&directory, scan_packs(&directory, &pack_dirs)))).await?
     };
+    // Only a look at the whole library finds the songs that are too deep, and a correction moves none.
+    for (found, _) in &mut found.packs {
+        let old = before.iter().find(|(old, _)| old.path == found.pack.path);
+        if let Some((old, _)) = old {
+            found.pack.problems.clone_from(&old.problems);
+        }
+    }
     let wanted = Arc::clone(&paths);
     let root = directory.clone();
     let compare =

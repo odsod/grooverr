@@ -415,6 +415,11 @@ async fn songs_too_deep_in_a_pack_are_a_problem_of_the_pack() {
     assert_eq!(issues.len(), 1);
     assert_eq!(issues[0]["resource"], found["path"]);
 
+    // A correction reads only this pack again.
+    let update = json!({"path": found["path"], "pack": {"year": 2004}});
+    let updated = server.editor().call("UpdatePack", update).await.unwrap();
+    assert_eq!(updated["problems"], found["problems"]);
+
     let delete = json!({"path": found["path"], "force": true});
     server.admin().call("DeletePack", delete).await.unwrap();
     assert!(!pack.exists());
