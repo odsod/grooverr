@@ -29,13 +29,13 @@ test("AC-27: Discover opens on all kinds, and shows only the events that are act
   grooverr,
 }) => {
   await openDiscover(page, grooverr, "");
-  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Top step artists/]);
+  await expect(tab(page, /./)).toHaveText([/^All/, /^Events/, /^Packs/, /^Songs/, /^Step artists/]);
   await expect(tab(page, /^All/)).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Active eventsView all 3",
     "Packs",
     "Songs",
-    "Top step artists",
+    "Step artists",
   ]);
   const cards = page.getByRole("list", { name: "Active events" }).getByRole("listitem");
   await expect(cards).toHaveCount(2);
@@ -71,12 +71,13 @@ test("AC-26: a song of several packs is in the list of all songs once, and names
 test("compare step artists and events by their packs", async ({ page, grooverr }) => {
   await openDiscover(page, grooverr, "?show=artists");
   const artists = page.getByRole("list", { name: "Step artists" }).getByRole("listitem");
-  await expect(artists).toHaveText([/^1Oda North/, /^2M. Vale/]);
-  const order = page.getByLabel("Order");
-  await order.selectOption("Most played");
-  // The place is that of the top list.
   await expect(artists).toHaveText([/^M. Vale.*946/, /^Oda North.*905/]);
-  await tab(page, /^Events/).click();
+  const order = page.getByLabel("Order");
+  await expect(order.locator("option:checked")).toHaveText("Most played");
+  // The place is that of the top list that somebody chose.
+  await page.goto("/discover?show=artists&list=indexers/itgcontent/rankings/step-artists");
+  await expect(artists).toHaveText([/^1Oda North/, /^2M. Vale/]);
+  await page.goto("/discover?show=events&order=played");
   await expect(page.getByRole("list", { name: "Events" })).toBeVisible();
   await order.selectOption("Time");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["On now1", "To come1", "20251"]);
@@ -232,9 +233,9 @@ test("open an event from the row of a pack, see its packs and songs, and go back
 
 test("find a step artist by another name, and what there is by them", async ({ page, grooverr }) => {
   const sites = await openDiscover(page, grooverr);
-  await tab(page, /^Top step artists/).click();
+  await tab(page, /^Step artists/).click();
   const artists = page.getByRole("list", { name: "Step artists" }).getByRole("listitem");
-  await expect(artists).toHaveText([/^1Oda North/, /^2M. Vale/]);
+  await expect(artists).toHaveText([/^M. Vale.*946/, /^Oda North.*905/]);
   await page.getByLabel("Search all sites").fill("mvale");
   await expect(artists).toHaveText([/^M. Valealso MVale/]);
   // This asks a site, so only for one that is open.

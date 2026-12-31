@@ -119,7 +119,8 @@ The base is `https://api.arrowcloud.dance`. All of these answered without a logi
 
 - **No address orders songs or charts by plays.**
 - **The popularity of a pack is a sum over its plays of the last 90 days.** A play of today counts 1, and that falls evenly to 0 after 90 days. It is made every 6 hours.
-- It counts all plays. The lists of plays have only those with a score for ITG, EX or HardEX, which can be why they have fewer.
+- It counts all plays. The lists of plays have only those with a score for ITG, EX or HardEX, and seem to leave out failed ones: of 600 plays, none had a grade below C, and the lowest score was 65 %.
+  So the plays of songs are lower than those of their pack, and hard packs lack the most: 4 % of an easy one, and half of a hard one. The list of a single chart gives the same number as that of its pack.
 - **`/scores/recent` has the plays of all packs.** It gives 50 to a page and 10 pages, on purpose. On one morning, 500 plays went back 8 hours.
 - A list of plays cannot leave out fields, and the API does not compress. A play has about 6 kB, and most of that is about the chart.
 - New features are first talked about on their Discord.

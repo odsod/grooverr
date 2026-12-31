@@ -25,7 +25,7 @@ date: 2026-12-30
 - **The plays are those of the packs, and not of the charts.** Sites rarely say who made a single chart. A pack by several people counts for each of them, and the
   name of the field says so: `publication_weekly_play_count`.
 - **There is no number of charts or songs,** because it would be too low for nearly everybody, for the same reason.
-- Discover shows the step artists in the order of a ranking. Each opens to their packs.
+- Discover shows the step artists whose packs people play most first. A row shows the number that decides its place, so nobody has to guess the order. The ranking of a site is a top list to choose. Each opens to their packs.
 
 ### Who is one
 

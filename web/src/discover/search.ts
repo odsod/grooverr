@@ -25,9 +25,6 @@ export const SIZES = {
   large: { name: "30 songs and up", filter: "song_count >= 30" },
 };
 
-/** The value of `list` that takes the usual top list away. */
-export const NO_LIST = "none";
-
 /** What the address of Discover says: the tab, the words, the filters, the order, and what is open. */
 export type DiscoverSearch = LevelRange & {
   /** Not set is all. */
@@ -39,7 +36,7 @@ export type DiscoverSearch = LevelRange & {
   type?: keyof typeof STEPS_TYPES | undefined;
   /** The site that must have it. */
   site?: string | undefined;
-  /** The path of a ranking, or `NO_LIST`. */
+  /** The path of a ranking. */
   list?: string | undefined;
   /** The first and the last year. */
   from?: number | undefined;
@@ -191,28 +188,21 @@ const ENTRY_TYPES: Partial<Record<RankingEntry_Type, Kind>> = {
 };
 
 /** The ranking that somebody chose. */
-function chosenList({ list }: DiscoverSearch, rankings: Ranking[]): Ranking | undefined {
+export function listOf({ list }: DiscoverSearch, rankings: Ranking[]): Ranking | undefined {
   return rankings.find(({ path }) => path === list);
 }
 
 /** If somebody looks for something, and not at all there is. */
 export function isNarrowed(search: DiscoverSearch, rankings: Ranking[]): boolean {
-  return search.q !== undefined || filtersOf(search).length > 0 || chosenList(search, rankings) !== undefined;
+  return search.q !== undefined || filtersOf(search).length > 0 || listOf(search, rankings) !== undefined;
 }
 
 /** The kinds that all filters can be used for. */
 export function kindsOf(search: DiscoverSearch, rankings: Ranking[]): Kind[] {
-  const list = chosenList(search, rankings);
+  const list = listOf(search, rankings);
   return SHOWS.filter((show) => show !== "all").filter(
     (kind) => filtersOf(search).every((filter) => filter[kind]) && (!list || ENTRY_TYPES[list.entryType] === kind),
   );
-}
-
-/** The top list of a kind: the chosen one. As long as nothing is chosen, step artists have the first one, because it says who is popular. */
-export function listOf(search: DiscoverSearch, kind: Kind, rankings: Ranking[]): Ranking | undefined {
-  if (kind === "artists" && search.list === undefined && !isNarrowed(search, rankings))
-    return rankings.find((each) => ENTRY_TYPES[each.entryType] === kind);
-  return chosenList(search, rankings);
 }
 
 /** What fits the words and the filters, as the `filter` of the list of a kind. A song that is in several packs is there once. */
@@ -236,7 +226,7 @@ export function labelsOf(search: DiscoverSearch, ranking: Ranking | undefined, n
     text: text(search, names),
     without: Object.fromEntries(keys.map((key) => [key, undefined])),
   }));
-  return ranking ? [...labels, { text: names.list(ranking.path), without: { list: NO_LIST } }] : labels;
+  return ranking ? [...labels, { text: names.list(ranking.path), without: { list: undefined } }] : labels;
 }
 
 /** If a filter leaves out what no site knows enough about. */

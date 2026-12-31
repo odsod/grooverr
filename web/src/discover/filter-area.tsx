@@ -4,7 +4,6 @@ import {
   type DiscoverSearch,
   isNarrowed,
   NO_FILTERS,
-  NO_LIST,
   rankingName,
   SIZES,
   STEPS_TYPES,
@@ -53,14 +52,12 @@ function optionsOf(all: { path: string; displayName: string }[]) {
 type FilterAreaProps = {
   search: DiscoverSearch;
   rankings: Ranking[];
-  /** The top list that is on, also the usual one. */
-  list: string | undefined;
   onChange: (change: DiscoverSearch) => void;
 };
 
 /** All filters of Discover, the same for each tab. */
-export function FilterArea({ search, rankings, list, onChange }: FilterAreaProps) {
-  const { event, artist, tag, min, max, type, site, from, to, size, missing } = search;
+export function FilterArea({ search, rankings, onChange }: FilterAreaProps) {
+  const { event, artist, tag, min, max, type, site, list, from, to, size, missing } = search;
   const { data: sites = [] } = useSites();
   const siteName = useSiteNames();
   const events = resultsOf(useEvents().data);
@@ -104,7 +101,7 @@ export function FilterArea({ search, rankings, list, onChange }: FilterAreaProps
         name="Top list"
         options={topListsOf(rankings, list, (each) => rankingName(each, siteName(siteOf(each.path))))}
         value={list}
-        onChange={(next) => onChange({ list: next ?? NO_LIST })}
+        onChange={(next) => onChange({ list: next })}
       />
       <ChoiceFilter
         name="Published from"

@@ -6,8 +6,6 @@ import {
   kindsOf,
   labelsOf,
   leavesOutUnknown,
-  listOf,
-  NO_LIST,
   orderOf,
   ordersOf,
   rankingName,
@@ -67,16 +65,6 @@ test("a filter that a kind cannot use hides the kind", () => {
   expect(kindsOf({ list: top.path }, rankings)).toEqual(["songs"]);
 });
 
-test("step artists have their top list until somebody looks for something or takes it away", () => {
-  const artists = ranking("indexers/a/rankings/artists", { entryType: RankingEntry_Type.STEP_ARTIST });
-  const all = [...rankings, artists];
-  expect(listOf({}, "artists", all)).toBe(artists);
-  expect(listOf({}, "packs", all)).toBeUndefined();
-  expect(listOf({}, "songs", all)).toBeUndefined();
-  expect(listOf({ q: "a" }, "artists", all)).toBeUndefined();
-  expect(listOf({ list: NO_LIST }, "artists", all)).toBeUndefined();
-});
-
 test("each label takes away only its own filter", () => {
   const names = { event: () => "Cup", artist: () => "Oda", site: () => "Step Harbor", list: () => "Top" };
   const search = { event: "events/e", min: 9, max: 11, site: "indexers/a" };
@@ -84,7 +72,7 @@ test("each label takes away only its own filter", () => {
     { text: "Cup", without: { event: undefined } },
     { text: "Level 9–11", without: { min: undefined, max: undefined } },
     { text: "On Step Harbor", without: { site: undefined } },
-    { text: "Top", without: { list: NO_LIST } },
+    { text: "Top", without: { list: undefined } },
   ]);
   expect(leavesOutUnknown({ tag: "stream" })).toBe(true);
   expect(leavesOutUnknown({ event: "events/e" })).toBe(false);
@@ -93,6 +81,7 @@ test("each label takes away only its own filter", () => {
 test("the most played packs are first, or those of a top list as in the list", () => {
   expect(orderOf("packs", {}, undefined).orderBy).toBe("-weekly_play_count");
   expect(orderOf("packs", {}, week).value).toBe("list");
+  expect(orderOf("artists", {}, undefined).orderBy).toBe("-publication_weekly_play_count");
   expect(orderOf("packs", { order: "name" }, week).orderBy).toBe("display_name");
 });
 

@@ -29,11 +29,11 @@ import { Unreachable } from "@/discover/unreachable";
 import { resultsOf, useCatalogue, useCounts, useNames } from "@/discover/use-catalogue";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 
-const KINDS: Record<Kind, { name: string; one: string; top?: string }> = {
+const KINDS: Record<Kind, { name: string; one: string }> = {
   events: { name: "Events", one: "event" },
   packs: { name: "Packs", one: "pack" },
   songs: { name: "Songs", one: "song" },
-  artists: { name: "Step artists", one: "step artist", top: "Top step artists" },
+  artists: { name: "Step artists", one: "step artist" },
 };
 
 type ResultsProps = {
@@ -53,16 +53,10 @@ export function Results({ search, rankings, opened, hasFilterArea, onChange }: R
   const kinds = kindsOf(search, rankings);
   const { show: asked = "all", q, event, tag } = search;
   const show = asked === "all" || kinds.includes(asked) ? asked : "all";
-  // In "All", only a list that somebody chose is a filter.
-  const ranking = listOf(search, show === "all" ? "packs" : show, rankings);
-  // As long as nothing is chosen, step artists show a top list, and not all that there is.
-  const nameOf = (kind: Kind) => {
-    const { name, top = name } = KINDS[kind];
-    return search.list === undefined && listOf(search, kind, rankings) ? top : name;
-  };
+  const ranking = listOf(search, rankings);
   const tabs = [
     { type: "all" as const, name: "All", total: undefined },
-    ...kinds.map((kind) => ({ type: kind, name: nameOf(kind), total: totals[kind] })),
+    ...kinds.map((kind) => ({ type: kind, name: KINDS[kind].name, total: totals[kind] })),
   ];
   const isEmpty = show === "all" && kinds.every((kind) => totals[kind] === 0);
   // Without words and filters, only the events that matter now show.
@@ -70,7 +64,7 @@ export function Results({ search, rankings, opened, hasFilterArea, onChange }: R
   const list = { lists, search, rankings, opened, onChange };
   return (
     <>
-      {hasFilterArea && <FilterArea search={search} rankings={rankings} list={ranking?.path} onChange={onChange} />}
+      {hasFilterArea && <FilterArea search={search} rankings={rankings} onChange={onChange} />}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <ResultTabs tabs={tabs} value={show} onChange={(next) => onChange({ show: next })} />
         {q !== undefined && kinds.includes("songs") && totals.songs === undefined && (
@@ -127,7 +121,7 @@ export function Results({ search, rankings, opened, hasFilterArea, onChange }: R
               );
             return (
               // Until it is known how many there are, the place is there.
-              <Few key={kind} name={nameOf(kind)} total={totals[kind] ?? 1} onAll={onAll}>
+              <Few key={kind} name={KINDS[kind].name} total={totals[kind] ?? 1} onAll={onAll}>
                 <KindList kind={kind} isShort {...list} />
               </Few>
             );

@@ -14,18 +14,12 @@ type Asked = { search: DiscoverSearch; rankings: Ranking[] };
 /** The list of each kind, how many there are (not set until it is known), and the sites that could not say all. */
 export function useKindLists({ search, rankings }: Asked) {
   const kinds = kindsOf(search, rankings);
-  const ofArtists = listOf(search, "artists", rankings);
-  const ofPacks = listOf(search, "packs", rankings);
-  const ofSongs = listOf(search, "songs", rankings);
-  const orderBy = (kind: Kind, ranking: Ranking | undefined) => orderOf(kind, search, ranking).orderBy;
-  const events = useEvents(filterOf("events", search), orderBy("events", undefined), kinds.includes("events"));
-  const artists = useStepArtists(
-    filterOf("artists", search, ofArtists),
-    orderBy("artists", ofArtists),
-    kinds.includes("artists"),
-  );
-  const packs = usePublications(filterOf("packs", search, ofPacks), orderBy("packs", ofPacks), kinds.includes("packs"));
-  const songs = useFoundSongs(filterOf("songs", search, ofSongs), orderBy("songs", ofSongs), kinds.includes("songs"));
+  const ranking = listOf(search, rankings);
+  const orderBy = (kind: Kind) => orderOf(kind, search, ranking).orderBy;
+  const events = useEvents(filterOf("events", search), orderBy("events"), kinds.includes("events"));
+  const artists = useStepArtists(filterOf("artists", search, ranking), orderBy("artists"), kinds.includes("artists"));
+  const packs = usePublications(filterOf("packs", search, ranking), orderBy("packs"), kinds.includes("packs"));
+  const songs = useFoundSongs(filterOf("songs", search, ranking), orderBy("songs"), kinds.includes("songs"));
   const totals: Record<Kind, number | undefined> = {
     events: totalOf(events),
     artists: totalOf(artists),
@@ -64,7 +58,7 @@ export function KindList({ kind, lists, isShort, opened, ...props }: KindListPro
           artists={resultsOf(lists.artists.data).slice(0, count)}
           hasAliases={search.q !== undefined}
           // Words leave some of a top list out.
-          hasPlaces={search.q === undefined && orderOf(kind, search, listOf(search, kind, rankings)).value === "list"}
+          hasPlaces={search.q === undefined && orderOf(kind, search, listOf(search, rankings)).value === "list"}
         />
       )}
       {kind === "packs" && (
