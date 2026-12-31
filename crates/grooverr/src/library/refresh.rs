@@ -246,19 +246,19 @@ fn song_on_disk(
     let folder = fs::metadata(&song.folder).ok()?;
     let pack_dir = song.folder.parent()?;
     let relative_in_pack = song.simfile.strip_prefix(pack_dir).ok()?;
-    let (original, corrected) =
-        pack::originals::song_state(pack_dir, relative_in_pack, &song.simfile);
+    let state = pack::originals::song_state(pack_dir, relative_in_pack, &song.simfile);
     let found = song::OnDisk {
         path: format!("{pack}/songs/{}", id::from_name(&name)),
         pack_folder: pack_folder.to_owned(),
         place: relative_in(directory, &song.folder)?,
         simfile: relative_in(directory, &song.simfile)?,
-        corrected,
+        corrected: state.corrected,
+        sync_corrected: state.sync_corrected,
         version: Version {
             simfile_size: i64::try_from(simfile.len()).ok()?,
             simfile_time: time::of_file(&simfile),
             folder_time: time::of_file(&folder),
-            original,
+            original: state.original,
         },
     };
     Some((found, name))

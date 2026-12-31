@@ -9,6 +9,7 @@ design:
   - ../adr/0036-files-on-another-host.md
   - ../adr/0033-places-and-patterns.md
   - ../adr/0004-original-files.md
+  - ../adr/0044-convert-dwi.md
 ---
 
 # PRD: Discovery
@@ -34,6 +35,7 @@ design:
   pack shows as incomplete. "Get all" brings the rest from the same place.
 - The pack that is there is another copy, with songs that the download does not have → nothing is added, and the queue says why.
 - Paste a link or upload an archive → it goes through the same queue.
+- A download has songs in an old format that the game does not read → they are converted, and can be played like all others.
 - Paste a link to a pack on StepManiaOnline, or to a file on Google Drive or Dropbox → Grooverr gets the file behind it.
 - A new pack is in the game after the sync and the next start or reload. The player can put its songs on a list at once.
 - Open a pack in the results → its songs with their levels show, where the indexer offers them. Each can be
@@ -51,7 +53,7 @@ design:
 - A song cannot be found in the archive of its pack → the queue says so, and to get the whole pack.
 - A download stops → the queue shows the reason and a way to try again.
 - A link has no file that Grooverr can get, such as one to Mega or to a web page → the queue says so, and to get the file in a browser and upload it.
-- An archive has no songs, or is not safe to open → it stays in the queue with the
+- An archive has no songs, none that the game can play, or is not safe to open → it stays in the queue with the
   reason, and nothing is added to the library.
 - The server restarts during a download → the item is still in the queue.
 
@@ -88,6 +90,7 @@ design:
 23. **AC-25** The plays of the most played packs are counted first, and those of a pack not again within 7 days, also after a new start. _Check: system test._
 24. **AC-26** A song that is in several packs can show once, and names its other packs. _Check: system test and page flow._
 25. **AC-27** Discover opens on "All", with only the active events as cards. _Check: page flow._
+26. **AC-28** A download with only songs in an old format → those that can be converted can be played, and the others say why. _Check: system test._
 
 ## Boundaries
 

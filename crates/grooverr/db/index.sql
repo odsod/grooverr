@@ -96,6 +96,8 @@ CREATE TABLE song (
   sync TEXT NOT NULL,
   -- If Grooverr changed a simfile of this song, and has the original.
   corrected INTEGER NOT NULL DEFAULT 0,
+  -- If the sync is corrected, and not only the format.
+  sync_corrected INTEGER NOT NULL DEFAULT 0,
   -- If an original of the simfile is kept.
   original INTEGER NOT NULL DEFAULT 0,
   page_url TEXT,

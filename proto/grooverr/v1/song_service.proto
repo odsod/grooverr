@@ -9,7 +9,7 @@ import "grooverr/v1/access.proto";
 import "grooverr/v1/song.proto";
 import "grooverr/v1/song_preview.proto";
 
-// Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
+// Find the songs of the library by title, artist or what uses them, convert old ones, correct their sync, restore them, and delete them.
 // Their charts are in ChartService: search there for something to play at a level, or that a player has not played.
 service SongService {
   // Gets a song.
@@ -38,7 +38,15 @@ service SongService {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
-  // Puts all simfiles of a song back from their originals, then deletes the originals. DeadSync shows a changed offset
+  // Makes an `.sm` of the `.dwi` of a song, because DeadSync does not read a `.dwi`. The `.dwi` stays, and RestoreSong takes the
+  // new file away. A song with an `.sm` or `.ssc` stays as it is, so to call it again changes nothing. If the `.dwi` cannot be
+  // converted, this fails with `BLOCKED_BY_PROBLEM`, and the problem says why. The game shows the song after "Reload
+  // Songs/Courses". Downloads are converted without this call.
+  rpc ConvertSong(ConvertSongRequest) returns (Song) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Puts all simfiles of a song back from their originals, then deletes the originals. An `.sm` that ConvertSong made goes. DeadSync shows a changed offset
   // only after "Reload Songs/Courses". If a simfile was changed by a person or the game since Grooverr corrected it,
   // this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the person.
   rpc RestoreSong(RestoreSongRequest) returns (Song) {
@@ -153,6 +161,16 @@ message ListSongsResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of ConvertSong.
+message ConvertSongRequest {
+  // The song.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song",
+    (buf.validate.field).required = true
+  ];
 }
 
 // The request of CorrectSongSync.

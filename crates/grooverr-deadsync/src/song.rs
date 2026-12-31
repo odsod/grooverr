@@ -23,7 +23,10 @@ use rssp::{
     timing::TimingFormat,
 };
 
-use crate::movement::{FeetReader, trusted_rating};
+use crate::{
+    dwi::{convert, is_dwi},
+    movement::{FeetReader, trusted_rating},
+};
 
 /// Reads simfiles. Each thread has its own, because it keeps its memory from one song to the next.
 pub struct SongReader {
@@ -153,6 +156,12 @@ impl SongReader {
             file: simfile.to_owned(),
             reason,
         };
+        if is_dwi(simfile) {
+            // DeadSync would only say that it does not know the format.
+            convert(simfile.parent().unwrap_or(simfile))?;
+            let reason = "it is a `.dwi`. ConvertSong or ConvertPack makes an `.sm` of it";
+            return Err(not_readable(reason.to_owned()));
+        }
         let bytes = fs::read(simfile).map_err(|source| ReadError::File {
             file: simfile.to_owned(),
             source,

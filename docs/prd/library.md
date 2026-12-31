@@ -8,6 +8,7 @@ design:
   - ../adr/0034-order-of-the-series.md
   - ../adr/0006-file-sync-is-external.md
   - ../adr/0043-movement-rating.md
+  - ../adr/0044-convert-dwi.md
 ---
 
 # PRD: Library
@@ -51,6 +52,8 @@ design:
 - Download a pack of a series that has a place → it is in that series.
 - The sync of a song is unknown → the song is marked.
 - A user says that a pack or a song has ITG sync → it plays in sync with all others. The game shows it after the sync and "Reload Songs/Courses".
+- A song or a pack is in an old format that the game does not read → an Editor or an agent converts it, and the game shows it after the sync and "Reload
+  Songs/Courses". The old file stays.
 - A pack or song that Grooverr changed is marked → restore it, and all is as it was.
 - Corrections need the Editor role.
 
@@ -62,7 +65,8 @@ design:
 ### When something fails
 
 - A simfile cannot be read → the song is listed with the reason.
-- The game can read no song of a pack → the health issues name the pack and say why.
+- The game can read no song of a pack → the pack is listed, and each song says why. If the pack itself cannot be read, the health issues name it.
+- An old song cannot be converted → it stays as it is and says why. The others of its pack are converted.
 - What a chart plays like is not known, such as for two pads, for an easy chart or for a keyboard → the page says so, and never shows zero.
   A filter by it does not find the chart.
 - The library cannot be written → all else works. A correction says so, and changes nothing.
@@ -123,6 +127,10 @@ design:
     charts, and at most one level away for at least 98%. _Check: bench._
 26. **AC-26** Grooverr is updated from a version without ratings → all songs get them without help, and hearts and playlists stay. _Check: system
     test._
+27. **AC-27** A converted song has the same steps at the same time as its old file, in the game. _Check: system test._
+28. **AC-28** A pack is converted, and then restored → each of its files is byte-identical to before, and no file is left over, also if the database was deleted
+    in between. To convert it twice changes nothing. _Check: system test._
+29. **AC-29** One song of a pack cannot be converted → it says why, no file of it changes, and the others are converted. _Check: system test._
 
 ## Boundaries
 
@@ -135,6 +143,6 @@ design:
 
 - Rate how hard a chart is to read, or to score well on. The rating is only about movement.
 - Hide songs in the game. A player chooses with playlists.
-- Edit steps or make simfiles.
+- Edit steps or make simfiles, but for a copy of an old one in a format that the game reads.
 - Merge songs from several packs into a new pack
   ([ADR-0003](../adr/0003-upstream-formats-first.md)).

@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/pack_service.proto.
  */
 export const file_grooverr_v1_pack_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9wYWNrX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAiLnAwoQTGlzdFBhY2tzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBARLKAgoIb3JkZXJfYnkYBCABKAlCtwK6SK0CugGpAgoIb3JkZXJfYnkSkAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb3J0X3RpdGxlYCwgYHllYXJgLCBgc29uZ19jb3VudGAsIGBjcmVhdGVfdGltZWAaiQF0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfHNvcnRfdGl0bGV8eWVhcnxzb25nX2NvdW50fGNyZWF0ZV90aW1lKSgsICotPyhkaXNwbGF5X25hbWV8c29ydF90aXRsZXx5ZWFyfHNvbmdfY291bnR8Y3JlYXRlX3RpbWUpKSopPyQnKYpPAxoBARIsCgR2aWV3GAUgASgOMhYuZ3Jvb3ZlcnIudjEuUGFjay5WaWV3QgaKTwMaAQEieAoRTGlzdFBhY2tzUmVzcG9uc2USLQoHcmVzdWx0cxgBIAMoCzIRLmdyb292ZXJyLnYxLlBhY2tCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoACLnAQoRVXBkYXRlUGFja1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECEi0KBHBhY2sYAiABKAsyES5ncm9vdmVyci52MS5QYWNrQgy6SAPIAQGKTwMaAQIScgoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQkG6SDjiATUSDGRpc3BsYXlfbmFtZRITc2VyaWVzX2Rpc3BsYXlfbmFtZRIKc29ydF90aXRsZRIEeWVhcopPAxoBASLiAQoXQmF0Y2hVcGRhdGVQYWNrc1JlcXVlc3QSRAoIcmVxdWVzdHMYASADKAsyHi5ncm9vdmVyci52MS5VcGRhdGVQYWNrUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECEh0KDXZhbGlkYXRlX29ubHkYAiABKAhCBopPAxoBATpiukhfGl0KDXJlcXVlc3RzLnBhdGgSJWVhY2ggcmVxdWVzdCBtdXN0IGhhdmUgYW5vdGhlciBgcGF0aGAaJXRoaXMucmVxdWVzdHMubWFwKHIsIHIucGF0aCkudW5pcXVlKCkiPgoYQmF0Y2hVcGRhdGVQYWNrc1Jlc3BvbnNlEiIKB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5QYWNrIm4KF1VwbG9hZFBhY2tCYW5uZXJSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIiCgVpbWFnZRgCIAEoDEITukgKyAEBegUYgICAAYpPAxoBAiJJChZDb3JyZWN0UGFja1N5bmNSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAiLNAQocQmF0Y2hDb3JyZWN0UGFja1N5bmNzUmVxdWVzdBJJCghyZXF1ZXN0cxgBIAMoCzIjLmdyb292ZXJyLnYxLkNvcnJlY3RQYWNrU3luY1JlcXVlc3RCErpICcgBAZIBAxDoB4pPAxoBAjpiukhfGl0KDXJlcXVlc3RzLnBhdGgSJWVhY2ggcmVxdWVzdCBtdXN0IGhhdmUgYW5vdGhlciBgcGF0aGAaJXRoaXMucmVxdWVzdHMubWFwKHIsIHIucGF0aCkudW5pcXVlKCkiQwodQmF0Y2hDb3JyZWN0UGFja1N5bmNzUmVzcG9uc2USIgoHcmVzdWx0cxgBIAMoCzIRLmdyb292ZXJyLnYxLlBhY2siXAoSUmVzdG9yZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIVCgVmb3JjZRgCIAEoCEIGik8DGgEBIsUBChhCYXRjaFJlc3RvcmVQYWNrc1JlcXVlc3QSRQoIcmVxdWVzdHMYASADKAsyHy5ncm9vdmVyci52MS5SZXN0b3JlUGFja1JlcXVlc3RCErpICcgBAZIBAxDoB4pPAxoBAjpiukhfGl0KDXJlcXVlc3RzLnBhdGgSJWVhY2ggcmVxdWVzdCBtdXN0IGhhdmUgYW5vdGhlciBgcGF0aGAaJXRoaXMucmVxdWVzdHMubWFwKHIsIHIucGF0aCkudW5pcXVlKCkiPwoZQmF0Y2hSZXN0b3JlUGFja3NSZXNwb25zZRIiCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuUGFjayJbChFEZWxldGVQYWNrUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQISFQoFZm9yY2UYAiABKAhCBopPAxoBATKWBwoLUGFja1NlcnZpY2USRAoHR2V0UGFjaxIbLmdyb292ZXJyLnYxLkdldFBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAIBirUYAggBElUKCUxpc3RQYWNrcxIdLmdyb292ZXJyLnYxLkxpc3RQYWNrc1JlcXVlc3QaHi5ncm9vdmVyci52MS5MaXN0UGFja3NSZXNwb25zZSIJkAIBirUYAggBEkoKClVwZGF0ZVBhY2sSHi5ncm9vdmVyci52MS5VcGRhdGVQYWNrUmVxdWVzdBoRLmdyb292ZXJyLnYxLlBhY2siCZACAoq1GAIIAhJqChBCYXRjaFVwZGF0ZVBhY2tzEiQuZ3Jvb3ZlcnIudjEuQmF0Y2hVcGRhdGVQYWNrc1JlcXVlc3QaJS5ncm9vdmVyci52MS5CYXRjaFVwZGF0ZVBhY2tzUmVzcG9uc2UiCZACAoq1GAIIAhJWChBVcGxvYWRQYWNrQmFubmVyEiQuZ3Jvb3ZlcnIudjEuVXBsb2FkUGFja0Jhbm5lclJlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgKKtRgCCAISVAoPQ29ycmVjdFBhY2tTeW5jEiMuZ3Jvb3ZlcnIudjEuQ29ycmVjdFBhY2tTeW5jUmVxdWVzdBoRLmdyb292ZXJyLnYxLlBhY2siCZACAoq1GAIIAhJ5ChVCYXRjaENvcnJlY3RQYWNrU3luY3MSKS5ncm9vdmVyci52MS5CYXRjaENvcnJlY3RQYWNrU3luY3NSZXF1ZXN0GiouZ3Jvb3ZlcnIudjEuQmF0Y2hDb3JyZWN0UGFja1N5bmNzUmVzcG9uc2UiCZACAoq1GAIIAhJMCgtSZXN0b3JlUGFjaxIfLmdyb292ZXJyLnYxLlJlc3RvcmVQYWNrUmVxdWVzdBoRLmdyb292ZXJyLnYxLlBhY2siCZACAoq1GAIIAhJtChFCYXRjaFJlc3RvcmVQYWNrcxIlLmdyb292ZXJyLnYxLkJhdGNoUmVzdG9yZVBhY2tzUmVxdWVzdBomLmdyb292ZXJyLnYxLkJhdGNoUmVzdG9yZVBhY2tzUmVzcG9uc2UiCZACAoq1GAIIAhJMCgpEZWxldGVQYWNrEh4uZ3Jvb3ZlcnIudjEuRGVsZXRlUGFja1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiBoq1GAIIA2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_pack]);
+  fileDesc("Ch5ncm9vdmVyci92MS9wYWNrX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAiLnAwoQTGlzdFBhY2tzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBARLKAgoIb3JkZXJfYnkYBCABKAlCtwK6SK0CugGpAgoIb3JkZXJfYnkSkAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb3J0X3RpdGxlYCwgYHllYXJgLCBgc29uZ19jb3VudGAsIGBjcmVhdGVfdGltZWAaiQF0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfHNvcnRfdGl0bGV8eWVhcnxzb25nX2NvdW50fGNyZWF0ZV90aW1lKSgsICotPyhkaXNwbGF5X25hbWV8c29ydF90aXRsZXx5ZWFyfHNvbmdfY291bnR8Y3JlYXRlX3RpbWUpKSopPyQnKYpPAxoBARIsCgR2aWV3GAUgASgOMhYuZ3Jvb3ZlcnIudjEuUGFjay5WaWV3QgaKTwMaAQEieAoRTGlzdFBhY2tzUmVzcG9uc2USLQoHcmVzdWx0cxgBIAMoCzIRLmdyb292ZXJyLnYxLlBhY2tCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoACLnAQoRVXBkYXRlUGFja1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECEi0KBHBhY2sYAiABKAsyES5ncm9vdmVyci52MS5QYWNrQgy6SAPIAQGKTwMaAQIScgoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQkG6SDjiATUSDGRpc3BsYXlfbmFtZRITc2VyaWVzX2Rpc3BsYXlfbmFtZRIKc29ydF90aXRsZRIEeWVhcopPAxoBASLiAQoXQmF0Y2hVcGRhdGVQYWNrc1JlcXVlc3QSRAoIcmVxdWVzdHMYASADKAsyHi5ncm9vdmVyci52MS5VcGRhdGVQYWNrUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECEh0KDXZhbGlkYXRlX29ubHkYAiABKAhCBopPAxoBATpiukhfGl0KDXJlcXVlc3RzLnBhdGgSJWVhY2ggcmVxdWVzdCBtdXN0IGhhdmUgYW5vdGhlciBgcGF0aGAaJXRoaXMucmVxdWVzdHMubWFwKHIsIHIucGF0aCkudW5pcXVlKCkiPgoYQmF0Y2hVcGRhdGVQYWNrc1Jlc3BvbnNlEiIKB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5QYWNrIm4KF1VwbG9hZFBhY2tCYW5uZXJSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIiCgVpbWFnZRgCIAEoDEITukgKyAEBegUYgICAAYpPAxoBAiJFChJDb252ZXJ0UGFja1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECIkkKFkNvcnJlY3RQYWNrU3luY1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECIs0BChxCYXRjaENvcnJlY3RQYWNrU3luY3NSZXF1ZXN0EkkKCHJlcXVlc3RzGAEgAygLMiMuZ3Jvb3ZlcnIudjEuQ29ycmVjdFBhY2tTeW5jUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOmK6SF8aXQoNcmVxdWVzdHMucGF0aBIlZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGBwYXRoYBoldGhpcy5yZXF1ZXN0cy5tYXAociwgci5wYXRoKS51bmlxdWUoKSJDCh1CYXRjaENvcnJlY3RQYWNrU3luY3NSZXNwb25zZRIiCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuUGFjayJcChJSZXN0b3JlUGFja1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECEhUKBWZvcmNlGAIgASgIQgaKTwMaAQEixQEKGEJhdGNoUmVzdG9yZVBhY2tzUmVxdWVzdBJFCghyZXF1ZXN0cxgBIAMoCzIfLmdyb292ZXJyLnYxLlJlc3RvcmVQYWNrUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOmK6SF8aXQoNcmVxdWVzdHMucGF0aBIlZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGBwYXRoYBoldGhpcy5yZXF1ZXN0cy5tYXAociwgci5wYXRoKS51bmlxdWUoKSI/ChlCYXRjaFJlc3RvcmVQYWNrc1Jlc3BvbnNlEiIKB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5QYWNrIlsKEURlbGV0ZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIVCgVmb3JjZRgCIAEoCEIGik8DGgEBMuQHCgtQYWNrU2VydmljZRJECgdHZXRQYWNrEhsuZ3Jvb3ZlcnIudjEuR2V0UGFja1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgGKtRgCCAESVQoJTGlzdFBhY2tzEh0uZ3Jvb3ZlcnIudjEuTGlzdFBhY2tzUmVxdWVzdBoeLmdyb292ZXJyLnYxLkxpc3RQYWNrc1Jlc3BvbnNlIgmQAgGKtRgCCAESSgoKVXBkYXRlUGFjaxIeLmdyb292ZXJyLnYxLlVwZGF0ZVBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEmoKEEJhdGNoVXBkYXRlUGFja3MSJC5ncm9vdmVyci52MS5CYXRjaFVwZGF0ZVBhY2tzUmVxdWVzdBolLmdyb292ZXJyLnYxLkJhdGNoVXBkYXRlUGFja3NSZXNwb25zZSIJkAICirUYAggCElYKEFVwbG9hZFBhY2tCYW5uZXISJC5ncm9vdmVyci52MS5VcGxvYWRQYWNrQmFubmVyUmVxdWVzdBoRLmdyb292ZXJyLnYxLlBhY2siCZACAoq1GAIIAhJUCg9Db3JyZWN0UGFja1N5bmMSIy5ncm9vdmVyci52MS5Db3JyZWN0UGFja1N5bmNSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEnkKFUJhdGNoQ29ycmVjdFBhY2tTeW5jcxIpLmdyb292ZXJyLnYxLkJhdGNoQ29ycmVjdFBhY2tTeW5jc1JlcXVlc3QaKi5ncm9vdmVyci52MS5CYXRjaENvcnJlY3RQYWNrU3luY3NSZXNwb25zZSIJkAICirUYAggCEkwKC0NvbnZlcnRQYWNrEh8uZ3Jvb3ZlcnIudjEuQ29udmVydFBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEkwKC1Jlc3RvcmVQYWNrEh8uZ3Jvb3ZlcnIudjEuUmVzdG9yZVBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEm0KEUJhdGNoUmVzdG9yZVBhY2tzEiUuZ3Jvb3ZlcnIudjEuQmF0Y2hSZXN0b3JlUGFja3NSZXF1ZXN0GiYuZ3Jvb3ZlcnIudjEuQmF0Y2hSZXN0b3JlUGFja3NSZXNwb25zZSIJkAICirUYAggCEkwKCkRlbGV0ZVBhY2sSHi5ncm9vdmVyci52MS5EZWxldGVQYWNrUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIGirUYAggDYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_pack]);
 
 /**
  * The request of GetPack.
@@ -267,6 +267,27 @@ export const UploadPackBannerRequestSchema: GenMessage<UploadPackBannerRequest> 
   messageDesc(file_grooverr_v1_pack_service, 6);
 
 /**
+ * The request of ConvertPack.
+ *
+ * @generated from message grooverr.v1.ConvertPackRequest
+ */
+export type ConvertPackRequest = Message<"grooverr.v1.ConvertPackRequest"> & {
+  /**
+   * The pack.
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+};
+
+/**
+ * Describes the message grooverr.v1.ConvertPackRequest.
+ * Use `create(ConvertPackRequestSchema)` to create a new message.
+ */
+export const ConvertPackRequestSchema: GenMessage<ConvertPackRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 7);
+
+/**
  * The request of CorrectPackSync.
  *
  * @generated from message grooverr.v1.CorrectPackSyncRequest
@@ -285,7 +306,7 @@ export type CorrectPackSyncRequest = Message<"grooverr.v1.CorrectPackSyncRequest
  * Use `create(CorrectPackSyncRequestSchema)` to create a new message.
  */
 export const CorrectPackSyncRequestSchema: GenMessage<CorrectPackSyncRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 7);
+  messageDesc(file_grooverr_v1_pack_service, 8);
 
 /**
  * The request of BatchCorrectPackSyncs.
@@ -306,7 +327,7 @@ export type BatchCorrectPackSyncsRequest = Message<"grooverr.v1.BatchCorrectPack
  * Use `create(BatchCorrectPackSyncsRequestSchema)` to create a new message.
  */
 export const BatchCorrectPackSyncsRequestSchema: GenMessage<BatchCorrectPackSyncsRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 8);
+  messageDesc(file_grooverr_v1_pack_service, 9);
 
 /**
  * The answer of BatchCorrectPackSyncs.
@@ -327,7 +348,7 @@ export type BatchCorrectPackSyncsResponse = Message<"grooverr.v1.BatchCorrectPac
  * Use `create(BatchCorrectPackSyncsResponseSchema)` to create a new message.
  */
 export const BatchCorrectPackSyncsResponseSchema: GenMessage<BatchCorrectPackSyncsResponse> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 9);
+  messageDesc(file_grooverr_v1_pack_service, 10);
 
 /**
  * The request of RestorePack.
@@ -355,7 +376,7 @@ export type RestorePackRequest = Message<"grooverr.v1.RestorePackRequest"> & {
  * Use `create(RestorePackRequestSchema)` to create a new message.
  */
 export const RestorePackRequestSchema: GenMessage<RestorePackRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 10);
+  messageDesc(file_grooverr_v1_pack_service, 11);
 
 /**
  * The request of BatchRestorePacks.
@@ -376,7 +397,7 @@ export type BatchRestorePacksRequest = Message<"grooverr.v1.BatchRestorePacksReq
  * Use `create(BatchRestorePacksRequestSchema)` to create a new message.
  */
 export const BatchRestorePacksRequestSchema: GenMessage<BatchRestorePacksRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 11);
+  messageDesc(file_grooverr_v1_pack_service, 12);
 
 /**
  * The answer of BatchRestorePacks.
@@ -397,7 +418,7 @@ export type BatchRestorePacksResponse = Message<"grooverr.v1.BatchRestorePacksRe
  * Use `create(BatchRestorePacksResponseSchema)` to create a new message.
  */
 export const BatchRestorePacksResponseSchema: GenMessage<BatchRestorePacksResponse> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 12);
+  messageDesc(file_grooverr_v1_pack_service, 13);
 
 /**
  * The request of DeletePack.
@@ -425,10 +446,10 @@ export type DeletePackRequest = Message<"grooverr.v1.DeletePackRequest"> & {
  * Use `create(DeletePackRequestSchema)` to create a new message.
  */
 export const DeletePackRequestSchema: GenMessage<DeletePackRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 13);
+  messageDesc(file_grooverr_v1_pack_service, 14);
 
 /**
- * Find the packs of the library, correct their name, series, sort title, year, banner or sync, restore them, and delete them.
+ * Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.
  *
  * @generated from service grooverr.v1.PackService
  */
@@ -512,7 +533,21 @@ export const PackService: GenService<{
     output: typeof BatchCorrectPackSyncsResponseSchema;
   },
   /**
-   * Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals.
+   * Makes an `.sm` of the `.dwi` of each song in a pack that has no other simfile, because DeadSync does not read a `.dwi`. The
+   * `.dwi` stays, and RestorePack takes the new files away. A song that cannot be converted stays as it is, and its `problems` say
+   * why. The game shows the songs after "Reload Songs/Courses". To call it again changes nothing. Downloads are converted without
+   * this call.
+   *
+   * @generated from rpc grooverr.v1.PackService.ConvertPack
+   */
+  convertPack: {
+    methodKind: "unary";
+    input: typeof ConvertPackRequestSchema;
+    output: typeof PackSchema;
+  },
+  /**
+   * Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals, and each
+   * `.sm` that Grooverr made of a `.dwi`.
    * DeadSync shows a changed offset only after "Reload Songs/Courses". If a simfile was changed by a person or the game
    * since Grooverr corrected it, this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the
    * person.

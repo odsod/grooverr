@@ -14,7 +14,12 @@ const CRATES: &[(&str, &[&str], &[&str])] = &[
     ),
     (
         "grooverr-deadsync",
-        &["grooverr-core", "grooverr-proto", "movement-rating"],
+        &[
+            "grooverr-core",
+            "grooverr-dwi",
+            "grooverr-proto",
+            "movement-rating",
+        ],
         &["rusqlite", "reqwest"],
     ),
     ("movement-rating", &[], &[]),
@@ -22,6 +27,11 @@ const CRATES: &[(&str, &[&str], &[&str])] = &[
         "grooverr-indexers",
         &["grooverr-core", "grooverr-proto"],
         &["rusqlite", "rssp"],
+    ),
+    (
+        "grooverr-dwi",
+        &[],
+        &["tokio", "rusqlite", "reqwest", "rssp"],
     ),
     ("deadsync-judge", &[], &["rusqlite", "reqwest"]),
     (

@@ -321,6 +321,8 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
     let doomed_series = format!("series/{}", id::from_name("Doomed"));
     let doomed_song = format!("{doomed_pack}/songs/{}", id::from_name("Doomed"));
     let song_pack = format!("packs/{}", id::from_name("Pack"));
+    let old_pack = format!("packs/{}", id::from_name("Old Pack"));
+    let old_song = format!("{old_pack}/songs/{}", id::from_name("Old"));
     writes.extend([
         (
             "CorrectSongSync",
@@ -331,6 +333,21 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
             "RestoreSong",
             json!({"path": song}),
             vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
+        ),
+        (
+            "ConvertSong",
+            json!({"path": old_song}),
+            vec![format!("UPDATE {old_pack}"), format!("UPDATE {old_song}")],
+        ),
+        (
+            "RestoreSong",
+            json!({"path": old_song}),
+            vec![format!("UPDATE {old_pack}"), format!("UPDATE {old_song}")],
+        ),
+        (
+            "ConvertPack",
+            json!({"path": old_pack}),
+            vec![format!("UPDATE {old_pack}"), format!("UPDATE {old_song}")],
         ),
         (
             "BatchCorrectSongSyncs",
@@ -454,6 +471,9 @@ async fn every_write_makes_an_activity() {
     let (player, _) = server.player("Other", "users/admin").await;
     TestSong::new("Song").write(&server.packs().join("Pack"));
     TestSong::new("Doomed").write(&server.packs().join("Doomed Pack"));
+    let old = server.packs().join("Old Pack/Old");
+    fs::create_dir_all(&old).unwrap();
+    fs::write(old.join("old.dwi"), "#BPM:120;#SINGLE:BASIC:1:80;").unwrap();
     server.refresh().await;
     let courses = server.folder().join("courses");
     fs::create_dir_all(&courses).unwrap();

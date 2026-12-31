@@ -30,6 +30,10 @@ pub type OwnedBatchCorrectSongSyncsResponseView = ::buffa::view::OwnedView<
         'static,
     >,
 >;
+///Shorthand for `OwnedView<ConvertSongRequestView<'static>>`.
+pub type OwnedConvertSongRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::ConvertSongRequestView<'static>,
+>;
 ///Shorthand for `OwnedView<RestoreSongRequestView<'static>>`.
 pub type OwnedRestoreSongRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::RestoreSongRequestView<'static>,
@@ -256,6 +260,12 @@ pub const SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC: ::connectrpc::Spec = ::con
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `ConvertSong` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SONG_SERVICE_CONVERT_SONG_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SongService/ConvertSong",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
 /// Static [`Spec`](::connectrpc::Spec) for the `RestoreSong` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const SONG_SERVICE_RESTORE_SONG_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.SongService/RestoreSong",
@@ -280,7 +290,7 @@ pub const SONG_SERVICE_GET_SONG_PREVIEW_SPEC: ::connectrpc::Spec = ::connectrpc:
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
+/// Find the songs of the library by title, artist or what uses them, convert old ones, correct their sync, restore them, and delete them.
 /// Their charts are in ChartService: search there for something to play at a level, or that a player has not played.
 ///
 /// # Implementing handlers
@@ -430,7 +440,33 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Puts all simfiles of a song back from their originals, then deletes the originals. DeadSync shows a changed offset
+    /// Makes an `.sm` of the `.dwi` of a song, because DeadSync does not read a `.dwi`. The `.dwi` stays, and RestoreSong takes the
+    /// new file away. A song with an `.sm` or `.ssc` stays as it is, so to call it again changes nothing. If the `.dwi` cannot be
+    /// converted, this fails with `BLOCKED_BY_PROBLEM`, and the problem says why. The game shows the song after "Reload
+    /// Songs/Courses". Downloads are converted without this call.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn convert_song<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::ConvertSongRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::Song,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Puts all simfiles of a song back from their originals, then deletes the originals. An `.sm` that ConvertSong made goes. DeadSync shows a changed offset
     /// only after "Reload Songs/Courses". If a simfile was changed by a person or the game since Grooverr corrected it,
     /// this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the person.
     ///
@@ -671,6 +707,33 @@ impl<S: SongService> SongServiceExt for S {
             .with_spec(SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC)
             .route_view(
                 SONG_SERVICE_SERVICE_NAME,
+                "ConvertSong",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::ConvertSongRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::ConvertSongRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.convert_song(ctx, sreq)
+                                .await?
+                                .encode::<crate::messages::grooverr::v1::Song>(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(SONG_SERVICE_CONVERT_SONG_SPEC)
+            .route_view(
+                SONG_SERVICE_SERVICE_NAME,
                 "RestoreSong",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -859,6 +922,12 @@ impl<T: SongService> ::connectrpc::Dispatcher for SongServiceServer<T> {
                         .with_spec(SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC),
                 )
             }
+            "ConvertSong" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(SONG_SERVICE_CONVERT_SONG_SPEC),
+                )
+            }
             "RestoreSong" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -981,6 +1050,26 @@ impl<T: SongService> ::connectrpc::Dispatcher for SongServiceServer<T> {
                         .encode::<
                             crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
                         >(format)
+                })
+            }
+            "ConvertSong" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::ConvertSongRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::ConvertSongRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::ConvertSongRequest,
+                    >::from_parts(&req, &body);
+                    svc.convert_song(ctx, req)
+                        .await?
+                        .encode::<crate::messages::grooverr::v1::Song>(format)
                 })
             }
             "RestoreSong" => {
@@ -1366,6 +1455,47 @@ where
                 &self.transport,
                 &self.config,
                 SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the ConvertSong RPC. Sends a request to /grooverr.v1.SongService/ConvertSong.
+    pub async fn convert_song(
+        &self,
+        request: crate::messages::grooverr::v1::ConvertSongRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::SongView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.convert_song_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the ConvertSong RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn convert_song_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::ConvertSongRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::SongView<'static>,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                SONG_SERVICE_CONVERT_SONG_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

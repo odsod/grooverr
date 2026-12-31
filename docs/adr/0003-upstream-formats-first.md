@@ -43,7 +43,7 @@ before we invent our own.
   ([research](../research/deadsync-songs.md#series)). A folder with the same name as the pack is no series.
 - What a songs folder can have in it, and what the two games make of it, is in the
   [research](../research/songs-filesystem.md). A folder with only a `.dwi` or `.sma` is a song with a problem, because
-  DeadSync does not read it.
+  DeadSync does not read it. A `.dwi` can be converted ([ADR-0044](0044-convert-dwi.md)).
 - Our own formats are only the database and the API.
 
 ## Alternatives considered

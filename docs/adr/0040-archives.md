@@ -36,7 +36,7 @@ date: 2026-12-30
 
 ### What is refused
 
-- An archive without a simfile, with only `.dwi` files, which DeadSync cannot read, or with songs still deeper than `Pack/Song/`.
+- An archive without a simfile, with only `.dwi` files of which none can be converted ([ADR-0044](0044-convert-dwi.md)), or with songs still deeper than `Pack/Song/`.
 - **Two packs in one archive.** One download is one pack.
 - Several songs without a pack folder in a link or an upload, because nothing names the pack.
 - **What is not safe:** a path that leads outside, a link, a special file, two entries with one path, or more files or bytes than the limits. Then nothing is written.

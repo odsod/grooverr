@@ -54,7 +54,7 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
 - [IndexerService](/docs/IndexerService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
-- [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year, banner or sync, restore them, and delete them.
+- [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.
 - [PublicationService](/docs/PublicationService): Find packs to get, from all sites at once.
@@ -63,6 +63,6 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [ScoreService](/docs/ScoreService): See what players have played, when, and how well.
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
-- [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
+- [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, convert old ones, correct their sync, restore them, and delete them.
 - [StepArtistService](/docs/StepArtistService): Find those who make steps.
 - [UserService](/docs/UserService): Manage the people and agents that use Grooverr, and what each one can do.

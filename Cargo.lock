@@ -1234,10 +1234,18 @@ dependencies = [
  "deadsync-score",
  "deadsync-simfile",
  "grooverr-core",
+ "grooverr-dwi",
  "grooverr-proto",
  "movement-rating",
  "rssp",
  "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "grooverr-dwi"
+version = "0.0.0"
+dependencies = [
  "thiserror",
 ]
 

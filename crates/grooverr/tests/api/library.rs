@@ -190,29 +190,44 @@ async fn a_song_that_cannot_be_read_says_why() {
     );
 }
 
-/// DeadSync makes no pack of it, so only a health issue can say why it is not there.
+/// DeadSync makes no pack of it. It is there, so a person can convert it.
 #[tokio::test]
-async fn a_pack_with_only_old_simfiles_says_why() {
+async fn a_pack_with_only_old_simfiles_is_listed() {
     let server = TestServer::start().await;
     TestSong::new("Good").write(&server.packs().join("Pack"));
-    for folder in ["Old Pack/Song", "Series/Old Pack 2/Song"] {
+    for folder in ["Old Pack", "Series/Old Pack 2"] {
         let folder = server.packs().join(folder);
-        fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("song.dwi"), "#TITLE:Old;").unwrap();
+        fs::create_dir_all(folder.join("Song")).unwrap();
+        fs::write(folder.join("Song/song.dwi"), "#TITLE:Old;").unwrap();
     }
+    let ini = "[Group]\nVersion=1\nDisplayTitle=Older\nSeries=Mix\nYear=2001\nSyncOffset=itg\n";
+    fs::write(server.packs().join("Old Pack/Pack.ini"), ini).unwrap();
     server.refresh().await;
-    let packs = server.list("ListPacks", json!({})).await;
-    assert_eq!(packs.len(), 1);
-    let issues = server.list("ListHealthIssues", json!({})).await;
-    let messages = issues
-        .iter()
-        .map(|issue| text(&issue["problem"], "message"));
-    let messages = messages.filter(|message| message.contains(".dwi"));
-    let messages = messages.collect::<Vec<_>>().join("\n");
-    for folder in ["/Old Pack`", "/Series/Old Pack 2`"] {
-        assert!(messages.contains(folder), "{messages}");
-    }
-    assert_eq!(messages.lines().count(), 2, "{messages}");
+    let packs = server
+        .list("ListPacks", json!({"order_by": "display_name"}))
+        .await;
+    let shown = packs.iter().map(|pack| {
+        let text = |field: &str| pack[field].as_str().unwrap_or_default().to_owned();
+        [text("displayName"), text("seriesDisplayName"), text("sync")]
+    });
+    assert_eq!(
+        shown.collect::<Vec<_>>(),
+        [
+            ["Old Pack 2", "Series", "SYNC_UNKNOWN"],
+            ["Older", "Mix", "ITG_SYNC"],
+            ["Pack", "", "SYNC_UNKNOWN"],
+        ]
+    );
+    assert_eq!(packs[1]["year"], 2001);
+    let songs = server
+        .list("ListSongs", json!({"parent": packs[0]["path"]}))
+        .await;
+    let message = text(&songs[0]["problems"][0], "message");
+    assert!(message.contains("it has no tempo"), "{message}");
+    assert_eq!(
+        server.list("ListHealthIssues", json!({})).await,
+        Vec::<Json>::new()
+    );
 }
 
 #[tokio::test]

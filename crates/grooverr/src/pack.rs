@@ -15,9 +15,9 @@ use grooverr_deadsync::series::{join, split};
 use grooverr_proto::v1::{
     BatchCorrectPackSyncsRequest, BatchCorrectPackSyncsResponse, BatchRestorePacksRequest,
     BatchRestorePacksResponse, BatchUpdatePacksRequest, BatchUpdatePacksResponse,
-    CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, LevelCount, ListPacksRequest,
-    ListPacksResponse, Pack, PackService, RestorePackRequest, StepsType, Sync, UpdatePackRequest,
-    UploadPackBannerRequest, pack::View,
+    ConvertPackRequest, CorrectPackSyncRequest, DeletePackRequest, GetPackRequest, LevelCount,
+    ListPacksRequest, ListPacksResponse, Pack, PackService, RestorePackRequest, StepsType, Sync,
+    UpdatePackRequest, UploadPackBannerRequest, pack::View,
 };
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
@@ -326,6 +326,22 @@ impl PackService for App {
             results: basic(packs),
             ..BatchCorrectPackSyncsResponse::default()
         })
+    }
+
+    async fn convert_pack(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, ConvertPackRequest>,
+    ) -> ServiceResult<Pack> {
+        let path = request.to_owned_message().path.expect("required");
+        let root = self.config.packs_dir.clone();
+        let plan = move |conn: &Connection| {
+            let layout = originals::load_pack(conn, &root, &path)?;
+            let planned = originals::plan_convert_pack(&layout)?;
+            Ok((vec![path], planned))
+        };
+        let packs = app::change_packs(self, Caller::of(&ctx).clone(), plan).await?;
+        Response::ok(only(packs))
     }
 
     async fn restore_pack(
@@ -831,7 +847,7 @@ pub fn apply_origin_and_sync(conn: &Connection, folder_name: &str) -> Result<(),
             page_url = coalesce(source.song_page_url, source.pack_page_url),
             create_time = coalesce(source.song_create_time, source.pack_create_time, source.folder_time),
             sync = CASE
-                WHEN song.corrected THEN 'NULL_SYNC'
+                WHEN song.sync_corrected THEN 'NULL_SYNC'
                 WHEN source.pack_sync <> 'SYNC_UNKNOWN' THEN source.pack_sync
                 WHEN coalesce(source.song_sync, source.pack_origin_sync) IS NOT NULL
                 THEN coalesce(source.song_sync, source.pack_origin_sync)

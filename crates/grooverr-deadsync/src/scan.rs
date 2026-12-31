@@ -11,7 +11,10 @@ use deadsync_simfile::scan::{PackScan, ScanFailure, SongScan, scan_pack_dirs, sc
 use grooverr_proto::v1::{Pack, Sync};
 use rssp::assets::resolve_song_assets;
 
-use crate::correct::{text_that_counts, value_of};
+use crate::{
+    correct::{text_that_counts, value_of},
+    dwi::is_dwi,
+};
 
 /// What is in the library.
 #[derive(Debug, Default)]
@@ -74,7 +77,9 @@ pub fn scan(directory: &Path) -> Scan {
     let (packs, failures) = scan_song_roots(&[directory.to_owned()]);
     let unreadable = unreadable_packs(directory, &packs, &failures);
     let mut scan = finish(packs, failures);
-    scan.refused.extend(unreadable);
+    let unreadable = unreadable.iter();
+    scan.packs
+        .extend(unreadable.map(|folder| unreadable_pack(directory, folder)));
     scan
 }
 
@@ -82,7 +87,15 @@ pub fn scan(directory: &Path) -> Scan {
 #[must_use]
 pub fn scan_packs(directory: &Path, pack_dirs: &[PathBuf]) -> Scan {
     let (packs, failures) = scan_pack_dirs(pack_dirs, &[directory.to_owned()]);
-    finish(packs, failures)
+    let failed = failures.iter().map(|failure| &failure.path);
+    let known = packs.iter().map(|pack| &pack.dir).chain(failed);
+    let known = known.cloned().collect::<HashSet<_>>();
+    let mut scan = finish(packs, failures);
+    let unreadable = pack_dirs.iter().filter(|folder| !known.contains(*folder));
+    let unreadable = unreadable.filter(|folder| has_unreadable_song(folder));
+    scan.packs
+        .extend(unreadable.map(|folder| unreadable_pack(directory, folder)));
+    scan
 }
 
 fn finish(mut packs: Vec<PackScan>, failures: Vec<ScanFailure>) -> Scan {
@@ -112,20 +125,19 @@ fn add_unreadable_songs(pack: &mut PackScan) {
         .map(|song| song.dir.clone())
         .collect::<HashSet<_>>();
     // A folder that cannot be listed is a failure of the scan already.
-    let folders = files_in(&pack.dir).filter(|folder| folder.is_dir() && !known.contains(folder));
-    for dir in folders {
-        let simfile = unreadable_simfile(&dir);
-        pack.songs
-            .extend(simfile.map(|simfile| SongScan { dir, simfile }));
-    }
+    let songs = unreadable_songs(&pack.dir).filter(|song| !known.contains(&song.folder));
+    pack.songs.extend(songs.map(|song| SongScan {
+        dir: song.folder,
+        simfile: song.simfile,
+    }));
 }
 
-/// The packs with no song that DeadSync reads. It makes no pack of them, also without a word.
+/// The folders of packs with no song that DeadSync reads. It makes no pack of them, also without a word.
 fn unreadable_packs(
     directory: &Path,
     packs: &[PackScan],
     failures: &[ScanFailure],
-) -> Vec<Refused> {
+) -> Vec<PathBuf> {
     let songs = packs.iter().flat_map(|pack| &pack.songs);
     let known = packs
         .iter()
@@ -143,23 +155,65 @@ fn unreadable_packs(
             unreadable.extend(packs.filter(|pack| has_unreadable_song(pack)));
         }
     }
-    let refused = unreadable.into_iter().map(|folder| Refused {
-        folder,
-        reason: "it has only `.dwi` or `.sma` simfiles, which DeadSync cannot read".to_owned(),
-    });
-    refused.collect()
+    unreadable
+}
+
+/// What `Pack.ini` and the folders say about it, as DeadSync would if it had one song to read.
+fn unreadable_pack(directory: &Path, folder: &Path) -> PackFolder {
+    let ini = pack_ini(folder);
+    let value =
+        |key| value_of(text_that_counts(&ini), key).and_then(|value| not_empty(value.to_owned()));
+    let folder_name = file_name(folder);
+    let parent = folder.parent().filter(|parent| *parent != directory);
+    let series_folder = parent.map(file_name);
+    let sync = value("SyncOffset").map(|sync| sync.to_ascii_uppercase());
+    let sync = match sync.as_deref() {
+        Some("NULL") => Sync::NULL_SYNC,
+        Some("ITG") => Sync::ITG_SYNC,
+        _ => Sync::SYNC_UNKNOWN,
+    };
+    let year = value("Year").and_then(|year| year.parse().ok());
+    let banner = value("Banner").unwrap_or_default();
+    PackFolder {
+        pack: Pack {
+            display_name: value("DisplayTitle").or_else(|| Some(folder_name.clone())),
+            folder_name: Some(folder_name),
+            translit_title: value("TranslitTitle"),
+            sort_title: value("SortTitle"),
+            series_display_name: value("Series").or_else(|| series_folder.clone()),
+            series_folder_name: series_folder,
+            year: year.filter(|year| *year > 0),
+            sync: Some(sync.into()),
+            ..Pack::default()
+        },
+        folder: folder.to_owned(),
+        banner: resolve_song_assets(folder, &banner, "").0,
+        background: background(folder),
+        songs: unreadable_songs(folder).collect(),
+        ignored: Vec::new(),
+    }
 }
 
 fn has_unreadable_song(pack: &Path) -> bool {
-    files_in(pack).any(|song| unreadable_simfile(&song).is_some())
+    unreadable_songs(pack).next().is_some()
 }
 
-fn unreadable_simfile(song: &Path) -> Option<PathBuf> {
-    files_in(song).find(|file| {
-        file.extension().is_some_and(|extension| {
-            extension.eq_ignore_ascii_case("dwi") || extension.eq_ignore_ascii_case("sma")
-        })
+fn unreadable_songs(pack: &Path) -> impl Iterator<Item = SongFolder> {
+    files_in(pack).filter_map(|folder| {
+        let simfile = unreadable_simfile(&folder)?;
+        Some(SongFolder { folder, simfile })
     })
+}
+
+/// The `.dwi` before an `.sma`, because it can be converted.
+fn unreadable_simfile(song: &Path) -> Option<PathBuf> {
+    let files = files_in(song);
+    let is_sma = |file: &PathBuf| {
+        let extension = file.extension();
+        extension.is_some_and(|extension| extension.eq_ignore_ascii_case("sma"))
+    };
+    let files = files.filter(|file| is_dwi(file) || is_sma(file));
+    files.min_by_key(|file| (!is_dwi(file), file.clone()))
 }
 
 fn files_in(folder: &Path) -> impl Iterator<Item = PathBuf> {
@@ -208,11 +262,16 @@ fn pack_folder(scan: PackScan, ignored: &mut Vec<Refused>) -> PackFolder {
 /// DeadSync finds it too, but keeps it to itself. This is the function that it uses for images. It does not know the `*` that
 /// `Pack.ini` can have in a name: then the image is found by its own name or size.
 fn background(pack: &Path) -> Option<PathBuf> {
-    let is_ini = |file: &PathBuf| file_name(file).eq_ignore_ascii_case("Pack.ini");
-    let ini = files_in(pack).find(is_ini);
-    let ini = ini.and_then(|file| fs::read(file).ok()).unwrap_or_default();
+    let ini = pack_ini(pack);
     let name = value_of(text_that_counts(&ini), "Background").unwrap_or_default();
     resolve_song_assets(pack, "", name).1
+}
+
+/// Empty if there is none.
+fn pack_ini(pack: &Path) -> Vec<u8> {
+    let is_ini = |file: &PathBuf| file_name(file).eq_ignore_ascii_case("Pack.ini");
+    let ini = files_in(pack).find(is_ini);
+    ini.and_then(|file| fs::read(file).ok()).unwrap_or_default()
 }
 
 fn sync(sync: SyncPref) -> Sync {
