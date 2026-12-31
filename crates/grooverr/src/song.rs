@@ -106,6 +106,11 @@ pub const STATS: &[Field] = &[
         kind: Kind::Number,
     },
     Field {
+        name: "stats.movement_rating",
+        sql: "chart.stats ->> '$.movementRating'",
+        kind: Kind::Number,
+    },
+    Field {
         name: "stats.crossover_count",
         sql: "chart.stats ->> '$.crossoverCount'",
         kind: Kind::Number,

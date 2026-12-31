@@ -16,6 +16,7 @@ grooverr-deadsync = { path = "crates/grooverr-deadsync" }
 grooverr-proto = { path = "crates/grooverr-proto" }
 grooverr-indexers = { path = "crates/grooverr-indexers" }
 deadsync-judge = { path = "crates/deadsync-judge" }
+movement-rating = { path = "crates/movement-rating" }
 
 anyhow = "1"
 async-trait = "0.1"

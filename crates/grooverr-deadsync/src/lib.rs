@@ -5,6 +5,7 @@
 pub mod correct;
 pub mod course;
 pub mod favorite;
+pub mod movement;
 pub mod preview;
 pub mod profile;
 pub mod scan;

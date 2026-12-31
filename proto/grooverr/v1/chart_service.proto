@@ -86,6 +86,7 @@ message ListChartsRequest {
   // - By a step artist that a site knows: `steps.exists(s, "step-artists/..." in s.step_artists)`
   // - By a name in the text, also with others: `has_step_artist("lama")`
   // - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
+  // - What plays like an 11 or a 12, in any game: `stats.movement_rating >= 11.0 && stats.movement_rating < 13.0`
   // - For feet and not for a keyboard: `stats.hand_share <= 0.1`
   // - Level 9 without crossovers:
   //   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && steps.exists(s, s.level == 9)`
@@ -96,8 +97,8 @@ message ListChartsRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `create_time`, or only `random`"
-      expression: "this.matches('^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|create_time))*)?$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `level`, `length_seconds`, `min_bpm`, `max_bpm`, `stats.peak_notes_per_second`, `stats.movement_rating`, `create_time`, or only `random`"
+      expression: "this.matches('^(random|-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time)(, *-?(display_name|artist|level|length_seconds|min_bpm|max_bpm|stats[.]peak_notes_per_second|stats[.]movement_rating|create_time))*)?$')"
     }
   ];
 }

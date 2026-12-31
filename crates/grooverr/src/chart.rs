@@ -138,6 +138,10 @@ const ORDERS: &[Order] = &[
         "stats.peak_notes_per_second",
         "chart.stats ->> '$.peakNotesPerSecond'",
     ),
+    (
+        "stats.movement_rating",
+        "chart.stats ->> '$.movementRating'",
+    ),
     ("create_time", "chart.create_time"),
 ];
 

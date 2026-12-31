@@ -26,6 +26,8 @@ function chart(id: string, displayName: string, artist: string, difficulty: Diff
       handCount: 0,
       holdCount: 12,
       peakNotesPerSecond: level * 0.9,
+      // As in a real library, easy charts have none.
+      ...(level >= 8 && { movementRating: level - 0.63 }),
     },
   });
 }

@@ -263,6 +263,7 @@ pub struct ListChartsRequest {
     /// - By a step artist that a site knows: `steps.exists(s, "step-artists/..." in s.step_artists)`
     /// - By a name in the text, also with others: `has_step_artist("lama")`
     /// - Calm steps to a fast song: `min_bpm >= 160 && stats.peak_notes_per_second < 4.0`
+    /// - What plays like an 11 or a 12, in any game: `stats.movement_rating >= 11.0 && stats.movement_rating < 13.0`
     /// - For feet and not for a keyboard: `stats.hand_share <= 0.1`
     /// - Level 9 without crossovers:
     ///   `steps_type == "DANCE_SINGLE" && stats.crossover_count == 0 && steps.exists(s, s.level == 9)`

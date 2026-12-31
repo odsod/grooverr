@@ -1,6 +1,6 @@
 import { isFieldSet } from "@bufbuild/protobuf";
 
-import { type Chart, ChartSchema } from "@/gen/api/grooverr/v1/chart_pb";
+import { type Chart, Chart_StatsSchema, ChartSchema } from "@/gen/api/grooverr/v1/chart_pb";
 
 /** What we show for a value that is not known. It is not the same as zero. */
 export const UNKNOWN = "–";
@@ -13,6 +13,12 @@ export function formatLength(chart: Chart): string {
 
 export function lengthText(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** What the chart plays like, such as `11.4`. Rounded down, because 11.96 is still an 11. */
+export function formatMovement({ stats }: Chart): string {
+  if (!stats || !isFieldSet(stats, Chart_StatsSchema.field.movementRating)) return UNKNOWN;
+  return (Math.floor(stats.movementRating * 10) / 10).toFixed(1);
 }
 
 /** Such as `150` or `75-150`. */

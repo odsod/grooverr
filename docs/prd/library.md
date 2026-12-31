@@ -7,12 +7,14 @@ design:
   - ../adr/0025-refreshing-the-library.md
   - ../adr/0034-order-of-the-series.md
   - ../adr/0006-file-sync-is-external.md
+  - ../adr/0043-movement-rating.md
 ---
 
 # PRD: Library
 
 ## Problem
 
+- A level means something else in each game and pack. So a search for level 12 in a mixed library finds charts that are far apart.
 - Thousands of songs are easy to collect, and hard to keep in order. Many packs have no series, a wrong name, or a sync
   that is a little off, and the game shows them as they are.
 - To correct them by hand is slow, and nobody knows later what was changed.
@@ -22,6 +24,10 @@ design:
 
 - The library is one folder of packs. The game reads the same folder.
 - Search for something to play → each result is a chart, with its level and if the player has played it.
+- A chart for one pad → beside its level, the page shows what it plays like: "12, plays like 11.4". It comes from the movement of the
+  feet, on the scale of ITG, where 12.0 to 12.9 is a 12. The level of the step artist always stays.
+- A (?) beside "Plays like" → what it means, and credit to the author of the method, with a link to their article.
+- Sort charts by what they play like, or filter charts and songs by it → charts from different games are together if they are equally hard.
 - Copy a pack into it by hand → it shows by itself. If the disk does not report changes, it shows after a refresh, or
   the next day.
 - A pack that is there only in part is marked as incomplete.
@@ -57,6 +63,8 @@ design:
 
 - A simfile cannot be read → the song is listed with the reason.
 - The game can read no song of a pack → the health issues name the pack and say why.
+- What a chart plays like is not known, such as for two pads, for an easy chart or for a keyboard → the page says so, and never shows zero.
+  A filter by it does not find the chart.
 - The library cannot be written → all else works. A correction says so, and changes nothing.
 - A pack of a series cannot be written → the order is not saved, nothing changes, and the page names the pack.
 - A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone. To restore the original asks first, because the
@@ -105,6 +113,16 @@ design:
 20. **AC-20** A pack that was copied in by hand is linked to a release with more songs → no file changes, it is incomplete, and a download of that release
     brings the rest. _Check: system test and page flow._
 21. **AC-21** The archive of a release lacks a song of the pack that is there → the download adds nothing, and says which song. _Check: system test._
+22. **AC-22** A chart for one pad that plays like 7 or more → the page shows it beside the level, with one decimal, rounded down. _Check: system
+    test, page flow._
+23. **AC-23** A chart for two pads, one that plays like less than 7, and one where 10% of the steps or more are hands → each has no rating, and the
+    page says that it is not known. _Check: system test, page flow._
+24. **AC-24** Charts sorted by what they play like are in that order. A filter from 11 to 12 finds all charts and songs from 11.0 to 12.9, and no other. _Check:
+    system test, page flow._
+25. **AC-25** For charts up to level 20, in packs with ITG levels that the rating was not made from, the rating is the level of the step artist for at least 60% of the
+    charts, and at most one level away for at least 98%. _Check: bench._
+26. **AC-26** Grooverr is updated from a version without ratings → all songs get them without help, and hearts and playlists stay. _Check: system
+    test._
 
 ## Boundaries
 
@@ -115,6 +133,7 @@ design:
 
 ### Not planned
 
+- Rate how hard a chart is to read, or to score well on. The rating is only about movement.
 - Hide songs in the game. A player chooses with playlists.
 - Edit steps or make simfiles.
 - Merge songs from several packs into a new pack

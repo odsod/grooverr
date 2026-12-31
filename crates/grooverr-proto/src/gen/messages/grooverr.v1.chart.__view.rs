@@ -1280,6 +1280,12 @@ pub mod chart {
         ///
         /// Field 27: `jump_share`
         pub jump_share: ::core::option::Option<f64>,
+        /// What the chart plays like, from the movement of the feet: 11.4 plays like an 11. On the scale of ITG, so it compares
+        /// charts from games and packs that have other scales. It is about movement only, and not about how hard the steps are
+        /// to read. Set only for `DANCE_SINGLE`, from 7 on, and if `hand_share` is below 0.1. Else it is not known.
+        ///
+        /// Field 28: `movement_rating`
+        pub movement_rating: ::core::option::Option<f64>,
         pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
     }
     impl<'a> ::buffa::MessageView<'a> for StatsView<'a> {
@@ -1539,6 +1545,15 @@ pub mod chart {
                     )?;
                     view.jump_share = Some(::buffa::types::decode_double(&mut cur)?);
                 }
+                28u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    view.movement_rating = Some(
+                        ::buffa::types::decode_double(&mut cur)?,
+                    );
+                }
                 _ => {
                     ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                     let span_len = before_tag.len() - cur.len();
@@ -1602,6 +1617,7 @@ pub mod chart {
                 doublestep_count: self.doublestep_count,
                 hand_share: self.hand_share,
                 jump_share: self.jump_share,
+                movement_rating: self.movement_rating,
                 __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
                 ..::core::default::Default::default()
             })
@@ -1697,6 +1713,9 @@ pub mod chart {
                 size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
             }
             if self.jump_share.is_some() {
+                size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
+            if self.movement_rating.is_some() {
                 size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
             }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -1795,6 +1814,9 @@ pub mod chart {
             }
             if let Some(v) = self.jump_share {
                 ::buffa::types::put_double_field(27u32, v, buf);
+            }
+            if let Some(v) = self.movement_rating {
+                ::buffa::types::put_double_field(28u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -1997,6 +2019,13 @@ pub mod chart {
                 __map
                     .serialize_entry(
                         "jumpShare",
+                        &::buffa::json_helpers::ProtoJson(&__v),
+                    )?;
+            }
+            if let ::core::option::Option::Some(__v) = self.movement_rating {
+                __map
+                    .serialize_entry(
+                        "movementRating",
                         &::buffa::json_helpers::ProtoJson(&__v),
                     )?;
             }
@@ -2286,6 +2315,15 @@ pub mod chart {
         #[must_use]
         pub fn jump_share(&self) -> ::core::option::Option<f64> {
             self.0.reborrow().jump_share
+        }
+        /// What the chart plays like, from the movement of the feet: 11.4 plays like an 11. On the scale of ITG, so it compares
+        /// charts from games and packs that have other scales. It is about movement only, and not about how hard the steps are
+        /// to read. Set only for `DANCE_SINGLE`, from 7 on, and if `hand_share` is below 0.1. Else it is not known.
+        ///
+        /// Field 28: `movement_rating`
+        #[must_use]
+        pub fn movement_rating(&self) -> ::core::option::Option<f64> {
+            self.0.reborrow().movement_rating
         }
     }
     impl ::core::convert::From<::buffa::OwnedView<StatsView<'static>>>

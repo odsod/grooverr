@@ -36,6 +36,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.source=https://github.com/odsod/grooverr
 COPY --from=build /build/target/release/grooverr /usr/local/bin/grooverr
+# This crate has another license, which asks for its notice (ADR-0043).
+COPY crates/movement-rating/LICENSE /usr/share/licenses/movement-rating/LICENSE
 ENV GROOVERR_CONFIG_DIR=/config GROOVERR_DATA_DIR=/data
 RUN install --directory --owner=1000 --group=1000 /config /data
 USER 1000:1000
