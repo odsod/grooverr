@@ -1,6 +1,7 @@
 ---
-status: draft
+status: active
 design:
+  - ../adr/0042-numbers-of-sites.md
   - ../adr/0037-one-catalogue.md
   - ../adr/0039-step-artists.md
   - ../prd/discovery.md
@@ -92,6 +93,7 @@ One pull request. Each commit passes `mise run build`.
 
 Newest first.
 
+- 2026-12-31: The maintainer approved the design. ADR-0042 has it.
 - 2026-12-31: The design was made twice, apart from each other, and joined: the full list of a site has its numbers, and there is no new kind of reading.
 - 2026-12-31: GrooveStats is not a source, and [#73](https://github.com/odsod/grooverr/issues/73) is closed as not planned.
 - 2026-12-31: The fields of the sums have no `publication_` before their name. Songs say "Passed this week".

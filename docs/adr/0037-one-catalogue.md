@@ -16,11 +16,11 @@ date: 2026-12-30
 
 ### Three layers
 
-| Layer              | Is                                              | Resource                                          |
-| ------------------ | ----------------------------------------------- | ------------------------------------------------- |
-| Saved answer       | What a site sent, as its reader understood it   | None                                              |
-| What one site says | A file that it offers, or a line in its ranking | `Release` and `RankingEntry`, below their indexer |
-| **Catalogue**      | A pack or a song, joined from all sites         | **`Publication`** and **`PublicationSong`**       |
+| Layer              | Is                                            | Resource                                    |
+| ------------------ | --------------------------------------------- | ------------------------------------------- |
+| Saved answer       | What a site sent, as its reader understood it | None                                        |
+| What one site says | A file that it offers                         | `Release`, below its indexer                |
+| **Catalogue**      | A pack or a song, joined from all sites       | **`Publication`** and **`PublicationSong`** |
 
 - **A publication is a pack as its makers published it.** A release is what one site offers of it, and a pack is what the library has. A person only reads "pack".
 - **The catalogue is worked out from the saved answers,** and can be made again at any time. Nobody edits it.
@@ -44,11 +44,11 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 
 ### Three kinds of facts
 
-| Kind                    | Such as                                                            | Rule                                                                           |
-| ----------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Of the pack or song     | Name, number of songs, levels, step artists, artist, length, tempo | One value: that of the first site that knows it, in the order of the Admin     |
-| Of the copy on one site | Size, page, date, if it has a file                                 | Stays in the release                                                           |
-| Measured by one site    | Score, plays, players, downloads                                   | Stays in the entry of the ranking. Never added up, and never a mean of several |
+| Kind                    | Such as                                                            | Rule                                                                       |
+| ----------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Of the pack or song     | Name, number of songs, levels, step artists, artist, length, tempo | One value: that of the first site that knows it, in the order of the Admin |
+| Of the copy on one site | Size, page, date, if it has a file                                 | Stays in the release                                                       |
+| Measured by one site    | Score, plays, players, downloads                                   | A field with the name of the site: [ADR-0042](0042-numbers-of-sites.md)    |
 
 - **Unknown is not zero.** A fact that no site has is not set, and a filter on it does not match.
 - **The date is the earliest that any site says.** Some sites give the day of their last change, and then an old pack looks new.
@@ -58,12 +58,12 @@ Publications, [events](0038-events.md) and [step artists](0039-step-artists.md) 
 - **ArrowCloud gives the songs of all of its packs,** with each chart and its level, in the answer that is read for the hashes. So these are known before anybody opens a pack.
 - **StepManiaOnline says the lowest and highest level of each song, and how many charts a pack has at each level,** but only on the page of the pack. So they are known when somebody has opened it.
   Its counts are of all steps types together. They are used only if all charts have one type.
-- The other songs are those in a ranking, and those that a search found.
+- The other songs are those that a search found.
 - **`songs_known` says if the songs of a pack are known.** To read the pages of 10,000 packs only for this would load the sites, and most of these packs nobody opens.
 
 ### What is played now
 
-- **`weekly_play_count` is the plays of the last 7 days on the first site that counts them.** It is there to sort by, with those that are not known at the end. It is one number of one site, and never a sum.
+- See [ADR-0042](0042-numbers-of-sites.md). A list can be sorted by each of these numbers, with those that are not known at the end.
 - Only pads are counted now, because ArrowCloud is the only site that says plays of a week.
 
 ### Tags
@@ -112,7 +112,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - **A song of the library names the packs that have the same chart, by the hash of its charts, and never by its title.** The same music can have
   another title in a folder of one's own, and two songs with one title can have other charts.
 - **Only ArrowCloud gives the hashes of a pack now, from `/simfiles?packId=<id>`.** The list of its packs and their `updatedAt` comes from the
-  answer that its rankings already get, and is not asked again. The songs of a pack are read only when its `updatedAt` is not the one that
+  answer that its full list already gets, and is not asked again. The songs of a pack are read only when its `updatedAt` is not the one that
   was saved. Each pack is saved as `charts:<id>`, with its `updatedAt` and, for each song, only its title, artist and charts. A pack that the list no longer has loses its
   answer.
 - The table is made again with the publications.
@@ -128,7 +128,7 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - By site: `"indexers/arrowcloud" in indexers`. By library: `pack == null`.
 - By event and by step artist, as in the library.
 - By level: `chart_count(9, 11) >= 10` finds packs with at least 10 charts at the levels 9 to 11.
-- By name, date, number of songs, plays of the last week, or **the order of one ranking**. A client names the ranking, because the numbers of two sites cannot be compared.
+- By name, date, number of songs, or a number of one site.
 - Songs by [their own plays](#plays-of-a-song). `!repeat` leaves out a song that a more played pack has too.
 
 ### Plays of a chart
@@ -137,12 +137,12 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
   players of each chart in the last 7 days. The numbers of two sites stay apart.
 - [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 10,000. A pack with more is counted over a shorter time, and
   `start_time` says since when.
-- This is the only use of a list of plays ([ADR-0030](0030-rankings.md#no-data-about-players)). **Grooverr counts and forgets:** no name, ID or score of a
+- This is the only use of a list of plays ([ADR-0042](0042-numbers-of-sites.md#no-data-about-players)). **Grooverr counts and forgets:** no name, ID or score of a
   player is saved, logged or in an answer.
 
 ### Plays of a song
 
-- **`PublicationSong.weekly_play_count` is the sum of the plays of its charts in 7 days.** No site ranks songs by plays, so Grooverr counts them from the same lists.
+- **`PublicationSong.arrowcloud_weekly_play_count` is the sum of the plays of its charts in 7 days.** No site ranks songs by plays, so Grooverr counts them from the same lists.
 - **The background reads the plays of each pack that was played this week,** the most played pack first, and each pack again after a week. What is popular changes
   slowly, and each reading is large. The charts and the plays of one pack are read together, so the popular songs are there minutes after the first start.
 - **One total for each chart is saved,** and a new reading replaces the old one. There is no table of plays, no trend, and no number of players of a song.
@@ -182,6 +182,6 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 
 ## Consequences
 
-- A pack that only a ranking names is not in the catalogue. The ranking still shows it.
+- A pack that nobody offers is not in the catalogue.
 - A wrong name on one site makes two entries of one pack. Two packs with one name on different sites become one. Each release still shows what its site says.
 - Few packs have levels and a popularity, so a filter by level leaves out most. The page says so.

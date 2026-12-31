@@ -3,7 +3,7 @@ status: accepted
 updated: 2026-12-30
 design:
   - ../adr/0009-indexers.md
-  - ../adr/0030-rankings.md
+  - ../adr/0042-numbers-of-sites.md
   - ../adr/0037-one-catalogue.md
   - ../adr/0038-events.md
   - ../adr/0036-files-on-another-host.md
@@ -22,9 +22,8 @@ design:
 ## Behavior
 
 - Open Discover without a search → the events that are active, then the packs, songs and step artists that people play most. Each list has all that there is. The songs are those that people play most this week, each
-  once, whatever pack they are in. A top list says which site it comes from.
-- Where a site says it, a popular pack shows its plays and players of this week, how the players changed from week to week, and its score beside that of the
-  others. Where a site does not, nothing takes that place.
+  once, whatever pack they are in.
+- Where a site says it, a popular pack shows its plays and players of this week, how the players changed from week to week, and its popularity. Where a site does not, nothing takes that place.
 - Search → results from all enabled indexers in one list. Each result shows its
   indexer, size, number of songs if known, and whether the library has it.
 - The same pack in several indexers → one result that names each of them. A download uses the first in the order that an Admin

@@ -13,7 +13,7 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    indexer["Indexer"] ~~~ release["Release"] ~~~ ranking["Ranking"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"]
+    indexer["Indexer"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
@@ -30,7 +30,7 @@ flowchart TB
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   class series,pack,song,steps,chart,course,player,favorite,playlist,score files
-  class indexer,release,ranking,publication,download,origin,user,apikey,session,activity db
+  class indexer,release,publication,download,origin,user,apikey,session,activity db
 ```
 
 **Blue** lives in files, and **yellow** in the database.
@@ -104,26 +104,20 @@ erDiagram
 ## Discovery
 
 How songs get here ([ADR-0009](adr/0009-indexers.md)), what is good
-([ADR-0030](adr/0030-rankings.md)), and the catalogue of both ([ADR-0037](adr/0037-one-catalogue.md)).
+([ADR-0042](adr/0042-numbers-of-sites.md)), and the catalogue of both ([ADR-0037](adr/0037-one-catalogue.md)).
 
 ```mermaid
 erDiagram
   direction LR
   INDEXER["Indexer"]
   RELEASE["Release"]
-  RANKING["Ranking"]
-  RANKING_ENTRY["Ranking entry"]
   PUBLICATION["Publication"]
   DOWNLOAD["Download"]
   PACK["Pack (Library)"]
   ORIGIN["Origin"]
   INDEXER ||--o{ RELEASE : offers
-  INDEXER ||--o{ RANKING : publishes
-  RANKING ||--o{ RANKING_ENTRY : "has in order"
   PUBLICATION ||--|{ RELEASE : "can be got as"
-  PUBLICATION |o--o{ RANKING_ENTRY : "is ranked in"
   PUBLICATION |o--o| PACK : "can be"
-  RANKING_ENTRY }o--o| PACK : "can be"
   RELEASE |o--o{ DOWNLOAD : "is fetched by"
   DOWNLOAD }o--o{ PACK : fills
   USER["User (Access)"]
@@ -131,15 +125,13 @@ erDiagram
   ORIGIN |o--|| PACK : "tells where from"
 ```
 
-| Entity            | Is                                                                                       | Identity                 | Home     |
-| ----------------- | ---------------------------------------------------------------------------------------- | ------------------------ | -------- |
-| **Indexer**       | A site that offers songs or says what is good, on or off                                 | ID                       | Database |
-| **Release**       | A pack or song that an indexer offers                                                    | Indexer and its ID there | Database |
-| **Ranking**       | A list that a site publishes, such as popular packs                                      | Indexer and its ID there | Database |
-| **Ranking entry** | One line in it: a pack, song or step artist. A pack or song of the library is linked too | Ranking and its ID there | Database |
-| **Publication**   | A pack as its makers published it, joined from all sites                                 | Its name                 | Database |
-| **Download**      | A release, link or uploaded file on its way into the library                             | Number                   | Database |
-| **Origin**        | The page on the web that a pack or song came from, and if it is all there                | Pack or song             | Database |
+| Entity          | Is                                                                        | Identity                 | Home     |
+| --------------- | ------------------------------------------------------------------------- | ------------------------ | -------- |
+| **Indexer**     | A site that offers songs or says what is good, on or off                  | ID                       | Database |
+| **Release**     | A pack or song that an indexer offers                                     | Indexer and its ID there | Database |
+| **Publication** | A pack as its makers published it, joined from all sites                  | Its name                 | Database |
+| **Download**    | A release, link or uploaded file on its way into the library              | Number                   | Database |
+| **Origin**      | The page on the web that a pack or song came from, and if it is all there | Pack or song             | Database |
 
 ## Access
 

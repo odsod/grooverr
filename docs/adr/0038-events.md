@@ -53,7 +53,6 @@ date: 2026-12-30
 From ADR-0035, which this replaces:
 
 - No event has an indexer.
-- A ranking is of packs, songs or step artists, and has no entries that are charts.
 
 ## Alternatives considered
 
