@@ -35,19 +35,24 @@ export type PackFacts = {
 const SONGS = "hidden w-20 shrink-0 text-right tabular-nums @xl:block";
 const LEVELS = "hidden w-40 shrink-0 @xl:flex";
 const PLAYS = "hidden w-28 shrink-0 items-center gap-2 @5xl:flex";
-const PLAYERS = "hidden w-28 shrink-0 @6xl:block";
+const PLAYERS = "hidden w-28 shrink-0 items-center gap-2";
 const YEAR = "hidden w-10 shrink-0 text-right tabular-nums @5xl:block";
 const ACTION = "relative ml-auto flex shrink-0 justify-end @xl:w-32";
 
+/** Without the plays, there is room for the players sooner. */
+function playersFrom(hasPlays: boolean) {
+  return hasPlays ? "@6xl:flex" : "@5xl:flex";
+}
+
 /** The names of the columns. The list around it is a `@container`, because the room of the list decides, and not the window. */
-export function PackHeadings() {
+export function PackHeadings({ hasPlays = true }: { hasPlays?: boolean }) {
   return (
     <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @xl:flex">
       <span className="flex-1">Pack</span>
       <span className={SONGS}>Songs</span>
       <span className={LEVELS}>Levels</span>
-      <span className={PLAYS}>Plays this week</span>
-      <span className={PLAYERS}>Players, 12 weeks</span>
+      {hasPlays && <span className={PLAYS}>Plays this week</span>}
+      <span className={cn(PLAYERS, playersFrom(hasPlays))}>Players this week</span>
       <span className={YEAR}>Year</span>
       <span className={ACTION} />
     </div>
@@ -60,6 +65,8 @@ type PackRowProps = {
   levels?: LevelRange;
   /** The address of its picture, or empty if it has none. Not set in a list without pictures. */
   picture?: string;
+  /** Not in Library, where they look like those of the person. */
+  hasPlays?: boolean;
   isOpen: boolean;
   onToggle: () => void;
   /** What a person can do with it. */
@@ -69,7 +76,16 @@ type PackRowProps = {
 };
 
 /** A pack, the same in Library and in all of Discover. */
-export function PackRow({ facts, levels = {}, picture, isOpen, onToggle, action, children }: PackRowProps) {
+export function PackRow({
+  facts,
+  levels = {},
+  picture,
+  hasPlays = true,
+  isOpen,
+  onToggle,
+  action,
+  children,
+}: PackRowProps) {
   const { name, event, tags, stepArtists, weeklyPlays, playsByWeek, playersByWeek, year } = facts;
   const range = levelsText(facts.levels);
   const row = useRef<HTMLLIElement>(null);
@@ -115,26 +131,34 @@ export function PackRow({ facts, levels = {}, picture, isOpen, onToggle, action,
         <span className={LEVELS}>
           <LevelBars levels={facts.levels} {...levels} />
         </span>
-        <span className={PLAYS}>
-          {weeklyPlays !== undefined && (
-            <>
-              <span className="w-12 text-right tabular-nums">
-                {weeklyPlays.toLocaleString("en")} <span className="sr-only">plays this week</span>
-              </span>
-              <span className="flex-1">
-                <WeeklyLine label="Plays each week" values={playsByWeek} />
-              </span>
-            </>
-          )}
-        </span>
-        <span className={PLAYERS}>
-          <WeeklyLine label="Players each week" values={playersByWeek} />
+        {hasPlays && (
+          <span className={PLAYS}>
+            <Weekly name="Plays" now={weeklyPlays} byWeek={playsByWeek} />
+          </span>
+        )}
+        <span className={cn(PLAYERS, playersFrom(hasPlays))}>
+          <Weekly name="Players" now={playersByWeek.at(-1)} byWeek={playersByWeek} />
         </span>
         <span className={YEAR}>{year}</span>
         <span className={ACTION}>{action}</span>
       </div>
       {isOpen && <div className="border-l-4 border-primary">{children}</div>}
     </li>
+  );
+}
+
+/** The number of this week, and how it changed. */
+function Weekly({ name, now, byWeek }: { name: string; now: number | undefined; byWeek: number[] }) {
+  if (now === undefined) return null;
+  return (
+    <>
+      <span className="w-12 text-right tabular-nums">
+        {now.toLocaleString("en")} <span className="sr-only">{name.toLowerCase()} this week</span>
+      </span>
+      <span className="flex-1">
+        <WeeklyLine label={`${name} each week`} values={byWeek} />
+      </span>
+    </>
   );
 }
 

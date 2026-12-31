@@ -62,7 +62,7 @@ test("AC-26: a song of several packs is in the list of all songs once, and names
   await kite.click();
   const song = page.getByRole("region", { name: "Silver Kite" });
   await song.getByRole("link", { name: "Copper Garden" }).click();
-  await expect(rows(page)).toHaveCount(0);
+  await expect(pack(page, "Copper Garden")).toHaveAttribute("aria-expanded", "true");
   // With a filter for packs, the more played one can be left out.
   await page.goto("/discover?show=songs&tag=waltz");
   await expect(kite).toHaveCount(1);
@@ -247,20 +247,24 @@ test("find a step artist by another name, and what there is by them", async ({ p
   expect(new Set(ofSongs()).size).toBe(1);
 });
 
-test("AC-22: a pack says the same in Packs, Events, Step artists and Library", async ({ page, grooverr, isMobile }) => {
+test("AC-22: a pack says the same in Packs, Events, Step artists and Library, but Library has no plays", async ({
+  page,
+  grooverr,
+  isMobile,
+}) => {
   await grooverr.setUp();
   await makeUpSites(page, grooverr);
   // All that a row says about it, but its name and its number of songs, which are those of the library there.
   const factsIn = async (name: string) => {
     const row = page.getByRole("listitem").filter({ has: page.getByRole("button", { name, exact: true }) });
     await expect(row.getByRole("link", { name: "Lantern Cup 2026, on now" })).toBeVisible();
-    if (isMobile) return "";
-    await expect(row.getByText("41 plays this week")).toBeVisible();
+    if (isMobile) return [];
+    await expect(row.getByText("17 players this week")).toBeVisible();
     await expect(row.getByText("stream")).toBeVisible();
     await expect(row.getByText("M. Vale")).toBeVisible();
     await expect(row.getByText("2025", { exact: true })).toBeVisible();
     const pictures = await row.getByRole("img").all();
-    return JSON.stringify(await Promise.all(pictures.map((each) => each.getAttribute("aria-label"))));
+    return Promise.all(pictures.map((each) => each.getAttribute("aria-label")));
   };
   await page.goto("/discover");
   await logIn(page);
@@ -271,10 +275,12 @@ test("AC-22: a pack says the same in Packs, Events, Step artists and Library", a
     "q=extras",
   ]) {
     await page.goto(`/discover?${search}`);
-    expect(await factsIn("Lantern Cup Extras")).toBe(inPacks);
+    expect(await factsIn("Lantern Cup Extras")).toEqual(inPacks);
   }
   await page.goto("/library");
-  expect(await factsIn("Made-up Pack")).toBe(inPacks);
+  // Plays in Library would look like those of the person.
+  expect(await factsIn("Made-up Pack")).toEqual(inPacks.filter((each) => !each?.startsWith("Plays")));
+  await expect(page.getByText("plays this week")).toHaveCount(0);
 });
 
 test("see all songs with their packs, and get a pack or only the song", async ({ page, grooverr }) => {

@@ -85,8 +85,8 @@ flowchart LR
 
 ### One pack looks the same everywhere
 
-- **One row for a pack in Library and in all of Discover,** with all that is known and fits: its event, tags, step artists, songs, levels, plays and year. A narrow row says less, and the open pack says the rest.
-- **Library shows what the catalogue knows,** but its own number of songs and levels win.
+- **One row for a pack in Library and in all of Discover,** with all that is known and fits: its event, tags, step artists, songs, levels, plays, players and year. A narrow row says less, and the open pack says the rest.
+- **Library shows what the catalogue knows,** but its own number of songs and levels win. It has the players of this week and not the plays, because those look like the plays of the person.
 - **An event is a badge in color,** stronger while it is on. A press opens it.
 - **A range of levels is gray, exact levels have their color.** So nobody takes a guess for a fact.
 - **"Get" on a song gets its pack,** because most people want whole packs. "Only this song" is in the menu.

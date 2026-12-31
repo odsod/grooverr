@@ -125,7 +125,7 @@ function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
     <ListBox>
       <Few name="Packs" total={packs.length} onAll={() => onChange({ show: "packs" })}>
         <div className="@container">
-          <PackHeadings />
+          <PackHeadings hasPlays={false} />
           <ul>
             <LibraryPacks
               packs={packs.slice(0, FEW)}

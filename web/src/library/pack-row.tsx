@@ -34,6 +34,7 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
     <PackRow
       facts={facts}
       picture={pack.bannerUrl}
+      hasPlays={false}
       isOpen={isOpen}
       onToggle={onToggle}
       action={
