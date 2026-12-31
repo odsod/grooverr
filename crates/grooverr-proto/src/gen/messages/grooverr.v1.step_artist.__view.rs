@@ -5,10 +5,10 @@
 ///
 /// Use it to find more by somebody whose steps a player likes. For their packs, use ListPublications with
 /// `"step-artists/..." in step_artists`. For their charts in the library, use ListCharts with
-/// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, use ListStepArtists with
-/// `in_ranking()`, or sort by `publication_weekly_play_count`.
+/// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, sort ListStepArtists by
+/// `-arrowcloud_weekly_play_count` or `-itgcontent_score`.
 ///
-/// Only a site makes one: it ranks them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
+/// Only a site makes one: it has a score of them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
 /// and never makes one, because it is free text. To look in that text, use `has_step_artist()` in ListCharts.
 #[derive(Clone, Debug, Default)]
 pub struct StepArtistView<'a> {
@@ -34,11 +34,6 @@ pub struct StepArtistView<'a> {
     ///
     /// Field 5: `library_publication_count`
     pub library_publication_count: ::core::option::Option<i32>,
-    /// The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
-    /// for each of them. Not set if no site counted one of the packs.
-    ///
-    /// Field 6: `publication_weekly_play_count`
-    pub publication_weekly_play_count: ::core::option::Option<i32>,
     /// The words that sites use for those packs, such as `stream` or `technical`, the most frequent first. They hint at a style. Empty if no site says.
     ///
     /// Field 7: `tags`
@@ -119,15 +114,6 @@ impl<'a> ::buffa::MessageView<'a> for StepArtistView<'a> {
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 view.library_publication_count = Some(
-                    ::buffa::types::decode_int32(&mut cur)?,
-                );
-            }
-            6u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                view.publication_weekly_play_count = Some(
                     ::buffa::types::decode_int32(&mut cur)?,
                 );
             }
@@ -217,7 +203,6 @@ impl<'a> ::buffa::MessageView<'a> for StepArtistView<'a> {
             known_aliases: self.known_aliases.iter().map(|s| s.to_string()).collect(),
             publication_count: self.publication_count,
             library_publication_count: self.library_publication_count,
-            publication_weekly_play_count: self.publication_weekly_play_count,
             tags: self.tags.iter().map(|s| s.to_string()).collect(),
             latest_publish_time: match self.latest_publish_time.as_option() {
                 Some(v) => {
@@ -254,9 +239,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StepArtistView<'a> {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         if let Some(v) = self.library_publication_count {
-            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-        }
-        if let Some(v) = self.publication_weekly_play_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         for v in &self.tags {
@@ -301,9 +283,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StepArtistView<'a> {
         }
         if let Some(v) = self.library_publication_count {
             ::buffa::types::put_int32_field(5u32, v, buf);
-        }
-        if let Some(v) = self.publication_weekly_play_count {
-            ::buffa::types::put_int32_field(6u32, v, buf);
         }
         for v in &self.tags {
             ::buffa::types::put_string_field(7u32, v, buf);
@@ -363,13 +342,6 @@ impl<'__a> ::serde::Serialize for StepArtistView<'__a> {
             __map
                 .serialize_entry(
                     "libraryPublicationCount",
-                    &::buffa::json_helpers::ProtoJson(&__v),
-                )?;
-        }
-        if let ::core::option::Option::Some(__v) = self.publication_weekly_play_count {
-            __map
-                .serialize_entry(
-                    "publicationWeeklyPlayCount",
                     &::buffa::json_helpers::ProtoJson(&__v),
                 )?;
         }
@@ -525,14 +497,6 @@ impl StepArtistOwnedView {
     #[must_use]
     pub fn library_publication_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().library_publication_count
-    }
-    /// The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
-    /// for each of them. Not set if no site counted one of the packs.
-    ///
-    /// Field 6: `publication_weekly_play_count`
-    #[must_use]
-    pub fn publication_weekly_play_count(&self) -> ::core::option::Option<i32> {
-        self.0.reborrow().publication_weekly_play_count
     }
     /// The words that sites use for those packs, such as `stream` or `technical`, the most frequent first. They hint at a style. Empty if no site says.
     ///

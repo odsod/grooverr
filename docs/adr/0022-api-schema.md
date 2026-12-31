@@ -30,39 +30,37 @@ custom method only where none fits.** No call stands without a resource.
 
 ### Resources
 
-| Resource       | Path                                       | Standard methods                                | Custom methods                                                               |
-| -------------- | ------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Series         | `series/{id}`                              | Get, List                                       | OrderSeries                                                                  |
-| Pack           | `packs/{id}`                               | Get, List, Update, Delete                       | CorrectPackSync, RestorePack                                                 |
-| Song           | `packs/{id}/songs/{id}`                    | Get, List, Delete                               | CorrectSongSync, RestoreSong                                                 |
-| Chart          | `charts/{id}`                              | Get, List                                       |                                                                              |
-| SongPreview    | `packs/{id}/songs/{id}/preview`            | Get                                             |                                                                              |
-| Course         | `courses/{id}`                             | Get, List, Create, Update, Delete               |                                                                              |
-| Library        | `library`                                  | Get                                             | RefreshLibrary                                                               |
-| Player         | `players/{id}`, `players/me`               | Get, List, Create, Update                       |                                                                              |
-| Favorite       | `players/{id}/favorites/{id}`              | Get, List, Create, Delete, both also in a batch |                                                                              |
-| Playlist       | `playlists/{id}`                           | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
-| Score          | `players/{id}/scores/{id}`                 | Get, List                                       |                                                                              |
-| PlayerStats    | `players/{id}/stats`                       | Get                                             |                                                                              |
-| User           | `users/{id}`, `users/me`                   | Get, List, Create, Update, Delete               |                                                                              |
-| UserAccess     | `users/{id}/access`                        | Get, Update                                     |                                                                              |
-| ApiKey         | `users/{id}/api-keys/{id}`                 | Get, List, Create, Delete                       |                                                                              |
-| Session        | `users/{id}/sessions/{id}`                 | Get, List, Create, Delete                       |                                                                              |
-| Indexer        | `indexers/{id}`                            | Get, List, Update                               | TestIndexer, RefreshIndexer                                                  |
-| Release        | `indexers/{id}/releases/{id}`              | Get, List                                       |                                                                              |
-| ReleasePreview | `indexers/{id}/releases/{id}/preview`      | Get                                             |                                                                              |
-| Ranking        | `indexers/{id}/rankings/{id}`              | Get, List                                       |                                                                              |
-| RankingEntry   | `indexers/{id}/rankings/{id}/entries/{id}` | Get, List                                       |                                                                              |
-| Download       | `downloads/{id}`                           | Get, List, Create, Delete                       | RetryDownload                                                                |
-| HealthIssue    | `health-issues/{id}`                       | Get, List                                       |                                                                              |
-| Activity       | `activities/{id}`                          | Get, List                                       |                                                                              |
+| Resource       | Path                                  | Standard methods                                | Custom methods                                                               |
+| -------------- | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| Series         | `series/{id}`                         | Get, List                                       | OrderSeries                                                                  |
+| Pack           | `packs/{id}`                          | Get, List, Update, Delete                       | CorrectPackSync, RestorePack                                                 |
+| Song           | `packs/{id}/songs/{id}`               | Get, List, Delete                               | CorrectSongSync, RestoreSong                                                 |
+| Chart          | `charts/{id}`                         | Get, List                                       |                                                                              |
+| SongPreview    | `packs/{id}/songs/{id}/preview`       | Get                                             |                                                                              |
+| Course         | `courses/{id}`                        | Get, List, Create, Update, Delete               |                                                                              |
+| Library        | `library`                             | Get                                             | RefreshLibrary                                                               |
+| Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                              |
+| Favorite       | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                              |
+| Playlist       | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch |
+| Score          | `players/{id}/scores/{id}`            | Get, List                                       |                                                                              |
+| PlayerStats    | `players/{id}/stats`                  | Get                                             |                                                                              |
+| User           | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                              |
+| UserAccess     | `users/{id}/access`                   | Get, Update                                     |                                                                              |
+| ApiKey         | `users/{id}/api-keys/{id}`            | Get, List, Create, Delete                       |                                                                              |
+| Session        | `users/{id}/sessions/{id}`            | Get, List, Create, Delete                       |                                                                              |
+| Indexer        | `indexers/{id}`                       | Get, List, Update                               | TestIndexer, RefreshIndexer                                                  |
+| Release        | `indexers/{id}/releases/{id}`         | Get, List                                       |                                                                              |
+| ReleasePreview | `indexers/{id}/releases/{id}/preview` | Get                                             |                                                                              |
+| Download       | `downloads/{id}`                      | Get, List, Create, Delete                       | RetryDownload                                                                |
+| HealthIssue    | `health-issues/{id}`                  | Get, List                                       |                                                                              |
+| Activity       | `activities/{id}`                     | Get, List                                       |                                                                              |
 
 ### Order
 
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Player → Favorite → Playlist → Score → PlayerStats → User → UserAccess → ApiKey → Session → Indexer → Release → ReleasePreview → Ranking → RankingEntry → Publication → PublicationSong → PublicationStats → Download → HealthIssue → Activity`
+`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Player → Favorite → Playlist → Score → PlayerStats → User → UserAccess → ApiKey → Session → Indexer → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
@@ -86,7 +84,7 @@ understood, built and tested without what comes later.
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
   and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
-  has nothing of it, and the messages stay free of later resources. So `in_ranking()` gives the step artists of a ranking in its order, and StepArtist has no place in it.
+  has nothing of it, and the messages stay free of later resources.
 
 AEP-121 forbids circles only for fields that a client writes. We are stricter, because a field that
 only the server writes still ties the two resources together.
@@ -127,8 +125,6 @@ guess or look up where a call is.
 | Indexer                                         | Fixed, the name of the site                                                    | `stepmania-online`       |
 | HealthIssue                                     | Reason, and hash of the problem and its resource                               | `indexer-changed-7d1e0c` |
 | Release                                         | Its ID at the indexer                                                          | `pack-1234`              |
-| Ranking                                         | Fixed, or its ID at the site                                                   | `popular-packs`          |
-| RankingEntry                                    | Its ID at the site, the chart hash, or the name of the step artist             | `304`                    |
 | Event, StepArtist, Publication, PublicationSong | The slug of the name alone ([ADR-0037](0037-one-catalogue.md#one-way-to-join)) | `g-rosewood`             |
 | Download, Session, Activity                     | A number                                                                       | `42`                     |
 
@@ -251,7 +247,7 @@ DeadSync uses both, and so do we:
 - **Search in indexers** is ListReleases with the parent `indexers/-`. The answer names indexers that failed in
   `unreachable` (AEP-217), and GetIndexer says why. The ID of a release is that of the indexer, so it can be looked up
   later. Discover searches the catalogue ([ADR-0037](0037-one-catalogue.md)).
-- **What is good** is in the rankings of the sites that say it ([ADR-0030](0030-rankings.md)). They are only to look at.
+- **What a site measures** is in fields with the name of the site ([ADR-0042](0042-numbers-of-sites.md)).
 - **The songs of a pack in an indexer** are releases of their own, with the pack in `pack_release`. So a person can
   hear and get one of them.
 - **A preview** has the same fields for a song and a release, so one player on the page shows both.

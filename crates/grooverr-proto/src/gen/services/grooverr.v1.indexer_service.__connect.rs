@@ -246,7 +246,7 @@ pub trait IndexerService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Asks a site again for what Grooverr has saved of it, such as its packs and its rankings. It answers at once, and the reading goes on
+    /// Asks a site again for what Grooverr has saved of it, such as its packs and their numbers. It answers at once, and the reading goes on
     /// in the background: `read_time` says when it is done. Without it, Grooverr reads them again after a day. A site that is `SUSPENDED` is asked
     /// at its `retry_time`. What was saved stays until then.
     ///

@@ -3,8 +3,8 @@
 
 /// A song in a publication. Use it to see what is in a pack, or to get one song of it.
 ///
-/// Not all songs are here, because the sites give them only for one pack at a time: those of a pack that somebody opened, those in a
-/// ranking, and those that a search found. To get one, give the first of `releases` to CreateDownload. It comes into the library in its pack.
+/// Not all songs are here, because the sites give them only for one pack at a time: those of a pack that somebody opened, those of
+/// a pack whose charts a site gives, and those that a search found. To get one, give the first of `releases` to CreateDownload. It comes into the library in its pack.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
@@ -122,18 +122,6 @@ pub struct PublicationSong {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub max_level: ::core::option::Option<i32>,
-    /// The plays of all its charts in 7 days, on the site that counts them. It is the best number to sort by for what people play now. Each pack is
-    /// counted about once a week, and plays that a site leaves out of its lists are missing, so compare songs by it, and do not add them up.
-    /// Not set if its pack was not counted, which does not mean that nobody plays it.
-    ///
-    /// Field 15: `weekly_play_count`
-    #[serde(
-        rename = "weeklyPlayCount",
-        alias = "weekly_play_count",
-        with = "::buffa::json_helpers::opt_int32",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    pub weekly_play_count: ::core::option::Option<i32>,
     /// Other packs that have one of its charts too, the most played first. A play counts for the song in each of them. Empty if none is known.
     ///
     /// Field 16: `other_publications`
@@ -149,16 +137,6 @@ pub struct PublicationSong {
     /// Field 17: `repeat`
     #[serde(rename = "repeat", skip_serializing_if = "::core::option::Option::is_none")]
     pub repeat: ::core::option::Option<bool>,
-    /// Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
-    ///
-    /// Field 12: `ranking_entries`
-    #[serde(
-        rename = "rankingEntries",
-        alias = "ranking_entries",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-        deserialize_with = "::buffa::json_helpers::null_as_default"
-    )]
-    pub ranking_entries: ::buffa::alloc::vec::Vec<RankingEntry>,
     /// The plays of all its charts on ArrowCloud in 7 days, added up. It is the best number to sort by for what people play now. ArrowCloud seems to leave
     /// failed plays out of the lists that Grooverr counts, so compare songs by it, and do not compare it with the number of a pack. Each pack is counted about
     /// once a week. Not set if its pack was not counted, which does not mean that nobody plays it.
@@ -191,10 +169,8 @@ impl ::core::fmt::Debug for PublicationSong {
             .field("release_preview", &self.release_preview)
             .field("min_level", &self.min_level)
             .field("max_level", &self.max_level)
-            .field("weekly_play_count", &self.weekly_play_count)
             .field("other_publications", &self.other_publications)
             .field("repeat", &self.repeat)
-            .field("ranking_entries", &self.ranking_entries)
             .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
             .finish()
     }
@@ -290,13 +266,6 @@ impl PublicationSong {
     ///Sets [`Self::max_level`] to `Some(value)`, consuming and returning `self`.
     pub fn with_max_level(mut self, value: i32) -> Self {
         self.max_level = Some(value);
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::weekly_play_count`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_weekly_play_count(mut self, value: i32) -> Self {
-        self.weekly_play_count = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -426,21 +395,10 @@ impl ::buffa::Message for PublicationSong {
         if let Some(ref v) = self.release_preview {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        for v in &self.ranking_entries {
-            let __slot = __cache.reserve();
-            let inner_size = v.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
-        }
         if let Some(v) = self.min_level {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         if let Some(v) = self.max_level {
-            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-        }
-        if let Some(v) = self.weekly_play_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         for v in &self.other_publications {
@@ -500,22 +458,11 @@ impl ::buffa::Message for PublicationSong {
         if let Some(ref v) = self.release_preview {
             ::buffa::types::put_string_field(11u32, v, buf);
         }
-        for v in &self.ranking_entries {
-            ::buffa::types::put_len_delimited_header(
-                12u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            v.write_to(__cache, buf);
-        }
         if let Some(v) = self.min_level {
             ::buffa::types::put_int32_field(13u32, v, buf);
         }
         if let Some(v) = self.max_level {
             ::buffa::types::put_int32_field(14u32, v, buf);
-        }
-        if let Some(v) = self.weekly_play_count {
-            ::buffa::types::put_int32_field(15u32, v, buf);
         }
         for v in &self.other_publications {
             ::buffa::types::put_string_field(16u32, v, buf);
@@ -654,18 +601,6 @@ impl ::buffa::Message for PublicationSong {
                     buf,
                 )?;
             }
-            12u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let mut elem = ::core::default::Default::default();
-                ctx.register_element_memory(
-                    ::buffa::__private::element_footprint(&elem),
-                )?;
-                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
-                self.ranking_entries.push(elem);
-            }
             13u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -681,15 +616,6 @@ impl ::buffa::Message for PublicationSong {
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 self.max_level = ::core::option::Option::Some(
-                    ::buffa::types::decode_int32(buf)?,
-                );
-            }
-            15u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.weekly_play_count = ::core::option::Option::Some(
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
@@ -741,10 +667,8 @@ impl ::buffa::Message for PublicationSong {
         self.min_bpm = ::core::option::Option::None;
         self.max_bpm = ::core::option::Option::None;
         self.release_preview = ::core::option::Option::None;
-        self.ranking_entries.clear();
         self.min_level = ::core::option::Option::None;
         self.max_level = ::core::option::Option::None;
-        self.weekly_play_count = ::core::option::Option::None;
         self.other_publications.clear();
         self.repeat = ::core::option::Option::None;
         self.arrowcloud_weekly_play_count = ::core::option::Option::None;

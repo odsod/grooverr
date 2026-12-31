@@ -37,7 +37,6 @@ const PUBLICATION_COUNT: &str = "ifnull(step_artist.value ->> 'publicationCount'
 const LIBRARY_COUNT: &str = "ifnull(owned.count, 0)";
 const ARROWCLOUD_WEEKLY_PLAY_COUNT: &str = "step_artist.value ->> 'arrowcloudWeeklyPlayCount'";
 const ITGCONTENT_SCORE: &str = "step_artist.value ->> 'itgcontentScore'";
-const WEEKLY_PLAY_COUNT: &str = "step_artist.value ->> 'publicationWeeklyPlayCount'";
 const LATEST_PUBLISH_TIME: &str =
     "strftime('%Y-%m-%dT%H:%M:%fZ', step_artist.value ->> 'latestPublishTime')";
 
@@ -72,11 +71,6 @@ const TABLE: Table = Table {
             kind: Kind::Number,
         },
         Field {
-            name: "publication_weekly_play_count",
-            sql: WEEKLY_PLAY_COUNT,
-            kind: Kind::Number,
-        },
-        Field {
             name: "arrowcloud_weekly_play_count",
             sql: ARROWCLOUD_WEEKLY_PLAY_COUNT,
             kind: Kind::Number,
@@ -97,29 +91,13 @@ const TABLE: Table = Table {
             kind: Kind::Texts,
         },
     ],
-    functions: &[
-        Function {
-            name: "search",
-            arguments: [Some(Argument::Folded), None, None],
-            sql: "has_words(step_artist.search, ?)",
-            number: false,
-            order: None,
-        },
-        Function {
-            name: "in_ranking",
-            arguments: [
-                Some(Argument::Path("step_artist_ranking", "ranking")),
-                None,
-                None,
-            ],
-            sql: "step_artist.path IN (SELECT place.step_artist FROM step_artist_ranking AS place WHERE place.ranking GLOB ?)",
-            number: false,
-            order: Some((
-                "(SELECT min(place.position) FROM step_artist_ranking AS place WHERE place.step_artist = step_artist.path AND place.ranking GLOB ?)",
-                1,
-            )),
-        },
-    ],
+    functions: &[Function {
+        name: "search",
+        arguments: [Some(Argument::Folded), None, None],
+        sql: "has_words(step_artist.search, ?)",
+        number: false,
+        order: None,
+    }],
     lists: &[],
 };
 
@@ -130,7 +108,6 @@ const ORDERS: &[Order] = &[
     ),
     ("publication_count", PUBLICATION_COUNT),
     ("library_publication_count", LIBRARY_COUNT),
-    ("publication_weekly_play_count", WEEKLY_PLAY_COUNT),
     ("arrowcloud_weekly_play_count", ARROWCLOUD_WEEKLY_PLAY_COUNT),
     ("itgcontent_score", ITGCONTENT_SCORE),
     ("latest_publish_time", LATEST_PUBLISH_TIME),
@@ -306,18 +283,6 @@ pub(crate) fn names(conn: &Connection, path: &str) -> Result<Vec<String>, Error>
         .collect())
 }
 
-/// The step artist that a name or alias names, if there is one.
-pub(crate) fn path_for_name(conn: &Connection, name: &str) -> Result<Option<String>, Error> {
-    let slug = from_name_alone(name);
-    Ok(conn
-        .query_row(
-            "SELECT step_artist FROM step_artist_name WHERE slug = ?",
-            [slug],
-            |row| row.get(0),
-        )
-        .optional()?)
-}
-
 /// Makes `credit_step_artist` from the texts of the library and the known step artist names.
 ///
 /// # Errors
@@ -429,36 +394,20 @@ impl StepArtistService for App {
         )?;
         let read = move |conn: &Connection| {
             let condition = filter::compile(conn, &TABLE, &caller, Some(&filter))?;
-            let (order, order_values) = match &condition.order {
-                Some(default) if order_by.trim().is_empty() => (
-                    format!("{}, step_artist.path", default.sql),
-                    &*default.values,
-                ),
-                _ => (
-                    filter::order(
-                        Some(&order_by),
-                        "display_name",
-                        ORDERS,
-                        "",
-                        "step_artist.path",
-                    ),
-                    &[][..],
-                ),
-            };
+            let order = filter::order(
+                Some(&order_by),
+                "display_name",
+                ORDERS,
+                "",
+                "step_artist.path",
+            );
             let count = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
             let sql = format!(
                 "SELECT step_artist.value, {LIBRARY_COUNT} AS owned FROM {FROM} WHERE {} ORDER BY {order} {}",
                 condition.sql,
                 page.limit()
             );
-            let found = page.read_ordered(
-                conn,
-                &count,
-                &sql,
-                &condition.values,
-                order_values,
-                from_row,
-            )?;
+            let found = page.read(conn, &count, &sql, &condition.values, from_row)?;
             Ok(ListStepArtistsResponse {
                 results: found.results,
                 next_page_token: found.next_token,

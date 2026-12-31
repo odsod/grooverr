@@ -5,13 +5,12 @@ package grooverr.v1;
 import "aep/api/field_info.proto";
 import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
-import "grooverr/v1/ranking_entry.proto";
 import "grooverr/v1/release.proto";
 
 // A song in a publication. Use it to see what is in a pack, or to get one song of it.
 //
-// Not all songs are here, because the sites give them only for one pack at a time: those of a pack that somebody opened, those in a
-// ranking, and those that a search found. To get one, give the first of `releases` to CreateDownload. It comes into the library in its pack.
+// Not all songs are here, because the sites give them only for one pack at a time: those of a pack that somebody opened, those of
+// a pack whose charts a site gives, and those that a search found. To get one, give the first of `releases` to CreateDownload. It comes into the library in its pack.
 message PublicationSong {
   option (aep.api.resource) = {
     type: "grooverr.dance/publication-song"
@@ -96,13 +95,6 @@ message PublicationSong {
     message: "`max_level` must not be lower than `min_level`"
     expression: "has(this.min_level) == has(this.max_level) && this.min_level <= this.max_level"
   };
-  // The plays of all its charts in 7 days, on the site that counts them. It is the best number to sort by for what people play now. Each pack is
-  // counted about once a week, and plays that a site leaves out of its lists are missing, so compare songs by it, and do not add them up.
-  // Not set if its pack was not counted, which does not mean that nobody plays it.
-  int32 weekly_play_count = 15 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 0
-  ];
   // Other packs that have one of its charts too, the most played first. A play counts for the song in each of them. Empty if none is known.
   repeated string other_publications = 16 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
@@ -111,8 +103,6 @@ message PublicationSong {
   ];
   // If a more played pack has one of its charts too. Filter by `!repeat` to get each song once.
   bool repeat = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
-  repeated RankingEntry ranking_entries = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The plays of all its charts on ArrowCloud in 7 days, added up. It is the best number to sort by for what people play now. ArrowCloud seems to leave
   // failed plays out of the lists that Grooverr counts, so compare songs by it, and do not compare it with the number of a pack. Each pack is counted about
   // once a week. Not set if its pack was not counted, which does not mean that nobody plays it.

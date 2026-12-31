@@ -6,9 +6,7 @@ use crate::{server::catalogue::Site, step_artist};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::id::{from_name_alone, sha256};
 use grooverr_indexers::{ChartSong, Sheet, SitePack, split_names};
-use grooverr_proto::v1::{
-    LevelCount, Publication, RankingEntry, Release, release::Type as ReleaseType,
-};
+use grooverr_proto::v1::{LevelCount, Publication, Release, release::Type as ReleaseType};
 
 use super::corrections;
 
@@ -24,18 +22,10 @@ pub(crate) struct Joined {
     pub(crate) site_packs: Vec<(String, String)>,
 }
 
-struct Ranking<'a> {
-    site: usize,
-    path: &'a str,
-    entry: &'a RankingEntry,
-    weekly_play_count: Option<i32>,
-}
-
 struct Builder<'a> {
     slug: String,
     offers: Vec<(usize, Offer<'a>)>,
     packs: Vec<(&'a str, &'a SitePack)>,
-    rankings: Vec<Ranking<'a>>,
     raw_tags: Vec<String>,
     levels: Option<(usize, Vec<LevelCount>)>,
     songs_known: bool,
@@ -153,7 +143,7 @@ impl<'a> Context<'a> {
     }
 }
 
-/// Joins the saved releases and rankings of the sites that are on, in the order of `indexer::list`.
+/// Joins what is saved of the sites that are on, in the order of `indexer::list`.
 ///
 /// The order decides which site gives each fact and the first release.
 #[must_use]
@@ -167,7 +157,6 @@ pub(crate) fn join_with(
     let mut by_slug = HashMap::<String, Vec<usize>>::new();
     add_offers(sites, &mut builders, &mut by_slug);
     add_site_packs(sites, &mut builders, &by_slug);
-    add_rankings(sites, &mut builders, &by_slug);
     builders
         .into_iter()
         .map(|builder| {
@@ -227,7 +216,6 @@ fn add_offers<'a>(
                     slug,
                     offers: vec![(site, offer)],
                     packs: Vec::new(),
-                    rankings: Vec::new(),
                     raw_tags: tags,
                     levels: None,
                     songs_known: false,
@@ -318,59 +306,6 @@ fn add_numbers(publication: &mut Publication, site: &Publication) {
     );
 }
 
-fn add_rankings<'a>(
-    sites: &'a [Site],
-    builders: &mut [Builder<'a>],
-    by_slug: &HashMap<String, Vec<usize>>,
-) {
-    for (site, source) in sites.iter().enumerate() {
-        for list in &source.rankings {
-            for entry in &list.entries {
-                if entry.r#type.and_then(|kind| kind.as_known())
-                    != Some(grooverr_proto::v1::ranking_entry::Type::PACK)
-                {
-                    continue;
-                }
-                let Some(name) = entry.display_name.as_deref() else {
-                    continue;
-                };
-                let Some(indices) = by_slug.get(&from_name_alone(name)) else {
-                    continue;
-                };
-                let index =
-                    choose(builders, indices, name, entry.song_count, None).unwrap_or(indices[0]);
-                let Some((path, id)) = entry
-                    .path
-                    .as_deref()
-                    .and_then(|path| path.rsplit_once("/entries/"))
-                else {
-                    continue;
-                };
-                if let Some(songs) = source.chart_songs.get(id) {
-                    builders[index].songs_known = true;
-                    builders[index].add_levels(site, || chart_levels(songs));
-                }
-                if let Some(levels) = entry.path.as_deref().and_then(|path| list.levels.get(path))
-                    && !levels.is_empty()
-                {
-                    builders[index].add_levels(site, || levels.clone());
-                }
-                let weekly_play_count = entry.weekly_play_counts.last().copied().or_else(|| {
-                    (list.ranking.period_days == Some(7))
-                        .then_some(entry.play_count)
-                        .flatten()
-                });
-                builders[index].rankings.push(Ranking {
-                    site,
-                    path,
-                    entry,
-                    weekly_play_count,
-                });
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 fn join(sites: &[Site]) -> Vec<Publication> {
     join_with(sites, &Sheet::default(), &HashMap::new())
@@ -424,7 +359,7 @@ fn earliest<'a>(
     }
 }
 
-fn build(mut builder: Builder<'_>, context: &Context<'_>) -> Publication {
+fn build(builder: Builder<'_>, context: &Context<'_>) -> Publication {
     let mut publication = Publication {
         path: Some(format!("publications/{}", builder.slug)),
         ..Publication::default()
@@ -450,16 +385,6 @@ fn build(mut builder: Builder<'_>, context: &Context<'_>) -> Publication {
             }
         }
     }
-    builder
-        .rankings
-        .sort_by_key(|r| (r.site, r.path, r.entry.position.unwrap_or(i32::MAX)));
-    if publication.song_count.is_none() {
-        publication.song_count = builder.rankings.iter().find_map(|r| r.entry.song_count);
-    }
-    publication.weekly_play_count = builder
-        .rankings
-        .iter()
-        .find_map(|ranking| ranking.weekly_play_count);
     for (_, pack) in &builder.packs {
         publication.song_count = publication.song_count.or(pack.publication.song_count);
         add_numbers(&mut publication, &pack.publication);
@@ -516,15 +441,6 @@ fn build(mut builder: Builder<'_>, context: &Context<'_>) -> Publication {
     }
     with_file.extend(without_file);
     publication.releases = with_file;
-    publication.ranking_entries = builder
-        .rankings
-        .into_iter()
-        .map(|r| {
-            let mut entry = r.entry.clone();
-            entry.pack = None;
-            entry
-        })
-        .collect();
     publication
 }
 
@@ -579,10 +495,7 @@ fn normalize_tags(raw: &[String]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use grooverr_indexers::RankingList;
-    use grooverr_proto::v1::{
-        Ranking, StepsType, ranking_entry::Type as EntryType, release::Type as ReleaseType,
-    };
+    use grooverr_proto::v1::{StepsType, release::Type as ReleaseType};
 
     use super::*;
 
@@ -594,6 +507,19 @@ mod tests {
             song_count: count,
             size_bytes: Some(1000),
             ..Release::default()
+        }
+    }
+
+    fn site_pack(id: &str, name: &str, song_count: i32, plays: i32) -> SitePack {
+        SitePack {
+            id: id.to_owned(),
+            publication: Publication {
+                display_name: Some(name.to_owned()),
+                song_count: Some(song_count),
+                etterna_online_play_count: Some(plays),
+                ..Publication::default()
+            },
+            ..SitePack::default()
         }
     }
 
@@ -704,14 +630,6 @@ mod tests {
             ..Timestamp::default()
         })
         .into();
-        let entry = RankingEntry {
-            path: Some("indexers/one/rankings/popular/entries/1".to_owned()),
-            display_name: Some("Pack".to_owned()),
-            r#type: Some(EntryType::PACK.into()),
-            position: Some(1),
-            song_count: Some(9),
-            ..RankingEntry::default()
-        };
         let levels = vec![LevelCount {
             steps_type: Some(StepsType::DANCE_DOUBLE.into()),
             level: Some(9),
@@ -719,14 +637,15 @@ mod tests {
             ..LevelCount::default()
         }];
         let mut one_site = site("one", vec![one]);
-        one_site.rankings = vec![RankingList {
-            ranking: Ranking::default(),
-            entries: vec![entry],
-            levels: HashMap::from([(
-                "indexers/one/rankings/popular/entries/1".to_owned(),
-                levels.clone(),
-            )]),
-            ..RankingList::default()
+        one_site.packs = vec![SitePack {
+            id: "1".to_owned(),
+            publication: Publication {
+                display_name: Some("Pack".to_owned()),
+                song_count: Some(9),
+                levels: levels.clone(),
+                ..Publication::default()
+            },
+            ..SitePack::default()
         }];
         let publications = join(&[one_site, site("two", vec![two])]);
         let publication = &publications[0];
@@ -747,30 +666,22 @@ mod tests {
             vec![StepsType::DANCE_SINGLE]
         );
         assert_eq!(publication.levels, levels);
-        assert_eq!(publication.ranking_entries.len(), 1);
     }
 
     #[test]
     fn a_number_goes_to_the_release_of_its_site_else_to_the_name() {
-        let site_pack = |id: &str, name: &str, plays| SitePack {
-            id: id.to_owned(),
-            publication: Publication {
-                display_name: Some(name.to_owned()),
-                song_count: Some(5),
-                etterna_online_play_count: Some(plays),
-                ..Publication::default()
-            },
-            ..SitePack::default()
-        };
         let twice = [1, 2].map(|id| pack("one", id, "Twice", Some(5)));
         let mut one = site("one", twice.to_vec());
         one.path = "indexers/one".to_owned();
-        one.packs = vec![site_pack("2", "Twice", 20), site_pack("1", "Twice", 10)];
+        one.packs = vec![
+            site_pack("2", "Twice", 5, 20),
+            site_pack("1", "Twice", 5, 10),
+        ];
         let mut two = site("two", Vec::new());
         two.path = "indexers/two".to_owned();
         two.packs = vec![
-            site_pack("7", "Named", 0),
-            site_pack("8", "Nobody offers it", 1),
+            site_pack("7", "Named", 5, 0),
+            site_pack("8", "Nobody offers it", 5, 1),
         ];
         let three = site("three", vec![pack("three", 3, "Named!", None)]);
         let joined = join_with(&[one, two, three], &Sheet::default(), &HashMap::new());
@@ -858,7 +769,7 @@ mod tests {
     }
 
     #[test]
-    fn packs_and_ranking_lines_choose_by_exact_name_then_count() {
+    fn packs_and_numbers_choose_by_exact_name_then_count() {
         let one = site(
             "one",
             vec![
@@ -874,29 +785,10 @@ mod tests {
             ],
         );
         let mut three = site("three", vec![]);
-        three.rankings = vec![RankingList {
-            ranking: Ranking::default(),
-            entries: vec![
-                RankingEntry {
-                    path: Some("indexers/three/rankings/popular/entries/1".to_owned()),
-                    display_name: Some("In The Groove Rebirth +".to_owned()),
-                    r#type: Some(EntryType::PACK.into()),
-                    position: Some(1),
-                    song_count: Some(5),
-                    ..RankingEntry::default()
-                },
-                RankingEntry {
-                    path: Some("indexers/three/rankings/popular/entries/2".to_owned()),
-                    display_name: Some("In The Groove Rebirth".to_owned()),
-                    r#type: Some(EntryType::PACK.into()),
-                    position: Some(2),
-                    song_count: Some(4),
-                    ..RankingEntry::default()
-                },
-            ],
-            levels: HashMap::new(),
-            ..RankingList::default()
-        }];
+        three.packs = vec![
+            site_pack("1", "In The Groove Rebirth +", 5, 100),
+            site_pack("2", "In The Groove Rebirth", 4, 200),
+        ];
         let publications = join(&[one, two, three]);
         assert_eq!(publications.len(), 2);
         let base = publications
@@ -913,10 +805,7 @@ mod tests {
                 "indexers/two/releases/pack-4",
             ]
         );
-        assert_eq!(
-            base.ranking_entries[0].path.as_deref(),
-            Some("indexers/three/rankings/popular/entries/2")
-        );
+        assert_eq!(base.etterna_online_play_count, Some(200));
         let plus = publications
             .iter()
             .find(|publication| {
@@ -934,43 +823,6 @@ mod tests {
                 "indexers/two/releases/pack-3",
             ]
         );
-        assert_eq!(
-            plus.ranking_entries[0].path.as_deref(),
-            Some("indexers/three/rankings/popular/entries/1")
-        );
-    }
-
-    #[test]
-    fn ranking_entries_join_only_packs_by_slug() {
-        let one = site("one", vec![pack("one", 1, "Pack One", Some(2))]);
-        let mut two = site("two", vec![]);
-        two.rankings = vec![RankingList {
-            ranking: Ranking::default(),
-            entries: vec![
-                RankingEntry {
-                    path: Some("indexers/two/rankings/popular/entries/1".to_owned()),
-                    display_name: Some("Pack One".to_owned()),
-                    r#type: Some(EntryType::PACK.into()),
-                    position: Some(1),
-                    ..RankingEntry::default()
-                },
-                RankingEntry {
-                    path: Some("indexers/two/rankings/songs/entries/2".to_owned()),
-                    display_name: Some("Pack One".to_owned()),
-                    r#type: Some(EntryType::SONG.into()),
-                    position: Some(1),
-                    ..RankingEntry::default()
-                },
-            ],
-            levels: HashMap::new(),
-            ..RankingList::default()
-        }];
-        let publications = join(&[one, two]);
-        assert_eq!(publications.len(), 1);
-        assert_eq!(publications[0].ranking_entries.len(), 1);
-        assert_eq!(
-            publications[0].ranking_entries[0].path.as_deref(),
-            Some("indexers/two/rankings/popular/entries/1")
-        );
+        assert_eq!(plus.etterna_online_play_count, Some(100));
     }
 }

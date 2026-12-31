@@ -223,7 +223,7 @@ pub struct ListEventsRequest {
     /// - `search("words")`: events with all of these words in the name.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
-    /// - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`,
+    /// - Numbers: `year`, `publication_count`, `library_publication_count`,
     ///   `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
     ///   finds those that are not set.
     ///

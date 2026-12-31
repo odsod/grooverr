@@ -226,10 +226,8 @@ pub struct ListPublicationSongsRequest {
     ///
     /// Supported:
     /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in titles and artists, each in its own way.
-    /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
-    ///   its order.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
     /// - Lists of paths: `indexers`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
     /// - List of text: `tags`, those of its pack. With `in` and `size()`.
@@ -247,7 +245,7 @@ pub struct ListPublicationSongsRequest {
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, such as `-length_seconds`. What is not known comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the order in the pack.
+    /// Fields to sort by, such as `-length_seconds`. What is not known comes last. If not set, the best match of `search()`, or the order in the pack.
     ///
     /// Field 5: `order_by`
     #[serde(

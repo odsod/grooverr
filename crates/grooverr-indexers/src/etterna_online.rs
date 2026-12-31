@@ -1,8 +1,7 @@
-//! `Etterna Online`. Its catalog and rankings are JSON; its files are on another host.
+//! `Etterna Online`. Its catalog is JSON; its files are on another host.
 
 use grooverr_proto::v1::{
-    Difficulty, Publication, Ranking, RankingEntry, Release, StepsType,
-    ranking_entry::Type as EntryType,
+    Difficulty, Publication, Release, StepsType,
     release::{Steps, Type},
 };
 use serde::Deserialize;
@@ -10,8 +9,8 @@ use serde::Deserialize;
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, RankingList, SitePack, Want, link, number,
-    pack_id_of, parse_json, percent_encode, song_ref,
+    Failure, Http, Indexer, Info, PackList, Provides, SitePack, Want, link, number, pack_id_of,
+    parse_json, percent_encode, song_ref,
 };
 
 pub(crate) const ID: &str = "etterna-online";
@@ -22,7 +21,7 @@ pub(crate) static INFO: Info = Info {
     display_name: "Etterna Online",
     site_url: SITE,
     base_url: "https://api.etternaonline.com/",
-    provides: &[Provides::RELEASES, Provides::RANKINGS],
+    provides: &[Provides::RELEASES],
 };
 
 pub(crate) struct EtternaOnline(Http);
@@ -31,7 +30,6 @@ pub(crate) fn new(http: Http) -> Box<dyn Indexer> {
     Box::new(EtternaOnline(http))
 }
 
-const POPULAR: &str = "popular-packs";
 const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PAGES: u32 = 100;
 
@@ -121,51 +119,6 @@ impl Indexer for EtternaOnline {
         let title = release.display_name.as_deref().unwrap_or_default();
         let pack_release = format!("pack-{pack_id}");
         http.song_archive(self, &pack_release, &url, title).await
-    }
-
-    async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
-        let http = &self.0;
-        let response = pack_page(http, "/api/packs?limit=200&sort=-popularity").await?;
-        if response.data.is_empty() {
-            return Err(Failure::Changed(
-                "Etterna Online has no packs in its ranking.".to_owned(),
-            ));
-        }
-        let entries = response
-            .data
-            .iter()
-            .enumerate()
-            .map(|(index, pack)| RankingEntry {
-                path: Some(format!(
-                    "indexers/{ID}/rankings/{POPULAR}/entries/{}",
-                    pack.id
-                )),
-                display_name: Some(pack.name.clone()),
-                r#type: Some(EntryType::PACK.into()),
-                position: Some(number(index + 1)),
-                play_count: pack.play_count.filter(|count| *count >= 0).map(number),
-                song_count: pack.song_count.filter(|count| *count >= 0),
-                ..RankingEntry::default()
-            })
-            .collect::<Vec<_>>();
-        let ranking = Ranking {
-        path: Some(format!("indexers/{ID}/rankings/{POPULAR}")),
-        display_name: Some("Popular packs".to_owned()),
-        description: Some(
-            "Packs in the order of popularity on Etterna Online. The play count is the number of plays of the pack."
-                .to_owned(),
-        ),
-        entry_type: Some(EntryType::PACK.into()),
-        entry_count: Some(number(entries.len())),
-        page_url: Some(SITE.to_owned()),
-        ..Ranking::default()
-    };
-        Ok(vec![crate::RankingList {
-            ranking,
-            entries,
-            levels: std::collections::HashMap::new(),
-            ..crate::RankingList::default()
-        }])
     }
 }
 

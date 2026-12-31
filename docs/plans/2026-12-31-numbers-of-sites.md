@@ -1,5 +1,6 @@
 ---
-status: active
+status: done
+done: 2026-12-31
 design:
   - ../adr/0042-numbers-of-sites.md
   - ../adr/0037-one-catalogue.md
@@ -93,6 +94,11 @@ One pull request. Each commit passes `mise run build`.
 
 Newest first.
 
+- 2026-12-31: Checked with the real answers of the three sites: the numbers are the same, and the sums of step artists and events are right. If a site writes one step
+  artist in two ways, the first score counts.
+- 2026-12-31: Rankings are gone. A test with the name of AC-24 stays without it, because a preview still comes from the first site that works.
+- 2026-12-31: The page shows two numbers of a pack: the one that the list is sorted by, and the first other one, both only of sites that are on. If ArrowCloud is off,
+  the usual order is the next one that is there.
 - 2026-12-31: The maintainer approved the design. ADR-0042 has it.
 - 2026-12-31: The design was made twice, apart from each other, and joined: the full list of a site has its numbers, and there is no new kind of reading.
 - 2026-12-31: GrooveStats is not a source, and [#73](https://github.com/odsod/grooverr/issues/73) is closed as not planned.

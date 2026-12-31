@@ -295,15 +295,7 @@ CREATE TABLE step_artist (
   search TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
--- The place of each step artist in the rankings, for `in_ranking()`.
-CREATE TABLE step_artist_ranking (
-  step_artist TEXT NOT NULL REFERENCES step_artist (path) ON DELETE CASCADE,
-  ranking TEXT NOT NULL,
-  position INTEGER NOT NULL,
-  PRIMARY KEY (step_artist, ranking)
-) STRICT, WITHOUT ROWID;
-
--- The names of each step artist, by their slugs, to link rankings and credits.
+-- The names of each step artist, by their slugs, to link credits.
 CREATE TABLE step_artist_name (
   slug TEXT NOT NULL PRIMARY KEY,
   step_artist TEXT NOT NULL REFERENCES step_artist (path) ON DELETE CASCADE
@@ -321,7 +313,7 @@ CREATE INDEX credit_step_artist_artist ON credit_step_artist (step_artist);
 -- A pack as its makers published it, joined from the sites that are on (ADR-0037). It is made again from the saved answers.
 CREATE TABLE publication (
   path TEXT NOT NULL PRIMARY KEY,
-  -- The JSON of `Publication`, without `pack` and `ranking_entries`. Both are made at each read.
+  -- The JSON of `Publication`, without `pack`, which is made at each read.
   value TEXT NOT NULL,
   -- `display_name` without capitals and accents, for `search()`.
   search TEXT NOT NULL,
@@ -334,17 +326,6 @@ CREATE TABLE publication (
 ) STRICT, WITHOUT ROWID;
 
 CREATE INDEX publication_slug ON publication (slug);
-
-CREATE TABLE publication_ranking (
-  publication TEXT NOT NULL REFERENCES publication (path) ON DELETE CASCADE,
-  ranking TEXT NOT NULL,
-  position INTEGER NOT NULL,
-  -- The JSON of `RankingEntry`, without `pack`.
-  entry TEXT NOT NULL,
-  PRIMARY KEY (publication, ranking, position)
-) STRICT, WITHOUT ROWID;
-
-CREATE INDEX publication_ranking_ranking ON publication_ranking (ranking, position);
 
 -- The chart hashes of each publication, from the packs of ArrowCloud (ADR-0037). It is made again with the publications.
 CREATE TABLE chart_publication (

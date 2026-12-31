@@ -46,7 +46,7 @@ message ListEventsRequest {
   // - `search("words")`: events with all of these words in the name.
   // - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
   // - Names of values: `state`. With `==`, `!=` and `in`.
-  // - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`,
+  // - Numbers: `year`, `publication_count`, `library_publication_count`,
   //   `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
   //   finds those that are not set.
   //
@@ -62,8 +62,8 @@ message ListEventsRequest {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `arrowcloud_weekly_play_count`"
-      expression: "this.matches('^(-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count|arrowcloud_weekly_play_count)(, *-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count|arrowcloud_weekly_play_count))*)?$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `publication_count`, `library_publication_count`, `arrowcloud_weekly_play_count`"
+      expression: "this.matches('^(-?(display_name|year|publication_count|library_publication_count|arrowcloud_weekly_play_count)(, *-?(display_name|year|publication_count|library_publication_count|arrowcloud_weekly_play_count))*)?$')"
     }
   ];
 }

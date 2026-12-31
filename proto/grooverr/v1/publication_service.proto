@@ -15,7 +15,7 @@ service PublicationService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Finds packs in the catalogue, by words, site, level, event, step artist, tag, ranking, or what the library does not have. It asks no
+  // Finds packs in the catalogue, by words, site, level, event, step artist, tag, or what the library does not have. It asks no
   // site, but for `has_songs_by()`.
   //
   // The catalogue is read once a day. To read it now, call RefreshIndexer.
@@ -54,8 +54,6 @@ message ListPublicationsRequest {
   //
   // Supported:
   // - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
-  // - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
-  //   its order.
   // - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
   //   order of `publish_time`, the oldest first, and those whose date is not known come last.
   // - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
@@ -63,7 +61,7 @@ message ListPublicationsRequest {
   // - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
   //   Does not find songs that they made together with others.
   // - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-  // - Numbers: `song_count`, `weekly_play_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
+  // - Numbers: `song_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
   //   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
   // - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
   // - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
@@ -85,14 +83,14 @@ message ListPublicationsRequest {
   // - What the sites know about a pack of the library: `pack == "packs/itl-online-2024-e29c1c"`
   // - The packs that have a chart of a song of the library: `has_song("packs/my-pack/songs/my-song")`
   string filter = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-arrowcloud_weekly_play_count` for what is played most now. What is not known comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the newest
+  // Fields to sort by, such as `-arrowcloud_weekly_play_count` for what is played most now. What is not known comes last. If not set, the best match of `search()`, or the newest
   // first.
   string order_by = 4 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `publish_time`, `weekly_play_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`, `arrowcloud_weekly_player_count`, `etterna_online_play_count`"
-      expression: "this.matches('^(-?(display_name|song_count|publish_time|weekly_play_count|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count)(, *-?(display_name|song_count|publish_time|weekly_play_count|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count))*)?$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `publish_time`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`, `arrowcloud_weekly_player_count`, `etterna_online_play_count`"
+      expression: "this.matches('^(-?(display_name|song_count|publish_time|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count)(, *-?(display_name|song_count|publish_time|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count))*)?$')"
     }
   ];
 }

@@ -32,7 +32,7 @@ const SELECT: &str = "SELECT indexer.path, indexer.enabled, indexer.state, index
     indexer.retry_time, indexer.update_time, indexer.priority,
     (SELECT MIN(site_answer.read_time) FROM site_answer
         WHERE site_answer.source = indexer.path
-          AND site_answer.query IN ('all-packs', 'newest', 'rankings', 'sheet')) AS read_time
+          AND site_answer.query IN ('all-packs', 'newest', 'sheet')) AS read_time
     FROM indexer";
 
 /// As in the table, and as in Sonarr.

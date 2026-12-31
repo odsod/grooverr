@@ -106,16 +106,6 @@ pub struct Event {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub library_publication_count: ::core::option::Option<i32>,
-    /// The plays of those packs in the last 7 days, added up. Not set if no site counted one of the packs.
-    ///
-    /// Field 12: `publication_weekly_play_count`
-    #[serde(
-        rename = "publicationWeeklyPlayCount",
-        alias = "publication_weekly_play_count",
-        with = "::buffa::json_helpers::opt_int32",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    pub publication_weekly_play_count: ::core::option::Option<i32>,
     /// The plays of those packs on ArrowCloud in the last 7 days, added up. Not set if ArrowCloud counted none of the packs.
     ///
     /// Field 13: `arrowcloud_weekly_play_count`
@@ -144,7 +134,6 @@ impl ::core::fmt::Debug for Event {
             .field("page_url", &self.page_url)
             .field("publication_count", &self.publication_count)
             .field("library_publication_count", &self.library_publication_count)
-            .field("publication_weekly_play_count", &self.publication_weekly_play_count)
             .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
             .finish()
     }
@@ -256,13 +245,6 @@ impl Event {
     ///Sets [`Self::library_publication_count`] to `Some(value)`, consuming and returning `self`.
     pub fn with_library_publication_count(mut self, value: i32) -> Self {
         self.library_publication_count = Some(value);
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::publication_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_publication_weekly_play_count(mut self, value: i32) -> Self {
-        self.publication_weekly_play_count = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -380,9 +362,6 @@ impl ::buffa::Message for Event {
         if let Some(v) = self.library_publication_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(v) = self.publication_weekly_play_count {
-            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-        }
         if let Some(v) = self.arrowcloud_weekly_play_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
@@ -428,9 +407,6 @@ impl ::buffa::Message for Event {
         }
         if let Some(v) = self.library_publication_count {
             ::buffa::types::put_int32_field(11u32, v, buf);
-        }
-        if let Some(v) = self.publication_weekly_play_count {
-            ::buffa::types::put_int32_field(12u32, v, buf);
         }
         if let Some(v) = self.arrowcloud_weekly_play_count {
             ::buffa::types::put_int32_field(13u32, v, buf);
@@ -566,15 +542,6 @@ impl ::buffa::Message for Event {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
-            12u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.publication_weekly_play_count = ::core::option::Option::Some(
-                    ::buffa::types::decode_int32(buf)?,
-                );
-            }
             13u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -603,7 +570,6 @@ impl ::buffa::Message for Event {
         self.page_url = ::core::option::Option::None;
         self.publication_count = ::core::option::Option::None;
         self.library_publication_count = ::core::option::Option::None;
-        self.publication_weekly_play_count = ::core::option::Option::None;
         self.arrowcloud_weekly_play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }

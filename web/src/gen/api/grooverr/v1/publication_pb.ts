@@ -11,8 +11,6 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { LevelCount } from "./level_count_pb";
 import { file_grooverr_v1_level_count } from "./level_count_pb";
-import type { RankingEntry } from "./ranking_entry_pb";
-import { file_grooverr_v1_ranking_entry } from "./ranking_entry_pb";
 import type { StepsType } from "./steps_type_pb";
 import { file_grooverr_v1_steps_type } from "./steps_type_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -21,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication.proto.
  */
 export const file_grooverr_v1_publication: GenFile = /*@__PURE__*/
-  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEioggKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSKwoFZXZlbnQYByABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQaAQMSQAoMc3RlcF9hcnRpc3RzGAggAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSOwoLc3RlcHNfdHlwZXMYCSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEi8KBmxldmVscxgKIAMoCzIXLmdyb292ZXJyLnYxLkxldmVsQ291bnRCBopPAxoBAxIcCgR0YWdzGAwgAygJQg66SAWSAQIYAYpPAxoBAxIoChF3ZWVrbHlfcGxheV9jb3VudBgNIAEoBUINukgEGgIoAIpPAxoBAxIbCgtzb25nc19rbm93bhgOIAEoCEIGik8DGgEDEjoKD3JhbmtpbmdfZW50cmllcxgLIAMoCzIZLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeUIGik8DGgEDEiwKFWFycm93Y2xvdWRfcG9wdWxhcml0eRgPIAEoAUINukgEEgJAAYpPAxoBAxIzChxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50GBAgASgFQg26SAQaAigAik8DGgEDEjUKHmFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudBgRIAEoBUINukgEGgIoAIpPAxoBAxI5Ch1hcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50cxgSIAMoBUISukgJkgEGIgQaAigAik8DGgEDEjsKH2Fycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHMYEyADKAVCErpICZIBBiIEGgIoAIpPAxoBAxIwChlldHRlcm5hX29ubGluZV9wbGF5X2NvdW50GBQgASgFQg26SAQaAigAik8DGgEDOlmST1YKGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uEh1wdWJsaWNhdGlvbnMve3B1YmxpY2F0aW9uX2lkfRoLcHVibGljYXRpb24iDHB1YmxpY2F0aW9uc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_ranking_entry, file_grooverr_v1_steps_type]);
+  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEivAcKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSKwoFZXZlbnQYByABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQaAQMSQAoMc3RlcF9hcnRpc3RzGAggAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSOwoLc3RlcHNfdHlwZXMYCSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEi8KBmxldmVscxgKIAMoCzIXLmdyb292ZXJyLnYxLkxldmVsQ291bnRCBopPAxoBAxIcCgR0YWdzGAwgAygJQg66SAWSAQIYAYpPAxoBAxIbCgtzb25nc19rbm93bhgOIAEoCEIGik8DGgEDEiwKFWFycm93Y2xvdWRfcG9wdWxhcml0eRgPIAEoAUINukgEEgJAAYpPAxoBAxIzChxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50GBAgASgFQg26SAQaAigAik8DGgEDEjUKHmFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudBgRIAEoBUINukgEGgIoAIpPAxoBAxI5Ch1hcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50cxgSIAMoBUISukgJkgEGIgQaAigAik8DGgEDEjsKH2Fycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHMYEyADKAVCErpICZIBBiIEGgIoAIpPAxoBAxIwChlldHRlcm5hX29ubGluZV9wbGF5X2NvdW50GBQgASgFQg26SAQaAigAik8DGgEDOlmST1YKGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uEh1wdWJsaWNhdGlvbnMve3B1YmxpY2F0aW9uX2lkfRoLcHVibGljYXRpb24iDHB1YmxpY2F0aW9uc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_steps_type]);
 
 /**
  * A pack as its makers published it, joined from all sites that are on. It is the catalogue: what there is, and what is popular.
@@ -117,28 +115,12 @@ export type Publication = Message<"grooverr.v1.Publication"> & {
   tags: string[];
 
   /**
-   * Its plays in the last 7 days, on the first site that counts them, in the order of the indexers. It is the best number to sort by for what is
-   * popular now. Not set if no site counts them, which does not mean that nobody plays it.
-   *
-   * @generated from field: int32 weekly_play_count = 13;
-   */
-  weeklyPlayCount: number;
-
-  /**
    * If its songs are known, so that a list of songs over `publications/-` has them. If not, ListPublicationSongs with this publication as the parent asks
    * the sites for them.
    *
    * @generated from field: bool songs_known = 14;
    */
   songsKnown: boolean;
-
-  /**
-   * Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
-   * added.
-   *
-   * @generated from field: repeated grooverr.v1.RankingEntry ranking_entries = 11;
-   */
-  rankingEntries: RankingEntry[];
 
   /**
    * Its popularity on ArrowCloud, which the site works out from the plays of several weeks. Compare it only with that of other packs. Like all fields with

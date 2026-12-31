@@ -103,7 +103,7 @@ pub(crate) async fn remember<T: Serialize>(
     value: &T,
 ) -> Result<(), Error> {
     let json = serde_json::to_string(value).map_err(|error| error::internal(&error))?;
-    let catalogue = [ALL_PACKS, NEWEST, "rankings", SHEET_QUERY].contains(&query)
+    let catalogue = [ALL_PACKS, NEWEST, SHEET_QUERY].contains(&query)
         || query.starts_with("charts:")
         || query.starts_with("pack:");
     let (indexer, query) = (indexer.to_owned(), query.to_owned());
@@ -169,7 +169,7 @@ pub(crate) async fn release<T: DeserializeOwned + Send + 'static>(
         let sql = format!(
             "SELECT item.value, NOT ({GOOD}) FROM site_answer JOIN indexer ON indexer.path = site_answer.source,
                     json_each(site_answer.answer, '$.releases') AS item
-                WHERE site_answer.source = ? AND query NOT IN ('{ALL_PACKS}', 'rankings')
+                WHERE site_answer.source = ? AND query <> '{ALL_PACKS}'
                     AND json_type(site_answer.answer, '$.releases') = 'array'
                     AND item.value ->> 'path' = ?
                 ORDER BY read_time DESC LIMIT 1"
@@ -197,7 +197,7 @@ fn answer<T: DeserializeOwned>(
 }
 
 fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<(), Error> {
-    let keep = format!("'all-packs', 'rankings', 'newest', '{SHEET_QUERY}'");
+    let keep = format!("'all-packs', 'newest', '{SHEET_QUERY}'");
     tx.execute(
         &format!(
             "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'charts:%' AND query NOT LIKE 'pack:%' AND query NOT LIKE 'plays:%'"
@@ -216,7 +216,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_lists_of_all_packs_rankings_newest_and_sheet_stay() {
+    fn the_lists_of_a_site_stay_and_an_old_answer_goes() {
         let mut conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(
             "CREATE TABLE site_answer (source TEXT, query TEXT, answer TEXT, read_time TEXT,
@@ -249,14 +249,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             kept,
-            [
-                "all-packs",
-                "charts:1",
-                "newest",
-                "rankings",
-                "search:x",
-                "sheet",
-            ]
+            ["all-packs", "charts:1", "newest", "search:x", "sheet",]
         );
     }
 }

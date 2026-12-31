@@ -10,9 +10,9 @@ use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
     EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt,
     LibraryServiceExt, Pack, PackServiceExt, PlayerServiceExt, PlaylistServiceExt,
-    PublicationServiceExt, PublicationSongServiceExt, RankingEntryServiceExt, RankingServiceExt,
-    ReleaseServiceExt, ScoreServiceExt, SeriesServiceExt, SessionServiceExt, Song, SongServiceExt,
-    StepArtistServiceExt, UserServiceExt,
+    PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, ScoreServiceExt,
+    SeriesServiceExt, SessionServiceExt, Song, SongServiceExt, StepArtistServiceExt,
+    UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
@@ -172,8 +172,6 @@ impl App {
         router = PlaylistServiceExt::register(Arc::clone(&app), router);
         router = PublicationServiceExt::register(Arc::clone(&app), router);
         router = PublicationSongServiceExt::register(Arc::clone(&app), router);
-        router = RankingEntryServiceExt::register(Arc::clone(&app), router);
-        router = RankingServiceExt::register(Arc::clone(&app), router);
         router = ReleaseServiceExt::register(Arc::clone(&app), router);
         router = ScoreServiceExt::register(Arc::clone(&app), router);
         router = SeriesServiceExt::register(Arc::clone(&app), router);

@@ -11,10 +11,10 @@ import "google/protobuf/timestamp.proto";
 //
 // Use it to find more by somebody whose steps a player likes. For their packs, use ListPublications with
 // `"step-artists/..." in step_artists`. For their charts in the library, use ListCharts with
-// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, use ListStepArtists with
-// `in_ranking()`, or sort by `publication_weekly_play_count`.
+// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, sort ListStepArtists by
+// `-arrowcloud_weekly_play_count` or `-itgcontent_score`.
 //
-// Only a site makes one: it ranks them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
+// Only a site makes one: it has a score of them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
 // and never makes one, because it is free text. To look in that text, use `has_step_artist()` in ListCharts.
 message StepArtist {
   option (aep.api.resource) = {
@@ -41,12 +41,6 @@ message StepArtist {
   ];
   // How many of those packs the library has.
   int32 library_publication_count = 5 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 0
-  ];
-  // The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
-  // for each of them. Not set if no site counted one of the packs.
-  int32 publication_weekly_play_count = 6 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];

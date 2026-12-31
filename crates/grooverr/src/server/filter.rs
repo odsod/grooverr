@@ -107,8 +107,6 @@ pub enum Argument {
     Path(&'static str, &'static str),
     /// The exact path of a resource by its table and column, without `-` as any.
     ExactPath(&'static str, &'static str),
-    /// A path that no table checks, with `-` as any, such as a ranking in a saved answer.
-    AnyPath,
     /// Words to search for, for FTS5. The start of a word is enough.
     Words,
     /// Text without capitals and accents.
@@ -143,15 +141,13 @@ pub struct Condition {
     pub search: Option<String>,
     /// Paths required with `==` outside `||` and `!`.
     pub exact_paths: Vec<(&'static str, String)>,
-    /// The order that a function sets as the default, such as `in_ranking()`.
+    /// The order that a function sets as the default, such as `search()`.
     pub order: Option<DefaultOrder>,
     /// The step artist whose credits the filter asks a site for, if it has `has_songs_by()`.
     pub credit: Option<String>,
-    /// The exact ranking path that `in_ranking()` names, if it has no `-` wildcard.
-    pub ranking: Option<String>,
 }
 
-/// The default order of a list, from a function such as `in_ranking()`.
+/// The default order of a list, from a function such as `search()`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DefaultOrder {
     /// SQL for after `ORDER BY`, with `?` for each value.
@@ -192,7 +188,6 @@ pub fn compile(
             exact_paths: Vec::new(),
             order: None,
             credit: None,
-            ranking: None,
         });
     }
     let (expression, source) = match Parser::new().parse_with_source_info(filter) {
@@ -221,8 +216,6 @@ pub fn compile(
         exact_paths: Vec::new(),
         order: None,
         credit: None,
-        ranking: None,
-        in_ranking: false,
         in_disjunction: false,
     };
     let fields = Scope {
@@ -238,7 +231,6 @@ pub fn compile(
         exact_paths,
         order,
         credit,
-        ranking,
         ..
     } = compiler;
     let mut filter = filter.to_owned();
@@ -255,7 +247,6 @@ pub fn compile(
         exact_paths,
         order,
         credit,
-        ranking,
     })
 }
 
@@ -321,9 +312,6 @@ struct Compiler<'a> {
     order: Option<DefaultOrder>,
     /// The step artist whose credits the filter asks a site for.
     credit: Option<String>,
-    ranking: Option<String>,
-    /// True if `in_ranking()` was used.
-    in_ranking: bool,
     /// True inside `||` or `!`, where `search()` may not be.
     in_disjunction: bool,
 }
@@ -589,22 +577,7 @@ impl Compiler<'_> {
                 .ok_or_else(|| self.wrong(expression, "`search()` needs words in quotes."))?;
             self.search = Some(text.to_owned());
         }
-        if name == "in_ranking" {
-            if self.in_disjunction {
-                return Err(self.wrong(expression, "`in_ranking()` cannot be inside `||` or `!`."));
-            }
-            if self.in_ranking {
-                return Err(self.wrong(expression, "`in_ranking()` can be used only once."));
-            }
-            self.in_ranking = true;
-        }
         let values = self.function_values(&name, function, arguments)?;
-        if name == "in_ranking"
-            && let Some(Value::Text(pattern)) = values.first()
-            && !pattern.contains('*')
-        {
-            self.ranking = Some(pattern.clone());
-        }
         if name == "has_songs_by" {
             if self.credit.is_some() {
                 return Err(self.wrong(expression, "`has_songs_by()` can be used only once."));
@@ -614,7 +587,7 @@ impl Compiler<'_> {
             }
         }
         if let Some((sql, times)) = function.order
-            && (self.order.is_none() || name == "in_ranking")
+            && self.order.is_none()
         {
             let first = values.first().cloned().unwrap_or(Value::Null);
             self.order = Some(DefaultOrder {
@@ -664,14 +637,13 @@ impl Compiler<'_> {
         for (argument, argument_expression) in parameters.zip(arguments) {
             let value = match argument {
                 Argument::Path(table, column) => {
-                    self.path_argument(argument_expression, name, Some((table, column)))?
+                    self.path_argument(argument_expression, name, (table, column))?
                 }
                 Argument::ExactPath(table, column) => {
                     let text = self.text_argument(argument_expression, name, "a path in quotes")?;
                     let real = self.path(argument_expression, text, Some((table, column)))?;
                     real.into()
                 }
-                Argument::AnyPath => self.path_argument(argument_expression, name, None)?,
                 Argument::Words => {
                     let text = self.text_argument(argument_expression, name, "words in quotes")?;
                     text.split_whitespace()
@@ -724,12 +696,12 @@ impl Compiler<'_> {
         &mut self,
         expression: &IdedExpr,
         name: &str,
-        place: Option<(&str, &str)>,
+        place: (&str, &str),
     ) -> Result<Value, Error> {
         let text = text_of(expression).ok_or_else(|| {
             self.wrong(expression, &format!("`{name}()` needs a path in quotes."))
         })?;
-        let real = self.path(expression, text, place)?;
+        let real = self.path(expression, text, Some(place))?;
         Ok(real
             .split('/')
             .map(or_any)
@@ -1096,16 +1068,6 @@ mod tests {
                 number: false,
                 order: Some(("CASE WHEN song.title = ? THEN 0 ELSE 1 END", 1)),
             },
-            Function {
-                name: "in_ranking",
-                arguments: [Some(Argument::Path("ranking_entry", "ranking")), None, None],
-                sql: "song.title IN (SELECT title FROM ranking_entry WHERE ranking GLOB ?)",
-                number: false,
-                order: Some((
-                    "(SELECT MIN(position) FROM ranking_entry WHERE title = song.title AND ranking GLOB ?)",
-                    1,
-                )),
-            },
         ],
         lists: &[List {
             name: "steps",
@@ -1169,15 +1131,13 @@ mod tests {
     }
 
     #[test]
-    fn number_functions_and_ranking_set_the_default_order() {
+    fn number_functions_compare_and_search_sets_the_default_order() {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(DATA).unwrap();
         conn.execute_batch(
             "ALTER TABLE song ADD COLUMN levels TEXT;
             UPDATE song SET levels = '[{\"level\": 9, \"chartCount\": 3}, {\"level\": 11, \"chartCount\": 2}]'
-                WHERE title = 'One';
-            CREATE TABLE ranking_entry (ranking TEXT, title TEXT, position INTEGER);
-            INSERT INTO ranking_entry VALUES ('rankings/a', 'Two', 1), ('rankings/a', 'One', 2);",
+                WHERE title = 'One';",
         )
         .unwrap();
         let run = |filter: &str| -> Result<(Vec<String>, Option<DefaultOrder>), Error> {
@@ -1212,35 +1172,18 @@ mod tests {
             run("chart_count(9, 11) == null").unwrap().0,
             ["Two", "50%_O'ne"]
         );
-        let (titles, order) = run(r#"in_ranking("rankings/a")"#).unwrap();
-        assert_eq!(titles, ["One", "Two"]);
-        let order = order.unwrap();
-        assert!(
-            order.sql.contains("ranking_entry.position") || order.sql.contains("MIN(position)")
-        );
-        assert_eq!(order.values, [Value::Text("rankings/a".to_owned())]);
+        assert_eq!(run("chart_count(9, 11) == 5").unwrap().1, None);
+        let order = run(r#"search("One")"#).unwrap().1.unwrap();
+        assert!(order.sql.contains("song.title = ?"), "{order:?}");
+        assert_eq!(order.values, [Value::Text("one".to_owned())]);
         for filter in [
-            r#"in_ranking("rankings/a") && search("One")"#,
-            r#"search("One") && in_ranking("rankings/a")"#,
-        ] {
-            let (_, order) = run(filter).unwrap();
-            let order = order.unwrap();
-            assert!(
-                order.sql.contains("ranking_entry.position") || order.sql.contains("MIN(position)"),
-                "{filter}: {order:?}"
-            );
-            assert_eq!(order.values, [Value::Text("rankings/a".to_owned())]);
-        }
-        for filter in [
-            r#"in_ranking("rankings/none")"#,
-            r#"in_ranking("rankings/a") && in_ranking("rankings/a")"#,
-            r#"in_ranking("rankings/a") || in_ranking("rankings/a")"#,
+            r#"in_playlist("playlists/none")"#,
             r#"chart_count("DANCE_SINGLE", 9, 11) >= 1"#,
             r"chart_count(9) >= 1",
             r"chart_count(9, 11)",
         ] {
             let error = run(filter).unwrap_err();
-            let reason = if filter.contains("rankings/none") {
+            let reason = if filter.contains("playlists/none") {
                 "NOT_FOUND"
             } else {
                 "INVALID_FILTER"

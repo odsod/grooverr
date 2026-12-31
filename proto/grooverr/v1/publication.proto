@@ -7,7 +7,6 @@ import "aep/api/resource.proto";
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/level_count.proto";
-import "grooverr/v1/ranking_entry.proto";
 import "grooverr/v1/steps_type.proto";
 
 // A pack as its makers published it, joined from all sites that are on. It is the catalogue: what there is, and what is popular.
@@ -76,18 +75,9 @@ message Publication {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).repeated.unique = true
   ];
-  // Its plays in the last 7 days, on the first site that counts them, in the order of the indexers. It is the best number to sort by for what is
-  // popular now. Not set if no site counts them, which does not mean that nobody plays it.
-  int32 weekly_play_count = 13 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 0
-  ];
   // If its songs are known, so that a list of songs over `publications/-` has them. If not, ListPublicationSongs with this publication as the parent asks
   // the sites for them.
   bool songs_known = 14 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
-  // added.
-  repeated RankingEntry ranking_entries = 11 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Its popularity on ArrowCloud, which the site works out from the plays of several weeks. Compare it only with that of other packs. Like all fields with
   // the name of a site, it is not set if that site is off, was not read yet, or does not know the pack.
   double arrowcloud_popularity = 15 [

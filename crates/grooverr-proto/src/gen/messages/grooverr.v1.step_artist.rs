@@ -5,10 +5,10 @@
 ///
 /// Use it to find more by somebody whose steps a player likes. For their packs, use ListPublications with
 /// `"step-artists/..." in step_artists`. For their charts in the library, use ListCharts with
-/// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, use ListStepArtists with
-/// `in_ranking()`, or sort by `publication_weekly_play_count`.
+/// `steps.exists(s, "step-artists/..." in s.step_artists)`. For who is popular, sort ListStepArtists by
+/// `-arrowcloud_weekly_play_count` or `-itgcontent_score`.
 ///
-/// Only a site makes one: it ranks them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
+/// Only a site makes one: it has a score of them, or names them as the author of a pack. A credit in a simfile is linked to one that is here,
 /// and never makes one, because it is free text. To look in that text, use `has_step_artist()` in ListCharts.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
@@ -60,17 +60,6 @@ pub struct StepArtist {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub library_publication_count: ::core::option::Option<i32>,
-    /// The plays of those packs in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists counts
-    /// for each of them. Not set if no site counted one of the packs.
-    ///
-    /// Field 6: `publication_weekly_play_count`
-    #[serde(
-        rename = "publicationWeeklyPlayCount",
-        alias = "publication_weekly_play_count",
-        with = "::buffa::json_helpers::opt_int32",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    pub publication_weekly_play_count: ::core::option::Option<i32>,
     /// The words that sites use for those packs, such as `stream` or `technical`, the most frequent first. They hint at a style. Empty if no site says.
     ///
     /// Field 7: `tags`
@@ -127,7 +116,6 @@ impl ::core::fmt::Debug for StepArtist {
             .field("known_aliases", &self.known_aliases)
             .field("publication_count", &self.publication_count)
             .field("library_publication_count", &self.library_publication_count)
-            .field("publication_weekly_play_count", &self.publication_weekly_play_count)
             .field("tags", &self.tags)
             .field("latest_publish_time", &self.latest_publish_time)
             .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
@@ -175,13 +163,6 @@ impl StepArtist {
     ///Sets [`Self::library_publication_count`] to `Some(value)`, consuming and returning `self`.
     pub fn with_library_publication_count(mut self, value: i32) -> Self {
         self.library_publication_count = Some(value);
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::publication_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_publication_weekly_play_count(mut self, value: i32) -> Self {
-        self.publication_weekly_play_count = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -288,9 +269,6 @@ impl ::buffa::Message for StepArtist {
         if let Some(v) = self.library_publication_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
-        if let Some(v) = self.publication_weekly_play_count {
-            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
-        }
         for v in &self.tags {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
@@ -332,9 +310,6 @@ impl ::buffa::Message for StepArtist {
         }
         if let Some(v) = self.library_publication_count {
             ::buffa::types::put_int32_field(5u32, v, buf);
-        }
-        if let Some(v) = self.publication_weekly_play_count {
-            ::buffa::types::put_int32_field(6u32, v, buf);
         }
         for v in &self.tags {
             ::buffa::types::put_string_field(7u32, v, buf);
@@ -417,15 +392,6 @@ impl ::buffa::Message for StepArtist {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
-            6u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.publication_weekly_play_count = ::core::option::Option::Some(
-                    ::buffa::types::decode_int32(buf)?,
-                );
-            }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -479,7 +445,6 @@ impl ::buffa::Message for StepArtist {
         self.known_aliases.clear();
         self.publication_count = ::core::option::Option::None;
         self.library_publication_count = ::core::option::Option::None;
-        self.publication_weekly_play_count = ::core::option::Option::None;
         self.tags.clear();
         self.latest_publish_time = ::buffa::MessageField::none();
         self.arrowcloud_weekly_play_count = ::core::option::Option::None;

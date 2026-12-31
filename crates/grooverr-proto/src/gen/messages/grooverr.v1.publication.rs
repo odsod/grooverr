@@ -109,17 +109,6 @@ pub struct Publication {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub tags: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
-    /// Its plays in the last 7 days, on the first site that counts them, in the order of the indexers. It is the best number to sort by for what is
-    /// popular now. Not set if no site counts them, which does not mean that nobody plays it.
-    ///
-    /// Field 13: `weekly_play_count`
-    #[serde(
-        rename = "weeklyPlayCount",
-        alias = "weekly_play_count",
-        with = "::buffa::json_helpers::opt_int32",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    pub weekly_play_count: ::core::option::Option<i32>,
     /// If its songs are known, so that a list of songs over `publications/-` has them. If not, ListPublicationSongs with this publication as the parent asks
     /// the sites for them.
     ///
@@ -130,17 +119,6 @@ pub struct Publication {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub songs_known: ::core::option::Option<bool>,
-    /// Its lines in the rankings of all sites, with their plays, players and scores. The numbers of two rankings cannot be compared or
-    /// added.
-    ///
-    /// Field 11: `ranking_entries`
-    #[serde(
-        rename = "rankingEntries",
-        alias = "ranking_entries",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-        deserialize_with = "::buffa::json_helpers::null_as_default"
-    )]
-    pub ranking_entries: ::buffa::alloc::vec::Vec<RankingEntry>,
     /// Its popularity on ArrowCloud, which the site works out from the plays of several weeks. Compare it only with that of other packs. Like all fields with
     /// the name of a site, it is not set if that site is off, was not read yet, or does not know the pack.
     ///
@@ -220,9 +198,7 @@ impl ::core::fmt::Debug for Publication {
             .field("steps_types", &self.steps_types)
             .field("levels", &self.levels)
             .field("tags", &self.tags)
-            .field("weekly_play_count", &self.weekly_play_count)
             .field("songs_known", &self.songs_known)
-            .field("ranking_entries", &self.ranking_entries)
             .field("arrowcloud_popularity", &self.arrowcloud_popularity)
             .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
             .field(
@@ -291,13 +267,6 @@ impl Publication {
         value: impl Into<::buffa::alloc::string::String>,
     ) -> Self {
         self.event = Some(value.into());
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::weekly_play_count`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_weekly_play_count(mut self, value: i32) -> Self {
-        self.weekly_play_count = Some(value);
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -455,19 +424,8 @@ impl ::buffa::Message for Publication {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        for v in &self.ranking_entries {
-            let __slot = __cache.reserve();
-            let inner_size = v.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
-        }
         for v in &self.tags {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if let Some(v) = self.weekly_play_count {
-            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         if self.songs_known.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
@@ -558,19 +516,8 @@ impl ::buffa::Message for Publication {
             );
             v.write_to(__cache, buf);
         }
-        for v in &self.ranking_entries {
-            ::buffa::types::put_len_delimited_header(
-                11u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            v.write_to(__cache, buf);
-        }
         for v in &self.tags {
             ::buffa::types::put_string_field(12u32, v, buf);
-        }
-        if let Some(v) = self.weekly_play_count {
-            ::buffa::types::put_int32_field(13u32, v, buf);
         }
         if let Some(v) = self.songs_known {
             ::buffa::types::put_bool_field(14u32, v, buf);
@@ -756,18 +703,6 @@ impl ::buffa::Message for Publication {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.levels.push(elem);
             }
-            11u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let mut elem = ::core::default::Default::default();
-                ctx.register_element_memory(
-                    ::buffa::__private::element_footprint(&elem),
-                )?;
-                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
-                self.ranking_entries.push(elem);
-            }
             12u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -778,15 +713,6 @@ impl ::buffa::Message for Publication {
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
                 self.tags.push(__elem);
-            }
-            13u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::Varint,
-                )?;
-                self.weekly_play_count = ::core::option::Option::Some(
-                    ::buffa::types::decode_int32(buf)?,
-                );
             }
             14u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -933,9 +859,7 @@ impl ::buffa::Message for Publication {
         self.step_artists.clear();
         self.steps_types.clear();
         self.levels.clear();
-        self.ranking_entries.clear();
         self.tags.clear();
-        self.weekly_play_count = ::core::option::Option::None;
         self.songs_known = ::core::option::Option::None;
         self.arrowcloud_popularity = ::core::option::Option::None;
         self.arrowcloud_weekly_play_count = ::core::option::Option::None;

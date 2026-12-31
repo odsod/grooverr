@@ -144,13 +144,13 @@ async fn indexers_are_fixed_and_sorted() {
             "indexers/arrowcloud",
             "ArrowCloud",
             "https://arrowcloud.dance/",
-            &["RANKINGS", "LEVELS", "PLAYS", "CHARTS"][..],
+            &["LEVELS", "PLAYS", "CHARTS"][..],
         ),
         (
             ETTERNA,
             "Etterna Online",
             "https://etternaonline.com/",
-            &["RELEASES", "RANKINGS"][..],
+            &["RELEASES"][..],
         ),
         (
             "indexers/itg-packs",
@@ -180,7 +180,7 @@ async fn indexers_are_fixed_and_sorted() {
             "indexers/itgcontent",
             "itgcontent.net",
             "https://itgcontent.net/",
-            &["STEP_ARTISTS", "RANKINGS"][..],
+            &["STEP_ARTISTS"][..],
         ),
         (
             REENIGNE,
@@ -801,7 +801,6 @@ async fn indexer_read_time_is_the_oldest_saved_list() {
     for (query, time) in [
         ("all-packs", "2026-01-03T00:00:00.000Z"),
         ("newest", "2026-01-01T00:00:00.000Z"),
-        ("rankings", "2026-01-02T00:00:00.000Z"),
         ("sheet", "2026-01-04T00:00:00.000Z"),
         ("release:pack-1", "2025-01-01T00:00:00.000Z"),
     ] {
@@ -3464,5 +3463,50 @@ async fn simfile_archive_changed_answer_is_indexer_changed() {
             indexer["problems"][0]["reason"], "INDEXER_CHANGED",
             "{indexer}"
         );
+    }
+}
+
+#[tokio::test]
+async fn a_site_without_files_is_tested_with_one_small_request_and_not_searched() {
+    let arrowcloud = FakeSite::start(|_| {
+        let pack = json!({"id": 1, "name": "Pack", "popularity": 1.0});
+        Reply::ok(json!({"data": [pack], "meta": {"hasNextPage": true}}).to_string())
+    })
+    .await;
+    let itgcontent = FakeSite::start(|_| {
+        let author = json!({"name": "Ann", "score": 10});
+        Reply::ok(json!({"authors": [author]}).to_string())
+    })
+    .await;
+    let smo = FakeSite::start(handler(SiteData::default())).await;
+    let (cloud_url, itg_url, smo_url) = (
+        arrowcloud.url.clone(),
+        itgcontent.url.clone(),
+        smo.url.clone(),
+    );
+    let server = TestServer::start()
+        .await
+        .started_again_with(move |config| {
+            config.indexer_sites = [
+                ("arrowcloud", cloud_url),
+                ("itgcontent", itg_url),
+                ("stepmania-online", smo_url),
+            ]
+            .into();
+        })
+        .await;
+    server
+        .call("ListReleases", json!({"parent": "indexers/-"}))
+        .await;
+    let small = "/packs?page=1&limit=1&orderBy=popularity&orderDirection=desc";
+    for (path, site, asked) in [
+        ("indexers/arrowcloud", &arrowcloud, small),
+        ("indexers/itgcontent", &itgcontent, "/booster/authors.json"),
+    ] {
+        assert!(site.requests().is_empty(), "{:?}", site.paths());
+        let request = json!({"path": path});
+        let indexer = server.admin().call("TestIndexer", request).await.unwrap();
+        assert_eq!(indexer["state"], "ACTIVE", "{indexer}");
+        assert_eq!(site.paths(), [asked]);
     }
 }

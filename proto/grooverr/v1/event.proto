@@ -78,11 +78,6 @@ message Event {
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0
   ];
-  // The plays of those packs in the last 7 days, added up. Not set if no site counted one of the packs.
-  int32 publication_weekly_play_count = 12 [
-    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (buf.validate.field).int32.gte = 0
-  ];
   // The plays of those packs on ArrowCloud in the last 7 days, added up. Not set if ArrowCloud counted none of the packs.
   int32 arrowcloud_weekly_play_count = 13 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,

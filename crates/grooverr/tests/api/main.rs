@@ -25,7 +25,6 @@ mod players;
 mod playlists;
 mod preview;
 mod publications;
-mod rankings;
 mod schema;
 mod scores;
 mod series_order;

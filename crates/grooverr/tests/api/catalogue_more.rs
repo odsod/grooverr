@@ -702,6 +702,84 @@ async fn discovery_ac25_the_most_played_packs_are_counted_first_and_once_a_week(
 }
 
 #[tokio::test]
+async fn plays_on_etterna_online_come_from_its_list_of_all_packs() {
+    let pack = |id, name: &str, play_count| EtternaPack {
+        id,
+        name: name.to_owned(),
+        file_name: format!("{id}.zip"),
+        song_count: 1,
+        play_count,
+        size: "2.00 MB".to_owned(),
+        songs: Vec::new(),
+    };
+    let packs = vec![pack(7, "Alpha Pack", 10), pack(8, "Beta Pack", 25)];
+    let etterna = etterna_site(packs, Vec::new()).await;
+    let url = etterna.url.clone();
+    let server = TestServer::start()
+        .await
+        .started_again_with(move |config| {
+            config.catalogue = true;
+            config.indexer_delay = Duration::from_millis(1);
+            config.indexer_sites.insert("etterna-online", url);
+        })
+        .await;
+    let played = json!({"filter": "etterna_online_play_count > 0", "order_by": "-etterna_online_play_count"});
+    short_until(&server, || async {
+        server.list("ListPublications", played.clone()).await.len() == 2
+    })
+    .await;
+    let list = server.list("ListPublications", played).await;
+    let of = |pack: &Json| {
+        (
+            pack["displayName"].clone(),
+            pack["etternaOnlinePlayCount"].clone(),
+        )
+    };
+    let expected = [("Beta Pack", 25), ("Alpha Pack", 10)];
+    assert_eq!(
+        list.iter().map(of).collect::<Vec<_>>(),
+        expected.map(|(name, plays)| (json!(name), json!(plays)))
+    );
+}
+
+#[tokio::test]
+async fn an_older_database_asks_for_the_list_and_not_again_for_charts_and_plays() {
+    let arrowcloud = FakeSite::start(weekly_site()).await;
+    let smo = FakeSite::start(four_packs()).await;
+    let server = arrowcloud_server(&arrowcloud, &smo).await;
+    short_until(&server, || async { chart_answers(&server).len() == 4 }).await;
+    short_until(&server, || async { pack_requests(&arrowcloud).len() == 6 }).await;
+    let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
+    // An older version saved the list of this site under another name and in another form.
+    let changed = conn.execute(
+        "UPDATE site_answer SET query = 'rankings', answer = '[]'
+            WHERE source = 'indexers/arrowcloud' AND query = 'all-packs'",
+        [],
+    );
+    assert_eq!(changed.unwrap(), 1);
+    drop(conn);
+    let asked = arrowcloud.paths().len();
+    let (url, smo_url) = (arrowcloud.url.clone(), smo.url.clone());
+    let server = server
+        .started_again_with(move |config| {
+            config.catalogue = true;
+            config.indexer_delay = Duration::from_millis(1);
+            config.indexer_sites.insert("arrowcloud", url);
+            config.indexer_sites.insert("stepmania-online", smo_url);
+        })
+        .await;
+    short_until(&server, || async {
+        let counted = json!({"filter": "arrowcloud_weekly_play_count > 0"});
+        server.list("ListPublications", counted).await.len() == 2
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let paths = arrowcloud.paths();
+    assert_eq!(paths[asked..].len(), 1, "{:?}", &paths[asked..]);
+    assert!(paths[asked].starts_with("/packs?"), "{paths:?}");
+}
+
+#[tokio::test]
 async fn discovery_ac26_songs_have_their_own_plays_and_one_in_two_packs_can_show_once() {
     let arrowcloud = FakeSite::start(weekly_site()).await;
     let smo = FakeSite::start(four_packs()).await;
@@ -1070,7 +1148,7 @@ async fn song_lists_filter_by_event_tag_and_publication_without_asking_sites() {
 
 #[tokio::test]
 #[expect(clippy::too_many_lines, reason = "one full flow of previews")]
-async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
+async fn a_preview_comes_from_the_first_site_that_works() {
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -1123,23 +1201,6 @@ async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
         Vec::new(),
     )
     .await;
-    let rips = json!({"rips": [{
-        "id": "44e9980783b3bda7", "at": 1_798_521_008_848_i64, "eras": ["Modern"],
-        "lo": 8, "hi": 14, "full": false, "authors": [],
-        "songs": [{
-            "title": "Song One", "artist": "Artist One", "credit": "", "meter": 12,
-            "pack": "Alpha Pack", "id": 3817, "folder": "Song One",
-        }],
-    }]})
-    .to_string();
-    let itgcontent = FakeSite::start(move |path| match path {
-        "/booster/authors.json" => {
-            Reply::ok(r#"{"built":"2026-12-28","since":"2024-12-28","packs":1,"authors":[]}"#)
-        }
-        "/api/rips" => Reply::ok(rips.clone()),
-        _ => Reply::status(404),
-    })
-    .await;
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
@@ -1150,9 +1211,6 @@ async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
     config
         .indexer_sites
         .insert("etterna-online", etterna.url.clone());
-    config
-        .indexer_sites
-        .insert("itgcontent", itgcontent.url.clone());
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
         folder,
@@ -1184,12 +1242,6 @@ async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
         .clone();
     assert_eq!(
         song["releasePreview"], "indexers/stepmania-online/releases/song-91/preview",
-        "{song}"
-    );
-    // It is a song of a top list.
-    assert_eq!(
-        song["rankingEntries"].as_array().unwrap().len(),
-        1,
         "{song}"
     );
 
@@ -1233,24 +1285,11 @@ async fn empty_order_by_is_the_same_as_none_in_each_list() {
         !server.list("ListPublications", json!({})).await.is_empty()
     })
     .await;
-    short_until(&server, || async {
-        server
-            .list("ListRankings", json!({"parent": "indexers/-"}))
-            .await
-            .len()
-            >= 2
-    })
-    .await;
     let cases = [
         ("ListPacks", json!({})),
         ("ListSongs", json!({"parent": "packs/-"})),
         ("ListCharts", json!({})),
         ("ListReleases", json!({"parent": "indexers/-"})),
-        ("ListRankings", json!({"parent": "indexers/-"})),
-        (
-            "ListRankingEntries",
-            json!({"parent": "indexers/arrowcloud/rankings/popular-packs"}),
-        ),
         ("ListScores", json!({"parent": "players/-"})),
         ("ListEvents", json!({})),
         ("ListStepArtists", json!({})),
@@ -1282,27 +1321,14 @@ async fn measure_large_catalogue_lists() {
     use std::time::Instant;
 
     let server = TestServer::start().await;
-    let ranks = (0..300_u64)
+    let packs = (0..300_u64)
         .map(|pack| {
             let id = pack + 1;
             let name = format!("Pack {id:04}");
-            json!({
-                "path": format!("indexers/arrowcloud/rankings/popular-packs/entries/{id}"),
-                "displayName": name,
-                "type": "PACK",
-                "position": i32::try_from(id).unwrap()
-            })
+            json!({"id": id.to_string(), "publication": {"displayName": name}})
         })
         .collect::<Vec<_>>();
-    let rankings = json!([{
-        "ranking": {
-            "path": "indexers/arrowcloud/rankings/popular-packs",
-            "displayName": "Popular packs",
-            "entryType": "PACK",
-            "entryCount": 300
-        },
-        "entries": ranks
-    }]);
+    let list = json!({"releases": [], "packs": packs});
     let mut charts = HashMap::new();
     let mut hash = 1_u64;
     for pack in 1..=300_u64 {
@@ -1341,8 +1367,8 @@ async fn measure_large_catalogue_lists() {
             )?;
             tx.execute(
                 "INSERT OR REPLACE INTO site_answer (source, query, answer, read_time)
-                        VALUES ('indexers/arrowcloud', 'rankings', ?, ?)",
-                [rankings.to_string(), now.clone()],
+                        VALUES ('indexers/arrowcloud', 'all-packs', ?, ?)",
+                [list.to_string(), now.clone()],
             )?;
             for (query, answer) in charts {
                 tx.execute(
@@ -1363,8 +1389,8 @@ async fn measure_large_catalogue_lists() {
                 )?;
             }
             let mut insert = tx.prepare(
-                "INSERT INTO publication (path, value, search, slug, indexers)
-                        VALUES (?, ?, ?, ?, '[\"indexers/arrowcloud\"]')",
+                "INSERT INTO publication (path, value, search, slug, indexers, site_packs)
+                        VALUES (?, ?, ?, ?, '[\"indexers/arrowcloud\"]', ?)",
             )?;
             for id in 1..=11_000_u64 {
                 let name = format!("Pack {id:04}");
@@ -1382,7 +1408,14 @@ async fn measure_large_catalogue_lists() {
                     "levels": [{"stepsType": "DANCE_SINGLE", "level": 9, "chartCount": 50}],
                     "songsKnown": id <= 300
                 });
-                insert.execute(rusqlite::params![path, value.to_string(), search, slug])?;
+                let site_packs = json!([["indexers/arrowcloud", id.to_string()]]).to_string();
+                insert.execute(rusqlite::params![
+                    path,
+                    value.to_string(),
+                    search,
+                    slug,
+                    site_packs
+                ])?;
             }
             Ok(())
         })

@@ -2,7 +2,8 @@
 // source: grooverr/v1/indexer.proto
 
 /// A site that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
-/// CreateDownload gets what it found. ListRankings has their lists.
+/// CreateDownload gets what it found. What a site measures is in the fields with its name, such as
+/// `arrowcloud_popularity` of a publication.
 ///
 /// Each indexer is code in Grooverr that knows how to read one site, so nobody can make or delete one, and a new site
 /// comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
@@ -43,7 +44,7 @@ pub struct IndexerView<'a> {
     ///
     /// Field 6: `site_url`
     pub site_url: ::core::option::Option<&'a str>,
-    /// Grooverr may ask it. If not, it is left out of searches and rankings.
+    /// Grooverr may ask it. If not, it is left out of searches, and what it said is not in the catalogue.
     ///
     /// Field 7: `enabled`
     pub enabled: ::core::option::Option<bool>,
@@ -663,7 +664,7 @@ impl IndexerOwnedView {
     pub fn site_url(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().site_url
     }
-    /// Grooverr may ask it. If not, it is left out of searches and rankings.
+    /// Grooverr may ask it. If not, it is left out of searches, and what it said is not in the catalogue.
     ///
     /// Field 7: `enabled`
     #[must_use]

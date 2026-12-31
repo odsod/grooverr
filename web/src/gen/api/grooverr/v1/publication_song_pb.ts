@@ -7,8 +7,6 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_aep_api_field_info } from "../../aep/api/field_info_pb";
 import { file_aep_api_resource } from "../../aep/api/resource_pb";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
-import type { RankingEntry } from "./ranking_entry_pb";
-import { file_grooverr_v1_ranking_entry } from "./ranking_entry_pb";
 import type { Release_Steps } from "./release_pb";
 import { file_grooverr_v1_release } from "./release_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -17,13 +15,13 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_song.proto.
  */
 export const file_grooverr_v1_publication_song: GenFile = /*@__PURE__*/
-  fileDesc("CiJncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nLnByb3RvEgtncm9vdmVyci52MSLfCQoPUHVibGljYXRpb25Tb25nEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxIWCgZhcnRpc3QYAyABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgEIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRzb25nGAUgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQMSMQoFc3RlcHMYBiADKAsyGi5ncm9vdmVyci52MS5SZWxlYXNlLlN0ZXBzQgaKTwMaAQMSQAoMc3RlcF9hcnRpc3RzGAcgAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSJQoObGVuZ3RoX3NlY29uZHMYCCABKAVCDbpIBBoCKACKTwMaAQMSJwoHbWluX2JwbRgJIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxInCgdtYXhfYnBtGAogASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEj8KD3JlbGVhc2VfcHJldmlldxgLIAEoCUImik8jEh5ncm9vdmVyci5kYW5jZS9yZWxlYXNlLXByZXZpZXcaAQMSIAoJbWluX2xldmVsGA0gASgFQg26SAQaAigAik8DGgEDEiAKCW1heF9sZXZlbBgOIAEoBUINukgEGgIoAIpPAxoBAxIoChF3ZWVrbHlfcGxheV9jb3VudBgPIAEoBUINukgEGgIoAIpPAxoBAxJGChJvdGhlcl9wdWJsaWNhdGlvbnMYECADKAlCKrpIBZIBAhgBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAxIWCgZyZXBlYXQYESABKAhCBopPAxoBAxI6Cg9yYW5raW5nX2VudHJpZXMYDCADKAsyGS5ncm9vdmVyci52MS5SYW5raW5nRW50cnlCBopPAxoBAxIzChxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50GBIgASgFQg26SAQaAigAik8DGgEDOqoDukiRAhp/CglicG0ucmFuZ2USKmBtYXhfYnBtYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fYnBtYBpGaGFzKHRoaXMubWluX2JwbSkgPT0gaGFzKHRoaXMubWF4X2JwbSkgJiYgdGhpcy5taW5fYnBtIDw9IHRoaXMubWF4X2JwbRqNAQoLbGV2ZWwucmFuZ2USLmBtYXhfbGV2ZWxgIG11c3Qgbm90IGJlIGxvd2VyIHRoYW4gYG1pbl9sZXZlbGAaTmhhcyh0aGlzLm1pbl9sZXZlbCkgPT0gaGFzKHRoaXMubWF4X2xldmVsKSAmJiB0aGlzLm1pbl9sZXZlbCA8PSB0aGlzLm1heF9sZXZlbJJPkQEKH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSLXB1YmxpY2F0aW9ucy97cHVibGljYXRpb25faWR9L3NvbmdzL3tzb25nX2lkfRoQcHVibGljYXRpb24tc29uZyIRcHVibGljYXRpb24tc29uZ3MqGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_ranking_entry, file_grooverr_v1_release]);
+  fileDesc("CiJncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nLnByb3RvEgtncm9vdmVyci52MSL5CAoPUHVibGljYXRpb25Tb25nEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxIWCgZhcnRpc3QYAyABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgEIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRzb25nGAUgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQMSMQoFc3RlcHMYBiADKAsyGi5ncm9vdmVyci52MS5SZWxlYXNlLlN0ZXBzQgaKTwMaAQMSQAoMc3RlcF9hcnRpc3RzGAcgAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSJQoObGVuZ3RoX3NlY29uZHMYCCABKAVCDbpIBBoCKACKTwMaAQMSJwoHbWluX2JwbRgJIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAxInCgdtYXhfYnBtGAogASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEj8KD3JlbGVhc2VfcHJldmlldxgLIAEoCUImik8jEh5ncm9vdmVyci5kYW5jZS9yZWxlYXNlLXByZXZpZXcaAQMSIAoJbWluX2xldmVsGA0gASgFQg26SAQaAigAik8DGgEDEiAKCW1heF9sZXZlbBgOIAEoBUINukgEGgIoAIpPAxoBAxJGChJvdGhlcl9wdWJsaWNhdGlvbnMYECADKAlCKrpIBZIBAhgBik8fEhpncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbhoBAxIWCgZyZXBlYXQYESABKAhCBopPAxoBAxIzChxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50GBIgASgFQg26SAQaAigAik8DGgEDOqoDukiRAhp/CglicG0ucmFuZ2USKmBtYXhfYnBtYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fYnBtYBpGaGFzKHRoaXMubWluX2JwbSkgPT0gaGFzKHRoaXMubWF4X2JwbSkgJiYgdGhpcy5taW5fYnBtIDw9IHRoaXMubWF4X2JwbRqNAQoLbGV2ZWwucmFuZ2USLmBtYXhfbGV2ZWxgIG11c3Qgbm90IGJlIGxvd2VyIHRoYW4gYG1pbl9sZXZlbGAaTmhhcyh0aGlzLm1pbl9sZXZlbCkgPT0gaGFzKHRoaXMubWF4X2xldmVsKSAmJiB0aGlzLm1pbl9sZXZlbCA8PSB0aGlzLm1heF9sZXZlbJJPkQEKH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSLXB1YmxpY2F0aW9ucy97cHVibGljYXRpb25faWR9L3NvbmdzL3tzb25nX2lkfRoQcHVibGljYXRpb24tc29uZyIRcHVibGljYXRpb24tc29uZ3MqGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_release]);
 
 /**
  * A song in a publication. Use it to see what is in a pack, or to get one song of it.
  *
- * Not all songs are here, because the sites give them only for one pack at a time: those of a pack that somebody opened, those in a
- * ranking, and those that a search found. To get one, give the first of `releases` to CreateDownload. It comes into the library in its pack.
+ * Not all songs are here, because the sites give them only for one pack at a time: those of a pack that somebody opened, those of
+ * a pack whose charts a site gives, and those that a search found. To get one, give the first of `releases` to CreateDownload. It comes into the library in its pack.
  *
  * @generated from message grooverr.v1.PublicationSong
  */
@@ -122,15 +120,6 @@ export type PublicationSong = Message<"grooverr.v1.PublicationSong"> & {
   maxLevel: number;
 
   /**
-   * The plays of all its charts in 7 days, on the site that counts them. It is the best number to sort by for what people play now. Each pack is
-   * counted about once a week, and plays that a site leaves out of its lists are missing, so compare songs by it, and do not add them up.
-   * Not set if its pack was not counted, which does not mean that nobody plays it.
-   *
-   * @generated from field: int32 weekly_play_count = 15;
-   */
-  weeklyPlayCount: number;
-
-  /**
    * Other packs that have one of its charts too, the most played first. A play counts for the song in each of them. Empty if none is known.
    *
    * @generated from field: repeated string other_publications = 16;
@@ -143,13 +132,6 @@ export type PublicationSong = Message<"grooverr.v1.PublicationSong"> & {
    * @generated from field: bool repeat = 17;
    */
   repeat: boolean;
-
-  /**
-   * Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
-   *
-   * @generated from field: repeated grooverr.v1.RankingEntry ranking_entries = 12;
-   */
-  rankingEntries: RankingEntry[];
 
   /**
    * The plays of all its charts on ArrowCloud in 7 days, added up. It is the best number to sort by for what people play now. ArrowCloud seems to leave

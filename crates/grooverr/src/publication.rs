@@ -13,13 +13,10 @@ use std::{
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::{
-    PackCharts, PackList, Provides, RankingList, SHEET_QUERY, Sheet, indexers_that,
-};
+use grooverr_indexers::{PackCharts, PackList, Provides, SHEET_QUERY, Sheet, indexers_that};
 use grooverr_proto::v1::{
     GetPublicationRequest, GetPublicationStatsRequest, ListPublicationsRequest,
     ListPublicationsResponse, Publication, PublicationService, PublicationStats, StepArtist,
-    ranking_entry::Type as EntryType,
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
@@ -150,8 +147,6 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
         };
         let all = answer::saved::<PackList>(conn, &path, answer::ALL_PACKS)?.unwrap_or_default();
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
-        let rankings =
-            answer::saved::<Vec<RankingList>>(conn, &path, "rankings")?.unwrap_or_default();
         let mut tags = all.tags;
         for (release, list) in newest.tags {
             tags.entry(release).or_default().extend(list);
@@ -174,7 +169,6 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
             newest: newest.releases,
             packs: all.packs,
             step_artists: all.step_artists,
-            rankings,
             tags,
             pack_levels,
             chart_songs,
@@ -191,10 +185,8 @@ fn replace(
     sites: &[Site],
 ) -> Result<(), Error> {
     conn.execute("DELETE FROM chart_publication", [])?;
-    conn.execute("DELETE FROM publication_ranking", [])?;
     conn.execute("DELETE FROM publication", [])?;
     conn.execute("DELETE FROM event", [])?;
-    conn.execute("DELETE FROM step_artist_ranking", [])?;
     conn.execute("DELETE FROM step_artist_name", [])?;
     conn.execute("DELETE FROM credit_step_artist", [])?;
     conn.execute("DELETE FROM step_artist", [])?;
@@ -213,10 +205,6 @@ fn replace(
     let mut insert_publication = conn.prepare_cached(
         "INSERT INTO publication (path, value, search, slug, indexers, site_packs) VALUES (?, ?, ?, ?, ?, ?)",
     )?;
-    let mut insert_ranking = conn.prepare_cached(
-        "INSERT OR REPLACE INTO publication_ranking (publication, ranking, position, entry)
-            VALUES (?, ?, ?, ?)",
-    )?;
     let mut of_events = HashMap::<String, PackNumbers>::new();
     let mut of_artists = HashMap::<String, PackNumbers>::new();
     for Joined {
@@ -229,7 +217,6 @@ fn replace(
         };
         let slug = from_name_alone(publication.display_name.as_deref().unwrap_or_default());
         let mut stored = publication.clone();
-        stored.ranking_entries.clear();
         stored.event = event::of_slug(conn, &slug)?;
         if let Some(event) = &stored.event {
             of_events.entry(event.clone()).or_default().add(&stored);
@@ -251,16 +238,6 @@ fn replace(
         let site_packs =
             serde_json::to_string(site_packs).map_err(|error| error::internal(&error))?;
         insert_publication.execute(params![path, value, search, slug, indexers, site_packs])?;
-        for entry in &publication.ranking_entries {
-            let Some(entry_path) = entry.path.as_deref() else {
-                continue;
-            };
-            let Some((ranking, _)) = entry_path.split_once("/entries/") else {
-                continue;
-            };
-            let json = serde_json::to_string(entry).map_err(|error| error::internal(&error))?;
-            insert_ranking.execute(params![path, ranking, entry.position.unwrap_or(0), json])?;
-        }
     }
     insert_chart_hashes(conn, joined, sites)?;
     let mut update_event = conn.prepare_cached("UPDATE event SET value = ? WHERE path = ?")?;
@@ -271,12 +248,11 @@ fn replace(
         };
         let numbers = of_events.remove(&path).unwrap_or_default();
         event.publication_count = Some(numbers.count);
-        event.publication_weekly_play_count = numbers.weekly_play_count;
         event.arrowcloud_weekly_play_count = numbers.weekly_play_count;
         let value = serde_json::to_string(&event).map_err(|error| error::internal(&error))?;
         update_event.execute([&value, &path])?;
     }
-    insert_step_artists(conn, step_artists, of_artists, sites)
+    insert_step_artists(conn, step_artists, of_artists)
 }
 
 /// What the packs of an event or a step artist say together.
@@ -317,7 +293,6 @@ fn insert_step_artists(
     conn: &Connection,
     step_artists: &[StepArtist],
     mut numbers: HashMap<String, PackNumbers>,
-    sites: &[Site],
 ) -> Result<(), Error> {
     let mut insert_artist =
         conn.prepare_cached("INSERT INTO step_artist (path, value, search) VALUES (?, ?, ?)")?;
@@ -331,7 +306,6 @@ fn insert_step_artists(
         let numbers = numbers.remove(path).unwrap_or_default();
         let stored = StepArtist {
             publication_count: Some(numbers.count),
-            publication_weekly_play_count: numbers.weekly_play_count,
             arrowcloud_weekly_play_count: numbers.weekly_play_count,
             latest_publish_time: numbers.latest_publish_time.clone().into(),
             tags: numbers.tags(),
@@ -350,23 +324,6 @@ fn insert_step_artists(
         insert_artist.execute(params![path, value, search])?;
         for name in names {
             insert_name.execute(params![from_name_alone(&name), path])?;
-        }
-    }
-    let mut insert_ranking = conn.prepare_cached(
-        "INSERT OR IGNORE INTO step_artist_ranking (step_artist, ranking, position)
-            SELECT step_artist, ?, ? FROM step_artist_name WHERE slug = ?",
-    )?;
-    for list in sites.iter().flat_map(|site| &site.rankings) {
-        for entry in &list.entries {
-            if entry.r#type.and_then(|kind| kind.as_known()) == Some(EntryType::STEP_ARTIST)
-                && let Some(name) = entry.display_name.as_deref()
-            {
-                insert_ranking.execute(params![
-                    list.ranking.path,
-                    entry.position.unwrap_or(0),
-                    from_name_alone(name)
-                ])?;
-            }
         }
     }
     Ok(())
@@ -411,8 +368,6 @@ const STEPS_TYPES: &str = "COALESCE(json_extract(publication.value, '$.stepsType
 const EVENT: &str = "json_extract(publication.value, '$.event')";
 const STEP_ARTISTS: &str = "COALESCE(json_extract(publication.value, '$.stepArtists'), '[]')";
 const TAGS: &str = "COALESCE(json_extract(publication.value, '$.tags'), '[]')";
-const WEEKLY_PLAY_COUNT: &str =
-    "CAST(json_extract(publication.value, '$.weeklyPlayCount') AS INTEGER)";
 const ARROWCLOUD_POPULARITY: &str = "publication.value ->> 'arrowcloudPopularity'";
 const ARROWCLOUD_WEEKLY_PLAY_COUNT: &str = "publication.value ->> 'arrowcloudWeeklyPlayCount'";
 const ARROWCLOUD_WEEKLY_PLAYER_COUNT: &str = "publication.value ->> 'arrowcloudWeeklyPlayerCount'";
@@ -511,7 +466,6 @@ const TABLE: Table = Table {
         field("tags", TAGS, Kind::Texts),
         field("indexers", "publication.indexers", Kind::Texts),
         field("steps_types", STEPS_TYPES, Kind::Texts),
-        field("weekly_play_count", WEEKLY_PLAY_COUNT, Kind::Number),
         field("arrowcloud_popularity", ARROWCLOUD_POPULARITY, Kind::Number),
         field(
             "arrowcloud_weekly_play_count",
@@ -541,7 +495,6 @@ const ORDERS: &[Order] = &[
     ),
     ("song_count", SONG_COUNT),
     ("publish_time", PUBLISH_TIME),
-    ("weekly_play_count", WEEKLY_PLAY_COUNT),
     ("arrowcloud_popularity", ARROWCLOUD_POPULARITY),
     ("arrowcloud_weekly_play_count", ARROWCLOUD_WEEKLY_PLAY_COUNT),
     (
@@ -552,22 +505,13 @@ const ORDERS: &[Order] = &[
 ];
 
 fn select_sql() -> String {
-    format!(
-        "SELECT publication.*, {PACK} AS pack,
-        COALESCE((SELECT json_group_array(json(entry.entry) ORDER BY entry.ranking, entry.position)
-            FROM publication_ranking entry WHERE entry.publication = publication.path), '[]') AS ranking_entries
-        FROM publication"
-    )
+    format!("SELECT publication.*, {PACK} AS pack FROM publication")
 }
 
 fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Publication> {
     let mut publication: Publication = row::json(row, "value")?.unwrap_or_default();
     publication.path = row.get("path")?;
     publication.pack = row.get("pack")?;
-    publication.ranking_entries = row::json(row, "ranking_entries")?.unwrap_or_default();
-    for entry in &mut publication.ranking_entries {
-        entry.pack.clone_from(&publication.pack);
-    }
     Ok(publication)
 }
 

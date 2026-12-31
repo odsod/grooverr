@@ -276,8 +276,6 @@ pub struct ListPublicationsRequestView<'a> {
     ///
     /// Supported:
     /// - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
-    /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
-    ///   its order.
     /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
     ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
@@ -285,7 +283,7 @@ pub struct ListPublicationsRequestView<'a> {
     /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
     ///   Does not find songs that they made together with others.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `song_count`, `weekly_play_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
+    /// - Numbers: `song_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
     ///   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
@@ -309,7 +307,7 @@ pub struct ListPublicationsRequestView<'a> {
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-arrowcloud_weekly_play_count` for what is played most now. What is not known comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the newest
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count` for what is played most now. What is not known comes last. If not set, the best match of `search()`, or the newest
     /// first.
     ///
     /// Field 4: `order_by`
@@ -602,8 +600,6 @@ impl ListPublicationsRequestOwnedView {
     ///
     /// Supported:
     /// - `search("words")`: those with all of these words in the name, at most once, and not inside `||` or `!`.
-    /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
-    ///   its order.
     /// - `has_song("packs/.../songs/...")`: those with at least one chart that this song of the library has. Without `order_by`, they are in the
     ///   order of `publish_time`, the oldest first, and those whose date is not known come last.
     /// - `chart_count(9, 11)`: how many charts it has from the first level to the last. With a steps type,
@@ -611,7 +607,7 @@ impl ListPublicationsRequestOwnedView {
     /// - `has_songs_by("step-artists/...")`: those with at least one song by this step artist. `step_artists` has only those who made most of it.
     ///   Does not find songs that they made together with others.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `song_count`, `weekly_play_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
+    /// - Numbers: `song_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`,
     ///   `arrowcloud_weekly_player_count`, `etterna_online_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Time: `publish_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
     /// - Paths: `path`, `pack`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set.
@@ -638,7 +634,7 @@ impl ListPublicationsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-arrowcloud_weekly_play_count` for what is played most now. What is not known comes last. If not set, the order of `in_ranking()`, or the best match of `search()`, or the newest
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count` for what is played most now. What is not known comes last. If not set, the best match of `search()`, or the newest
     /// first.
     ///
     /// Field 4: `order_by`

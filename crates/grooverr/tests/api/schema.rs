@@ -478,8 +478,6 @@ const FILTERS: &[&str] = &[
     "ListPacks",
     "ListPlaylists",
     "ListPublications",
-    "ListRankingEntries",
-    "ListRankings",
     "ListReleases",
     "ListScores",
     "ListSeries",
@@ -490,10 +488,7 @@ fn list_request(method: &str, filter: &str) -> Json {
     match method {
         "ListSongs" => json!({"parent": "packs/-", "filter": filter}),
         "ListFavorites" | "ListScores" => json!({"parent": "players/-", "filter": filter}),
-        "ListReleases" | "ListRankings" => json!({"parent": "indexers/-", "filter": filter}),
-        "ListRankingEntries" => {
-            json!({"parent": "indexers/stepmania-online/rankings/popular-packs", "filter": filter})
-        }
+        "ListReleases" => json!({"parent": "indexers/-", "filter": filter}),
         _ => json!({"filter": filter}),
     }
 }
