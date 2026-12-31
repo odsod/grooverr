@@ -37,7 +37,8 @@ If the person asks for something good and names nothing, use `ListPublications` 
 - For the level of the person: `chart_count(9, 11) >= 10`. It leaves out the packs whose levels no site knows. Say so, and do not search for those one by one, because each search asks the sites.
 - By kind: `"stream" in tags`. It leaves out the packs without tags.
 - Of an event: `event == "events/..."`. `ListEvents` has the paths.
-- By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
+- By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-publication_weekly_play_count` or
+  `-latest_publish_time`. Those plays are of whole packs, also of those by many people, so do not say that they are of the charts of one person. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
 
 For what you found:
 
@@ -45,7 +46,9 @@ For what you found:
 - A field that is not set is not known. It is not zero.
 - Check `unreachable`: if an indexer failed, call `GetIndexer` to see why and tell the person. What it said before is still in the results. If the catalogue is empty, the sites are not read yet: call `RefreshIndexer`, or try again after some minutes.
 - To see the songs of a pack without downloading it, call `ListPublicationSongs` with the publication as `parent`.
-- To see which songs of one pack people play now, call `GetPublicationStats`. Do not call it for each pack of a list, because it asks a site.
+- What people play now: `ListPublicationSongs` with `parent: "publications/-"`, `order_by: "-weekly_play_count"` and `filter: "!repeat"`, so that a song in several packs is
+  there once. Add a level, such as `min_level <= 11 && max_level >= 9`.
+- For the plays and players of each chart of one pack, call `GetPublicationStats`. Do not call it for each pack of a list, because it asks a site.
 - If a person wants to hear or see a song first, call `GetReleasePreview` with its `releasePreview`. It can take some seconds, because the server gets the song from the site. A download of it after that asks the site for no file.
 
 ## 3. Confirm before a large download

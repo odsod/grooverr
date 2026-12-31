@@ -64,6 +64,20 @@ pub struct PublicationSongView<'a> {
     ///
     /// Field 14: `max_level`
     pub max_level: ::core::option::Option<i32>,
+    /// The plays of all its charts in 7 days, on the site that counts them. It is the best number to sort by for what people play now. Each pack is
+    /// counted about once a week, and plays that a site leaves out of its lists are missing, so compare songs by it, and do not add them up.
+    /// Not set if its pack was not counted, which does not mean that nobody plays it.
+    ///
+    /// Field 15: `weekly_play_count`
+    pub weekly_play_count: ::core::option::Option<i32>,
+    /// Other packs that have one of its charts too, the most played first. A play counts for the song in each of them. Empty if none is known.
+    ///
+    /// Field 16: `other_publications`
+    pub other_publications: ::buffa::RepeatedView<'a, &'a str>,
+    /// If a more played pack has one of its charts too. Filter by `!repeat` to get each song once.
+    ///
+    /// Field 17: `repeat`
+    pub repeat: ::core::option::Option<bool>,
     /// Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
     ///
     /// Field 12: `ranking_entries`
@@ -173,6 +187,20 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
                 )?;
                 view.max_level = Some(::buffa::types::decode_int32(&mut cur)?);
             }
+            15u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.weekly_play_count = Some(::buffa::types::decode_int32(&mut cur)?);
+            }
+            17u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.repeat = Some(::buffa::types::decode_bool(&mut cur)?);
+            }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -214,6 +242,17 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
                 view.step_artists.push(__elem);
+            }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.other_publications.push(__elem);
             }
             12u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -274,6 +313,13 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
             release_preview: self.release_preview.map(|s| s.to_string()),
             min_level: self.min_level,
             max_level: self.max_level,
+            weekly_play_count: self.weekly_play_count,
+            other_publications: self
+                .other_publications
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
+            repeat: self.repeat,
             ranking_entries: self
                 .ranking_entries
                 .iter()
@@ -342,6 +388,15 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
         if let Some(v) = self.max_level {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(v) = self.weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        for v in &self.other_publications {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if self.repeat.is_some() {
+            size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -404,6 +459,15 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
         }
         if let Some(v) = self.max_level {
             ::buffa::types::put_int32_field(14u32, v, buf);
+        }
+        if let Some(v) = self.weekly_play_count {
+            ::buffa::types::put_int32_field(15u32, v, buf);
+        }
+        for v in &self.other_publications {
+            ::buffa::types::put_string_field(16u32, v, buf);
+        }
+        if let Some(v) = self.repeat {
+            ::buffa::types::put_bool_field(17u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -468,6 +532,19 @@ impl<'__a> ::serde::Serialize for PublicationSongView<'__a> {
         }
         if let ::core::option::Option::Some(__v) = self.max_level {
             __map.serialize_entry("maxLevel", &::buffa::json_helpers::ProtoJson(&__v))?;
+        }
+        if let ::core::option::Option::Some(__v) = self.weekly_play_count {
+            __map
+                .serialize_entry(
+                    "weeklyPlayCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if !self.other_publications.is_empty() {
+            __map.serialize_entry("otherPublications", &*self.other_publications)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.repeat {
+            __map.serialize_entry("repeat", &__v)?;
         }
         if !self.ranking_entries.is_empty() {
             __map.serialize_entry("rankingEntries", &*self.ranking_entries)?;
@@ -662,6 +739,29 @@ impl PublicationSongOwnedView {
     #[must_use]
     pub fn max_level(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().max_level
+    }
+    /// The plays of all its charts in 7 days, on the site that counts them. It is the best number to sort by for what people play now. Each pack is
+    /// counted about once a week, and plays that a site leaves out of its lists are missing, so compare songs by it, and do not add them up.
+    /// Not set if its pack was not counted, which does not mean that nobody plays it.
+    ///
+    /// Field 15: `weekly_play_count`
+    #[must_use]
+    pub fn weekly_play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().weekly_play_count
+    }
+    /// Other packs that have one of its charts too, the most played first. A play counts for the song in each of them. Empty if none is known.
+    ///
+    /// Field 16: `other_publications`
+    #[must_use]
+    pub fn other_publications(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().other_publications
+    }
+    /// If a more played pack has one of its charts too. Filter by `!repeat` to get each song once.
+    ///
+    /// Field 17: `repeat`
+    #[must_use]
+    pub fn repeat(&self) -> ::core::option::Option<bool> {
+        self.0.reborrow().repeat
     }
     /// Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
     ///

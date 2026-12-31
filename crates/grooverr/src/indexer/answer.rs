@@ -200,7 +200,7 @@ fn save(tx: &Transaction<'_>, indexer: &str, query: &str, json: &str) -> Result<
     let keep = format!("'all-packs', 'rankings', 'newest', '{SHEET_QUERY}'");
     tx.execute(
         &format!(
-            "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'charts:%' AND query NOT LIKE 'pack:%'"
+            "DELETE FROM site_answer WHERE read_time < ? AND query NOT IN ({keep}) AND query NOT LIKE 'charts:%' AND query NOT LIKE 'pack:%' AND query NOT LIKE 'plays:%'"
         ),
         [time::before_now(KEPT)],
     )?;

@@ -61,6 +61,9 @@ fn arrowcloud_songs() -> impl Fn(&str) -> Reply + Send + Sync + 'static {
                 .to_string(),
             );
         }
+        if path.starts_with("/pack/401/recent-plays?") {
+            return Reply::ok(json!({"data": [], "meta": {"hasNextPage": false}}).to_string());
+        }
         if path.starts_with("/simfiles?") {
             return Reply::ok(
                 json!({
@@ -495,16 +498,38 @@ fn weekly_site() -> impl Fn(&str) -> Reply + Send + Sync + 'static {
                 "4" => "Song".to_owned(),
                 pack => format!("Song of {pack}"),
             };
-            let song = json!({
-                "title": title,
-                "charts": [{
-                    "hash": format!("{pack:0>16}"),
-                    "stepsType": "dance-single",
-                    "difficulty": "hard",
-                    "meter": 9
-                }]
-            });
-            return Reply::ok(json!({"data": [song], "meta": {"hasNextPage": false}}).to_string());
+            let song = |title: &str, hash: String| {
+                json!({
+                    "title": title,
+                    "charts": [{
+                        "hash": hash,
+                        "stepsType": "dance-single",
+                        "difficulty": "hard",
+                        "meter": 9
+                    }]
+                })
+            };
+            let mut songs = vec![song(&title, format!("{pack:0>16}"))];
+            if ["1", "2"].contains(&pack) {
+                songs.push(song("In two packs", "f".repeat(16)));
+            }
+            return Reply::ok(json!({"data": songs, "meta": {"hasNextPage": false}}).to_string());
+        }
+        if let Some((pack, _)) = path
+            .strip_prefix("/pack/")
+            .and_then(|rest| rest.split_once("/recent-plays?"))
+        {
+            let play = |hash: &str| {
+                json!({
+                    "chart": {"hash": hash, "title": "Song", "meter": 9},
+                    "user": {"id": "somebody"},
+                    "createdAt": jiff::Timestamp::now().to_string()
+                })
+            };
+            let own = if pack == "2" { 3 } else { 2 };
+            let mut plays = vec![play(&format!("{pack:0>16}")); own];
+            plays.extend(vec![play(&"f".repeat(16)); 4]);
+            return Reply::ok(json!({"data": plays, "meta": {"hasNextPage": false}}).to_string());
         }
         Reply::status(404)
     }
@@ -580,16 +605,108 @@ async fn weekly_play_count_and_its_order() {
         ["Alpha Pack", "Beta Pack", "Gamma Pack", "Delta Pack"],
         "{lowest}"
     );
+}
 
-    let songs = json!({"parent": "publications/-", "order_by": "-weekly_play_count"});
+/// The requests for the songs and the plays of packs, in their order.
+fn pack_requests(site: &FakeSite) -> Vec<String> {
+    let of_a_pack = |path: &String| path.contains("packId=") || path.contains("/recent-plays");
+    site.paths().into_iter().filter(of_a_pack).collect()
+}
+
+#[tokio::test]
+async fn discovery_ac25_the_most_played_packs_are_counted_first_and_once_a_week() {
+    let arrowcloud = FakeSite::start(weekly_site()).await;
+    let smo = FakeSite::start(four_packs()).await;
+    let server = arrowcloud_server(&arrowcloud, &smo).await;
+    short_until(&server, || async { pack_requests(&arrowcloud).len() == 6 }).await;
+    let asked = pack_requests(&arrowcloud);
+    assert!(asked[0].contains("packId=2&"), "{asked:?}");
+    // It asks for about as many plays as the pack had.
+    assert_eq!(asked[1], "/pack/2/recent-plays?page=1&limit=11");
+    assert!(asked[2].contains("packId=1&"), "{asked:?}");
+    assert_eq!(asked[3], "/pack/1/recent-plays?page=1&limit=10");
+    // Nobody played the others.
+    assert!(asked[4].contains("packId=3&"), "{asked:?}");
+    assert!(asked[5].contains("packId=4&"), "{asked:?}");
+    short_until(&server, || async { chart_answers(&server).len() == 4 }).await;
+
+    let age = |days: i64| {
+        let conn = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
+        let time = jiff::Timestamp::now()
+            .checked_sub(jiff::SignedDuration::from_hours(24 * days))
+            .unwrap();
+        let changed = conn.execute(
+            "UPDATE site_answer SET read_time = ? WHERE query = 'plays:1' OR (query = 'plays:2' AND ?)",
+            rusqlite::params![format!("{time:.3}"), days < 7],
+        );
+        changed.unwrap()
+    };
+    // Both are six days old, and then one is eight days old.
+    assert_eq!(age(6), 2);
+    assert_eq!(age(8), 1);
+    let (url, smo_url) = (arrowcloud.url.clone(), smo.url.clone());
+    let server = server
+        .started_again_with(move |config| {
+            config.catalogue = true;
+            config.indexer_delay = Duration::from_millis(1);
+            config.indexer_sites.insert("arrowcloud", url);
+            config.indexer_sites.insert("stepmania-online", smo_url);
+        })
+        .await;
+    short_until(&server, || async { pack_requests(&arrowcloud).len() > 6 }).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let asked = pack_requests(&arrowcloud);
+    assert_eq!(asked[6..], ["/pack/1/recent-plays?page=1&limit=10"]);
+}
+
+#[tokio::test]
+async fn discovery_ac26_songs_have_their_own_plays_and_one_in_two_packs_can_show_once() {
+    let arrowcloud = FakeSite::start(weekly_site()).await;
+    let smo = FakeSite::start(four_packs()).await;
+    let server = arrowcloud_server(&arrowcloud, &smo).await;
+    let list = async |filter: &str| {
+        let request =
+            json!({"parent": "publications/-", "order_by": "-weekly_play_count", "filter": filter});
+        server.list("ListPublicationSongs", request).await
+    };
     short_until(&server, || async {
-        let known = server.member().call("ListPublicationSongs", songs.clone());
-        known.await.unwrap()["totalSize"] == 4
+        let songs = list("weekly_play_count > 0").await;
+        songs.len() == 4
+            && list("other_publications.size() == 1").await.len() == 2
+            && list("!repeat").await.len() == 5
     })
     .await;
-    let songs = server.member().call("ListPublicationSongs", songs);
-    let songs = names(&songs.await.unwrap());
-    assert_eq!(songs[..2], ["Song of 2", "Song of 1"], "{songs:?}");
+    let plays = |songs: &[Json]| {
+        let of = |song: &Json| {
+            let name = song["displayName"].as_str().unwrap().to_owned();
+            (name, song["weeklyPlayCount"].as_i64())
+        };
+        songs.iter().map(of).collect::<Vec<_>>()
+    };
+    let expected = |name: &str, plays| (name.to_owned(), plays);
+    let once = list("!repeat").await;
+    let counted = [
+        expected("In two packs", Some(4)),
+        expected("Song of 2", Some(3)),
+        expected("Song of 1", Some(2)),
+    ];
+    assert_eq!(plays(&once)[..3], counted);
+    // Their packs were not counted, which is not the same as no plays.
+    assert_eq!(once.len(), 5);
+    assert!(plays(&once)[3..].iter().all(|(_, plays)| plays.is_none()));
+    let first = once[0]["path"].as_str().unwrap();
+    assert!(first.starts_with("publications/beta-pack/"), "{first}");
+    assert_eq!(
+        once[0]["otherPublications"],
+        json!(["publications/alpha-pack"])
+    );
+    let repeats = list("repeat").await;
+    assert_eq!(repeats.len(), 1);
+    assert_eq!(
+        repeats[0]["otherPublications"],
+        json!(["publications/beta-pack"])
+    );
+    assert_eq!(repeats[0]["weeklyPlayCount"], 4);
 }
 
 #[tokio::test]
@@ -608,7 +725,7 @@ async fn songs_have_the_same_order_each_time_and_an_exact_title_is_first() {
             .collect::<Vec<_>>()
     };
     short_until(&server, || async {
-        list("max_level == 9").await.len() == 4
+        list("max_level == 9").await.len() == 6
     })
     .await;
     let first = list("max_level == 9").await;
@@ -1094,6 +1211,8 @@ async fn empty_order_by_is_the_same_as_none_in_each_list() {
             json!({"parent": "indexers/arrowcloud/rankings/popular-packs"}),
         ),
         ("ListScores", json!({"parent": "players/-"})),
+        ("ListEvents", json!({})),
+        ("ListStepArtists", json!({})),
         ("ListPublications", json!({})),
         ("ListPublicationSongs", json!({"parent": "publications/-"})),
     ];

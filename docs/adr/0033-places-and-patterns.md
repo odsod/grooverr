@@ -64,7 +64,11 @@ flowchart LR
   many there are.
 - **A filter that a kind does not have hides the tab of that kind.** An event or a step artist that is open is a filter for packs, too.
 - **An empty list names the filter that caused it,** and has a button to take it away.
-- **Discover opens on all packs, the most played first,** also those that the library has.
+- **Discover opens on "All", which shows what is going on:** the active events, then the packs, the songs and the step artists that people play most, also those that the library has.
+- **Only active events are cards:** those that are on now, those that come, and those of this year without dates that people play. There are at most four, and without one there is no row.
+  A card is for something to take part in. **All else is a table,** because a person compares it.
+- **Events and step artists have columns with the numbers of their packs,** and orders by them. A narrow row has the most important ones below the name.
+- **A song that is in several packs shows once,** with the pack that people play most. Its details name the others. With a filter that leaves out packs, it shows for each.
 - **Charts have only their own tab.** In "All" they would be the same songs again. The tab is a table to compare and sort them.
 - Library and Discover search apart, because one searches the library and one the catalogue. A search in Library ends with a link to the same
   search in Discover.
@@ -81,8 +85,8 @@ flowchart LR
 
 ### One pack looks the same everywhere
 
-- **One row for a pack in Library and in all of Discover,** with all that is known and fits: its event, tags, step artists, songs, levels, plays and year. A narrow row says less, and the open pack says the rest.
-- **Library shows what the catalogue knows,** but its own number of songs and levels win.
+- **One row for a pack in Library and in all of Discover,** with all that is known and fits: its event, tags, step artists, songs, levels, plays, players and year. A narrow row says less, and the open pack says the rest.
+- **Library shows what the catalogue knows,** but its own number of songs and levels win. It has the players of this week and not the plays, because those look like the plays of the person.
 - **An event is a badge in color,** stronger while it is on. A press opens it.
 - **A range of levels is gray, exact levels have their color.** So nobody takes a guess for a fact.
 - **"Get" on a song gets its pack,** because most people want whole packs. "Only this song" is in the menu.

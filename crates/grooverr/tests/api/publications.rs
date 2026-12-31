@@ -1592,3 +1592,135 @@ async fn sheet_merges_rows_of_one_event_and_events_with_only_signs() {
         "{artists:?}"
     );
 }
+
+/// Three packs by Ann and Bob, two of them of one event and played, and a site that ranks both people and one more.
+async fn numbers_server() -> TestServer {
+    let rows = [
+        itgdb_row(1, "Cup 2026 One", "Ann", &["Technical"], 1),
+        itgdb_row(2, "Cup 2026 Two", "Ann & Bob", &["Technical", "Stamina"], 1),
+        itgdb_row(3, "Other", "Bob", &["Stamina"], 1),
+    ]
+    .concat()
+    // Not all came out on one day.
+    .replacen("Dec 25, 2026", "Dec 1, 2026", 1);
+    let itgdb = FakeSite::start_asked(crate::support::itgdb::handler(
+        crate::support::itgdb::ItgdbData {
+            newest: itgdb_list_with(&rows),
+            search: itgdb_list_with(&rows),
+            pages: Vec::new(),
+        },
+    ))
+    .await;
+    let arrowcloud = FakeSite::start(|path| {
+        let pack = |id: u64, name: &str, plays: u64| {
+            json!({"id": id, "name": name, "simfileCount": 1, "popularity": 1.0, "difficulty": null,
+                "popularityTrend": {"bucketDays": 7, "plays": [plays], "players": [1]}})
+        };
+        if path.starts_with("/packs?") {
+            let data = [pack(1, "Cup 2026 One", 9), pack(2, "Cup 2026 Two", 5)];
+            return Reply::ok(json!({"data": data, "meta": {"hasNextPage": false}}).to_string());
+        }
+        Reply::status(404)
+    })
+    .await;
+    let itgcontent = FakeSite::start(|path| match path {
+        "/booster/authors.json" => {
+            let author = |name: &str, score: u64| {
+                json!({"name": name, "packs": 1, "popular": 1, "score": score, "last": "2026-12-17"})
+            };
+            let authors = [author("Bob", 30), author("Cleo", 20), author("Ann", 10)];
+            Reply::ok(json!({"built": "2026-12-28", "since": "2024-12-28", "packs": 3, "authors": authors}).to_string())
+        }
+        "/api/rips" => Reply::ok(json!({"rips": [], "total": 0, "page": 1, "size": 10}).to_string()),
+        _ => Reply::status(404),
+    })
+    .await;
+    let events = events_csv(&["2026", "Mar 9-Jun 10,Cup 2026,2,,,,,,,,,"]);
+    let server = sheet_server(events, index_csv(&[]), |config| {
+        for (site, url) in [
+            ("itgdb", &itgdb.url),
+            ("arrowcloud", &arrowcloud.url),
+            ("itgcontent", &itgcontent.url),
+        ] {
+            config.indexer_sites.insert(site, url.clone());
+        }
+    })
+    .await;
+    let ready = r#"publication_weekly_play_count == 14 && in_ranking("indexers/itgcontent/rankings/step-artists")"#;
+    server
+        .until(|| async {
+            let artists = json!({"filter": ready});
+            let found = server.member().call("ListStepArtists", artists).await;
+            found.is_ok_and(|found| found["totalSize"] == 1)
+                && server.list("ListPublications", json!({})).await.len() == 3
+                && !server
+                    .list("ListEvents", json!({"filter": "publication_count == 2"}))
+                    .await
+                    .is_empty()
+        })
+        .await;
+    server
+}
+
+#[tokio::test]
+async fn step_artists_and_events_count_their_packs_and_sort_by_them() {
+    let server = numbers_server().await;
+    let artist = async |id: &str| {
+        let request = json!({"path": format!("step-artists/{id}")});
+        server
+            .member()
+            .call("GetStepArtist", request)
+            .await
+            .unwrap()
+    };
+    let ann = artist("ann").await;
+    assert_eq!(ann["publicationCount"], 2, "{ann}");
+    assert_eq!(ann["publicationWeeklyPlayCount"], 14, "{ann}");
+    // The most frequent first.
+    assert_eq!(ann["tags"], json!(["technical", "stamina"]), "{ann}");
+    assert_eq!(ann["latestPublishTime"], "2026-12-25T00:00:00Z", "{ann}");
+    assert_eq!(ann["libraryPublicationCount"].as_i64().unwrap_or(0), 0);
+    let bob = artist("bob").await;
+    assert_eq!(bob["publicationCount"], 2, "{bob}");
+    assert_eq!(bob["publicationWeeklyPlayCount"], 5, "{bob}");
+    let cleo = artist("cleo").await;
+    assert_eq!(cleo["publicationCount"].as_i64().unwrap_or(0), 0, "{cleo}");
+    // Not known is not zero.
+    assert!(cleo.get("publicationWeeklyPlayCount").is_none(), "{cleo}");
+    assert!(cleo.get("latestPublishTime").is_none(), "{cleo}");
+
+    let names = async |method: &str, request: Json| {
+        result_names(&server.member().call(method, request).await.unwrap())
+    };
+    let ranked = r#"in_ranking("indexers/itgcontent/rankings/step-artists")"#;
+    assert_eq!(
+        names("ListStepArtists", json!({"filter": ranked})).await,
+        ["Bob", "Cleo", "Ann"]
+    );
+    let played = json!({"filter": ranked, "order_by": "-publication_weekly_play_count"});
+    assert_eq!(
+        names("ListStepArtists", played).await,
+        ["Ann", "Bob", "Cleo"]
+    );
+    let recent = json!({"filter": r#""stamina" in tags && latest_publish_time >= timestamp("2026-12-20T00:00:00Z")"#});
+    assert_eq!(names("ListStepArtists", recent).await, ["Ann", "Bob"]);
+
+    // The library changes, and no site is read for it.
+    TestSong::new("One").write(&server.packs().join("Cup 2026 One"));
+    server.refresh().await;
+    assert_eq!(artist("ann").await["libraryPublicationCount"], 1);
+    let owned = json!({"filter": "library_publication_count > 0"});
+    assert_eq!(names("ListStepArtists", owned.clone()).await, ["Ann"]);
+    let events = server.list("ListEvents", owned).await;
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert_eq!(events[0]["publicationCount"], 2, "{events:?}");
+    assert_eq!(events[0]["libraryPublicationCount"], 1, "{events:?}");
+    assert_eq!(events[0]["publicationWeeklyPlayCount"], 14, "{events:?}");
+    let sorted = server
+        .list(
+            "ListEvents",
+            json!({"order_by": "-publication_weekly_play_count"}),
+        )
+        .await;
+    assert_eq!(sorted[0]["path"], events[0]["path"], "{sorted:?}");
+}

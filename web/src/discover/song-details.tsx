@@ -1,18 +1,18 @@
 import { isFieldSet } from "@bufbuild/protobuf";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { ExternalLinkIcon, PauseIcon, PlayIcon, XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { bpmText, lengthText } from "@/charts/format";
 import { ErrorNotice } from "@/components/notice";
-import { StepArtistLinks } from "@/components/pack-row";
+import { PacksLink, StepArtistLinks } from "@/components/pack-row";
 import { Loading } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { packOf, siteOf } from "@/discover/format";
 import { GetButton } from "@/discover/get-button";
 import { sourceOf } from "@/discover/publication-songs";
 import { SongLevels } from "@/discover/song-levels";
-import { usePublication, usePublicationSong, useNames, useRelease } from "@/discover/use-catalogue";
+import { usePublication, usePublicationsAt, usePublicationSong, useNames, useRelease } from "@/discover/use-catalogue";
 import type { Wanted } from "@/discover/use-downloads";
 import { PublicationSongSchema } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { usePlay } from "@/preview/use-play";
@@ -24,6 +24,7 @@ type SongDetailsProps = { path: string; onGet: (wanted: Wanted) => void; onClose
 export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
   const { data: song, error } = usePublicationSong(path);
   const { data: publication } = usePublication(packOf(path));
+  const others = usePublicationsAt(song?.otherPublications ?? []);
   // The page of the song on the first site, which can also say more about its steps.
   const { data: release } = useRelease(song?.releases[0]);
   const names = useNames();
@@ -33,10 +34,21 @@ export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
     { hotkey: shortcuts.preview, callback: play },
     { hotkey: shortcuts.close, callback: onClose },
   ]);
-  const { lengthSeconds, minBpm } = PublicationSongSchema.field;
+  const { lengthSeconds, minBpm, weeklyPlayCount } = PublicationSongSchema.field;
   const facts: [string, ReactNode][] = song
     ? [
         ["Pack", publication?.displayName],
+        [
+          "Also in",
+          others.length > 0 &&
+            others.map((other, index) => (
+              <Fragment key={other.path}>
+                {index > 0 && ", "}
+                <PacksLink search={{ q: other.displayName, pack: other.path }}>{other.displayName}</PacksLink>
+              </Fragment>
+            )),
+        ],
+        ["Plays this week", isFieldSet(song, weeklyPlayCount) && song.weeklyPlayCount.toLocaleString("en")],
         ["Sites", song.releases.map((each) => names.site(siteOf(each))).join(", ")],
         ["BPM", isFieldSet(song, minBpm) && bpmText(song)],
         ["Length", isFieldSet(song, lengthSeconds) && lengthText(song.lengthSeconds)],

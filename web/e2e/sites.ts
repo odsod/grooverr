@@ -108,7 +108,15 @@ const steps = ["BEGINNER", "EASY", "MEDIUM", "HARD", "CHALLENGE"].map((difficult
   difficulty,
   level: slot * 3,
 }));
-const song = (pack: string, release: string, displayName: string, artist: string, rankings: object[] = []): Named => ({
+/** `plays` of this week, if a site counted the pack. */
+const song = (
+  pack: string,
+  release: string,
+  displayName: string,
+  artist: string,
+  weeklyPlayCount?: number,
+  rankings: object[] = [],
+): Named => ({
   path: `publications/${pack}/songs/${displayName.toLowerCase().replaceAll(" ", "-")}`,
   displayName,
   artist,
@@ -121,14 +129,18 @@ const song = (pack: string, release: string, displayName: string, artist: string
   minLevel: 0,
   maxLevel: 12,
   rankingEntries: rankings,
+  ...(weeklyPlayCount !== undefined && { weeklyPlayCount }),
 });
 const inRandom = (position: number) => ({ path: `${RANDOM}/entries/${position}`, type: "SONG", position });
 const SONGS: Named[] = [
-  song("lantern-nights", `${SMO}/releases/song-1`, "Silver Kite", "Mira Vale"),
-  song("lantern-nights", `${SMO}/releases/song-2`, "Slow Lantern", "Mira Vale"),
-  song("lantern-nights", `${ETTERNA}/releases/song-40`, "Sunset Arcade", "Mira Vale", [inRandom(1)]),
   {
-    ...song("copper-garden", `${ETTERNA}/releases/song-41`, "Neon Parade", "Kite Parade", [inRandom(2)]),
+    ...song("lantern-nights", `${SMO}/releases/song-1`, "Silver Kite", "Mira Vale", 312),
+    otherPublications: ["publications/copper-garden"],
+  },
+  song("lantern-nights", `${SMO}/releases/song-2`, "Slow Lantern", "Mira Vale", 1),
+  song("lantern-nights", `${ETTERNA}/releases/song-40`, "Sunset Arcade", "Mira Vale", undefined, [inRandom(1)]),
+  {
+    ...song("copper-garden", `${ETTERNA}/releases/song-41`, "Neon Parade", "Kite Parade", 40, [inRandom(2)]),
     steps: [{ stepsType: "DANCE_DOUBLE", difficulty: "HARD", level: 13 }],
     minLevel: 13,
     maxLevel: 13,
@@ -149,6 +161,14 @@ const SONGS: Named[] = [
   },
 ];
 
+/** The same charts as in the pack that people play more. */
+const REPEAT = {
+  ...song("copper-garden", `${SMO}/releases/song-9`, "Silver Kite", "Mira Vale", 312),
+  otherPublications: ["publications/lantern-nights"],
+  repeat: true,
+};
+SONGS.push(REPEAT);
+
 const EVENTS = [
   {
     path: "events/lantern-cup-2026",
@@ -160,14 +180,36 @@ const EVENTS = [
     organizer: "Kite Club",
     location: "Online",
     pageUrl: "https://example.com/cup",
+    publicationCount: 2,
+    libraryPublicationCount: 1,
+    publicationWeeklyPlayCount: 946,
   },
   { path: "events/tide-meet", displayName: "Tide Meet", state: "UPCOMING", year: 2026 },
-  { path: "events/lantern-cup-2025", displayName: "Lantern Cup 2025", state: "PAST", year: 2025 },
+  { path: "events/lantern-cup-2025", displayName: "Lantern Cup 2025", state: "PAST", year: 2025, publicationCount: 3 },
 ];
 
 const STEP_ARTISTS = [
-  { path: "step-artists/m-vale", displayName: "M. Vale", knownAliases: ["MVale"] },
-  { path: "step-artists/oda-north", displayName: "Oda North" },
+  {
+    path: "step-artists/m-vale",
+    displayName: "M. Vale",
+    knownAliases: ["MVale"],
+    publicationCount: 2,
+    libraryPublicationCount: 1,
+    publicationWeeklyPlayCount: 946,
+    tags: ["stream", "technical"],
+    latestPublishTime: "2026-02-20T12:00:00Z",
+    rankingEntries: [{ path: `${ARTISTS}/entries/2`, position: 2 }],
+  },
+  {
+    path: "step-artists/oda-north",
+    displayName: "Oda North",
+    publicationCount: 1,
+    libraryPublicationCount: 0,
+    publicationWeeklyPlayCount: 905,
+    tags: ["stream"],
+    latestPublishTime: "2026-02-20T12:00:00Z",
+    rankingEntries: [{ path: `${ARTISTS}/entries/1`, position: 1 }],
+  },
 ];
 
 const RANKINGS = [
@@ -216,6 +258,7 @@ function fits(filter: string, packs: Named[] = []) {
       paths === undefined || paths.includes(`"${each.path}"`),
       !filter.includes("pack == null") || each.pack === undefined,
       !filter.includes("pack != null") || each.pack !== undefined,
+      !filter.includes("!repeat") || each.repeat !== true,
       !filter.includes("songs_known") || each.songsKnown === true,
       site === undefined || JSON.stringify(each.releases).includes(`${site}/`),
       tag === undefined || JSON.stringify(pack.tags ?? []).includes(`"${tag}"`),
@@ -315,14 +358,6 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     return answer({ ...answered, results })(route);
   });
   await on("RankingService/ListRankings", listOf(RANKINGS));
-  await on("RankingEntryService/ListRankingEntries", (route) =>
-    listOf(
-      [
-        { displayName: "Oda North", stepArtist: "step-artists/oda-north", position: 1, score: 88.5 },
-        { displayName: "M. Vale", stepArtist: "step-artists/m-vale", position: 2, score: 71 },
-      ].map((each) => ({ ...each, path: `${ARTISTS}/entries/${each.position}`, type: "STEP_ARTIST" })),
-    )(route),
-  );
   await on("PublicationService/ListPublications", (route, { filter = "", orderBy = "" }) => {
     const text = String(filter);
     const behind = [...down, ...reading];
@@ -365,14 +400,18 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   await on("PublicationSongService/ListPublicationSongs", (route, { parent, filter = "", orderBy = "" }) => {
     const text = String(filter);
     const songs = SONGS.filter((each) => parent === "publications/-" || each.path.startsWith(`${String(parent)}/`));
-    // They are written in the order of the plays of their packs.
+    if (orderBy === "-weekly_play_count") songs.sort(byNumber("weeklyPlayCount"));
     if (orderBy === "display_name") songs.sort((a, b) => a.displayName.localeCompare(b.displayName));
     return listOf(songs.filter(fits(text, packs)), text.includes("search(") ? [ETTERNA] : [])(route);
   });
   await on("PublicationSongService/GetPublicationSong", (route, { path }) =>
     answer(SONGS.find((each) => each.path === path) ?? {})(route),
   );
-  await on("EventService/ListEvents", (route, { filter = "" }) => listOf(EVENTS.filter(fits(String(filter))))(route));
+  await on("EventService/ListEvents", (route, { filter = "", orderBy = "" }) => {
+    const events = EVENTS.filter(fits(String(filter)));
+    if (orderBy === "display_name") events.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return listOf(events)(route);
+  });
   await page.route("**/grooverr.v1.SongService/ListSongs", async (route) => {
     const request: Json = route.request().postDataJSON();
     const text = typeof request.filter === "string" ? request.filter : "";
@@ -386,11 +425,13 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     return answer({ results, totalSize: count })(route);
   });
 
-  await on("StepArtistService/ListStepArtists", (route, { filter = "" }) => {
+  await on("StepArtistService/ListStepArtists", (route, { filter = "", orderBy = "" }) => {
     const words = inFilter(String(filter), /search\(/);
-    return listOf(STEP_ARTISTS.filter((each) => hasWords({ ...each, displayName: JSON.stringify(each) }, words)))(
-      route,
-    );
+    const found = STEP_ARTISTS.filter((each) => hasWords({ ...each, displayName: JSON.stringify(each) }, words));
+    if (String(filter).includes("in_ranking("))
+      found.sort((a, b) => Number(placeIn(ARTISTS, a)) - Number(placeIn(ARTISTS, b)));
+    if (orderBy === "-publication_weekly_play_count") found.sort(byNumber("publicationWeeklyPlayCount"));
+    return listOf(found)(route);
   });
   await on("ReleaseService/GetRelease", (route, { path }) => {
     const found = SONGS.find(({ releases }) => JSON.stringify(releases).includes(`"${String(path)}"`));

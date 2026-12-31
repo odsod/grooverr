@@ -122,6 +122,33 @@ pub struct PublicationSong {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub max_level: ::core::option::Option<i32>,
+    /// The plays of all its charts in 7 days, on the site that counts them. It is the best number to sort by for what people play now. Each pack is
+    /// counted about once a week, and plays that a site leaves out of its lists are missing, so compare songs by it, and do not add them up.
+    /// Not set if its pack was not counted, which does not mean that nobody plays it.
+    ///
+    /// Field 15: `weekly_play_count`
+    #[serde(
+        rename = "weeklyPlayCount",
+        alias = "weekly_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub weekly_play_count: ::core::option::Option<i32>,
+    /// Other packs that have one of its charts too, the most played first. A play counts for the song in each of them. Empty if none is known.
+    ///
+    /// Field 16: `other_publications`
+    #[serde(
+        rename = "otherPublications",
+        alias = "other_publications",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub other_publications: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// If a more played pack has one of its charts too. Filter by `!repeat` to get each song once.
+    ///
+    /// Field 17: `repeat`
+    #[serde(rename = "repeat", skip_serializing_if = "::core::option::Option::is_none")]
+    pub repeat: ::core::option::Option<bool>,
     /// Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
     ///
     /// Field 12: `ranking_entries`
@@ -152,6 +179,9 @@ impl ::core::fmt::Debug for PublicationSong {
             .field("release_preview", &self.release_preview)
             .field("min_level", &self.min_level)
             .field("max_level", &self.max_level)
+            .field("weekly_play_count", &self.weekly_play_count)
+            .field("other_publications", &self.other_publications)
+            .field("repeat", &self.repeat)
             .field("ranking_entries", &self.ranking_entries)
             .finish()
     }
@@ -247,6 +277,20 @@ impl PublicationSong {
     ///Sets [`Self::max_level`] to `Some(value)`, consuming and returning `self`.
     pub fn with_max_level(mut self, value: i32) -> Self {
         self.max_level = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::weekly_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_weekly_play_count(mut self, value: i32) -> Self {
+        self.weekly_play_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::repeat`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_repeat(mut self, value: bool) -> Self {
+        self.repeat = Some(value);
         self
     }
 }
@@ -376,6 +420,15 @@ impl ::buffa::Message for PublicationSong {
         if let Some(v) = self.max_level {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(v) = self.weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        for v in &self.other_publications {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if self.repeat.is_some() {
+            size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -437,6 +490,15 @@ impl ::buffa::Message for PublicationSong {
         }
         if let Some(v) = self.max_level {
             ::buffa::types::put_int32_field(14u32, v, buf);
+        }
+        if let Some(v) = self.weekly_play_count {
+            ::buffa::types::put_int32_field(15u32, v, buf);
+        }
+        for v in &self.other_publications {
+            ::buffa::types::put_string_field(16u32, v, buf);
+        }
+        if let Some(v) = self.repeat {
+            ::buffa::types::put_bool_field(17u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -596,6 +658,35 @@ impl ::buffa::Message for PublicationSong {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            15u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.weekly_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.other_publications.push(__elem);
+            }
+            17u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.repeat = ::core::option::Option::Some(
+                    ::buffa::types::decode_bool(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -618,6 +709,9 @@ impl ::buffa::Message for PublicationSong {
         self.ranking_entries.clear();
         self.min_level = ::core::option::Option::None;
         self.max_level = ::core::option::Option::None;
+        self.weekly_play_count = ::core::option::Option::None;
+        self.other_publications.clear();
+        self.repeat = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

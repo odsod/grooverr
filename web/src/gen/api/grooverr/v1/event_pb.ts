@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/event.proto.
  */
 export const file_grooverr_v1_event: GenFile = /*@__PURE__*/
-  fileDesc("Chdncm9vdmVyci92MS9ldmVudC5wcm90bxILZ3Jvb3ZlcnIudjEivgQKBUV2ZW50EhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxIvCgVzdGF0ZRgDIAEoDjIYLmdyb292ZXJyLnYxLkV2ZW50LlN0YXRlQgaKTwMaAQMSGwoEeWVhchgEIAEoBUINukgEGgIoAYpPAxoBAxIjCgpzdGFydF9kYXRlGAUgASgJQg+6SAZyBKi1GAGKTwMaAQMSIQoIZW5kX2RhdGUYBiABKAlCD7pIBnIEqLUYAYpPAxoBAxIZCglvcmdhbml6ZXIYByABKAlCBopPAxoBAxIYCghsb2NhdGlvbhgIIAEoCUIGik8DGgEDEiEKCHBhZ2VfdXJsGAkgASgJQg+6SAZyBJC1GAGKTwMaAQMiQwoFU3RhdGUSFQoRU1RBVEVfVU5TUEVDSUZJRUQQABIMCghVUENPTUlORxABEgsKB0NVUlJFTlQQAhIICgRQQVNUEAM6zQG6SI4BGosBCgtldmVudC5kYXRlcxIqYGVuZF9kYXRlYCBtdXN0IG5vdCBiZSBiZWZvcmUgYHN0YXJ0X2RhdGVgGlAhaGFzKHRoaXMuc3RhcnRfZGF0ZSkgfHwgIWhhcyh0aGlzLmVuZF9kYXRlKSB8fCB0aGlzLnN0YXJ0X2RhdGUgPD0gdGhpcy5lbmRfZGF0ZZJPOAoUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQSEWV2ZW50cy97ZXZlbnRfaWR9GgVldmVudCIGZXZlbnRzYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_rules]);
+  fileDesc("Chdncm9vdmVyci92MS9ldmVudC5wcm90bxILZ3Jvb3ZlcnIudjEi0AUKBUV2ZW50EhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxIvCgVzdGF0ZRgDIAEoDjIYLmdyb292ZXJyLnYxLkV2ZW50LlN0YXRlQgaKTwMaAQMSGwoEeWVhchgEIAEoBUINukgEGgIoAYpPAxoBAxIjCgpzdGFydF9kYXRlGAUgASgJQg+6SAZyBKi1GAGKTwMaAQMSIQoIZW5kX2RhdGUYBiABKAlCD7pIBnIEqLUYAYpPAxoBAxIZCglvcmdhbml6ZXIYByABKAlCBopPAxoBAxIYCghsb2NhdGlvbhgIIAEoCUIGik8DGgEDEiEKCHBhZ2VfdXJsGAkgASgJQg+6SAZyBJC1GAGKTwMaAQMSKAoRcHVibGljYXRpb25fY291bnQYCiABKAVCDbpIBBoCKACKTwMaAQMSMAoZbGlicmFyeV9wdWJsaWNhdGlvbl9jb3VudBgLIAEoBUINukgEGgIoAIpPAxoBAxI0Ch1wdWJsaWNhdGlvbl93ZWVrbHlfcGxheV9jb3VudBgMIAEoBUINukgEGgIoAIpPAxoBAyJDCgVTdGF0ZRIVChFTVEFURV9VTlNQRUNJRklFRBAAEgwKCFVQQ09NSU5HEAESCwoHQ1VSUkVOVBACEggKBFBBU1QQAzrNAbpIjgEaiwEKC2V2ZW50LmRhdGVzEipgZW5kX2RhdGVgIG11c3Qgbm90IGJlIGJlZm9yZSBgc3RhcnRfZGF0ZWAaUCFoYXModGhpcy5zdGFydF9kYXRlKSB8fCAhaGFzKHRoaXMuZW5kX2RhdGUpIHx8IHRoaXMuc3RhcnRfZGF0ZSA8PSB0aGlzLmVuZF9kYXRlkk84ChRncm9vdmVyci5kYW5jZS9ldmVudBIRZXZlbnRzL3tldmVudF9pZH0aBWV2ZW50IgZldmVudHNiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_rules]);
 
 /**
  * A time in which many people play the same packs and compare their scores, online or at a place, such as `ITL Online 2026`.
@@ -89,6 +89,27 @@ export type Event = Message<"grooverr.v1.Event"> & {
    * @generated from field: string page_url = 9;
    */
   pageUrl: string;
+
+  /**
+   * How many packs of the catalogue are of this event.
+   *
+   * @generated from field: int32 publication_count = 10;
+   */
+  publicationCount: number;
+
+  /**
+   * How many of those packs the library has.
+   *
+   * @generated from field: int32 library_publication_count = 11;
+   */
+  libraryPublicationCount: number;
+
+  /**
+   * The plays of those packs in the last 7 days, added up. Not set if no site counted one of the packs.
+   *
+   * @generated from field: int32 publication_weekly_play_count = 12;
+   */
+  publicationWeeklyPlayCount: number;
 };
 
 /**

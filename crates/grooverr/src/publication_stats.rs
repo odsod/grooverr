@@ -16,6 +16,8 @@ const WEEK_SECONDS: i64 = 7 * 24 * 60 * 60;
 struct Target {
     indexer: String,
     pack_id: String,
+    /// Its plays in the last week, as the site counts them.
+    expected: i32,
 }
 
 fn target(
@@ -35,15 +37,22 @@ fn target(
         .map(|info| info.id)
         .collect::<Vec<_>>();
     let mut statement = conn.prepare(
-        "SELECT ranking, json_extract(entry, '$.path') FROM publication_ranking
+        "SELECT ranking, json_extract(entry, '$.path'),
+                (SELECT ifnull(max(entry ->> 'playCount'), 0) FROM publication_ranking played
+                    WHERE played.publication = publication_ranking.publication)
+            FROM publication_ranking
             WHERE publication = ? ORDER BY ranking, position",
     )?;
     let rows = statement.query_map([publication_path], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, Option<String>>(1)?,
+            row.get::<_, i32>(2)?,
+        ))
     })?;
     let mut found = None;
     for row in rows {
-        let (ranking, Some(entry_path)) = row? else {
+        let (ranking, Some(entry_path), expected) = row? else {
             continue;
         };
         let Some(indexer) = ranking
@@ -60,10 +69,10 @@ fn target(
         else {
             continue;
         };
-        found = Some((format!("indexers/{indexer}"), pack_id.to_owned()));
+        found = Some((format!("indexers/{indexer}"), pack_id.to_owned(), expected));
         break;
     }
-    let Some((indexer, pack_id)) = found else {
+    let Some((indexer, pack_id, expected)) = found else {
         return Ok(None);
     };
     let enabled: Option<bool> = conn
@@ -76,10 +85,14 @@ fn target(
     if enabled != Some(true) {
         return Ok(None);
     }
-    Ok(Some(Target { indexer, pack_id }))
+    Ok(Some(Target {
+        indexer,
+        pack_id,
+        expected,
+    }))
 }
 
-fn since_week() -> Timestamp {
+pub(crate) fn since_week() -> Timestamp {
     let now = Timestamp::now();
     Timestamp {
         seconds: now.seconds.saturating_sub(WEEK_SECONDS),
@@ -113,17 +126,12 @@ pub(crate) async fn get(app: &App, path: &str) -> Result<PublicationStats, Error
     let Some(target) = target else {
         return Ok(stats);
     };
-    let since = since_week();
-    let query = format!(
-        "stats:{}",
-        publication_path
-            .strip_prefix("publications/")
-            .unwrap_or(&publication_path)
-    );
+    let query = format!("plays:{}", target.pack_id);
     let indexer_path = target.indexer.clone();
-    let pack_id = target.pack_id.clone();
     let result = answer::get(app, &indexer_path, &query, async move |info| {
-        app.indexers.site(info.id)?.plays(&pack_id, since).await
+        let site = app.indexers.site(info.id)?;
+        site.plays(&target.pack_id, since_week(), target.expected)
+            .await
     })
     .await;
     let plays = match result {

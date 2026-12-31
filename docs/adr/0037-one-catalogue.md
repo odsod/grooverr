@@ -129,16 +129,26 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
 - By event and by step artist, as in the library.
 - By level: `chart_count(9, 11) >= 10` finds packs with at least 10 charts at the levels 9 to 11.
 - By name, date, number of songs, plays of the last week, or **the order of one ranking**. A client names the ranking, because the numbers of two sites cannot be compared.
-- Songs also by the plays of their pack, because no site counts the plays of all songs.
+- Songs by [their own plays](#plays-of-a-song). `!repeat` leaves out a song that a more played pack has too.
 
 ### Plays of a chart
 
-- **`publications/{id}/stats` is a singleton,** read only when somebody opens a pack. For each site that has them, it has the plays and the number of
+- **`publications/{id}/stats` is a singleton,** asked when somebody opens a pack. For each site that has them, it has the plays and the number of
   players of each chart in the last 7 days. The numbers of two sites stay apart.
-- [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 1,000. A pack with more is counted over a shorter time, and
+- [ArrowCloud](../research/arrowcloud.md) has no such count, but a list of plays. Grooverr reads at most 10,000. A pack with more is counted over a shorter time, and
   `start_time` says since when.
 - This is the only use of a list of plays ([ADR-0030](0030-rankings.md#no-data-about-players)). **Grooverr counts and forgets:** no name, ID or score of a
   player is saved, logged or in an answer.
+
+### Plays of a song
+
+- **`PublicationSong.weekly_play_count` is the sum of the plays of its charts in 7 days.** No site ranks songs by plays, so Grooverr counts them from the same lists.
+- **The background reads the plays of each pack that was played this week,** the most played pack first, and each pack again after a week. What is popular changes
+  slowly, and each reading is large. The charts and the plays of one pack are read together, so the popular songs are there minutes after the first start.
+- **One total for each chart is saved,** and a new reading replaces the old one. There is no table of plays, no trend, and no number of players of a song.
+- Not set means that nobody counted its pack. Zero means that nobody played it.
+- **A song can be in several packs.** The site does not say from which of them somebody played it, so each has all plays. `other_publications` names the others, and `repeat`
+  says that a more played one has it.
 
 ### Reading the sites
 

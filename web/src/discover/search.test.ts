@@ -6,8 +6,6 @@ import {
   kindsOf,
   labelsOf,
   leavesOutUnknown,
-  listOf,
-  NO_LIST,
   orderOf,
   ordersOf,
   rankingName,
@@ -27,7 +25,7 @@ const rankings = [week, random, top];
 
 test("without words and filters, all packs are there, also those of the library", () => {
   expect(filterOf("packs", {})).toBe("");
-  expect(kindsOf({}, rankings)).toEqual(["events", "artists", "packs", "songs"]);
+  expect(kindsOf({}, rankings)).toEqual(["events", "packs", "songs", "artists"]);
 });
 
 test("all filters are asked together, and words cannot leave their quotes", () => {
@@ -44,7 +42,13 @@ test("a pack needs enough charts at the levels, one end is enough, and a song ne
   expect(filterOf("packs", { max: 4, type: "DANCE_DOUBLE" })).toBe(
     'chart_count("DANCE_DOUBLE", 0, 4) >= 1 && "DANCE_DOUBLE" in steps_types',
   );
-  expect(filterOf("songs", { min: 9 })).toBe("min_level <= 99 && max_level >= 9");
+  expect(filterOf("songs", { min: 9 })).toBe("min_level <= 99 && max_level >= 9 && !repeat");
+});
+
+test("a song that is in several packs is there once, but not if a filter or a top list can leave out the other pack", () => {
+  expect(filterOf("songs", {})).toBe("!repeat");
+  expect(filterOf("songs", { event: "events/e" })).toBe('event == "events/e"');
+  expect(filterOf("songs", {}, top)).toBe('in_ranking("indexers/b/rankings/top")');
 });
 
 test("the last year counts to its end", () => {
@@ -61,16 +65,6 @@ test("a filter that a kind cannot use hides the kind", () => {
   expect(kindsOf({ list: top.path }, rankings)).toEqual(["songs"]);
 });
 
-test("step artists have their top list until somebody looks for something or takes it away", () => {
-  const artists = ranking("indexers/a/rankings/artists", { entryType: RankingEntry_Type.STEP_ARTIST });
-  const all = [...rankings, artists];
-  expect(listOf({}, "artists", all)).toBe(artists);
-  expect(listOf({}, "packs", all)).toBeUndefined();
-  expect(listOf({}, "songs", all)).toBeUndefined();
-  expect(listOf({ q: "a" }, "artists", all)).toBeUndefined();
-  expect(listOf({ list: NO_LIST }, "artists", all)).toBeUndefined();
-});
-
 test("each label takes away only its own filter", () => {
   const names = { event: () => "Cup", artist: () => "Oda", site: () => "Step Harbor", list: () => "Top" };
   const search = { event: "events/e", min: 9, max: 11, site: "indexers/a" };
@@ -78,7 +72,7 @@ test("each label takes away only its own filter", () => {
     { text: "Cup", without: { event: undefined } },
     { text: "Level 9–11", without: { min: undefined, max: undefined } },
     { text: "On Step Harbor", without: { site: undefined } },
-    { text: "Top", without: { list: NO_LIST } },
+    { text: "Top", without: { list: undefined } },
   ]);
   expect(leavesOutUnknown({ tag: "stream" })).toBe(true);
   expect(leavesOutUnknown({ event: "events/e" })).toBe(false);
@@ -87,17 +81,18 @@ test("each label takes away only its own filter", () => {
 test("the most played packs are first, or those of a top list as in the list", () => {
   expect(orderOf("packs", {}, undefined).orderBy).toBe("-weekly_play_count");
   expect(orderOf("packs", {}, week).value).toBe("list");
+  expect(orderOf("artists", {}, undefined).orderBy).toBe("-publication_weekly_play_count");
   expect(orderOf("packs", { order: "name" }, week).orderBy).toBe("display_name");
 });
 
-test("songs of the most played packs are first, also with a filter, but for a top list and words", () => {
+test("the most played songs are first, also with a filter, but for a top list and words", () => {
   expect(orderOf("songs", {}, undefined).orderBy).toBe("-weekly_play_count");
   expect(orderOf("songs", { min: 9, order: "newest" }, undefined).orderBy).toBe("-weekly_play_count");
   expect(orderOf("songs", { order: "artist" }, top).orderBy).toBe("artist");
   expect(orderOf("songs", {}, top).value).toBe("list");
   expect(ordersOf("songs", { q: "a" }, undefined).map(({ value }) => value)).toEqual([
     "match",
-    "played-packs",
+    "played",
     "name",
     "artist",
   ]);

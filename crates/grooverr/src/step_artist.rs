@@ -9,7 +9,7 @@ use grooverr_proto::v1::{
     GetStepArtistRequest, ListStepArtistsRequest, ListStepArtistsResponse, Release, StepArtist,
     StepArtistService, ranking_entry::Type as EntryType, release::Type as ReleaseType,
 };
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::App,
@@ -17,8 +17,10 @@ use crate::{
         caller::Caller,
         catalogue::Site,
         error::{self, Error},
-        filter::{self, Argument, Field, Function, Kind, Table},
+        filter::{self, Argument, Field, Function, Kind, Order, Table},
+        functions::publication_of_pack,
         page::Page,
+        row,
     },
 };
 
@@ -30,21 +32,95 @@ const ALIASES: &[(&str, &str)] = &[
     ("DAN.(period)", "DanPeriod"),
 ];
 
+const DISPLAY_NAME: &str = "step_artist.value ->> 'displayName'";
+const PUBLICATION_COUNT: &str = "ifnull(step_artist.value ->> 'publicationCount', 0)";
+const LIBRARY_COUNT: &str = "ifnull(owned.count, 0)";
+const WEEKLY_PLAY_COUNT: &str = "step_artist.value ->> 'publicationWeeklyPlayCount'";
+const LATEST_PUBLISH_TIME: &str =
+    "strftime('%Y-%m-%dT%H:%M:%fZ', step_artist.value ->> 'latestPublishTime')";
+
+/// The step artists, with how many of their packs the library has. The library changes on its own, so it is counted at each read.
+const FROM: &str = concat!(
+    "step_artist LEFT JOIN (
+        SELECT artist.value AS step_artist, count(DISTINCT publication.path) AS count
+            FROM (SELECT ",
+    publication_of_pack!(),
+    " AS path FROM pack) AS pack
+            JOIN publication ON publication.path = pack.path,
+                json_each(publication.value, '$.stepArtists') AS artist
+            GROUP BY artist.value
+    ) AS owned ON owned.step_artist = step_artist.path"
+);
+
 const TABLE: Table = Table {
-    fields: &[Field {
-        name: "display_name",
-        sql: "json_extract(value, '$.displayName')",
-        kind: Kind::Text,
-    }],
-    functions: &[Function {
-        name: "search",
-        arguments: [Some(Argument::Folded), None, None],
-        sql: "has_words(step_artist.search, ?)",
-        number: false,
-        order: None,
-    }],
+    fields: &[
+        Field {
+            name: "display_name",
+            sql: DISPLAY_NAME,
+            kind: Kind::Text,
+        },
+        Field {
+            name: "publication_count",
+            sql: PUBLICATION_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "library_publication_count",
+            sql: LIBRARY_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "publication_weekly_play_count",
+            sql: WEEKLY_PLAY_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "latest_publish_time",
+            sql: LATEST_PUBLISH_TIME,
+            kind: Kind::Time,
+        },
+        Field {
+            name: "tags",
+            sql: "ifnull(json_extract(step_artist.value, '$.tags'), '[]')",
+            kind: Kind::Texts,
+        },
+    ],
+    functions: &[
+        Function {
+            name: "search",
+            arguments: [Some(Argument::Folded), None, None],
+            sql: "has_words(step_artist.search, ?)",
+            number: false,
+            order: None,
+        },
+        Function {
+            name: "in_ranking",
+            arguments: [
+                Some(Argument::Path("step_artist_ranking", "ranking")),
+                None,
+                None,
+            ],
+            sql: "step_artist.path IN (SELECT place.step_artist FROM step_artist_ranking AS place WHERE place.ranking GLOB ?)",
+            number: false,
+            order: Some((
+                "(SELECT min(place.position) FROM step_artist_ranking AS place WHERE place.step_artist = step_artist.path AND place.ranking GLOB ?)",
+                1,
+            )),
+        },
+    ],
     lists: &[],
 };
+
+const ORDERS: &[Order] = &[
+    (
+        "display_name",
+        "step_artist.value ->> 'displayName' COLLATE NOCASE",
+    ),
+    ("publication_count", PUBLICATION_COUNT),
+    ("library_publication_count", LIBRARY_COUNT),
+    ("publication_weekly_play_count", WEEKLY_PLAY_COUNT),
+    ("latest_publish_time", LATEST_PUBLISH_TIME),
+];
 
 struct Group {
     display_name: Option<String>,
@@ -178,21 +254,24 @@ pub(crate) fn resolve(names: &HashMap<String, String>, authors: &[&str]) -> Vec<
     found.into_iter().collect()
 }
 
+fn from_row(row: &Row<'_>) -> rusqlite::Result<StepArtist> {
+    let mut artist: StepArtist = row::json(row, "value")?.unwrap_or_default();
+    artist.library_publication_count = Some(row.get("owned")?);
+    Ok(artist)
+}
+
 /// Reads one step artist.
 ///
 /// # Errors
 ///
 /// `NOT_FOUND`.
 pub(crate) fn get(conn: &Connection, path: &str) -> Result<StepArtist, Error> {
-    let json = conn
-        .query_row(
-            "SELECT value FROM step_artist WHERE path = ?",
-            [path],
-            |row| row.get::<_, String>(0),
-        )
+    let sql = format!(
+        "SELECT step_artist.value, {LIBRARY_COUNT} AS owned FROM {FROM} WHERE step_artist.path = ?"
+    );
+    conn.query_row(&sql, [path], from_row)
         .optional()?
-        .ok_or_else(|| error::not_found(path))?;
-    serde_json::from_str(&json).map_err(|error| error::internal(&error))
+        .ok_or_else(|| error::not_found(path))
 }
 
 /// The names of a step artist, each spelling once whatever its capitals.
@@ -326,29 +405,44 @@ impl StepArtistService for App {
         let request = request.to_owned_message();
         let caller = Caller::of(&ctx).clone();
         let filter = request.filter.unwrap_or_default();
+        let order_by = request.order_by.unwrap_or_default();
         let page = Page::new(
             request.max_page_size,
             request.page_token.as_deref(),
-            &[&filter],
+            &[&filter, &order_by],
         )?;
         let read = move |conn: &Connection| {
             let condition = filter::compile(conn, &TABLE, &caller, Some(&filter))?;
-            let count = format!("SELECT count(*) FROM step_artist WHERE {}", condition.sql);
+            let (order, order_values) = match &condition.order {
+                Some(default) if order_by.trim().is_empty() => (
+                    format!("{}, step_artist.path", default.sql),
+                    &*default.values,
+                ),
+                _ => (
+                    filter::order(
+                        Some(&order_by),
+                        "display_name",
+                        ORDERS,
+                        "",
+                        "step_artist.path",
+                    ),
+                    &[][..],
+                ),
+            };
+            let count = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
             let sql = format!(
-                "SELECT value FROM step_artist WHERE {} ORDER BY json_extract(value, '$.displayName') COLLATE NOCASE, path {}",
+                "SELECT step_artist.value, {LIBRARY_COUNT} AS owned FROM {FROM} WHERE {} ORDER BY {order} {}",
                 condition.sql,
                 page.limit()
             );
-            let found = page.read(conn, &count, &sql, &condition.values, |row| {
-                let json: String = row.get(0)?;
-                serde_json::from_str(&json).map_err(|error| {
-                    rusqlite::Error::FromSqlConversionFailure(
-                        0,
-                        rusqlite::types::Type::Text,
-                        Box::new(error),
-                    )
-                })
-            })?;
+            let found = page.read_ordered(
+                conn,
+                &count,
+                &sql,
+                &condition.values,
+                order_values,
+                from_row,
+            )?;
             Ok(ListStepArtistsResponse {
                 results: found.results,
                 next_page_token: found.next_token,

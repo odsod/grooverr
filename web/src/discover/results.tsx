@@ -5,9 +5,11 @@ import { PacksLink } from "@/components/pack-row";
 import { ListBox } from "@/components/page";
 import { ResultTabs } from "@/components/result-tabs";
 import { Select } from "@/components/select";
+import { CARDS, EventCards } from "@/discover/event-card";
+import { OpenedEvent } from "@/discover/event-list";
 import { FilterArea } from "@/discover/filter-area";
+import { activeEvents } from "@/discover/format";
 import { KindList, useKindLists } from "@/discover/kind-list";
-import { OpenedEvent } from "@/discover/link-row";
 import { Nothing } from "@/discover/nothing";
 import type { Opened } from "@/discover/publication-list";
 import {
@@ -24,14 +26,14 @@ import {
   ordersOf,
 } from "@/discover/search";
 import { Unreachable } from "@/discover/unreachable";
-import { useCatalogue, useCounts, useNames } from "@/discover/use-catalogue";
+import { resultsOf, useCatalogue, useCounts, useNames } from "@/discover/use-catalogue";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 
-const KINDS: Record<Kind, { name: string; one: string; top?: string }> = {
+const KINDS: Record<Kind, { name: string; one: string }> = {
   events: { name: "Events", one: "event" },
-  artists: { name: "Step artists", one: "step artist", top: "Top step artists" },
   packs: { name: "Packs", one: "pack" },
   songs: { name: "Songs", one: "song" },
+  artists: { name: "Step artists", one: "step artist" },
 };
 
 type ResultsProps = {
@@ -49,24 +51,20 @@ export function Results({ search, rankings, opened, hasFilterArea, onChange }: R
   const { lists, totals, unreachable } = useKindLists({ search, rankings });
   const { reading, down } = useCatalogue();
   const kinds = kindsOf(search, rankings);
-  const { show: asked = isNarrowed(search, rankings) ? "all" : "packs", q, event, tag } = search;
+  const { show: asked = "all", q, event, tag } = search;
   const show = asked === "all" || kinds.includes(asked) ? asked : "all";
-  // In "All", only a list that somebody chose is a filter.
-  const ranking = listOf(search, show === "all" ? "packs" : show, rankings);
-  // As long as nothing is chosen, step artists show a top list, and not all that there is.
-  const nameOf = (kind: Kind) => {
-    const { name, top = name } = KINDS[kind];
-    return search.list === undefined && listOf(search, kind, rankings) ? top : name;
-  };
+  const ranking = listOf(search, rankings);
   const tabs = [
     { type: "all" as const, name: "All", total: undefined },
-    ...kinds.map((kind) => ({ type: kind, name: nameOf(kind), total: totals[kind] })),
+    ...kinds.map((kind) => ({ type: kind, name: KINDS[kind].name, total: totals[kind] })),
   ];
   const isEmpty = show === "all" && kinds.every((kind) => totals[kind] === 0);
+  // Without words and filters, only the events that matter now show.
+  const active = isNarrowed(search, rankings) ? undefined : activeEvents(resultsOf(lists.events.data)).slice(0, CARDS);
   const list = { lists, search, rankings, opened, onChange };
   return (
     <>
-      {hasFilterArea && <FilterArea search={search} rankings={rankings} list={ranking?.path} onChange={onChange} />}
+      {hasFilterArea && <FilterArea search={search} rankings={rankings} onChange={onChange} />}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <ResultTabs tabs={tabs} value={show} onChange={(next) => onChange({ show: next })} />
         {q !== undefined && kinds.includes("songs") && totals.songs === undefined && (
@@ -111,12 +109,23 @@ export function Results({ search, rankings, opened, hasFilterArea, onChange }: R
           </div>
         )}
         {show === "all" &&
-          kinds.map((kind) => (
-            // Until it is known how many there are, the place is there.
-            <Few key={kind} name={nameOf(kind)} total={totals[kind] ?? 1} onAll={() => onChange({ show: kind })}>
-              <KindList kind={kind} isShort {...list} />
-            </Few>
-          ))}
+          kinds.map((kind) => {
+            const onAll = () => onChange({ show: kind });
+            if (kind === "events" && active && totals.events !== undefined)
+              return (
+                active.length > 0 && (
+                  <Few key={kind} name="Active events" total={totals.events} shown={active.length} onAll={onAll}>
+                    <EventCards events={active} />
+                  </Few>
+                )
+              );
+            return (
+              // Until it is known how many there are, the place is there.
+              <Few key={kind} name={KINDS[kind].name} total={totals[kind] ?? 1} onAll={onAll}>
+                <KindList kind={kind} isShort {...list} />
+              </Few>
+            );
+          })}
       </ListBox>
     </>
   );

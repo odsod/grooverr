@@ -1,14 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  type DiscoverSearch,
-  filterOf,
-  type Kind,
-  type Label,
-  labelsOf,
-  listOf,
-  NO_FILTERS,
-  NO_LIST,
-} from "@/discover/search";
+import { type DiscoverSearch, filterOf, type Kind, type Label, labelsOf, listOf, NO_FILTERS } from "@/discover/search";
 import { useCounts, useNames } from "@/discover/use-catalogue";
 import type { Ranking } from "@/gen/api/grooverr/v1/ranking_pb";
 
@@ -28,7 +19,7 @@ const NONE: Record<Kind, string> = {
 
 /** Why a list is empty: the filter without which there would be some, and a button that takes it away. */
 export function Nothing({ kind, search, rankings, onChange }: NothingProps) {
-  const ranking = listOf(search, kind, rankings);
+  const ranking = listOf(search, rankings);
   const names = useNames();
   const labels = labelsOf(search, ranking, names);
   if (search.q !== undefined) labels.unshift({ text: search.q, without: { q: undefined } });
@@ -48,9 +39,7 @@ type CausesProps = Pick<NothingProps, "search" | "onChange"> & {
 function Causes({ kind, search, ranking, labels, onChange }: CausesProps) {
   const counts = useCounts(
     kind,
-    labels.map(({ without }) =>
-      filterOf(kind, { ...search, ...without }, without.list === NO_LIST ? undefined : ranking),
-    ),
+    labels.map(({ without }) => filterOf(kind, { ...search, ...without }, "list" in without ? undefined : ranking)),
   );
   if (counts.includes(undefined)) return <span className="animate-pulse">Nothing fits. Looking for the reason…</span>;
   const causes = labels.filter((_, index) => (counts[index] ?? 0) > 0);

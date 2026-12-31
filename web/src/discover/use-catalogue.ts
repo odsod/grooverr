@@ -6,14 +6,12 @@ import { useEffect, useMemo } from "react";
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
 import { isCatalogue } from "@/api/from-sites";
-import { packOf, siteOf } from "@/discover/format";
+import { siteOf } from "@/discover/format";
 import { type Names, rankingName } from "@/discover/search";
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
 import { Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
-import type { PublicationSong } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_service_pb";
-import { RankingEntryService } from "@/gen/api/grooverr/v1/ranking_entry_service_pb";
 import { RankingService } from "@/gen/api/grooverr/v1/ranking_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
@@ -60,9 +58,9 @@ export function usePublication(path: string) {
   return useQuery(PublicationService.method.getPublication, { path }, kept);
 }
 
-/** The packs of some songs, all with one call, because a song has only the path of its pack. */
-export function usePublicationsOf(songs: PublicationSong[]) {
-  const paths = [...new Set(songs.map(({ path }) => packOf(path)))];
+/** Some packs, all with one call, because a song has only the paths of its packs. */
+export function usePublicationsAt(all: string[]) {
+  const paths = [...new Set(all)];
   const request = { filter: `path in [${paths.map(quote).join(", ")}]`, maxPageSize: LARGEST_PAGE };
   const options = { ...kept, enabled: paths.length > 0 };
   return useQuery(PublicationService.method.listPublications, request, options).data?.results ?? [];
@@ -140,19 +138,19 @@ export function useRankings() {
 }
 
 /** Events, as the server orders them. There are some hundreds. */
-export function useEvents(filter = "", enabled = true) {
+export function useEvents(filter = "", orderBy = "", enabled = true) {
   return useInfiniteQuery(
     EventService.method.listEvents,
-    { ...(filter && { filter }), maxPageSize: LARGEST_PAGE, pageToken: "" },
+    { ...(filter && { filter }), ...(orderBy && { orderBy }), maxPageSize: LARGEST_PAGE, pageToken: "" },
     { ...inPages, enabled },
   );
 }
 
-/** Step artists by their names. There are some hundreds. A search also finds other names of theirs. */
-export function useStepArtists(filter = "", enabled = true) {
+/** Step artists. There are some hundreds. A search also finds other names of theirs. */
+export function useStepArtists(filter = "", orderBy = "", enabled = true) {
   return useInfiniteQuery(
     StepArtistService.method.listStepArtists,
-    { ...(filter && { filter }), maxPageSize: LARGEST_PAGE, pageToken: "" },
+    { ...(filter && { filter }), ...(orderBy && { orderBy }), maxPageSize: LARGEST_PAGE, pageToken: "" },
     { ...inPages, enabled },
   );
 }
@@ -186,13 +184,6 @@ function nameIn(all: { path: string; displayName: string }[]) {
 
 function idOf(path: string): string {
   return path.slice(path.indexOf("/") + 1);
-}
-
-/** The lines of a ranking, so many at a time. */
-export function useRankingEntries(ranking: string | undefined) {
-  const request = { parent: ranking ?? "", maxPageSize: PAGE_SIZE, pageToken: "" };
-  const options = { ...inPages, enabled: ranking !== undefined };
-  return useInfiniteQuery(RankingEntryService.method.listRankingEntries, request, options);
 }
 
 /** Which sites Grooverr has not read yet, and which are `down`, so that what they said before shows. */

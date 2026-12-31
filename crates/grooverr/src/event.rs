@@ -15,7 +15,8 @@ use crate::{
     server::{
         caller::Caller,
         error::{self, Error},
-        filter::{self, Argument, Field, Function, Kind, Table},
+        filter::{self, Argument, Field, Function, Kind, Order, Table},
+        functions::publication_of_pack,
         page::Page,
         row,
     },
@@ -79,6 +80,23 @@ const STATE: &str = "CASE
     WHEN CAST(json_extract(event.value, '$.year') AS INTEGER) < CAST(strftime('%Y', 'now') AS INTEGER) THEN 'PAST'
 END";
 
+const YEAR: &str = "CAST(json_extract(event.value, '$.year') AS INTEGER)";
+const PUBLICATION_COUNT: &str = "ifnull(event.value ->> 'publicationCount', 0)";
+const LIBRARY_COUNT: &str = "ifnull(owned.count, 0)";
+const WEEKLY_PLAY_COUNT: &str = "event.value ->> 'publicationWeeklyPlayCount'";
+
+/// The events, with how many of their packs the library has. The library changes on its own, so it is counted at each read.
+const FROM: &str = concat!(
+    "event LEFT JOIN (
+        SELECT publication.value ->> 'event' AS event, count(DISTINCT publication.path) AS count
+            FROM (SELECT ",
+    publication_of_pack!(),
+    " AS path FROM pack) AS pack
+            JOIN publication ON publication.path = pack.path
+            GROUP BY publication.value ->> 'event'
+    ) AS owned ON owned.event = event.path"
+);
+
 const TABLE: Table = Table {
     fields: &[
         Field {
@@ -103,7 +121,22 @@ const TABLE: Table = Table {
         },
         Field {
             name: "year",
-            sql: "CAST(json_extract(event.value, '$.year') AS INTEGER)",
+            sql: YEAR,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "publication_count",
+            sql: PUBLICATION_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "library_publication_count",
+            sql: LIBRARY_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "publication_weekly_play_count",
+            sql: WEEKLY_PLAY_COUNT,
             kind: Kind::Number,
         },
     ],
@@ -116,6 +149,17 @@ const TABLE: Table = Table {
     }],
     lists: &[],
 };
+
+const ORDERS: &[Order] = &[
+    (
+        "display_name",
+        "event.value ->> 'displayName' COLLATE NOCASE",
+    ),
+    ("year", YEAR),
+    ("publication_count", PUBLICATION_COUNT),
+    ("library_publication_count", LIBRARY_COUNT),
+    ("publication_weekly_play_count", WEEKLY_PLAY_COUNT),
+];
 
 /// One event that the spreadsheet and our list make.
 pub(crate) struct EventEntry {
@@ -255,6 +299,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Event> {
         rusqlite::Error::FromSqlConversionFailure(0, rusqlite::types::Type::Text, Box::new(error))
     })?;
     event.state = row::value(row, "state")?;
+    event.library_publication_count = Some(row.get("owned")?);
     Ok(event)
 }
 
@@ -264,7 +309,9 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Event> {
 ///
 /// `NOT_FOUND`.
 pub(crate) fn get(conn: &Connection, path: &str) -> Result<Event, Error> {
-    let sql = format!("SELECT event.value, {STATE} AS state FROM event WHERE event.path = ?");
+    let sql = format!(
+        "SELECT event.value, {STATE} AS state, {LIBRARY_COUNT} AS owned FROM {FROM} WHERE event.path = ?"
+    );
     let event = conn.query_row(&sql, [path], from_row).optional()?;
     event.ok_or_else(|| error::not_found(path))
 }
@@ -291,19 +338,25 @@ impl EventService for App {
         let request = request.to_owned_message();
         let caller = Caller::of(&ctx).clone();
         let filter = request.filter.unwrap_or_default();
+        let order_by = request.order_by.unwrap_or_default();
         let page = Page::new(
             request.max_page_size,
             request.page_token.as_deref(),
-            &[&filter],
+            &[&filter, &order_by],
         )?;
         let read = move |conn: &Connection| {
             let condition = filter::compile(conn, &TABLE, &caller, Some(&filter))?;
-            let count = format!("SELECT count(*) FROM event WHERE {}", condition.sql);
+            let usual = format!(
+                "CASE ({STATE}) WHEN 'CURRENT' THEN 0 WHEN 'UPCOMING' THEN 1 ELSE 2 END, {YEAR} DESC NULLS LAST, event.path"
+            );
+            let order = if order_by.trim().is_empty() {
+                usual
+            } else {
+                filter::order(Some(&order_by), "", ORDERS, "", &usual)
+            };
+            let count = format!("SELECT count(*) FROM {FROM} WHERE {}", condition.sql);
             let sql = format!(
-                "SELECT event.value, {STATE} AS state FROM event WHERE {} ORDER BY
-                    CASE ({STATE}) WHEN 'CURRENT' THEN 0 WHEN 'UPCOMING' THEN 1 ELSE 2 END,
-                    CAST(json_extract(event.value, '$.year') AS INTEGER) DESC NULLS LAST,
-                    event.path {}",
+                "SELECT event.value, {STATE} AS state, {LIBRARY_COUNT} AS owned FROM {FROM} WHERE {} ORDER BY {order} {}",
                 condition.sql,
                 page.limit()
             );

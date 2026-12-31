@@ -25,7 +25,7 @@ export function PackTree({ groups, closed = [], onToggle, open, onChange }: Pack
   return (
     <ListBox>
       <div className="@container">
-        <PackHeadings />
+        <PackHeadings hasPlays={false} />
         {groups.map(({ path, name, packs }) => (
           <Fold
             key={path}
