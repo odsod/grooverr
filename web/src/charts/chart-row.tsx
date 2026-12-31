@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { memo } from "react";
 
-import { formatBpm, formatLength } from "@/charts/format";
+import { formatBpm, formatLength, formatMovement } from "@/charts/format";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChip } from "@/components/level-chip";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
@@ -11,7 +11,7 @@ export const ROW_HEIGHT = 48;
 
 /** The columns of the list. On a phone, only the level, the song and the heart. */
 export const COLUMNS =
-  "grid grid-cols-[3.5rem_minmax(0,1fr)_2.25rem] items-center gap-3 px-3 md:grid-cols-[3.5rem_minmax(0,1fr)_5rem_4rem_4rem_2.25rem]";
+  "grid grid-cols-[3.5rem_minmax(0,1fr)_2.25rem] items-center gap-3 px-3 md:grid-cols-[3.5rem_5.75rem_minmax(0,1fr)_5rem_4rem_4rem_2.25rem]";
 
 type ChartRowProps = {
   chart: Chart;
@@ -37,6 +37,7 @@ export const ChartRow = memo(function ChartRow({ chart, isOpen, heart, onHeart, 
       )}
     >
       {steps && <LevelChip difficulty={steps.difficulty} level={steps.level} />}
+      <span className="hidden text-right tabular-nums md:block">{formatMovement(chart)}</span>
       {/* The button covers the row, so that a press anywhere opens the chart. */}
       <button
         type="button"

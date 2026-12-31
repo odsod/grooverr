@@ -24,14 +24,27 @@ export const LENGTHS = {
 const PLAYED = { yes: 'played_by("players/me")', no: '!played_by("players/me")' };
 
 /** The orders of ListCharts that the list offers. `-` has the highest first. */
-const FIELDS = ["display_name", "level", "max_bpm", "length_seconds", "stats.peak_notes_per_second"] as const;
+const FIELDS = [
+  "display_name",
+  "level",
+  "max_bpm",
+  "length_seconds",
+  "stats.peak_notes_per_second",
+  "stats.movement_rating",
+] as const;
 export type SortField = (typeof FIELDS)[number];
 export type ChartSort = SortField | `-${SortField}`;
 const SORTS = FIELDS.flatMap((field): ChartSort[] => [field, `-${field}`]);
 
+/** Easier charts have no `movement_rating`. */
+export const LOWEST_MOVEMENT = 7;
+
 /** What the address of the library says: what to search for, and what is open. */
 export type LibrarySearch = LevelRange & {
   q?: string | undefined;
+  /** What a chart must play like, from and to. */
+  likeMin?: number | undefined;
+  likeMax?: number | undefined;
   bpm?: keyof typeof BPMS | undefined;
   length?: keyof typeof LENGTHS | undefined;
   played?: keyof typeof PLAYED | undefined;
@@ -58,11 +71,15 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
   const sort = SORTS.find((each) => each === search.sort);
   const min = readLevel(search.min);
   const max = readLevel(search.max);
+  const likeMin = readLevel(search.likeMin);
+  const likeMax = readLevel(search.likeMax);
   return {
     // The router reads `?q=303` as a number.
     ...((typeof q === "string" || typeof q === "number") && q !== "" && { q: String(q) }),
     ...(min !== undefined && { min }),
     ...(max !== undefined && { max }),
+    ...(likeMin !== undefined && { likeMin }),
+    ...(likeMax !== undefined && { likeMax }),
     ...(bpm && { bpm }),
     ...(length && { length }),
     ...(played && { played }),
@@ -97,6 +114,15 @@ function sharedFilters({ q, bpm, length, played, heart }: LibrarySearch): string
   ].filter((part) => typeof part === "string");
 }
 
+/** What a chart must play like, where `stats` is that of the chart. 11.0 to 11.9 is an 11. Doubles have no such rating. */
+function movementFilters({ likeMin, likeMax }: LibrarySearch, stepsType: StepsType, stats: string): string[] {
+  if (stepsType !== StepsType.DANCE_SINGLE) return [];
+  return [
+    likeMin !== undefined && `${stats}.movement_rating >= ${likeMin}.0`,
+    likeMax !== undefined && `${stats}.movement_rating < ${likeMax + 1}.0`,
+  ].filter((part) => typeof part === "string");
+}
+
 /** A search with the paths of the packs to look in, because songs and charts do not know their event and tags. Not set for all. */
 export type SongSearch = LibrarySearch & { packs?: string[] | undefined };
 
@@ -105,7 +131,11 @@ export function chartFilter(search: SongSearch, stepsType: StepsType): string {
   const { min, max, packs } = search;
   // `()` around no pack is not CEL.
   if (packs?.length === 0) return "false";
-  const parts = [`steps_type == "${StepsType[stepsType]}"`, ...sharedFilters(search)];
+  const parts = [
+    `steps_type == "${StepsType[stepsType]}"`,
+    ...sharedFilters(search),
+    ...movementFilters(search, stepsType, "stats"),
+  ];
   const steps = [
     min !== undefined && `s.level >= ${min}`,
     max !== undefined && `s.level <= ${max}`,
@@ -121,6 +151,7 @@ export function songFilter(search: SongSearch, stepsType: StepsType): string {
   const steps = [`s.steps_type == "${StepsType[stepsType]}"`];
   if (min !== undefined) steps.push(`s.level >= ${min}`);
   if (max !== undefined) steps.push(`s.level <= ${max}`);
+  steps.push(...movementFilters(search, stepsType, "s.stats"));
   const parts = [`steps.exists(s, ${steps.join(" && ")})`, ...sharedFilters(search)];
   if (packs) parts.push(`pack in [${packs.map(quote).join(", ")}]`);
   return parts.join(" && ");
@@ -130,6 +161,8 @@ export function songFilter(search: SongSearch, stepsType: StepsType): string {
 export const NO_FILTERS = {
   min: undefined,
   max: undefined,
+  likeMin: undefined,
+  likeMax: undefined,
   bpm: undefined,
   length: undefined,
   played: undefined,
@@ -139,8 +172,9 @@ export const NO_FILTERS = {
 } satisfies LibrarySearch;
 
 /** If it has a filter that is about songs and charts, so that no pack fits. */
-export function hasSongFilter({ min, max, bpm, length, played, heart }: LibrarySearch): boolean {
-  return [min, max, bpm, length, played, heart].some((value) => value !== undefined);
+export function hasSongFilter(search: LibrarySearch): boolean {
+  const { min, max, likeMin, likeMax, bpm, length, played, heart } = search;
+  return [min, max, likeMin, likeMax, bpm, length, played, heart].some((value) => value !== undefined);
 }
 
 export function hasPackFilter({ event, tag }: LibrarySearch): boolean {

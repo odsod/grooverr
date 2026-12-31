@@ -32,8 +32,9 @@ export function PlayStyleSwitch() {
   const navigate = useNavigate();
   const choose = (style: PlayStyle) => {
     localStorage.setItem(KEY, style);
-    // The open chart is of the other style.
-    void navigate({ to: ".", search: (old) => ({ ...old, style, chart: undefined }), replace: true });
+    // The open chart is of the other style, and doubles have no "Plays like".
+    const cleared = { chart: undefined, likeMin: undefined, likeMax: undefined };
+    void navigate({ to: ".", search: (old) => ({ ...old, style, ...cleared }), replace: true });
   };
   return <Segments label="Style" options={OPTIONS} value={chosen} onChange={choose} />;
 }

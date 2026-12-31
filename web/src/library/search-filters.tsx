@@ -4,7 +4,9 @@ import { meQuery } from "@/api/client";
 import { ChoiceFilter, Filters, LevelFilter, ToggleFilter } from "@/components/filters";
 import { useNames } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
-import { BPMS, hasFilter, keysOf, LENGTHS, type LibrarySearch, NO_FILTERS } from "@/library/search";
+import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
+import { BPMS, hasFilter, keysOf, LENGTHS, type LibrarySearch, LOWEST_MOVEMENT, NO_FILTERS } from "@/library/search";
+import { usePlayStyle } from "@/songs/play-style";
 
 type SearchFiltersProps = {
   /** The packs whose events and tags there are to choose. */
@@ -17,7 +19,8 @@ type SearchFiltersProps = {
 export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
   const { data: me } = useSuspenseQuery(meQuery);
   const names = useNames();
-  const { min, max, bpm, length, played, heart, event, tag, show } = search;
+  const { stepsType } = usePlayStyle();
+  const { min, max, likeMin, likeMax, bpm, length, played, heart, event, tag, show } = search;
   const events = [...new Set(packs.flatMap((pack) => pack.event || []))].map((value) => ({
     value,
     name: names.event(value),
@@ -28,6 +31,16 @@ export function SearchFilters({ packs, search, onChange }: SearchFiltersProps) {
       {show !== "packs" && (
         <>
           <LevelFilter min={min} max={max} onChange={onChange} />
+          {/* Doubles have no such rating. */}
+          {stepsType === StepsType.DANCE_SINGLE && (
+            <LevelFilter
+              name="Plays like"
+              first={LOWEST_MOVEMENT}
+              min={likeMin}
+              max={likeMax}
+              onChange={(range) => onChange({ likeMin: range.min, likeMax: range.max })}
+            />
+          )}
           <ChoiceFilter name="BPM" options={optionsOf(BPMS)} value={bpm} onChange={(next) => onChange({ bpm: next })} />
           <ChoiceFilter
             name="Length"

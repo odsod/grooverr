@@ -156,6 +156,67 @@ test("the table of charts sorts by a column, and turns the order around", async 
   await expect(first).toContainText("Glass Runner");
 });
 
+/** A minute of these arrows, eight in a second. */
+const songOf = (title: string, rows: string[]) => {
+  const measure = Array.from({ length: 16 }, (_, index) => rows[index % rows.length]).join("\n");
+  const arrows = Array.from({ length: 30 }, () => measure).join("\n,\n");
+  const header = `#TITLE:${title};\n#ARTIST:Oda North;\n#OFFSET:0;\n#BPMS:0=120;\n#STOPS:;\n`;
+  return Buffer.from(`${header}#NOTES:\ndance-single:\n:\nHard:\n11:\n0,0,0,0,0:\n${arrows}\n;\n`);
+};
+
+// AC-22, AC-23 and AC-24 of the library.
+test("see what charts play like, and find them by it", async ({ page, grooverr, isMobile }) => {
+  await grooverr.setUp();
+  await grooverr.addFiles({
+    "packs/10 Late Pack/Stream/song.sm": songOf("Stream", ["1000", "0100", "0010", "0001"]),
+    "packs/10 Late Pack/Brackets/song.sm": songOf("Brackets", ["1100", "0011"]),
+  });
+  const count = async () => (await grooverr.call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
+  await expect.poll(count, { timeout: 15_000 }).toBe(6);
+  await page.goto("/library?show=charts&sort=-stats.movement_rating");
+  await logIn(page);
+  const rows = page.getByTestId("charts").getByRole("listitem");
+  await expect(rows.nth(0)).toContainText("Brackets");
+  await expect(rows.nth(1)).toContainText("Stream");
+  if (!isMobile) {
+    await expect(rows.nth(0)).toContainText("13.");
+    await expect(rows.nth(2)).toContainText("–");
+    await page.getByRole("button", { name: "Plays like ↓" }).click();
+    await expect(rows.nth(0)).toContainText("Stream");
+  }
+
+  // The chart that is open says it too, or that nobody knows.
+  const fact = async (song: string) => {
+    await rows.getByRole("button", { name: song }).first().click();
+    const details = page.getByRole("region", { name: song });
+    const more = details.getByRole("button", { name: "More" });
+    if (await more.isVisible()) await more.click();
+    return details.locator("div", { has: page.locator("dt", { hasText: "Plays like" }) }).last();
+  };
+  await expect(await fact("Stream")).toContainText("10.9");
+  await expect(await fact("Glass Runner")).toContainText("–");
+
+  // A (?) says what it means, and whose work it is.
+  await page.getByRole("button", { name: "What does it mean?" }).first().click();
+  await expect(page.getByRole("link", { name: "A Body-Conditioned Model of Difficulty in ITGmania" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const filters = page.getByRole("toolbar", { name: "Filters" });
+  await filters.getByRole("button", { name: "Plays like" }).click();
+  await page.getByRole("menuitem", { name: "10", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(filters.getByRole("button", { name: "Plays like 10" })).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Stream");
+
+  // A range finds songs too, and doubles have no such filter.
+  await page.goto("/library?show=songs&likeMin=10&likeMax=14");
+  await expect(page.getByRole("tab", { name: "Songs 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Doubles" }).click();
+  await expect(filters.getByRole("button", { name: "Plays like" })).toBeHidden();
+  await expect(page).not.toHaveURL(/likeM/);
+});
+
 test.describe("a library without packs", () => {
   test.use({ songs: { list: [] } });
 

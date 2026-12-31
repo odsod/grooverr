@@ -5,7 +5,8 @@ import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon, PlusIcon, XIcon } 
 import { useState } from "react";
 
 import { quote } from "@/api/filter";
-import { formatBpm, formatLength, UNKNOWN } from "@/charts/format";
+import { formatBpm, formatLength, formatMovement, UNKNOWN } from "@/charts/format";
+import { MovementHint } from "@/charts/movement-hint";
 import { HeartButton } from "@/components/heart-button";
 import { LevelChoice } from "@/components/level-choice";
 import { ErrorNotice } from "@/components/notice";
@@ -171,6 +172,12 @@ export function ChartCard(props: ChartCardProps) {
         </Button>
       </div>
       <dl className={cn("grid grid-cols-[auto_1fr] gap-x-4 gap-y-1", !isWhole && "max-md:hidden")}>
+        <div className="contents">
+          <dt className="text-muted-foreground">
+            Plays like <MovementHint />
+          </dt>
+          <dd className="text-right tabular-nums">{formatMovement(chart)}</dd>
+        </div>
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-muted-foreground">{name}</dt>

@@ -15,6 +15,7 @@ export default (
     </Filters>
     <Filters onClear={nothing}>
       <LevelFilter min={9} max={11} onChange={nothing} />
+      <LevelFilter name="Plays like" first={7} min={11} max={11} onChange={nothing} />
       <ChoiceFilter name="Tag" options={tags} value="technical" onChange={nothing} />
       <ToggleFilter name="Not in my library" isOn onChange={nothing} />
     </Filters>

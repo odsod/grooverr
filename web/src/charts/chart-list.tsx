@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
 import { ChartRow, COLUMNS, ROW_HEIGHT } from "@/charts/chart-row";
+import { MovementHint } from "@/charts/movement-hint";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import type { ChartSort, SortField } from "@/library/search";
 
@@ -50,6 +51,10 @@ export function ChartList({ charts, total, open, hearts, sort, onSort, onHeart, 
     <div className="flex min-h-0 flex-1 flex-col rounded-lg border bg-card text-card-foreground">
       <div className={`${COLUMNS} h-8 shrink-0 border-b text-xs text-muted-foreground`}>
         <SortButton name="Level" field="level" sort={sort} onSort={onSort} />
+        <div className="hidden items-center justify-end gap-1 md:flex">
+          <SortButton name="Plays like" field="stats.movement_rating" sort={sort} onSort={onSort} />
+          <MovementHint />
+        </div>
         <SortButton name="Song" field="display_name" sort={sort} onSort={onSort} />
         <SortButton name="BPM" field="max_bpm" sort={sort} onSort={onSort} className="hidden text-right md:block" />
         <SortButton

@@ -162,13 +162,19 @@ export function FilterLabels({ labels }: FilterLabelsProps) {
   );
 }
 
-/** Few charts are above the last one. */
-const LEVELS = Array.from({ length: 20 }, (_, index) => index + 1);
+/** Few charts are above it. */
+const LAST_LEVEL = 20;
 
-type LevelFilterProps = LevelRange & { onChange: (range: LevelRange) => void };
+type LevelFilterProps = LevelRange & {
+  name?: string;
+  /** The first level to choose. */
+  first?: number;
+  onChange: (range: LevelRange) => void;
+};
 
 /** One press is one level. A press on another one makes it a range, and the next press starts again. */
-export function LevelFilter({ min, max, onChange }: LevelFilterProps) {
+export function LevelFilter({ name = "Level", first = 1, min, max, onChange }: LevelFilterProps) {
+  const levels = Array.from({ length: LAST_LEVEL - first + 1 }, (_, index) => first + index);
   const isSet = min !== undefined || max !== undefined;
   const isOne = isSet && min === max;
   const press = (level: number) => {
@@ -179,11 +185,11 @@ export function LevelFilter({ min, max, onChange }: LevelFilterProps) {
   const range = isOne ? min : [min ?? "0", max ?? ""].join("–");
   return (
     <DropdownMenu>
-      <MenuChip isSet={isSet}>{isSet ? `Level ${range}` : "Level"}</MenuChip>
+      <MenuChip isSet={isSet}>{isSet ? `${name} ${range}` : name}</MenuChip>
       <DropdownMenuContent align="start" className="w-64">
         <p className="px-2 py-1 text-muted-foreground">Press one level, or two for a range.</p>
         <div className="grid grid-cols-5 gap-1 p-1">
-          {LEVELS.map((level) => (
+          {levels.map((level) => (
             <DropdownMenuItem
               key={level}
               // It stays open for the second press.

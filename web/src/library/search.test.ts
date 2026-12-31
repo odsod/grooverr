@@ -38,6 +38,17 @@ test("songs and charts take the same filters, and a song needs one level that fi
   );
 });
 
+test("an 11 plays like 11.0 to 11.9, and doubles have no such number", () => {
+  const search = readLibrarySearch({ likeMin: 11, likeMax: "12" });
+  expect(chartFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    'steps_type == "DANCE_SINGLE" && stats.movement_rating >= 11.0 && stats.movement_rating < 13.0',
+  );
+  expect(songFilter(search, StepsType.DANCE_SINGLE)).toBe(
+    'steps.exists(s, s.steps_type == "DANCE_SINGLE" && s.stats.movement_rating >= 11.0 && s.stats.movement_rating < 13.0)',
+  );
+  expect(chartFilter(search, StepsType.DANCE_DOUBLE)).toBe('steps_type == "DANCE_DOUBLE"');
+});
+
 test("songs and charts are looked for in the packs of an event or a tag", () => {
   const search = { min: 9, event: "events/e", packs: ["packs/a", "packs/b"] };
   expect(songFilter(search, StepsType.DANCE_SINGLE)).toBe(
