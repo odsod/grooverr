@@ -1,5 +1,5 @@
 ---
-status: draft
+status: active
 design:
   - ../adr/0043-movement-rating.md
   - ../adr/0016-code-structure.md
@@ -43,4 +43,4 @@ Issue: [#66](https://github.com/odsod/grooverr/issues/66)
 
 ## Progress log
 
-- 2026-12-31: The design is written.
+- 2026-12-31: The design is written, and the maintainer accepted it.

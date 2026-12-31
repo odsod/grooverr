@@ -26,6 +26,7 @@ design:
 - Search for something to play → each result is a chart, with its level and if the player has played it.
 - A chart for one pad → beside its level, the page shows what it plays like: "12, plays like 11.4". It comes from the movement of the
   feet, on the scale of ITG, where 12.0 to 12.9 is a 12. The level of the step artist always stays.
+- A (?) beside "Plays like" → what it means, and credit to the author of the method, with a link to their article.
 - Sort charts by what they play like, or filter charts and songs by it → charts from different games are together if they are equally hard.
 - Copy a pack into it by hand → it shows by itself. If the disk does not report changes, it shows after a refresh, or
   the next day.
@@ -118,7 +119,7 @@ design:
     page says that it is not known. _Check: system test, page flow._
 24. **AC-24** Charts sorted by what they play like are in that order. A filter from 11 to 12 finds all charts and songs from 11.0 to 12.9, and no other. _Check:
     system test, page flow._
-25. **AC-25** For packs with ITG levels that the rating was not made from, the rating is the level of the step artist for at least 60% of the
+25. **AC-25** For charts up to level 20, in packs with ITG levels that the rating was not made from, the rating is the level of the step artist for at least 60% of the
     charts, and at most one level away for at least 98%. _Check: bench._
 26. **AC-26** Grooverr is updated from a version without ratings → all songs get them without help, and hearts and playlists stay. _Check: system
     test._

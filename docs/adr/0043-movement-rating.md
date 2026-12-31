@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-31
 ---
 
@@ -21,6 +21,9 @@ date: 2026-12-31
   - for all steps types but `DANCE_SINGLE`;
   - below 7, where the rating agrees less with the levels;
   - if `hand_share` is 0.1 or more, because such a chart is most often for a keyboard.
+- **It is for packs with different scales.** Between charts of one scale, a difference of less than one level says little
+  ([research](../research/itg-3d-dancing-bot.md#what-a-difference-means)).
+- **Above level 20 it is less exact,** and that is fine. It is still set there.
 - **It says only how hard the movement is.** Not how hard a chart is to read, to time, or to score well on.
 - **It is worked out when a song is read,** in the refresh of the library. There is no worker and no table for it.
 - **A new formula or new weights raise the number of the reader** ([ADR-0026](0026-database-migrations.md#the-index)), so that all charts have ratings of the same kind.
