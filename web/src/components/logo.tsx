@@ -7,7 +7,7 @@ type LogoProps = {
   variant?: "chrome" | "small" | "mono";
 };
 
-/** The name as a sign: live text in the font of the logo, with hot colors inside and chrome around it. */
+/** The name as a sign: live text in the font of the logo, with ice blue inside and chrome around it. */
 export function Logo({ className, variant = "chrome" }: LogoProps) {
   const id = useId();
   const text = {

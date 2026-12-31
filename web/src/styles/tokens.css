@@ -78,11 +78,11 @@
   --glow: light-dark(#0672b000, #25b4f5aa);
   --gloss: #ffffff99;
 
-  /* The logo: hot colors inside, chrome around it. `public/favicon.svg` has the same colors, because it cannot read these. */
-  --logo-from: #d4087c;
-  --logo-via: #ff4a5a;
-  --logo-to: #ffc02e;
-  --logo-line: #3d0326;
+  /* The logo: ice blue inside, chrome around it. `public/favicon.svg` has the same colors, because it cannot read these. */
+  --logo-from: #2b62ff;
+  --logo-via: #12a5f5;
+  --logo-to: #8ff4ff;
+  --logo-line: #04163d;
   /* On a dark page, the logo is clear without a line. */
   --logo-small-line: light-dark(var(--logo-line), transparent);
   --logo-chrome-light: #ffffff;
