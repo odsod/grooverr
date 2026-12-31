@@ -19,6 +19,10 @@ pub const GUIDES: &[Guide] = &[
         text: include_str!("../../../../../guides/correct-packs.md"),
     },
     Guide {
+        task: "organize-packs",
+        text: include_str!("../../../../../guides/organize-packs.md"),
+    },
+    Guide {
         task: "order-series",
         text: include_str!("../../../../../guides/order-series.md"),
     },

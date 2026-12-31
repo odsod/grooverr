@@ -21,6 +21,7 @@ mod health;
 mod indexers;
 mod library;
 mod log;
+mod organize;
 mod players;
 mod playlists;
 mod preview;

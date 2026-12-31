@@ -9,7 +9,7 @@ import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { EmptySchema, FieldMask } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_empty, file_google_protobuf_field_mask } from "@bufbuild/protobuf/wkt";
 import { file_grooverr_v1_access } from "./access_pb";
-import type { Pack, PackSchema } from "./pack_pb";
+import type { Pack, Pack_View, PackSchema } from "./pack_pb";
 import { file_grooverr_v1_pack } from "./pack_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/pack_service.proto.
  */
 export const file_grooverr_v1_pack_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9wYWNrX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAiK5AwoQTGlzdFBhY2tzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBARLKAgoIb3JkZXJfYnkYBCABKAlCtwK6SK0CugGpAgoIb3JkZXJfYnkSkAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb3J0X3RpdGxlYCwgYHllYXJgLCBgc29uZ19jb3VudGAsIGBjcmVhdGVfdGltZWAaiQF0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfHNvcnRfdGl0bGV8eWVhcnxzb25nX2NvdW50fGNyZWF0ZV90aW1lKSgsICotPyhkaXNwbGF5X25hbWV8c29ydF90aXRsZXx5ZWFyfHNvbmdfY291bnR8Y3JlYXRlX3RpbWUpKSopPyQnKYpPAxoBASJ4ChFMaXN0UGFja3NSZXNwb25zZRItCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuUGFja0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAItsBChFVcGRhdGVQYWNrUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQISLQoEcGFjaxgCIAEoCzIRLmdyb292ZXJyLnYxLlBhY2tCDLpIA8gBAYpPAxoBAhJmCgt1cGRhdGVfbWFzaxgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCNbpILOIBKRIMZGlzcGxheV9uYW1lEhNzZXJpZXNfZGlzcGxheV9uYW1lEgR5ZWFyik8DGgEBIkkKFkNvcnJlY3RQYWNrU3luY1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECIlwKElJlc3RvcmVQYWNrUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQISFQoFZm9yY2UYAiABKAhCBopPAxoBASJbChFEZWxldGVQYWNrUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQISFQoFZm9yY2UYAiABKAhCBopPAxoBATLoAwoLUGFja1NlcnZpY2USRAoHR2V0UGFjaxIbLmdyb292ZXJyLnYxLkdldFBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAIBirUYAggBElUKCUxpc3RQYWNrcxIdLmdyb292ZXJyLnYxLkxpc3RQYWNrc1JlcXVlc3QaHi5ncm9vdmVyci52MS5MaXN0UGFja3NSZXNwb25zZSIJkAIBirUYAggBEkoKClVwZGF0ZVBhY2sSHi5ncm9vdmVyci52MS5VcGRhdGVQYWNrUmVxdWVzdBoRLmdyb292ZXJyLnYxLlBhY2siCZACAoq1GAIIAhJUCg9Db3JyZWN0UGFja1N5bmMSIy5ncm9vdmVyci52MS5Db3JyZWN0UGFja1N5bmNSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEkwKC1Jlc3RvcmVQYWNrEh8uZ3Jvb3ZlcnIudjEuUmVzdG9yZVBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEkwKCkRlbGV0ZVBhY2sSHi5ncm9vdmVyci52MS5EZWxldGVQYWNrUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIGirUYAggDYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_pack]);
+  fileDesc("Ch5ncm9vdmVyci92MS9wYWNrX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAiLnAwoQTGlzdFBhY2tzUmVxdWVzdBIkCg1tYXhfcGFnZV9zaXplGAEgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAiABKAlCBopPAxoBARIWCgZmaWx0ZXIYAyABKAlCBopPAxoBARLKAgoIb3JkZXJfYnkYBCABKAlCtwK6SK0CugGpAgoIb3JkZXJfYnkSkAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBzb3J0X3RpdGxlYCwgYHllYXJgLCBgc29uZ19jb3VudGAsIGBjcmVhdGVfdGltZWAaiQF0aGlzLm1hdGNoZXMoJ14oLT8oZGlzcGxheV9uYW1lfHNvcnRfdGl0bGV8eWVhcnxzb25nX2NvdW50fGNyZWF0ZV90aW1lKSgsICotPyhkaXNwbGF5X25hbWV8c29ydF90aXRsZXx5ZWFyfHNvbmdfY291bnR8Y3JlYXRlX3RpbWUpKSopPyQnKYpPAxoBARIsCgR2aWV3GAUgASgOMhYuZ3Jvb3ZlcnIudjEuUGFjay5WaWV3QgaKTwMaAQEieAoRTGlzdFBhY2tzUmVzcG9uc2USLQoHcmVzdWx0cxgBIAMoCzIRLmdyb292ZXJyLnYxLlBhY2tCCbpIBpIBAxDoBxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkSGwoKdG90YWxfc2l6ZRgDIAEoBUIHukgEGgIoACLnAQoRVXBkYXRlUGFja1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECEi0KBHBhY2sYAiABKAsyES5ncm9vdmVyci52MS5QYWNrQgy6SAPIAQGKTwMaAQIScgoLdXBkYXRlX21hc2sYAyABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQkG6SDjiATUSDGRpc3BsYXlfbmFtZRITc2VyaWVzX2Rpc3BsYXlfbmFtZRIKc29ydF90aXRsZRIEeWVhcopPAxoBASLiAQoXQmF0Y2hVcGRhdGVQYWNrc1JlcXVlc3QSRAoIcmVxdWVzdHMYASADKAsyHi5ncm9vdmVyci52MS5VcGRhdGVQYWNrUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECEh0KDXZhbGlkYXRlX29ubHkYAiABKAhCBopPAxoBATpiukhfGl0KDXJlcXVlc3RzLnBhdGgSJWVhY2ggcmVxdWVzdCBtdXN0IGhhdmUgYW5vdGhlciBgcGF0aGAaJXRoaXMucmVxdWVzdHMubWFwKHIsIHIucGF0aCkudW5pcXVlKCkiPgoYQmF0Y2hVcGRhdGVQYWNrc1Jlc3BvbnNlEiIKB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5QYWNrIkkKFkNvcnJlY3RQYWNrU3luY1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECIs0BChxCYXRjaENvcnJlY3RQYWNrU3luY3NSZXF1ZXN0EkkKCHJlcXVlc3RzGAEgAygLMiMuZ3Jvb3ZlcnIudjEuQ29ycmVjdFBhY2tTeW5jUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOmK6SF8aXQoNcmVxdWVzdHMucGF0aBIlZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGBwYXRoYBoldGhpcy5yZXF1ZXN0cy5tYXAociwgci5wYXRoKS51bmlxdWUoKSJDCh1CYXRjaENvcnJlY3RQYWNrU3luY3NSZXNwb25zZRIiCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuUGFjayJcChJSZXN0b3JlUGFja1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgECEhUKBWZvcmNlGAIgASgIQgaKTwMaAQEixQEKGEJhdGNoUmVzdG9yZVBhY2tzUmVxdWVzdBJFCghyZXF1ZXN0cxgBIAMoCzIfLmdyb292ZXJyLnYxLlJlc3RvcmVQYWNrUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOmK6SF8aXQoNcmVxdWVzdHMucGF0aBIlZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGBwYXRoYBoldGhpcy5yZXF1ZXN0cy5tYXAociwgci5wYXRoKS51bmlxdWUoKSI/ChlCYXRjaFJlc3RvcmVQYWNrc1Jlc3BvbnNlEiIKB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5QYWNrIlsKEURlbGV0ZVBhY2tSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxoBAhIVCgVmb3JjZRgCIAEoCEIGik8DGgEBMr4GCgtQYWNrU2VydmljZRJECgdHZXRQYWNrEhsuZ3Jvb3ZlcnIudjEuR2V0UGFja1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgGKtRgCCAESVQoJTGlzdFBhY2tzEh0uZ3Jvb3ZlcnIudjEuTGlzdFBhY2tzUmVxdWVzdBoeLmdyb292ZXJyLnYxLkxpc3RQYWNrc1Jlc3BvbnNlIgmQAgGKtRgCCAESSgoKVXBkYXRlUGFjaxIeLmdyb292ZXJyLnYxLlVwZGF0ZVBhY2tSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGFjayIJkAICirUYAggCEmoKEEJhdGNoVXBkYXRlUGFja3MSJC5ncm9vdmVyci52MS5CYXRjaFVwZGF0ZVBhY2tzUmVxdWVzdBolLmdyb292ZXJyLnYxLkJhdGNoVXBkYXRlUGFja3NSZXNwb25zZSIJkAICirUYAggCElQKD0NvcnJlY3RQYWNrU3luYxIjLmdyb292ZXJyLnYxLkNvcnJlY3RQYWNrU3luY1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgKKtRgCCAISeQoVQmF0Y2hDb3JyZWN0UGFja1N5bmNzEikuZ3Jvb3ZlcnIudjEuQmF0Y2hDb3JyZWN0UGFja1N5bmNzUmVxdWVzdBoqLmdyb292ZXJyLnYxLkJhdGNoQ29ycmVjdFBhY2tTeW5jc1Jlc3BvbnNlIgmQAgKKtRgCCAISTAoLUmVzdG9yZVBhY2sSHy5ncm9vdmVyci52MS5SZXN0b3JlUGFja1JlcXVlc3QaES5ncm9vdmVyci52MS5QYWNrIgmQAgKKtRgCCAISbQoRQmF0Y2hSZXN0b3JlUGFja3MSJS5ncm9vdmVyci52MS5CYXRjaFJlc3RvcmVQYWNrc1JlcXVlc3QaJi5ncm9vdmVyci52MS5CYXRjaFJlc3RvcmVQYWNrc1Jlc3BvbnNlIgmQAgKKtRgCCAISTAoKRGVsZXRlUGFjaxIeLmdyb292ZXJyLnYxLkRlbGV0ZVBhY2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IgaKtRgCCANiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_google_protobuf_field_mask, file_grooverr_v1_access, file_grooverr_v1_pack]);
 
 /**
  * The request of GetPack.
@@ -102,6 +102,13 @@ export type ListPacksRequest = Message<"grooverr.v1.ListPacksRequest"> & {
    * @generated from field: string order_by = 4;
    */
   orderBy: string;
+
+  /**
+   * How much of each pack to return. `BASIC` if not set.
+   *
+   * @generated from field: grooverr.v1.Pack.View view = 5;
+   */
+  view: Pack_View;
 };
 
 /**
@@ -183,6 +190,55 @@ export const UpdatePackRequestSchema: GenMessage<UpdatePackRequest> = /*@__PURE_
   messageDesc(file_grooverr_v1_pack_service, 3);
 
 /**
+ * The request of BatchUpdatePacks.
+ *
+ * @generated from message grooverr.v1.BatchUpdatePacksRequest
+ */
+export type BatchUpdatePacksRequest = Message<"grooverr.v1.BatchUpdatePacksRequest"> & {
+  /**
+   * One for each pack.
+   *
+   * @generated from field: repeated grooverr.v1.UpdatePackRequest requests = 1;
+   */
+  requests: UpdatePackRequest[];
+
+  /**
+   * Only says what the packs would be. The answer is the same as without it, except `update_time`, and nothing is written.
+   *
+   * @generated from field: bool validate_only = 2;
+   */
+  validateOnly: boolean;
+};
+
+/**
+ * Describes the message grooverr.v1.BatchUpdatePacksRequest.
+ * Use `create(BatchUpdatePacksRequestSchema)` to create a new message.
+ */
+export const BatchUpdatePacksRequestSchema: GenMessage<BatchUpdatePacksRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 4);
+
+/**
+ * The answer of BatchUpdatePacks.
+ *
+ * @generated from message grooverr.v1.BatchUpdatePacksResponse
+ */
+export type BatchUpdatePacksResponse = Message<"grooverr.v1.BatchUpdatePacksResponse"> & {
+  /**
+   * The packs after the change, in the order of the requests, with the view `BASIC`.
+   *
+   * @generated from field: repeated grooverr.v1.Pack results = 1;
+   */
+  results: Pack[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchUpdatePacksResponse.
+ * Use `create(BatchUpdatePacksResponseSchema)` to create a new message.
+ */
+export const BatchUpdatePacksResponseSchema: GenMessage<BatchUpdatePacksResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 5);
+
+/**
  * The request of CorrectPackSync.
  *
  * @generated from message grooverr.v1.CorrectPackSyncRequest
@@ -201,7 +257,49 @@ export type CorrectPackSyncRequest = Message<"grooverr.v1.CorrectPackSyncRequest
  * Use `create(CorrectPackSyncRequestSchema)` to create a new message.
  */
 export const CorrectPackSyncRequestSchema: GenMessage<CorrectPackSyncRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 4);
+  messageDesc(file_grooverr_v1_pack_service, 6);
+
+/**
+ * The request of BatchCorrectPackSyncs.
+ *
+ * @generated from message grooverr.v1.BatchCorrectPackSyncsRequest
+ */
+export type BatchCorrectPackSyncsRequest = Message<"grooverr.v1.BatchCorrectPackSyncsRequest"> & {
+  /**
+   * One for each pack.
+   *
+   * @generated from field: repeated grooverr.v1.CorrectPackSyncRequest requests = 1;
+   */
+  requests: CorrectPackSyncRequest[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchCorrectPackSyncsRequest.
+ * Use `create(BatchCorrectPackSyncsRequestSchema)` to create a new message.
+ */
+export const BatchCorrectPackSyncsRequestSchema: GenMessage<BatchCorrectPackSyncsRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 7);
+
+/**
+ * The answer of BatchCorrectPackSyncs.
+ *
+ * @generated from message grooverr.v1.BatchCorrectPackSyncsResponse
+ */
+export type BatchCorrectPackSyncsResponse = Message<"grooverr.v1.BatchCorrectPackSyncsResponse"> & {
+  /**
+   * The packs after the change, in the order of the requests, with the view `BASIC`.
+   *
+   * @generated from field: repeated grooverr.v1.Pack results = 1;
+   */
+  results: Pack[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchCorrectPackSyncsResponse.
+ * Use `create(BatchCorrectPackSyncsResponseSchema)` to create a new message.
+ */
+export const BatchCorrectPackSyncsResponseSchema: GenMessage<BatchCorrectPackSyncsResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 8);
 
 /**
  * The request of RestorePack.
@@ -229,7 +327,49 @@ export type RestorePackRequest = Message<"grooverr.v1.RestorePackRequest"> & {
  * Use `create(RestorePackRequestSchema)` to create a new message.
  */
 export const RestorePackRequestSchema: GenMessage<RestorePackRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 5);
+  messageDesc(file_grooverr_v1_pack_service, 9);
+
+/**
+ * The request of BatchRestorePacks.
+ *
+ * @generated from message grooverr.v1.BatchRestorePacksRequest
+ */
+export type BatchRestorePacksRequest = Message<"grooverr.v1.BatchRestorePacksRequest"> & {
+  /**
+   * One for each pack.
+   *
+   * @generated from field: repeated grooverr.v1.RestorePackRequest requests = 1;
+   */
+  requests: RestorePackRequest[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchRestorePacksRequest.
+ * Use `create(BatchRestorePacksRequestSchema)` to create a new message.
+ */
+export const BatchRestorePacksRequestSchema: GenMessage<BatchRestorePacksRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 10);
+
+/**
+ * The answer of BatchRestorePacks.
+ *
+ * @generated from message grooverr.v1.BatchRestorePacksResponse
+ */
+export type BatchRestorePacksResponse = Message<"grooverr.v1.BatchRestorePacksResponse"> & {
+  /**
+   * The packs after the change, in the order of the requests, with the view `BASIC`.
+   *
+   * @generated from field: repeated grooverr.v1.Pack results = 1;
+   */
+  results: Pack[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchRestorePacksResponse.
+ * Use `create(BatchRestorePacksResponseSchema)` to create a new message.
+ */
+export const BatchRestorePacksResponseSchema: GenMessage<BatchRestorePacksResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_pack_service, 11);
 
 /**
  * The request of DeletePack.
@@ -257,10 +397,10 @@ export type DeletePackRequest = Message<"grooverr.v1.DeletePackRequest"> & {
  * Use `create(DeletePackRequestSchema)` to create a new message.
  */
 export const DeletePackRequestSchema: GenMessage<DeletePackRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_pack_service, 6);
+  messageDesc(file_grooverr_v1_pack_service, 12);
 
 /**
- * Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
+ * Find the packs of the library, correct their name, series, sort title, year or sync, restore them, and delete them.
  *
  * @generated from service grooverr.v1.PackService
  */
@@ -286,7 +426,7 @@ export const PackService: GenService<{
     output: typeof ListPacksResponseSchema;
   },
   /**
-   * Corrects the name, series or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
+   * Corrects the name, series, sort title or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
    * The game shows the new values at its next start, when it has the files. The path of the pack stays. A heart on a series
    * is unresolved when no pack has its name any more.
    *
@@ -296,6 +436,19 @@ export const PackService: GenService<{
     methodKind: "unary";
     input: typeof UpdatePackRequestSchema;
     output: typeof PackSchema;
+  },
+  /**
+   * Corrects many packs as UpdatePack does, such as to put them in one series: all or none. An error names each request that
+   * is wrong, such as `requests[4].path`.
+   *
+   * Call it with `validate_only` first, show the person the answer, and call it again without when they agree.
+   *
+   * @generated from rpc grooverr.v1.PackService.BatchUpdatePacks
+   */
+  batchUpdatePacks: {
+    methodKind: "unary";
+    input: typeof BatchUpdatePacksRequestSchema;
+    output: typeof BatchUpdatePacksResponseSchema;
   },
   /**
    * Corrects every song of a pack for ITG sync, then writes `SyncOffset=NULL` in its `Pack.ini`. All offsets in each
@@ -310,6 +463,16 @@ export const PackService: GenService<{
     output: typeof PackSchema;
   },
   /**
+   * Corrects many packs as CorrectPackSync does: all or none. An error names each request that is wrong.
+   *
+   * @generated from rpc grooverr.v1.PackService.BatchCorrectPackSyncs
+   */
+  batchCorrectPackSyncs: {
+    methodKind: "unary";
+    input: typeof BatchCorrectPackSyncsRequestSchema;
+    output: typeof BatchCorrectPackSyncsResponseSchema;
+  },
+  /**
    * Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals.
    * DeadSync shows a changed offset only after "Reload Songs/Courses". If a simfile was changed by a person or the game
    * since Grooverr corrected it, this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the
@@ -321,6 +484,17 @@ export const PackService: GenService<{
     methodKind: "unary";
     input: typeof RestorePackRequestSchema;
     output: typeof PackSchema;
+  },
+  /**
+   * Restores many packs as RestorePack does, such as to take back BatchUpdatePacks: all or none. An error names each request
+   * that is wrong.
+   *
+   * @generated from rpc grooverr.v1.PackService.BatchRestorePacks
+   */
+  batchRestorePacks: {
+    methodKind: "unary";
+    input: typeof BatchRestorePacksRequestSchema;
+    output: typeof BatchRestorePacksResponseSchema;
   },
   /**
    * Deletes the files of a pack. This cannot be taken back. All in its folder goes, also songs that the game ignores.

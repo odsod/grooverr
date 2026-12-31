@@ -18,9 +18,29 @@ pub type OwnedListSongsResponseView = ::buffa::view::OwnedView<
 pub type OwnedCorrectSongSyncRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::CorrectSongSyncRequestView<'static>,
 >;
+///Shorthand for `OwnedView<BatchCorrectSongSyncsRequestView<'static>>`.
+pub type OwnedBatchCorrectSongSyncsRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<BatchCorrectSongSyncsResponseView<'static>>`.
+pub type OwnedBatchCorrectSongSyncsResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
+        'static,
+    >,
+>;
 ///Shorthand for `OwnedView<RestoreSongRequestView<'static>>`.
 pub type OwnedRestoreSongRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::RestoreSongRequestView<'static>,
+>;
+///Shorthand for `OwnedView<BatchRestoreSongsRequestView<'static>>`.
+pub type OwnedBatchRestoreSongsRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsRequestView<'static>,
+>;
+///Shorthand for `OwnedView<BatchRestoreSongsResponseView<'static>>`.
+pub type OwnedBatchRestoreSongsResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsResponseView<'static>,
 >;
 ///Shorthand for `OwnedView<DeleteSongRequestView<'static>>`.
 pub type OwnedDeleteSongRequestView = ::buffa::view::OwnedView<
@@ -102,6 +122,80 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<
+    crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+>
+for crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchRestoreSongsResponse>
+for crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchRestoreSongsResponse>
+for ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsResponseView<'static>,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 impl ::connectrpc::Encodable<crate::messages::grooverr::v1::SongPreview>
 for crate::messages::grooverr::v1::__buffa::view::SongPreviewView<'_> {
     fn encode(
@@ -156,9 +250,21 @@ pub const SONG_SERVICE_CORRECT_SONG_SYNC_SPEC: ::connectrpc::Spec = ::connectrpc
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `BatchCorrectSongSyncs` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SongService/BatchCorrectSongSyncs",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
 /// Static [`Spec`](::connectrpc::Spec) for the `RestoreSong` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const SONG_SERVICE_RESTORE_SONG_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.SongService/RestoreSong",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
+/// Static [`Spec`](::connectrpc::Spec) for the `BatchRestoreSongs` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const SONG_SERVICE_BATCH_RESTORE_SONGS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.SongService/BatchRestoreSongs",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Idempotent);
@@ -300,6 +406,30 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
+    /// Corrects many songs as CorrectSongSync does, also in different packs: all or none. An error names each request that is
+    /// wrong. For all songs of a pack, use CorrectPackSync.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn batch_correct_song_syncs<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
     /// Puts all simfiles of a song back from their originals, then deletes the originals. DeadSync shows a changed offset
     /// only after "Reload Songs/Courses". If a simfile was changed by a person or the game since Grooverr corrected it,
     /// this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the person.
@@ -322,6 +452,29 @@ pub trait SongService: ::std::marker::Send + ::std::marker::Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::messages::grooverr::v1::Song,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Restores many songs as RestoreSong does, also in different packs: all or none. An error names each request that is wrong.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn batch_restore_songs<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::BatchRestoreSongsRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::BatchRestoreSongsResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -489,6 +642,35 @@ impl<S: SongService> SongServiceExt for S {
             .with_spec(SONG_SERVICE_CORRECT_SONG_SYNC_SPEC)
             .route_view(
                 SONG_SERVICE_SERVICE_NAME,
+                "BatchCorrectSongSyncs",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.batch_correct_song_syncs(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC)
+            .route_view(
+                SONG_SERVICE_SERVICE_NAME,
                 "RestoreSong",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -514,6 +696,35 @@ impl<S: SongService> SongServiceExt for S {
                 },
             )
             .with_spec(SONG_SERVICE_RESTORE_SONG_SPEC)
+            .route_view(
+                SONG_SERVICE_SERVICE_NAME,
+                "BatchRestoreSongs",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::BatchRestoreSongsRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.batch_restore_songs(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::messages::grooverr::v1::BatchRestoreSongsResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(SONG_SERVICE_BATCH_RESTORE_SONGS_SPEC)
             .route_view(
                 SONG_SERVICE_SERVICE_NAME,
                 "DeleteSong",
@@ -642,10 +853,22 @@ impl<T: SongService> ::connectrpc::Dispatcher for SongServiceServer<T> {
                         .with_spec(SONG_SERVICE_CORRECT_SONG_SYNC_SPEC),
                 )
             }
+            "BatchCorrectSongSyncs" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC),
+                )
+            }
             "RestoreSong" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
                         .with_spec(SONG_SERVICE_RESTORE_SONG_SPEC),
+                )
+            }
+            "BatchRestoreSongs" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(SONG_SERVICE_BATCH_RESTORE_SONGS_SPEC),
                 )
             }
             "DeleteSong" => {
@@ -738,6 +961,28 @@ impl<T: SongService> ::connectrpc::Dispatcher for SongServiceServer<T> {
                         .encode::<crate::messages::grooverr::v1::Song>(format)
                 })
             }
+            "BatchCorrectSongSyncs" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+                    >::from_parts(&req, &body);
+                    svc.batch_correct_song_syncs(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::messages::grooverr::v1::BatchCorrectSongSyncsResponse,
+                        >(format)
+                })
+            }
             "RestoreSong" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
@@ -756,6 +1001,28 @@ impl<T: SongService> ::connectrpc::Dispatcher for SongServiceServer<T> {
                     svc.restore_song(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Song>(format)
+                })
+            }
+            "BatchRestoreSongs" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::BatchRestoreSongsRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::BatchRestoreSongsRequest,
+                    >::from_parts(&req, &body);
+                    svc.batch_restore_songs(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::messages::grooverr::v1::BatchRestoreSongsResponse,
+                        >(format)
                 })
             }
             "DeleteSong" => {
@@ -1060,6 +1327,51 @@ where
             )
             .await
     }
+    /// Call the BatchCorrectSongSyncs RPC. Sends a request to /grooverr.v1.SongService/BatchCorrectSongSyncs.
+    pub async fn batch_correct_song_syncs(
+        &self,
+        request: crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.batch_correct_song_syncs_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the BatchCorrectSongSyncs RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn batch_correct_song_syncs_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::BatchCorrectSongSyncsRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchCorrectSongSyncsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                SONG_SERVICE_BATCH_CORRECT_SONG_SYNCS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
     /// Call the RestoreSong RPC. Sends a request to /grooverr.v1.SongService/RestoreSong.
     pub async fn restore_song(
         &self,
@@ -1095,6 +1407,51 @@ where
                 &self.transport,
                 &self.config,
                 SONG_SERVICE_RESTORE_SONG_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the BatchRestoreSongs RPC. Sends a request to /grooverr.v1.SongService/BatchRestoreSongs.
+    pub async fn batch_restore_songs(
+        &self,
+        request: crate::messages::grooverr::v1::BatchRestoreSongsRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.batch_restore_songs_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the BatchRestoreSongs RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn batch_restore_songs_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::BatchRestoreSongsRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchRestoreSongsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                SONG_SERVICE_BATCH_RESTORE_SONGS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

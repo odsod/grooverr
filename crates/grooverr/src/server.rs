@@ -1,6 +1,7 @@
 //! What all methods share: start, login, access, errors, the database and the writing of files.
 
 pub mod access;
+pub mod batch;
 pub mod call;
 pub mod caller;
 pub mod catalogue;

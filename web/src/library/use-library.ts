@@ -5,7 +5,7 @@ import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
 import { quote } from "@/api/filter";
-import { type Pack } from "@/gen/api/grooverr/v1/pack_pb";
+import { type Pack, Pack_View } from "@/gen/api/grooverr/v1/pack_pb";
 import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import type { Series } from "@/gen/api/grooverr/v1/series_pb";
 import { SeriesService } from "@/gen/api/grooverr/v1/series_service_pb";
@@ -32,7 +32,9 @@ export function useLibrary() {
     queryFn: async ({ signal }) => {
       const request = { maxPageSize: LARGEST_PAGE };
       const [allPacks, allSeries] = await Promise.all([
-        allPages((pageToken) => packs.listPacks({ ...request, orderBy: "sort_title", pageToken }, { signal })),
+        allPages((pageToken) =>
+          packs.listPacks({ ...request, orderBy: "sort_title", view: Pack_View.FULL, pageToken }, { signal }),
+        ),
         allPages((pageToken) => series.listSeries({ ...request, pageToken }, { signal })),
       ]);
       return bySeries(allPacks, allSeries, withNumbers);

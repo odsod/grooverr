@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/song_service.proto.
  */
 export const file_grooverr_v1_song_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAiKCBQoQTGlzdFNvbmdzUmVxdWVzdBIxCgZwYXJlbnQYASABKAlCIbpIA8gBAYpPGBoBAiITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARLAAwoIb3JkZXJfYnkYBSABKAlCrQO6SKMDugGfAwoIb3JkZXJfYnkSxQFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgcGFja19kaXNwbGF5X25hbWVgLCBgbGVuZ3RoX3NlY29uZHNgLCBgbWluX2JwbWAsIGBtYXhfYnBtYCwgYGNyZWF0ZV90aW1lYCwgb3Igb25seSBgcmFuZG9tYBrKAXRoaXMubWF0Y2hlcygnXihyYW5kb218LT8oZGlzcGxheV9uYW1lfGFydGlzdHxwYWNrX2Rpc3BsYXlfbmFtZXxsZW5ndGhfc2Vjb25kc3xtaW5fYnBtfG1heF9icG18Y3JlYXRlX3RpbWUpKCwgKi0/KGRpc3BsYXlfbmFtZXxhcnRpc3R8cGFja19kaXNwbGF5X25hbWV8bGVuZ3RoX3NlY29uZHN8bWluX2JwbXxtYXhfYnBtfGNyZWF0ZV90aW1lKSkqKT8kJymKTwMaAQESHgoOaW5jbHVkZV9jb3BpZXMYBiABKAhCBopPAxoBASJ4ChFMaXN0U29uZ3NSZXNwb25zZRItCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuU29uZ0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIkkKFkNvcnJlY3RTb25nU3luY1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgECIlwKElJlc3RvcmVTb25nUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQISFQoFZm9yY2UYAiABKAhCBopPAxoBASJEChFEZWxldGVTb25nUmVxdWVzdBIvCgRwYXRoGAEgASgJQiG6SAPIAQGKTxgSE2dyb292ZXJyLmRhbmNlL3NvbmcaAQIiUAoVR2V0U29uZ1ByZXZpZXdSZXF1ZXN0EjcKBHBhdGgYASABKAlCKbpIA8gBAYpPIBIbZ3Jvb3ZlcnIuZGFuY2Uvc29uZy1wcmV2aWV3GgECMvcDCgtTb25nU2VydmljZRJECgdHZXRTb25nEhsuZ3Jvb3ZlcnIudjEuR2V0U29uZ1JlcXVlc3QaES5ncm9vdmVyci52MS5Tb25nIgmQAgGKtRgCCAESVQoJTGlzdFNvbmdzEh0uZ3Jvb3ZlcnIudjEuTGlzdFNvbmdzUmVxdWVzdBoeLmdyb292ZXJyLnYxLkxpc3RTb25nc1Jlc3BvbnNlIgmQAgGKtRgCCAESVAoPQ29ycmVjdFNvbmdTeW5jEiMuZ3Jvb3ZlcnIudjEuQ29ycmVjdFNvbmdTeW5jUmVxdWVzdBoRLmdyb292ZXJyLnYxLlNvbmciCZACAoq1GAIIAhJMCgtSZXN0b3JlU29uZxIfLmdyb292ZXJyLnYxLlJlc3RvcmVTb25nUmVxdWVzdBoRLmdyb292ZXJyLnYxLlNvbmciCZACAoq1GAIIAhJMCgpEZWxldGVTb25nEh4uZ3Jvb3ZlcnIudjEuRGVsZXRlU29uZ1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiBoq1GAIIAxJZCg5HZXRTb25nUHJldmlldxIiLmdyb292ZXJyLnYxLkdldFNvbmdQcmV2aWV3UmVxdWVzdBoYLmdyb292ZXJyLnYxLlNvbmdQcmV2aWV3IgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_song, file_grooverr_v1_song_preview]);
+  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAiKCBQoQTGlzdFNvbmdzUmVxdWVzdBIxCgZwYXJlbnQYASABKAlCIbpIA8gBAYpPGBoBAiITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARLAAwoIb3JkZXJfYnkYBSABKAlCrQO6SKMDugGfAwoIb3JkZXJfYnkSxQFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYGRpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgcGFja19kaXNwbGF5X25hbWVgLCBgbGVuZ3RoX3NlY29uZHNgLCBgbWluX2JwbWAsIGBtYXhfYnBtYCwgYGNyZWF0ZV90aW1lYCwgb3Igb25seSBgcmFuZG9tYBrKAXRoaXMubWF0Y2hlcygnXihyYW5kb218LT8oZGlzcGxheV9uYW1lfGFydGlzdHxwYWNrX2Rpc3BsYXlfbmFtZXxsZW5ndGhfc2Vjb25kc3xtaW5fYnBtfG1heF9icG18Y3JlYXRlX3RpbWUpKCwgKi0/KGRpc3BsYXlfbmFtZXxhcnRpc3R8cGFja19kaXNwbGF5X25hbWV8bGVuZ3RoX3NlY29uZHN8bWluX2JwbXxtYXhfYnBtfGNyZWF0ZV90aW1lKSkqKT8kJymKTwMaAQESHgoOaW5jbHVkZV9jb3BpZXMYBiABKAhCBopPAxoBASJ4ChFMaXN0U29uZ3NSZXNwb25zZRItCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuU29uZ0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIkkKFkNvcnJlY3RTb25nU3luY1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgECIs0BChxCYXRjaENvcnJlY3RTb25nU3luY3NSZXF1ZXN0EkkKCHJlcXVlc3RzGAEgAygLMiMuZ3Jvb3ZlcnIudjEuQ29ycmVjdFNvbmdTeW5jUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOmK6SF8aXQoNcmVxdWVzdHMucGF0aBIlZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGBwYXRoYBoldGhpcy5yZXF1ZXN0cy5tYXAociwgci5wYXRoKS51bmlxdWUoKSJDCh1CYXRjaENvcnJlY3RTb25nU3luY3NSZXNwb25zZRIiCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuU29uZyJcChJSZXN0b3JlU29uZ1JlcXVlc3QSLwoEcGF0aBgBIAEoCUIhukgDyAEBik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgECEhUKBWZvcmNlGAIgASgIQgaKTwMaAQEixQEKGEJhdGNoUmVzdG9yZVNvbmdzUmVxdWVzdBJFCghyZXF1ZXN0cxgBIAMoCzIfLmdyb292ZXJyLnYxLlJlc3RvcmVTb25nUmVxdWVzdEISukgJyAEBkgEDEOgHik8DGgECOmK6SF8aXQoNcmVxdWVzdHMucGF0aBIlZWFjaCByZXF1ZXN0IG11c3QgaGF2ZSBhbm90aGVyIGBwYXRoYBoldGhpcy5yZXF1ZXN0cy5tYXAociwgci5wYXRoKS51bmlxdWUoKSI/ChlCYXRjaFJlc3RvcmVTb25nc1Jlc3BvbnNlEiIKB3Jlc3VsdHMYASADKAsyES5ncm9vdmVyci52MS5Tb25nIkQKEURlbGV0ZVNvbmdSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAiJQChVHZXRTb25nUHJldmlld1JlcXVlc3QSNwoEcGF0aBgBIAEoCUIpukgDyAEBik8gEhtncm9vdmVyci5kYW5jZS9zb25nLXByZXZpZXcaAQIy4QUKC1NvbmdTZXJ2aWNlEkQKB0dldFNvbmcSGy5ncm9vdmVyci52MS5HZXRTb25nUmVxdWVzdBoRLmdyb292ZXJyLnYxLlNvbmciCZACAYq1GAIIARJVCglMaXN0U29uZ3MSHS5ncm9vdmVyci52MS5MaXN0U29uZ3NSZXF1ZXN0Gh4uZ3Jvb3ZlcnIudjEuTGlzdFNvbmdzUmVzcG9uc2UiCZACAYq1GAIIARJUCg9Db3JyZWN0U29uZ1N5bmMSIy5ncm9vdmVyci52MS5Db3JyZWN0U29uZ1N5bmNSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuU29uZyIJkAICirUYAggCEnkKFUJhdGNoQ29ycmVjdFNvbmdTeW5jcxIpLmdyb292ZXJyLnYxLkJhdGNoQ29ycmVjdFNvbmdTeW5jc1JlcXVlc3QaKi5ncm9vdmVyci52MS5CYXRjaENvcnJlY3RTb25nU3luY3NSZXNwb25zZSIJkAICirUYAggCEkwKC1Jlc3RvcmVTb25nEh8uZ3Jvb3ZlcnIudjEuUmVzdG9yZVNvbmdSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuU29uZyIJkAICirUYAggCEm0KEUJhdGNoUmVzdG9yZVNvbmdzEiUuZ3Jvb3ZlcnIudjEuQmF0Y2hSZXN0b3JlU29uZ3NSZXF1ZXN0GiYuZ3Jvb3ZlcnIudjEuQmF0Y2hSZXN0b3JlU29uZ3NSZXNwb25zZSIJkAICirUYAggCEkwKCkRlbGV0ZVNvbmcSHi5ncm9vdmVyci52MS5EZWxldGVTb25nUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIGirUYAggDElkKDkdldFNvbmdQcmV2aWV3EiIuZ3Jvb3ZlcnIudjEuR2V0U29uZ1ByZXZpZXdSZXF1ZXN0GhguZ3Jvb3ZlcnIudjEuU29uZ1ByZXZpZXciCZACAYq1GAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_song, file_grooverr_v1_song_preview]);
 
 /**
  * The request of GetSong.
@@ -198,6 +198,48 @@ export const CorrectSongSyncRequestSchema: GenMessage<CorrectSongSyncRequest> = 
   messageDesc(file_grooverr_v1_song_service, 3);
 
 /**
+ * The request of BatchCorrectSongSyncs.
+ *
+ * @generated from message grooverr.v1.BatchCorrectSongSyncsRequest
+ */
+export type BatchCorrectSongSyncsRequest = Message<"grooverr.v1.BatchCorrectSongSyncsRequest"> & {
+  /**
+   * One for each song.
+   *
+   * @generated from field: repeated grooverr.v1.CorrectSongSyncRequest requests = 1;
+   */
+  requests: CorrectSongSyncRequest[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchCorrectSongSyncsRequest.
+ * Use `create(BatchCorrectSongSyncsRequestSchema)` to create a new message.
+ */
+export const BatchCorrectSongSyncsRequestSchema: GenMessage<BatchCorrectSongSyncsRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_song_service, 4);
+
+/**
+ * The answer of BatchCorrectSongSyncs.
+ *
+ * @generated from message grooverr.v1.BatchCorrectSongSyncsResponse
+ */
+export type BatchCorrectSongSyncsResponse = Message<"grooverr.v1.BatchCorrectSongSyncsResponse"> & {
+  /**
+   * The songs after the change, in the order of the requests.
+   *
+   * @generated from field: repeated grooverr.v1.Song results = 1;
+   */
+  results: Song[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchCorrectSongSyncsResponse.
+ * Use `create(BatchCorrectSongSyncsResponseSchema)` to create a new message.
+ */
+export const BatchCorrectSongSyncsResponseSchema: GenMessage<BatchCorrectSongSyncsResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_song_service, 5);
+
+/**
  * The request of RestoreSong.
  *
  * @generated from message grooverr.v1.RestoreSongRequest
@@ -223,7 +265,49 @@ export type RestoreSongRequest = Message<"grooverr.v1.RestoreSongRequest"> & {
  * Use `create(RestoreSongRequestSchema)` to create a new message.
  */
 export const RestoreSongRequestSchema: GenMessage<RestoreSongRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_song_service, 4);
+  messageDesc(file_grooverr_v1_song_service, 6);
+
+/**
+ * The request of BatchRestoreSongs.
+ *
+ * @generated from message grooverr.v1.BatchRestoreSongsRequest
+ */
+export type BatchRestoreSongsRequest = Message<"grooverr.v1.BatchRestoreSongsRequest"> & {
+  /**
+   * One for each song.
+   *
+   * @generated from field: repeated grooverr.v1.RestoreSongRequest requests = 1;
+   */
+  requests: RestoreSongRequest[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchRestoreSongsRequest.
+ * Use `create(BatchRestoreSongsRequestSchema)` to create a new message.
+ */
+export const BatchRestoreSongsRequestSchema: GenMessage<BatchRestoreSongsRequest> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_song_service, 7);
+
+/**
+ * The answer of BatchRestoreSongs.
+ *
+ * @generated from message grooverr.v1.BatchRestoreSongsResponse
+ */
+export type BatchRestoreSongsResponse = Message<"grooverr.v1.BatchRestoreSongsResponse"> & {
+  /**
+   * The songs after the change, in the order of the requests.
+   *
+   * @generated from field: repeated grooverr.v1.Song results = 1;
+   */
+  results: Song[];
+};
+
+/**
+ * Describes the message grooverr.v1.BatchRestoreSongsResponse.
+ * Use `create(BatchRestoreSongsResponseSchema)` to create a new message.
+ */
+export const BatchRestoreSongsResponseSchema: GenMessage<BatchRestoreSongsResponse> = /*@__PURE__*/
+  messageDesc(file_grooverr_v1_song_service, 8);
 
 /**
  * The request of DeleteSong. It has no `force`, because a song has nothing below it but its preview.
@@ -244,7 +328,7 @@ export type DeleteSongRequest = Message<"grooverr.v1.DeleteSongRequest"> & {
  * Use `create(DeleteSongRequestSchema)` to create a new message.
  */
 export const DeleteSongRequestSchema: GenMessage<DeleteSongRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_song_service, 5);
+  messageDesc(file_grooverr_v1_song_service, 9);
 
 /**
  * The request of GetSongPreview.
@@ -265,7 +349,7 @@ export type GetSongPreviewRequest = Message<"grooverr.v1.GetSongPreviewRequest">
  * Use `create(GetSongPreviewRequestSchema)` to create a new message.
  */
 export const GetSongPreviewRequestSchema: GenMessage<GetSongPreviewRequest> = /*@__PURE__*/
-  messageDesc(file_grooverr_v1_song_service, 6);
+  messageDesc(file_grooverr_v1_song_service, 10);
 
 /**
  * Find the songs of the library by title, artist or what uses them, correct their sync, restore them, and delete them.
@@ -310,6 +394,17 @@ export const SongService: GenService<{
     output: typeof SongSchema;
   },
   /**
+   * Corrects many songs as CorrectSongSync does, also in different packs: all or none. An error names each request that is
+   * wrong. For all songs of a pack, use CorrectPackSync.
+   *
+   * @generated from rpc grooverr.v1.SongService.BatchCorrectSongSyncs
+   */
+  batchCorrectSongSyncs: {
+    methodKind: "unary";
+    input: typeof BatchCorrectSongSyncsRequestSchema;
+    output: typeof BatchCorrectSongSyncsResponseSchema;
+  },
+  /**
    * Puts all simfiles of a song back from their originals, then deletes the originals. DeadSync shows a changed offset
    * only after "Reload Songs/Courses". If a simfile was changed by a person or the game since Grooverr corrected it,
    * this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the person.
@@ -320,6 +415,16 @@ export const SongService: GenService<{
     methodKind: "unary";
     input: typeof RestoreSongRequestSchema;
     output: typeof SongSchema;
+  },
+  /**
+   * Restores many songs as RestoreSong does, also in different packs: all or none. An error names each request that is wrong.
+   *
+   * @generated from rpc grooverr.v1.SongService.BatchRestoreSongs
+   */
+  batchRestoreSongs: {
+    methodKind: "unary";
+    input: typeof BatchRestoreSongsRequestSchema;
+    output: typeof BatchRestoreSongsResponseSchema;
   },
   /**
    * Deletes the files of a song, such as one that cannot be read. This cannot be taken back. Copies in other packs

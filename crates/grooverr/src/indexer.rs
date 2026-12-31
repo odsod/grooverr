@@ -11,16 +11,18 @@ use std::{
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_indexers::{Failure, Info, indexers};
 use grooverr_proto::v1::{
-    GetIndexerRequest, Indexer, IndexerService, ListIndexersRequest, ListIndexersResponse, Problem,
-    RefreshIndexerRequest, TestIndexerRequest, UpdateIndexerRequest, indexer::State,
-    problem::Reason,
+    BatchUpdateIndexersRequest, BatchUpdateIndexersResponse, GetIndexerRequest, Indexer,
+    IndexerService, ListIndexersRequest, ListIndexersResponse, Problem, RefreshIndexerRequest,
+    TestIndexerRequest, UpdateIndexerRequest, indexer::State, problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
 use crate::{
     app::App,
     server::{
+        batch::Mistakes,
         caller::Caller,
+        database::Changes,
         error::{self, Error},
         mask,
         page::{self, Page},
@@ -359,58 +361,30 @@ impl IndexerService for App {
         request: ServiceRequest<'_, UpdateIndexerRequest>,
     ) -> ServiceResult<Indexer> {
         let request = request.to_owned_message();
-        let path = request.path.expect("required");
-        let indexer = request.indexer.into_option().expect("required");
-        let fields = mask::fields(request.update_mask.as_option(), &indexer);
-        info_of(&path).ok_or_else(|| error::not_found(&path))?;
-        let caller = Caller::of(&ctx);
-        let wanted = path.clone();
-        let updated = self.db.write(caller, move |tx, changes| {
-            let old = get(tx, &wanted)?;
-            let mut changed = Vec::new();
-            if fields.iter().any(|field| field == "enabled") {
-                let value = indexer.enabled.unwrap_or(false);
-                let sql = "UPDATE indexer SET enabled = ? WHERE path = ? AND enabled IS NOT ?";
-                if tx.execute(sql, params![value, &wanted, value])? > 0 {
-                    changed.push("enabled".to_owned());
-                }
+        let path = request.path.as_deref().expect("required");
+        info_of(path).ok_or_else(|| error::not_found(path))?;
+        let mut updated = self.update_indexers(&ctx, vec![request]).await?;
+        Response::ok(updated.pop().expect("one for each"))
+    }
+
+    async fn batch_update_indexers(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchUpdateIndexersRequest>,
+    ) -> ServiceResult<BatchUpdateIndexersResponse> {
+        let requests = request.to_owned_message().requests;
+        let mut mistakes = Mistakes::default();
+        for (place, request) in requests.iter().enumerate() {
+            let path = request.path.as_deref().expect("required");
+            if info_of(path).is_none() {
+                mistakes.add_missing(place, "path", path);
             }
-            if fields.iter().any(|field| field == "priority") {
-                let value = indexer.priority.unwrap_or(DEFAULT_PRIORITY);
-                let sql = "UPDATE indexer SET priority = ? WHERE path = ? AND priority IS NOT ?";
-                if tx.execute(sql, params![value, &wanted, value])? > 0 {
-                    changed.push("priority".to_owned());
-                }
-            }
-            if changed.is_empty() {
-                return Ok((old, false));
-            }
-            tx.execute(
-                "UPDATE indexer SET update_time = ? WHERE path = ?",
-                [&time::now(), &wanted],
-            )?;
-            let new = get(tx, &wanted)?;
-            let wake = changed
-                .iter()
-                .any(|field| field == "enabled" || field == "priority");
-            changes.update(
-                &wanted,
-                new.display_name.as_deref().unwrap_or_default(),
-                changed,
-            );
-            Ok((new, wake))
-        });
-        let (updated, wake) = updated.await?;
-        if wake {
-            self.signals.catalogue.wake();
         }
-        if updated.enabled == Some(true)
-            && wake
-            && let Some(path) = updated.path.as_deref()
-        {
-            self.signals.wake_site(path);
-        }
-        Response::ok(updated)
+        mistakes.check()?;
+        Response::ok(BatchUpdateIndexersResponse {
+            results: self.update_indexers(&ctx, requests).await?,
+            ..BatchUpdateIndexersResponse::default()
+        })
     }
 
     async fn refresh_indexer(
@@ -465,4 +439,68 @@ impl IndexerService for App {
         }
         Response::ok(updated)
     }
+}
+
+impl App {
+    /// Changes indexers, all or none, and gives them in the same order.
+    async fn update_indexers(
+        &self,
+        ctx: &RequestContext,
+        requests: Vec<UpdateIndexerRequest>,
+    ) -> Result<Vec<Indexer>, Error> {
+        let updated = self.db.write(Caller::of(ctx), move |tx, changes| {
+            let updated = requests
+                .into_iter()
+                .map(|request| update(tx, changes, request));
+            updated.collect::<Result<Vec<_>, _>>()
+        });
+        let updated = updated.await?;
+        if updated.iter().any(|(_, changed)| *changed) {
+            self.signals.catalogue.wake();
+        }
+        for (indexer, changed) in &updated {
+            if *changed
+                && indexer.enabled == Some(true)
+                && let Some(path) = &indexer.path
+            {
+                self.signals.wake_site(path);
+            }
+        }
+        Ok(updated.into_iter().map(|(indexer, _)| indexer).collect())
+    }
+}
+
+/// Changes one indexer, and says if something is different now.
+fn update(
+    tx: &Transaction<'_>,
+    changes: &mut Changes,
+    request: UpdateIndexerRequest,
+) -> Result<(Indexer, bool), Error> {
+    let path = request.path.expect("required");
+    let indexer = request.indexer.into_option().expect("required");
+    let fields = mask::fields(request.update_mask.as_option(), &indexer);
+    let mut written = Vec::new();
+    if fields.iter().any(|field| field == "enabled") {
+        let value = indexer.enabled.unwrap_or(false);
+        let sql = "UPDATE indexer SET enabled = ? WHERE path = ? AND enabled IS NOT ?";
+        if tx.execute(sql, params![value, &path, value])? > 0 {
+            written.push("enabled".to_owned());
+        }
+    }
+    if fields.iter().any(|field| field == "priority") {
+        let value = indexer.priority.unwrap_or(DEFAULT_PRIORITY);
+        let sql = "UPDATE indexer SET priority = ? WHERE path = ? AND priority IS NOT ?";
+        if tx.execute(sql, params![value, &path, value])? > 0 {
+            written.push("priority".to_owned());
+        }
+    }
+    if written.is_empty() {
+        return Ok((get(tx, &path)?, false));
+    }
+    let sql = "UPDATE indexer SET update_time = ? WHERE path = ?";
+    tx.execute(sql, [&time::now(), &path])?;
+    let new = get(tx, &path)?;
+    let name = new.display_name.as_deref().unwrap_or_default();
+    changes.update(&path, name, written);
+    Ok((new, true))
 }

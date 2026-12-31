@@ -70,11 +70,10 @@ export function useSiteChanges() {
     }),
     order: useMutation({
       scope,
-      mutationFn: async (sites: Indexer[]) => {
-        for (const [index, { path, priority }] of sites.entries()) {
-          if (priority !== index + 1) await client.updateIndexer({ path, indexer: { priority: index + 1 } });
-        }
-      },
+      mutationFn: (sites: Indexer[]) =>
+        client.batchUpdateIndexers({
+          requests: sites.map(({ path }, index) => ({ path, indexer: { priority: index + 1 } })),
+        }),
       onMutate: (ordered) =>
         show((sites) => [...ordered, ...sites.filter(({ path }) => !ordered.some((site) => site.path === path))]),
       onSettled,

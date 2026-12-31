@@ -13,7 +13,7 @@ Page: `/docs/ListPacks,ListSongs,ListSeries`
 - Songs whose sync nobody knows: `filter: 'sync == "SYNC_UNKNOWN"'`. Do not guess it. Ask the person, or leave it.
 - What Grooverr has corrected already: `filter: 'corrected'`.
 
-## 2. Correct the name, series or year
+## 2. Correct the name, series, sort title or year
 
 Page: `/docs/UpdatePack`
 
@@ -23,23 +23,23 @@ Call `UpdatePack` with only the fields to correct:
 { "path": "packs/itl-online-2024-e29c1c", "pack": { "seriesDisplayName": "ITL" } }
 ```
 
-Packs with exactly the same `seriesDisplayName` are one series. Look in `ListSeries` first, and use a name that is there if it fits. For several packs, call `UpdatePack` once for each. To choose which series the game shows first, see `/docs/guides/order-series`.
+Packs with exactly the same `seriesDisplayName` are one series. Look in `ListSeries` first, and use a name that is there if it fits. To put many packs into series, see `/docs/guides/organize-packs`. To choose which series the game shows first, see `/docs/guides/order-series`.
 
 ## 3. Correct the sync
 
-Page: `/docs/CorrectPackSync,CorrectSongSync`
+Page: `/docs/CorrectPackSync,CorrectSongSync,BatchCorrectPackSyncs,BatchCorrectSongSyncs`
 
 Do this only if the person or the pack says that the songs have ITG sync. Grooverr takes 9 ms off. To call it again changes nothing.
 
-- All songs of the pack: `CorrectPackSync`.
-- Only some of them: `CorrectSongSync` for each.
+- All songs of a pack: `CorrectPackSync`. Of several packs: `BatchCorrectPackSyncs`.
+- Only some songs: `CorrectSongSync` for one, `BatchCorrectSongSyncs` for more, also from different packs.
 
 Tell the person to use "Reload Songs/Courses" in the game. A normal start of DeadSync does not see a new offset.
 
 ## 4. Take it back
 
-Page: `/docs/RestorePack,RestoreSong`
+Page: `/docs/RestorePack,RestoreSong,BatchRestorePacks,BatchRestoreSongs`
 
-`RestorePack` puts all files of the pack back: name, series, year and the sync of all songs. `RestoreSong` does so for one song. After it, the game needs "Reload Songs/Courses" too.
+`RestorePack` puts all files of the pack back: name, series, sort title, year and the sync of all songs. `RestoreSong` does so for one song. For more than one, `BatchRestorePacks` and `BatchRestoreSongs` restore all or none. After it, the game needs "Reload Songs/Courses" too.
 
 If it fails with `FILE_CHANGED`, somebody changed the sync in the game after the correction. Ask the person before you send `force: true`, because their change is lost.

@@ -9,16 +9,18 @@ use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{copies, text::fold};
 use grooverr_deadsync::song::SongMedia;
 use grooverr_proto::v1::{
-    CorrectSongSyncRequest, DeleteSongRequest, Difficulty, GetSongPreviewRequest, GetSongRequest,
-    ListSongsRequest, ListSongsResponse, RestoreSongRequest, Song, SongPreview, SongService,
-    StepsType, Sync, problem::Reason,
+    BatchCorrectSongSyncsRequest, BatchCorrectSongSyncsResponse, BatchRestoreSongsRequest,
+    BatchRestoreSongsResponse, CorrectSongSyncRequest, DeleteSongRequest, Difficulty,
+    GetSongPreviewRequest, GetSongRequest, ListSongsRequest, ListSongsResponse, RestoreSongRequest,
+    Song, SongPreview, SongService, StepsType, Sync, problem::Reason,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::{self, App},
-    pack,
+    pack::{self, originals},
     server::{
+        batch::Mistakes,
         caller::Caller,
         error::{self, Error},
         files::relative_in,
@@ -434,15 +436,44 @@ impl SongService for App {
         request: ServiceRequest<'_, CorrectSongSyncRequest>,
     ) -> ServiceResult<Song> {
         let path = request.to_owned_message().path.expect("required");
-        let plan_path = path.clone();
+        let songs = vec![path.clone()];
         let root = self.config.packs_dir.clone();
-        let updated = app::change_song(self, Caller::of(&ctx).clone(), &path, move |conn| {
-            let layout = pack::originals::load_song(conn, &root, &plan_path)?;
-            let planned = pack::originals::plan_correct_song(&layout)?;
-            Ok((layout.path, planned))
+        let plan = move |conn: &Connection| {
+            let layout = originals::load_song(conn, &root, &path)?;
+            let planned = originals::plan_correct_songs(std::slice::from_ref(&layout))?;
+            Ok(([layout.path].into(), planned))
+        };
+        let songs = app::change_songs(self, Caller::of(&ctx).clone(), songs, plan).await?;
+        Response::ok(only(songs))
+    }
+
+    async fn batch_correct_song_syncs(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchCorrectSongSyncsRequest>,
+    ) -> ServiceResult<BatchCorrectSongSyncsResponse> {
+        let requests = request.to_owned_message().requests.into_iter();
+        let paths = requests.map(|request| request.path.expect("required"));
+        let paths = paths.collect::<Vec<_>>();
+        let songs = paths.clone();
+        let root = self.config.packs_dir.clone();
+        let plan = move |conn: &Connection| {
+            let mut mistakes = Mistakes::default();
+            mistakes.add_missing_paths(conn, "song", &paths)?;
+            mistakes.check()?;
+            let layouts = paths
+                .iter()
+                .map(|path| originals::load_song(conn, &root, path));
+            let layouts = layouts.collect::<Result<Vec<_>, _>>()?;
+            let planned = originals::plan_correct_songs(&layouts)?;
+            let packs = layouts.into_iter().map(|layout| layout.path);
+            Ok((packs.collect(), planned))
+        };
+        let results = app::change_songs(self, Caller::of(&ctx).clone(), songs, plan).await?;
+        Response::ok(BatchCorrectSongSyncsResponse {
+            results,
+            ..BatchCorrectSongSyncsResponse::default()
         })
-        .await?;
-        Response::ok(updated)
     }
 
     async fn restore_song(
@@ -453,15 +484,52 @@ impl SongService for App {
         let request = request.to_owned_message();
         let path = request.path.expect("required");
         let force = request.force.unwrap_or_default();
-        let plan_path = path.clone();
+        let songs = vec![path.clone()];
         let root = self.config.packs_dir.clone();
-        let updated = app::change_song(self, Caller::of(&ctx).clone(), &path, move |conn| {
-            let layout = pack::originals::load_song(conn, &root, &plan_path)?;
-            let planned = pack::originals::plan_restore_song(&layout, force)?;
-            Ok((layout.path, planned))
+        let plan = move |conn: &Connection| {
+            let layout = originals::load_song(conn, &root, &path)?;
+            let pack = layout.path.clone();
+            let planned = originals::plan_restore_songs(&[(layout, force)])?;
+            Ok(([pack].into(), planned))
+        };
+        let songs = app::change_songs(self, Caller::of(&ctx).clone(), songs, plan).await?;
+        Response::ok(only(songs))
+    }
+
+    async fn batch_restore_songs(
+        &self,
+        ctx: RequestContext,
+        request: ServiceRequest<'_, BatchRestoreSongsRequest>,
+    ) -> ServiceResult<BatchRestoreSongsResponse> {
+        let requests = request.to_owned_message().requests.into_iter();
+        let (paths, forces) = requests
+            .map(|request| {
+                (
+                    request.path.expect("required"),
+                    request.force.unwrap_or_default(),
+                )
+            })
+            .collect::<(Vec<_>, Vec<_>)>();
+        let songs = paths.clone();
+        let root = self.config.packs_dir.clone();
+        let plan = move |conn: &Connection| {
+            let mut mistakes = Mistakes::default();
+            mistakes.add_missing_paths(conn, "song", &paths)?;
+            mistakes.check()?;
+            let layouts = paths
+                .iter()
+                .zip(forces)
+                .map(|(path, force)| Ok((originals::load_song(conn, &root, path)?, force)));
+            let layouts = layouts.collect::<Result<Vec<_>, Error>>()?;
+            let planned = originals::plan_restore_songs(&layouts)?;
+            let packs = layouts.into_iter().map(|(layout, _)| layout.path);
+            Ok((packs.collect(), planned))
+        };
+        let results = app::change_songs(self, Caller::of(&ctx).clone(), songs, plan).await?;
+        Response::ok(BatchRestoreSongsResponse {
+            results,
+            ..BatchRestoreSongsResponse::default()
         })
-        .await?;
-        Response::ok(updated)
     }
 
     async fn delete_song(
@@ -535,6 +603,11 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Song> {
         path: Some(path),
         ..Song::default()
     })
+}
+
+/// The answer of a method for one song.
+fn only(mut songs: Vec<Song>) -> Song {
+    songs.pop().expect("one for each path")
 }
 
 /// Reads one song.

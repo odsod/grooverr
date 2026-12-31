@@ -9,7 +9,7 @@ import "google/protobuf/field_mask.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/pack.proto";
 
-// Find the packs of the library, correct their name, series, year or sync, restore them, and delete them.
+// Find the packs of the library, correct their name, series, sort title, year or sync, restore them, and delete them.
 service PackService {
   // Gets a pack.
   rpc GetPack(GetPackRequest) returns (Pack) {
@@ -21,10 +21,18 @@ service PackService {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
   }
-  // Corrects the name, series or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
+  // Corrects the name, series, sort title or year of a pack in its `Pack.ini`. The original is kept, so RestorePack can go back.
   // The game shows the new values at its next start, when it has the files. The path of the pack stays. A heart on a series
   // is unresolved when no pack has its name any more.
   rpc UpdatePack(UpdatePackRequest) returns (Pack) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Corrects many packs as UpdatePack does, such as to put them in one series: all or none. An error names each request that
+  // is wrong, such as `requests[4].path`.
+  //
+  // Call it with `validate_only` first, show the person the answer, and call it again without when they agree.
+  rpc BatchUpdatePacks(BatchUpdatePacksRequest) returns (BatchUpdatePacksResponse) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
@@ -35,11 +43,22 @@ service PackService {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
+  // Corrects many packs as CorrectPackSync does: all or none. An error names each request that is wrong.
+  rpc BatchCorrectPackSyncs(BatchCorrectPackSyncsRequest) returns (BatchCorrectPackSyncsResponse) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
   // Puts all files of a pack back from their originals: `Pack.ini`, then every simfile. Then it deletes the originals.
   // DeadSync shows a changed offset only after "Reload Songs/Courses". If a simfile was changed by a person or the game
   // since Grooverr corrected it, this fails with `FILE_CHANGED` unless `force` is set: that loses the change of the
   // person.
   rpc RestorePack(RestorePackRequest) returns (Pack) {
+    option (access).role = EDITOR;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Restores many packs as RestorePack does, such as to take back BatchUpdatePacks: all or none. An error names each request
+  // that is wrong.
+  rpc BatchRestorePacks(BatchRestorePacksRequest) returns (BatchRestorePacksResponse) {
     option (access).role = EDITOR;
     option idempotency_level = IDEMPOTENT;
   }
@@ -108,6 +127,8 @@ message ListPacksRequest {
       expression: "this.matches('^(-?(display_name|sort_title|year|song_count|create_time)(, *-?(display_name|sort_title|year|song_count|create_time))*)?$')"
     }
   ];
+  // How much of each pack to return. `BASIC` if not set.
+  Pack.View view = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
 }
 
 // The answer of ListPacks.
@@ -141,10 +162,34 @@ message UpdatePackRequest {
       in: [
         "display_name",
         "series_display_name",
+        "sort_title",
         "year"
       ]
     }
   ];
+}
+
+// The request of BatchUpdatePacks.
+message BatchUpdatePacksRequest {
+  // One for each pack.
+  repeated UpdatePackRequest requests = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have another `path`"
+    expression: "this.requests.map(r, r.path).unique()"
+  };
+  // Only says what the packs would be. The answer is the same as without it, except `update_time`, and nothing is written.
+  bool validate_only = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of BatchUpdatePacks.
+message BatchUpdatePacksResponse {
+  // The packs after the change, in the order of the requests, with the view `BASIC`.
+  repeated Pack results = 1;
 }
 
 // The request of CorrectPackSync.
@@ -157,6 +202,27 @@ message CorrectPackSyncRequest {
   ];
 }
 
+// The request of BatchCorrectPackSyncs.
+message BatchCorrectPackSyncsRequest {
+  // One for each pack.
+  repeated CorrectPackSyncRequest requests = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have another `path`"
+    expression: "this.requests.map(r, r.path).unique()"
+  };
+}
+
+// The answer of BatchCorrectPackSyncs.
+message BatchCorrectPackSyncsResponse {
+  // The packs after the change, in the order of the requests, with the view `BASIC`.
+  repeated Pack results = 1;
+}
+
 // The request of RestorePack.
 message RestorePackRequest {
   // The pack.
@@ -167,6 +233,27 @@ message RestorePackRequest {
   ];
   // Restore even if a simfile changed since Grooverr corrected it. The change of the person is lost.
   bool force = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The request of BatchRestorePacks.
+message BatchRestorePacksRequest {
+  // One for each pack.
+  repeated RestorePackRequest requests = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have another `path`"
+    expression: "this.requests.map(r, r.path).unique()"
+  };
+}
+
+// The answer of BatchRestorePacks.
+message BatchRestorePacksResponse {
+  // The packs after the change, in the order of the requests, with the view `BASIC`.
+  repeated Pack results = 1;
 }
 
 // The request of DeletePack.

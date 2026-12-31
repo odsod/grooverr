@@ -6,7 +6,7 @@ import { LARGEST_PAGE } from "@/api/all-pages";
 import type { PackFacts, PackNumber } from "@/components/pack-row";
 import { resultsOf, useEvents, useNames } from "@/discover/use-catalogue";
 import { Event_State } from "@/gen/api/grooverr/v1/event_pb";
-import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
+import { type Pack, Pack_View } from "@/gen/api/grooverr/v1/pack_pb";
 import { PackService } from "@/gen/api/grooverr/v1/pack_service_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
 import type { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
@@ -79,6 +79,6 @@ export function usePackFacts() {
 
 /** The packs of the library that lack some songs. Discover offers the rest of them. */
 export function useIncompletePacks(): Pack[] {
-  const request = { filter: "incomplete", maxPageSize: LARGEST_PAGE };
+  const request = { filter: "incomplete", view: Pack_View.FULL, maxPageSize: LARGEST_PAGE };
   return useQuery(PackService.method.listPacks, request).data?.results ?? [];
 }

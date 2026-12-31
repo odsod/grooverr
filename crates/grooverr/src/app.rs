@@ -2,7 +2,7 @@
 
 mod order_series;
 
-use std::{fs, sync::Arc, time::Duration};
+use std::{collections::BTreeSet, fs, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
 use connectrpc::Router;
@@ -18,8 +18,9 @@ use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, indexer, library, pack, player, playlist, publication,
-    release, score, series,
+    chart, course, download, favorite, indexer, library,
+    pack::{self, originals::Planned},
+    player, playlist, publication, release, score, series,
     server::{
         caller::Caller,
         config::Config,
@@ -74,50 +75,45 @@ pub fn settle(conn: &Connection) -> Result<(), Error> {
     step_artist::link_credits(conn)
 }
 
-/// Locks files, plans the change, changes the files, reads the pack again and records the activity.
-pub(crate) async fn change(
+/// Locks files, plans the change, changes the files, reads the packs again and records the activity.
+pub(crate) async fn change_packs(
     app: &App,
     caller: Caller,
-    plan: impl FnOnce(&Connection) -> Result<(String, crate::pack::originals::Planned), Error>
-    + Send
-    + 'static,
-) -> Result<Pack, Error> {
+    plan: impl FnOnce(&Connection) -> Result<(Vec<String>, Planned), Error> + Send + 'static,
+) -> Result<Vec<Pack>, Error> {
     let _only_one = app.refreshing.lock().await;
     let files = app.files.lock().await;
-    let (pack_path, planned) = app.db.read(plan).await?;
+    let (paths, planned) = app.db.read(plan).await?;
     if planned.is_empty() {
-        let wanted = pack_path;
-        return app
-            .db
-            .read(move |conn| crate::pack::get(conn, &wanted))
-            .await;
+        return app.db.read(move |conn| pack::get_all(conn, &paths)).await;
     }
     let written = {
         let files = files.clone();
         blocking(move || planned.apply(&files)).await
     };
     if let Err(error) = written {
-        if let Err(reload) = library::refresh::reload_pack(app, &pack_path, &Caller::server()).await
-        {
-            tracing::warn!(%reload, "cannot read the pack again after a failed change");
+        if let Err(reload) = library::refresh::reload_packs(app, paths, &Caller::server()).await {
+            tracing::warn!(%reload, "cannot read the packs again after a failed change");
         }
         return Err(error);
     }
-    library::refresh::reload_pack(app, &pack_path, &caller).await
+    library::refresh::reload_packs(app, paths, &caller).await
 }
 
-/// The same for one song. Gives the song after the change.
-pub(crate) async fn change_song(
+/// The same for some songs, which can be in different packs. Gives the songs after the change, in this order.
+pub(crate) async fn change_songs(
     app: &App,
     caller: Caller,
-    song_path: &str,
-    plan: impl FnOnce(&Connection) -> Result<(String, crate::pack::originals::Planned), Error>
-    + Send
-    + 'static,
-) -> Result<Song, Error> {
-    change(app, caller, plan).await?;
-    let wanted = song_path.to_owned();
-    app.db.read(move |conn| song::get(conn, &wanted)).await
+    songs: Vec<String>,
+    plan: impl FnOnce(&Connection) -> Result<(BTreeSet<String>, Planned), Error> + Send + 'static,
+) -> Result<Vec<Song>, Error> {
+    let plan = move |conn: &Connection| {
+        let (packs, planned) = plan(conn)?;
+        Ok((packs.into_iter().collect(), planned))
+    };
+    change_packs(app, caller, plan).await?;
+    let read = move |conn: &Connection| songs.iter().map(|path| song::get(conn, path)).collect();
+    app.db.read(read).await
 }
 
 impl App {

@@ -7,6 +7,7 @@ use std::{
     fs,
     io::ErrorKind,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use grooverr_core::id;
@@ -277,7 +278,7 @@ fn compare(
     conn: &Connection,
     directory: &Path,
     found: Found,
-    scope: Option<&str>,
+    scope: Option<&[String]>,
 ) -> Result<Vec<Todo>, Error> {
     if scope.is_none() {
         problems::set(conn, PROBLEMS, &found.problems)?;
@@ -287,10 +288,12 @@ fn compare(
         "SELECT path, simfile, simfile_size, simfile_time, folder_time, original FROM song",
     );
     if scope.is_some() {
-        sql.push_str(" WHERE pack = (SELECT id FROM pack WHERE path = ?)");
+        sql.push_str(
+            " WHERE pack IN (SELECT id FROM pack WHERE path IN (SELECT value FROM json_each(?)))",
+        );
     }
     let mut songs = conn.prepare(&sql)?;
-    let values = scope.into_iter().collect::<Vec<_>>();
+    let values = scope.map(|paths| serde_json::json!(paths).to_string());
     let mut songs = songs.query(rusqlite::params_from_iter(values))?;
     while let Some(row) = songs.next()? {
         let version = Version {
@@ -435,71 +438,88 @@ fn save(conn: &Connection, directory: &Path, batch: Vec<Read>) -> Result<(), Err
     Ok(())
 }
 
-/// Reads only one pack again, after a correction, and writes the activity of the change.
-pub(crate) async fn reload_pack(
+/// Songs by their path, with the sync and if they are corrected.
+type OldSongs = HashMap<String, (Option<String>, bool)>;
+
+/// Reads only some packs again, after a correction, and writes the activity of the change.
+pub(crate) async fn reload_packs(
     app: &App,
-    pack_path: &str,
+    paths: Vec<String>,
     caller: &Caller,
-) -> Result<Pack, Error> {
-    let wanted = pack_path.to_owned();
+) -> Result<Vec<Pack>, Error> {
+    let paths = Arc::new(paths);
+    let wanted = Arc::clone(&paths);
     let directory = app.config.packs_dir.clone();
     let root = directory.clone();
-    let (pack_dirs, old_pack, old_songs) = app
+    let (pack_dirs, before) = app
         .db
         .read(move |conn| {
-            let old_pack = pack::get(conn, &wanted)?;
-            // Two folders can be one pack, if their names differ only in capitals.
-            let place = "SELECT place FROM pack WHERE path = ?";
-            let mut places =
-                BTreeSet::from([conn.query_row(place, [&wanted], |row| row.get::<_, String>(0))?]);
-            let mut songs = conn.prepare(
-                "SELECT path, place, sync, corrected FROM song
-                    WHERE pack = (SELECT id FROM pack WHERE path = ?)",
-            )?;
-            let mut songs = songs.query([&wanted])?;
-            let mut old_songs = HashMap::new();
-            while let Some(song) = songs.next()? {
-                let place = song.get::<_, String>("place")?;
-                let pack = Path::new(&place).parent().and_then(Path::to_str);
-                places.extend(pack.map(ToOwned::to_owned));
-                old_songs.insert(
-                    song.get("path")?,
-                    (song.get("sync")?, song.get("corrected")?),
-                );
+            let mut places = BTreeSet::new();
+            let mut before = Vec::with_capacity(wanted.len());
+            for path in wanted.iter() {
+                before.push((
+                    pack::get(conn, path)?,
+                    before_change(conn, path, &mut places)?,
+                ));
             }
             let pack_dirs = places
                 .iter()
                 .map(|place| root.join(place))
                 .filter(|directory| directory.is_dir())
                 .collect::<Vec<_>>();
-            Ok((pack_dirs, old_pack, old_songs))
+            Ok((pack_dirs, before))
         })
         .await?;
     let found = {
         let directory = directory.clone();
         blocking(move || Ok(on_disk(&directory, scan_packs(&directory, &pack_dirs)))).await?
     };
-    let wanted = pack_path.to_owned();
+    let wanted = Arc::clone(&paths);
     let root = directory.clone();
     let compare =
         move |tx: &rusqlite::Transaction<'_>, _: &mut _| compare(tx, &root, found, Some(&wanted));
     let todo = app.db.write(&Caller::server(), compare).await?;
     let batch = read_batch(directory.clone(), todo).await?;
-    let wanted = pack_path.to_owned();
-    let caller = caller.clone();
-    let pack = app
-        .db
-        .write(&caller, move |tx, changes| {
+    app.db
+        .write(caller, move |tx, changes| {
             if !batch.is_empty() {
                 save(tx, &directory, batch)?;
             }
             app::settle(tx)?;
-            let new_pack = pack::get(tx, &wanted)?;
-            record_pack_changes(changes, tx, &wanted, &old_pack, &new_pack, &old_songs)?;
-            Ok(new_pack)
+            let packs = pack::get_all(tx, &paths)?;
+            for ((path, new), (old, old_songs)) in paths.iter().zip(&packs).zip(&before) {
+                record_pack_changes(changes, tx, path, old, new, old_songs)?;
+            }
+            Ok(packs)
         })
-        .await?;
-    Ok(pack)
+        .await
+}
+
+/// The songs of a pack as they are. Adds its folders to `places`: two folders can be one pack, if their names differ only in
+/// capitals.
+fn before_change(
+    conn: &Connection,
+    path: &str,
+    places: &mut BTreeSet<String>,
+) -> Result<OldSongs, Error> {
+    let place = "SELECT place FROM pack WHERE path = ?";
+    places.insert(conn.query_row(place, [path], |row| row.get(0))?);
+    let mut songs = conn.prepare_cached(
+        "SELECT path, place, sync, corrected FROM song
+            WHERE pack = (SELECT id FROM pack WHERE path = ?)",
+    )?;
+    let mut songs = songs.query([path])?;
+    let mut old_songs = HashMap::new();
+    while let Some(song) = songs.next()? {
+        let place = song.get::<_, String>("place")?;
+        let pack = Path::new(&place).parent().and_then(Path::to_str);
+        places.extend(pack.map(ToOwned::to_owned));
+        old_songs.insert(
+            song.get("path")?,
+            (song.get("sync")?, song.get("corrected")?),
+        );
+    }
+    Ok(old_songs)
 }
 
 async fn read_batch(directory: PathBuf, todo: Vec<Todo>) -> Result<Vec<Read>, Error> {
@@ -530,7 +550,7 @@ fn record_pack_changes(
     pack_path: &str,
     old: &Pack,
     new: &Pack,
-    old_songs: &HashMap<String, (Option<String>, bool)>,
+    old_songs: &OldSongs,
 ) -> Result<(), Error> {
     let mut fields = Vec::new();
     if old.display_name != new.display_name {
@@ -538,6 +558,9 @@ fn record_pack_changes(
     }
     if old.series_display_name != new.series_display_name {
         fields.push("series_display_name");
+    }
+    if old.sort_title != new.sort_title {
+        fields.push("sort_title");
     }
     if old.year != new.year {
         fields.push("year");
@@ -605,8 +628,6 @@ fn finish(conn: &Connection) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
     use super::*;
     use crate::{
         library,

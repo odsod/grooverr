@@ -20,9 +20,16 @@ pub fn all() -> HashMap<&'static str, Rules> {
     rules! {
         AddPlaylistSongRequest
         BatchAddPlaylistSongsRequest
+        BatchCorrectPackSyncsRequest
+        BatchCorrectSongSyncsRequest
+        BatchCreateDownloadsRequest
         BatchCreateFavoritesRequest
         BatchDeleteFavoritesRequest
         BatchRemovePlaylistSongsRequest
+        BatchRestorePacksRequest
+        BatchRestoreSongsRequest
+        BatchUpdateIndexersRequest
+        BatchUpdatePacksRequest
         CorrectPackSyncRequest
         CorrectSongSyncRequest
         CreateApiKeyRequest

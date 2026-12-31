@@ -271,6 +271,11 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
             "UPDATE indexers/stepmania-online",
         ),
         (
+            "BatchUpdateIndexers",
+            json!({"requests": [{"path": "indexers/stepmania-online", "indexer": {"priority": 7}}]}),
+            "UPDATE indexers/stepmania-online",
+        ),
+        (
             "TestIndexer",
             json!({"path": "indexers/stepmania-online"}),
             "UPDATE indexers/stepmania-online",
@@ -283,6 +288,11 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
         (
             "CreateDownload",
             json!({"download": {"url": slow_url}}),
+            "CREATE downloads/*",
+        ),
+        (
+            "BatchCreateDownloads",
+            json!({"requests": [{"download": {"url": format!("{slow_url}?again")}}]}),
             "CREATE downloads/*",
         ),
         ("RetryDownload", json!({"path": "downloads/1"}), ""),
@@ -315,6 +325,27 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
             vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
         ),
         (
+            "BatchCorrectSongSyncs",
+            json!({"requests": [{"path": song}]}),
+            vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
+        ),
+        (
+            "BatchRestoreSongs",
+            json!({"requests": [{"path": song}]}),
+            vec![format!("UPDATE {song_pack}"), format!("UPDATE {song}")],
+        ),
+        (
+            "BatchUpdatePacks",
+            json!({"requests": [
+                {"path": song_pack, "pack": {"sort_title": "2"}},
+                {"path": doomed_pack, "pack": {"sort_title": "1"}},
+            ]}),
+            vec![
+                format!("UPDATE {song_pack}"),
+                format!("UPDATE {doomed_pack}"),
+            ],
+        ),
+        (
             "DeleteSong",
             json!({"path": song}),
             vec![format!("DELETE {song}")],
@@ -340,6 +371,22 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
         (
             "RestorePack",
             json!({"path": doomed_pack}),
+            vec![
+                format!("UPDATE {doomed_pack}"),
+                format!("UPDATE {doomed_song}"),
+            ],
+        ),
+        (
+            "BatchCorrectPackSyncs",
+            json!({"requests": [{"path": doomed_pack}]}),
+            vec![
+                format!("UPDATE {doomed_pack}"),
+                format!("UPDATE {doomed_song}"),
+            ],
+        ),
+        (
+            "BatchRestorePacks",
+            json!({"requests": [{"path": doomed_pack}]}),
             vec![
                 format!("UPDATE {doomed_pack}"),
                 format!("UPDATE {doomed_song}"),

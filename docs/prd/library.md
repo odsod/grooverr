@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-29
+updated: 2026-12-31
 design:
   - ../adr/0004-original-files.md
   - ../adr/0010-sync-correction.md
@@ -32,8 +32,10 @@ design:
 
 ### Corrections
 
-- Correct the name, series or year of a pack → the game shows it after the sync and its next start.
-- Choose several packs → they get the same series in one step.
+- Correct the name, series, sort title or year of a pack → the game shows it after the sync and its next start.
+- Correct many packs in one step → all of them change, or none.
+- Ask an agent to put the packs into series → it shows which packs come into which series, and does it after a yes.
+- Give the packs of a series a sort title → the game shows them in that order.
 - Put the series in an order → the page says how many packs change. Save it → the game shows these series first, in that order, after the sync
   and its next start. All others follow by name. Hearts on them stay, for all players.
 - Ask an agent for an order of the series → it shows the new order and how many packs change, and does it after a yes.
@@ -51,6 +53,7 @@ design:
 ### When something fails
 
 - A simfile cannot be read → the song is listed with the reason.
+- The game can read no song of a pack → the health issues name the pack and say why.
 - The library cannot be written → all else works. A correction says so, and changes nothing.
 - A pack of a series cannot be written → the order is not saved, nothing changes, and the page names the pack.
 - A player saved another sync in the game, in a song that Grooverr had corrected → Grooverr leaves it alone. To restore the original asks first, because the
@@ -90,6 +93,10 @@ design:
     system test._
 16. **AC-16** An agent asks what a new order would change → the answer is the same as that of the change itself, no file changes, and all paths are the same after the
     order. _Check: system test._
+17. **AC-17** Many packs get a series and sort titles in one call → the preview has the same answer as the change and changes no file, and a restore of
+    each pack gives its own files back. _Check: system test._
+18. **AC-18** One request of many is wrong, or one pack cannot be written → no file changes, and the error names each wrong request. _Check: system
+    test._
 
 ## Boundaries
 

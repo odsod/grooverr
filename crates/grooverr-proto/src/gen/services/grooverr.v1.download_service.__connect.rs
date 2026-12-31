@@ -18,6 +18,18 @@ pub type OwnedListDownloadsResponseView = ::buffa::view::OwnedView<
 pub type OwnedCreateDownloadRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::CreateDownloadRequestView<'static>,
 >;
+///Shorthand for `OwnedView<BatchCreateDownloadsRequestView<'static>>`.
+pub type OwnedBatchCreateDownloadsRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<BatchCreateDownloadsResponseView<'static>>`.
+pub type OwnedBatchCreateDownloadsResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsResponseView<
+        'static,
+    >,
+>;
 ///Shorthand for `OwnedView<RetryDownloadRequestView<'static>>`.
 pub type OwnedRetryDownloadRequestView = ::buffa::view::OwnedView<
     crate::messages::grooverr::v1::__buffa::view::RetryDownloadRequestView<'static>,
@@ -94,6 +106,42 @@ for ::buffa::view::OwnedView<
         )
     }
 }
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchCreateDownloadsResponse>
+for crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::BatchCreateDownloadsResponse>
+for ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
 /// Full service name for this service.
 pub const DOWNLOAD_SERVICE_SERVICE_NAME: &str = "grooverr.v1.DownloadService";
 /// Static [`Spec`](::connectrpc::Spec) for the `GetDownload` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
@@ -111,6 +159,12 @@ pub const DOWNLOAD_SERVICE_LIST_DOWNLOADS_SPEC: ::connectrpc::Spec = ::connectrp
 /// Static [`Spec`](::connectrpc::Spec) for the `CreateDownload` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
 pub const DOWNLOAD_SERVICE_CREATE_DOWNLOAD_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
         "/grooverr.v1.DownloadService/CreateDownload",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `BatchCreateDownloads` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const DOWNLOAD_SERVICE_BATCH_CREATE_DOWNLOADS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.DownloadService/BatchCreateDownloads",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
@@ -249,6 +303,31 @@ pub trait DownloadService: ::std::marker::Send + ::std::marker::Sync + 'static {
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
                 crate::messages::grooverr::v1::Download,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Gets many packs or songs into the library as CreateDownload does, such as all packs of an event: all are in the list, or
+    /// none. An error names each request that is wrong. After that, each download goes its own way, and one that fails stops no
+    /// other.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn batch_create_downloads<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::messages::grooverr::v1::BatchCreateDownloadsRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::messages::grooverr::v1::BatchCreateDownloadsResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -415,6 +494,35 @@ impl<S: DownloadService> DownloadServiceExt for S {
             .with_spec(DOWNLOAD_SERVICE_CREATE_DOWNLOAD_SPEC)
             .route_view(
                 DOWNLOAD_SERVICE_SERVICE_NAME,
+                "BatchCreateDownloads",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::messages::grooverr::v1::BatchCreateDownloadsRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.batch_create_downloads(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::messages::grooverr::v1::BatchCreateDownloadsResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(DOWNLOAD_SERVICE_BATCH_CREATE_DOWNLOADS_SPEC)
+            .route_view(
+                DOWNLOAD_SERVICE_SERVICE_NAME,
                 "RetryDownload",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
@@ -539,6 +647,12 @@ impl<T: DownloadService> ::connectrpc::Dispatcher for DownloadServiceServer<T> {
                         .with_spec(DOWNLOAD_SERVICE_CREATE_DOWNLOAD_SPEC),
                 )
             }
+            "BatchCreateDownloads" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(DOWNLOAD_SERVICE_BATCH_CREATE_DOWNLOADS_SPEC),
+                )
+            }
             "RetryDownload" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
@@ -627,6 +741,28 @@ impl<T: DownloadService> ::connectrpc::Dispatcher for DownloadServiceServer<T> {
                     svc.create_download(ctx, req)
                         .await?
                         .encode::<crate::messages::grooverr::v1::Download>(format)
+                })
+            }
+            "BatchCreateDownloads" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::messages::grooverr::v1::BatchCreateDownloadsRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::messages::grooverr::v1::BatchCreateDownloadsRequest,
+                    >::from_parts(&req, &body);
+                    svc.batch_create_downloads(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::messages::grooverr::v1::BatchCreateDownloadsResponse,
+                        >(format)
                 })
             }
             "RetryDownload" => {
@@ -929,6 +1065,51 @@ where
                 &self.transport,
                 &self.config,
                 DOWNLOAD_SERVICE_CREATE_DOWNLOAD_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the BatchCreateDownloads RPC. Sends a request to /grooverr.v1.DownloadService/BatchCreateDownloads.
+    pub async fn batch_create_downloads(
+        &self,
+        request: crate::messages::grooverr::v1::BatchCreateDownloadsRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.batch_create_downloads_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the BatchCreateDownloads RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn batch_create_downloads_with_options(
+        &self,
+        request: crate::messages::grooverr::v1::BatchCreateDownloadsRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::messages::grooverr::v1::__buffa::view::BatchCreateDownloadsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                DOWNLOAD_SERVICE_BATCH_CREATE_DOWNLOADS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

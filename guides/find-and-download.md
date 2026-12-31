@@ -61,13 +61,15 @@ Before you download a whole pack, call `GetRelease` with the first of its `relea
 
 ## 4. Start and follow the download
 
-Page: `/docs/CreateDownload,GetDownload,RetryDownload,DeleteDownload`
+Page: `/docs/CreateDownload,BatchCreateDownloads,GetDownload,RetryDownload,DeleteDownload`
 
 Call `CreateDownload` with either `release` or `url`. The first of `releases` is the best one:
 
 ```json
 { "download": { "release": "indexers/stepmania-online/releases/pack-1234" } }
 ```
+
+For many, such as all packs of an event, call `BatchCreateDownloads` once, with one of these for each in `requests`. All of them are in the list then, or none. Follow them with `ListDownloads`.
 
 Poll `GetDownload` every 2 seconds while `state` is `PENDING`, `DOWNLOADING`, or `IMPORTING`.
 
