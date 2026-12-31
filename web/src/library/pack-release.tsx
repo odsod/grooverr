@@ -29,17 +29,16 @@ export function PackRelease({ publication }: { publication: Publication }) {
   const canLink = useCanChange()("");
   const known = useReleases(publication.releases, isOpen);
   const link = useLink(publication.path);
-  const text =
-    publication.packRelease === ""
-      ? "Nobody knows where this copy is from"
-      : `From ${nameOf(siteOf(publication.packRelease))}`;
-  if (!canLink) return <p className="text-muted-foreground">{text}</p>;
+  const text = publication.packRelease === "" ? "Not known" : nameOf(siteOf(publication.packRelease));
+  if (!canLink) return text;
   return (
     <div className="grid justify-items-start gap-2">
       <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
+            size="small"
+            aria-label={`Source: ${text}`}
             disabled={link.isPending}
             title="Say which site this copy is from. No file changes."
           >

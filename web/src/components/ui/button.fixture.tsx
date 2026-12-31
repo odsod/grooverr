@@ -13,6 +13,9 @@ export default (
     <Button variant="ghost" size="icon" aria-label="Heart">
       <HeartIcon />
     </Button>
+    <Button variant="outline" size="small">
+      In a line
+    </Button>
     <Button disabled>Not now</Button>
   </div>
 );
