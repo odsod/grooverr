@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#MISE description="Set an issue from one status to another, and stop if it has a third one"
+#MISE hide=true
+#USAGE arg "<number>"
+#USAGE arg "<from>"
+#USAGE arg "<to>"
+set -euo pipefail
+
+found=$(gh api graphql -F number="$usage_number" -f query='query($number: Int!) {
+  repository(owner: "odsod", name: "grooverr") {
+    issue(number: $number) { id title status { name } }
+    planningStatuses(first: 20) { nodes { id name } }
+  }
+}' --jq .data.repository)
+
+now=$(jq --raw-output .issue.status.name <<<"$found")
+if [ "$now" != "$usage_from" ]; then
+  echo "#$usage_number is in $now, and not in $usage_from." >&2
+  exit 1
+fi
+
+gh api graphql \
+  -f issue="$(jq --raw-output .issue.id <<<"$found")" \
+  -f status="$(jq --raw-output --arg to "$usage_to" '.planningStatuses.nodes[] | select(.name == $to).id' <<<"$found")" \
+  -f query='mutation($issue: ID!, $status: ID!) {
+    setIssueStatus(input: { issueId: $issue, statusId: $status }) { issue { number title status { name } } }
+  }' --jq '.data.setIssueStatus.issue | "#\(.number) is now in \(.status.name): \(.title)"'

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Before the first change for an issue, set it from Todo to In progress: `mise run issue:start 52`"
+#USAGE arg "<number>" help="The number of the issue"
+set -euo pipefail
+
+mise run issue:move "$usage_number" Todo "In progress"

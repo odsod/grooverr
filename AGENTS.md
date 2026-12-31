@@ -48,16 +48,12 @@ the [board](https://github.com/odsod/grooverr/issues/views/MDQ6VmlldzQ2NzQz).
 | Not planned or Duplicate | Closed without work        | The maintainer                             |
 
 - **The board says what is true now.** Whoever works on an issue keeps its status right, also an agent that works alone for hours:
-  - Before the first change, set it to In progress. If you start a plan with several issues, set each one when you start it, not all at once.
-  - If you stop and nobody goes on, set it back to Todo, and say in a comment what is left.
-  - After you open its pull request, check that GitHub set it to In review. After a push, a merge or a break, check it again.
-- **Set the status with this command.** `IS_kgAE` is In progress, and `IS_kgAD` is Todo:
-
-  ```sh
-  gh api graphql -f query='mutation($i:ID!,$s:ID!){setIssueStatus(input:{issueId:$i,statusId:$s}){issue{status{name}}}}' \
-    -f s=IS_kgAE -f i="$(gh issue view <number> -R odsod/grooverr --json id -q .id)"
-  ```
-
+  - Before the first change: `mise run issue:start <number>`. It sets the issue to In progress, and stops if it is not in Todo.
+    If you start a plan with several issues, set each one when you start it, not all at once.
+  - If you stop and nobody goes on: `mise run issue:stop <number> "<what is left>"`.
+    It sets the issue back to Todo, and adds the comment.
+  - After you open its pull request, check with `mise run issue:list` that GitHub set it to In review.
+    After a push, a merge or a break, check it again.
 - **Work that we want, but not now, is an issue.** Do not add it to the present change. Search first, then file it with
   `gh issue create --label enhancement`, or `--label bug`: what, why, and when it is done. An issue always has a label.
 - **Start only issues in Todo.** One issue, one branch, one pull request.
