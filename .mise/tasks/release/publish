@@ -6,7 +6,12 @@
 set -euo pipefail
 
 image=ghcr.io/$GITHUB_REPOSITORY
-docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" \
-    "$image@$(cat digest-amd64)" "$image@$(cat digest-arm64)"
+# For a short time after a push, the registry can say that the image is not found.
+tries=1
+until docker buildx imagetools create --tag "$image:$VERSION" --tag "$image:latest" \
+    "$image@$(cat digest-amd64)" "$image@$(cat digest-arm64)"; do
+    ((tries++ < 10)) || exit 1
+    sleep 15
+done
 sha256sum grooverr-*.tar.gz >SHA256SUMS
 gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes grooverr-*.tar.gz SHA256SUMS
