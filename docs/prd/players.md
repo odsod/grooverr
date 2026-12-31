@@ -45,6 +45,11 @@ design:
   all in a style does not count, and neither does slower music.
 - Pass a chart that failed before, or beat the best score on it → the play says so.
 
+### A play of somebody else
+
+- Somebody danced with the profile of another person → a user deletes the play, and it is gone from the history, the lines and
+  the best scores. A user with the Editor role can do so for all players.
+
 ### Suggestions
 
 - An agent or a friend adds songs to a playlist, such as `Suggestions` → the player finds it in
@@ -71,7 +76,7 @@ design:
    after the player hearts another song in that session. _Check: system test._
 3. **AC-3** A favorite removed in the game is gone in Grooverr within 60 s after
    the file arrives. _Check: system test._
-4. **AC-4** Grooverr never changes a score file. In `profile.ini` it changes only the name and the initials,
+4. **AC-4** Grooverr never changes a score file, and deletes one only when a user does. In `profile.ini` it changes only the name and the initials,
    and only when a user does. _Check: system
    test._
 5. **AC-5** The database is deleted and Grooverr starts again → all favorites,
@@ -90,6 +95,8 @@ design:
     singles and doubles. _Check: page flow._
 12. **AC-12** The first pass at a level above all those passed before in the same style has a mark in the list and on
     the line. _Check: page flow._
+13. **AC-13** A deleted play is gone in Grooverr, and in the game after it loads the profile. The best score is then that of the
+    other plays. _Check: system test._
 
 ## Boundaries
 

@@ -1,12 +1,15 @@
-//! The score files of the players, and their rows in the index. Only the game writes the files.
+//! The score files of the players, and their rows in the index. Only the game writes the files. A user can delete one.
 
 use std::{
     collections::{BTreeMap, HashMap},
-    path::PathBuf,
+    io,
+    path::{Path, PathBuf},
 };
 
 use grooverr_core::id;
-use grooverr_deadsync::score::{ReadError, local_dir, read_score_header, scan_score_files};
+use grooverr_deadsync::score::{
+    ReadError, index_file, local_dir, read_score_header, scan_score_files,
+};
 use grooverr_proto::v1::{Problem, Score, score::Type};
 use rusqlite::{Connection, Transaction, params};
 
@@ -241,6 +244,29 @@ fn insert(conn: &Connection, found: &FoundScore) -> Result<(), Error> {
         score.music_rate,
         judgments,
     ])?;
+    Ok(())
+}
+
+/// Deletes the file of a play. Before it, the best scores that the game keeps, because the game makes them again from the files that are left.
+///
+/// # Errors
+///
+/// If a file cannot be deleted. One that is not there is no error.
+pub fn delete(files: &FilesLock, profile: &Path, id: &str) -> Result<(), Error> {
+    let dir = local_dir(profile);
+    let scan = scan_score_files(&dir).map_err(|error| error::storage_failed(&dir, &error))?;
+    let plays = scan
+        .into_iter()
+        .filter(|(hash, played_at_ms, _)| score_id(hash, *played_at_ms) == id)
+        .map(|(_, _, file)| file);
+    for file in std::iter::once(index_file(profile)).chain(plays) {
+        match files.delete(&file) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                return Err(error::storage_failed(&file, &error));
+            }
+            _ => {}
+        }
+    }
     Ok(())
 }
 

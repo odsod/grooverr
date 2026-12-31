@@ -97,6 +97,65 @@ async fn players_ac4_score_files_unchanged() {
 }
 
 #[tokio::test]
+async fn players_ac13_a_deleted_play_is_gone_in_the_game() {
+    let setup = with_song().await;
+    let server = &setup.server;
+    let hash = hash_of(&json!({"path": setup.chart})).to_owned();
+    let mut files = Vec::new();
+    for (played_at_ms, score_percent) in [(1_767_225_600_000, 95.0), (1_767_225_700_000, 80.0)] {
+        let score = ScoreFile {
+            played_at_ms,
+            score_percent,
+            ..ScoreFile::default()
+        };
+        files.push(deadsync_judge::write_score(&setup.folder, &hash, &score).unwrap());
+    }
+    let best = || {
+        deadsync_judge::best_score(&setup.folder, &hash)
+            .unwrap()
+            .round()
+    };
+    assert_eq!(best(), 95.0);
+    server.read_small_folders().await;
+    let list = async || {
+        let mine = json!({"parent": setup.player, "order_by": "-score_percent"});
+        server.list("ListScores", mine).await
+    };
+    let wrong = list().await.remove(0);
+    let delete = json!({"path": wrong["path"]});
+    server
+        .member()
+        .call("DeleteScore", delete.clone())
+        .await
+        .unwrap();
+    assert_eq!((files[0].exists(), files[1].exists()), (false, true));
+    assert_eq!(best(), 80.0);
+    server.read_small_folders().await;
+    let left = list().await;
+    assert_eq!(left.len(), 1);
+    assert_ne!(left[0]["path"], wrong["path"]);
+    let again = server.member().call("DeleteScore", delete).await;
+    assert_eq!(again.unwrap_err().status, 404);
+}
+
+#[tokio::test]
+async fn only_an_editor_deletes_a_play_of_somebody_else() {
+    let server = TestServer::start().await;
+    let (bob, folder) = server.player("Bob", "users/editor").await;
+    server.player("Ann", "users/member").await;
+    let file = deadsync_judge::write_score(&folder, "0123456789abcdef", &ScoreFile::default());
+    let file = file.unwrap();
+    server.read_small_folders().await;
+    let play = server.list("ListScores", json!({"parent": bob})).await;
+    let delete = json!({"path": play[0]["path"]});
+    let refused = server.member().call("DeleteScore", delete.clone()).await;
+    assert_eq!(refused.unwrap_err().reason, "ROLE_TOO_LOW");
+    assert!(file.exists());
+    server.editor().call("DeleteScore", delete).await.unwrap();
+    assert!(!file.exists());
+}
+
+#[tokio::test]
 async fn players_ac5_favorites_scores_rebuilt() {
     let setup = with_song().await;
     let server = &setup.server;

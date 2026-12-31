@@ -4,6 +4,7 @@ package grooverr.v1;
 
 import "aep/api/field_info.proto";
 import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
 import "grooverr/v1/access.proto";
 import "grooverr/v1/score.proto";
 
@@ -18,6 +19,15 @@ service ScoreService {
   rpc ListScores(ListScoresRequest) returns (ListScoresResponse) {
     option (access).role = MEMBER;
     option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
+  // The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
+  // closed, because a game that runs can still show the old best score. What the game sent to a site stays there.
+  rpc DeleteScore(DeleteScoreRequest) returns (google.protobuf.Empty) {
+    option (access).by_owner = {
+      own: MEMBER
+      others: EDITOR
+    };
   }
 }
 
@@ -89,4 +99,14 @@ message ListScoresResponse {
   string next_page_token = 2;
   // How many there are on all pages.
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of DeleteScore.
+message DeleteScoreRequest {
+  // The score.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/score",
+    (buf.validate.field).required = true
+  ];
 }

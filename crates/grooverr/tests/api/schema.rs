@@ -114,6 +114,7 @@ fn of_somebody_else(method: &str, player: &str, playlist: &str) -> Json {
         }
         "DeleteFavorite" => json!({"path": favorite}),
         "BatchDeleteFavorites" => json!({"parent": player, "paths": [favorite]}),
+        "DeleteScore" => json!({"path": format!("{player}/scores/2026-12-28-c86adc")}),
         "CreatePlaylist" => json!({"playlist": {"display_name": "Mine", "player": player}}),
         "UpdatePlaylist" => {
             json!({"path": playlist, "playlist": {"display_name": "Mine", "etag": "x"}})
@@ -131,7 +132,12 @@ fn of_somebody_else(method: &str, player: &str, playlist: &str) -> Json {
 }
 
 /// Each method that writes, with a request and all that it changes. A `*` at the end is an ID that nobody knows before.
-fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec<String>)> {
+fn writes(
+    player: &str,
+    song: &str,
+    chart: &str,
+    score: &str,
+) -> Vec<(&'static str, Json, Vec<String>)> {
     // A site that accepts the connection and never answers, so a link download never becomes FAILED here.
     let slow = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = slow.local_addr().unwrap().port();
@@ -267,6 +273,11 @@ fn writes(player: &str, song: &str, chart: &str) -> Vec<(&'static str, Json, Vec
             "BatchDeleteFavorites",
             json!({"parent": player, "paths": [chart_favorite]}),
             &format!("DELETE {chart_favorite}"),
+        ),
+        (
+            "DeleteScore",
+            json!({"path": score}),
+            &format!("DELETE {score}"),
         ),
         (
             "LinkPublication",
@@ -468,7 +479,9 @@ async fn activities(server: &TestServer) -> Vec<(String, Vec<String>)> {
 #[tokio::test]
 async fn every_write_makes_an_activity() {
     let server = shared_pack_server("Shared Pack", &["First Song"]).await;
-    let (player, _) = server.player("Other", "users/admin").await;
+    let (player, profile) = server.player("Other", "users/admin").await;
+    let score = deadsync_judge::ScoreFile::default();
+    deadsync_judge::write_score(&profile, "0123456789abcdef", &score).unwrap();
     TestSong::new("Song").write(&server.packs().join("Pack"));
     TestSong::new("Doomed").write(&server.packs().join("Doomed Pack"));
     let old = server.packs().join("Old Pack/Old");
@@ -497,7 +510,9 @@ async fn every_write_makes_an_activity() {
         )
         .await;
     let chart = chart[0]["path"].as_str().unwrap();
-    let writes = writes(&player, song_path, chart);
+    let score = server.list("ListScores", json!({"parent": player})).await;
+    let score = score[0]["path"].as_str().unwrap();
+    let writes = writes(&player, song_path, chart, score);
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();
         let answer = server.admin().call(method, request.clone()).await;

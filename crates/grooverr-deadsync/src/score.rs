@@ -43,6 +43,12 @@ pub fn local_dir(profile: &Path) -> PathBuf {
     ScoreProfilePaths::new(profile).local_dir()
 }
 
+/// Where the game keeps the best scores. If it is not there, the game makes it from the score files.
+#[must_use]
+pub fn index_file(profile: &Path) -> PathBuf {
+    ScoreProfilePaths::new(profile).local_index_path()
+}
+
 /// Finds the score files under `scores/local`, with the hash and the time of the play in their names.
 ///
 /// # Errors

@@ -15,7 +15,7 @@ pub use deadsync_core::note::NoteType;
 use deadsync_rules::timing::BeatTimeCache;
 use deadsync_score::{
     LOCAL_SCORE_VERSION, LocalScoreEntry, ScoreProfilePaths, grade_from_itg, grade_to_code,
-    write_local_score_entry_for_profile,
+    load_local_score_index_from_root, write_local_score_entry_for_profile,
 };
 use deadsync_simfile::{
     app_runtime::{
@@ -377,6 +377,14 @@ pub fn write_score(profile: &Path, hash: &str, score: &ScoreFile) -> io::Result<
     let written = write_local_score_entry_for_profile(&paths, hash, &mut entry)
         .map_err(|error| io::Error::other(format!("{error:?}")))?;
     Ok(written.path)
+}
+
+/// The best score of a chart in percent, as DeadSync shows it after it loads the profile.
+#[must_use]
+pub fn best_score(profile: &Path, hash: &str) -> Option<f64> {
+    let root = ScoreProfilePaths::new(profile).local_dir();
+    let index = load_local_score_index_from_root(&root);
+    Some(index.best_itg.get(hash)?.score_percent * 100.0)
 }
 
 /// The favorites of a profile, read by DeadSync's own code.

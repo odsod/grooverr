@@ -22,7 +22,8 @@ What the game keeps for each player. Studied 2026-12-28. Overview and version: [
   kept in memory. A press on the heart writes the whole file.
 - **Scores:** one `.bin` file per play in `scores/local/<2 digits>/`, and an
   `index.bin`. A score has the time, rate, score, grade, judgment counts and a
-  replay.
+  replay. The index has the best score of each chart. If it is not there, the game makes it from
+  the `.bin` files when it loads the profile (`load_local_score_index_from_root`).
 - **Options:** speed, noteskin and more in `profile.ini`, for each play style.
 - **Login keys:** `groovestats.ini` and `arrowcloud.ini`.
 - **Missing files:** when the game loads a profile, it makes those that are not there. Read in the code
