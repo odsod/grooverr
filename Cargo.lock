@@ -1235,6 +1235,7 @@ dependencies = [
  "deadsync-simfile",
  "grooverr-core",
  "grooverr-proto",
+ "movement-rating",
  "rssp",
  "tempfile",
  "thiserror",
@@ -1928,6 +1929,10 @@ dependencies = [
  "wasi",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "movement-rating"
+version = "0.0.0"
 
 [[package]]
 name = "murmur3"

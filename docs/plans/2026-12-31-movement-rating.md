@@ -44,3 +44,4 @@ Issue: [#66](https://github.com/odsod/grooverr/issues/66)
 ## Progress log
 
 - 2026-12-31: The design is written, and the maintainer accepted it.
+- 2026-12-31: Steps 1 to 5 are done. The first draft of the research counted 2,365 charts in the fit. They were about 1,600, and all its numbers are measured again with the final code.

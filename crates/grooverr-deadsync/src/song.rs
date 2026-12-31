@@ -23,11 +23,14 @@ use rssp::{
     timing::TimingFormat,
 };
 
+use crate::movement::{FeetReader, trusted_rating};
+
 /// Reads simfiles. Each thread has its own, because it keeps its memory from one song to the next.
 pub struct SongReader {
     options: ParseSongOptions,
     analyzer: SongAnalyzer,
     scratch: SongParseScratch,
+    feet: FeetReader,
 }
 
 /// What is in a simfile.
@@ -89,6 +92,7 @@ impl Default for SongReader {
             analyzer: SongAnalyzer::for_library(&options),
             options,
             scratch: SongParseScratch::default(),
+            feet: FeetReader::default(),
         }
     }
 }
@@ -166,11 +170,29 @@ impl SongReader {
         let tags = extract_sections(&bytes, &extension)
             .map_err(|error| not_readable(error.to_string()))?;
         let song = song(&parsed, &tags);
+        let mut charts = charts(&parsed, &tags, &extension, &song);
+        self.rate_movement(&mut charts, &bytes, &extension);
         Ok(ReadSong {
-            charts: charts(&parsed, &tags, &extension, &song),
+            charts,
             media: media(&parsed, &tags, simfile),
             song,
         })
+    }
+
+    /// DeadSync does not pass on the feet, so the simfile is analyzed once more.
+    fn rate_movement(&mut self, charts: &mut [Chart], simfile: &[u8], extension: &str) {
+        let is_single = |chart: &Chart| chart.steps_type == Some(StepsType::DANCE_SINGLE.into());
+        if !charts.iter().any(is_single) {
+            return;
+        }
+        let feet = self.feet.read(simfile, &extension.to_lowercase());
+        for chart in charts.iter_mut().filter(|chart| is_single(chart)) {
+            let hash = chart.path.as_deref().unwrap_or_default();
+            let landings = feet.get(hash.trim_start_matches("charts/"));
+            if let (Some(landings), Some(stats)) = (landings, chart.stats.as_option_mut()) {
+                stats.movement_rating = trusted_rating(landings, stats.hand_share);
+            }
+        }
     }
 }
 

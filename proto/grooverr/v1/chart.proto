@@ -213,6 +213,13 @@ message Chart {
       lte: 1
       finite: true
     }];
+    // What the chart plays like, from the movement of the feet: 11.4 plays like an 11. On the scale of ITG, so it compares
+    // charts from games and packs that have other scales. It is about movement only, and not about how hard the steps are
+    // to read. Set only for `DANCE_SINGLE`, from 7 on, and if `hand_share` is below 0.1. Else it is not known.
+    double movement_rating = 28 [(buf.validate.field).double = {
+      gte: 7
+      finite: true
+    }];
   }
   option (buf.validate.message).cel = {
     id: "chart.feet"
@@ -223,5 +230,10 @@ message Chart {
     id: "chart.patterns"
     message: "`patterns` is only for `DANCE_SINGLE`"
     expression: "this.steps_type == 2 || !has(this.stats.patterns)"
+  };
+  option (buf.validate.message).cel = {
+    id: "chart.movement_rating"
+    message: "`movement_rating` is only for `DANCE_SINGLE`"
+    expression: "this.steps_type == 2 || !has(this.stats.movement_rating)"
   };
 }

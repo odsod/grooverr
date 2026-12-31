@@ -1,0 +1,13 @@
+[package]
+name = "movement-rating"
+description = "How hard a dance chart is, from where and when each foot lands"
+# Not that of the workspace, because the formula comes from a project with this one (ADR-0043).
+license = "MIT"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

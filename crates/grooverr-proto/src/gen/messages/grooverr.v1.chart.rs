@@ -1343,6 +1343,18 @@ pub mod chart {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub jump_share: ::core::option::Option<f64>,
+        /// What the chart plays like, from the movement of the feet: 11.4 plays like an 11. On the scale of ITG, so it compares
+        /// charts from games and packs that have other scales. It is about movement only, and not about how hard the steps are
+        /// to read. Set only for `DANCE_SINGLE`, from 7 on, and if `hand_share` is below 0.1. Else it is not known.
+        ///
+        /// Field 28: `movement_rating`
+        #[serde(
+            rename = "movementRating",
+            alias = "movement_rating",
+            with = "::buffa::json_helpers::opt_double",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub movement_rating: ::core::option::Option<f64>,
         #[serde(skip)]
         #[doc(hidden)]
         pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -1377,6 +1389,7 @@ pub mod chart {
                 .field("doublestep_count", &self.doublestep_count)
                 .field("hand_share", &self.hand_share)
                 .field("jump_share", &self.jump_share)
+                .field("movement_rating", &self.movement_rating)
                 .finish()
         }
     }
@@ -1573,6 +1586,13 @@ pub mod chart {
             self.jump_share = Some(value);
             self
         }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::movement_rating`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_movement_rating(mut self, value: f64) -> Self {
+            self.movement_rating = Some(value);
+            self
+        }
     }
     ::buffa::impl_default_instance!(Stats);
     impl ::buffa_descriptor::reflect::Reflectable for Stats {
@@ -1734,6 +1754,9 @@ pub mod chart {
             if self.jump_share.is_some() {
                 size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
             }
+            if self.movement_rating.is_some() {
+                size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -1829,6 +1852,9 @@ pub mod chart {
             }
             if let Some(v) = self.jump_share {
                 ::buffa::types::put_double_field(27u32, v, buf);
+            }
+            if let Some(v) = self.movement_rating {
+                ::buffa::types::put_double_field(28u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -2091,6 +2117,15 @@ pub mod chart {
                         ::buffa::types::decode_double(buf)?,
                     );
                 }
+                28u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Fixed64,
+                    )?;
+                    self.movement_rating = ::core::option::Option::Some(
+                        ::buffa::types::decode_double(buf)?,
+                    );
+                }
                 _ => {
                     self.__buffa_unknown_fields
                         .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2126,6 +2161,7 @@ pub mod chart {
             self.doublestep_count = ::core::option::Option::None;
             self.hand_share = ::core::option::Option::None;
             self.jump_share = ::core::option::Option::None;
+            self.movement_rating = ::core::option::Option::None;
             self.__buffa_unknown_fields.clear();
         }
     }

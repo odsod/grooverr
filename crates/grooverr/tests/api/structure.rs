@@ -14,9 +14,10 @@ const CRATES: &[(&str, &[&str], &[&str])] = &[
     ),
     (
         "grooverr-deadsync",
-        &["grooverr-core", "grooverr-proto"],
+        &["grooverr-core", "grooverr-proto", "movement-rating"],
         &["rusqlite", "reqwest"],
     ),
+    ("movement-rating", &[], &[]),
     (
         "grooverr-indexers",
         &["grooverr-core", "grooverr-proto"],
@@ -89,9 +90,11 @@ fn crates_use_only_what_they_may() {
             (package["name"].as_str().unwrap(), names)
         })
         .collect::<BTreeMap<_, _>>();
+    // Another program can take it as it is.
+    assert_eq!(packages["movement-rating"], [] as [&str; 0]);
     for (name, allowed, forbidden) in CRATES {
         for dependency in packages.remove(name).unwrap() {
-            let ours = dependency.starts_with("grooverr") || dependency == "deadsync-judge";
+            let ours = CRATES.iter().any(|(name, ..)| *name == dependency);
             assert!(
                 !ours || allowed.contains(&dependency),
                 "{name} must not use {dependency}"
