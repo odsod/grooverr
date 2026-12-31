@@ -1646,7 +1646,7 @@ async fn numbers_server() -> TestServer {
         }
     })
     .await;
-    let ready = r#"publication_weekly_play_count == 14 && in_ranking("indexers/itgcontent/rankings/step-artists")"#;
+    let ready = "arrowcloud_weekly_play_count == 14 && itgcontent_score == 10";
     server
         .until(|| async {
             let artists = json!({"filter": ready});
@@ -1675,29 +1675,34 @@ async fn step_artists_and_events_count_their_packs_and_sort_by_them() {
     };
     let ann = artist("ann").await;
     assert_eq!(ann["publicationCount"], 2, "{ann}");
-    assert_eq!(ann["publicationWeeklyPlayCount"], 14, "{ann}");
+    assert_eq!(ann["arrowcloudWeeklyPlayCount"], 14, "{ann}");
     // The most frequent first.
     assert_eq!(ann["tags"], json!(["technical", "stamina"]), "{ann}");
     assert_eq!(ann["latestPublishTime"], "2026-12-25T00:00:00Z", "{ann}");
     assert_eq!(ann["libraryPublicationCount"].as_i64().unwrap_or(0), 0);
     let bob = artist("bob").await;
     assert_eq!(bob["publicationCount"], 2, "{bob}");
-    assert_eq!(bob["publicationWeeklyPlayCount"], 5, "{bob}");
+    assert_eq!(bob["arrowcloudWeeklyPlayCount"], 5, "{bob}");
     let cleo = artist("cleo").await;
     assert_eq!(cleo["publicationCount"].as_i64().unwrap_or(0), 0, "{cleo}");
     // Not known is not zero.
-    assert!(cleo.get("publicationWeeklyPlayCount").is_none(), "{cleo}");
+    assert!(cleo.get("arrowcloudWeeklyPlayCount").is_none(), "{cleo}");
     assert!(cleo.get("latestPublishTime").is_none(), "{cleo}");
 
     let names = async |method: &str, request: Json| {
         result_names(&server.member().call(method, request).await.unwrap())
     };
-    let ranked = r#"in_ranking("indexers/itgcontent/rankings/step-artists")"#;
+    assert_eq!(bob["itgcontentScore"], 30.0, "{bob}");
+    let ranked = "itgcontent_score != null";
     assert_eq!(
-        names("ListStepArtists", json!({"filter": ranked})).await,
+        names(
+            "ListStepArtists",
+            json!({"filter": ranked, "order_by": "-itgcontent_score"})
+        )
+        .await,
         ["Bob", "Cleo", "Ann"]
     );
-    let played = json!({"filter": ranked, "order_by": "-publication_weekly_play_count"});
+    let played = json!({"filter": ranked, "order_by": "-arrowcloud_weekly_play_count"});
     assert_eq!(
         names("ListStepArtists", played).await,
         ["Ann", "Bob", "Cleo"]
@@ -1715,11 +1720,11 @@ async fn step_artists_and_events_count_their_packs_and_sort_by_them() {
     assert_eq!(events.len(), 1, "{events:?}");
     assert_eq!(events[0]["publicationCount"], 2, "{events:?}");
     assert_eq!(events[0]["libraryPublicationCount"], 1, "{events:?}");
-    assert_eq!(events[0]["publicationWeeklyPlayCount"], 14, "{events:?}");
+    assert_eq!(events[0]["arrowcloudWeeklyPlayCount"], 14, "{events:?}");
     let sorted = server
         .list(
             "ListEvents",
-            json!({"order_by": "-publication_weekly_play_count"}),
+            json!({"order_by": "-arrowcloud_weekly_play_count"}),
         )
         .await;
     assert_eq!(sorted[0]["path"], events[0]["path"], "{sorted:?}");

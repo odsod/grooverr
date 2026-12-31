@@ -23,6 +23,7 @@ use grooverr_proto::v1::{
 };
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
+use self::join::Joined;
 use crate::{
     app::App,
     event,
@@ -47,8 +48,8 @@ pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
     let sheet = load_sheet(conn)?.unwrap_or_default();
     let events = event::join(&sheet);
     let (step_artists, names) = step_artist::join(&sites, &sheet);
-    let publications = join::join_with(&sites, &sheet, &names);
-    replace(conn, &publications, &events, &step_artists, &sites)?;
+    let joined = join::join_with(&sites, &sheet, &names);
+    replace(conn, &joined, &events, &step_artists, &sites)?;
     step_artist::link_credits(conn)?;
     Ok(())
 }
@@ -66,18 +67,11 @@ pub(crate) fn pack_due(
 ) -> Result<Option<site::Reading>, Error> {
     let since = time::before_now(cache.max(PLAYS_KEPT));
     let mut statement = conn.prepare(
-        "WITH list AS MATERIALIZED (
-            SELECT list.value FROM site_answer, json_each(site_answer.answer) AS list
-                WHERE site_answer.source = ?1 AND site_answer.query = 'rankings'
-        ), week AS MATERIALIZED (
-            SELECT replace(entry.value ->> 'path', (list.value ->> '$.ranking.path') || '/entries/', '') AS id,
-                    entry.value ->> 'playCount' AS plays
-                FROM list, json_each(list.value, '$.entries') AS entry
-                WHERE list.value ->> '$.ranking.periodDays' = 7
-        ), pack AS (
-            SELECT updates.key AS id, updates.value AS updated_at, ifnull(week.plays, 0) AS plays
-                FROM list, json_each(list.value, '$.pack_updates') AS updates
-                LEFT JOIN week ON week.id = updates.key
+        "WITH pack AS MATERIALIZED (
+            SELECT pack.value ->> 'id' AS id, pack.value ->> 'updated_at' AS updated_at,
+                    ifnull(pack.value ->> '$.publication.arrowcloudWeeklyPlayCount', 0) AS plays
+                FROM site_answer, json_each(site_answer.answer, '$.packs') AS pack
+                WHERE site_answer.source = ?1 AND site_answer.query = 'all-packs'
         )
         SELECT pack.id, pack.updated_at, pack.plays, charts.query IS NULL
             FROM pack
@@ -90,7 +84,7 @@ pub(crate) fn pack_due(
                 ON plays.source = ?1
                AND plays.query = 'plays:' || pack.id
                AND plays.read_time > ?2
-            WHERE charts.query IS NULL OR (?3 AND pack.plays > 0 AND plays.query IS NULL)
+            WHERE pack.updated_at IS NOT NULL AND (charts.query IS NULL OR (?3 AND pack.plays > 0 AND plays.query IS NULL))
             ORDER BY pack.plays DESC, pack.id LIMIT 1",
     )?;
     let due = statement.query_row(params![path, since, with_plays], |row| {
@@ -115,22 +109,15 @@ pub(crate) async fn remove_missing_packs(app: &App, path: &str) -> Result<(), Er
     let path = path.to_owned();
     let write = move |tx: &Transaction<'_>, _: &mut _| {
         tx.execute(
-            "DELETE FROM site_answer WHERE source = ?1 AND query LIKE 'charts:%'
-                AND query NOT IN (
-                    SELECT 'charts:' || updates.key
-                    FROM site_answer, json_each(site_answer.answer) AS list,
-                        json_each(json_extract(list.value, '$.pack_updates')) AS updates
-                    WHERE site_answer.source = ?1 AND site_answer.query = 'rankings')",
-            [&path],
-        )?;
-        tx.execute(
-            "DELETE FROM site_answer WHERE source = ?1 AND query LIKE 'plays:%'
-                AND query NOT IN (
-                    SELECT 'plays:' || replace(entry.value ->> 'path', (list.value ->> '$.ranking.path') || '/entries/', '')
-                    FROM site_answer, json_each(site_answer.answer) AS list,
-                        json_each(list.value, '$.entries') AS entry
-                    WHERE site_answer.source = ?1 AND site_answer.query = 'rankings'
-                        AND list.value ->> '$.ranking.periodDays' = 7)",
+            "WITH pack AS MATERIALIZED (
+                SELECT pack.value ->> 'id' AS id,
+                        ifnull(pack.value ->> '$.publication.arrowcloudWeeklyPlayCount', 0) AS plays
+                    FROM site_answer, json_each(site_answer.answer, '$.packs') AS pack
+                    WHERE site_answer.source = ?1 AND site_answer.query = 'all-packs'
+            )
+            DELETE FROM site_answer WHERE source = ?1 AND (
+                (query LIKE 'charts:%' AND query NOT IN (SELECT 'charts:' || id FROM pack))
+                OR (query LIKE 'plays:%' AND query NOT IN (SELECT 'plays:' || id FROM pack WHERE plays > 0)))",
             [&path],
         )?;
         Ok(())
@@ -185,6 +172,8 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
             path,
             releases: all.releases,
             newest: newest.releases,
+            packs: all.packs,
+            step_artists: all.step_artists,
             rankings,
             tags,
             pack_levels,
@@ -196,7 +185,7 @@ fn load_sites(conn: &Connection) -> Result<Vec<Site>, Error> {
 
 fn replace(
     conn: &Connection,
-    publications: &[Publication],
+    joined: &[Joined],
     events: &[event::EventEntry],
     step_artists: &[StepArtist],
     sites: &[Site],
@@ -222,7 +211,7 @@ fn replace(
         insert_event.execute(params![path, value, search, slug, entry.ongoing])?;
     }
     let mut insert_publication = conn.prepare_cached(
-        "INSERT INTO publication (path, value, search, slug, indexers) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO publication (path, value, search, slug, indexers, site_packs) VALUES (?, ?, ?, ?, ?, ?)",
     )?;
     let mut insert_ranking = conn.prepare_cached(
         "INSERT OR REPLACE INTO publication_ranking (publication, ranking, position, entry)
@@ -230,7 +219,11 @@ fn replace(
     )?;
     let mut of_events = HashMap::<String, PackNumbers>::new();
     let mut of_artists = HashMap::<String, PackNumbers>::new();
-    for publication in publications {
+    for Joined {
+        publication,
+        site_packs,
+    } in joined
+    {
         let Some(path) = publication.path.as_deref() else {
             continue;
         };
@@ -252,16 +245,12 @@ fn replace(
                 indexers.insert(indexer);
             }
         }
-        for entry in &publication.ranking_entries {
-            if let Some(path) = entry.path.as_deref()
-                && let Some((indexer, _)) = path.split_once("/rankings/")
-            {
-                indexers.insert(indexer);
-            }
-        }
+        indexers.extend(site_packs.iter().map(|(indexer, _)| indexer.as_str()));
         let indexers = serde_json::to_string(&indexers.into_iter().collect::<Vec<_>>())
             .map_err(|error| error::internal(&error))?;
-        insert_publication.execute(params![path, value, search, slug, indexers])?;
+        let site_packs =
+            serde_json::to_string(site_packs).map_err(|error| error::internal(&error))?;
+        insert_publication.execute(params![path, value, search, slug, indexers, site_packs])?;
         for entry in &publication.ranking_entries {
             let Some(entry_path) = entry.path.as_deref() else {
                 continue;
@@ -273,7 +262,7 @@ fn replace(
             insert_ranking.execute(params![path, ranking, entry.position.unwrap_or(0), json])?;
         }
     }
-    insert_chart_hashes(conn, publications, sites)?;
+    insert_chart_hashes(conn, joined, sites)?;
     let mut update_event = conn.prepare_cached("UPDATE event SET value = ? WHERE path = ?")?;
     for entry in events {
         let mut event = entry.event.clone();
@@ -283,6 +272,7 @@ fn replace(
         let numbers = of_events.remove(&path).unwrap_or_default();
         event.publication_count = Some(numbers.count);
         event.publication_weekly_play_count = numbers.weekly_play_count;
+        event.arrowcloud_weekly_play_count = numbers.weekly_play_count;
         let value = serde_json::to_string(&event).map_err(|error| error::internal(&error))?;
         update_event.execute([&value, &path])?;
     }
@@ -301,7 +291,7 @@ struct PackNumbers {
 impl PackNumbers {
     fn add(&mut self, publication: &Publication) {
         self.count += 1;
-        if let Some(plays) = publication.weekly_play_count {
+        if let Some(plays) = publication.arrowcloud_weekly_play_count {
             self.weekly_play_count = Some(self.weekly_play_count.unwrap_or(0) + plays);
         }
         if let Some(time) = publication.publish_time.as_option() {
@@ -342,6 +332,7 @@ fn insert_step_artists(
         let stored = StepArtist {
             publication_count: Some(numbers.count),
             publication_weekly_play_count: numbers.weekly_play_count,
+            arrowcloud_weekly_play_count: numbers.weekly_play_count,
             latest_publish_time: numbers.latest_publish_time.clone().into(),
             tags: numbers.tags(),
             ..artist.clone()
@@ -381,27 +372,17 @@ fn insert_step_artists(
     Ok(())
 }
 
-fn insert_chart_hashes(
-    conn: &Connection,
-    publications: &[Publication],
-    sites: &[Site],
-) -> Result<(), Error> {
-    let mut pack_publications = HashMap::<(&str, &str), &str>::new();
-    for publication in publications {
-        let Some(path) = publication.path.as_deref() else {
-            continue;
-        };
-        for entry in &publication.ranking_entries {
-            let Some(entry_path) = entry.path.as_deref() else {
-                continue;
-            };
-            let Some((ranking, id)) = entry_path.rsplit_once("/entries/") else {
-                continue;
-            };
-            let Some((source, _)) = ranking.split_once("/rankings/") else {
-                continue;
-            };
-            pack_publications.insert((source, id), path);
+fn insert_chart_hashes(conn: &Connection, joined: &[Joined], sites: &[Site]) -> Result<(), Error> {
+    let mut publications = HashMap::<(&str, &str), &str>::new();
+    for Joined {
+        publication,
+        site_packs,
+    } in joined
+    {
+        for (indexer, id) in site_packs {
+            if let Some(path) = publication.path.as_deref() {
+                publications.insert((indexer, id), path);
+            }
         }
     }
     let mut insert_hash = conn.prepare_cached(
@@ -409,8 +390,7 @@ fn insert_chart_hashes(
     )?;
     for site in sites {
         for (id, songs) in &site.chart_songs {
-            let Some(publication) = pack_publications.get(&(site.path.as_str(), id.as_str()))
-            else {
+            let Some(publication) = publications.get(&(site.path.as_str(), id.as_str())) else {
                 continue;
             };
             for song in songs {
@@ -433,6 +413,10 @@ const STEP_ARTISTS: &str = "COALESCE(json_extract(publication.value, '$.stepArti
 const TAGS: &str = "COALESCE(json_extract(publication.value, '$.tags'), '[]')";
 const WEEKLY_PLAY_COUNT: &str =
     "CAST(json_extract(publication.value, '$.weeklyPlayCount') AS INTEGER)";
+const ARROWCLOUD_POPULARITY: &str = "publication.value ->> 'arrowcloudPopularity'";
+const ARROWCLOUD_WEEKLY_PLAY_COUNT: &str = "publication.value ->> 'arrowcloudWeeklyPlayCount'";
+const ARROWCLOUD_WEEKLY_PLAYER_COUNT: &str = "publication.value ->> 'arrowcloudWeeklyPlayerCount'";
+const ETTERNA_ONLINE_PLAY_COUNT: &str = "publication.value ->> 'etternaOnlinePlayCount'";
 const SONGS_KNOWN: &str = "ifnull(json_extract(publication.value, '$.songsKnown'), FALSE)";
 const PUBLISH_TIME: &str =
     "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(publication.value, '$.publishTime'))";
@@ -458,6 +442,8 @@ pub(crate) struct SongPublication {
     pub(crate) pack: Option<String>,
     pub(crate) event: Option<String>,
     pub(crate) tags: Vec<String>,
+    /// The indexer and the ID there of each site that knows the pack.
+    pub(crate) site_packs: Vec<(String, String)>,
 }
 
 /// Reads publications for the join of songs, or one of them.
@@ -470,7 +456,8 @@ pub(crate) fn song_publications(
             json_extract(publication.value, '$.displayName') AS display_name,
             COALESCE(json_extract(publication.value, '$.releases'), '[]') AS releases,
             json_extract(publication.value, '$.event') AS event,
-            COALESCE(json_extract(publication.value, '$.tags'), '[]') AS tags
+            COALESCE(json_extract(publication.value, '$.tags'), '[]') AS tags,
+            publication.site_packs
          FROM publication"
     );
     let sql = if only.is_some() {
@@ -488,6 +475,7 @@ pub(crate) fn song_publications(
             releases: row::json(row, "releases")?.unwrap_or_default(),
             event: row.get("event")?,
             tags: row::json(row, "tags")?.unwrap_or_default(),
+            site_packs: row::json(row, "site_packs")?.unwrap_or_default(),
         })
     };
     let mut statement = conn.prepare(&sql)?;
@@ -524,6 +512,22 @@ const TABLE: Table = Table {
         field("indexers", "publication.indexers", Kind::Texts),
         field("steps_types", STEPS_TYPES, Kind::Texts),
         field("weekly_play_count", WEEKLY_PLAY_COUNT, Kind::Number),
+        field("arrowcloud_popularity", ARROWCLOUD_POPULARITY, Kind::Number),
+        field(
+            "arrowcloud_weekly_play_count",
+            ARROWCLOUD_WEEKLY_PLAY_COUNT,
+            Kind::Number,
+        ),
+        field(
+            "arrowcloud_weekly_player_count",
+            ARROWCLOUD_WEEKLY_PLAYER_COUNT,
+            Kind::Number,
+        ),
+        field(
+            "etterna_online_play_count",
+            ETTERNA_ONLINE_PLAY_COUNT,
+            Kind::Number,
+        ),
         field("songs_known", SONGS_KNOWN, Kind::Flag),
     ],
     functions: functions::PUBLICATION,
@@ -538,6 +542,13 @@ const ORDERS: &[Order] = &[
     ("song_count", SONG_COUNT),
     ("publish_time", PUBLISH_TIME),
     ("weekly_play_count", WEEKLY_PLAY_COUNT),
+    ("arrowcloud_popularity", ARROWCLOUD_POPULARITY),
+    ("arrowcloud_weekly_play_count", ARROWCLOUD_WEEKLY_PLAY_COUNT),
+    (
+        "arrowcloud_weekly_player_count",
+        ARROWCLOUD_WEEKLY_PLAYER_COUNT,
+    ),
+    ("etterna_online_play_count", ETTERNA_ONLINE_PLAY_COUNT),
 ];
 
 fn select_sql() -> String {

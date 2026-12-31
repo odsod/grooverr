@@ -57,6 +57,10 @@ pub struct EventView<'a> {
     ///
     /// Field 12: `publication_weekly_play_count`
     pub publication_weekly_play_count: ::core::option::Option<i32>,
+    /// The plays of those packs on ArrowCloud in the last 7 days, added up. Not set if ArrowCloud counted none of the packs.
+    ///
+    /// Field 13: `arrowcloud_weekly_play_count`
+    pub arrowcloud_weekly_play_count: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for EventView<'a> {
@@ -179,6 +183,15 @@ impl<'a> ::buffa::MessageView<'a> for EventView<'a> {
                     ::buffa::types::decode_int32(&mut cur)?,
                 );
             }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.arrowcloud_weekly_play_count = Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -213,6 +226,7 @@ impl<'a> ::buffa::MessageView<'a> for EventView<'a> {
             publication_count: self.publication_count,
             library_publication_count: self.library_publication_count,
             publication_weekly_play_count: self.publication_weekly_play_count,
+            arrowcloud_weekly_play_count: self.arrowcloud_weekly_play_count,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -258,6 +272,9 @@ impl<'a> ::buffa::ViewEncode<'a> for EventView<'a> {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         if let Some(v) = self.publication_weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
@@ -306,6 +323,9 @@ impl<'a> ::buffa::ViewEncode<'a> for EventView<'a> {
         }
         if let Some(v) = self.publication_weekly_play_count {
             ::buffa::types::put_int32_field(12u32, v, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            ::buffa::types::put_int32_field(13u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -373,6 +393,13 @@ impl<'__a> ::serde::Serialize for EventView<'__a> {
             __map
                 .serialize_entry(
                     "publicationWeeklyPlayCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
+        }
+        if let ::core::option::Option::Some(__v) = self.arrowcloud_weekly_play_count {
+            __map
+                .serialize_entry(
+                    "arrowcloudWeeklyPlayCount",
                     &::buffa::json_helpers::ProtoJson(&__v),
                 )?;
         }
@@ -548,6 +575,13 @@ impl EventOwnedView {
     #[must_use]
     pub fn publication_weekly_play_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().publication_weekly_play_count
+    }
+    /// The plays of those packs on ArrowCloud in the last 7 days, added up. Not set if ArrowCloud counted none of the packs.
+    ///
+    /// Field 13: `arrowcloud_weekly_play_count`
+    #[must_use]
+    pub fn arrowcloud_weekly_play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().arrowcloud_weekly_play_count
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<EventView<'static>>> for EventOwnedView {

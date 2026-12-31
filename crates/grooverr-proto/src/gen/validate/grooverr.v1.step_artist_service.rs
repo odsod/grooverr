@@ -159,7 +159,7 @@ impl ::protovalidate_buffa::Validate for ListStepArtistsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time)(, *-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time))*)?$",
+                                    "^(-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time|arrowcloud_weekly_play_count|itgcontent_score)(, *-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time|arrowcloud_weekly_play_count|itgcontent_score))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -190,7 +190,7 @@ impl ::protovalidate_buffa::Validate for ListStepArtistsRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `latest_publish_time`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `latest_publish_time`, `arrowcloud_weekly_play_count`, `itgcontent_score`",
                             ),
                             for_key: false,
                         });
@@ -274,7 +274,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListStepArtistsRequestVi
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time)(, *-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time))*)?$",
+                                    "^(-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time|arrowcloud_weekly_play_count|itgcontent_score)(, *-?(display_name|publication_count|library_publication_count|publication_weekly_play_count|latest_publish_time|arrowcloud_weekly_play_count|itgcontent_score))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -305,7 +305,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListStepArtistsRequestVi
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `latest_publish_time`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `latest_publish_time`, `arrowcloud_weekly_play_count`, `itgcontent_score`",
                             ),
                             for_key: false,
                         });

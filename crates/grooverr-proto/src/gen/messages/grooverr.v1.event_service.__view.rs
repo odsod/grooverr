@@ -270,7 +270,8 @@ pub struct ListEventsRequestView<'a> {
     /// - `search("words")`: events with all of these words in the name.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
-    /// - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
+    /// - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`,
+    ///   `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
     ///   finds those that are not set.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -282,7 +283,7 @@ pub struct ListEventsRequestView<'a> {
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
     ///
     /// Field 4: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -570,7 +571,8 @@ impl ListEventsRequestOwnedView {
     /// - `search("words")`: events with all of these words in the name.
     /// - Text: `display_name`, `organizer`, `location`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `state`. With `==`, `!=` and `in`.
-    /// - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
+    /// - Numbers: `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`,
+    ///   `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null`
     ///   finds those that are not set.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
@@ -585,7 +587,7 @@ impl ListEventsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, what is on now, then what comes, then the newest year.
     ///
     /// Field 4: `order_by`
     #[must_use]

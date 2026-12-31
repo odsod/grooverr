@@ -186,7 +186,7 @@ impl ::protovalidate_buffa::Validate for ListPublicationSongsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|artist|length_seconds|weekly_play_count)(, *-?(display_name|artist|length_seconds|weekly_play_count))*)?$",
+                                    "^(-?(display_name|artist|length_seconds|weekly_play_count|arrowcloud_weekly_play_count)(, *-?(display_name|artist|length_seconds|weekly_play_count|arrowcloud_weekly_play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -217,7 +217,7 @@ impl ::protovalidate_buffa::Validate for ListPublicationSongsRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `length_seconds`, `weekly_play_count`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `length_seconds`, `weekly_play_count`, `arrowcloud_weekly_play_count`",
                             ),
                             for_key: false,
                         });
@@ -328,7 +328,7 @@ for __buffa::view::ListPublicationSongsRequestView<'_> {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|artist|length_seconds|weekly_play_count)(, *-?(display_name|artist|length_seconds|weekly_play_count))*)?$",
+                                    "^(-?(display_name|artist|length_seconds|weekly_play_count|arrowcloud_weekly_play_count)(, *-?(display_name|artist|length_seconds|weekly_play_count|arrowcloud_weekly_play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -359,7 +359,7 @@ for __buffa::view::ListPublicationSongsRequestView<'_> {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `length_seconds`, `weekly_play_count`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `artist`, `length_seconds`, `weekly_play_count`, `arrowcloud_weekly_play_count`",
                             ),
                             for_key: false,
                         });

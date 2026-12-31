@@ -283,9 +283,9 @@ pub struct ListPublicationSongsRequestView<'a> {
     /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
     ///   its order.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
-    /// - Lists of paths: `indexers`, the sites that offer or rank it, `step_artists` and `other_publications`. With `in` and `size()`.
+    /// - Lists of paths: `indexers`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
     /// - List of text: `tags`, those of its pack. With `in` and `size()`.
     /// - Yes or no: `repeat`. `!repeat` leaves out a song that a more played pack has too.
     ///
@@ -296,7 +296,7 @@ pub struct ListPublicationSongsRequestView<'a> {
     /// - By title: `search("butterfly")`
     /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
     /// - What people play at a level, and the library does not have: `min_level <= 11 && max_level >= 9 && song == null && !repeat`, with `order_by`
-    ///   `-weekly_play_count`
+    ///   `-arrowcloud_weekly_play_count`
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -619,9 +619,9 @@ impl ListPublicationSongsRequestOwnedView {
     /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
     ///   its order.
     /// - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+    /// - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
     /// - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
-    /// - Lists of paths: `indexers`, the sites that offer or rank it, `step_artists` and `other_publications`. With `in` and `size()`.
+    /// - Lists of paths: `indexers`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
     /// - List of text: `tags`, those of its pack. With `in` and `size()`.
     /// - Yes or no: `repeat`. `!repeat` leaves out a song that a more played pack has too.
     ///
@@ -632,7 +632,7 @@ impl ListPublicationSongsRequestOwnedView {
     /// - By title: `search("butterfly")`
     /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
     /// - What people play at a level, and the library does not have: `min_level <= 11 && max_level >= 9 && song == null && !repeat`, with `order_by`
-    ///   `-weekly_play_count`
+    ///   `-arrowcloud_weekly_play_count`
     ///
     /// Field 4: `filter`
     #[must_use]

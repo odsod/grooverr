@@ -554,7 +554,7 @@ fn four_packs() -> impl Fn(&str) -> Reply + Send + Sync + 'static {
 }
 
 #[tokio::test]
-async fn weekly_play_count_and_its_order() {
+async fn numbers_of_a_site_are_fields_with_their_orders() {
     let arrowcloud = FakeSite::start(weekly_site()).await;
     let smo = FakeSite::start(four_packs()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
@@ -569,10 +569,28 @@ async fn weekly_play_count_and_its_order() {
             .unwrap()
             .clone()
     };
-    assert_eq!(find("Alpha Pack")["weeklyPlayCount"], 5);
-    assert_eq!(find("Beta Pack")["weeklyPlayCount"], 9);
-    assert!(find("Gamma Pack").get("weeklyPlayCount").is_none());
-    assert!(find("Delta Pack").get("weeklyPlayCount").is_none());
+    assert_eq!(find("Alpha Pack")["arrowcloudWeeklyPlayCount"], 5);
+    assert_eq!(find("Beta Pack")["arrowcloudWeeklyPlayCount"], 9);
+    let beta = find("Beta Pack");
+    assert_eq!(beta["arrowcloudPopularity"], 100.0, "{beta}");
+    assert_eq!(beta["arrowcloudWeeklyPlayerCount"], 2, "{beta}");
+    assert_eq!(beta["arrowcloudWeeklyPlayCounts"], json!([0, 9]), "{beta}");
+    assert_eq!(
+        beta["arrowcloudWeeklyPlayerCounts"],
+        json!([1, 2]),
+        "{beta}"
+    );
+    assert!(beta.get("etternaOnlinePlayCount").is_none(), "{beta}");
+    assert!(
+        find("Gamma Pack")
+            .get("arrowcloudWeeklyPlayCount")
+            .is_none()
+    );
+    assert!(
+        find("Delta Pack")
+            .get("arrowcloudWeeklyPlayCount")
+            .is_none()
+    );
 
     let names = |answer: &Json| {
         answer["results"]
@@ -586,7 +604,7 @@ async fn weekly_play_count_and_its_order() {
         .member()
         .call(
             "ListPublications",
-            json!({"order_by": "-weekly_play_count"}),
+            json!({"order_by": "-arrowcloud_weekly_play_count"}),
         )
         .await
         .unwrap();
@@ -597,7 +615,10 @@ async fn weekly_play_count_and_its_order() {
     );
     let lowest = server
         .member()
-        .call("ListPublications", json!({"order_by": "weekly_play_count"}))
+        .call(
+            "ListPublications",
+            json!({"order_by": "arrowcloud_weekly_play_count"}),
+        )
         .await
         .unwrap();
     assert_eq!(
@@ -605,6 +626,27 @@ async fn weekly_play_count_and_its_order() {
         ["Alpha Pack", "Beta Pack", "Gamma Pack", "Delta Pack"],
         "{lowest}"
     );
+
+    // A site that is off takes only its own numbers away.
+    server
+        .admin()
+        .call(
+            "UpdateIndexer",
+            json!({"path": "indexers/arrowcloud", "indexer": {"enabled": false}, "update_mask": "enabled"}),
+        )
+        .await
+        .unwrap();
+    let counted = json!({"filter": "arrowcloud_popularity != null"});
+    short_until(&server, || async {
+        server
+            .list("ListPublications", counted.clone())
+            .await
+            .is_empty()
+    })
+    .await;
+    let rest = server.list("ListPublications", json!({})).await;
+    assert_eq!(rest.len(), 4, "{rest:?}");
+    assert!(rest.iter().all(|pack| pack["songCount"] == 1), "{rest:?}");
 }
 
 /// The requests for the songs and the plays of packs, in their order.
@@ -665,12 +707,11 @@ async fn discovery_ac26_songs_have_their_own_plays_and_one_in_two_packs_can_show
     let smo = FakeSite::start(four_packs()).await;
     let server = arrowcloud_server(&arrowcloud, &smo).await;
     let list = async |filter: &str| {
-        let request =
-            json!({"parent": "publications/-", "order_by": "-weekly_play_count", "filter": filter});
+        let request = json!({"parent": "publications/-", "order_by": "-arrowcloud_weekly_play_count", "filter": filter});
         server.list("ListPublicationSongs", request).await
     };
     short_until(&server, || async {
-        let songs = list("weekly_play_count > 0").await;
+        let songs = list("arrowcloud_weekly_play_count > 0").await;
         songs.len() == 4
             && list("other_publications.size() == 1").await.len() == 2
             && list("!repeat").await.len() == 5
@@ -679,7 +720,7 @@ async fn discovery_ac26_songs_have_their_own_plays_and_one_in_two_packs_can_show
     let plays = |songs: &[Json]| {
         let of = |song: &Json| {
             let name = song["displayName"].as_str().unwrap().to_owned();
-            (name, song["weeklyPlayCount"].as_i64())
+            (name, song["arrowcloudWeeklyPlayCount"].as_i64())
         };
         songs.iter().map(of).collect::<Vec<_>>()
     };
@@ -706,7 +747,7 @@ async fn discovery_ac26_songs_have_their_own_plays_and_one_in_two_packs_can_show
         repeats[0]["otherPublications"],
         json!(["publications/beta-pack"])
     );
-    assert_eq!(repeats[0]["weeklyPlayCount"], 4);
+    assert_eq!(repeats[0]["arrowcloudWeeklyPlayCount"], 4);
 }
 
 #[tokio::test]

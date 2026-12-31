@@ -116,6 +116,16 @@ pub struct Event {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub publication_weekly_play_count: ::core::option::Option<i32>,
+    /// The plays of those packs on ArrowCloud in the last 7 days, added up. Not set if ArrowCloud counted none of the packs.
+    ///
+    /// Field 13: `arrowcloud_weekly_play_count`
+    #[serde(
+        rename = "arrowcloudWeeklyPlayCount",
+        alias = "arrowcloud_weekly_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub arrowcloud_weekly_play_count: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -135,6 +145,7 @@ impl ::core::fmt::Debug for Event {
             .field("publication_count", &self.publication_count)
             .field("library_publication_count", &self.library_publication_count)
             .field("publication_weekly_play_count", &self.publication_weekly_play_count)
+            .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
             .finish()
     }
 }
@@ -254,6 +265,13 @@ impl Event {
         self.publication_weekly_play_count = Some(value);
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::arrowcloud_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_arrowcloud_weekly_play_count(mut self, value: i32) -> Self {
+        self.arrowcloud_weekly_play_count = Some(value);
+        self
+    }
 }
 ::buffa::impl_default_instance!(Event);
 impl ::buffa_descriptor::reflect::Reflectable for Event {
@@ -365,6 +383,9 @@ impl ::buffa::Message for Event {
         if let Some(v) = self.publication_weekly_play_count {
             size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
         }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -410,6 +431,9 @@ impl ::buffa::Message for Event {
         }
         if let Some(v) = self.publication_weekly_play_count {
             ::buffa::types::put_int32_field(12u32, v, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            ::buffa::types::put_int32_field(13u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -551,6 +575,15 @@ impl ::buffa::Message for Event {
                     ::buffa::types::decode_int32(buf)?,
                 );
             }
+            13u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.arrowcloud_weekly_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -571,6 +604,7 @@ impl ::buffa::Message for Event {
         self.publication_count = ::core::option::Option::None;
         self.library_publication_count = ::core::option::Option::None;
         self.publication_weekly_play_count = ::core::option::Option::None;
+        self.arrowcloud_weekly_play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

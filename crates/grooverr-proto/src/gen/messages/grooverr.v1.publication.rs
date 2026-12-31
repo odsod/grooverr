@@ -3,7 +3,7 @@
 
 /// A pack as its makers published it, joined from all sites that are on. It is the catalogue: what there is, and what is popular.
 ///
-/// Start here to find a pack. `releases` says which sites offer it, `ranking_entries` what sites measure about it, and `pack` if the
+/// Start here to find a pack. `releases` says which sites offer it, the fields with the name of a site what that site measures, and `pack` if the
 /// library has it. To get it, give the first of `releases` to CreateDownload. A page for people calls it a pack.
 ///
 /// Packs of the same name are one publication. Grooverr makes it from what the sites said, once a day, so nobody can change it. Only
@@ -141,6 +141,67 @@ pub struct Publication {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub ranking_entries: ::buffa::alloc::vec::Vec<RankingEntry>,
+    /// Its popularity on ArrowCloud, which the site works out from the plays of several weeks. Compare it only with that of other packs. Like all fields with
+    /// the name of a site, it is not set if that site is off, was not read yet, or does not know the pack.
+    ///
+    /// Field 15: `arrowcloud_popularity`
+    #[serde(
+        rename = "arrowcloudPopularity",
+        alias = "arrowcloud_popularity",
+        with = "::buffa::json_helpers::opt_double",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub arrowcloud_popularity: ::core::option::Option<f64>,
+    /// Its plays on ArrowCloud in the last 7 days. It is the best number to sort by for what is popular now. Not set does not mean that nobody plays it.
+    ///
+    /// Field 16: `arrowcloud_weekly_play_count`
+    #[serde(
+        rename = "arrowcloudWeeklyPlayCount",
+        alias = "arrowcloud_weekly_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub arrowcloud_weekly_play_count: ::core::option::Option<i32>,
+    /// How many people played it on ArrowCloud in the last 7 days.
+    ///
+    /// Field 17: `arrowcloud_weekly_player_count`
+    #[serde(
+        rename = "arrowcloudWeeklyPlayerCount",
+        alias = "arrowcloud_weekly_player_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub arrowcloud_weekly_player_count: ::core::option::Option<i32>,
+    /// Its plays on ArrowCloud in each week, the oldest first. Each number is for 7 days, and the last one is `arrowcloud_weekly_play_count`.
+    ///
+    /// Field 18: `arrowcloud_weekly_play_counts`
+    #[serde(
+        rename = "arrowcloudWeeklyPlayCounts",
+        alias = "arrowcloud_weekly_play_counts",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub arrowcloud_weekly_play_counts: ::buffa::alloc::vec::Vec<i32>,
+    /// How many people played it on ArrowCloud in each week, the oldest first. The last one is `arrowcloud_weekly_player_count`.
+    ///
+    /// Field 19: `arrowcloud_weekly_player_counts`
+    #[serde(
+        rename = "arrowcloudWeeklyPlayerCounts",
+        alias = "arrowcloud_weekly_player_counts",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub arrowcloud_weekly_player_counts: ::buffa::alloc::vec::Vec<i32>,
+    /// All its plays on Etterna Online since the site has it, on a keyboard. An old pack has had more time to get them.
+    ///
+    /// Field 20: `etterna_online_play_count`
+    #[serde(
+        rename = "etternaOnlinePlayCount",
+        alias = "etterna_online_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub etterna_online_play_count: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -162,6 +223,18 @@ impl ::core::fmt::Debug for Publication {
             .field("weekly_play_count", &self.weekly_play_count)
             .field("songs_known", &self.songs_known)
             .field("ranking_entries", &self.ranking_entries)
+            .field("arrowcloud_popularity", &self.arrowcloud_popularity)
+            .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
+            .field(
+                "arrowcloud_weekly_player_count",
+                &self.arrowcloud_weekly_player_count,
+            )
+            .field("arrowcloud_weekly_play_counts", &self.arrowcloud_weekly_play_counts)
+            .field(
+                "arrowcloud_weekly_player_counts",
+                &self.arrowcloud_weekly_player_counts,
+            )
+            .field("etterna_online_play_count", &self.etterna_online_play_count)
             .finish()
     }
 }
@@ -232,6 +305,34 @@ impl Publication {
     ///Sets [`Self::songs_known`] to `Some(value)`, consuming and returning `self`.
     pub fn with_songs_known(mut self, value: bool) -> Self {
         self.songs_known = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::arrowcloud_popularity`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_arrowcloud_popularity(mut self, value: f64) -> Self {
+        self.arrowcloud_popularity = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::arrowcloud_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_arrowcloud_weekly_play_count(mut self, value: i32) -> Self {
+        self.arrowcloud_weekly_play_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::arrowcloud_weekly_player_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_arrowcloud_weekly_player_count(mut self, value: i32) -> Self {
+        self.arrowcloud_weekly_player_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::etterna_online_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_etterna_online_play_count(mut self, value: i32) -> Self {
+        self.etterna_online_play_count = Some(value);
         self
     }
 }
@@ -371,6 +472,34 @@ impl ::buffa::Message for Publication {
         if self.songs_known.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
+        if self.arrowcloud_popularity.is_some() {
+            size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if let Some(v) = self.arrowcloud_weekly_player_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if !self.arrowcloud_weekly_play_counts.is_empty() {
+            let payload: u64 = self
+                .arrowcloud_weekly_play_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 2u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
+        if !self.arrowcloud_weekly_player_counts.is_empty() {
+            let payload: u64 = self
+                .arrowcloud_weekly_player_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            size += 2u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
+        if let Some(v) = self.etterna_online_play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -445,6 +574,40 @@ impl ::buffa::Message for Publication {
         }
         if let Some(v) = self.songs_known {
             ::buffa::types::put_bool_field(14u32, v, buf);
+        }
+        if let Some(v) = self.arrowcloud_popularity {
+            ::buffa::types::put_double_field(15u32, v, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            ::buffa::types::put_int32_field(16u32, v, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_player_count {
+            ::buffa::types::put_int32_field(17u32, v, buf);
+        }
+        if !self.arrowcloud_weekly_play_counts.is_empty() {
+            let payload: u64 = self
+                .arrowcloud_weekly_play_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(18u32, payload, buf);
+            for &v in &self.arrowcloud_weekly_play_counts {
+                ::buffa::types::encode_int32(v, buf);
+            }
+        }
+        if !self.arrowcloud_weekly_player_counts.is_empty() {
+            let payload: u64 = self
+                .arrowcloud_weekly_player_counts
+                .iter()
+                .map(|&v| ::buffa::types::int32_encoded_len(v) as u64)
+                .sum::<u64>();
+            ::buffa::types::put_len_delimited_header(19u32, payload, buf);
+            for &v in &self.arrowcloud_weekly_player_counts {
+                ::buffa::types::encode_int32(v, buf);
+            }
+        }
+        if let Some(v) = self.etterna_online_play_count {
+            ::buffa::types::put_int32_field(20u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -634,6 +797,124 @@ impl ::buffa::Message for Publication {
                     ::buffa::types::decode_bool(buf)?,
                 );
             }
+            15u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                self.arrowcloud_popularity = ::core::option::Option::Some(
+                    ::buffa::types::decode_double(buf)?,
+                );
+            }
+            16u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.arrowcloud_weekly_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            17u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.arrowcloud_weekly_player_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            18u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_int32(
+                            &buf.chunk()[..len],
+                            &mut self.arrowcloud_weekly_play_counts,
+                            len,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.arrowcloud_weekly_play_counts.reserve(len);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.arrowcloud_weekly_play_counts
+                                .push(::buffa::types::decode_int32_packed(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.arrowcloud_weekly_play_counts
+                        .push(::buffa::types::decode_int32(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
+            19u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_int32(
+                            &buf.chunk()[..len],
+                            &mut self.arrowcloud_weekly_player_counts,
+                            len,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.arrowcloud_weekly_player_counts.reserve(len);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.arrowcloud_weekly_player_counts
+                                .push(::buffa::types::decode_int32_packed(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Varint {
+                    self.arrowcloud_weekly_player_counts
+                        .push(::buffa::types::decode_int32(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
+            20u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.etterna_online_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -656,6 +937,12 @@ impl ::buffa::Message for Publication {
         self.tags.clear();
         self.weekly_play_count = ::core::option::Option::None;
         self.songs_known = ::core::option::Option::None;
+        self.arrowcloud_popularity = ::core::option::Option::None;
+        self.arrowcloud_weekly_play_count = ::core::option::Option::None;
+        self.arrowcloud_weekly_player_count = ::core::option::Option::None;
+        self.arrowcloud_weekly_play_counts.clear();
+        self.arrowcloud_weekly_player_counts.clear();
+        self.etterna_online_play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

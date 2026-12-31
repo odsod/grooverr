@@ -159,7 +159,7 @@ impl ::protovalidate_buffa::Validate for ListPublicationsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|song_count|publish_time|weekly_play_count)(, *-?(display_name|song_count|publish_time|weekly_play_count))*)?$",
+                                    "^(-?(display_name|song_count|publish_time|weekly_play_count|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count)(, *-?(display_name|song_count|publish_time|weekly_play_count|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -190,7 +190,7 @@ impl ::protovalidate_buffa::Validate for ListPublicationsRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `publish_time`, `weekly_play_count`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `publish_time`, `weekly_play_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`, `arrowcloud_weekly_player_count`, `etterna_online_play_count`",
                             ),
                             for_key: false,
                         });
@@ -274,7 +274,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListPublicationsRequestV
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|song_count|publish_time|weekly_play_count)(, *-?(display_name|song_count|publish_time|weekly_play_count))*)?$",
+                                    "^(-?(display_name|song_count|publish_time|weekly_play_count|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count)(, *-?(display_name|song_count|publish_time|weekly_play_count|arrowcloud_popularity|arrowcloud_weekly_play_count|arrowcloud_weekly_player_count|etterna_online_play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -305,7 +305,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListPublicationsRequestV
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `publish_time`, `weekly_play_count`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `song_count`, `publish_time`, `weekly_play_count`, `arrowcloud_popularity`, `arrowcloud_weekly_play_count`, `arrowcloud_weekly_player_count`, `etterna_online_play_count`",
                             ),
                             for_key: false,
                         });

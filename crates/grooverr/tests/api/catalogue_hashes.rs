@@ -346,7 +346,7 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
             config.indexer_sites.insert("stepmania-online", smo_url);
             let conn = rusqlite::Connection::open(&database).unwrap();
             conn.execute(
-                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = ? AND query = 'rankings'",
+                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = ? AND query = 'all-packs'",
                 [ARROWCLOUD],
             )
             .unwrap();
@@ -370,7 +370,7 @@ async fn hashes_follow_updated_at_and_go_with_the_pack() {
             config.indexer_sites.insert("stepmania-online", smo_url);
             let conn = rusqlite::Connection::open(&database).unwrap();
             conn.execute(
-                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = ? AND query = 'rankings'",
+                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = ? AND query = 'all-packs'",
                 [ARROWCLOUD],
             )
             .unwrap();

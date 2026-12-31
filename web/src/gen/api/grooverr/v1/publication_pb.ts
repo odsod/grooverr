@@ -21,12 +21,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication.proto.
  */
 export const file_grooverr_v1_publication: GenFile = /*@__PURE__*/
-  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEi3gUKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSKwoFZXZlbnQYByABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQaAQMSQAoMc3RlcF9hcnRpc3RzGAggAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSOwoLc3RlcHNfdHlwZXMYCSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEi8KBmxldmVscxgKIAMoCzIXLmdyb292ZXJyLnYxLkxldmVsQ291bnRCBopPAxoBAxIcCgR0YWdzGAwgAygJQg66SAWSAQIYAYpPAxoBAxIoChF3ZWVrbHlfcGxheV9jb3VudBgNIAEoBUINukgEGgIoAIpPAxoBAxIbCgtzb25nc19rbm93bhgOIAEoCEIGik8DGgEDEjoKD3JhbmtpbmdfZW50cmllcxgLIAMoCzIZLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeUIGik8DGgEDOlmST1YKGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uEh1wdWJsaWNhdGlvbnMve3B1YmxpY2F0aW9uX2lkfRoLcHVibGljYXRpb24iDHB1YmxpY2F0aW9uc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_ranking_entry, file_grooverr_v1_steps_type]);
+  fileDesc("Ch1ncm9vdmVyci92MS9wdWJsaWNhdGlvbi5wcm90bxILZ3Jvb3ZlcnIudjEioggKC1B1YmxpY2F0aW9uEhQKBHBhdGgYASABKAlCBopPAxoBAxIcCgxkaXNwbGF5X25hbWUYAiABKAlCBopPAxoBAxI6CghyZWxlYXNlcxgDIAMoCUIoukgHkgEECAEYAYpPGxIWZ3Jvb3ZlcnIuZGFuY2UvcmVsZWFzZRoBAxIpCgRwYWNrGAQgASgJQhuKTxgSE2dyb292ZXJyLmRhbmNlL3BhY2saAQMSIQoKc29uZ19jb3VudBgFIAEoBUINukgEGgIoAIpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSKwoFZXZlbnQYByABKAlCHIpPGRIUZ3Jvb3ZlcnIuZGFuY2UvZXZlbnQaAQMSQAoMc3RlcF9hcnRpc3RzGAggAygJQiq6SAWSAQIYAYpPHxIaZ3Jvb3ZlcnIuZGFuY2Uvc3RlcC1hcnRpc3QaAQMSOwoLc3RlcHNfdHlwZXMYCSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEi8KBmxldmVscxgKIAMoCzIXLmdyb292ZXJyLnYxLkxldmVsQ291bnRCBopPAxoBAxIcCgR0YWdzGAwgAygJQg66SAWSAQIYAYpPAxoBAxIoChF3ZWVrbHlfcGxheV9jb3VudBgNIAEoBUINukgEGgIoAIpPAxoBAxIbCgtzb25nc19rbm93bhgOIAEoCEIGik8DGgEDEjoKD3JhbmtpbmdfZW50cmllcxgLIAMoCzIZLmdyb292ZXJyLnYxLlJhbmtpbmdFbnRyeUIGik8DGgEDEiwKFWFycm93Y2xvdWRfcG9wdWxhcml0eRgPIAEoAUINukgEEgJAAYpPAxoBAxIzChxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50GBAgASgFQg26SAQaAigAik8DGgEDEjUKHmFycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudBgRIAEoBUINukgEGgIoAIpPAxoBAxI5Ch1hcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50cxgSIAMoBUISukgJkgEGIgQaAigAik8DGgEDEjsKH2Fycm93Y2xvdWRfd2Vla2x5X3BsYXllcl9jb3VudHMYEyADKAVCErpICZIBBiIEGgIoAIpPAxoBAxIwChlldHRlcm5hX29ubGluZV9wbGF5X2NvdW50GBQgASgFQg26SAQaAigAik8DGgEDOlmST1YKGmdyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uEh1wdWJsaWNhdGlvbnMve3B1YmxpY2F0aW9uX2lkfRoLcHVibGljYXRpb24iDHB1YmxpY2F0aW9uc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_level_count, file_grooverr_v1_ranking_entry, file_grooverr_v1_steps_type]);
 
 /**
  * A pack as its makers published it, joined from all sites that are on. It is the catalogue: what there is, and what is popular.
  *
- * Start here to find a pack. `releases` says which sites offer it, `ranking_entries` what sites measure about it, and `pack` if the
+ * Start here to find a pack. `releases` says which sites offer it, the fields with the name of a site what that site measures, and `pack` if the
  * library has it. To get it, give the first of `releases` to CreateDownload. A page for people calls it a pack.
  *
  * Packs of the same name are one publication. Grooverr makes it from what the sites said, once a day, so nobody can change it. Only
@@ -139,6 +139,49 @@ export type Publication = Message<"grooverr.v1.Publication"> & {
    * @generated from field: repeated grooverr.v1.RankingEntry ranking_entries = 11;
    */
   rankingEntries: RankingEntry[];
+
+  /**
+   * Its popularity on ArrowCloud, which the site works out from the plays of several weeks. Compare it only with that of other packs. Like all fields with
+   * the name of a site, it is not set if that site is off, was not read yet, or does not know the pack.
+   *
+   * @generated from field: double arrowcloud_popularity = 15;
+   */
+  arrowcloudPopularity: number;
+
+  /**
+   * Its plays on ArrowCloud in the last 7 days. It is the best number to sort by for what is popular now. Not set does not mean that nobody plays it.
+   *
+   * @generated from field: int32 arrowcloud_weekly_play_count = 16;
+   */
+  arrowcloudWeeklyPlayCount: number;
+
+  /**
+   * How many people played it on ArrowCloud in the last 7 days.
+   *
+   * @generated from field: int32 arrowcloud_weekly_player_count = 17;
+   */
+  arrowcloudWeeklyPlayerCount: number;
+
+  /**
+   * Its plays on ArrowCloud in each week, the oldest first. Each number is for 7 days, and the last one is `arrowcloud_weekly_play_count`.
+   *
+   * @generated from field: repeated int32 arrowcloud_weekly_play_counts = 18;
+   */
+  arrowcloudWeeklyPlayCounts: number[];
+
+  /**
+   * How many people played it on ArrowCloud in each week, the oldest first. The last one is `arrowcloud_weekly_player_count`.
+   *
+   * @generated from field: repeated int32 arrowcloud_weekly_player_counts = 19;
+   */
+  arrowcloudWeeklyPlayerCounts: number[];
+
+  /**
+   * All its plays on Etterna Online since the site has it, on a keyboard. An old pack has had more time to get them.
+   *
+   * @generated from field: int32 etterna_online_play_count = 20;
+   */
+  etternaOnlinePlayCount: number;
 };
 
 /**

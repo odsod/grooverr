@@ -93,6 +93,28 @@ pub struct StepArtist {
         ::buffa_types::google::protobuf::Timestamp,
         ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
     >,
+    /// The plays of those packs on ArrowCloud in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists
+    /// counts for each of them. Not set if ArrowCloud counted none of the packs.
+    ///
+    /// Field 9: `arrowcloud_weekly_play_count`
+    #[serde(
+        rename = "arrowcloudWeeklyPlayCount",
+        alias = "arrowcloud_weekly_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub arrowcloud_weekly_play_count: ::core::option::Option<i32>,
+    /// Their score on itgcontent.net. The site gives a higher one to those with new packs that people play, and does not say how it works it out. Not set if the
+    /// site does not have them, is off, or was not read yet.
+    ///
+    /// Field 10: `itgcontent_score`
+    #[serde(
+        rename = "itgcontentScore",
+        alias = "itgcontent_score",
+        with = "::buffa::json_helpers::opt_double",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub itgcontent_score: ::core::option::Option<f64>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -108,6 +130,8 @@ impl ::core::fmt::Debug for StepArtist {
             .field("publication_weekly_play_count", &self.publication_weekly_play_count)
             .field("tags", &self.tags)
             .field("latest_publish_time", &self.latest_publish_time)
+            .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
+            .field("itgcontent_score", &self.itgcontent_score)
             .finish()
     }
 }
@@ -158,6 +182,20 @@ impl StepArtist {
     ///Sets [`Self::publication_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
     pub fn with_publication_weekly_play_count(mut self, value: i32) -> Self {
         self.publication_weekly_play_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::arrowcloud_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_arrowcloud_weekly_play_count(mut self, value: i32) -> Self {
+        self.arrowcloud_weekly_play_count = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::itgcontent_score`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_itgcontent_score(mut self, value: f64) -> Self {
+        self.itgcontent_score = Some(value);
         self
     }
 }
@@ -264,6 +302,12 @@ impl ::buffa::Message for StepArtist {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            size += 1u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
+        if self.itgcontent_score.is_some() {
+            size += 1u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -302,6 +346,12 @@ impl ::buffa::Message for StepArtist {
                 buf,
             );
             self.latest_publish_time.write_to(__cache, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            ::buffa::types::put_int32_field(9u32, v, buf);
+        }
+        if let Some(v) = self.itgcontent_score {
+            ::buffa::types::put_double_field(10u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -398,6 +448,24 @@ impl ::buffa::Message for StepArtist {
                     ctx,
                 )?;
             }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.arrowcloud_weekly_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Fixed64,
+                )?;
+                self.itgcontent_score = ::core::option::Option::Some(
+                    ::buffa::types::decode_double(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -414,6 +482,8 @@ impl ::buffa::Message for StepArtist {
         self.publication_weekly_play_count = ::core::option::Option::None;
         self.tags.clear();
         self.latest_publish_time = ::buffa::MessageField::none();
+        self.arrowcloud_weekly_play_count = ::core::option::Option::None;
+        self.itgcontent_score = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

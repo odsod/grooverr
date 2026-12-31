@@ -159,6 +159,18 @@ pub struct PublicationSong {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub ranking_entries: ::buffa::alloc::vec::Vec<RankingEntry>,
+    /// The plays of all its charts on ArrowCloud in 7 days, added up. It is the best number to sort by for what people play now. ArrowCloud seems to leave
+    /// failed plays out of the lists that Grooverr counts, so compare songs by it, and do not compare it with the number of a pack. Each pack is counted about
+    /// once a week. Not set if its pack was not counted, which does not mean that nobody plays it.
+    ///
+    /// Field 18: `arrowcloud_weekly_play_count`
+    #[serde(
+        rename = "arrowcloudWeeklyPlayCount",
+        alias = "arrowcloud_weekly_play_count",
+        with = "::buffa::json_helpers::opt_int32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    pub arrowcloud_weekly_play_count: ::core::option::Option<i32>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -183,6 +195,7 @@ impl ::core::fmt::Debug for PublicationSong {
             .field("other_publications", &self.other_publications)
             .field("repeat", &self.repeat)
             .field("ranking_entries", &self.ranking_entries)
+            .field("arrowcloud_weekly_play_count", &self.arrowcloud_weekly_play_count)
             .finish()
     }
 }
@@ -291,6 +304,13 @@ impl PublicationSong {
     ///Sets [`Self::repeat`] to `Some(value)`, consuming and returning `self`.
     pub fn with_repeat(mut self, value: bool) -> Self {
         self.repeat = Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::arrowcloud_weekly_play_count`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_arrowcloud_weekly_play_count(mut self, value: i32) -> Self {
+        self.arrowcloud_weekly_play_count = Some(value);
         self
     }
 }
@@ -429,6 +449,9 @@ impl ::buffa::Message for PublicationSong {
         if self.repeat.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -499,6 +522,9 @@ impl ::buffa::Message for PublicationSong {
         }
         if let Some(v) = self.repeat {
             ::buffa::types::put_bool_field(17u32, v, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            ::buffa::types::put_int32_field(18u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -687,6 +713,15 @@ impl ::buffa::Message for PublicationSong {
                     ::buffa::types::decode_bool(buf)?,
                 );
             }
+            18u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.arrowcloud_weekly_play_count = ::core::option::Option::Some(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -712,6 +747,7 @@ impl ::buffa::Message for PublicationSong {
         self.weekly_play_count = ::core::option::Option::None;
         self.other_publications.clear();
         self.repeat = ::core::option::Option::None;
+        self.arrowcloud_weekly_play_count = ::core::option::Option::None;
         self.__buffa_unknown_fields.clear();
     }
 }

@@ -159,7 +159,7 @@ impl ::protovalidate_buffa::Validate for ListEventsRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count)(, *-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count))*)?$",
+                                    "^(-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count|arrowcloud_weekly_play_count)(, *-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count|arrowcloud_weekly_play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -190,7 +190,7 @@ impl ::protovalidate_buffa::Validate for ListEventsRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `arrowcloud_weekly_play_count`",
                             ),
                             for_key: false,
                         });
@@ -274,7 +274,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListEventsRequestView<'_
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count)(, *-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count))*)?$",
+                                    "^(-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count|arrowcloud_weekly_play_count)(, *-?(display_name|year|publication_count|library_publication_count|publication_weekly_play_count|arrowcloud_weekly_play_count))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -305,7 +305,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListEventsRequestView<'_
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `display_name`, `year`, `publication_count`, `library_publication_count`, `publication_weekly_play_count`, `arrowcloud_weekly_play_count`",
                             ),
                             for_key: false,
                         });

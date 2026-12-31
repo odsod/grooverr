@@ -8,13 +8,17 @@ use std::{
 
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_proto::v1::{
-    Difficulty as DifficultySlot, LevelCount, Ranking, RankingEntry, StepsType, ranking_entry::Type,
+    Difficulty as DifficultySlot, LevelCount, Publication, Ranking, RankingEntry, StepsType,
+    ranking_entry::Type,
 };
 use serde::{Deserialize, Serialize};
 
 use async_trait::async_trait;
 
-use crate::{Failure, Http, Indexer, Info, Provides, RankingList, number, parse_json, timestamp};
+use crate::{
+    Failure, Http, Indexer, Info, PackList, Provides, RankingList, SitePack, Want, number,
+    parse_json, timestamp,
+};
 
 pub(crate) const ID: &str = "arrowcloud";
 const SITE: &str = "https://arrowcloud.dance/";
@@ -56,6 +60,17 @@ impl Indexer for ArrowCloud {
             ));
         }
         Ok(())
+    }
+
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        if want != Want::AllPacks {
+            return Err(Failure::NotFound);
+        }
+        let packs = fetch_packs(&self.0).await?;
+        Ok(PackList {
+            packs: packs.iter().map(site_pack).collect(),
+            ..PackList::default()
+        })
     }
 
     async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {
@@ -441,6 +456,35 @@ async fn fetch_packs(http: &Http) -> Result<Vec<Entry>, Failure> {
         ));
     }
     Ok(packs)
+}
+
+fn site_pack(pack: &Entry) -> SitePack {
+    let weeks = |counts: &[u64]| {
+        counts
+            .iter()
+            .map(|&count| number(count))
+            .collect::<Vec<_>>()
+    };
+    let (plays, players) = match pack.popularity_trend.as_ref() {
+        // The numbers go from oldest to newest.
+        Some(trend) if trend.bucket_days == Some(7) => (weeks(&trend.plays), weeks(&trend.players)),
+        _ => (Vec::new(), Vec::new()),
+    };
+    SitePack {
+        id: pack.id.to_string(),
+        updated_at: pack.updated_at.clone().filter(|time| !time.is_empty()),
+        publication: Publication {
+            display_name: Some(pack.name.clone()),
+            song_count: pack.simfile_count.filter(|count| *count >= 0),
+            levels: levels_of(pack),
+            arrowcloud_popularity: Some(pack.popularity),
+            arrowcloud_weekly_play_count: plays.last().copied(),
+            arrowcloud_weekly_player_count: players.last().copied(),
+            arrowcloud_weekly_play_counts: plays,
+            arrowcloud_weekly_player_counts: players,
+            ..Publication::default()
+        },
+    }
 }
 
 fn newest_update(packs: &[Entry]) -> Option<Timestamp> {

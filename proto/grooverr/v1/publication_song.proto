@@ -113,4 +113,11 @@ message PublicationSong {
   bool repeat = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // Its lines in the rankings of all sites. The numbers of two rankings cannot be compared or added.
   repeated RankingEntry ranking_entries = 12 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The plays of all its charts on ArrowCloud in 7 days, added up. It is the best number to sort by for what people play now. ArrowCloud seems to leave
+  // failed plays out of the lists that Grooverr counts, so compare songs by it, and do not compare it with the number of a pack. Each pack is counted about
+  // once a week. Not set if its pack was not counted, which does not mean that nobody plays it.
+  int32 arrowcloud_weekly_play_count = 18 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
 }

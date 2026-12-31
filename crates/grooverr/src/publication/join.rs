@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use crate::{server::catalogue::Site, step_artist};
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::id::{from_name_alone, sha256};
-use grooverr_indexers::{ChartSong, Sheet, split_names};
+use grooverr_indexers::{ChartSong, Sheet, SitePack, split_names};
 use grooverr_proto::v1::{
     LevelCount, Publication, RankingEntry, Release, release::Type as ReleaseType,
 };
@@ -15,6 +15,13 @@ use super::corrections;
 struct Offer<'a> {
     release: &'a Release,
     publish_time: Option<&'a Timestamp>,
+}
+
+/// A publication, and the packs of the sites that it is.
+pub(crate) struct Joined {
+    pub(crate) publication: Publication,
+    /// The path of the indexer and the ID there.
+    pub(crate) site_packs: Vec<(String, String)>,
 }
 
 struct Ranking<'a> {
@@ -27,6 +34,7 @@ struct Ranking<'a> {
 struct Builder<'a> {
     slug: String,
     offers: Vec<(usize, Offer<'a>)>,
+    packs: Vec<(&'a str, &'a SitePack)>,
     rankings: Vec<Ranking<'a>>,
     raw_tags: Vec<String>,
     levels: Option<(usize, Vec<LevelCount>)>,
@@ -153,15 +161,26 @@ pub(crate) fn join_with(
     sites: &[Site],
     sheet: &Sheet,
     names: &HashMap<String, String>,
-) -> Vec<Publication> {
+) -> Vec<Joined> {
     let context = Context::new(sites, sheet, names);
     let mut builders = Vec::<Builder<'_>>::new();
     let mut by_slug = HashMap::<String, Vec<usize>>::new();
     add_offers(sites, &mut builders, &mut by_slug);
+    add_site_packs(sites, &mut builders, &by_slug);
     add_rankings(sites, &mut builders, &by_slug);
     builders
         .into_iter()
-        .map(|builder| build(builder, &context))
+        .map(|builder| {
+            let site_packs = builder
+                .packs
+                .iter()
+                .map(|(indexer, pack)| ((*indexer).to_owned(), pack.id.clone()))
+                .collect();
+            Joined {
+                publication: build(builder, &context),
+                site_packs,
+            }
+        })
         .collect()
 }
 
@@ -207,6 +226,7 @@ fn add_offers<'a>(
                 builders.push(Builder {
                     slug,
                     offers: vec![(site, offer)],
+                    packs: Vec::new(),
                     rankings: Vec::new(),
                     raw_tags: tags,
                     levels: None,
@@ -222,6 +242,80 @@ fn add_offers<'a>(
             }
         }
     }
+}
+
+fn add_site_packs<'a>(
+    sites: &'a [Site],
+    builders: &mut [Builder<'a>],
+    by_slug: &HashMap<String, Vec<usize>>,
+) {
+    let by_release = builders
+        .iter()
+        .enumerate()
+        .flat_map(|(index, builder)| {
+            let paths = builder.offers.iter();
+            paths.filter_map(move |(_, offer)| Some((offer.release.path.clone()?, index)))
+        })
+        .collect::<HashMap<_, _>>();
+    for (site, source) in sites.iter().enumerate() {
+        for pack in &source.packs {
+            let Some(name) = pack.publication.display_name.as_deref() else {
+                continue;
+            };
+            let release = format!("{}/releases/pack-{}", source.path, pack.id);
+            let by_name = || {
+                let indices = by_slug.get(&from_name_alone(name))?;
+                choose(builders, indices, name, pack.publication.song_count, None)
+            };
+            // A pack that nobody offers is not in the catalogue.
+            let Some(index) = by_release.get(&release).copied().or_else(by_name) else {
+                continue;
+            };
+            let builder = &mut builders[index];
+            if let Some(songs) = source.chart_songs.get(&pack.id) {
+                builder.songs_known = true;
+                builder.add_levels(site, || chart_levels(songs));
+            }
+            builder.add_levels(site, || pack.publication.levels.clone());
+            builder.packs.push((&source.path, pack));
+        }
+    }
+}
+
+/// Copies the numbers that a site has. Each of these fields is of one site.
+fn add_numbers(publication: &mut Publication, site: &Publication) {
+    fn set<T: Copy>(field: &mut Option<T>, value: Option<T>) {
+        *field = field.or(value);
+    }
+    fn set_all(field: &mut Vec<i32>, values: &[i32]) {
+        if field.is_empty() {
+            field.extend(values);
+        }
+    }
+    set(
+        &mut publication.arrowcloud_popularity,
+        site.arrowcloud_popularity,
+    );
+    set(
+        &mut publication.arrowcloud_weekly_play_count,
+        site.arrowcloud_weekly_play_count,
+    );
+    set(
+        &mut publication.arrowcloud_weekly_player_count,
+        site.arrowcloud_weekly_player_count,
+    );
+    set_all(
+        &mut publication.arrowcloud_weekly_play_counts,
+        &site.arrowcloud_weekly_play_counts,
+    );
+    set_all(
+        &mut publication.arrowcloud_weekly_player_counts,
+        &site.arrowcloud_weekly_player_counts,
+    );
+    set(
+        &mut publication.etterna_online_play_count,
+        site.etterna_online_play_count,
+    );
 }
 
 fn add_rankings<'a>(
@@ -280,6 +374,9 @@ fn add_rankings<'a>(
 #[cfg(test)]
 fn join(sites: &[Site]) -> Vec<Publication> {
     join_with(sites, &Sheet::default(), &HashMap::new())
+        .into_iter()
+        .map(|joined| joined.publication)
+        .collect()
 }
 
 fn pack_offers(site: &Site) -> Vec<Offer<'_>> {
@@ -363,6 +460,10 @@ fn build(mut builder: Builder<'_>, context: &Context<'_>) -> Publication {
         .rankings
         .iter()
         .find_map(|ranking| ranking.weekly_play_count);
+    for (_, pack) in &builder.packs {
+        publication.song_count = publication.song_count.or(pack.publication.song_count);
+        add_numbers(&mut publication, &pack.publication);
+    }
     publication.songs_known = Some(builder.songs_known);
     let base = publication
         .display_name
@@ -647,6 +748,49 @@ mod tests {
         );
         assert_eq!(publication.levels, levels);
         assert_eq!(publication.ranking_entries.len(), 1);
+    }
+
+    #[test]
+    fn a_number_goes_to_the_release_of_its_site_else_to_the_name() {
+        let site_pack = |id: &str, name: &str, plays| SitePack {
+            id: id.to_owned(),
+            publication: Publication {
+                display_name: Some(name.to_owned()),
+                song_count: Some(5),
+                etterna_online_play_count: Some(plays),
+                ..Publication::default()
+            },
+            ..SitePack::default()
+        };
+        let twice = [1, 2].map(|id| pack("one", id, "Twice", Some(5)));
+        let mut one = site("one", twice.to_vec());
+        one.path = "indexers/one".to_owned();
+        one.packs = vec![site_pack("2", "Twice", 20), site_pack("1", "Twice", 10)];
+        let mut two = site("two", Vec::new());
+        two.path = "indexers/two".to_owned();
+        two.packs = vec![
+            site_pack("7", "Named", 0),
+            site_pack("8", "Nobody offers it", 1),
+        ];
+        let three = site("three", vec![pack("three", 3, "Named!", None)]);
+        let joined = join_with(&[one, two, three], &Sheet::default(), &HashMap::new());
+        let found = joined
+            .iter()
+            .map(|joined| {
+                let (site, id) = &joined.site_packs[0];
+                let publication = &joined.publication;
+                (&**site, &**id, publication.etterna_online_play_count)
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            found,
+            [
+                ("indexers/one", "1", Some(10)),
+                ("indexers/one", "2", Some(20)),
+                ("indexers/two", "7", Some(0)),
+            ]
+        );
+        assert_eq!(joined[2].publication.song_count, Some(5));
     }
 
     #[test]

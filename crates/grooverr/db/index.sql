@@ -327,8 +327,10 @@ CREATE TABLE publication (
   search TEXT NOT NULL,
   -- The slug of `display_name`, for the link to a pack and to an event.
   slug TEXT NOT NULL,
-  -- A JSON list of the paths of the indexers that offer or rank it.
-  indexers TEXT NOT NULL
+  -- A JSON list of the paths of the indexers that offer it or have numbers of it.
+  indexers TEXT NOT NULL,
+  -- A JSON list of what sites know the pack: pairs of the path of the indexer and the ID there.
+  site_packs TEXT NOT NULL
 ) STRICT, WITHOUT ROWID;
 
 CREATE INDEX publication_slug ON publication (slug);

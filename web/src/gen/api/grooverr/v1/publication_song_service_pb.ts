@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/publication_song_service.proto.
  */
 export const file_grooverr_v1_publication_song_service: GenFile = /*@__PURE__*/
-  fileDesc("Cipncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlgKGUdldFB1YmxpY2F0aW9uU29uZ1JlcXVlc3QSOwoEcGF0aBgBIAEoCUItukgDyAEBik8kEh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nGgECIoMEChtMaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QSPQoGcGFyZW50GAEgASgJQi26SAPIAQGKTyQaAQIiH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSJAoNbWF4X3BhZ2Vfc2l6ZRgCIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAMgASgJQgaKTwMaAQESFgoGZmlsdGVyGAQgASgJQgaKTwMaAQESygIKCG9yZGVyX2J5GAUgASgJQrcCukitAroBqQIKCG9yZGVyX2J5Eo4BbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgYXJ0aXN0YCwgYGxlbmd0aF9zZWNvbmRzYCwgYHdlZWtseV9wbGF5X2NvdW50YBqLAXRoaXMubWF0Y2hlcygnXigtPyhkaXNwbGF5X25hbWV8YXJ0aXN0fGxlbmd0aF9zZWNvbmRzfHdlZWtseV9wbGF5X2NvdW50KSgsICotPyhkaXNwbGF5X25hbWV8YXJ0aXN0fGxlbmd0aF9zZWNvbmRzfHdlZWtseV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEirQEKHExpc3RQdWJsaWNhdGlvblNvbmdzUmVzcG9uc2USOAoHcmVzdWx0cxgBIAMoCzIcLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uU29uZ0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAEh0KC3VucmVhY2hhYmxlGAQgAygJQgi6SAWSAQIYATL3AQoWUHVibGljYXRpb25Tb25nU2VydmljZRJlChJHZXRQdWJsaWNhdGlvblNvbmcSJi5ncm9vdmVyci52MS5HZXRQdWJsaWNhdGlvblNvbmdSZXF1ZXN0GhwuZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25Tb25nIgmQAgGKtRgCCAESdgoUTGlzdFB1YmxpY2F0aW9uU29uZ3MSKC5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QaKS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1Jlc3BvbnNlIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication_song]);
+  fileDesc("Cipncm9vdmVyci92MS9wdWJsaWNhdGlvbl9zb25nX3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIlgKGUdldFB1YmxpY2F0aW9uU29uZ1JlcXVlc3QSOwoEcGF0aBgBIAEoCUItukgDyAEBik8kEh9ncm9vdmVyci5kYW5jZS9wdWJsaWNhdGlvbi1zb25nGgECIt0EChtMaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QSPQoGcGFyZW50GAEgASgJQi26SAPIAQGKTyQaAQIiH2dyb292ZXJyLmRhbmNlL3B1YmxpY2F0aW9uLXNvbmcSJAoNbWF4X3BhZ2Vfc2l6ZRgCIAEoBUINukgEGgIoAIpPAxoBARIaCgpwYWdlX3Rva2VuGAMgASgJQgaKTwMaAQESFgoGZmlsdGVyGAQgASgJQgaKTwMaAQESpAMKCG9yZGVyX2J5GAUgASgJQpEDukiHA7oBgwMKCG9yZGVyX2J5Eq4BbXVzdCBiZSBuYW1lcyB3aXRoIGAsYCBiZXR3ZWVuIHRoZW0sIGFuZCBgLWAgYmVmb3JlIG9uZSBmb3IgdGhlIGhpZ2hlc3QgZmlyc3Q6IGBkaXNwbGF5X25hbWVgLCBgYXJ0aXN0YCwgYGxlbmd0aF9zZWNvbmRzYCwgYHdlZWtseV9wbGF5X2NvdW50YCwgYGFycm93Y2xvdWRfd2Vla2x5X3BsYXlfY291bnRgGsUBdGhpcy5tYXRjaGVzKCdeKC0/KGRpc3BsYXlfbmFtZXxhcnRpc3R8bGVuZ3RoX3NlY29uZHN8d2Vla2x5X3BsYXlfY291bnR8YXJyb3djbG91ZF93ZWVrbHlfcGxheV9jb3VudCkoLCAqLT8oZGlzcGxheV9uYW1lfGFydGlzdHxsZW5ndGhfc2Vjb25kc3x3ZWVrbHlfcGxheV9jb3VudHxhcnJvd2Nsb3VkX3dlZWtseV9wbGF5X2NvdW50KSkqKT8kJymKTwMaAQEirQEKHExpc3RQdWJsaWNhdGlvblNvbmdzUmVzcG9uc2USOAoHcmVzdWx0cxgBIAMoCzIcLmdyb292ZXJyLnYxLlB1YmxpY2F0aW9uU29uZ0IJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAEh0KC3VucmVhY2hhYmxlGAQgAygJQgi6SAWSAQIYATL3AQoWUHVibGljYXRpb25Tb25nU2VydmljZRJlChJHZXRQdWJsaWNhdGlvblNvbmcSJi5ncm9vdmVyci52MS5HZXRQdWJsaWNhdGlvblNvbmdSZXF1ZXN0GhwuZ3Jvb3ZlcnIudjEuUHVibGljYXRpb25Tb25nIgmQAgGKtRgCCAESdgoUTGlzdFB1YmxpY2F0aW9uU29uZ3MSKC5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1JlcXVlc3QaKS5ncm9vdmVyci52MS5MaXN0UHVibGljYXRpb25Tb25nc1Jlc3BvbnNlIgmQAgGKtRgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_buf_validate_validate, file_grooverr_v1_access, file_grooverr_v1_publication_song]);
 
 /**
  * The request of GetPublicationSong.
@@ -73,9 +73,9 @@ export type ListPublicationSongsRequest = Message<"grooverr.v1.ListPublicationSo
    * - `in_ranking("indexers/.../rankings/...")`: those in this ranking, at most once, and not inside `||` or `!`. Without `order_by`, they are in
    *   its order.
    * - Text: `display_name`, `artist`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-   * - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
+   * - Numbers: `length_seconds`, `min_bpm`, `max_bpm`, `min_level`, `max_level`, `weekly_play_count`, `arrowcloud_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds those that are not set.
    * - Paths: `song`, `publication`, `event`. With `==`, `!=`, `in` and `startsWith()`. `null` finds those that are not set. The last two are those of its pack.
-   * - Lists of paths: `indexers`, the sites that offer or rank it, `step_artists` and `other_publications`. With `in` and `size()`.
+   * - Lists of paths: `indexers`, the sites that offer it, `step_artists` and `other_publications`. With `in` and `size()`.
    * - List of text: `tags`, those of its pack. With `in` and `size()`.
    * - Yes or no: `repeat`. `!repeat` leaves out a song that a more played pack has too.
    *
@@ -86,7 +86,7 @@ export type ListPublicationSongsRequest = Message<"grooverr.v1.ListPublicationSo
    * - By title: `search("butterfly")`
    * - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
    * - What people play at a level, and the library does not have: `min_level <= 11 && max_level >= 9 && song == null && !repeat`, with `order_by`
-   *   `-weekly_play_count`
+   *   `-arrowcloud_weekly_play_count`
    *
    * @generated from field: string filter = 4;
    */

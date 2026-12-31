@@ -58,4 +58,16 @@ message StepArtist {
   // When the newest of those packs was published. It shows if somebody still makes packs, but a pack by many can leave out their name. Not set if no
   // date is known.
   google.protobuf.Timestamp latest_publish_time = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The plays of those packs on ArrowCloud in the last 7 days, added up. It is about their packs and not about their charts: a pack by several step artists
+  // counts for each of them. Not set if ArrowCloud counted none of the packs.
+  int32 arrowcloud_weekly_play_count = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // Their score on itgcontent.net. The site gives a higher one to those with new packs that people play, and does not say how it works it out. Not set if the
+  // site does not have them, is off, or was not read yet.
+  double itgcontent_score = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double.finite = true
+  ];
 }

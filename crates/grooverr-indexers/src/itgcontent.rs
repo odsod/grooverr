@@ -2,14 +2,14 @@
 
 use buffa_types::google::protobuf::Timestamp;
 use grooverr_core::id;
-use grooverr_proto::v1::{Ranking, RankingEntry, ranking_entry::Type};
+use grooverr_proto::v1::{Ranking, RankingEntry, StepArtist, ranking_entry::Type};
 use serde::Deserialize;
 
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, Provides, RankingList, number, parse_json, parse_timestamp,
-    timestamp_from_millis,
+    Failure, Http, Indexer, Info, PackList, Provides, RankingList, Want, number, parse_json,
+    parse_timestamp, timestamp_from_millis,
 };
 
 pub(crate) const ID: &str = "itgcontent";
@@ -20,7 +20,7 @@ pub(crate) static INFO: Info = Info {
     display_name: "itgcontent.net",
     site_url: SITE,
     base_url: SITE,
-    provides: &[Provides::RANKINGS],
+    provides: &[Provides::STEP_ARTISTS, Provides::RANKINGS],
 };
 
 pub(crate) struct ItgContent(Http);
@@ -45,6 +45,26 @@ impl Indexer for ItgContent {
             .await?;
         let _: Authors = parse_json(&text, "itgcontent.net")?;
         Ok(())
+    }
+
+    async fn list(&self, want: Want<'_>) -> Result<PackList, Failure> {
+        if want != Want::AllPacks {
+            return Err(Failure::NotFound);
+        }
+        let text = self
+            .0
+            .get_text("/booster/authors.json", MAX_BODY_BYTES)
+            .await?;
+        let authors: Authors = parse_json(&text, "itgcontent.net")?;
+        let step_artist = |author: Author| StepArtist {
+            display_name: Some(author.name),
+            itgcontent_score: Some(author.score),
+            ..StepArtist::default()
+        };
+        Ok(PackList {
+            step_artists: authors.authors.into_iter().map(step_artist).collect(),
+            ..PackList::default()
+        })
     }
 
     async fn rankings(&self) -> Result<Vec<RankingList>, Failure> {

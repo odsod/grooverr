@@ -180,7 +180,7 @@ async fn indexers_are_fixed_and_sorted() {
             "indexers/itgcontent",
             "itgcontent.net",
             "https://itgcontent.net/",
-            &["RANKINGS"][..],
+            &["STEP_ARTISTS", "RANKINGS"][..],
         ),
         (
             REENIGNE,

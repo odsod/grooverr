@@ -278,7 +278,8 @@ pub struct ListStepArtistsRequestView<'a> {
     /// - `search("words")`: those with all of these words in the name, or in one of the known aliases.
     /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking. Without `order_by`, they are in its order.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
+    /// - Numbers: `publication_count`, `library_publication_count`, `publication_weekly_play_count`,
+    ///   `arrowcloud_weekly_play_count`, `itgcontent_score`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
     ///   those that are not set.
     /// - Times: `latest_publish_time`, with `timestamp("2026-01-01T00:00:00Z")`.
     /// - List of text: `tags`. With `in` and `size()`.
@@ -292,7 +293,7 @@ pub struct ListStepArtistsRequestView<'a> {
     ///
     /// Field 3: `filter`
     pub filter: ::core::option::Option<&'a str>,
-    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, the order of `in_ranking()`, or the names.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the order of `in_ranking()`, or the names.
     ///
     /// Field 4: `order_by`
     pub order_by: ::core::option::Option<&'a str>,
@@ -586,7 +587,8 @@ impl ListStepArtistsRequestOwnedView {
     /// - `search("words")`: those with all of these words in the name, or in one of the known aliases.
     /// - `in_ranking("indexers/.../rankings/...")`: those in this ranking. Without `order_by`, they are in its order.
     /// - Text: `display_name`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
-    /// - Numbers: `publication_count`, `library_publication_count`, `publication_weekly_play_count`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
+    /// - Numbers: `publication_count`, `library_publication_count`, `publication_weekly_play_count`,
+    ///   `arrowcloud_weekly_play_count`, `itgcontent_score`. With `==`, `!=`, `<`, `<=`, `>` and `>=`. `null` finds
     ///   those that are not set.
     /// - Times: `latest_publish_time`, with `timestamp("2026-01-01T00:00:00Z")`.
     /// - List of text: `tags`. With `in` and `size()`.
@@ -603,7 +605,7 @@ impl ListStepArtistsRequestOwnedView {
     pub fn filter(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().filter
     }
-    /// Fields to sort by, such as `-publication_weekly_play_count`. What is not known comes last. If not set, the order of `in_ranking()`, or the names.
+    /// Fields to sort by, such as `-arrowcloud_weekly_play_count`. What is not known comes last. If not set, the order of `in_ranking()`, or the names.
     ///
     /// Field 4: `order_by`
     #[must_use]

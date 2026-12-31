@@ -1,7 +1,7 @@
 //! `Etterna Online`. Its catalog and rankings are JSON; its files are on another host.
 
 use grooverr_proto::v1::{
-    Difficulty, Ranking, RankingEntry, Release, StepsType,
+    Difficulty, Publication, Ranking, RankingEntry, Release, StepsType,
     ranking_entry::Type as EntryType,
     release::{Steps, Type},
 };
@@ -10,8 +10,8 @@ use serde::Deserialize;
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, RankingList, Want, link, number, pack_id_of,
-    parse_json, percent_encode, song_ref,
+    Failure, Http, Indexer, Info, PackList, Provides, RankingList, SitePack, Want, link, number,
+    pack_id_of, parse_json, percent_encode, song_ref,
 };
 
 pub(crate) const ID: &str = "etterna-online";
@@ -85,7 +85,11 @@ impl Indexer for EtternaOnline {
                         break;
                     }
                 }
-                Ok(packs.iter().map(pack_release).collect())
+                return Ok(PackList {
+                    releases: packs.iter().map(pack_release).collect(),
+                    packs: packs.iter().map(site_pack).collect(),
+                    ..PackList::default()
+                });
             }
         })?;
         Ok(PackList::from(releases))
@@ -277,6 +281,19 @@ async fn pack_url(http: &Http, pack_id: u64) -> Result<String, Failure> {
     pack.download
         .filter(|url| !url.trim().is_empty())
         .ok_or_else(|| link::unsupported("The pack has no download link."))
+}
+
+fn site_pack(pack: &Pack) -> SitePack {
+    SitePack {
+        id: pack.id.to_string(),
+        updated_at: None,
+        publication: Publication {
+            display_name: Some(pack.name.clone()),
+            song_count: pack.song_count.filter(|count| *count >= 0),
+            etterna_online_play_count: pack.play_count.filter(|count| *count >= 0).map(number),
+            ..Publication::default()
+        },
+    }
 }
 
 fn pack_release(pack: &Pack) -> Release {

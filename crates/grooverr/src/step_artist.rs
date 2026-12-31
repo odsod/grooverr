@@ -7,7 +7,7 @@ use grooverr_core::{id::from_name_alone, text::fold};
 use grooverr_indexers::{Sheet, is_nobody, split_names};
 use grooverr_proto::v1::{
     GetStepArtistRequest, ListStepArtistsRequest, ListStepArtistsResponse, Release, StepArtist,
-    StepArtistService, ranking_entry::Type as EntryType, release::Type as ReleaseType,
+    StepArtistService, release::Type as ReleaseType,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -35,6 +35,8 @@ const ALIASES: &[(&str, &str)] = &[
 const DISPLAY_NAME: &str = "step_artist.value ->> 'displayName'";
 const PUBLICATION_COUNT: &str = "ifnull(step_artist.value ->> 'publicationCount', 0)";
 const LIBRARY_COUNT: &str = "ifnull(owned.count, 0)";
+const ARROWCLOUD_WEEKLY_PLAY_COUNT: &str = "step_artist.value ->> 'arrowcloudWeeklyPlayCount'";
+const ITGCONTENT_SCORE: &str = "step_artist.value ->> 'itgcontentScore'";
 const WEEKLY_PLAY_COUNT: &str = "step_artist.value ->> 'publicationWeeklyPlayCount'";
 const LATEST_PUBLISH_TIME: &str =
     "strftime('%Y-%m-%dT%H:%M:%fZ', step_artist.value ->> 'latestPublishTime')";
@@ -72,6 +74,16 @@ const TABLE: Table = Table {
         Field {
             name: "publication_weekly_play_count",
             sql: WEEKLY_PLAY_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "arrowcloud_weekly_play_count",
+            sql: ARROWCLOUD_WEEKLY_PLAY_COUNT,
+            kind: Kind::Number,
+        },
+        Field {
+            name: "itgcontent_score",
+            sql: ITGCONTENT_SCORE,
             kind: Kind::Number,
         },
         Field {
@@ -119,6 +131,8 @@ const ORDERS: &[Order] = &[
     ("publication_count", PUBLICATION_COUNT),
     ("library_publication_count", LIBRARY_COUNT),
     ("publication_weekly_play_count", WEEKLY_PLAY_COUNT),
+    ("arrowcloud_weekly_play_count", ARROWCLOUD_WEEKLY_PLAY_COUNT),
+    ("itgcontent_score", ITGCONTENT_SCORE),
     ("latest_publish_time", LATEST_PUBLISH_TIME),
 ];
 
@@ -145,20 +159,12 @@ fn canonical_name(slug: &str) -> Option<&'static str> {
         .map(|(first, _)| *first)
 }
 
-/// Joins the step artists of the rankings, the sites and the sheet.
+/// Joins the step artists of the sites and the sheet.
 pub(crate) fn join(sites: &[Site], sheet: &Sheet) -> (Vec<StepArtist>, HashMap<String, String>) {
-    let mut names = Vec::new();
-    for site in sites {
-        for list in &site.rankings {
-            for entry in &list.entries {
-                if entry.r#type.and_then(|kind| kind.as_known()) == Some(EntryType::STEP_ARTIST)
-                    && let Some(name) = entry.display_name.as_deref()
-                {
-                    names.push(name.to_owned());
-                }
-            }
-        }
-    }
+    let known = || sites.iter().flat_map(|site| &site.step_artists);
+    let mut names = known()
+        .filter_map(|artist| artist.display_name.clone())
+        .collect::<Vec<_>>();
     let mut seen = HashSet::new();
     for site in sites {
         for release in site.releases.iter().chain(&site.newest) {
@@ -176,6 +182,16 @@ pub(crate) fn join(sites: &[Site], sheet: &Sheet) -> (Vec<StepArtist>, HashMap<S
     for pack in &sheet.packs {
         names.extend(pack.authors.iter().cloned());
     }
+    let key_of = |name: &str| {
+        let slug = from_name_alone(name);
+        canonical_slug(&slug).unwrap_or(slug)
+    };
+    let mut scores = HashMap::new();
+    for artist in known() {
+        if let (Some(name), Some(score)) = (&artist.display_name, artist.itgcontent_score) {
+            scores.entry(key_of(name)).or_insert(score);
+        }
+    }
     let mut groups = HashMap::<String, Group>::new();
     let mut order = Vec::new();
     for name in names {
@@ -183,8 +199,7 @@ pub(crate) fn join(sites: &[Site], sheet: &Sheet) -> (Vec<StepArtist>, HashMap<S
         if name.is_empty() || is_nobody(name) {
             continue;
         }
-        let slug = from_name_alone(name);
-        let key = canonical_slug(&slug).unwrap_or(slug);
+        let key = key_of(name);
         let group = groups.entry(key.clone()).or_insert_with(|| {
             order.push(key.clone());
             Group {
@@ -229,6 +244,7 @@ pub(crate) fn join(sites: &[Site], sheet: &Sheet) -> (Vec<StepArtist>, HashMap<S
             path: Some(path.clone()),
             display_name: Some(display_name.clone()),
             known_aliases: aliases.clone(),
+            itgcontent_score: scores.get(&key).copied(),
             ..StepArtist::default()
         };
         let mut all = vec![display_name];

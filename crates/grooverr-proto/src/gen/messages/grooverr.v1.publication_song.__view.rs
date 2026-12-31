@@ -85,6 +85,12 @@ pub struct PublicationSongView<'a> {
         'a,
         super::super::__buffa::view::RankingEntryView<'a>,
     >,
+    /// The plays of all its charts on ArrowCloud in 7 days, added up. It is the best number to sort by for what people play now. ArrowCloud seems to leave
+    /// failed plays out of the lists that Grooverr counts, so compare songs by it, and do not compare it with the number of a pack. Each pack is counted about
+    /// once a week. Not set if its pack was not counted, which does not mean that nobody plays it.
+    ///
+    /// Field 18: `arrowcloud_weekly_play_count`
+    pub arrowcloud_weekly_play_count: ::core::option::Option<i32>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
@@ -200,6 +206,15 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
                     ::buffa::encoding::WireType::Varint,
                 )?;
                 view.repeat = Some(::buffa::types::decode_bool(&mut cur)?);
+            }
+            18u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.arrowcloud_weekly_play_count = Some(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -325,6 +340,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicationSongView<'a> {
                 .iter()
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+            arrowcloud_weekly_play_count: self.arrowcloud_weekly_play_count,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -397,6 +413,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
         if self.repeat.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -468,6 +487,9 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicationSongView<'a> {
         }
         if let Some(v) = self.repeat {
             ::buffa::types::put_bool_field(17u32, v, buf);
+        }
+        if let Some(v) = self.arrowcloud_weekly_play_count {
+            ::buffa::types::put_int32_field(18u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -548,6 +570,13 @@ impl<'__a> ::serde::Serialize for PublicationSongView<'__a> {
         }
         if !self.ranking_entries.is_empty() {
             __map.serialize_entry("rankingEntries", &*self.ranking_entries)?;
+        }
+        if let ::core::option::Option::Some(__v) = self.arrowcloud_weekly_play_count {
+            __map
+                .serialize_entry(
+                    "arrowcloudWeeklyPlayCount",
+                    &::buffa::json_helpers::ProtoJson(&__v),
+                )?;
         }
         __map.end()
     }
@@ -771,6 +800,15 @@ impl PublicationSongOwnedView {
         &self,
     ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::RankingEntryView<'_>> {
         &self.0.reborrow().ranking_entries
+    }
+    /// The plays of all its charts on ArrowCloud in 7 days, added up. It is the best number to sort by for what people play now. ArrowCloud seems to leave
+    /// failed plays out of the lists that Grooverr counts, so compare songs by it, and do not compare it with the number of a pack. Each pack is counted about
+    /// once a week. Not set if its pack was not counted, which does not mean that nobody plays it.
+    ///
+    /// Field 18: `arrowcloud_weekly_play_count`
+    #[must_use]
+    pub fn arrowcloud_weekly_play_count(&self) -> ::core::option::Option<i32> {
+        self.0.reborrow().arrowcloud_weekly_play_count
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<PublicationSongView<'static>>>
