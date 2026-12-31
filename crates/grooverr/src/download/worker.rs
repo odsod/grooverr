@@ -28,7 +28,7 @@ use super::{
 use crate::{
     app::App,
     indexer::{self, FetchError},
-    library, release,
+    library, publication, release,
     server::{
         caller::Caller, database::Changes, error::Error, files::check_writable, problems, row,
         time, unpack, work::blocking,
@@ -53,6 +53,8 @@ struct Origin {
     is_complete: Option<bool>,
     /// The name of the pack release, also for a song of it.
     pack_name: Option<String>,
+    /// The path of the pack release, also for a song of it.
+    pack_release: Option<String>,
 }
 
 impl From<&Release> for Origin {
@@ -67,6 +69,7 @@ impl From<&Release> for Origin {
             sync: sync.map(row::name),
             is_complete: is_pack.then_some(true).or(is_song.then_some(false)),
             pack_name: None,
+            pack_release: None,
         }
     }
 }
@@ -230,7 +233,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
         blocking(move || Ok(unpack::inspect(&archive, pack_name.as_deref()))).await??
     };
     origin.is_complete = Some(origin.is_complete.unwrap_or(plan.has_pack_folder()));
-    let mut destination = destination(app, &plan.pack_folder).await?;
+    let mut destination = destination(app, &plan.pack_folder, origin.pack_release.clone()).await?;
     let tree = staging(&destination.directory)
         .join(id.to_string())
         .join("tree");
@@ -261,6 +264,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     drop(files);
     library::refresh::run(app).await?;
     check(app)?;
+    must_be_in_library(app, &committed).await?;
     succeed(app, id, committed).await
 }
 
@@ -329,6 +333,7 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
             let mut origin = Origin::from(&release);
             match release.r#type.and_then(|kind| kind.as_known()) {
                 Some(Type::PACK) => {
+                    origin.pack_release.clone_from(&release.path);
                     origin.pack_name = Some(release.display_name.clone().ok_or_else(|| {
                         failed(problems::new(
                             Reason::INDEXER_CHANGED,
@@ -340,6 +345,7 @@ async fn get_archive(app: &App, claimed: Claimed) -> Result<(PathBuf, Origin), H
                     if let Some(pack_path) = release.pack_release.as_deref() {
                         let pack = release::fetch(app, pack_path).await?;
                         origin.pack_page_url = pack.page_url;
+                        origin.pack_release = pack.path;
                         origin.pack_name = Some(pack.display_name.ok_or_else(|| {
                             failed(problems::new(
                                 Reason::INDEXER_CHANGED,
@@ -373,14 +379,22 @@ async fn uploaded(app: &App, name: String) -> Result<PathBuf, Halt> {
     Err(failed(problems::storage_failed(&directory, what)))
 }
 
-/// The folder that the pack has already, or else a new one in the library.
-async fn destination(app: &App, pack_folder: &str) -> Result<Destination, Halt> {
+/// The folder that the pack has already, or else a new one in the library. The catalogue knows a pack also under another name of its folder.
+async fn destination(
+    app: &App,
+    pack_folder: &str,
+    pack_release: Option<String>,
+) -> Result<Destination, Halt> {
     let directory = app.config.packs_dir.clone();
     check_writable(&directory).map_err(failed)?;
     let name = pack_folder.to_owned();
     let find = move |conn: &Connection| {
         let sql = "SELECT place FROM pack WHERE folder_name = ? COLLATE NOCASE LIMIT 1";
-        Ok(conn.query_row(sql, [name], |row| row.get(0)).optional()?)
+        let place = conn.query_row(sql, [name], |row| row.get(0)).optional()?;
+        match (place, &pack_release) {
+            (None, Some(release)) => publication::place_of(conn, release),
+            (place, _) => Ok(place),
+        }
     };
     Ok(Destination {
         pack: app.db.read(find).await?,
@@ -421,6 +435,24 @@ async fn record(app: &App, committed: &Committed, origin: Origin) -> Result<(), 
         Ok(())
     };
     app.db.write(&Caller::server(), save).await
+}
+
+/// The folder can be there from before, with files that DeadSync cannot use.
+async fn must_be_in_library(app: &App, committed: &Committed) -> Result<(), Halt> {
+    let pack = committed.pack.clone();
+    let find = move |conn: &Connection| {
+        let sql = "SELECT EXISTS (SELECT 1 FROM pack WHERE folder_name = ? COLLATE NOCASE)";
+        Ok(conn.query_row(sql, [pack], |row| row.get(0))?)
+    };
+    if app.db.read(find).await? {
+        return Ok(());
+    }
+    let folder = app.config.packs_dir.join(&committed.pack);
+    let what = "was there before, and has songs that DeadSync cannot use. Delete the folder, and try again";
+    Err(failed(problems::storage_failed(
+        &folder.display().to_string(),
+        what,
+    )))
 }
 
 async fn succeed(app: &App, id: i64, committed: Committed) -> Result<(), Halt> {

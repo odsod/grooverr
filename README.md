@@ -39,7 +39,7 @@ To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 - See your scores, and what got better.
 - See what the dance game sites know about the packs that you already have: event, step artists, tags and how much people play them. You do nothing for it,
   and your files stay as they are.
-- Find packs in one catalogue of StepManiaOnline, Etterna Online, ITGdb, the reenigne mirror and Simfile Archive: by what people play now,
+- Find packs in one catalogue of StepManiaOnline, Etterna Online, ITGdb, the reenigne mirror, Simfile Archive and ddrpad.com: by what people play now,
   your level, an event or a step artist. Then download them.
 - Do the same from a script or an agent. The API is documented on your own server, at `/docs`.
 

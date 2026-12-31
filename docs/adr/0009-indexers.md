@@ -20,8 +20,8 @@ date: 2026-12-28
 
 - **Grooverr has one indexer for each site that it knows.** Nobody adds or deletes one. An Admin turns it on
   or off.
-- **An Admin says which site comes first,** with a `priority` from 1 to 50, as in Sonarr. If several have the same pack, the
-  first one that answers is the result.
+- **An Admin says which site comes first,** with a `priority` from 1 to 50, as in Sonarr. If several have the same pack, a download gets it
+  from the first one that has a file, also if another one has more songs. One rule for all is simple to reason about, and a person can choose another site for one download.
 - Each has a test, and a state: it works, it waits after a failure, or its site has changed.
 - **A site that only says what is good is an indexer too,** without releases: see [ADR-0042](0042-numbers-of-sites.md).
 - **An indexer says once what it gives** (`provides`): releases, levels, plays, charts, tags, events or step artists. The server asks by that, and names no site.
@@ -33,6 +33,9 @@ date: 2026-12-28
 - The sites with packs are [StepManiaOnline](../research/stepmaniaonline.md), [Etterna Online](../research/etterna-online.md),
   [ITGdb](../research/itgdb.md), the [reenigne mirror](../research/reenigne-mirror.md) and [Simfile Archive](../research/simfile-archive.md). A link or an upload brings
   everything else.
+- **A few packs on a page without a list for programs are a table in the module,** with the official name, the number of songs, the size and the link of each. So it is with
+  [ddrpad.com](../research/ddrpad.md). It asks nothing of the page, and a file that is gone fails its download. It has only packs where its copy is
+  better than that of the other sites, because the order of the sites is for all packs.
 - **A site that does not want programs has no indexer.** So [Zenius-I-vanisher](../research/zenius-i-vanisher.md) has none: its `robots.txt` allows only Googlebot,
   and it blocks programs. What a person gets there in a browser can be uploaded.
 

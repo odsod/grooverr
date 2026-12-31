@@ -125,6 +125,18 @@ export function useRelease(path: string | undefined) {
   return useQuery(ReleaseService.method.getRelease, { path: path ?? "" }, { ...kept, enabled: path !== undefined });
 }
 
+/** Several releases, in the same order. Not set until each is read. */
+export function useReleases(paths: string[], enabled: boolean) {
+  const transport = useTransport();
+  return useQueries({
+    queries: paths.map((path) => ({
+      ...createQueryOptions(ReleaseService.method.getRelease, { path }, { transport }),
+      ...kept,
+      enabled,
+    })),
+  });
+}
+
 /** The names of the sites by their paths. */
 export function useSiteNames() {
   return nameIn(useSites().data ?? []);

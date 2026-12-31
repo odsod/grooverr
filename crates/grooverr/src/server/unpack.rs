@@ -25,7 +25,7 @@ const GIB: u64 = 1024 * 1024 * 1024;
 /// What [`inspect`] learned from an archive before extraction.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Plan {
-    /// The folder of the pack in the archive.
+    /// The folder of the pack in the library: the name of the release, or else the folder in the archive.
     pub(crate) pack_folder: String,
     /// The song folders in the archive, relative to the tree root.
     pub(crate) songs: Vec<String>,
@@ -180,11 +180,13 @@ fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure
     let mut songs = Vec::new();
     let mut song_set = HashSet::new();
     let mut has_pack_folder = false;
+    let mut can_play = false;
     for entry in entries.iter().filter(|entry| !entry.is_dir) {
         let parts = portable_parts(&entry.name)?;
         if !is_simfile(parts.iter().next_back().unwrap_or_default()) {
             continue;
         }
+        can_play |= !has_extension(&entry.name, "dwi");
         let parts = parts.iter().collect::<Vec<_>>();
         let has_outer = parts.len() > 2 && parts[0].eq_ignore_ascii_case("Songs");
         has_pack_folder = match parts.len() - usize::from(has_outer) {
@@ -217,10 +219,15 @@ fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure
     if !has_pack_folder && pack_name.is_none() && songs.len() > 1 {
         return Err(refused("The archive has more than one top-level folder."));
     }
-    let pack_folder = if has_pack_folder {
-        folder_name(above[above.len() - 1])
-    } else {
-        pack_name.map_or_else(|| "Singles".to_owned(), folder_name)
+    if !can_play {
+        return Err(refused(
+            "The archive has only `.dwi` simfiles, which DeadSync cannot read.",
+        ));
+    }
+    let pack_folder = match pack_name {
+        Some(name) => folder_name(name),
+        None if has_pack_folder => folder_name(above[above.len() - 1]),
+        None => "Singles".to_owned(),
     };
     let above = above.into_iter().map(str::to_owned).collect::<Vec<_>>();
     let mut output_files = HashSet::new();
@@ -376,14 +383,15 @@ fn safe_unix_entry_type(mode: Option<u32>, is_dir: bool) -> bool {
 }
 
 fn is_simfile(name: &str) -> bool {
+    ["sm", "ssc", "dwi"]
+        .iter()
+        .any(|extension| has_extension(name, extension))
+}
+
+fn has_extension(name: &str, extension: &str) -> bool {
     Path::new(name)
         .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            extension.eq_ignore_ascii_case("sm")
-                || extension.eq_ignore_ascii_case("ssc")
-                || extension.eq_ignore_ascii_case("dwi")
-        })
+        .is_some_and(|found| found.eq_ignore_ascii_case(extension))
 }
 
 /// The path of an entry, split as DeadSync does for archives from other systems.

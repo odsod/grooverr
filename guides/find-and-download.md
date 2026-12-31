@@ -59,6 +59,8 @@ Page: `/docs/GetRelease`
 
 Before you download a whole pack, call `GetRelease` with the first of its `releases`. Tell the person `sizeBytes` (a string in JSON) and `songCount`, and ask them to confirm. Offer a single song instead if `ListPublicationSongs` lists the songs.
 
+The order of `releases` is that of the sites in the settings. To complete a pack of the library with `incomplete: true`, use the release whose `pageUrl` is that of the pack.
+
 ## 4. Start and follow the download
 
 Page: `/docs/CreateDownload,BatchCreateDownloads,GetDownload,RetryDownload,DeleteDownload`

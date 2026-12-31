@@ -433,7 +433,8 @@ test("a pack that lacks songs says so in both places, and one press gets all of 
   if (!isMobile) await expect(page.getByRole("img", { name: /level 8, 3 charts/ })).toBeVisible();
   await expect(page.getByText("3 of 5 songs").filter({ visible: true })).toBeVisible();
   await get.click();
-  await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/lantern-cup-extras");
+  // From where its first songs came, and not from the first site.
+  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-9");
 });
 
 test("find a pack with only the keyboard", async ({ page, grooverr, isMobile }) => {

@@ -387,6 +387,17 @@ const PACK: &str = concat!(
             pack.path LIMIT 1)"
 );
 
+/// The place of the pack of the library that a release is, as the catalogue links them.
+pub(crate) fn place_of(conn: &Connection, release: &str) -> Result<Option<String>, Error> {
+    let sql = format!(
+        "SELECT pack.place FROM publication JOIN pack ON pack.path = {PACK}
+            WHERE EXISTS (SELECT 1 FROM json_each(publication.value, '$.releases') WHERE value = ?)"
+    );
+    Ok(conn
+        .query_row(&sql, [release], |row| row.get(0))
+        .optional()?)
+}
+
 /// A publication as the join of songs needs it.
 pub(crate) struct SongPublication {
     pub(crate) path: String,

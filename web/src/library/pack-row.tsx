@@ -41,7 +41,7 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
       action={
         publication &&
         (pack.incomplete ? (
-          <GetButton publication={publication} isIncomplete onGet={(wanted) => get.mutate(wanted)} />
+          <GetButton publication={publication} incomplete={pack} onGet={(wanted) => get.mutate(wanted)} />
         ) : (
           <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
             <Link
