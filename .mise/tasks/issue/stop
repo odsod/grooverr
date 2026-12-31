@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="If nobody goes on with an issue, set it back to Todo: `mise run issue:stop 52 \"What is left\"`"
+#USAGE arg "<number>" help="The number of the issue"
+#USAGE arg "<left>" help="What is left. It becomes a comment, which is public"
+set -euo pipefail
+
+mise run issue:move "$usage_number" "In progress" Todo
+gh issue comment "$usage_number" --repo odsod/grooverr --body "$usage_left"

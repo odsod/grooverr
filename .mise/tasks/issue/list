@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="The open issues with their status, the backlog last"
+set -euo pipefail
+
+gh api graphql --paginate -f query='query($endCursor: String) {
+  repository(owner: "odsod", name: "grooverr") {
+    issues(states: OPEN, first: 100, after: $endCursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { number title status { name } }
+    }
+  }
+}' --jq '.data.repository.issues.nodes[]' |
+  jq --slurp --raw-output '
+    (["In review", "In progress", "Todo"] | to_entries | map({(.value): .key}) | add) as $order
+    | sort_by($order[.status.name] // 9, .number)[]
+    | [.status.name, "#\(.number)", .title] | @tsv' |
+  column --table --separator $'\t'
