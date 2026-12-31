@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 /** Answers in the place of the sites, with packs that nobody has made. No picture asks a real site. */
 const SMO = "indexers/stepmania-online/releases";
-const ZIV = "indexers/zenius-i-vanisher/releases";
+const REENIGNE = "indexers/reenigne/releases";
 const RANKING = "indexers/arrowcloud/rankings/popular-packs-week";
 
 const PACKS = [
@@ -28,7 +28,7 @@ const publication = ([displayName, songCount]: (typeof PACKS)[number], index: nu
   return {
     path: `publications/${index + 1}`,
     displayName,
-    releases: [`${index % 3 === 2 ? ZIV : SMO}/${index + 1}`],
+    releases: [`${index % 3 === 2 ? REENIGNE : SMO}/${index + 1}`],
     songCount,
     publishTime: "2026-11-20T12:00:00Z",
     tags: [["stream", "technical"], ["all-around"], ["mods", "fun"]][index % 3],

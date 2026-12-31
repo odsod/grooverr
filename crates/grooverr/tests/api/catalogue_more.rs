@@ -6,6 +6,7 @@ use serde_json::{Value as Json, json};
 
 use crate::support::{
     TestServer, config as test_config,
+    etterna::{EtternaPack, etterna_site},
     site::{FakeSite, Reply},
     smo::{self, SiteData, SmoRow},
 };
@@ -948,37 +949,36 @@ async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
         }
     })
     .await;
-    let zenius = FakeSite::start(|path| match path {
-        "/simfiles.php?category=latest-user" => Reply::ok(
-            r#"<html><body><table><tr>
-                <td><a href="viewsimfile.php?simfileid=40" title="Song One / Artist One">Song One</a></td>
-                <td><a href="viewsimfilecategory.php?categoryid=10">Alpha Pack</a></td>
-                <td><span>5 hours ago</span></td>
-            </tr></table></body></html>"#,
-        ),
-        "/simfiles.php?category=simfiles" => Reply::ok(
-            r#"<html><body><select><option value="0">Select</option>
-                <option value="10">Alpha Pack</option></select></body></html>"#,
-        ),
-        "/simfiles.php?category=top-official" => Reply::ok(
-            r#"<html><body><table><tr><th colspan="3">Top Official Simfiles</th></tr>
-                <tr><td><a href="viewsimfile.php?simfileid=40" title="Song One / Artist One">Song One</a></td>
-                <td><a href="viewsimfilecategory.php?categoryid=10">Alpha Pack</a></td>
-                <td>10</td></tr></table></body></html>"#,
-        ),
-        "/simfiles.php?category=top-user" => Reply::ok(
-            r#"<html><body><table><tr><th colspan="3">Top User Simfiles</th></tr>
-                <tr><td><a href="viewsimfile.php?simfileid=41" title="Other / Artist">Other</a></td>
-                <td><a href="viewsimfilecategory.php?categoryid=10">Alpha Pack</a></td>
-                <td>5</td></tr></table></body></html>"#,
-        ),
-        "/viewsimfilecategory.php?categoryid=10" => Reply::ok(
-            r#"<html><body><h1>Alpha Pack</h1>
-                <table><tr>
-                    <td><strong><a href="viewsimfile.php?simfileid=40" title="Song One / Artist One">Song One</a></strong></td>
-                    <td><a href="simfiles_getstepchart.php?simfileid=40&amp;difficulty=basic&amp;style=dance-single">4</a></td>
-                </tr></table></body></html>"#,
-        ),
+    let etterna = etterna_site(
+        vec![EtternaPack {
+            id: 7,
+            name: "Alpha Pack".to_owned(),
+            file_name: "Alpha Pack.zip".to_owned(),
+            song_count: 1,
+            play_count: 10,
+            size: "2.00 MB".to_owned(),
+            songs: vec![json!({
+                "id": 40, "name": "Song One", "artist": "Artist One",
+                "packs": [{"id": 7, "name": "Alpha Pack"}]
+            })],
+        }],
+        Vec::new(),
+    )
+    .await;
+    let rips = json!({"rips": [{
+        "id": "44e9980783b3bda7", "at": 1_798_521_008_848_i64, "eras": ["Modern"],
+        "lo": 8, "hi": 14, "full": false, "authors": [],
+        "songs": [{
+            "title": "Song One", "artist": "Artist One", "credit": "", "meter": 12,
+            "pack": "Alpha Pack", "id": 3817, "folder": "Song One",
+        }],
+    }]})
+    .to_string();
+    let itgcontent = FakeSite::start(move |path| match path {
+        "/booster/authors.json" => {
+            Reply::ok(r#"{"built":"2026-12-28","since":"2024-12-28","packs":1,"authors":[]}"#)
+        }
+        "/api/rips" => Reply::ok(rips.clone()),
         _ => Reply::status(404),
     })
     .await;
@@ -991,12 +991,18 @@ async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
         .insert("stepmania-online", smo.url.clone());
     config
         .indexer_sites
-        .insert("zenius-i-vanisher", zenius.url.clone());
+        .insert("etterna-online", etterna.url.clone());
+    config
+        .indexer_sites
+        .insert("itgcontent", itgcontent.url.clone());
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
         folder,
     )
     .await;
+    let stepmania = "indexers/stepmania-online";
+    let first = json!({"path": stepmania, "indexer": {"priority": 1}, "update_mask": "priority"});
+    server.admin().call("UpdateIndexer", first).await.unwrap();
     let publication = "publications/alpha-pack";
     short_until(&server, || async {
         server
@@ -1020,6 +1026,12 @@ async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
         .clone();
     assert_eq!(
         song["releasePreview"], "indexers/stepmania-online/releases/song-91/preview",
+        "{song}"
+    );
+    // It is a song of a top list.
+    assert_eq!(
+        song["rankingEntries"].as_array().unwrap().len(),
+        1,
         "{song}"
     );
 
@@ -1049,7 +1061,7 @@ async fn discovery_ac24_a_preview_comes_from_the_first_site_that_works() {
         .find(|song| song["displayName"] == "Song One")
         .unwrap();
     assert_eq!(
-        song["releasePreview"], "indexers/zenius-i-vanisher/releases/song-40/preview",
+        song["releasePreview"], "indexers/etterna-online/releases/song-7-40/preview",
         "{song}"
     );
 }

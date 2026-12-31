@@ -143,7 +143,7 @@ export type ListPublicationsResponse = Message<"grooverr.v1.ListPublicationsResp
   totalSize: number;
 
   /**
-   * The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
+   * The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
    * of paths can be added.
    *
    * @generated from field: repeated string unreachable = 4;

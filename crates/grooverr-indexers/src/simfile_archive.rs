@@ -17,7 +17,6 @@ pub(crate) static INFO: Info = Info {
     site_url: "https://simfilearchive.dev/",
     base_url: "https://simfilearchive.dev/",
     provides: &[Provides::RELEASES],
-    song_archives: false,
 };
 
 pub(crate) struct SimfileArchive(Http);

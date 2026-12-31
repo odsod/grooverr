@@ -12,7 +12,7 @@ test("all is well, until something must be corrected", async ({ page, grooverr }
   await expect(page.getByText("Something is wrong")).toBeHidden();
 
   const results = [
-    issue("a", "indexers/zenius-i-vanisher", { reason: "INDEXER_CHANGED", message: "The site has a new page." }),
+    issue("a", "indexers/etterna-online", { reason: "INDEXER_CHANGED", message: "The site has a new page." }),
     issue("b", "packs/made-up", {
       reason: "SONGS_IGNORED",
       message: "One song is too deep.",

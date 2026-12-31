@@ -13,7 +13,7 @@
 /// read before stays in the catalogue in both states, and `read_time` says how old it is.
 #[derive(Clone, Debug, Default)]
 pub struct IndexerView<'a> {
-    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud` or
+    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/arrowcloud` or
     /// `indexers/itgcontent`. More can be added, and ListIndexers has all of them.
     ///
     /// Field 1: `path`
@@ -612,7 +612,7 @@ impl IndexerOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/zenius-i-vanisher`, `indexers/arrowcloud` or
+    /// The ID is fixed, such as `indexers/stepmania-online`, `indexers/arrowcloud` or
     /// `indexers/itgcontent`. More can be added, and ListIndexers has all of them.
     ///
     /// Field 1: `path`

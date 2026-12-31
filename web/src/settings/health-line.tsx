@@ -34,10 +34,6 @@ const WORDS: Record<Problem_Reason, Words> = {
     help: "Bring the profile back in the game, or choose another player for this person.",
   },
   [Problem_Reason.UNEXPECTED]: { title: "A fault in Grooverr", help: "The log of the server says more." },
-  [Problem_Reason.NO_ARCHIVE]: {
-    title: "A site has no file of a whole pack",
-    help: "Clear the download, and get its songs one at a time.",
-  },
   [Problem_Reason.NOT_IN_ARCHIVE]: {
     title: "A song is not in its pack",
     help: "Clear the download, and get the whole pack.",

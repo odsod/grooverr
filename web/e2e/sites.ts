@@ -5,12 +5,11 @@ import type { Page, Route } from "@playwright/test";
 import { type Grooverr, tone } from "./server.ts";
 
 const SMO = "indexers/stepmania-online";
-const ZIV = "indexers/zenius-i-vanisher";
+const ETTERNA = "indexers/etterna-online";
 const CLOUD = "indexers/arrowcloud";
 const WEEK = `${CLOUD}/rankings/popular-packs-week`;
 const POPULAR = `${CLOUD}/rankings/popular-packs`;
-const TOP = `${ZIV}/rankings/top-official`;
-const TOP_USER = `${ZIV}/rankings/top-user`;
+const RANDOM = "indexers/itgcontent/rankings/random";
 const ARTISTS = "indexers/itgcontent/rankings/step-artists";
 
 type Json = Record<string, unknown>;
@@ -32,7 +31,7 @@ const PACKS: Named[] = [
   {
     path: "publications/lantern-nights",
     displayName: "Lantern Nights",
-    releases: [`${SMO}/releases/pack-1`, `${ZIV}/releases/pack-7`],
+    releases: [`${SMO}/releases/pack-1`, `${ETTERNA}/releases/pack-7`],
     songCount: 2,
     publishTime: "2026-02-20T12:00:00Z",
     event: "events/lantern-cup-2026",
@@ -123,26 +122,21 @@ const song = (pack: string, release: string, displayName: string, artist: string
   maxLevel: 12,
   rankingEntries: rankings,
 });
-const top = (ranking: string, position: number, score: number) => ({
-  path: `${ranking}/entries/${position}`,
-  type: "SONG",
-  position,
-  score,
-});
+const inRandom = (position: number) => ({ path: `${RANDOM}/entries/${position}`, type: "SONG", position });
 const SONGS: Named[] = [
   song("lantern-nights", `${SMO}/releases/song-1`, "Silver Kite", "Mira Vale"),
   song("lantern-nights", `${SMO}/releases/song-2`, "Slow Lantern", "Mira Vale"),
-  song("lantern-nights", `${ZIV}/releases/song-40`, "Sunset Arcade", "Mira Vale", [top(TOP, 1, 48920)]),
+  song("lantern-nights", `${ETTERNA}/releases/song-40`, "Sunset Arcade", "Mira Vale", [inRandom(1)]),
   {
-    ...song("copper-garden", `${ZIV}/releases/song-41`, "Neon Parade", "Kite Parade", [top(TOP, 2, 42384)]),
+    ...song("copper-garden", `${ETTERNA}/releases/song-41`, "Neon Parade", "Kite Parade", [inRandom(2)]),
     steps: [{ stepsType: "DANCE_DOUBLE", difficulty: "HARD", level: 13 }],
     minLevel: 13,
     maxLevel: 13,
   },
-  song("copper-garden", `${ZIV}/releases/song-7`, "Quiet Harbor", "Oda North", [top(TOP_USER, 1, 26543)]),
+  song("copper-garden", `${ETTERNA}/releases/song-7`, "Quiet Harbor", "Oda North"),
   // No site offers it by itself, and only the range of its levels is known.
   {
-    ...song("copper-garden", `${SMO}/releases/pack-2`, "Paper Moon", "Oda North", [top(TOP_USER, 2, 20011)]),
+    ...song("copper-garden", `${SMO}/releases/pack-2`, "Paper Moon", "Oda North"),
     steps: [],
     minLevel: 5,
     maxLevel: 11,
@@ -179,20 +173,7 @@ const STEP_ARTISTS = [
 const RANKINGS = [
   { path: POPULAR, displayName: "Popular packs", entryType: "PACK", entryCount: 1 },
   { path: WEEK, displayName: "Popular packs this week", entryType: "PACK", entryCount: 2, periodDays: 7 },
-  {
-    path: TOP,
-    displayName: "Official songs",
-    entryType: "SONG",
-    entryCount: 2,
-    description: "In the order of downloads.",
-  },
-  {
-    path: TOP_USER,
-    displayName: "User songs",
-    entryType: "SONG",
-    entryCount: 1,
-    description: "In the order of downloads.",
-  },
+  { path: RANDOM, displayName: "Random songs, level 8 to 14", entryType: "SONG", entryCount: 2 },
   { path: ARTISTS, displayName: "Step artists", entryType: "STEP_ARTIST", entryCount: 2 },
 ];
 
@@ -386,7 +367,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     const songs = SONGS.filter((each) => parent === "publications/-" || each.path.startsWith(`${String(parent)}/`));
     // They are written in the order of the plays of their packs.
     if (orderBy === "display_name") songs.sort((a, b) => a.displayName.localeCompare(b.displayName));
-    return listOf(songs.filter(fits(text, packs)), text.includes("search(") ? [ZIV] : [])(route);
+    return listOf(songs.filter(fits(text, packs)), text.includes("search(") ? [ETTERNA] : [])(route);
   });
   await on("PublicationSongService/GetPublicationSong", (route, { path }) =>
     answer(SONGS.find((each) => each.path === path) ?? {})(route),

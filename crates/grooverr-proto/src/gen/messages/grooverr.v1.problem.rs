@@ -338,18 +338,15 @@ pub mod problem {
         PLAYER_MISSING = 7i32,
         /// A fault in Grooverr. Tell the person: the log has more.
         UNEXPECTED = 8i32,
-        /// The site has no archive for this pack. Get its songs one at a time: use ListReleases with a filter
-        /// on `pack_release` for this pack. Do not try again.
-        NO_ARCHIVE = 9i32,
         /// The archive of the pack has no song with the title on the site. Get the whole pack in its place. Do not try again.
-        NOT_IN_ARCHIVE = 10i32,
+        NOT_IN_ARCHIVE = 9i32,
         /// The game reads only songs that are directly in the folder of a pack, and this pack has some that are deeper, such as in
         /// a folder of songs or in another song. All other songs of the pack work. If the person wants them, tell them to move
         /// those songs into a pack of their own, in a folder.
-        SONGS_IGNORED = 11i32,
+        SONGS_IGNORED = 10i32,
         /// The link has no file, its host is not supported, or the host sent a web page instead of an archive. Do not try
         /// again. Open the link in a browser, get the file, and upload it.
-        LINK_UNSUPPORTED = 12i32,
+        LINK_UNSUPPORTED = 11i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -379,9 +376,6 @@ pub mod problem {
         ///Idiomatic alias for [`Self::UNEXPECTED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const Unexpected: Self = Self::UNEXPECTED;
-        ///Idiomatic alias for [`Self::NO_ARCHIVE`]; `Debug` prints the variant name.
-        #[allow(non_upper_case_globals)]
-        pub const NoArchive: Self = Self::NO_ARCHIVE;
         ///Idiomatic alias for [`Self::NOT_IN_ARCHIVE`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const NotInArchive: Self = Self::NOT_IN_ARCHIVE;
@@ -495,10 +489,9 @@ pub mod problem {
                 6i32 => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 7i32 => ::core::option::Option::Some(Self::PLAYER_MISSING),
                 8i32 => ::core::option::Option::Some(Self::UNEXPECTED),
-                9i32 => ::core::option::Option::Some(Self::NO_ARCHIVE),
-                10i32 => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
-                11i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
-                12i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
+                9i32 => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
+                10i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
+                11i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
                 _ => ::core::option::Option::None,
             }
         }
@@ -516,7 +509,6 @@ pub mod problem {
                 Self::ARCHIVE_REFUSED => "ARCHIVE_REFUSED",
                 Self::PLAYER_MISSING => "PLAYER_MISSING",
                 Self::UNEXPECTED => "UNEXPECTED",
-                Self::NO_ARCHIVE => "NO_ARCHIVE",
                 Self::NOT_IN_ARCHIVE => "NOT_IN_ARCHIVE",
                 Self::SONGS_IGNORED => "SONGS_IGNORED",
                 Self::LINK_UNSUPPORTED => "LINK_UNSUPPORTED",
@@ -535,7 +527,6 @@ pub mod problem {
                 "ARCHIVE_REFUSED" => ::core::option::Option::Some(Self::ARCHIVE_REFUSED),
                 "PLAYER_MISSING" => ::core::option::Option::Some(Self::PLAYER_MISSING),
                 "UNEXPECTED" => ::core::option::Option::Some(Self::UNEXPECTED),
-                "NO_ARCHIVE" => ::core::option::Option::Some(Self::NO_ARCHIVE),
                 "NOT_IN_ARCHIVE" => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
                 "SONGS_IGNORED" => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 "LINK_UNSUPPORTED" => {
@@ -555,7 +546,6 @@ pub mod problem {
                 Self::ARCHIVE_REFUSED,
                 Self::PLAYER_MISSING,
                 Self::UNEXPECTED,
-                Self::NO_ARCHIVE,
                 Self::NOT_IN_ARCHIVE,
                 Self::SONGS_IGNORED,
                 Self::LINK_UNSUPPORTED,

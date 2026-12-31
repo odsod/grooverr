@@ -723,7 +723,7 @@ async fn discovery_ac20_a_slow_site_and_a_blocked_site_do_not_hold_up_a_third_or
     config.catalogue = true;
     config.join_pause = Duration::from_millis(100);
     config.indexer_sites = [
-        ("zenius-i-vanisher", slow.url.clone()),
+        ("itgdb", slow.url.clone()),
         ("etterna-online", blocked.url.clone()),
         ("stepmania-online", third.url.clone()),
     ]

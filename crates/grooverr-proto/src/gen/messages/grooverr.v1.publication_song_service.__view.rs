@@ -294,7 +294,7 @@ pub struct ListPublicationSongsRequestView<'a> {
     /// Examples:
     /// - By title: `search("butterfly")`
     /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
-    /// - Popular songs that the library does not have: `in_ranking("indexers/zenius-i-vanisher/rankings/top-user") && song == null`
+    /// - Songs at a level that the library does not have: `min_level <= 11 && max_level >= 9 && song == null`, with `order_by` `-weekly_play_count`
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -629,7 +629,7 @@ impl ListPublicationSongsRequestOwnedView {
     /// Examples:
     /// - By title: `search("butterfly")`
     /// - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
-    /// - Popular songs that the library does not have: `in_ranking("indexers/zenius-i-vanisher/rankings/top-user") && song == null`
+    /// - Songs at a level that the library does not have: `min_level <= 11 && max_level >= 9 && song == null`, with `order_by` `-weekly_play_count`
     ///
     /// Field 4: `filter`
     #[must_use]
@@ -695,7 +695,7 @@ pub struct ListPublicationSongsResponseView<'a> {
     ///
     /// Field 3: `total_size`
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
+    /// The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
     /// of paths can be added.
     ///
     /// Field 4: `unreachable`
@@ -1023,7 +1023,7 @@ impl ListPublicationSongsResponseOwnedView {
     pub fn total_size(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_size
     }
-    /// The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
+    /// The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
     /// of paths can be added.
     ///
     /// Field 4: `unreachable`

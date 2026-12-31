@@ -84,7 +84,7 @@ export type ListPublicationSongsRequest = Message<"grooverr.v1.ListPublicationSo
    * Examples:
    * - By title: `search("butterfly")`
    * - The songs of an event with a chart of level 9 to 11: `event == "events/itl-online-2026" && min_level <= 11 && max_level >= 9`
-   * - Popular songs that the library does not have: `in_ranking("indexers/zenius-i-vanisher/rankings/top-user") && song == null`
+   * - Songs at a level that the library does not have: `min_level <= 11 && max_level >= 9 && song == null`, with `order_by` `-weekly_play_count`
    *
    * @generated from field: string filter = 4;
    */
@@ -134,7 +134,7 @@ export type ListPublicationSongsResponse = Message<"grooverr.v1.ListPublicationS
   totalSize: number;
 
   /**
-   * The indexers that failed, such as `indexers/zenius-i-vanisher`. What they said before is still here. GetIndexer says why. More kinds
+   * The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
    * of paths can be added.
    *
    * @generated from field: repeated string unreachable = 4;

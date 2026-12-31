@@ -23,7 +23,6 @@ pub(crate) static INFO: Info = Info {
     site_url: SITE,
     base_url: "https://api.etternaonline.com/",
     provides: &[Provides::RELEASES, Provides::RANKINGS],
-    song_archives: false,
 };
 
 pub(crate) struct EtternaOnline(Http);
@@ -161,7 +160,6 @@ impl Indexer for EtternaOnline {
             ranking,
             entries,
             levels: std::collections::HashMap::new(),
-            releases: std::collections::HashMap::new(),
             ..crate::RankingList::default()
         }])
     }

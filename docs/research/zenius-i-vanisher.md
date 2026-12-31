@@ -9,6 +9,12 @@ sources:
 - Site: https://zenius-i-vanisher.com (checked 2026-12-29)
 - Simfiles for the official DDR games, and packs from users.
 
+## Grooverr does not read it (2026-12-31)
+
+- Its `robots.txt` allows only Googlebot, and [it blocks programs](#a-block-2026-12-30). We respect that.
+- What only this site had: 466 of 11,027 packs, most of them lists of official games and old packs of users, and the only two top lists of single songs.
+- If its owner allows programs one day, this note has what a reader needs.
+
 ## Structure
 
 - **Every simfile that we saw belongs to a category.** A category is a game, such

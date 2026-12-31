@@ -63,7 +63,7 @@ Page: `/docs/CreateDownload,GetDownload,RetryDownload,DeleteDownload`
 Call `CreateDownload` with either `release` or `url`. The first of `releases` is the best one:
 
 ```json
-{ "download": { "release": "indexers/zenius-i-vanisher/releases/pack-1234" } }
+{ "download": { "release": "indexers/stepmania-online/releases/pack-1234" } }
 ```
 
 Poll `GetDownload` every 2 seconds while `state` is `PENDING`, `DOWNLOADING`, or `IMPORTING`.
@@ -74,7 +74,6 @@ When it reaches an end state:
 - `FAILED`: nothing entered the library. Check `problems`:
   - `SITE_DOWN`: call `RetryDownload` after the site recovers.
   - `INDEXER_BLOCKED`: do not retry today. Use the next of `releases`, or give the person the `pageUrl` of the release, to get the file in a browser and upload it.
-  - `NO_ARCHIVE`: list the songs with `ListPublicationSongs` and download them one by one.
   - `NOT_IN_ARCHIVE`: download the whole pack instead.
   - `LINK_UNSUPPORTED`: do not retry. Give the person the link, to get the file in a browser and upload it.
   - `ARCHIVE_REFUSED` or `INDEXER_CHANGED`: do not retry; call `DeleteDownload` and use the next of `releases`.
