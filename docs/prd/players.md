@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-28
+updated: 2026-12-31
 design:
   - ../adr/0005-player-data.md
   - ../adr/0006-file-sync-is-external.md
@@ -34,7 +34,16 @@ design:
 - Finish a song → the score shows on every copy.
 - Heart or unheart a song in the game → Grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
-  sync.
+  sync, with its grade, score, EX score and misses. A play that failed says how far it came.
+
+### Progress
+
+- Open the scores → singles and doubles each have the number of plays of each level, and a line for each level with the
+  typical score of each day. The style that was played last is first.
+- Choose a level → its line stands out, and the list has only its plays.
+- Pass a level that is higher than all passed before in that style → the play and the line say so. The first pass of
+  all in a style does not count, and neither does slower music.
+- Pass a chart that failed before, or beat the best score on it → the play says so.
 
 ### Suggestions
 
@@ -77,6 +86,10 @@ design:
    key. _Check: system test._
 10. **AC-10** A key cannot do more than its user, also after the user's role is lowered.
     _Check: system test._
+11. **AC-11** Each level that was passed has a line with the middle score of its passed plays of each day, apart for
+    singles and doubles. _Check: page flow._
+12. **AC-12** The first pass at a level above all those passed before in the same style has a mark in the list and on
+    the line. _Check: page flow._
 
 ## Boundaries
 
@@ -90,4 +103,5 @@ design:
   ([ADR-0005](../adr/0005-player-data.md)).
 - Suggestions with approval, votes or comments. A playlist does most of it.
 - An agent inside Grooverr. Agents are outside and use the API.
+- Correct the typical score for how hard each chart is within its level.
 - Send scores to GrooveStats or ArrowCloud. The game does that.
