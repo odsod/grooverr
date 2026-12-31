@@ -246,7 +246,8 @@ impl PackService for App {
                 let (_, corrected) = plan_updates(tx, &root, &updates)?;
                 preview(tx, &updates, &corrected)
             };
-            self.db.write(Caller::of(&ctx), preview).await?
+            // Nor is it an activity of the person.
+            self.db.write(&Caller::server(), preview).await?
         } else {
             let plan = move |conn: &Connection| {
                 check_updates(conn, &updates)?;

@@ -59,6 +59,9 @@ async fn library_ac17_many_packs_change_in_one_call() {
     assert_eq!(tree(&server.packs()), files);
     let still = server.list("ListPacks", json!({"view": "FULL"})).await;
     assert_eq!(still, packs);
+    let previews = json!({"filter": r#"method == "BatchUpdatePacks""#});
+    let previews = server.list("ListActivities", previews).await;
+    assert_eq!(previews, Vec::<Json>::new());
 
     let request = json!({"requests": requests()});
     let done = editor.call("BatchUpdatePacks", request.clone()).await;
