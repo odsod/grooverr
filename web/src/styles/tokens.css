@@ -78,12 +78,12 @@
   --glow: light-dark(#0672b000, #25b4f5aa);
   --gloss: #ffffff99;
 
-  /* The logo: fire inside, chrome around it. */
-  --logo-fire-from: #e8200c;
-  --logo-fire-via: #ff8a00;
-  --logo-fire-to: #ffe600;
-  --logo-line: #3a0d00;
-  /* On a dark page, the fire is clear without a line. */
+  /* The logo: hot colors inside, chrome around it. `public/favicon.svg` has the same colors, because it cannot read these. */
+  --logo-from: #d4087c;
+  --logo-via: #ff4a5a;
+  --logo-to: #ffc02e;
+  --logo-line: #3d0326;
+  /* On a dark page, the logo is clear without a line. */
   --logo-small-line: light-dark(var(--logo-line), transparent);
   --logo-chrome-light: #ffffff;
   --logo-chrome-mid: #b9c4d2;
