@@ -69,6 +69,12 @@ pub fn song_simfile(folder: &Path) -> Option<PathBuf> {
         .map(|song| song.simfile)
 }
 
+/// If the folder is a song, also with only a format that DeadSync does not read.
+#[must_use]
+pub fn has_simfile(folder: &Path) -> bool {
+    song_simfile(folder).is_some() || unreadable_simfile(folder).is_some()
+}
+
 /// Looks through the directory of the library.
 ///
 /// It must be there: one that is missing looks as if it had no songs.

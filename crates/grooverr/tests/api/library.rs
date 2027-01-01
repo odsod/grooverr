@@ -3,7 +3,7 @@
 use std::{collections::BTreeSet, fs, os::unix::fs::PermissionsExt};
 
 use grooverr::{library::refresh, server::work::Progress};
-use grooverr_proto::v1::Pack;
+use grooverr_proto::v1::{Library, Pack};
 use serde_json::{Value as Json, json};
 
 use crate::support::{TestServer, assert_fits_rules, songs::TestSong};
@@ -511,4 +511,97 @@ async fn pack_levels_count_its_charts() {
         .await
         .unwrap();
     assert_eq!(got["levels"], packs[0]["levels"]);
+}
+
+/// The problem of the library, which is also the only health issue.
+async fn problem_with(places: &[&str]) -> Option<String> {
+    let server = TestServer::start().await;
+    for (place, title) in places.iter().zip(["One", "Two", "Three"]) {
+        TestSong::new(title).write(&server.packs().join(place));
+    }
+    server.refresh().await;
+    let library = server.library().await;
+    assert_eq!(library["state"], "ACTIVE", "{library}");
+    assert_fits_rules::<Library>(&library);
+    let issues = server.list("ListHealthIssues", json!({})).await;
+    let Some(problem) = library["problems"].get(0) else {
+        assert!(issues.is_empty(), "{issues:?}");
+        return None;
+    };
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0]["resource"], "library");
+    assert_eq!(&issues[0]["problem"], problem);
+    assert_eq!(problem["reason"], "WRONG_DIRECTORY");
+    assert_eq!(problem["directory"], server.packs().to_str().unwrap());
+    let packs = server.packs().display().to_string();
+    Some(
+        problem["message"]
+            .as_str()
+            .unwrap()
+            .replace(&packs, "PACKS"),
+    )
+}
+
+#[tokio::test]
+async fn existing_library_ac10_a_folder_that_is_too_high_names_the_inner_one() {
+    for (places, inner) in [
+        (&["Songs/A", "Songs/B"][..], "`PACKS/Songs`"),
+        (&["Game/Songs/A", "Game/Songs/B"], "`PACKS/Game/Songs`"),
+        (&["Game/A/Early", "Game/B/Late"], "`PACKS/Game`"),
+    ] {
+        let message = problem_with(places).await.expect("a problem");
+        assert!(message.contains("too high"), "{message}");
+        assert!(message.contains(inner), "{message}");
+    }
+}
+
+#[tokio::test]
+async fn existing_library_ac10_a_folder_that_is_one_pack_or_song_names_the_one_above() {
+    let message = problem_with(&["", ""]).await.expect("a problem");
+    assert!(message.contains("too low"), "{message}");
+    assert!(message.contains("the folder above it"), "{message}");
+    // The folder of the song is the packs folder itself.
+    let server = TestServer::start().await;
+    TestSong::new("packs").write(server.packs().parent().unwrap());
+    server.refresh().await;
+    let library = server.library().await;
+    let message = library["problems"][0]["message"]
+        .as_str()
+        .expect("a problem");
+    assert!(message.contains("it is one song"), "{message}");
+}
+
+#[tokio::test]
+async fn existing_library_ac10_a_normal_and_an_empty_library_have_no_problem() {
+    for places in [
+        &[][..],
+        &["A"],
+        &["A", "B"],
+        // A series, also if it is the only one, and a pack with the name.
+        &["ITL/A", "ITL/B"],
+        &["Songs"],
+        &["Songs/A", "B"],
+        // Ours, which the game skips.
+        &["._grooverr/A"],
+    ] {
+        assert_eq!(problem_with(places).await, None, "{places:?}");
+    }
+}
+
+#[tokio::test]
+async fn existing_library_ac10_the_problem_is_gone_when_the_folder_is_right() {
+    let server = TestServer::start().await;
+    TestSong::new("Song").write(&server.packs());
+    server.refresh().await;
+    assert_eq!(
+        server.library().await["problems"][0]["reason"],
+        "WRONG_DIRECTORY"
+    );
+    let pack = server.packs().join("Pack");
+    fs::create_dir(&pack).unwrap();
+    fs::rename(server.packs().join("Song"), pack.join("Song")).unwrap();
+    server.refresh().await;
+    let library = server.library().await;
+    assert_eq!(library.get("problems"), None, "{library}");
+    assert_eq!(library["songCount"], 1);
 }

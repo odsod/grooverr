@@ -35,7 +35,7 @@ This PRD is about a person without songs. Who has songs already starts with the 
 - The sites are not read yet → Grooverr says which, and the agent waits, because until then levels, tags and dates are missing or wrong. A site is down → the agent says so, and goes on without it.
 - The agent may not download, such as by the rules of its maker → it says so, and gives the person a link to each pack on the page, to get it with one press.
 - A download fails → the agent says which, and the others go on.
-- The folder is gone, or Grooverr still reads it → no prompt shows, because the library is perhaps not empty.
+- The folder is gone, is probably the [wrong one](existing-library.md#step-1-look), or Grooverr still reads it → no prompt shows, because the library is perhaps not empty.
 
 ## Acceptance criteria
 

@@ -31,8 +31,8 @@ Grooverr only reads. The game does not notice it.
 - Start Grooverr with the folder of the game → make the first user → the library shows, and fills
   while Grooverr reads it. There are no other questions.
 - The page says what it found: packs, songs, players, and songs that it could not read.
-- A folder is one level too high or too low → the page says what it found there, and which folder
-  is probably right.
+- The packs folder is set too high or too low → the page says what it found there, and which folder
+  is probably right. It does so only if it is clear: the packs are all in a folder `Songs`, or nothing is found here but one level up or down.
 - From then on, without a change to any file:
 
 | A player wants to             | Gets                                                                        |
@@ -84,6 +84,8 @@ Grooverr only reads. The game does not notice it.
    line from a playlist. _Check: system test._
 8. **AC-9** Playlists and hearts that were there before Grooverr are byte-identical until a user
    edits them. _Check: system test._
+9. **AC-10** A packs folder that has the folder with the packs in it, or that is itself one pack, gives a health issue that names the right folder. A normal and an empty library
+   give none. _Check: system test and page flow._
 
 ## Boundaries
 

@@ -241,19 +241,30 @@ impl ::protovalidate_buffa::Validate for Library {
             }
         }
         {
-            if !((((self
+            if !((if ((self
                 .state
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (4i64 as i64))
-                == ((((&self.problems)).len() as i64) > (0i64 as i64))))
             {
+                ((((&self.problems)).len() as i64) > (0i64 as i64))
+            } else {
+                ((((&self.problems)).iter())
+                    .all(|__cel_iter_problem| {
+                        (((*__cel_iter_problem)
+                            .reason
+                            .map_or(
+                                0i64,
+                                ::protovalidate_buffa::cel::CelScalar::cel_int,
+                            )) == (14i64 as i64))
+                    }))
+            })) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`problems` has something if `state` is `FAILED`, and only then",
+                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`",
                         ),
                         for_key: false,
                     });
@@ -504,19 +515,30 @@ impl ::protovalidate_buffa::Validate for __buffa::view::LibraryView<'_> {
             }
         }
         {
-            if !((((self
+            if !((if ((self
                 .state
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (4i64 as i64))
-                == ((((&self.problems)).len() as i64) > (0i64 as i64))))
             {
+                ((((&self.problems)).len() as i64) > (0i64 as i64))
+            } else {
+                ((((&self.problems)).iter())
+                    .all(|__cel_iter_problem| {
+                        (((*__cel_iter_problem)
+                            .reason
+                            .map_or(
+                                0i64,
+                                ::protovalidate_buffa::cel::CelScalar::cel_int,
+                            )) == (14i64 as i64))
+                    }))
+            })) {
                 violations
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("library.problems"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`problems` has something if `state` is `FAILED`, and only then",
+                            "`problems` has something if `state` is `FAILED`, and else only `WRONG_DIRECTORY`",
                         ),
                         for_key: false,
                     });

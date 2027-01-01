@@ -27,6 +27,7 @@ Page: `/docs/GetLibrary,ListIndexers`
 Call `GetLibrary` with `library`:
 
 - `writable` is not true: nothing can be downloaded. Tell the person, and see the guide "Install Grooverr" (`/docs/guides/install`).
+- `problems` has something: download nothing. `WRONG_DIRECTORY` means that the packs are probably in another folder. Tell the person what `message` says, and wait until it is corrected.
 - `songCount` is not 0: there are songs already. Tell the person how many, and ask if they want more.
 - `freeBytes` is the space on the disk. Never plan to use all of it.
 

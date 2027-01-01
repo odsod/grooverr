@@ -31,7 +31,7 @@ pub struct Library {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub state: ::core::option::Option<::buffa::EnumValue<library::State>>,
-    /// For `FAILED`: why.
+    /// For `FAILED`: why. In another state only `WRONG_DIRECTORY`: it can be read, but is probably not the folder of the packs.
     ///
     /// Field 3: `problems`
     #[serde(

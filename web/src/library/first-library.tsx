@@ -12,8 +12,9 @@ import { useLibraryState } from "@/settings/use-library-state";
 export function FirstLibrary() {
   const { data: me } = useSuspenseQuery(meQuery);
   const { data: library } = useLibraryState();
-  // An Editor can download. While Grooverr reads the folder, or cannot, it is perhaps not empty.
-  const canStart = useCanChange()("") && library?.state === Library_State.ACTIVE;
+  const problems = library?.problems ?? [];
+  // An Editor can download. While Grooverr reads the folder, or cannot, or it is the wrong one, there are perhaps packs.
+  const canStart = useCanChange()("") && library?.state === Library_State.ACTIVE && problems.length === 0;
   return (
     <Notice
       title="No packs"
@@ -31,6 +32,11 @@ export function FirstLibrary() {
           See where it looks.
         </Link>
       </p>
+      {problems.map(({ message }) => (
+        <p key={message} role="alert" className="pt-2 wrap-anywhere text-destructive">
+          {message}
+        </p>
+      ))}
       {canStart && (
         <p className="pt-2">
           Find some in{" "}

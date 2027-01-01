@@ -28,6 +28,9 @@ date: 2026-12-29
   show soon.
 - **A library that is gone, or empty but had songs before, is a problem and not a change.** Its songs stay in
   the index as they were, and it is `FAILED`.
+- **A folder at the wrong level is a problem, and not a failure.** The library stays `ACTIVE`, and has the problem `WRONG_DIRECTORY` with the folder that is probably right. Grooverr does
+  not go there by itself, because the game and downloads must use the same folder. It looks one level down only if it finds no songs. One folder that is not called `Songs`, with all packs in it,
+  can be a series, so it says nothing.
 - **What cannot be read is not gone.** A pack, song, playlist, course or profile that is there but cannot be read keeps what the
   index has of it, and shows a problem.
 - **After a correction, the pack is read again at once,** before the call answers ([ADR-0004](0004-original-files.md)). So the answer says
