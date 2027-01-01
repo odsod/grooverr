@@ -44,7 +44,7 @@ CREATE TABLE session (
 
 CREATE INDEX session_user ON session (user);
 
-CREATE TABLE indexer (
+CREATE TABLE site (
   path TEXT NOT NULL PRIMARY KEY,
   enabled INTEGER NOT NULL,
   state TEXT NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE indexer (
 
 -- What a source answered. All of it can be lost, because the source can be asked again.
 CREATE TABLE site_answer (
-  -- An indexer path, or another source of an answer. No reference, because not every source is an indexer.
+  -- A site path, or another source of an answer. No reference, because not every source is a site.
   source TEXT NOT NULL,
   -- `newest`, `search:<words>`, `pack:<id>`, `release:<id>`, `all-packs`, `credit:<slug>` or `sheet`.
   query TEXT NOT NULL,
@@ -69,12 +69,12 @@ CREATE TABLE site_answer (
 ) STRICT, WITHOUT ROWID;
 
 -- A player of a site that somebody chose: with `monitored`, or as a link of a player here (ADR-0046). Nobody else has a row.
-CREATE TABLE indexer_player (
-  -- Such as `indexers/arrowcloud/players/{id}`, with the ID of the site.
+CREATE TABLE site_player (
+  -- Such as `sites/arrowcloud/players/{id}`, with the ID of the site.
   path TEXT NOT NULL PRIMARY KEY,
   -- What the site says.
   display_name TEXT,
-  site_url TEXT,
+  page_url TEXT,
   region_code TEXT,
   play_count INTEGER,
   last_receive_time TEXT,
@@ -96,20 +96,20 @@ CREATE TABLE indexer_player (
   reading INTEGER NOT NULL DEFAULT 0
 ) STRICT, WITHOUT ROWID;
 
--- Who a player here is on a site, at most one for each indexer.
+-- Who a player here is on a site, at most one on each site.
 CREATE TABLE player_link (
   -- The player can be gone for some time, so this is not a reference.
   player TEXT NOT NULL,
-  indexer TEXT NOT NULL,
-  indexer_player TEXT NOT NULL REFERENCES indexer_player (path) ON DELETE CASCADE,
-  PRIMARY KEY (player, indexer)
+  site TEXT NOT NULL,
+  site_player TEXT NOT NULL REFERENCES site_player (path) ON DELETE CASCADE,
+  PRIMARY KEY (player, site)
 ) STRICT, WITHOUT ROWID;
 
-CREATE INDEX player_link_indexer_player ON player_link (indexer_player);
+CREATE INDEX player_link_site_player ON player_link (site_player);
 
 -- What a site recorded of its players. A play without a result has no score and no judgments.
-CREATE TABLE indexer_play (
-  player TEXT NOT NULL REFERENCES indexer_player (path) ON DELETE CASCADE,
+CREATE TABLE site_play (
+  player TEXT NOT NULL REFERENCES site_player (path) ON DELETE CASCADE,
   -- The ID of the site.
   id TEXT NOT NULL,
   -- The last reading that saw it.
@@ -131,8 +131,8 @@ CREATE TABLE indexer_play (
   PRIMARY KEY (player, id)
 ) STRICT, WITHOUT ROWID;
 
-CREATE INDEX indexer_play_receive_time ON indexer_play (player, receive_time);
-CREATE INDEX indexer_play_hash ON indexer_play (hash, player);
+CREATE INDEX site_play_receive_time ON site_play (player, receive_time);
+CREATE INDEX site_play_hash ON site_play (hash, player);
 
 -- What DeletePlay remembers, so that the copy on a site stays away (ADR-0048).
 CREATE TABLE deleted_play (
@@ -190,7 +190,7 @@ CREATE TABLE origin (
   page_url TEXT,
   -- Of a pack: the path of the release that its files are from.
   release TEXT,
-  -- What the indexer says about the sync.
+  -- What the site says about the sync.
   sync TEXT,
   -- If the pack has all songs that were published. Not set if we do not know.
   complete INTEGER,

@@ -23,13 +23,13 @@ message PublicationStats {
   };
   // The path of the publication and `/stats`.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The numbers of each site that has some, in the order of the indexers. Do not add those of two sites: the same play can be on both.
-  repeated IndexerStats indexer_stats = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The numbers of each site that has some, in the order of the sites. Do not add those of two sites: the same play can be on both.
+  repeated SiteStats site_stats = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // The numbers of one site.
-  message IndexerStats {
+  message SiteStats {
     // The site.
-    string indexer = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/indexer"];
+    string site = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/site"];
     // Since when it counts: 7 days ago, or less if there were too many plays to read.
     google.protobuf.Timestamp start_time = 2;
     // Until when it counts: when Grooverr asked the site.
@@ -54,10 +54,10 @@ message PublicationStats {
     int32 player_count = 6 [(buf.validate.field).int32.gte = 1];
   }
 
-  // The indexers that failed, such as `indexers/arrowcloud`. Their numbers are missing. GetIndexer says why.
+  // The sites that failed, such as `sites/arrowcloud`. Their numbers are missing. GetSite says why.
   repeated string unreachable = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
+    (aep.api.field_info).resource_reference = "grooverr.dance/site",
     (buf.validate.field).repeated.unique = true
   ];
 }

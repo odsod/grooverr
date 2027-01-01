@@ -1,4 +1,4 @@
-//! Gets an archive from the web: from a link, or from the site of an indexer.
+//! Gets an archive from the web: from a link, or from a site.
 
 use std::{
     path::{Path, PathBuf},
@@ -6,8 +6,8 @@ use std::{
 };
 
 use bytes::Bytes;
-use grooverr_indexers::Download;
 use grooverr_proto::v1::{Release, problem::Reason, release::Type};
+use grooverr_sites::Download;
 use rusqlite::{Transaction, params};
 use tokio::sync::mpsc::Sender;
 
@@ -18,10 +18,11 @@ use super::{
 };
 use crate::{
     app::App,
-    indexer, release,
+    release,
     server::{
         caller::Caller, files::check_writable, problems, unpack::MAX_ARCHIVE_BYTES, work::blocking,
     },
+    site,
 };
 
 /// How often the progress is saved.
@@ -29,8 +30,8 @@ const PROGRESS_EVERY: Duration = Duration::from_secs(1);
 
 /// Gets the file of a link.
 pub(super) async fn from_url(app: &App, id: i64, url: &str) -> Result<PathBuf, Halt> {
-    let download = while_active(app, id, app.indexers.download_url(url)).await?;
-    let download = download.map_err(|failure| failed(indexer::problem(&failure)))?;
+    let download = while_active(app, id, app.readers.download_url(url)).await?;
+    let download = download.map_err(|failure| failed(site::problem(&failure)))?;
     receive(app, id, download).await
 }
 
@@ -124,7 +125,7 @@ async fn read_chunks(
     let mut saved = Instant::now();
     loop {
         let chunk = while_active(app, id, download.chunk()).await?;
-        let Some(chunk) = chunk.map_err(|failure| failed(indexer::problem(&failure)))? else {
+        let Some(chunk) = chunk.map_err(|failure| failed(site::problem(&failure)))? else {
             return Ok(());
         };
         bytes += chunk.len() as u64;

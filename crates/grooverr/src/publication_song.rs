@@ -11,19 +11,18 @@ use grooverr_core::{
     id::{from_name_alone, sha256},
     text::fold,
 };
-use grooverr_indexers::{ChartSong, PackCharts, PackList, Plays, Provides, Want};
 use grooverr_proto::v1::{
     GetPublicationSongRequest, ListPublicationSongsRequest, ListPublicationSongsResponse,
-    PublicationSong, PublicationSongService, Release, indexer::State as IndexerState,
-    release::Type as ReleaseType,
+    PublicationSong, PublicationSongService, Release, release::Type as ReleaseType,
+    site::State as SiteState,
 };
+use grooverr_sites::{ChartSong, PackList, Plays, Want, split_release};
 use rusqlite::{Connection, Transaction, params};
 use serde::Serialize;
 use tokio::time::sleep;
 
 use crate::{
     app::App,
-    indexer::{self, answer},
     publication::{self, SongPublication},
     release,
     server::{
@@ -36,6 +35,7 @@ use crate::{
         page::Page,
         time,
     },
+    site::{self, answer},
     step_artist,
 };
 
@@ -97,8 +97,8 @@ const TABLE: Table = Table {
             Kind::Path(Some(("song", "path"))),
         ),
         field(
-            "indexers",
-            "COALESCE(json_extract(item.value, '$.indexers'), '[]')",
+            "sites",
+            "COALESCE(json_extract(item.value, '$.sites'), '[]')",
             Kind::Texts,
         ),
         field("step_artists", STEP_ARTISTS, Kind::Texts),
@@ -142,7 +142,7 @@ const ORDERS: &[Order] = &[
 struct SongItem<'a> {
     #[serde(flatten)]
     song: PublicationSong,
-    indexers: Vec<String>,
+    sites: Vec<String>,
     title: String,
     search: String,
     publication: &'a str,
@@ -152,10 +152,10 @@ struct SongItem<'a> {
 
 impl<'a> SongItem<'a> {
     fn new(song: PublicationSong, publication: &'a SongPublication) -> Self {
-        let mut indexers = BTreeSet::new();
+        let mut sites = BTreeSet::new();
         for release in &song.releases {
-            if let Some((indexer, _)) = release.split_once("/releases/") {
-                indexers.insert(indexer.to_owned());
+            if let Some((site, _)) = split_release(release) {
+                sites.insert(site.to_owned());
             }
         }
         let title = fold(song.display_name.as_deref().unwrap_or_default());
@@ -163,7 +163,7 @@ impl<'a> SongItem<'a> {
         let search = format!("{title} {artist}");
         Self {
             song,
-            indexers: indexers.into_iter().collect(),
+            sites: sites.into_iter().collect(),
             title,
             search,
             publication: &publication.path,
@@ -177,7 +177,7 @@ struct Catalogue {
     rows: Vec<SongPublication>,
     by_path: HashMap<String, usize>,
     by_release: HashMap<String, String>,
-    /// By the path of an indexer and the ID of the pack there.
+    /// By the path of a site and the ID of the pack there.
     by_site_pack: HashMap<(String, String), String>,
     by_slug: HashMap<String, Vec<usize>>,
 }
@@ -325,25 +325,10 @@ fn song_slug(title: &str, artist: Option<&str>) -> String {
 
 fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
     let mut sites = Vec::new();
-    for indexer in indexer::list(conn)? {
-        if indexer.enabled != Some(true) {
-            continue;
-        }
-        let Some(path) = indexer.path else {
-            continue;
-        };
-        let Some(info) = indexer::info_of(&path) else {
-            continue;
-        };
+    for (info, site) in site::enabled(conn)? {
+        let path = info.path();
         let newest = answer::saved::<PackList>(conn, &path, answer::NEWEST)?.unwrap_or_default();
-        let chart_songs = if info.gives(Provides::CHARTS) {
-            answer::saved_prefix::<PackCharts>(conn, &path, "charts:")?
-                .into_iter()
-                .map(|(id, charts)| (id, charts.songs))
-                .collect()
-        } else {
-            Vec::new()
-        };
+        let chart_songs = answer::chart_songs(conn, info)?;
         let plays = answer::saved_prefix::<Plays>(conn, &path, "plays:")?
             .into_iter()
             .map(|(id, plays)| {
@@ -358,7 +343,7 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
             .into_iter()
             .map(|(_, pack)| pack)
             .collect();
-        let state = indexer.state.and_then(|state| state.as_known());
+        let state = site.state.and_then(|state| state.as_known());
         sites.push(SiteData {
             newest,
             searches,
@@ -366,7 +351,7 @@ fn load_sites(conn: &Connection) -> Result<Vec<SiteData>, Error> {
             chart_songs,
             plays,
             path,
-            ready: !matches!(state, Some(IndexerState::SUSPENDED | IndexerState::FAILED)),
+            ready: !matches!(state, Some(SiteState::SUSPENDED | SiteState::FAILED)),
         });
     }
     Ok(sites)
@@ -387,7 +372,7 @@ fn add_pack_answers(
     releases: &[String],
 ) -> Result<(), Error> {
     for path in releases {
-        let Some((source, id)) = path.split_once("/releases/") else {
+        let Some((source, id)) = split_release(path) else {
             continue;
         };
         let Some(site) = sites.iter_mut().find(|site| site.path == source) else {
@@ -819,9 +804,9 @@ fn save_charts(conn: &Connection) -> Result<(), Error> {
 }
 
 fn enabled_release_targets(conn: &Connection) -> Result<Vec<String>, Error> {
-    Ok(indexer::list(conn)?
+    Ok(site::list(conn)?
         .into_iter()
-        .filter_map(|indexer| release::release_parent(&indexer))
+        .filter_map(|site| release::release_parent(&site))
         .collect())
 }
 
@@ -933,10 +918,10 @@ impl PublicationSongService for App {
                         let entry = publication::song_publications(conn, Some(&parent))?
                             .into_iter()
                             .next();
-                        let enabled = indexer::list(conn)?
+                        let enabled = site::list(conn)?
                             .into_iter()
-                            .filter(|indexer| indexer.enabled == Some(true))
-                            .filter_map(|indexer| indexer.path)
+                            .filter(|site| site.enabled == Some(true))
+                            .filter_map(|site| site.path)
                             .collect::<HashSet<_>>();
                         Ok((entry, enabled))
                     }
@@ -949,15 +934,15 @@ impl PublicationSongService for App {
                 .releases
                 .into_iter()
                 .filter_map(move |path| {
-                    let (indexer_path, release_id) = path.split_once("/releases/")?;
+                    let (site_path, release_id) = split_release(&path)?;
                     enabled
-                        .contains(indexer_path)
-                        .then(|| (indexer_path.to_owned(), release_id.to_owned()))
+                        .contains(site_path)
+                        .then(|| (site_path.to_owned(), release_id.to_owned()))
                 })
-                .map(|(indexer_path, release_id)| {
+                .map(|(site_path, release_id)| {
                     let app = self;
                     async move {
-                        let targets = [indexer_path];
+                        let targets = [site_path];
                         let (_, failed) =
                             release::ask_all(app, &targets, Want::Pack(&release_id)).await?;
                         Ok::<_, Error>(failed)

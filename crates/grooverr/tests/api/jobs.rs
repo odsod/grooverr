@@ -20,7 +20,7 @@ use crate::support::{
     songs::TestSong,
 };
 
-const SMO: &str = "indexers/stepmania-online";
+const SMO: &str = "sites/stepmania-online";
 
 async fn jobs(server: &TestServer, filter: &str) -> Vec<Json> {
     let jobs = server.list("ListJobs", json!({"filter": filter})).await;
@@ -46,7 +46,7 @@ async fn site_server(site: &FakeSite, adjust: impl FnOnce(&mut Config)) -> TestS
     let folder = tempfile::tempdir().unwrap();
     let mut config = config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [("stepmania-online", site.url.clone())].into();
+    config.site_urls = [("stepmania-online", site.url.clone())].into();
     adjust(&mut config);
     TestServer::with(start(config).await.unwrap(), folder).await
 }
@@ -153,11 +153,7 @@ async fn library_ac43_a_site_that_fails_again_and_again_is_one_job() {
     server
         .until(async || !jobs(&server, r#"state == "FAILED""#).await.is_empty())
         .await;
-    let failed = jobs(
-        &server,
-        r#"type == "INDEXER_REFRESH" && state != "RUNNING""#,
-    )
-    .await;
+    let failed = jobs(&server, r#"type == "SITE_REFRESH" && state != "RUNNING""#).await;
     assert_eq!(failed.len(), 1, "{failed:?}");
     assert_eq!(failed[0]["resource"], SMO);
     assert_eq!(failed[0]["problems"][0]["reason"], "SITE_DOWN");
@@ -167,7 +163,7 @@ async fn library_ac43_a_site_that_fails_again_and_again_is_one_job() {
     server
         .until(async || !jobs(&server, r#"state == "SUCCEEDED""#).await.is_empty())
         .await;
-    let all = jobs(&server, r#"resource.startsWith("indexers/")"#).await;
+    let all = jobs(&server, r#"resource.startsWith("sites/")"#).await;
     let states = all.iter().map(|job| &job["state"]).collect::<Vec<_>>();
     assert_eq!(states, ["SUCCEEDED", "FAILED"]);
 }
@@ -176,7 +172,7 @@ async fn library_ac43_a_site_that_fails_again_and_again_is_one_job() {
 async fn one_reading_of_a_site_is_one_job_that_says_if_somebody_asked() {
     let site = FakeSite::start(smo::handler(SiteData::default())).await;
     let server = site_server(&site, |_| ()).await;
-    let ended = r#"type == "INDEXER_REFRESH" && state == "SUCCEEDED""#;
+    let ended = r#"type == "SITE_REFRESH" && state == "SUCCEEDED""#;
     server
         .until(async || jobs(&server, ended).await.len() == 1)
         .await;
@@ -185,7 +181,7 @@ async fn one_reading_of_a_site_is_one_job_that_says_if_somebody_asked() {
     assert_eq!(first["doneCount"], 2, "{first}");
     assert!(first.get("totalCount").is_none());
 
-    server.call("RefreshIndexer", json!({"path": SMO})).await;
+    server.call("RefreshSite", json!({"path": SMO})).await;
     server
         .until(async || jobs(&server, ended).await.len() == 2)
         .await;
@@ -202,7 +198,7 @@ async fn a_job_shows_while_it_runs_and_a_stop_ends_it() {
     })
     .await;
     let server = site_server(&site, |_| ()).await;
-    let filter = r#"type == "INDEXER_REFRESH" && state == "RUNNING""#;
+    let filter = r#"type == "SITE_REFRESH" && state == "RUNNING""#;
     server
         .until(async || jobs(&server, filter).await.len() == 1)
         .await;

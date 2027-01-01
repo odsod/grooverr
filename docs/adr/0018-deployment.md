@@ -83,9 +83,9 @@ date: 2026-12-28
 ### Settings
 
 - Environment variables, such as `GROOVERR_PORT`, for what is needed to start: address,
-  folders, umask and log level. All else has a resource of its own, such as a user or indexer. So
+  folders, umask and log level. All else has a resource of its own, such as a user or site. So
   there is no page of settings.
-- One variable is not needed to start: `GROOVERR_SITE_CACHE_HOURS`, how long the answer of a site is good ([ADR-0009](0009-indexers.md#saved-answers)).
+- One variable is not needed to start: `GROOVERR_SITE_CACHE_HOURS`, how long the answer of a site is good ([ADR-0009](0009-sites.md#saved-answers)).
   It is a whole number from 1 to 720, and 24 by default. It belongs to no resource, and a resource for one number is too much.
 - Another is `GROOVERR_CATALOGUE`. With `off`, no lists of packs are read from the sites in the background, and there is no catalogue ([ADR-0037](0037-one-catalogue.md#reading-the-sites)). The tests
   of the page use it, so that they ask no real site. The players that somebody chose are still read ([ADR-0046](0046-players-of-sites.md#reading)).
@@ -143,4 +143,4 @@ date: 2026-12-28
 - Users of the arr images must use `user:` in place of `PUID`.
 - We test two ways to run it. In CI, the image must start and answer `/ping`: on `main`, and in a pull request that
   changes how it is built.
-- A user without any backup tool can lose users, keys and indexers.
+- A user without any backup tool can lose users, keys and sites.

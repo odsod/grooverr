@@ -6,7 +6,7 @@ use serde_json::{Value as Json, json};
 
 use super::site::{Asked, FakeSite, Reply};
 
-pub const INDEXER: &str = "indexers/arrowcloud";
+pub const SITE: &str = "sites/arrowcloud";
 
 /// A play as the site has it, the normal one unless a test says more.
 #[derive(Debug, Clone)]

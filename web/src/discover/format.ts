@@ -3,7 +3,7 @@ import { type Timestamp, timestampDate } from "@bufbuild/protobuf/wkt";
 
 import { type Event, Event_State, EventSchema } from "@/gen/api/grooverr/v1/event_pb";
 
-/** The path of the site that a release is on, such as `indexers/arrowcloud`. */
+/** The path of the site that a release is on, such as `sites/arrowcloud`. */
 export function siteOf(path: string): string {
   return path.split("/").slice(0, 2).join("/");
 }

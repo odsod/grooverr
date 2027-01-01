@@ -1,0 +1,94 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/steps_type.proto";
+
+// One play of a chart by a SitePlayer, as the site lists it. Use it to see what somebody has been playing, and to get those songs.
+//
+// A site recorded it. A Play is what a Player here danced, from the game and from sites. If a Player has the SitePlayer in `site_players`, each of these
+// with a result is also in a Play of theirs.
+message SitePlay {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/site-play"
+    singular: "site-play"
+    plural: "site-plays"
+    pattern: "sites/{site_id}/players/{player_id}/plays/{play_id}"
+    parent: "grooverr.dance/site-player"
+  };
+  // The ID is that of the site.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The title of the song, as the site says. Not set if it does not say.
+  string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The artist of the song, as the site says. Not set if it does not say.
+  string artist = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // What was played.
+  oneof played {
+    option (buf.validate.oneof).required = true;
+    // The chart.
+    string chart = 4 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (aep.api.field_info).resource_reference = "grooverr.dance/chart"
+    ];
+    // Set in place of `chart` if the library has no such chart. The chart hash from the site, such as `4084bc61acb512d3`.
+    string unresolved_chart = 5 [
+      (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+      (buf.validate.field).string.pattern = "^[0-9a-f]{16}$"
+    ];
+  }
+  // A song of the library with that chart. Not set if `chart` is not.
+  string song = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/song"
+  ];
+  option (buf.validate.message).cel = {
+    id: "site_play.song"
+    message: "`song` is set if `chart` is, and only then"
+    expression: "has(this.song) == has(this.chart)"
+  };
+  // A song of the catalogue with that chart, to get it. If several packs have it, that of the most played one. Not set if no pack that Grooverr
+  // knows has it.
+  string publication_song = 7 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/publication-song"
+  ];
+  // The game and the pads of the steps. Not set if neither the library nor a site says.
+  StepsType steps_type = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The level. Not set if neither the library nor a site says.
+  int32 level = 9 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // The score, in percent. Not set if the site lists the play without a result, such as one that was not passed.
+  double score_percent = 10 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      lte: 100
+      finite: true
+    }
+  ];
+  // The EX score, which is stricter, in percent. Not set if the site does not say.
+  double ex_score_percent = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      lte: 100
+      finite: true
+    }
+  ];
+  // The speed of the music. 1 is normal. Not set if the site does not say.
+  double music_rate = 12 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gt: 0
+      finite: true
+    }
+  ];
+  // When the site received it. That is later than the play: by seconds, or by minutes if the game had to try again. No site says when it was danced.
+  google.protobuf.Timestamp receive_time = 13 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+}

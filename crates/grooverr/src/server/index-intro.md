@@ -30,11 +30,11 @@ If a guide fits the task, start there: it names the methods.
 A new server needs some minutes until it knows its songs and the sites. Until then, a list can look complete and is not. Look at these once, before you search:
 
 - **The library:** GetLibrary with `library`. In the state `CREATING`, not all songs are in the answers yet.
-- **The sites:** ListIndexers. While one is `CREATING`, Discover lacks what it knows: packs, levels, tags, dates, events and step artists. It ends by itself, so ask again after some seconds.
+- **The sites:** ListSites. While one is `CREATING`, Discover lacks what it knows: packs, levels, tags, dates, events and step artists. It ends by itself, so ask again after some seconds.
 - **What happens now:** ListJobs shows the work in the background, with its progress. It does not say if an answer is complete: the states above do.
-- **What is wrong:** ListHealthIssues says what a person must correct. An indexer that is `SUSPENDED` or `FAILED` is not worth a wait: go on without it, and say so.
+- **What is wrong:** ListHealthIssues says what a person must correct. A site that is `SUSPENDED` or `FAILED` is not worth a wait: go on without it, and say so.
 
-Later, `unreachable` in an answer of ListPublications names the indexers whose part is missing or old. GetIndexer says why in `state`.
+Later, `unreachable` in an answer of ListPublications names the sites whose part is missing or old. GetSite says why in `state`.
 
 ## Report a problem
 

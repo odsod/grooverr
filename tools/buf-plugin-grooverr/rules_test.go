@@ -1093,7 +1093,7 @@ message Issue {
 		id: "GROOVERR_LINK_NAME",
 		good: `
 message ListReleasesResponse {
-  repeated string unreachable = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/indexer"];
+  repeated string unreachable = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/site"];
 }
 `,
 		bad: `

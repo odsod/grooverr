@@ -16,13 +16,13 @@ use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 
 use crate::{
     app::App,
-    indexer_player::changed,
     server::{
         caller::Caller,
         database::Changes,
         error::{self, Error},
         row, time,
     },
+    site_player::changed,
 };
 
 /// How many charts are done in one transaction, so that others can write in between.
@@ -114,15 +114,15 @@ fn records(conn: &Connection, id: i64, player: &str, hash: &str) -> Result<Vec<F
     })? {
         found.push(file?);
     }
-    let sql = "SELECT indexer_play.*, 'CHART' AS type, NULL AS play_time, NULL AS fail_offset_seconds, player_link.indexer
+    let sql = "SELECT site_play.*, 'CHART' AS type, NULL AS play_time, NULL AS fail_offset_seconds, player_link.site
         FROM player_link
-            JOIN indexer_play ON indexer_play.player = player_link.indexer_player
-            JOIN indexer ON indexer.path = player_link.indexer
-        WHERE player_link.player = ? AND indexer_play.hash = ? AND indexer_play.judgments IS NOT NULL
-        ORDER BY indexer.priority, indexer.path";
+            JOIN site_play ON site_play.player = player_link.site_player
+            JOIN site ON site.path = player_link.site
+        WHERE player_link.player = ? AND site_play.hash = ? AND site_play.judgments IS NOT NULL
+        ORDER BY site.priority, site.path";
     let mut plays = conn.prepare_cached(sql)?;
     for play in plays.query_map([player, hash], |row| {
-        from_row(row, Source::Site(row.get("indexer")?), row.get("id")?)
+        from_row(row, Source::Site(row.get("site")?), row.get("id")?)
     })? {
         found.push(play?);
     }
@@ -180,7 +180,7 @@ fn insert(
         return Ok(());
     };
     let sites = dance.iter().filter_map(|found| match &found.record.source {
-        Source::Site(indexer) => Some(indexer),
+        Source::Site(site) => Some(site),
         Source::Game | Source::Deletion => None,
     });
     let sites = sites.collect::<Vec<_>>();
@@ -205,7 +205,7 @@ fn insert(
         .iter()
         .find_map(|found| found.values.display_name.as_ref());
     let sql = "INSERT INTO play
-        (path, player, type, hash, play_time, receive_time, indexers, display_name, score_percent, ex_score_percent,
+        (path, player, type, hash, play_time, receive_time, sites, display_name, score_percent, ex_score_percent,
             hard_ex_score_percent, grade, passed, fail_offset_seconds, music_rate, judgments)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     conn.prepare_cached(sql)?.execute(params![
@@ -239,7 +239,7 @@ pub fn remember_deleted(
     let json = play.judgments.as_option().map(serde_json::to_string);
     let json = json.transpose().map_err(|error| error::internal(&error))?;
     let time = |at: Option<&buffa_types::google::protobuf::Timestamp>| {
-        at.and_then(crate::indexer_player::text_of)
+        at.and_then(crate::site_player::text_of)
     };
     let kind = play.r#type.and_then(|kind| kind.as_known());
     let sql = "INSERT INTO deleted_play

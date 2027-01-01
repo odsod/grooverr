@@ -16,7 +16,6 @@ use tokio_util::sync::CancellationToken;
 use super::{fetch, parts};
 use crate::{
     app::App,
-    indexer::{self, FetchError},
     server::{
         error::{self, Error, blocked_by_problem, storage_failed},
         files::relative_in,
@@ -24,6 +23,7 @@ use crate::{
         problems, unpack,
         work::blocking,
     },
+    site::{self, FetchError},
     song,
 };
 
@@ -225,10 +225,7 @@ fn touch(folder: &Path) -> io::Result<()> {
     File::open(folder)?.set_modified(SystemTime::now())
 }
 
-async fn save_archive(
-    mut download: grooverr_indexers::Download,
-    path: PathBuf,
-) -> Result<(), Error> {
+async fn save_archive(mut download: grooverr_sites::Download, path: PathBuf) -> Result<(), Error> {
     let mut file = tokio::fs::File::create(&path)
         .await
         .map_err(|error| storage_failed(&path, &error))?;
@@ -236,7 +233,7 @@ async fn save_archive(
     while let Some(chunk) = download
         .chunk()
         .await
-        .map_err(|failure| blocked_by_problem(indexer::problem(&failure)))?
+        .map_err(|failure| blocked_by_problem(site::problem(&failure)))?
     {
         bytes += chunk.len() as u64;
         if bytes > PREVIEW_BYTES {

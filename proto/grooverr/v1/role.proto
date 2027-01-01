@@ -11,6 +11,6 @@ enum Role {
   MEMBER = 1;
   // Download, choose the sync of songs, correct packs, edit courses, and edit the lists and names of all players.
   EDITOR = 2;
-  // Manage users and indexers, make players, and delete files.
+  // Manage users and sites, make players, and delete files.
   ADMIN = 3;
 }

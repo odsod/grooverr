@@ -233,7 +233,7 @@ pub struct ListJobsRequest {
     /// - What runs now: `state == "RUNNING"`
     /// - What was done to the library since a day:
     ///   `resource == "library" && create_time >= timestamp("2026-12-31T00:00:00Z")`
-    /// - What failed with the indexers: `state == "FAILED" && resource.startsWith("indexers/")`
+    /// - What failed with the sites: `state == "FAILED" && resource.startsWith("sites/")`
     ///
     /// Field 3: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]

@@ -13,7 +13,7 @@ flowchart TB
   end
   subgraph discovery["DISCOVERY: how songs get here"]
     direction LR
-    indexer["Indexer"] ~~~ indexerplayer["Player of a site"] ~~~ indexerplay["Play on a site"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"] ~~~ job["Job"]
+    site["Site"] ~~~ siteplayer["Player of a site"] ~~~ siteplay["Play on a site"] ~~~ release["Release"] ~~~ publication["Publication"] ~~~ download["Download"] ~~~ origin["Origin"] ~~~ job["Job"]
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
@@ -31,7 +31,7 @@ flowchart TB
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
   class series,pack,song,steps,chart,course,player,favorite,playlist,play files
-  class indexer,indexerplayer,indexerplay,release,publication,download,origin,job,user,apikey,session,activity db
+  class site,siteplayer,siteplay,release,publication,download,origin,job,user,apikey,session,activity db
 ```
 
 **Blue** lives in files, and **yellow** in the database.
@@ -106,14 +106,14 @@ erDiagram
 
 ## Discovery
 
-How songs get here ([ADR-0009](adr/0009-indexers.md)), what is good
+How songs get here ([ADR-0009](adr/0009-sites.md)), what is good
 ([ADR-0042](adr/0042-numbers-of-sites.md)), the catalogue of both ([ADR-0037](adr/0037-one-catalogue.md)), and what
 Grooverr did by itself to find them ([ADR-0050](adr/0050-jobs.md)).
 
 ```mermaid
 erDiagram
   direction LR
-  INDEXER["Indexer"]
+  SITE["Site"]
   RELEASE["Release"]
   PUBLICATION["Publication"]
   DOWNLOAD["Download"]
@@ -123,8 +123,8 @@ erDiagram
   SITEPLAY["Play on a site"]
   JOB["Job"]
   LIBRARY["The library (Library)"]
-  INDEXER ||--o{ RELEASE : offers
-  INDEXER ||--o{ SITEPLAYER : knows
+  SITE ||--o{ RELEASE : offers
+  SITE ||--o{ SITEPLAYER : knows
   SITEPLAYER ||--o{ SITEPLAY : has
   SITEPLAY }o--o{ PUBLICATION : "is of a song of"
   PUBLICATION ||--|{ RELEASE : "can be got as"
@@ -135,16 +135,16 @@ erDiagram
   USER ||--o{ DOWNLOAD : "asks for"
   ORIGIN |o--|| PACK : "tells where from"
   RELEASE |o--o{ ORIGIN : "is named by"
-  JOB }o--o| INDEXER : "reads"
+  JOB }o--o| SITE : "reads"
   JOB }o--o| LIBRARY : "or reads"
 ```
 
 | Entity               | Is                                                                                                                                  | Identity                          | Home     |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------- |
-| **Indexer**          | A site that offers songs or says what is good, on or off                                                                            | ID                                | Database |
-| **Player of a site** | A person on a site, such as ArrowCloud. Read only if a user chose them                                                              | Indexer and its ID there          | Database |
+| **Site**             | A website that offers songs or says what is good, on or off                                                                         | ID                                | Database |
+| **Player of a site** | A person on a site, such as ArrowCloud. Read only if a user chose them                                                              | Site and its ID there             | Database |
 | **Play on a site**   | One play of a chart by a player of a site, as the site lists it. For a linked player, one with a result is also in a play of theirs | Player of a site and its ID there | Database |
-| **Release**          | A pack or song that an indexer offers                                                                                               | Indexer and its ID there          | Database |
+| **Release**          | A pack or song that a site offers                                                                                                   | Site and its ID there             | Database |
 | **Publication**      | A pack as its makers published it, joined from all sites                                                                            | Its name                          | Database |
 | **Download**         | A release, link or uploaded file on its way into the library                                                                        | Number                            | Database |
 | **Origin**           | The release or page that a pack or song came from, and if it is all there                                                           | Pack or song                      | Database |

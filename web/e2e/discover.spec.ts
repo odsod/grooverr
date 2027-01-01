@@ -144,7 +144,7 @@ test("find a pack by what is popular, look into it, and get it from another site
 
   await page.getByRole("button", { name: "Other ways to get Lantern Nights" }).click();
   await page.getByRole("menuitem", { name: "Get from Etterna Online" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-7");
+  await expect.poll(sites.wanted).toBe("sites/etterna-online/releases/pack-7");
   // The button is the progress.
   await expect(packs(page).getByText("40 %").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Try Lantern Nights again" }).first()).toBeVisible();
@@ -234,7 +234,7 @@ test("each number of a site is an order, and the list shows the number", async (
     await expect(first).toContainText(title);
     await expect(first.getByText(number).filter({ visible: true })).toBeVisible();
   }
-  sites.turnOff("indexers/arrowcloud");
+  sites.turnOff("sites/arrowcloud");
   await page.goto("/discover?show=packs&order=popularity");
   await expect(order.locator("option")).toHaveText([
     "Most played on Etterna Online",
@@ -356,10 +356,10 @@ test("see all songs with their packs, and get a pack or only the song", async ({
 
   await page.getByRole("button", { name: "Other ways to get Quiet Harbor" }).click();
   await page.getByRole("menuitem", { name: "Only this song" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/song-7");
+  await expect.poll(sites.wanted).toBe("sites/etterna-online/releases/song-7");
   // The choice was for one time.
   await page.getByRole("button", { name: "Get the pack of Sunset Arcade" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
+  await expect.poll(sites.wanted).toBe("sites/stepmania-online/releases/pack-1");
 
   await arcade.getByRole("link", { name: "Lantern Nights" }).click();
   await expect(tab(page, /^Packs/)).toHaveAttribute("aria-selected", "true");
@@ -429,7 +429,7 @@ test("a search finds events, step artists, packs and songs, and a pasted link st
 test("a site that blocks programs says so, and a download from it offers other ways", async ({ page, grooverr }) => {
   await grooverr.setUp();
   const sites = await makeUpSites(page, grooverr);
-  sites.blockOn("indexers/etterna-online");
+  sites.blockOn("sites/etterna-online");
   await page.goto("/discover?show=packs");
   await logIn(page);
   await expect(
@@ -442,7 +442,7 @@ test("a site that blocks programs says so, and a download from it offers other w
   await page.getByRole("button", { name: /^Etterna Online blocks programs. Other ways/ }).click();
   await expect(page.getByRole("menuitem", { name: "Open its page on Etterna Online" })).toBeVisible();
   await page.getByRole("menuitem", { name: "Get from StepManiaOnline" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
+  await expect.poll(sites.wanted).toBe("sites/stepmania-online/releases/pack-1");
 });
 
 test("a pack that lacks songs says so in both places, and one press gets all of it", async ({
@@ -467,7 +467,7 @@ test("a pack that lacks songs says so in both places, and one press gets all of 
   await expect(count).toBeVisible();
   await get.click();
   // From where its first songs came, and not from the first site.
-  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-9");
+  await expect.poll(sites.wanted).toBe("sites/etterna-online/releases/pack-9");
 });
 
 test("AC-20: a pack that was copied in by hand is linked to a release, and then gets the rest", async ({
@@ -488,7 +488,7 @@ test("AC-20: a pack that was copied in by hand is linked to a release, and then 
   await page.getByRole("menuitemradio", { name: "Etterna Online" }).click();
   await expect(page.getByRole("button", { name: "Source: Etterna Online" })).toBeVisible();
   await page.getByRole("button", { name: /^Get all songs of/ }).click();
-  await expect.poll(sites.wanted).toBe("indexers/etterna-online/releases/pack-9");
+  await expect.poll(sites.wanted).toBe("sites/etterna-online/releases/pack-9");
 });
 
 test("find a pack with only the keyboard", async ({ page, grooverr, isMobile }) => {
@@ -587,10 +587,10 @@ test("look again, and see which site does not answer", async ({ page, grooverr }
   const sites = await openDiscover(page, grooverr, "?order=newest");
   await expect(pack(page, "Copper Garden")).toBeVisible();
   sites.addPack("Amber Quay");
-  sites.failOn("indexers/stepmania-online");
+  sites.failOn("sites/stepmania-online");
   await page.getByRole("button", { name: "Look again" }).click();
   await expect(pack(page, "Amber Quay")).toBeVisible();
-  expect(sites.asked("IndexerService/RefreshIndexer")).toContain("indexers/stepmania-online");
+  expect(sites.asked("SiteService/RefreshSite")).toContain("sites/stepmania-online");
   await page.reload();
   await expect(page.getByText(/^StepManiaOnline: The site does not answer./)).toBeVisible();
   // What it said before is still there, with its age.
@@ -624,7 +624,7 @@ test("without a pack, and with a site that is down, the page does not wait for e
   await grooverr.setUp();
   const sites = await makeUpSites(page, grooverr);
   sites.forgetAll();
-  sites.failOn("indexers/stepmania-online");
+  sites.failOn("sites/stepmania-online");
   await page.clock.install();
   await page.goto("/discover?show=packs");
   await logIn(page);
@@ -774,7 +774,7 @@ test("AC-35: watch a player of a site, see what they played last, and get a pack
   // No site has a pack with it, so there is nothing to open or to get.
   await expect(last.last().getByRole("button", { disabled: false })).toHaveCount(0);
   await last.first().getByRole("button", { name: "Get the pack of Slow Lantern" }).click();
-  await expect.poll(sites.wanted).toBe("indexers/stepmania-online/releases/pack-1");
+  await expect.poll(sites.wanted).toBe("sites/stepmania-online/releases/pack-1");
   await players.getByRole("link", { name: "Kite", exact: true }).click();
   await expect(label(page, "Played by Kite")).toBeVisible();
   await expect(page.getByText("1,234 plays, the last on 28 Feb 2026")).toBeVisible();

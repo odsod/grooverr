@@ -22,18 +22,18 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/release.proto.
  */
 export const file_grooverr_v1_release: GenFile = /*@__PURE__*/
-  fileDesc("Chlncm9vdmVyci92MS9yZWxlYXNlLnByb3RvEgtncm9vdmVyci52MSKeEAoHUmVsZWFzZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAIgASgJQgaKTwMaAQMSLwoEdHlwZRgDIAEoDjIZLmdyb292ZXJyLnYxLlJlbGVhc2UuVHlwZUIGik8DGgEDEiEKCnNpemVfYnl0ZXMYBCABKANCDbpIBCICKACKTwMaAQMSOwoLc3RlcHNfdHlwZXMYBSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEjsKDnB1Ymxpc2hlZF9zeW5jGAYgASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IQukgHggEEiLUYAYpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNQoJcmVhZF90aW1lGBggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEiEKCHBhZ2VfdXJsGAggASgJQg+6SAZyBJC1GAGKTwMaAQMSKQoEcGFjaxgJIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgEDEiEKCnNvbmdfY291bnQYCyABKAVCDbpIBBoCKACKTwMaAQMSNAoMcGFja19yZWxlYXNlGAwgASgJQh6KTxsSFmdyb292ZXJyLmRhbmNlL3JlbGVhc2UaAQMSIQoRcGFja19kaXNwbGF5X25hbWUYFyABKAlCBopPAxoBAxIWCgZhcnRpc3QYDSABKAlCBopPAxoBAxIxCgVzdGVwcxgOIAMoCzIaLmdyb292ZXJyLnYxLlJlbGVhc2UuU3RlcHNCBopPAxoBAxIbCgtoYXNfcHJldmlldxgPIAEoCEIGik8DGgEDEikKBHNvbmcYECABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxIlCg5sZW5ndGhfc2Vjb25kcxgRIAEoBUINukgEGgIoAIpPAxoBAxInCgdtaW5fYnBtGBIgASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEicKB21heF9icG0YEyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSIAoJbWluX2xldmVsGBQgASgFQg26SAQaAigAik8DGgEDEiAKCW1heF9sZXZlbBgVIAEoBUINukgEGgIoAIpPAxoBAxIWCgZjcmVkaXQYFiABKAlCBopPAxoBAxp6CgVTdGVwcxIqCgpzdGVwc190eXBlGAEgASgOMhYuZ3Jvb3ZlcnIudjEuU3RlcHNUeXBlEisKCmRpZmZpY3VsdHkYAiABKA4yFy5ncm9vdmVyci52MS5EaWZmaWN1bHR5EhYKBWxldmVsGAMgASgFQge6SAQaAigAWAIiMAoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASCAoEUEFDSxABEggKBFNPTkcQAjq/B7pIyAYacwoRcmVsZWFzZS5wYWNrX29ubHkSNWBzb25nX2NvdW50YCBpcyBvbmx5IGZvciBhIHJlbGVhc2Ugb2YgdGhlIHR5cGUgYFBBQ0tgGid0aGlzLnR5cGUgPT0gMSB8fCAhaGFzKHRoaXMuc29uZ19jb3VudCkafwoJYnBtLnJhbmdlEipgbWF4X2JwbWAgbXVzdCBub3QgYmUgbG93ZXIgdGhhbiBgbWluX2JwbWAaRmhhcyh0aGlzLm1pbl9icG0pID09IGhhcyh0aGlzLm1heF9icG0pICYmIHRoaXMubWluX2JwbSA8PSB0aGlzLm1heF9icG0ajQEKC2xldmVsLnJhbmdlEi5gbWF4X2xldmVsYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fbGV2ZWxgGk5oYXModGhpcy5taW5fbGV2ZWwpID09IGhhcyh0aGlzLm1heF9sZXZlbCkgJiYgdGhpcy5taW5fbGV2ZWwgPD0gdGhpcy5tYXhfbGV2ZWwavwMKEXJlbGVhc2Uuc29uZ19vbmx5Eq0BYHBhY2tfcmVsZWFzZWAsIGBwYWNrX2Rpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgc3RlcHNgLCBgaGFzX3ByZXZpZXdgLCBgc29uZ2AsIGBsZW5ndGhfc2Vjb25kc2AsIHRoZSB0ZW1wbywgdGhlIGxldmVscyBhbmQgYGNyZWRpdGAgYXJlIG9ubHkgZm9yIGEgcmVsZWFzZSBvZiB0aGUgdHlwZSBgU09OR2Aa+QF0aGlzLnR5cGUgPT0gMiB8fCAhKGhhcyh0aGlzLnBhY2tfcmVsZWFzZSkgfHwgaGFzKHRoaXMucGFja19kaXNwbGF5X25hbWUpIHx8IGhhcyh0aGlzLmFydGlzdCkgfHwgdGhpcy5zdGVwcy5zaXplKCkgPiAwIHx8IHRoaXMuaGFzX3ByZXZpZXcgfHwgaGFzKHRoaXMuc29uZykgfHwgaGFzKHRoaXMubGVuZ3RoX3NlY29uZHMpIHx8IGhhcyh0aGlzLm1pbl9icG0pIHx8IGhhcyh0aGlzLm1pbl9sZXZlbCkgfHwgaGFzKHRoaXMuY3JlZGl0KSmST3AKFmdyb292ZXJyLmRhbmNlL3JlbGVhc2USK2luZGV4ZXJzL3tpbmRleGVyX2lkfS9yZWxlYXNlcy97cmVsZWFzZV9pZH0aB3JlbGVhc2UiCHJlbGVhc2VzKhZncm9vdmVyci5kYW5jZS9pbmRleGVyYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_difficulty, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
+  fileDesc("Chlncm9vdmVyci92MS9yZWxlYXNlLnByb3RvEgtncm9vdmVyci52MSKVEAoHUmVsZWFzZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAIgASgJQgaKTwMaAQMSLwoEdHlwZRgDIAEoDjIZLmdyb292ZXJyLnYxLlJlbGVhc2UuVHlwZUIGik8DGgEDEiEKCnNpemVfYnl0ZXMYBCABKANCDbpIBCICKACKTwMaAQMSOwoLc3RlcHNfdHlwZXMYBSADKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCDrpIBZIBAhgBik8DGgEDEjsKDnB1Ymxpc2hlZF9zeW5jGAYgASgOMhEuZ3Jvb3ZlcnIudjEuU3luY0IQukgHggEEiLUYAYpPAxoBAxI4CgxwdWJsaXNoX3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgaKTwMaAQMSNQoJcmVhZF90aW1lGBggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDEiEKCHBhZ2VfdXJsGAggASgJQg+6SAZyBJC1GAGKTwMaAQMSKQoEcGFjaxgJIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9wYWNrGgEDEiEKCnNvbmdfY291bnQYCyABKAVCDbpIBBoCKACKTwMaAQMSNAoMcGFja19yZWxlYXNlGAwgASgJQh6KTxsSFmdyb292ZXJyLmRhbmNlL3JlbGVhc2UaAQMSIQoRcGFja19kaXNwbGF5X25hbWUYFyABKAlCBopPAxoBAxIWCgZhcnRpc3QYDSABKAlCBopPAxoBAxIxCgVzdGVwcxgOIAMoCzIaLmdyb292ZXJyLnYxLlJlbGVhc2UuU3RlcHNCBopPAxoBAxIbCgtoYXNfcHJldmlldxgPIAEoCEIGik8DGgEDEikKBHNvbmcYECABKAlCG4pPGBITZ3Jvb3ZlcnIuZGFuY2Uvc29uZxoBAxIlCg5sZW5ndGhfc2Vjb25kcxgRIAEoBUINukgEGgIoAIpPAxoBAxInCgdtaW5fYnBtGBIgASgBQha6SA0SC0ABKQAAAAAAAAAAik8DGgEDEicKB21heF9icG0YEyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSIAoJbWluX2xldmVsGBQgASgFQg26SAQaAigAik8DGgEDEiAKCW1heF9sZXZlbBgVIAEoBUINukgEGgIoAIpPAxoBAxIWCgZjcmVkaXQYFiABKAlCBopPAxoBAxp6CgVTdGVwcxIqCgpzdGVwc190eXBlGAEgASgOMhYuZ3Jvb3ZlcnIudjEuU3RlcHNUeXBlEisKCmRpZmZpY3VsdHkYAiABKA4yFy5ncm9vdmVyci52MS5EaWZmaWN1bHR5EhYKBWxldmVsGAMgASgFQge6SAQaAigAWAIiMAoEVHlwZRIUChBUWVBFX1VOU1BFQ0lGSUVEEAASCAoEUEFDSxABEggKBFNPTkcQAjq2B7pIyAYacwoRcmVsZWFzZS5wYWNrX29ubHkSNWBzb25nX2NvdW50YCBpcyBvbmx5IGZvciBhIHJlbGVhc2Ugb2YgdGhlIHR5cGUgYFBBQ0tgGid0aGlzLnR5cGUgPT0gMSB8fCAhaGFzKHRoaXMuc29uZ19jb3VudCkafwoJYnBtLnJhbmdlEipgbWF4X2JwbWAgbXVzdCBub3QgYmUgbG93ZXIgdGhhbiBgbWluX2JwbWAaRmhhcyh0aGlzLm1pbl9icG0pID09IGhhcyh0aGlzLm1heF9icG0pICYmIHRoaXMubWluX2JwbSA8PSB0aGlzLm1heF9icG0ajQEKC2xldmVsLnJhbmdlEi5gbWF4X2xldmVsYCBtdXN0IG5vdCBiZSBsb3dlciB0aGFuIGBtaW5fbGV2ZWxgGk5oYXModGhpcy5taW5fbGV2ZWwpID09IGhhcyh0aGlzLm1heF9sZXZlbCkgJiYgdGhpcy5taW5fbGV2ZWwgPD0gdGhpcy5tYXhfbGV2ZWwavwMKEXJlbGVhc2Uuc29uZ19vbmx5Eq0BYHBhY2tfcmVsZWFzZWAsIGBwYWNrX2Rpc3BsYXlfbmFtZWAsIGBhcnRpc3RgLCBgc3RlcHNgLCBgaGFzX3ByZXZpZXdgLCBgc29uZ2AsIGBsZW5ndGhfc2Vjb25kc2AsIHRoZSB0ZW1wbywgdGhlIGxldmVscyBhbmQgYGNyZWRpdGAgYXJlIG9ubHkgZm9yIGEgcmVsZWFzZSBvZiB0aGUgdHlwZSBgU09OR2Aa+QF0aGlzLnR5cGUgPT0gMiB8fCAhKGhhcyh0aGlzLnBhY2tfcmVsZWFzZSkgfHwgaGFzKHRoaXMucGFja19kaXNwbGF5X25hbWUpIHx8IGhhcyh0aGlzLmFydGlzdCkgfHwgdGhpcy5zdGVwcy5zaXplKCkgPiAwIHx8IHRoaXMuaGFzX3ByZXZpZXcgfHwgaGFzKHRoaXMuc29uZykgfHwgaGFzKHRoaXMubGVuZ3RoX3NlY29uZHMpIHx8IGhhcyh0aGlzLm1pbl9icG0pIHx8IGhhcyh0aGlzLm1pbl9sZXZlbCkgfHwgaGFzKHRoaXMuY3JlZGl0KSmST2cKFmdyb292ZXJyLmRhbmNlL3JlbGVhc2USJXNpdGVzL3tzaXRlX2lkfS9yZWxlYXNlcy97cmVsZWFzZV9pZH0aB3JlbGVhc2UiCHJlbGVhc2VzKhNncm9vdmVyci5kYW5jZS9zaXRlYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_difficulty, file_grooverr_v1_rules, file_grooverr_v1_steps_type, file_grooverr_v1_sync]);
 
 /**
- * A pack or a song that an indexer offers, to preview or download. A Pack or Song is what the library has. The
- * same pack in two indexers is two releases. It is what the site said at `read_time`, and
- * Grooverr asks again after a day, or after RefreshIndexer.
+ * A pack or a song that a site offers, to preview or download. A Pack or Song is what the library has. The
+ * same pack on two sites is two releases. It is what the site said at `read_time`, and
+ * Grooverr asks again after a day, or after RefreshSite.
  *
  * @generated from message grooverr.v1.Release
  */
 export type Release = Message<"grooverr.v1.Release"> & {
   /**
-   * The ID is that of the indexer, such as `pack-1234`.
+   * The ID is that of the site, such as `pack-1234`.
    *
    * @generated from field: string path = 1;
    */
@@ -54,21 +54,21 @@ export type Release = Message<"grooverr.v1.Release"> & {
   type: Release_Type;
 
   /**
-   * The size of the download. Not set if the indexer does not say.
+   * The size of the download. Not set if the site does not say.
    *
    * @generated from field: int64 size_bytes = 4;
    */
   sizeBytes: bigint;
 
   /**
-   * The steps types of its charts. Empty if the indexer does not say.
+   * The steps types of its charts. Empty if the site does not say.
    *
    * @generated from field: repeated grooverr.v1.StepsType steps_types = 5;
    */
   stepsTypes: StepsType[];
 
   /**
-   * The sync that the indexer states. Not set if it does not.
+   * The sync that the site states. Not set if it does not.
    *
    * @generated from field: grooverr.v1.Sync published_sync = 6;
    */
@@ -76,7 +76,7 @@ export type Release = Message<"grooverr.v1.Release"> & {
 
   /**
    * When it was published on the site, or last changed there: some sites only say when a pack got its newest song. Not set if the
-   * indexer does not say.
+   * site does not say.
    *
    * @generated from field: google.protobuf.Timestamp publish_time = 7;
    */
@@ -105,14 +105,14 @@ export type Release = Message<"grooverr.v1.Release"> & {
   pack: string;
 
   /**
-   * For `PACK`: how many songs it has. Not set if the indexer does not say.
+   * For `PACK`: how many songs it has. Not set if the site does not say.
    *
    * @generated from field: int32 song_count = 11;
    */
   songCount: number;
 
   /**
-   * For `SONG`: the pack that it is in on the site. Not set if the indexer does not say. For all songs of a pack, use
+   * For `SONG`: the pack that it is in on the site. Not set if the site does not say. For all songs of a pack, use
    * this in the filter of ListReleases.
    *
    * @generated from field: string pack_release = 12;
@@ -120,7 +120,7 @@ export type Release = Message<"grooverr.v1.Release"> & {
   packRelease: string;
 
   /**
-   * For `SONG`: the name of that pack. Not set if the indexer does not say.
+   * For `SONG`: the name of that pack. Not set if the site does not say.
    *
    * @generated from field: string pack_display_name = 23;
    */
@@ -134,7 +134,7 @@ export type Release = Message<"grooverr.v1.Release"> & {
   artist: string;
 
   /**
-   * For `SONG`: its steps, if the indexer says. GetRelease can have them when ListReleases does not, because it asks for the
+   * For `SONG`: its steps, if the site says. GetRelease can have them when ListReleases does not, because it asks for the
    * page of the song. `min_level` and `max_level` are often in both.
    *
    * @generated from field: repeated grooverr.v1.Release.Steps steps = 14;
@@ -156,14 +156,14 @@ export type Release = Message<"grooverr.v1.Release"> & {
   song: string;
 
   /**
-   * For `SONG`: the length of the music. Not set if the indexer does not say.
+   * For `SONG`: the length of the music. Not set if the site does not say.
    *
    * @generated from field: int32 length_seconds = 17;
    */
   lengthSeconds: number;
 
   /**
-   * For `SONG`: the lowest tempo, in beats per minute. Not set if the indexer does not say.
+   * For `SONG`: the lowest tempo, in beats per minute. Not set if the site does not say.
    *
    * @generated from field: double min_bpm = 18;
    */
@@ -177,7 +177,7 @@ export type Release = Message<"grooverr.v1.Release"> & {
   maxBpm: number;
 
   /**
-   * For `SONG`: the lowest level of its steps. Not set if the indexer does not say.
+   * For `SONG`: the lowest level of its steps. Not set if the site does not say.
    *
    * @generated from field: int32 min_level = 20;
    */
@@ -191,7 +191,7 @@ export type Release = Message<"grooverr.v1.Release"> & {
   maxLevel: number;
 
   /**
-   * For `SONG`: who made it, as the indexer has it: free text, often several names. Not set if the indexer does not say.
+   * For `SONG`: who made it, as the site has it: free text, often several names. Not set if the site does not say.
    *
    * @generated from field: string credit = 22;
    */

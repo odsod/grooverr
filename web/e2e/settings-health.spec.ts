@@ -12,7 +12,7 @@ test("AC-40: all is well, until an Admin must correct something", async ({ page,
   await expect(page.getByRole("button", { name: /^Health/ })).toBeHidden();
 
   const results = [
-    issue("a", "indexers/etterna-online", { reason: "INDEXER_CHANGED", message: "The site has a new page." }),
+    issue("a", "sites/etterna-online", { reason: "SITE_CHANGED", message: "The site has a new page." }),
     issue("b", "packs/made-up", {
       reason: "SONGS_IGNORED",
       message: "One song is too deep.",

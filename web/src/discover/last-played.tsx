@@ -14,20 +14,20 @@ import { Listed } from "@/discover/listed";
 import type { OpenedSong } from "@/discover/publication-songs";
 import { ANYBODY } from "@/discover/search";
 import { usePublicationsAt, usePublicationSong } from "@/discover/use-catalogue";
-import { type IndexerPlay, IndexerPlaySchema } from "@/gen/api/grooverr/v1/indexer_play_pb";
-import { IndexerPlayService } from "@/gen/api/grooverr/v1/indexer_play_service_pb";
-import type { IndexerPlayer } from "@/gen/api/grooverr/v1/indexer_player_pb";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
+import { type SitePlay, SitePlaySchema } from "@/gen/api/grooverr/v1/site_play_pb";
+import { SitePlayService } from "@/gen/api/grooverr/v1/site_play_service_pb";
+import type { SitePlayer } from "@/gen/api/grooverr/v1/site_player_pb";
 
 /** Small, because each row that can be got reads its song. */
 const PAGE_SIZE = 20;
 
-type PlayedLine = { play: IndexerPlay; player: string };
+type PlayedLine = { play: SitePlay; player: string };
 
 const helper = createColumnHelper<Features, PlayedLine>();
 
 const scoreOf = ({ play }: PlayedLine) =>
-  isFieldSet(play, IndexerPlaySchema.field.scorePercent) ? `${play.scorePercent.toFixed(2)} %` : "No result";
+  isFieldSet(play, SitePlaySchema.field.scorePercent) ? `${play.scorePercent.toFixed(2)} %` : "No result";
 const dayOf = ({ play: { receiveTime } }: PlayedLine) => (receiveTime ? dayText(receiveTime) : "");
 
 const COLUMNS = helper.columns([
@@ -68,14 +68,14 @@ const COLUMNS = helper.columns([
 
 type LastPlayedProps = {
   /** Those we watch. */
-  players: IndexerPlayer[];
+  players: SitePlayer[];
   opened: OpenedSong;
 };
 
 /** What those we watch played last: who, which song, how well and when. */
 export function LastPlayed({ players, opened }: LastPlayedProps) {
   const plays = useInfiniteQuery(
-    IndexerPlayService.method.listIndexerPlays,
+    SitePlayService.method.listSitePlays,
     { parent: ANYBODY, maxPageSize: PAGE_SIZE, pageToken: "" },
     { pageParamKey: "pageToken", getNextPageParam: ({ nextPageToken }) => nextPageToken || undefined },
   );
@@ -87,12 +87,12 @@ export function LastPlayed({ players, opened }: LastPlayedProps) {
   );
 }
 
-function PlayedTable({ pages, players, opened }: LastPlayedProps & { pages: IndexerPlay[][] }) {
+function PlayedTable({ pages, players, opened }: LastPlayedProps & { pages: SitePlay[][] }) {
   const packs = usePublicationsAt(
     pages.map((plays) => plays.flatMap(({ publicationSong: song }) => (song ? [packOf(song)] : []))),
   );
   const { table, layout, menu, measure } = useColumns({
-    kind: "indexer-plays",
+    kind: "site-plays",
     columns: COLUMNS,
     rows: pages.flat().map((play) => ({
       play,
@@ -136,7 +136,7 @@ function PlayedTable({ pages, players, opened }: LastPlayedProps & { pages: Inde
   );
 }
 
-function titleOf({ displayName }: IndexerPlay): string {
+function titleOf({ displayName }: SitePlay): string {
   return displayName || "A song without a name";
 }
 

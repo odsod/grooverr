@@ -224,25 +224,25 @@ message Play {
   ];
   // When it was danced. Not set if only a site has it, because a site knows only when it received it: see `receive_time`.
   google.protobuf.Timestamp play_time = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // A file of the game has this play, and all values are from it. If not, they are from the first of `indexers`.
+  // A file of the game has this play, and all values are from it. If not, they are from the first of `sites`.
   bool from_game = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The sites that have this play, by the `priority` of the indexers. Only those where the player is linked, with `indexer_players`.
-  repeated string indexers = 21 [
+  // The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
+  repeated string sites = 21 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
-    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
+    (aep.api.field_info).resource_reference = "grooverr.dance/site",
     (buf.validate.field).repeated.unique = true
   ];
   option (buf.validate.message).cel = {
-    id: "play.indexers"
-    message: "a play is from the game, or from at least one of `indexers`"
-    expression: "this.type == 0 || this.from_game || this.indexers.size() > 0"
+    id: "play.sites"
+    message: "a play is from the game, or from at least one of `sites`"
+    expression: "this.type == 0 || this.from_game || this.sites.size() > 0"
   };
-  // When a site received it: the first of `indexers` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
+  // When a site received it: the first of `sites` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
   // set if no site has it.
   google.protobuf.Timestamp receive_time = 22 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   option (buf.validate.message).cel = {
     id: "play.times"
-    message: "`play_time` is set if the play is `from_game`, and `receive_time` if it has `indexers`, and only then"
-    expression: "this.type == 0 || has(this.play_time) == this.from_game && has(this.receive_time) == (this.indexers.size() > 0)"
+    message: "`play_time` is set if the play is `from_game`, and `receive_time` if it has `sites`, and only then"
+    expression: "this.type == 0 || has(this.play_time) == this.from_game && has(this.receive_time) == (this.sites.size() > 0)"
   };
 }

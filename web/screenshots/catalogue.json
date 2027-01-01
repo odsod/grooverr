@@ -50,8 +50,8 @@
       "path": "publications/in-the-golf-breezy-bay",
       "displayName": "In The Golf - Breezy Bay",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10880",
-        "indexers/reenigne/releases/pack-in-the-golf-breezy-bay-eb57fc"
+        "sites/stepmania-online/releases/pack-10880",
+        "sites/reenigne/releases/pack-in-the-golf-breezy-bay-eb57fc"
       ],
       "songCount": 18,
       "publishTime": "2026-12-11T00:00:00Z",
@@ -73,8 +73,8 @@
       "path": "publications/in-the-golf-fa-fields",
       "displayName": "In The Golf - FA Fields",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10865",
-        "indexers/reenigne/releases/pack-in-the-golf-fa-fields-682e84"
+        "sites/stepmania-online/releases/pack-10865",
+        "sites/reenigne/releases/pack-in-the-golf-fa-fields-682e84"
       ],
       "songCount": 18,
       "publishTime": "2026-12-01T00:00:00Z",
@@ -96,9 +96,9 @@
       "path": "publications/everyone-ascended-2",
       "displayName": "Everyone Ascended 2",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10874",
-        "indexers/reenigne/releases/pack-everyone-ascended-2-2e2048",
-        "indexers/itgdb/releases/pack-2167"
+        "sites/stepmania-online/releases/pack-10874",
+        "sites/reenigne/releases/pack-everyone-ascended-2-2e2048",
+        "sites/itgdb/releases/pack-2167"
       ],
       "songCount": 50,
       "publishTime": "2026-12-15T00:00:00Z",
@@ -126,9 +126,9 @@
       "path": "publications/itl-online-2026",
       "displayName": "ITL Online 2026",
       "releases": [
-        "indexers/stepmania-online/releases/pack-9671",
-        "indexers/reenigne/releases/pack-itl-online-2026-31f006",
-        "indexers/itgdb/releases/pack-2023"
+        "sites/stepmania-online/releases/pack-9671",
+        "sites/reenigne/releases/pack-itl-online-2026-31f006",
+        "sites/itgdb/releases/pack-2023"
       ],
       "songCount": 310,
       "publishTime": "2026-03-21T00:00:00Z",
@@ -164,9 +164,9 @@
       "path": "publications/koreyja-4",
       "displayName": "Koreyja 4",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10893",
-        "indexers/reenigne/releases/pack-koreyja-4-16bd84",
-        "indexers/itgdb/releases/pack-2173"
+        "sites/stepmania-online/releases/pack-10893",
+        "sites/reenigne/releases/pack-koreyja-4-16bd84",
+        "sites/itgdb/releases/pack-2173"
       ],
       "songCount": 70,
       "publishTime": "2026-12-24T00:00:00Z",
@@ -195,8 +195,8 @@
       "path": "publications/in-the-golf-cryptic-caves",
       "displayName": "In The Golf - Cryptic Caves",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10882",
-        "indexers/reenigne/releases/pack-in-the-golf-cryptic-caves-086366"
+        "sites/stepmania-online/releases/pack-10882",
+        "sites/reenigne/releases/pack-in-the-golf-cryptic-caves-086366"
       ],
       "songCount": 9,
       "publishTime": "2026-12-17T00:00:00Z",
@@ -218,8 +218,8 @@
       "path": "publications/in-the-golf-movement-meadows",
       "displayName": "In The Golf - Movement Meadows",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10867",
-        "indexers/reenigne/releases/pack-in-the-golf-movement-meadows-b20770"
+        "sites/stepmania-online/releases/pack-10867",
+        "sites/reenigne/releases/pack-in-the-golf-movement-meadows-b20770"
       ],
       "songCount": 18,
       "publishTime": "2026-11-28T00:00:00Z",
@@ -241,8 +241,8 @@
       "path": "publications/in-the-golf-hip-hop-highlands",
       "displayName": "In The Golf - Hip-Hop Highlands",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10901",
-        "indexers/reenigne/releases/pack-in-the-golf-hip-hop-highlands-0f8362"
+        "sites/stepmania-online/releases/pack-10901",
+        "sites/reenigne/releases/pack-in-the-golf-hip-hop-highlands-0f8362"
       ],
       "songCount": 9,
       "publishTime": "2026-12-26T00:00:00Z",
@@ -264,8 +264,8 @@
       "path": "publications/in-the-golf-bandit-beach",
       "displayName": "In The Golf - Bandit Beach",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10881",
-        "indexers/reenigne/releases/pack-in-the-golf-bandit-beach-ed6caa"
+        "sites/stepmania-online/releases/pack-10881",
+        "sites/reenigne/releases/pack-in-the-golf-bandit-beach-ed6caa"
       ],
       "songCount": 9,
       "publishTime": "2026-11-28T00:00:00Z",
@@ -286,9 +286,9 @@
       "path": "publications/secret-stepfile-santa-2026",
       "displayName": "Secret Stepfile Santa 2026",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10894",
-        "indexers/reenigne/releases/pack-secret-stepfile-santa-2026-31b01e",
-        "indexers/itgdb/releases/pack-2175"
+        "sites/stepmania-online/releases/pack-10894",
+        "sites/reenigne/releases/pack-secret-stepfile-santa-2026-31b01e",
+        "sites/itgdb/releases/pack-2175"
       ],
       "songCount": 103,
       "publishTime": "2026-12-25T00:00:00Z",
@@ -339,9 +339,9 @@
       "path": "publications/tech-spectrum-super",
       "displayName": "Tech Spectrum Super",
       "releases": [
-        "indexers/stepmania-online/releases/pack-5982",
-        "indexers/reenigne/releases/pack-tech-spectrum-super-2a2b81",
-        "indexers/itgdb/releases/pack-1791"
+        "sites/stepmania-online/releases/pack-5982",
+        "sites/reenigne/releases/pack-tech-spectrum-super-2a2b81",
+        "sites/itgdb/releases/pack-1791"
       ],
       "songCount": 355,
       "publishTime": "2025-07-12T00:00:00Z",
@@ -379,9 +379,9 @@
       "path": "publications/forcednature-s-otoge-fusion",
       "displayName": "forcednature's OTOGE FUSION",
       "releases": [
-        "indexers/stepmania-online/releases/pack-8922",
-        "indexers/reenigne/releases/pack-forcednature-s-otoge-fusion-502ca7",
-        "indexers/itgdb/releases/pack-1987"
+        "sites/stepmania-online/releases/pack-8922",
+        "sites/reenigne/releases/pack-forcednature-s-otoge-fusion-502ca7",
+        "sites/itgdb/releases/pack-1987"
       ],
       "songCount": 175,
       "publishTime": "2026-01-11T00:00:00Z",
@@ -437,9 +437,9 @@
       "path": "publications/andeh-s-simfile-selection-2026",
       "displayName": "Andeh's Simfile Selection 2026",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10887",
-        "indexers/reenigne/releases/pack-andeh-s-simfile-selection-2026-b00ec3",
-        "indexers/itgdb/releases/pack-2170"
+        "sites/stepmania-online/releases/pack-10887",
+        "sites/reenigne/releases/pack-andeh-s-simfile-selection-2026-b00ec3",
+        "sites/itgdb/releases/pack-2170"
       ],
       "songCount": 20,
       "publishTime": "2026-12-21T00:00:00Z",
@@ -468,9 +468,9 @@
       "path": "publications/altruism2",
       "displayName": "altruism2",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10782",
-        "indexers/reenigne/releases/pack-altruism2-b0a524",
-        "indexers/itgdb/releases/pack-2146"
+        "sites/stepmania-online/releases/pack-10782",
+        "sites/reenigne/releases/pack-altruism2-b0a524",
+        "sites/itgdb/releases/pack-2146"
       ],
       "songCount": 25,
       "publishTime": "2026-10-16T00:00:00Z",
@@ -588,12 +588,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/baba-vanga-medium-marnik-feat-paula-danca",
       "displayName": "Baba Vanga (Medium)",
       "artist": "Marnik feat. Paula Danca",
-      "releases": ["indexers/stepmania-online/releases/song-555295"],
+      "releases": ["sites/stepmania-online/releases/song-555295"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 8 }],
       "lengthSeconds": 140,
       "minBpm": 148.0,
       "maxBpm": 148.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555295/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555295/preview",
       "minLevel": 8,
       "maxLevel": 8,
       "arrowcloudWeeklyPlayCount": 51
@@ -602,12 +602,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/ballad-easy-xeroc-tok",
       "displayName": "Ballad (Easy)",
       "artist": "XeroC'tok",
-      "releases": ["indexers/stepmania-online/releases/song-555296"],
+      "releases": ["sites/stepmania-online/releases/song-555296"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 8 }],
       "lengthSeconds": 122,
       "minBpm": 56.0,
       "maxBpm": 280.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555296/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555296/preview",
       "minLevel": 8,
       "maxLevel": 8,
       "arrowcloudWeeklyPlayCount": 44
@@ -616,12 +616,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/down-with-your-love-medium-juggernaut",
       "displayName": "Down with your Love (Medium)",
       "artist": "Juggernaut.",
-      "releases": ["indexers/stepmania-online/releases/song-555297"],
+      "releases": ["sites/stepmania-online/releases/song-555297"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 9 }],
       "lengthSeconds": 119,
       "minBpm": 220.0,
       "maxBpm": 220.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555297/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555297/preview",
       "minLevel": 9,
       "maxLevel": 9,
       "arrowcloudWeeklyPlayCount": 26
@@ -630,12 +630,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/eye2eye-tsu-nami",
       "displayName": "eye2eye",
       "artist": "Tsu Nami",
-      "releases": ["indexers/stepmania-online/releases/song-555298"],
+      "releases": ["sites/stepmania-online/releases/song-555298"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 10 }],
       "lengthSeconds": 112,
       "minBpm": 140.0,
       "maxBpm": 140.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555298/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555298/preview",
       "minLevel": 10,
       "maxLevel": 10,
       "arrowcloudWeeklyPlayCount": 33
@@ -644,12 +644,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/flash-drive-hard-snail-s-house",
       "displayName": "FLASH DRIVE (Hard)",
       "artist": "Snail's House",
-      "releases": ["indexers/stepmania-online/releases/song-555299"],
+      "releases": ["sites/stepmania-online/releases/song-555299"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 10 }],
       "lengthSeconds": 125,
       "minBpm": 160.0,
       "maxBpm": 160.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555299/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555299/preview",
       "minLevel": 10,
       "maxLevel": 10,
       "arrowcloudWeeklyPlayCount": 27
@@ -658,12 +658,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/honey-hard-yung-bae",
       "displayName": "Honey (Hard)",
       "artist": "Yung Bae",
-      "releases": ["indexers/stepmania-online/releases/song-555301"],
+      "releases": ["sites/stepmania-online/releases/song-555301"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 8 }],
       "lengthSeconds": 106,
       "minBpm": 125.0,
       "maxBpm": 125.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555301/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555301/preview",
       "minLevel": 8,
       "maxLevel": 8,
       "arrowcloudWeeklyPlayCount": 40
@@ -672,12 +672,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/innuendo-underscore",
       "displayName": "Innuendo",
       "artist": "underscore",
-      "releases": ["indexers/stepmania-online/releases/song-555302"],
+      "releases": ["sites/stepmania-online/releases/song-555302"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 9 }],
       "lengthSeconds": 108,
       "minBpm": 148.0,
       "maxBpm": 148.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555302/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555302/preview",
       "minLevel": 9,
       "maxLevel": 9,
       "arrowcloudWeeklyPlayCount": 59
@@ -686,12 +686,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/it-s-me-illit",
       "displayName": "It's Me",
       "artist": "ILLIT",
-      "releases": ["indexers/stepmania-online/releases/song-555303"],
+      "releases": ["sites/stepmania-online/releases/song-555303"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 9 }],
       "lengthSeconds": 134,
       "minBpm": 147.0,
       "maxBpm": 147.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555303/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555303/preview",
       "minLevel": 9,
       "maxLevel": 9,
       "arrowcloudWeeklyPlayCount": 50
@@ -700,12 +700,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/let-me-tell-hard-esai",
       "displayName": "Let Me Tell (Hard)",
       "artist": "ESAI",
-      "releases": ["indexers/stepmania-online/releases/song-555304"],
+      "releases": ["sites/stepmania-online/releases/song-555304"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 9 }],
       "lengthSeconds": 112,
       "minBpm": 110.0,
       "maxBpm": 110.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555304/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555304/preview",
       "minLevel": 9,
       "maxLevel": 9,
       "arrowcloudWeeklyPlayCount": 29
@@ -714,12 +714,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/maybe-you-re-the-problem-ava-max",
       "displayName": "Maybe You're The Problem",
       "artist": "Ava Max",
-      "releases": ["indexers/stepmania-online/releases/song-555305"],
+      "releases": ["sites/stepmania-online/releases/song-555305"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 9 }],
       "lengthSeconds": 132,
       "minBpm": 166.0,
       "maxBpm": 166.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555305/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555305/preview",
       "minLevel": 9,
       "maxLevel": 9,
       "arrowcloudWeeklyPlayCount": 38
@@ -728,12 +728,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/harukazerisutato-medium-qfeileadh-feat-risa-kodaka",
       "displayName": "はるかぜリスタート！ (Medium)",
       "artist": "qfeileadh feat.Risa Kodaka",
-      "releases": ["indexers/stepmania-online/releases/song-555300"],
+      "releases": ["sites/stepmania-online/releases/song-555300"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 8 }],
       "lengthSeconds": 116,
       "minBpm": 164.0,
       "maxBpm": 164.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555300/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555300/preview",
       "minLevel": 8,
       "maxLevel": 8,
       "arrowcloudWeeklyPlayCount": 29
@@ -742,12 +742,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/on-rewind-kenu",
       "displayName": "on rewind",
       "artist": "kenu",
-      "releases": ["indexers/stepmania-online/releases/song-555306"],
+      "releases": ["sites/stepmania-online/releases/song-555306"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 10 }],
       "lengthSeconds": 146,
       "minBpm": 128.0,
       "maxBpm": 128.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555306/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555306/preview",
       "minLevel": 10,
       "maxLevel": 10,
       "arrowcloudWeeklyPlayCount": 52
@@ -756,12 +756,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/snow-pillar-hard-srav3r",
       "displayName": "snow pillar (Hard)",
       "artist": "Srav3R",
-      "releases": ["indexers/stepmania-online/releases/song-555308"],
+      "releases": ["sites/stepmania-online/releases/song-555308"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 8 }],
       "lengthSeconds": 134,
       "minBpm": 100.0,
       "maxBpm": 100.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555308/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555308/preview",
       "minLevel": 8,
       "maxLevel": 8,
       "arrowcloudWeeklyPlayCount": 39
@@ -770,12 +770,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/spit-it-out-daniel-allan-evalyn",
       "displayName": "Spit It Out",
       "artist": "Daniel Allan/Evalyn",
-      "releases": ["indexers/stepmania-online/releases/song-555309"],
+      "releases": ["sites/stepmania-online/releases/song-555309"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 8 }],
       "lengthSeconds": 123,
       "minBpm": 140.0,
       "maxBpm": 140.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555309/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555309/preview",
       "minLevel": 8,
       "maxLevel": 8,
       "arrowcloudWeeklyPlayCount": 29
@@ -784,12 +784,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/three-little-sparks-g4ne",
       "displayName": "three little sparks",
       "artist": "g4ne",
-      "releases": ["indexers/stepmania-online/releases/song-555310"],
+      "releases": ["sites/stepmania-online/releases/song-555310"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 9 }],
       "lengthSeconds": 119,
       "minBpm": 200.0,
       "maxBpm": 200.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555310/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555310/preview",
       "minLevel": 9,
       "maxLevel": 9,
       "arrowcloudWeeklyPlayCount": 31
@@ -798,12 +798,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/u-want-it-eliminate",
       "displayName": "U Want It",
       "artist": "Eliminate",
-      "releases": ["indexers/stepmania-online/releases/song-555311"],
+      "releases": ["sites/stepmania-online/releases/song-555311"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 8 }],
       "lengthSeconds": 134,
       "minBpm": 128.0,
       "maxBpm": 128.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555311/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555311/preview",
       "minLevel": 8,
       "maxLevel": 8,
       "arrowcloudWeeklyPlayCount": 42
@@ -812,12 +812,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/wayside-ninajirachi",
       "displayName": "Wayside",
       "artist": "Ninajirachi",
-      "releases": ["indexers/stepmania-online/releases/song-555312"],
+      "releases": ["sites/stepmania-online/releases/song-555312"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 9 }],
       "lengthSeconds": 123,
       "minBpm": 145.0,
       "maxBpm": 145.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555312/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555312/preview",
       "minLevel": 9,
       "maxLevel": 9,
       "arrowcloudWeeklyPlayCount": 36
@@ -826,12 +826,12 @@
       "path": "publications/in-the-golf-fa-fields/songs/siyanimunihua-huo-pinokiopi",
       "displayName": "シャニムニ花火",
       "artist": "ピノキオピー",
-      "releases": ["indexers/stepmania-online/releases/song-555307"],
+      "releases": ["sites/stepmania-online/releases/song-555307"],
       "steps": [{ "stepsType": "DANCE_SINGLE", "difficulty": "CHALLENGE", "level": 10 }],
       "lengthSeconds": 104,
       "minBpm": 174.0,
       "maxBpm": 174.0,
-      "releasePreview": "indexers/stepmania-online/releases/song-555307/preview",
+      "releasePreview": "sites/stepmania-online/releases/song-555307/preview",
       "minLevel": 10,
       "maxLevel": 10,
       "arrowcloudWeeklyPlayCount": 29
@@ -842,8 +842,8 @@
       "path": "publications/in-the-golf-beta-pines",
       "displayName": "In The Golf - Beta Pines",
       "releases": [
-        "indexers/stepmania-online/releases/pack-10800",
-        "indexers/reenigne/releases/pack-in-the-golf-beta-pines-43c18a"
+        "sites/stepmania-online/releases/pack-10800",
+        "sites/reenigne/releases/pack-in-the-golf-beta-pines-43c18a"
       ],
       "songCount": 18,
       "publishTime": "2026-10-23T00:00:00Z",
@@ -866,9 +866,9 @@
       "path": "publications/in-the-groove",
       "displayName": "In The Groove",
       "releases": [
-        "indexers/stepmania-online/releases/pack-2088",
-        "indexers/reenigne/releases/pack-in-the-groove-2060f3",
-        "indexers/itgdb/releases/pack-1"
+        "sites/stepmania-online/releases/pack-2088",
+        "sites/reenigne/releases/pack-in-the-groove-2060f3",
+        "sites/itgdb/releases/pack-1"
       ],
       "songCount": 72,
       "publishTime": "2004-08-30T00:00:00Z",
@@ -879,9 +879,9 @@
       "path": "publications/in-the-groove-2",
       "displayName": "In The Groove 2",
       "releases": [
-        "indexers/stepmania-online/releases/pack-2079",
-        "indexers/reenigne/releases/pack-in-the-groove-2-498802",
-        "indexers/itgdb/releases/pack-2"
+        "sites/stepmania-online/releases/pack-2079",
+        "sites/reenigne/releases/pack-in-the-groove-2-498802",
+        "sites/itgdb/releases/pack-2"
       ],
       "songCount": 66,
       "publishTime": "2005-06-18T00:00:00Z",

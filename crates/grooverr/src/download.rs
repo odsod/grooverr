@@ -26,7 +26,6 @@ use tokio::sync::mpsc::{self, Sender};
 
 use crate::{
     app::App,
-    indexer::{self, answer},
     release,
     server::{
         batch::Mistakes,
@@ -38,6 +37,7 @@ use crate::{
         row, time,
         work::blocking,
     },
+    site::answer,
 };
 
 /// The folder in [`staging`] for the files that somebody uploaded.
@@ -164,7 +164,7 @@ impl DownloadService for App {
         let mut mistakes = Mistakes::default();
         for (place, content) in contents.iter().enumerate() {
             if let Content::Release(path) = content
-                && indexer_of(path).is_none()
+                && site_of(path).is_none()
             {
                 mistakes.add_missing(place, "download.release", path);
             }
@@ -271,9 +271,9 @@ fn content_of(request: CreateDownloadRequest) -> Content {
     download.content.expect("required")
 }
 
-/// The indexer of a release, if this version knows it.
-fn indexer_of(release: &str) -> Option<String> {
-    release::indexer_path(release).filter(|indexer| indexer::info_of(indexer).is_some())
+/// The site of a release, if this version knows it.
+fn site_of(release: &str) -> Option<String> {
+    release::site_path(release).filter(|site| grooverr_sites::info(site).is_some())
 }
 
 impl App {
@@ -282,9 +282,9 @@ impl App {
         let (name, size) = match &content {
             Content::Url(url) => (Some(display_name_of_url(url)), None),
             Content::Release(path) => {
-                let indexer = indexer_of(path).ok_or_else(|| error::not_found(path))?;
+                let site = site_of(path).ok_or_else(|| error::not_found(path))?;
                 // The worker asks the site for the rest.
-                let known = answer::release::<Release>(self, &indexer, path).await?;
+                let known = answer::release::<Release>(self, &site, path).await?;
                 let known = known.map_or_else(Release::default, |answer| answer.value);
                 (known.display_name, known.size_bytes)
             }

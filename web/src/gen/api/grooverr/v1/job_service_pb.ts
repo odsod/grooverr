@@ -75,7 +75,7 @@ export type ListJobsRequest = Message<"grooverr.v1.ListJobsRequest"> & {
    * - What runs now: `state == "RUNNING"`
    * - What was done to the library since a day:
    *   `resource == "library" && create_time >= timestamp("2026-12-31T00:00:00Z")`
-   * - What failed with the indexers: `state == "FAILED" && resource.startsWith("indexers/")`
+   * - What failed with the sites: `state == "FAILED" && resource.startsWith("sites/")`
    *
    * @generated from field: string filter = 3;
    */

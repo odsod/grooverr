@@ -258,7 +258,7 @@ impl ::serde::Serialize for GetReleaseRequestOwnedView {
 /// The request of ListReleases.
 #[derive(Clone, Debug, Default)]
 pub struct ListReleasesRequestView<'a> {
-    /// The indexer, or `indexers/-` for all that are on.
+    /// The site, or `sites/-` for all that are on.
     ///
     /// Field 1: `parent`
     pub parent: ::core::option::Option<&'a str>,
@@ -270,10 +270,10 @@ pub struct ListReleasesRequestView<'a> {
     ///
     /// Field 3: `page_token`
     pub page_token: ::core::option::Option<&'a str>,
-    /// Which releases to list, as a CEL expression. Without `search()`, the newest of each indexer.
+    /// Which releases to list, as a CEL expression. Without `search()`, the newest of each site.
     ///
     /// Supported:
-    /// - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
+    /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in
     ///   names, titles and artists, each in its own way.
     /// - Text: `display_name`, `artist`, `credit`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
@@ -289,9 +289,9 @@ pub struct ListReleasesRequestView<'a> {
     ///
     /// Examples:
     /// - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
-    /// - The songs of a pack: `pack_release == "indexers/stepmania-online/releases/pack-1234"`
+    /// - The songs of a pack: `pack_release == "sites/stepmania-online/releases/pack-1234"`
     /// - Those that can have steps between 9 and 11, and that the library does not have:
-    ///   `pack_release == "indexers/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
+    ///   `pack_release == "sites/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
     ///
     /// Field 4: `filter`
     pub filter: ::core::option::Option<&'a str>,
@@ -586,7 +586,7 @@ impl ListReleasesRequestOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// The indexer, or `indexers/-` for all that are on.
+    /// The site, or `sites/-` for all that are on.
     ///
     /// Field 1: `parent`
     #[must_use]
@@ -607,10 +607,10 @@ impl ListReleasesRequestOwnedView {
     pub fn page_token(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().page_token
     }
-    /// Which releases to list, as a CEL expression. Without `search()`, the newest of each indexer.
+    /// Which releases to list, as a CEL expression. Without `search()`, the newest of each site.
     ///
     /// Supported:
-    /// - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
+    /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in
     ///   names, titles and artists, each in its own way.
     /// - Text: `display_name`, `artist`, `credit`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
@@ -626,9 +626,9 @@ impl ListReleasesRequestOwnedView {
     ///
     /// Examples:
     /// - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
-    /// - The songs of a pack: `pack_release == "indexers/stepmania-online/releases/pack-1234"`
+    /// - The songs of a pack: `pack_release == "sites/stepmania-online/releases/pack-1234"`
     /// - Those that can have steps between 9 and 11, and that the library does not have:
-    ///   `pack_release == "indexers/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
+    ///   `pack_release == "sites/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
     ///
     /// Field 4: `filter`
     #[must_use]
@@ -688,7 +688,7 @@ pub struct ListReleasesResponseView<'a> {
     ///
     /// Field 3: `total_size`
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/stepmania-online`. GetIndexer says why. More kinds of paths
+    /// The sites that failed, such as `sites/stepmania-online`. GetSite says why. More kinds of paths
     /// can be added.
     ///
     /// Field 4: `unreachable`
@@ -1011,7 +1011,7 @@ impl ListReleasesResponseOwnedView {
     pub fn total_size(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().total_size
     }
-    /// The indexers that failed, such as `indexers/stepmania-online`. GetIndexer says why. More kinds of paths
+    /// The sites that failed, such as `sites/stepmania-online`. GetSite says why. More kinds of paths
     /// can be added.
     ///
     /// Field 4: `unreachable`

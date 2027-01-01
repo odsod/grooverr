@@ -1,5 +1,7 @@
 //! The database: one SQLite file with one connection that writes and a few that read (ADR-0021, ADR-0026).
 
+mod rename_sites;
+
 use std::{
     collections::HashSet,
     fs::{self, File, OpenOptions, Permissions, TryLockError},
@@ -378,8 +380,13 @@ fn open_writer(file: &Path, migrations: &[M<'_>]) -> Result<Connection> {
         .context("the upgrade failed, and nothing was changed")?;
     if version == newest && !has_newest_tables(&conn, migrations)? {
         copy(&conn, file, version)?;
-        carry_over(&mut conn, &copy_file(file, version), migrations)
+        let copy = copy_file(file, version);
+        let renamed = rename_sites::renamed(&copy)?;
+        carry_over(&mut conn, renamed.as_ref().unwrap_or(&copy), migrations)
             .context("the tables have changed, and the data cannot be carried over")?;
+        if let Some(renamed) = renamed {
+            fs::remove_file(renamed)?;
+        }
     }
     make_index(&mut conn, migrations).context("cannot make the index")?;
     conn.pragma_update(None, "foreign_keys", true)?;
@@ -863,7 +870,7 @@ mod tests {
             "UPDATE index_version SET version = 'old';
             CREATE TABLE of_an_older_index (id INTEGER);
             INSERT INTO server_problem VALUES ('a', '[]');
-            INSERT INTO indexer (path, enabled, state) VALUES ('indexers/a', 1, 'ACTIVE');",
+            INSERT INTO site (path, enabled, state) VALUES ('sites/a', 1, 'ACTIVE');",
         )
         .unwrap();
         drop(conn);
@@ -878,16 +885,14 @@ mod tests {
             (
                 count("of_an_older_index"),
                 count("song_text"),
-                count("indexer")
+                count("site")
             ),
             (0, 1, 1)
         );
         let kept = conn
-            .query_row("SELECT path FROM indexer", [], |row| {
-                row.get::<_, String>(0)
-            })
+            .query_row("SELECT path FROM site", [], |row| row.get::<_, String>(0))
             .unwrap();
-        assert_eq!(kept, "indexers/a");
+        assert_eq!(kept, "sites/a");
     }
 
     #[tokio::test]

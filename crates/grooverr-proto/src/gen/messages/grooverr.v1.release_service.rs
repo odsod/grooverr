@@ -198,7 +198,7 @@ pub const __GET_RELEASE_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct ListReleasesRequest {
-    /// The indexer, or `indexers/-` for all that are on.
+    /// The site, or `sites/-` for all that are on.
     ///
     /// Field 1: `parent`
     #[serde(rename = "parent", skip_serializing_if = "::core::option::Option::is_none")]
@@ -222,10 +222,10 @@ pub struct ListReleasesRequest {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub page_token: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Which releases to list, as a CEL expression. Without `search()`, the newest of each indexer.
+    /// Which releases to list, as a CEL expression. Without `search()`, the newest of each site.
     ///
     /// Supported:
-    /// - `search("words")`: what to ask the indexers, at most once, and not inside `||` or `!`. They look in
+    /// - `search("words")`: what to ask the sites, at most once, and not inside `||` or `!`. They look in
     ///   names, titles and artists, each in its own way.
     /// - Text: `display_name`, `artist`, `credit`. With `==`, `!=`, `in`, `contains()` and `startsWith()`. Capitals count.
     /// - Names of values: `type`, `published_sync`. With `==`, `!=` and `in`, such as `type == "PACK"`.
@@ -241,9 +241,9 @@ pub struct ListReleasesRequest {
     ///
     /// Examples:
     /// - Packs that the library does not have: `search("in the groove") && type == "PACK" && pack == null`
-    /// - The songs of a pack: `pack_release == "indexers/stepmania-online/releases/pack-1234"`
+    /// - The songs of a pack: `pack_release == "sites/stepmania-online/releases/pack-1234"`
     /// - Those that can have steps between 9 and 11, and that the library does not have:
-    ///   `pack_release == "indexers/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
+    ///   `pack_release == "sites/stepmania-online/releases/pack-1234" && min_level <= 11 && max_level >= 9 && song == null`
     ///
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
@@ -586,7 +586,7 @@ pub struct ListReleasesResponse {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/stepmania-online`. GetIndexer says why. More kinds of paths
+    /// The sites that failed, such as `sites/stepmania-online`. GetSite says why. More kinds of paths
     /// can be added.
     ///
     /// Field 4: `unreachable`

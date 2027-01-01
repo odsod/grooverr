@@ -1,0 +1,145 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/field_mask.proto";
+import "grooverr/v1/access.proto";
+import "grooverr/v1/site.proto";
+
+// Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
+service SiteService {
+  // Gets a site.
+  rpc GetSite(GetSiteRequest) returns (Site) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Lists sites, by `priority` and then by name.
+  rpc ListSites(ListSitesRequest) returns (ListSitesResponse) {
+    option (access).role = MEMBER;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Turns a site on or off, or sets its `priority`.
+  rpc UpdateSite(UpdateSiteRequest) returns (Site) {
+    option (access).role = ADMIN;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Changes many sites as UpdateSite does, such as to put them in a new order: all or none. An error names each request
+  // that is wrong.
+  rpc BatchUpdateSites(BatchUpdateSitesRequest) returns (BatchUpdateSitesResponse) {
+    option (access).role = ADMIN;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Asks a site again for what Grooverr has saved of it, such as its packs and their numbers. It answers at once, and the reading goes on
+  // in the background: the site is `UPDATING` until it is done. Without it, Grooverr reads them again after a day. A site that is `SUSPENDED` is asked
+  // at its `retry_time`. What was saved stays until then. For the plays of one person, call RefreshSitePlayer.
+  rpc RefreshSite(RefreshSiteRequest) returns (Site) {
+    option (access).role = MEMBER;
+    option idempotency_level = IDEMPOTENT;
+  }
+  // Checks now if a site works. It asks the site one time, also if it is off or
+  // suspended, and answers when it is done: `state` says if it works.
+  rpc TestSite(TestSiteRequest) returns (Site) {
+    option (access).role = ADMIN;
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+// The request of GetSite.
+message GetSiteRequest {
+  // The site.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/site",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of ListSites.
+message ListSitesRequest {
+  // The most results in one answer. 50 if not set. A number above 1000 gives 1000.
+  int32 max_page_size = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32.gte = 0
+  ];
+  // From the last answer, to get the next page.
+  string page_token = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+}
+
+// The answer of ListSites.
+message ListSitesResponse {
+  // One page of results.
+  repeated Site results = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // For the next page. Empty on the last page.
+  string next_page_token = 2;
+  // How many there are on all pages.
+  int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+// The request of UpdateSite.
+message UpdateSiteRequest {
+  // The site.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/site",
+    (buf.validate.field).required = true
+  ];
+  // The new values.
+  Site site = 2 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true
+  ];
+  // The fields to write. If not set, those that `site` has. To make `priority` 25 again, name it here and leave it out of
+  // `site`.
+  google.protobuf.FieldMask update_mask = 3 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).field_mask = {
+      in: [
+        "enabled",
+        "priority"
+      ]
+    }
+  ];
+}
+
+// The request of BatchUpdateSites.
+message BatchUpdateSitesRequest {
+  // One for each site.
+  repeated UpdateSiteRequest requests = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (buf.validate.field).required = true,
+    (buf.validate.field).repeated.max_items = 1000
+  ];
+  option (buf.validate.message).cel = {
+    id: "requests.path"
+    message: "each request must have another `path`"
+    expression: "this.requests.map(r, r.path).unique()"
+  };
+}
+
+// The answer of BatchUpdateSites.
+message BatchUpdateSitesResponse {
+  // The sites after the change, in the order of the requests.
+  repeated Site results = 1;
+}
+
+// The request of RefreshSite.
+message RefreshSiteRequest {
+  // The site.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/site",
+    (buf.validate.field).required = true
+  ];
+}
+
+// The request of TestSite.
+message TestSiteRequest {
+  // The site.
+  string path = 1 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
+    (aep.api.field_info).resource_reference = "grooverr.dance/site",
+    (buf.validate.field).required = true
+  ];
+}

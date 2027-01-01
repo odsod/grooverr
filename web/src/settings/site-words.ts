@@ -1,22 +1,22 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 
-import { type Indexer, Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
+import { type Site, Site_Provides, Site_State } from "@/gen/api/grooverr/v1/site_pb";
 
-const PROVIDES: Record<Indexer_Provides, string> = {
-  [Indexer_Provides.PROVIDES_UNSPECIFIED]: "",
-  [Indexer_Provides.RELEASES]: "downloads",
-  [Indexer_Provides.LEVELS]: "levels",
-  [Indexer_Provides.PLAY_COUNTS]: "plays",
-  [Indexer_Provides.CHARTS]: "the packs of a song",
-  [Indexer_Provides.TAGS]: "tags",
-  [Indexer_Provides.EVENTS]: "events",
-  [Indexer_Provides.STEP_ARTISTS]: "step artists",
-  [Indexer_Provides.PLAYERS]: "players",
+const PROVIDES: Record<Site_Provides, string> = {
+  [Site_Provides.PROVIDES_UNSPECIFIED]: "",
+  [Site_Provides.RELEASES]: "downloads",
+  [Site_Provides.LEVELS]: "levels",
+  [Site_Provides.PLAY_COUNTS]: "plays",
+  [Site_Provides.CHARTS]: "the packs of a song",
+  [Site_Provides.TAGS]: "tags",
+  [Site_Provides.EVENTS]: "events",
+  [Site_Provides.STEP_ARTISTS]: "step artists",
+  [Site_Provides.PLAYERS]: "players",
 };
 
 /** Such as `downloads, levels and tags`. */
-export function givesText({ provides }: Pick<Indexer, "provides">): string {
+export function givesText({ provides }: Pick<Site, "provides">): string {
   // A newer server can have one that this page does not know.
   return new Intl.ListFormat("en-GB").format(provides.map((each) => PROVIDES[each]).filter(Boolean));
 }
@@ -41,18 +41,18 @@ export function timeWord(date: Date, now = new Date()): string {
 }
 
 /** The last call to the site failed, and `problems` says why. */
-export function isInTrouble({ state }: Pick<Indexer, "state">): boolean {
-  return state === Indexer_State.SUSPENDED || state === Indexer_State.FAILED;
+export function isInTrouble({ state }: Pick<Site, "state">): boolean {
+  return state === Site_State.SUSPENDED || state === Site_State.FAILED;
 }
 
 /** Why a site gives nothing new, how old its list is, and when Grooverr asks it again. */
-export function siteTrouble(site: Indexer, now = new Date()): string {
+export function siteTrouble(site: Site, now = new Date()): string {
   const { displayName, problems, readTime, retryTime } = site;
   const [problem] = isInTrouble(site) ? problems : [];
   const why =
     problem === undefined
       ? `Grooverr gets nothing from ${displayName} now.`
-      : problem.reason === Problem_Reason.INDEXER_BLOCKED
+      : problem.reason === Problem_Reason.SITE_BLOCKED
         ? `${displayName} blocks programs.`
         : `${displayName}: ${problem.message}`;
   return [

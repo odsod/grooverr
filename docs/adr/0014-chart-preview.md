@@ -28,7 +28,7 @@ date: 2026-12-28
 
 ### Songs that are not in the library
 
-- The server fetches the archive of that song, with all its files ([ADR-0009](0009-indexers.md)). Pictures are a small part of it, and a download
+- The server fetches the archive of that song, with all its files ([ADR-0009](0009-sites.md)). Pictures are a small part of it, and a download
   then needs no other request. Each result of a search says if it has a preview.
 - The archive goes into a cache with a size limit, not into `packs/`. The oldest goes first. A download uses the cache where it can.
 - The answer comes when the music and the steps are both there.

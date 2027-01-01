@@ -1,11 +1,11 @@
 import type { Query } from "@tanstack/react-query";
 
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
-import { IndexerPlayService } from "@/gen/api/grooverr/v1/indexer_play_service_pb";
-import { IndexerPlayerService } from "@/gen/api/grooverr/v1/indexer_player_service_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
 import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
+import { SitePlayService } from "@/gen/api/grooverr/v1/site_play_service_pb";
+import { SitePlayerService } from "@/gen/api/grooverr/v1/site_player_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
 
 const SERVICES = [
@@ -14,8 +14,8 @@ const SERVICES = [
   ReleaseService,
   EventService,
   StepArtistService,
-  IndexerPlayerService,
-  IndexerPlayService,
+  SitePlayerService,
+  SitePlayService,
 ].map(({ typeName }) => typeName);
 
 /** What Grooverr reads again and again until it has read all sites. The other calls can ask a site. */

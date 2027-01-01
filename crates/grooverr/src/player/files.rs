@@ -8,7 +8,6 @@ use rusqlite::{Connection, Transaction, params};
 
 use crate::{
     app::App,
-    indexer_player::changed,
     server::{
         caller::Caller,
         created,
@@ -19,6 +18,7 @@ use crate::{
         time,
         work::blocking,
     },
+    site_player::changed,
 };
 
 /// The key of the problems of the server with the profiles.

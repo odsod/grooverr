@@ -47,7 +47,7 @@ date: 2026-12-28
   helps.
 - **Each test is alone:** its own folder, database and port. Tests run at the same time, in
   any order, and beside other agents.
-- **No internet.** Indexers are tested against saved answers from a fake website. A separate
+- **No internet.** Sites are tested against saved answers from a fake website. A separate
   command, which is not part of the gate, checks the real sites.
 - **DeadSync is the judge.** Files that we write are read back with DeadSync's own code
   ([ADR-0029](0029-validation.md)).

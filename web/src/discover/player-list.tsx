@@ -10,12 +10,12 @@ import { useColumns } from "@/components/table/use-columns";
 import { Button } from "@/components/ui/button";
 import { dayText } from "@/discover/format";
 import { useSiteNames } from "@/discover/use-catalogue";
-import { type IndexerPlayer, IndexerPlayer_State } from "@/gen/api/grooverr/v1/indexer_player_pb";
+import { type SitePlayer, SitePlayer_State } from "@/gen/api/grooverr/v1/site_player_pb";
 import { aboutText, stateText } from "@/players/site-player-words";
 import { isReading, useSitePlayer, useSitePlayerChanges } from "@/players/use-site-players";
 import { useCanChange } from "@/playlists/use-can-change";
 
-type PlayerLine = { player: IndexerPlayer; site: string };
+type PlayerLine = { player: SitePlayer; site: string };
 
 const helper = createColumnHelper<Features, PlayerLine>();
 
@@ -30,11 +30,11 @@ const COLUMNS = helper.columns([
       width: 10,
       isName: true,
       words: ({ player }) =>
-        isReading(player) || player.state === IndexerPlayer_State.FAILED ? (stateText(player) ?? "") : "",
+        isReading(player) || player.state === SitePlayer_State.FAILED ? (stateText(player) ?? "") : "",
     },
   }),
   helper.accessor(({ site }) => site, {
-    id: "indexer",
+    id: "site",
     header: "Site",
     meta: { width: 7, words: ({ site }) => site },
   }),
@@ -55,11 +55,11 @@ const COLUMNS = helper.columns([
 ]);
 
 /** Players of the sites. Those that Grooverr reads lead to what they played. */
-export function PlayerList({ players }: { players: IndexerPlayer[] }) {
+export function PlayerList({ players }: { players: SitePlayer[] }) {
   const { watch } = useSitePlayerChanges();
   const nameOf = useSiteNames();
   const { table, layout, menu, measure } = useColumns({
-    kind: "indexer-players",
+    kind: "site-players",
     columns: COLUMNS,
     rows: players.map((player) => ({ player, site: nameOf(player.path.split("/players/")[0] ?? "") })),
     getRowId: ({ player }) => player.path,
@@ -73,7 +73,7 @@ export function PlayerList({ players }: { players: IndexerPlayer[] }) {
         <tbody className="block">
           {table.getRowModel().rows.map((row) => {
             const { player } = row.original;
-            const isRead = player.state !== IndexerPlayer_State.STATE_UNSPECIFIED;
+            const isRead = player.state !== SitePlayer_State.STATE_UNSPECIFIED;
             return (
               <TableRow
                 key={row.id}
@@ -96,15 +96,15 @@ export function PlayerList({ players }: { players: IndexerPlayer[] }) {
   );
 }
 
-type PlayerButtonsProps = { player: IndexerPlayer; isSaving: boolean; onWatch: (monitored: boolean) => void };
+type PlayerButtonsProps = { player: SitePlayer; isSaving: boolean; onWatch: (monitored: boolean) => void };
 
 function PlayerButtons({ player, isSaving, onWatch }: PlayerButtonsProps) {
-  const { displayName, siteUrl, monitored } = player;
+  const { displayName, pageUrl, monitored } = player;
   const canWatch = useCanChange()("");
   return (
     <span className="flex gap-1">
       <Button asChild variant="ghost" size="icon">
-        <a href={siteUrl} target="_blank" rel="noreferrer" aria-label={`Page of ${displayName}`}>
+        <a href={pageUrl} target="_blank" rel="noreferrer" aria-label={`Page of ${displayName}`}>
           <ExternalLinkIcon />
         </a>
       </Button>
@@ -132,7 +132,7 @@ export function OpenedPlayer({ path }: { path: string }) {
     <div className="flex flex-wrap items-center gap-x-4 text-muted-foreground">
       <p>{[aboutText(player), stateText(player)].filter(Boolean).join(". ")}</p>
       <Button asChild variant="ghost" className="h-8 px-2">
-        <a href={player.siteUrl} target="_blank" rel="noreferrer">
+        <a href={player.pageUrl} target="_blank" rel="noreferrer">
           <ExternalLinkIcon />
           Page
         </a>

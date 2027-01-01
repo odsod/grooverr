@@ -77,15 +77,15 @@ pub struct PlayView<'a> {
     pub play_time: ::buffa::MessageFieldView<
         ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
     >,
-    /// A file of the game has this play, and all values are from it. If not, they are from the first of `indexers`.
+    /// A file of the game has this play, and all values are from it. If not, they are from the first of `sites`.
     ///
     /// Field 20: `from_game`
     pub from_game: ::core::option::Option<bool>,
-    /// The sites that have this play, by the `priority` of the indexers. Only those where the player is linked, with `indexer_players`.
+    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
     ///
-    /// Field 21: `indexers`
-    pub indexers: ::buffa::RepeatedView<'a, &'a str>,
-    /// When a site received it: the first of `indexers` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
+    /// Field 21: `sites`
+    pub sites: ::buffa::RepeatedView<'a, &'a str>,
+    /// When a site received it: the first of `sites` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
     /// set if no site has it.
     ///
     /// Field 22: `receive_time`
@@ -307,7 +307,7 @@ impl<'a> ::buffa::MessageView<'a> for PlayView<'a> {
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
-                view.indexers.push(__elem);
+                view.sites.push(__elem);
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -407,7 +407,7 @@ impl<'a> ::buffa::MessageView<'a> for PlayView<'a> {
                 None => ::buffa::MessageField::none(),
             },
             from_game: self.from_game,
-            indexers: self.indexers.iter().map(|s| s.to_string()).collect(),
+            sites: self.sites.iter().map(|s| s.to_string()).collect(),
             receive_time: match self.receive_time.as_option() {
                 Some(v) => {
                     ::buffa::MessageField::<
@@ -529,7 +529,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayView<'a> {
         if self.from_game.is_some() {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        for v in &self.indexers {
+        for v in &self.sites {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.receive_time.is_set() {
@@ -627,7 +627,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PlayView<'a> {
         if let Some(v) = self.from_game {
             ::buffa::types::put_bool_field(20u32, v, buf);
         }
-        for v in &self.indexers {
+        for v in &self.sites {
             ::buffa::types::put_string_field(21u32, v, buf);
         }
         if self.receive_time.is_set() {
@@ -727,8 +727,8 @@ impl<'__a> ::serde::Serialize for PlayView<'__a> {
         if let ::core::option::Option::Some(__v) = self.from_game {
             __map.serialize_entry("fromGame", &__v)?;
         }
-        if !self.indexers.is_empty() {
-            __map.serialize_entry("indexers", &*self.indexers)?;
+        if !self.sites.is_empty() {
+            __map.serialize_entry("sites", &*self.sites)?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.receive_time.as_option() {
@@ -961,21 +961,21 @@ impl PlayOwnedView {
     > {
         &self.0.reborrow().play_time
     }
-    /// A file of the game has this play, and all values are from it. If not, they are from the first of `indexers`.
+    /// A file of the game has this play, and all values are from it. If not, they are from the first of `sites`.
     ///
     /// Field 20: `from_game`
     #[must_use]
     pub fn from_game(&self) -> ::core::option::Option<bool> {
         self.0.reborrow().from_game
     }
-    /// The sites that have this play, by the `priority` of the indexers. Only those where the player is linked, with `indexer_players`.
+    /// The sites that have this play, by the `priority` of the sites. Only those where the player is linked, with `site_players`.
     ///
-    /// Field 21: `indexers`
+    /// Field 21: `sites`
     #[must_use]
-    pub fn indexers(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().indexers
+    pub fn sites(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().sites
     }
-    /// When a site received it: the first of `indexers` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
+    /// When a site received it: the first of `sites` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
     /// set if no site has it.
     ///
     /// Field 22: `receive_time`

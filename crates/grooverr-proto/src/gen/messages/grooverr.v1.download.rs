@@ -5,7 +5,7 @@
 /// agent asks for it.
 ///
 /// There are three ways to start one, and `type` says which:
-/// - `RELEASE`: a pack or song that ListReleases found in an indexer. Call CreateDownload with `release`.
+/// - `RELEASE`: a pack or song that ListReleases found on a site. Call CreateDownload with `release`.
 /// - `LINK`: an archive at an address from another place, such as a chat or the page of an artist. Call CreateDownload
 ///   with `url`.
 /// - `UPLOAD`: an archive that the person has, such as from a site that needs a browser. See DownloadService.
@@ -1030,9 +1030,9 @@ pub mod download {
     pub enum Type {
         /// Never used.
         TYPE_UNSPECIFIED = 0i32,
-        /// A pack or song of an indexer: `release` says which.
+        /// A pack or song of a site: `release` says which.
         RELEASE = 1i32,
-        /// An archive on the web, for what no indexer has: `url` says where.
+        /// An archive on the web, for what no site has: `url` says where.
         LINK = 2i32,
         /// An archive that somebody uploaded: `file_name` is its name. The file is here already, so it is never
         /// `DOWNLOADING`. To upload one, see DownloadService.

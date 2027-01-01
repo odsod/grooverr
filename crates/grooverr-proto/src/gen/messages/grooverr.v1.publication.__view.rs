@@ -15,11 +15,11 @@ pub struct PublicationView<'a> {
     ///
     /// Field 1: `path`
     pub path: ::core::option::Option<&'a str>,
-    /// The name. This and the other facts of the pack are those of the first site that knows them, in the order of the indexers.
+    /// The name. This and the other facts of the pack are those of the first site that knows them, in the order of the sites.
     ///
     /// Field 2: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
-    /// The sites that offer it, best first: those with a file, in the order of the indexers. Give one to CreateDownload. GetRelease has the
+    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
     /// size and the page of each.
     ///
     /// Field 3: `releases`
@@ -820,14 +820,14 @@ impl PublicationOwnedView {
     pub fn path(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().path
     }
-    /// The name. This and the other facts of the pack are those of the first site that knows them, in the order of the indexers.
+    /// The name. This and the other facts of the pack are those of the first site that knows them, in the order of the sites.
     ///
     /// Field 2: `display_name`
     #[must_use]
     pub fn display_name(&self) -> ::core::option::Option<&'_ str> {
         self.0.reborrow().display_name
     }
-    /// The sites that offer it, best first: those with a file, in the order of the indexers. Give one to CreateDownload. GetRelease has the
+    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
     /// size and the page of each.
     ///
     /// Field 3: `releases`

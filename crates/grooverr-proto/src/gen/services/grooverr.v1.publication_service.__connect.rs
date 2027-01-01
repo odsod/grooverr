@@ -231,7 +231,7 @@ pub trait PublicationService: ::std::marker::Send + ::std::marker::Sync + 'stati
     /// Finds packs in the catalogue, by words, site, level, event, step artist, tag, or what the library does not have. It asks no
     /// site, but for `has_songs_by()`.
     ///
-    /// The catalogue is read once a day. To read it now, call RefreshIndexer.
+    /// The catalogue is read once a day. To read it now, call RefreshSite.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

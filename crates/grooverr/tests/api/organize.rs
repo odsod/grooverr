@@ -1,4 +1,4 @@
-//! Many packs, songs, downloads or indexers in one step (ADR-0013), such as a series and the order in it (ADR-0034).
+//! Many packs, songs, downloads or sites in one step (ADR-0013), such as a series and the order in it (ADR-0034).
 
 use std::{fs, os::unix::fs::PermissionsExt};
 
@@ -250,7 +250,7 @@ async fn many_downloads_start_together() {
     let first = serve(song_zip("A", &["One"])).await;
     let second = serve(song_zip("B", &["Two"])).await;
     let good = json!({"download": {"url": first}});
-    let wrong = json!({"requests": [good, {"download": {"release": "indexers/nope/releases/1"}}]});
+    let wrong = json!({"requests": [good, {"download": {"release": "sites/nope/releases/1"}}]});
     let failure = editor
         .call("BatchCreateDownloads", wrong)
         .await
@@ -278,10 +278,10 @@ async fn many_downloads_start_together() {
 }
 
 #[tokio::test]
-async fn many_indexers_change_together() {
+async fn many_sites_change_together() {
     let server = TestServer::start().await;
     let admin = server.admin();
-    let before = server.list("ListIndexers", json!({})).await;
+    let before = server.list("ListSites", json!({})).await;
     let mut reversed = before
         .iter()
         .map(|one| one["path"].clone())
@@ -289,19 +289,19 @@ async fn many_indexers_change_together() {
     reversed.reverse();
     let requests = reversed.iter().zip(1..);
     let requests =
-        requests.map(|(path, priority)| json!({"path": path, "indexer": {"priority": priority}}));
+        requests.map(|(path, priority)| json!({"path": path, "site": {"priority": priority}}));
     let mut requests = requests.collect::<Vec<_>>();
-    requests.push(json!({"path": "indexers/nope", "indexer": {"priority": 1}}));
+    requests.push(json!({"path": "sites/nope", "site": {"priority": 1}}));
     let wrong = json!({"requests": requests});
-    let failure = admin.call("BatchUpdateIndexers", wrong).await.unwrap_err();
+    let failure = admin.call("BatchUpdateSites", wrong).await.unwrap_err();
     let field = format!("requests[{}].path", requests.len() - 1);
     assert!(failure.json.to_string().contains(&field));
-    assert_eq!(server.list("ListIndexers", json!({})).await, before);
+    assert_eq!(server.list("ListSites", json!({})).await, before);
 
     requests.pop();
     let request = json!({"requests": requests});
-    let done = admin.call("BatchUpdateIndexers", request).await.unwrap();
-    let after = server.list("ListIndexers", json!({})).await;
+    let done = admin.call("BatchUpdateSites", request).await.unwrap();
+    let after = server.list("ListSites", json!({})).await;
     assert_eq!(done["results"], json!(after));
     let paths = after.iter().map(|one| one["path"].clone());
     assert_eq!(paths.collect::<Vec<_>>(), reversed);

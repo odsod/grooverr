@@ -2,17 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use grooverr_proto::v1::{IndexerPlayer, Player};
+use grooverr_proto::v1::{Player, SitePlayer};
 use rusqlite::Connection;
 
 use crate::{
     app::App,
-    indexer_player::{self, changed},
     server::error::{self, Error},
+    site_player::{self, changed},
 };
 
-/// The players of sites, by the path of their indexer.
-pub type Links = BTreeMap<String, IndexerPlayer>;
+/// The players of sites, by the path of the site.
+pub type Links = BTreeMap<String, SitePlayer>;
 
 /// Finds the players of sites that a request names.
 ///
@@ -22,13 +22,12 @@ pub type Links = BTreeMap<String, IndexerPlayer>;
 pub async fn fetch(app: &App, paths: &[String]) -> Result<Links, Error> {
     let mut links = Links::new();
     for path in paths {
-        let (indexer, _) = indexer_player::parts(path).ok_or_else(|| error::not_found(path))?;
-        let player = indexer_player::fetch(app, path).await?;
-        if links.insert(indexer.to_owned(), player).is_some() {
-            let why = format!(
-                "It has two players of `{indexer}`. A player can have one of each indexer."
-            );
-            return Err(error::invalid_field("player.indexer_players", &why));
+        let (site, _) = site_player::parts(path).ok_or_else(|| error::not_found(path))?;
+        let player = site_player::fetch(app, path).await?;
+        if links.insert(site.to_owned(), player).is_some() {
+            let why =
+                format!("It has two players of `{site}`. A player can have one of each site.");
+            return Err(error::invalid_field("player.site_players", &why));
         }
     }
     Ok(links)
@@ -40,34 +39,33 @@ pub async fn fetch(app: &App, paths: &[String]) -> Result<Links, Error> {
 ///
 /// If the database cannot be written.
 pub fn save(conn: &Connection, player: &str, links: &Links) -> Result<bool, Error> {
-    let mut old =
-        conn.prepare("SELECT indexer, indexer_player FROM player_link WHERE player = ?")?;
+    let mut old = conn.prepare("SELECT site, site_player FROM player_link WHERE player = ?")?;
     let old = old.query_map([player], |row| Ok((row.get(0)?, row.get(1)?)))?;
     let old = old.collect::<Result<BTreeMap<String, String>, _>>()?;
     let new = links
         .iter()
-        .map(|(indexer, found)| (indexer.clone(), found.path.clone().unwrap_or_default()));
+        .map(|(site, found)| (site.clone(), found.path.clone().unwrap_or_default()));
     if new.clone().eq(old) {
         return Ok(false);
     }
     for found in links.values() {
-        indexer_player::save(conn, found)?;
+        site_player::save(conn, found)?;
     }
     changed::links_of(conn, player)?;
     conn.execute("DELETE FROM player_link WHERE player = ?", [player])?;
-    for (indexer, path) in new {
-        let sql = "INSERT INTO player_link (player, indexer, indexer_player) VALUES (?, ?, ?)";
-        conn.execute(sql, [player, &indexer, &path])?;
+    for (site, path) in new {
+        let sql = "INSERT INTO player_link (player, site, site_player) VALUES (?, ?, ?)";
+        conn.execute(sql, [player, &site, &path])?;
     }
     changed::links_of(conn, player)?;
-    indexer_player::forget_others(conn)?;
+    site_player::forget_others(conn)?;
     Ok(true)
 }
 
 /// Lets the workers of the sites look for players to read, and that of the plays for what changed.
 pub fn wake(app: &App, player: &Player) {
     app.signals.plays.wake();
-    for path in &player.indexer_players {
-        indexer_player::wake(app, path);
+    for path in &player.site_players {
+        site_player::wake(app, path);
     }
 }

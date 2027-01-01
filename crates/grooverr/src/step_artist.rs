@@ -4,18 +4,18 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{id::from_name_alone, text::fold};
-use grooverr_indexers::{Sheet, is_nobody, split_names};
 use grooverr_proto::v1::{
     GetStepArtistRequest, ListStepArtistsRequest, ListStepArtistsResponse, Release, StepArtist,
     StepArtistService, release::Type as ReleaseType,
 };
+use grooverr_sites::{Sheet, is_nobody, split_names};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{
     app::App,
     server::{
         caller::Caller,
-        catalogue::Site,
+        catalogue::SavedSite,
         error::{self, Error},
         filter::{self, Argument, Field, Function, Kind, Order, Table},
         functions::publication_of_pack,
@@ -137,7 +137,10 @@ fn canonical_name(slug: &str) -> Option<&'static str> {
 }
 
 /// Joins the step artists of the sites and the sheet.
-pub(crate) fn join(sites: &[Site], sheet: &Sheet) -> (Vec<StepArtist>, HashMap<String, String>) {
+pub(crate) fn join(
+    sites: &[SavedSite],
+    sheet: &Sheet,
+) -> (Vec<StepArtist>, HashMap<String, String>) {
     let known = || sites.iter().flat_map(|site| &site.step_artists);
     let mut names = known()
         .filter_map(|artist| artist.display_name.clone())

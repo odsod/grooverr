@@ -18,7 +18,7 @@ pub struct Publication {
     /// Field 1: `path`
     #[serde(rename = "path", skip_serializing_if = "::core::option::Option::is_none")]
     pub path: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The name. This and the other facts of the pack are those of the first site that knows them, in the order of the indexers.
+    /// The name. This and the other facts of the pack are those of the first site that knows them, in the order of the sites.
     ///
     /// Field 2: `display_name`
     #[serde(
@@ -27,7 +27,7 @@ pub struct Publication {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
-    /// The sites that offer it, best first: those with a file, in the order of the indexers. Give one to CreateDownload. GetRelease has the
+    /// The sites that offer it, best first: those with a file, in the order of the sites. Give one to CreateDownload. GetRelease has the
     /// size and the page of each.
     ///
     /// Field 3: `releases`

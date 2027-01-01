@@ -1,4 +1,4 @@
-//! `ReleaseService`: search indexers, and get one release that an indexer offers.
+//! `ReleaseService`: search sites, and get one release that a site offers.
 
 pub(crate) mod preview;
 
@@ -8,22 +8,22 @@ use buffa::Message;
 use buffa_types::google::protobuf::Timestamp;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::text::fold;
-use grooverr_indexers::{Info, PackList, Provides, Want};
 use grooverr_proto::v1::{
     GetReleasePreviewRequest, GetReleaseRequest, ListReleasesRequest, ListReleasesResponse,
     Release, ReleasePreview, ReleaseService, Sync, release::Type,
 };
+use grooverr_sites::{Info, PackList, Provides, Want, split_release};
 use rusqlite::Connection;
 
 use crate::{
     app::App,
-    indexer::{self, FetchError, answer},
     server::{
         caller::Caller,
         error::Error,
         filter::{self, Argument, Condition, Field, Function, Kind, Order, Table, names},
         page::Page,
     },
+    site::{self, FetchError, answer},
 };
 
 const PUBLISH_TIME: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(value, '$.publishTime'))";
@@ -147,29 +147,29 @@ const ORDERS: &[Order] = &[
     ("publish_time", PUBLISH_TIME),
 ];
 
-/// The path of an indexer that is on and has releases.
-pub(crate) fn release_parent(indexer: &grooverr_proto::v1::Indexer) -> Option<String> {
-    if indexer.enabled != Some(true) {
+/// The path of a site that is on and has releases.
+pub(crate) fn release_parent(site: &grooverr_proto::v1::Site) -> Option<String> {
+    if site.enabled != Some(true) {
         return None;
     }
-    let path = indexer.path.clone()?;
-    indexer::info_of(&path)
+    let path = site.path.clone()?;
+    grooverr_sites::info(&path)
         .is_some_and(|info| info.gives(Provides::RELEASES))
         .then_some(path)
 }
 
-/// The path of the indexer that a release path belongs to.
-pub(crate) fn indexer_path(path: &str) -> Option<String> {
-    parts(path).map(|(_, indexer_path, _)| indexer_path)
+/// The path of the site that a release path belongs to.
+pub(crate) fn site_path(path: &str) -> Option<String> {
+    parts(path).map(|(_, site_path, _)| site_path)
 }
 
 fn parts(path: &str) -> Option<(&'static Info, String, String)> {
-    let (indexer, release_id) = path.split_once("/releases/")?;
+    let (site, release_id) = split_release(path)?;
     if release_id.is_empty() || release_id.contains('/') {
         return None;
     }
-    let info = indexer::info_of(indexer)?;
-    Some((info, indexer.to_owned(), release_id.to_owned()))
+    let info = grooverr_sites::info(site)?;
+    Some((info, site.to_owned(), release_id.to_owned()))
 }
 
 async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error> {
@@ -181,14 +181,14 @@ async fn decorate_one(app: &App, mut release: Release) -> Result<Release, Error>
         .await
 }
 
-/// Gets one release, from the cache or from its indexer.
+/// Gets one release, from the cache or from its site.
 pub(crate) async fn fetch(app: &App, path: &str) -> Result<Release, FetchError> {
     fetch_with(app, path, false).await
 }
 
 async fn fetch_with(app: &App, path: &str, details: bool) -> Result<Release, FetchError> {
-    let (_, indexer_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
-    let saved = answer::release::<Release>(app, &indexer_path, path).await?;
+    let (_, site_path, release_id) = parts(path).ok_or(FetchError::NotFound)?;
+    let saved = answer::release::<Release>(app, &site_path, path).await?;
     let enough = |release: &Release| !details || !needs_details(release);
     if let Some(answer) = &saved
         && !answer.old
@@ -198,8 +198,8 @@ async fn fetch_with(app: &App, path: &str, details: bool) -> Result<Release, Fet
     }
     let listed = saved.map(|answer| answer.value);
     let query = format!("release:{release_id}");
-    let answer = answer::get(app, &indexer_path, &query, async |info| {
-        let mut detail = app.indexers.site(info.id)?.get(&release_id).await?;
+    let answer = answer::get(app, &site_path, &query, async |info| {
+        let mut detail = app.readers.site(info.id)?.get(&release_id).await?;
         if let Some(listed) = listed.clone() {
             detail = merge_details(listed, &detail);
         }
@@ -244,7 +244,7 @@ fn merge_details(mut cached: Release, detail: &Release) -> Release {
 ///
 /// # Errors
 ///
-/// `NOT_FOUND` if the indexer or release is not there, or `BLOCKED_BY_PROBLEM`.
+/// `NOT_FOUND` if the site or release is not there, or `BLOCKED_BY_PROBLEM`.
 pub(crate) async fn get_release(app: &App, path: &str) -> Result<Release, Error> {
     fetch_with(app, path, true)
         .await
@@ -256,10 +256,10 @@ pub(crate) async fn download(
     app: &App,
     path: &str,
     release: &Release,
-) -> Result<grooverr_indexers::Download, FetchError> {
-    let (_, indexer_path, _) = parts(path).ok_or(FetchError::NotFound)?;
-    indexer::ask(app, &indexer_path, async |info| {
-        app.indexers.site(info.id)?.download(release).await
+) -> Result<grooverr_sites::Download, FetchError> {
+    let (_, site_path, _) = parts(path).ok_or(FetchError::NotFound)?;
+    site::ask(app, &site_path, async |info| {
+        app.readers.site(info.id)?.download(release).await
     })
     .await
 }
@@ -294,14 +294,14 @@ impl ReleaseService for App {
             &[&parent, &filter, &order_by],
         )?;
         let read = move |conn: &Connection| {
-            let indexers = if parent == "indexers/-" {
-                indexer::list(conn)?
+            let sites = if parent == "sites/-" {
+                site::list(conn)?
             } else {
-                vec![indexer::get(conn, &parent)?]
+                vec![site::get(conn, &parent)?]
             };
-            let targets: Vec<String> = indexers
+            let targets: Vec<String> = sites
                 .into_iter()
-                .filter_map(|indexer| release_parent(&indexer))
+                .filter_map(|site| release_parent(&site))
                 .collect();
             let condition = filter::compile(conn, &TABLE, &caller, Some(&filter))?;
             Ok((targets, condition))
@@ -353,7 +353,7 @@ pub(crate) async fn ask_one(
         Want::AllPacks => answer::ALL_PACKS.to_owned(),
     };
     answer::get(app, path, &query, async |info| {
-        let mut found = app.indexers.site(info.id)?.list(want).await?;
+        let mut found = app.readers.site(info.id)?.list(want).await?;
         let now = Timestamp::now();
         for release in &mut found.releases {
             release.read_time = now.clone().into();
@@ -363,7 +363,7 @@ pub(crate) async fn ask_one(
     .await
 }
 
-/// Asks one site after the other, or takes its saved answer. Gives the releases, and the indexers that did not answer or must not be asked now.
+/// Asks one site after the other, or takes its saved answer. Gives the releases, and the sites that did not answer or must not be asked now.
 pub(crate) async fn ask_all(
     app: &App,
     targets: &[String],

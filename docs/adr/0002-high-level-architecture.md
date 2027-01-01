@@ -28,7 +28,7 @@ date: 2026-12-28
 ## Decision
 
 ```
-  indexers             Grooverr                       game
+  sites             Grooverr                       game
  (websites)   ->  API + web page         files     DeadSync
                   packs,               <-------->  reads songs and profiles,
                   player data          file sync   writes scores and favorites
@@ -47,8 +47,8 @@ date: 2026-12-28
 | **player**   | A person who dances. Has favorites, playlists and scores                                                     |
 | **user**     | A person or agent with a login or key, and a role                                                            |
 | **profile**  | The folder in which DeadSync keeps one player's data                                                         |
-| **release**  | A pack or song that an indexer offers, before it is in the library                                           |
-| **indexer**  | A site that offers packs, which Grooverr can search                                                          |
+| **release**  | A pack or song that a site offers, before it is in the library                                               |
+| **site**     | A website that Grooverr can read, for packs, scores or facts. The arr apps call it an indexer                |
 
 ### Principles
 
@@ -75,7 +75,7 @@ date: 2026-12-28
 | ---------- | ------------------------------------- |
 | Library    | Keep packs in order, and correct them |
 | Players    | Favorites, playlists and scores       |
-| Discovery  | Search indexers and download          |
+| Discovery  | Search sites and download             |
 | Preview    | Hear a song and see its steps move    |
 
 Each capability has one PRD in [`docs/prd/`](../prd/).

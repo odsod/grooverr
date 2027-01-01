@@ -13,7 +13,7 @@ impl ::protovalidate_buffa::Validate for PublicationStats {
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
         let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        for (idx, elem) in self.indexer_stats.iter().enumerate() {
+        for (idx, elem) in self.site_stats.iter().enumerate() {
             if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
                 break;
             }
@@ -41,10 +41,9 @@ impl ::protovalidate_buffa::Validate for PublicationStats {
                                                 elements: ::std::vec![
                                                     ::protovalidate_buffa::FieldPathElement { field_number :
                                                     Some(2i32), field_name :
-                                                    Some(::std::borrow::Cow::Borrowed("indexer_stats")),
-                                                    field_type :
-                                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                                    None, value_type : None, subscript :
+                                                    Some(::std::borrow::Cow::Borrowed("site_stats")), field_type
+                                                    : Some(::protovalidate_buffa::FieldType::Message), key_type
+                                                    : None, value_type : None, subscript :
                                                     Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
                                                     },
                                                 ],
@@ -113,7 +112,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PublicationStatsView<'_>
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
         let mut violations: ::std::vec::Vec<::protovalidate_buffa::Violation> = ::std::vec::Vec::new();
-        for (idx, elem) in self.indexer_stats.iter().enumerate() {
+        for (idx, elem) in self.site_stats.iter().enumerate() {
             if violations.len() >= ::protovalidate_buffa::__private::MAX_VIOLATIONS {
                 break;
             }
@@ -141,10 +140,9 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PublicationStatsView<'_>
                                                 elements: ::std::vec![
                                                     ::protovalidate_buffa::FieldPathElement { field_number :
                                                     Some(2i32), field_name :
-                                                    Some(::std::borrow::Cow::Borrowed("indexer_stats")),
-                                                    field_type :
-                                                    Some(::protovalidate_buffa::FieldType::Message), key_type :
-                                                    None, value_type : None, subscript :
+                                                    Some(::std::borrow::Cow::Borrowed("site_stats")), field_type
+                                                    : Some(::protovalidate_buffa::FieldType::Message), key_type
+                                                    : None, value_type : None, subscript :
                                                     Some(::protovalidate_buffa::Subscript::Index(idx as u64)),
                                                     },
                                                 ],
@@ -208,7 +206,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PublicationStatsView<'_>
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for publication_stats::IndexerStats {
+impl ::protovalidate_buffa::Validate for publication_stats::SiteStats {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -269,7 +267,7 @@ impl ::protovalidate_buffa::Validate for publication_stats::IndexerStats {
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
 impl ::protovalidate_buffa::Validate
-for __buffa::view::publication_stats::IndexerStatsView<'_> {
+for __buffa::view::publication_stats::SiteStatsView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {

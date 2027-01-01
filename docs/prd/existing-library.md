@@ -42,7 +42,7 @@ Grooverr only reads. The game does not notice it.
 | Play something new            | Songs at their level that they have never played                            |
 | Know the state of the library | Songs that cannot be read, copies in several packs, and packs with ITG sync |
 | Get advice                    | An agent that knows their songs, hearts and scores                          |
-| Find new packs                | [Search in indexers](discovery.md), which shows what they have already      |
+| Find new packs                | [Search on sites](discovery.md), which shows what they have already         |
 
 ### Step 2: Lists
 

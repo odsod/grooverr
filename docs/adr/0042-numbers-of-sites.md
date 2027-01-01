@@ -34,8 +34,8 @@ date: 2026-12-31
 
 ### What still holds from ADR-0030
 
-- **A site is an indexer, also without files.** On and off, the state and the wait after a failure are the same.
-- **Nothing is downloaded because of a number,** as in [ADR-0009](0009-indexers.md).
+- **A site is one also without files.** On and off, the state and the wait after a failure are the same.
+- **Nothing is downloaded because of a number,** as in [ADR-0009](0009-sites.md).
 - **No filter of the songs or charts of the library knows these numbers.** A person or an agent puts songs on a playlist.
 
 ### Data about players

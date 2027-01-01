@@ -11,7 +11,7 @@ use crate::support::{
     smo::{self, SiteData, SmoRow},
 };
 
-const ARROWCLOUD: &str = "indexers/arrowcloud";
+const ARROWCLOUD: &str = "sites/arrowcloud";
 
 async fn short_until(_server: &TestServer, done: impl AsyncFn() -> bool) {
     let wait = async {
@@ -122,12 +122,12 @@ async fn arrowcloud_server(arrowcloud: &FakeSite, smo_site: &FakeSite) -> TestSe
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     config
-        .indexer_sites
+        .site_urls
         .insert("arrowcloud", arrowcloud.url.clone());
     config
-        .indexer_sites
+        .site_urls
         .insert("stepmania-online", smo_site.url.clone());
     TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
@@ -256,10 +256,10 @@ async fn arrowcloud_songs_are_kept_and_fill_the_publication() {
     server
         .admin()
         .call(
-            "UpdateIndexer",
+            "UpdateSite",
             json!({
                 "path": ARROWCLOUD,
-                "indexer": {"enabled": false},
+                "site": {"enabled": false},
                 "update_mask": "enabled"
             }),
         )
@@ -318,9 +318,9 @@ async fn an_old_chart_answer_is_read_again() {
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_delay = Duration::from_millis(1);
-            config.indexer_sites.insert("arrowcloud", url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_delay = Duration::from_millis(1);
+            config.site_urls.insert("arrowcloud", url);
+            config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
     short_until(&server, || async {
@@ -388,9 +388,9 @@ new Chart(document.getElementById('difficultyChart').getContext('2d'), {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     config
-        .indexer_sites
+        .site_urls
         .insert("stepmania-online", site.url.clone());
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
@@ -633,8 +633,8 @@ async fn numbers_of_a_site_are_fields_with_their_orders() {
     server
         .admin()
         .call(
-            "UpdateIndexer",
-            json!({"path": "indexers/arrowcloud", "indexer": {"enabled": false}, "update_mask": "enabled"}),
+            "UpdateSite",
+            json!({"path": "sites/arrowcloud", "site": {"enabled": false}, "update_mask": "enabled"}),
         )
         .await
         .unwrap();
@@ -692,9 +692,9 @@ async fn discovery_ac25_the_most_played_packs_are_counted_first_and_once_a_week(
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_delay = Duration::from_millis(1);
-            config.indexer_sites.insert("arrowcloud", url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_delay = Duration::from_millis(1);
+            config.site_urls.insert("arrowcloud", url);
+            config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
     short_until(&server, || async { pack_requests(&arrowcloud).len() > 6 }).await;
@@ -721,8 +721,8 @@ async fn plays_on_etterna_online_come_from_its_list_of_all_packs() {
         .await
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_delay = Duration::from_millis(1);
-            config.indexer_sites.insert("etterna-online", url);
+            config.site_delay = Duration::from_millis(1);
+            config.site_urls.insert("etterna-online", url);
         })
         .await;
     let played = json!({"filter": "etterna_online_play_count > 0", "order_by": "-etterna_online_play_count"});
@@ -755,7 +755,7 @@ async fn an_older_database_asks_for_the_list_and_not_again_for_charts_and_plays(
     // An older version saved the list of this site under another name and in another form.
     let changed = conn.execute(
         "UPDATE site_answer SET query = 'rankings', answer = '[]'
-            WHERE source = 'indexers/arrowcloud' AND query = 'all-packs'",
+            WHERE source = 'sites/arrowcloud' AND query = 'all-packs'",
         [],
     );
     assert_eq!(changed.unwrap(), 1);
@@ -765,9 +765,9 @@ async fn an_older_database_asks_for_the_list_and_not_again_for_charts_and_plays(
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_delay = Duration::from_millis(1);
-            config.indexer_sites.insert("arrowcloud", url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_delay = Duration::from_millis(1);
+            config.site_urls.insert("arrowcloud", url);
+            config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
     short_until(&server, || async {
@@ -934,9 +934,9 @@ new Chart(ctx, { data: { labels: [1, 9], datasets: [{ data: [2, 2] }] } });
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
     config
-        .indexer_sites
+        .site_urls
         .insert("stepmania-online", site.url.clone());
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
@@ -1051,11 +1051,9 @@ async fn song_lists_filter_by_event_tag_and_publication_without_asking_sites() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
-    config.indexer_sites.insert("itg-packs", sheet.url.clone());
+    config.site_delay = Duration::from_millis(1);
+    config.site_urls.insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("itg-packs", sheet.url.clone());
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
         folder,
@@ -1206,21 +1204,19 @@ async fn a_preview_comes_from_the_first_site_that_works() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_millis(1);
+    config.site_delay = Duration::from_millis(1);
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
-    config
-        .indexer_sites
+        .site_urls
         .insert("etterna-online", etterna.url.clone());
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
         folder,
     )
     .await;
-    let stepmania = "indexers/stepmania-online";
-    let first = json!({"path": stepmania, "indexer": {"priority": 1}, "update_mask": "priority"});
-    server.admin().call("UpdateIndexer", first).await.unwrap();
+    let stepmania = "sites/stepmania-online";
+    let first = json!({"path": stepmania, "site": {"priority": 1}, "update_mask": "priority"});
+    server.admin().call("UpdateSite", first).await.unwrap();
     let publication = "publications/alpha-pack";
     short_until(&server, || async {
         server
@@ -1243,20 +1239,17 @@ async fn a_preview_comes_from_the_first_site_that_works() {
         .unwrap()
         .clone();
     assert_eq!(
-        song["releasePreview"], "indexers/stepmania-online/releases/song-91/preview",
+        song["releasePreview"], "sites/stepmania-online/releases/song-91/preview",
         "{song}"
     );
 
     blocked.store(true, Ordering::Relaxed);
     server
-        .call(
-            "RefreshIndexer",
-            json!({"path": "indexers/stepmania-online"}),
-        )
+        .call("RefreshSite", json!({"path": "sites/stepmania-online"}))
         .await;
     short_until(&server, || async {
         server
-            .call("GetIndexer", json!({"path": "indexers/stepmania-online"}))
+            .call("GetSite", json!({"path": "sites/stepmania-online"}))
             .await["state"]
             == "SUSPENDED"
     })
@@ -1273,7 +1266,7 @@ async fn a_preview_comes_from_the_first_site_that_works() {
         .find(|song| song["displayName"] == "Song One")
         .unwrap();
     assert_eq!(
-        song["releasePreview"], "indexers/etterna-online/releases/song-7-40/preview",
+        song["releasePreview"], "sites/etterna-online/releases/song-7-40/preview",
         "{song}"
     );
 }
@@ -1291,7 +1284,7 @@ async fn empty_order_by_is_the_same_as_none_in_each_list() {
         ("ListPacks", json!({})),
         ("ListSongs", json!({"parent": "packs/-"})),
         ("ListCharts", json!({})),
-        ("ListReleases", json!({"parent": "indexers/-"})),
+        ("ListReleases", json!({"parent": "sites/-"})),
         ("ListPlays", json!({"parent": "players/-"})),
         ("ListEvents", json!({})),
         ("ListStepArtists", json!({})),
@@ -1363,19 +1356,16 @@ async fn measure_large_catalogue_lists() {
     let app = &server.running.app;
     app.db
         .write(&grooverr::server::caller::Caller::server(), move |tx, _| {
-            tx.execute(
-                "UPDATE indexer SET enabled = (path = 'indexers/arrowcloud')",
-                [],
-            )?;
+            tx.execute("UPDATE site SET enabled = (path = 'sites/arrowcloud')", [])?;
             tx.execute(
                 "INSERT OR REPLACE INTO site_answer (source, query, answer, read_time)
-                        VALUES ('indexers/arrowcloud', 'all-packs', ?, ?)",
+                        VALUES ('sites/arrowcloud', 'all-packs', ?, ?)",
                 [list.to_string(), now.clone()],
             )?;
             for (query, answer) in charts {
                 tx.execute(
                     "INSERT OR REPLACE INTO site_answer (source, query, answer, read_time)
-                            VALUES ('indexers/arrowcloud', ?, ?, ?)",
+                            VALUES ('sites/arrowcloud', ?, ?, ?)",
                     rusqlite::params![query, answer, now],
                 )?;
             }
@@ -1391,8 +1381,8 @@ async fn measure_large_catalogue_lists() {
                 )?;
             }
             let mut insert = tx.prepare(
-                "INSERT INTO publication (path, value, search, slug, indexers, site_packs)
-                        VALUES (?, ?, ?, ?, '[\"indexers/arrowcloud\"]', ?)",
+                "INSERT INTO publication (path, value, search, slug, sites, site_packs)
+                        VALUES (?, ?, ?, ?, '[\"sites/arrowcloud\"]', ?)",
             )?;
             for id in 1..=11_000_u64 {
                 let name = format!("Pack {id:04}");
@@ -1402,7 +1392,7 @@ async fn measure_large_catalogue_lists() {
                 let value = json!({
                     "path": path,
                     "displayName": name,
-                    "releases": [format!("indexers/stepmania-online/releases/pack-{id}")],
+                    "releases": [format!("sites/stepmania-online/releases/pack-{id}")],
                     "songCount": 50,
                     "publishTime": "2026-12-29T07:00:00Z",
                     "event": if id % 2 == 0 { "events/dance" } else { "events/other" },
@@ -1410,7 +1400,7 @@ async fn measure_large_catalogue_lists() {
                     "levels": [{"stepsType": "DANCE_SINGLE", "level": 9, "chartCount": 50}],
                     "songsKnown": id <= 300
                 });
-                let site_packs = json!([["indexers/arrowcloud", id.to_string()]]).to_string();
+                let site_packs = json!([["sites/arrowcloud", id.to_string()]]).to_string();
                 insert.execute(rusqlite::params![
                     path,
                     value.to_string(),

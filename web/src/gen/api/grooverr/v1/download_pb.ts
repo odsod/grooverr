@@ -25,7 +25,7 @@ export const file_grooverr_v1_download: GenFile = /*@__PURE__*/
  * agent asks for it.
  *
  * There are three ways to start one, and `type` says which:
- * - `RELEASE`: a pack or song that ListReleases found in an indexer. Call CreateDownload with `release`.
+ * - `RELEASE`: a pack or song that ListReleases found on a site. Call CreateDownload with `release`.
  * - `LINK`: an archive at an address from another place, such as a chat or the page of an artist. Call CreateDownload
  *   with `url`.
  * - `UPLOAD`: an archive that the person has, such as from a site that needs a browser. See DownloadService.
@@ -95,7 +95,7 @@ export type Download = Message<"grooverr.v1.Download"> & {
    */
   content: {
     /**
-     * For `RELEASE`: the pack or song of an indexer.
+     * For `RELEASE`: the pack or song of a site.
      *
      * @generated from field: string release = 8;
      */
@@ -177,14 +177,14 @@ export enum Download_Type {
   TYPE_UNSPECIFIED = 0,
 
   /**
-   * A pack or song of an indexer: `release` says which.
+   * A pack or song of a site: `release` says which.
    *
    * @generated from enum value: RELEASE = 1;
    */
   RELEASE = 1,
 
   /**
-   * An archive on the web, for what no indexer has: `url` says where.
+   * An archive on the web, for what no site has: `url` says where.
    *
    * @generated from enum value: LINK = 2;
    */

@@ -22,7 +22,7 @@ If the person gave a direct archive URL, skip to step 3.
 
 The catalogue has the packs of all sites, once each. A pack there is a publication.
 
-Page: `/docs/ListPublications,ListPublicationSongs,GetPublicationStats,GetReleasePreview,GetIndexer,ListIndexerPlayers,ListIndexerPlays`
+Page: `/docs/ListPublications,ListPublicationSongs,GetPublicationStats,GetReleasePreview,GetSite,ListSitePlayers,ListSitePlays`
 
 For a name:
 
@@ -40,14 +40,14 @@ If the person asks for something good and names nothing, use `ListPublications` 
 - By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-arrowcloud_weekly_play_count`, `-itgcontent_score` or
   `-latest_publish_time`. Those plays are of whole packs, also of those by many people, so do not say that they are of the charts of one person. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
 
-- What somebody plays: `played_by("indexers/.../players/...")` in both lists gives the last played first. `ListIndexerPlayers` with `parent: "indexers/-"` has the players that Grooverr reads with
-  `filter: "monitored"`. With `search("...")` it asks the sites, and the person must say who is the right one. To read somebody new, an `Editor` sets `monitored` with `UpdateIndexerPlayer`. The first reading takes some minutes. `ListIndexerPlays` has each play by itself, with its score.
+- What somebody plays: `played_by("sites/.../players/...")` in both lists gives the last played first. `ListSitePlayers` with `parent: "sites/-"` has the players that Grooverr reads with
+  `filter: "monitored"`. With `search("...")` it asks the sites, and the person must say who is the right one. To read somebody new, an `Editor` sets `monitored` with `UpdateSitePlayer`. The first reading takes some minutes. `ListSitePlays` has each play by itself, with its score.
 
 For what you found:
 
 - If `pack` is set, the library has it. Call `GetPack` to see if `incomplete` is true. If `song` is set on a song, the library has that song.
 - A field that is not set is not known. It is not zero.
-- Check `unreachable`: what these indexers know is missing or old here. Call `GetIndexer` and look at `state`:
+- Check `unreachable`: what these sites know is missing or old here. Call `GetSite` and look at `state`:
   - `CREATING`: it is read for the first time. Ask again after some seconds, before you say that there is nothing.
   - `UPDATING`: it is read again because somebody asked. The results are those of the last reading. Wait only if the person wants what is new.
   - `SUSPENDED` or `FAILED`: it is down. Tell the person why, and go on. What it said before is still in the results.
@@ -68,7 +68,7 @@ Before you download a whole pack, call `GetRelease` with the first of its `relea
 The order of `releases` is that of the sites in the settings. To complete a pack of the library with `incomplete: true`, download the `packRelease` of its publication.
 
 If `packRelease` is not set, nobody knows which copy the library has. If the person knows where it is from, or wants to complete it, call `GetRelease` for each of the `releases` of its publication, show `songCount` and
-`sizeBytes`, and set the one that they choose: `LinkPublication` with `{"path": "publications/...", "release": "indexers/.../releases/..."}`. It changes no file. Do not guess it.
+`sizeBytes`, and set the one that they choose: `LinkPublication` with `{"path": "publications/...", "release": "sites/.../releases/..."}`. It changes no file. Do not guess it.
 
 ## 4. Start and follow the download
 
@@ -77,7 +77,7 @@ Page: `/docs/CreateDownload,BatchCreateDownloads,GetDownload,RetryDownload,Delet
 Call `CreateDownload` with either `release` or `url`. The first of `releases` is the best one:
 
 ```json
-{ "download": { "release": "indexers/stepmania-online/releases/pack-1234" } }
+{ "download": { "release": "sites/stepmania-online/releases/pack-1234" } }
 ```
 
 For many, such as all packs of an event, call `BatchCreateDownloads` once, with one of these for each in `requests`. All of them are in the list then, or none. Follow them with `ListDownloads`.
@@ -89,10 +89,10 @@ When it reaches an end state:
 - `SUCCEEDED`: the songs are in the library. Use `song` (for one song) or `packs` with `ListSongs` (for a pack) to get their paths. Songs with only a `.dwi` are converted. One that cannot be has `problems` that say why.
 - `FAILED`: nothing entered the library. Check `problems`:
   - `SITE_DOWN`: call `RetryDownload` after the site recovers.
-  - `INDEXER_BLOCKED`: do not retry today. Use the next of `releases`, or give the person the `pageUrl` of the release, to get the file in a browser and upload it.
+  - `SITE_BLOCKED`: do not retry today. Use the next of `releases`, or give the person the `pageUrl` of the release, to get the file in a browser and upload it.
   - `NOT_IN_ARCHIVE`: download the whole pack instead.
   - `LINK_UNSUPPORTED`: do not retry. Give the person the link, to get the file in a browser and upload it.
-  - `ARCHIVE_REFUSED` or `INDEXER_CHANGED`: do not retry; call `DeleteDownload` and use the next of `releases`. If the message says that the library has another copy, show it to the person: to get this one, an
+  - `ARCHIVE_REFUSED` or `SITE_CHANGED`: do not retry; call `DeleteDownload` and use the next of `releases`. If the message says that the library has another copy, show it to the person: to get this one, an
     Admin deletes the pack first.
 
 ## 5. Tell the person how to see them

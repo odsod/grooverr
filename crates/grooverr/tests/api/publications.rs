@@ -19,14 +19,14 @@ use crate::support::{
     songs::{TestSong, song_zip},
 };
 
-const SMO: &str = "indexers/stepmania-online";
+const SMO: &str = "sites/stepmania-online";
 
 async fn smo_server(site: &FakeSite) -> TestServer {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config
-        .indexer_sites
+        .site_urls
         .insert("stepmania-online", site.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     TestServer::with(running, folder).await
@@ -37,11 +37,9 @@ async fn arrowcloud_server(arrowcloud: &FakeSite, smo: &FakeSite) -> TestServer 
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config
-        .indexer_sites
+        .site_urls
         .insert("arrowcloud", arrowcloud.url.clone());
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     TestServer::with(running, folder).await
 }
@@ -105,11 +103,9 @@ async fn discovery_ac11_a_pack_on_two_sites_is_one_result_with_both_releases() {
     .await;
     let mut config = test_config(folder.path());
     config.catalogue = true;
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
-    config
-        .indexer_sites
+        .site_urls
         .insert("simfile-archive", archive.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
@@ -120,19 +116,19 @@ async fn discovery_ac11_a_pack_on_two_sites_is_one_result_with_both_releases() {
     let releases = publication["releases"].as_array().unwrap();
     assert_eq!(releases.len(), 2, "{publication}");
     assert_eq!(
-        releases[0], "indexers/simfile-archive/releases/pack-a",
+        releases[0], "sites/simfile-archive/releases/pack-a",
         "{publication}"
     );
     assert_eq!(
-        releases[1], "indexers/stepmania-online/releases/pack-1",
+        releases[1], "sites/stepmania-online/releases/pack-1",
         "{publication}"
     );
 
     server
         .admin()
         .call(
-            "UpdateIndexer",
-            json!({"path": SMO, "indexer": {"priority": 1}, "update_mask": "priority"}),
+            "UpdateSite",
+            json!({"path": SMO, "site": {"priority": 1}, "update_mask": "priority"}),
         )
         .await
         .unwrap();
@@ -140,7 +136,7 @@ async fn discovery_ac11_a_pack_on_two_sites_is_one_result_with_both_releases() {
         .until(|| async {
             let publications = server.list("ListPublications", json!({})).await;
             publications[0]["releases"][0].as_str()
-                == Some("indexers/stepmania-online/releases/pack-1")
+                == Some("sites/stepmania-online/releases/pack-1")
         })
         .await;
 }
@@ -163,9 +159,7 @@ pub async fn shared_pack_server(folder_name: &str, own: &[&'static str]) -> Test
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config
-        .indexer_sites
-        .insert("simfile-archive", site.url.clone());
+    config.site_urls.insert("simfile-archive", site.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     for song in own {
@@ -177,7 +171,7 @@ pub async fn shared_pack_server(folder_name: &str, own: &[&'static str]) -> Test
     server
 }
 
-pub const SHARED: &str = "indexers/simfile-archive/releases/pack-a";
+pub const SHARED: &str = "sites/simfile-archive/releases/pack-a";
 
 async fn only_pack(server: &TestServer) -> Json {
     server.list("ListPacks", json!({})).await.remove(0)
@@ -194,7 +188,7 @@ async fn library_ac20_a_pack_of_a_person_is_linked_and_then_completed() {
     let before = files_under(&server.packs());
     let update = |release: &str| json!({"path": "publications/shared-pack", "release": release});
 
-    let wrong = update("indexers/simfile-archive/releases/pack-b");
+    let wrong = update("sites/simfile-archive/releases/pack-b");
     let failure = server.editor().call("LinkPublication", wrong).await;
     let failure = failure.unwrap_err();
     assert_eq!(failure.status, 400, "{}", failure.json);
@@ -370,7 +364,7 @@ async fn itgdb_reads_the_full_pack_list_to_the_last_page() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites.insert("itgdb", site.url.clone());
+    config.site_urls.insert("itgdb", site.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     server
@@ -415,7 +409,7 @@ async fn publications_filter_and_order_by_every_thing_in_the_comment() {
             vec!["Gamma Pack", "Beta Pack"],
         ),
         (
-            r#""indexers/arrowcloud" in indexers && size(indexers) == 2"#,
+            r#""sites/arrowcloud" in sites && size(sites) == 2"#,
             vec!["Beta Pack", "Alpha Pack"],
         ),
         (r#""DANCE_SINGLE" in steps_types"#, vec!["Alpha Pack"]),
@@ -545,7 +539,7 @@ async fn discovery_ac12_a_site_that_is_down_keeps_its_packs_and_is_named() {
         .started_again_with(move |config| {
             config.catalogue = true;
             config
-                .indexer_sites
+                .site_urls
                 .insert("stepmania-online", "http://127.0.0.1:1".to_owned());
             let conn = rusqlite::Connection::open(&database).unwrap();
             conn.execute(
@@ -562,8 +556,8 @@ async fn discovery_ac12_a_site_that_is_down_keeps_its_packs_and_is_named() {
     server
         .admin()
         .call(
-            "UpdateIndexer",
-            json!({"path": SMO, "indexer": {"enabled": false}, "update_mask": "enabled"}),
+            "UpdateSite",
+            json!({"path": SMO, "site": {"enabled": false}, "update_mask": "enabled"}),
         )
         .await
         .unwrap();
@@ -583,7 +577,7 @@ fn has_site(answer: &serde_json::Value) -> bool {
 }
 
 async fn site_state(server: &TestServer) -> serde_json::Value {
-    server.call("GetIndexer", json!({"path": SMO})).await["state"].clone()
+    server.call("GetSite", json!({"path": SMO})).await["state"].clone()
 }
 
 #[tokio::test]
@@ -615,8 +609,8 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
 
     // One that is off is not waited for. One that is on again is, until its packs are back.
     let turn = async |enabled: bool| {
-        let request = json!({"path": SMO, "indexer": {"enabled": enabled}});
-        server.admin().call("UpdateIndexer", request).await.unwrap()
+        let request = json!({"path": SMO, "site": {"enabled": enabled}});
+        server.admin().call("UpdateSite", request).await.unwrap()
     };
     assert_eq!(turn(false).await["state"], "ACTIVE");
     wait_for_count(&server, "ListPublications", json!({}), 0).await;
@@ -637,8 +631,8 @@ async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the
 
     // To look again leaves the packs there, and says that newer ones can come.
     let refresh = json!({"path": SMO});
-    let indexer = server.call("RefreshIndexer", refresh).await;
-    assert_eq!(indexer["state"], "UPDATING", "{indexer}");
+    let site = server.call("RefreshSite", refresh).await;
+    assert_eq!(site["state"], "UPDATING", "{site}");
     let answer = server.call("ListPublications", json!({})).await;
     assert!(has_site(&answer), "{answer}");
     assert_eq!(result_names(&answer), ["Slow Pack"]);
@@ -667,9 +661,7 @@ async fn discovery_ac13_after_the_first_reading_lists_ask_no_site_also_after_a_n
     .await;
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let running = grooverr::server::start::start(config.clone())
         .await
         .unwrap();
@@ -688,9 +680,7 @@ async fn discovery_ac13_after_the_first_reading_lists_ask_no_site_also_after_a_n
     let server = server
         .started_again_with(|config| {
             config.catalogue = true;
-            config
-                .indexer_sites
-                .insert("stepmania-online", smo.url.clone());
+            config.site_urls.insert("stepmania-online", smo.url.clone());
         })
         .await;
     let answer = server
@@ -714,9 +704,7 @@ async fn the_worker_reads_again_when_the_oldest_answer_gets_old() {
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config.site_cache = Duration::from_millis(100);
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     wait_for_count(&server, "ListPublications", json!({}), 1).await;
@@ -732,11 +720,9 @@ async fn a_site_that_waits_does_not_make_the_worker_loop() {
     let smo = FakeSite::start(|_| Reply::status(503).header("Retry-After", "60")).await;
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_backoff = Duration::from_millis(1);
-    config.indexer_retry_cap = Duration::from_millis(4);
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_backoff = Duration::from_millis(1);
+    config.site_retry_cap = Duration::from_millis(4);
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -758,8 +744,8 @@ async fn the_server_stops_while_the_worker_reads_a_site() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_delay = Duration::from_hours(1);
-    config.indexer_sites = grooverr_indexers::sites()
+    config.site_delay = Duration::from_hours(1);
+    config.site_urls = grooverr_sites::base_urls()
         .keys()
         .map(|id| (*id, site.url.clone()))
         .collect();
@@ -807,7 +793,7 @@ async fn discovery_ac19_a_blocked_site_keeps_its_lists_and_asks_again_after_its_
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config.join_pause = Duration::from_millis(100);
-    config.indexer_sites = [("stepmania-online", site.url.clone())].into();
+    config.site_urls = [("stepmania-online", site.url.clone())].into();
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
         folder,
@@ -816,15 +802,15 @@ async fn discovery_ac19_a_blocked_site_keeps_its_lists_and_asks_again_after_its_
     wait_for_count(&server, "ListPublications", json!({}), 3).await;
 
     mode.store(1, Ordering::Relaxed);
-    server.call("RefreshIndexer", json!({"path": SMO})).await;
+    server.call("RefreshSite", json!({"path": SMO})).await;
     server
         .until(|| async {
-            server.call("GetIndexer", json!({"path": SMO})).await["state"] == "SUSPENDED"
+            server.call("GetSite", json!({"path": SMO})).await["state"] == "SUSPENDED"
         })
         .await;
-    let blocked = server.call("GetIndexer", json!({"path": SMO})).await;
+    let blocked = server.call("GetSite", json!({"path": SMO})).await;
     assert_eq!(
-        blocked["problems"][0]["reason"], "INDEXER_BLOCKED",
+        blocked["problems"][0]["reason"], "SITE_BLOCKED",
         "{blocked}"
     );
     let retry: jiff::Timestamp = blocked["retryTime"].as_str().unwrap().parse().unwrap();
@@ -852,7 +838,7 @@ async fn discovery_ac19_a_blocked_site_keeps_its_lists_and_asks_again_after_its_
         .started_again_with(move |config| {
             config.catalogue = true;
             config.join_pause = Duration::from_millis(100);
-            config.indexer_sites = [("stepmania-online", url)].into();
+            config.site_urls = [("stepmania-online", url)].into();
         })
         .await;
     tokio::time::sleep(Duration::from_millis(150)).await;
@@ -869,10 +855,10 @@ async fn discovery_ac19_a_blocked_site_keeps_its_lists_and_asks_again_after_its_
         .started_again_with(move |config| {
             config.catalogue = true;
             config.join_pause = Duration::from_millis(100);
-            config.indexer_sites = [("stepmania-online", url)].into();
+            config.site_urls = [("stepmania-online", url)].into();
             let conn = rusqlite::Connection::open(database).unwrap();
             conn.execute(
-                "UPDATE indexer SET retry_time = '2000-01-01T00:00:00.000Z' WHERE path = ?",
+                "UPDATE site SET retry_time = '2000-01-01T00:00:00.000Z' WHERE path = ?",
                 [SMO],
             )
             .unwrap();
@@ -888,7 +874,7 @@ async fn discovery_ac19_a_blocked_site_keeps_its_lists_and_asks_again_after_its_
         })
         .await;
     assert!(site.requests().len() > asked);
-    let active = server.call("GetIndexer", json!({"path": SMO})).await;
+    let active = server.call("GetSite", json!({"path": SMO})).await;
     assert_eq!(active["state"], "ACTIVE", "{active}");
     assert!(active.get("retryTime").is_none(), "{active}");
 }
@@ -903,7 +889,7 @@ async fn discovery_ac20_a_slow_site_and_a_blocked_site_do_not_hold_up_a_third_or
     let mut config = test_config(folder.path());
     config.catalogue = true;
     config.join_pause = Duration::from_millis(100);
-    config.indexer_sites = [
+    config.site_urls = [
         ("itgdb", slow.url.clone()),
         ("etterna-online", blocked.url.clone()),
         ("stepmania-online", third.url.clone()),
@@ -946,7 +932,7 @@ async fn a_list_that_is_gone_is_asked_only_once() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites = [("etterna-online", site.url.clone())].into();
+    config.site_urls = [("etterna-online", site.url.clone())].into();
     let server = TestServer::with(
         grooverr::server::start::start(config).await.unwrap(),
         folder,
@@ -978,7 +964,7 @@ async fn sheet_server(
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites.insert("itg-packs", site.url.clone());
+    config.site_urls.insert("itg-packs", site.url.clone());
     adjust(&mut config);
     let running = grooverr::server::start::start(config).await.unwrap();
     TestServer::with(running, folder).await
@@ -1157,8 +1143,8 @@ async fn tags_events_authors_and_the_pack_link_from_all_sources() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites.insert("itg-packs", sheet.url.clone());
-    config.indexer_sites.insert("itgdb", itgdb.url.clone());
+    config.site_urls.insert("itg-packs", sheet.url.clone());
+    config.site_urls.insert("itgdb", itgdb.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     wait_for_count(&server, "ListPublications", json!({}), 1).await;
@@ -1281,10 +1267,8 @@ async fn step_artists_link_credits_and_has_songs_by_asks_once() {
     let folder = tempfile::tempdir().unwrap();
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites.insert("itg-packs", sheet.url.clone());
-    config
-        .indexer_sites
-        .insert("stepmania-online", smo.url.clone());
+    config.site_urls.insert("itg-packs", sheet.url.clone());
+    config.site_urls.insert("stepmania-online", smo.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     wait_for_count(&server, "ListPublications", json!({}), 1).await;
@@ -1318,11 +1302,11 @@ async fn step_artists_link_credits_and_has_songs_by_asks_once() {
         .cloned()
         .unwrap_or_default();
     assert!(
-        !unreachable.iter().any(|path| path == "indexers/itg-packs"),
+        !unreachable.iter().any(|path| path == "sites/itg-packs"),
         "{answer}"
     );
     let sheet = server
-        .call("GetIndexer", json!({"path": "indexers/itg-packs"}))
+        .call("GetSite", json!({"path": "sites/itg-packs"}))
         .await;
     assert_eq!(sheet["state"], "ACTIVE", "{sheet}");
     assert!(sheet.get("problems").is_none(), "{sheet}");
@@ -1425,8 +1409,8 @@ async fn discovery_ac14_a_pack_in_the_library_before_the_event_finds_it_in_both(
     TestSong::new("First Song").write(&folder.path().join("packs/ITL Online 2026 Pack"));
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites.insert("itg-packs", site.url.clone());
-    config.indexer_sites.insert("itgdb", itgdb.url.clone());
+    config.site_urls.insert("itg-packs", site.url.clone());
+    config.site_urls.insert("itgdb", itgdb.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     server
@@ -1501,8 +1485,8 @@ async fn discovery_ac17_library_pack_keeps_tags_and_event_with_sites_down_and_re
     TestSong::new("Song").write(&folder.path().join("packs/ITL Online 2026 Pack"));
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites.insert("itg-packs", sheet.url.clone());
-    config.indexer_sites.insert("itgdb", itgdb.url.clone());
+    config.site_urls.insert("itg-packs", sheet.url.clone());
+    config.site_urls.insert("itgdb", itgdb.url.clone());
     let running = grooverr::server::start::start(config).await.unwrap();
     let server = TestServer::with(running, folder).await;
     server
@@ -1519,8 +1503,8 @@ async fn discovery_ac17_library_pack_keeps_tags_and_event_with_sites_down_and_re
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_sites = config
-                .indexer_sites
+            config.site_urls = config
+                .site_urls
                 .keys()
                 .map(|id| (*id, "http://127.0.0.1:1".to_owned()))
                 .collect();
@@ -1545,7 +1529,7 @@ async fn discovery_ac17_library_pack_keeps_tags_and_event_with_sites_down_and_re
 }
 
 #[tokio::test]
-async fn the_sheet_indexer_can_be_turned_off_and_its_events_go() {
+async fn the_sheet_site_can_be_turned_off_and_its_events_go() {
     let events = events_csv(&["2026", "Mar 9-Jun 10,ITL Online 2026,1,,,,,,,,,"]);
     let index = index_csv(&["2026,ITL Online 2026 Pack,1,Alice,1,Technical"]);
     let server = sheet_server(events, index, |_| {}).await;
@@ -1561,8 +1545,8 @@ async fn the_sheet_indexer_can_be_turned_off_and_its_events_go() {
     server
         .admin()
         .call(
-            "UpdateIndexer",
-            json!({"path": "indexers/itg-packs", "indexer": {"enabled": false}}),
+            "UpdateSite",
+            json!({"path": "sites/itg-packs", "site": {"enabled": false}}),
         )
         .await
         .unwrap();
@@ -1575,10 +1559,10 @@ async fn the_sheet_indexer_can_be_turned_off_and_its_events_go() {
                 .all(|event| event["displayName"] != "ITL Online 2026")
         })
         .await;
-    let indexer = server
-        .call("GetIndexer", json!({"path": "indexers/itg-packs"}))
+    let site = server
+        .call("GetSite", json!({"path": "sites/itg-packs"}))
         .await;
-    assert_eq!(indexer["enabled"], false, "{indexer}");
+    assert_eq!(site["enabled"], false, "{site}");
 }
 
 #[tokio::test]
@@ -1612,7 +1596,7 @@ async fn the_sheet_down_changed_and_back_keeps_the_old_answer_and_the_next_start
     let database = folder.path().join("config/grooverr.db");
     let mut config = test_config(folder.path());
     config.catalogue = true;
-    config.indexer_sites.insert("itg-packs", site.url.clone());
+    config.site_urls.insert("itg-packs", site.url.clone());
     let running = grooverr::server::start::start(config.clone())
         .await
         .unwrap();
@@ -1635,7 +1619,7 @@ async fn the_sheet_down_changed_and_back_keeps_the_old_answer_and_the_next_start
     let mut server = server
         .started_again_with(|config| {
             config.catalogue = true;
-            config.indexer_sites.insert("itg-packs", site.url.clone());
+            config.site_urls.insert("itg-packs", site.url.clone());
         })
         .await;
     assert_eq!(
@@ -1653,10 +1637,10 @@ async fn the_sheet_down_changed_and_back_keeps_the_old_answer_and_the_next_start
         server = server
             .started_again_with(|config| {
                 config.catalogue = true;
-                config.indexer_sites.insert("itg-packs", site.url.clone());
+                config.site_urls.insert("itg-packs", site.url.clone());
                 let conn = rusqlite::Connection::open(&database).unwrap();
                 conn.execute(
-                    "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = 'indexers/itg-packs'",
+                    "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = 'sites/itg-packs'",
                     [],
                 )
                 .unwrap();
@@ -1671,10 +1655,10 @@ async fn the_sheet_down_changed_and_back_keeps_the_old_answer_and_the_next_start
     server = server
         .started_again_with(|config| {
             config.catalogue = true;
-            config.indexer_sites.insert("itg-packs", site.url.clone());
+            config.site_urls.insert("itg-packs", site.url.clone());
             let conn = rusqlite::Connection::open(&database).unwrap();
             conn.execute(
-                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = 'indexers/itg-packs'",
+                "UPDATE site_answer SET read_time = '2000-01-01T00:00:00.000Z' WHERE source = 'sites/itg-packs'",
                 [],
             )
             .unwrap();
@@ -1822,7 +1806,7 @@ async fn numbers_server() -> TestServer {
             ("arrowcloud", &arrowcloud.url),
             ("itgcontent", &itgcontent.url),
         ] {
-            config.indexer_sites.insert(site, url.clone());
+            config.site_urls.insert(site, url.clone());
         }
     })
     .await;
@@ -1965,12 +1949,12 @@ async fn numbers_of_a_week_are_only_from_weeks_of_seven_days() {
 async fn the_numbers_of_a_site_are_asked_once_and_stay_while_it_is_down() {
     let down = Arc::new(AtomicBool::new(false));
     let is_down = Arc::clone(&down);
-    let site = one_played_pack(7);
+    let fake = one_played_pack(7);
     let arrowcloud = FakeSite::start(move |path| {
         if is_down.load(Ordering::Relaxed) {
             Reply::status(503).header("Retry-After", "60")
         } else {
-            site(path)
+            fake(path)
         }
     })
     .await;
@@ -1984,28 +1968,25 @@ async fn the_numbers_of_a_site_are_asked_once_and_stay_while_it_is_down() {
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_sites.insert("arrowcloud", url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_urls.insert("arrowcloud", url);
+            config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
     assert_eq!(counted_pack(&server).await, before);
     assert_eq!(lists_asked(&arrowcloud), 2, "{:?}", arrowcloud.paths());
 
     down.store(true, Ordering::Relaxed);
-    let path = json!({"path": "indexers/arrowcloud"});
-    server.call("RefreshIndexer", path.clone()).await;
+    let path = json!({"path": "sites/arrowcloud"});
+    server.call("RefreshSite", path.clone()).await;
     server
-        .until(|| async { server.call("GetIndexer", path.clone()).await["state"] == "SUSPENDED" })
+        .until(|| async { server.call("GetSite", path.clone()).await["state"] == "SUSPENDED" })
         .await;
-    let indexer = server.call("GetIndexer", path).await;
-    assert_eq!(indexer["problems"][0]["reason"], "SITE_DOWN", "{indexer}");
+    let site = server.call("GetSite", path).await;
+    assert_eq!(site["problems"][0]["reason"], "SITE_DOWN", "{site}");
     assert_eq!(counted_pack(&server).await, before);
     let answer = server.call("ListPublications", json!({})).await;
     let unreachable = answer["unreachable"].as_array().unwrap();
-    assert!(
-        unreachable.contains(&json!("indexers/arrowcloud")),
-        "{answer}"
-    );
+    assert!(unreachable.contains(&json!("sites/arrowcloud")), "{answer}");
 }
 
 #[tokio::test]
@@ -2014,17 +1995,17 @@ async fn a_site_with_numbers_that_is_off_is_not_asked_until_it_is_on() {
     let smo = alpha_site().await;
     let (url, smo_url) = (arrowcloud.url.clone(), smo.url.clone());
     let server = TestServer::start().await;
-    let turn = |enabled: bool| json!({"path": "indexers/arrowcloud", "indexer": {"enabled": enabled}, "update_mask": "enabled"});
+    let turn = |enabled: bool| json!({"path": "sites/arrowcloud", "site": {"enabled": enabled}, "update_mask": "enabled"});
     server
         .admin()
-        .call("UpdateIndexer", turn(false))
+        .call("UpdateSite", turn(false))
         .await
         .unwrap();
     let server = server
         .started_again_with(move |config| {
             config.catalogue = true;
-            config.indexer_sites.insert("arrowcloud", url);
-            config.indexer_sites.insert("stepmania-online", smo_url);
+            config.site_urls.insert("arrowcloud", url);
+            config.site_urls.insert("stepmania-online", smo_url);
         })
         .await;
     let alpha = json!({"filter": r#"display_name == "Alpha Pack""#});
@@ -2033,11 +2014,7 @@ async fn a_site_with_numbers_that_is_off_is_not_asked_until_it_is_on() {
     assert!(pack.get("arrowcloudPopularity").is_none(), "{pack}");
     assert!(arrowcloud.requests().is_empty(), "{:?}", arrowcloud.paths());
 
-    server
-        .admin()
-        .call("UpdateIndexer", turn(true))
-        .await
-        .unwrap();
+    server.admin().call("UpdateSite", turn(true)).await.unwrap();
     assert_eq!(counted_pack(&server).await["arrowcloudWeeklyPlayCount"], 7);
 }
 
@@ -2046,16 +2023,16 @@ async fn a_list_of_step_artists_that_nobody_can_read_is_a_changed_site() {
     let itgcontent = FakeSite::start(|_| Reply::ok("not json")).await;
     let server = sheet_server(events_csv(&[]), index_csv(&[]), |config| {
         config
-            .indexer_sites
+            .site_urls
             .insert("itgcontent", itgcontent.url.clone());
     })
     .await;
-    let path = json!({"path": "indexers/itgcontent"});
+    let path = json!({"path": "sites/itgcontent"});
     server
-        .until(|| async { server.call("GetIndexer", path.clone()).await["state"] == "FAILED" })
+        .until(|| async { server.call("GetSite", path.clone()).await["state"] == "FAILED" })
         .await;
-    let indexer = server.call("GetIndexer", path).await;
-    let reason = &indexer["problems"][0]["reason"];
-    assert_eq!(reason, "INDEXER_CHANGED", "{indexer}");
+    let site = server.call("GetSite", path).await;
+    let reason = &site["problems"][0]["reason"];
+    assert_eq!(reason, "SITE_CHANGED", "{site}");
     assert_eq!(itgcontent.paths(), ["/booster/authors.json"]);
 }

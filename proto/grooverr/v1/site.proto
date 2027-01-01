@@ -1,0 +1,119 @@
+edition = "2024";
+
+package grooverr.v1;
+
+import "aep/api/field_info.proto";
+import "aep/api/resource.proto";
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "grooverr/v1/problem.proto";
+import "grooverr/v1/rules.proto";
+
+// A website that offers packs or songs, or says which ones are good, or both. ListReleases searches in all that are on, and
+// CreateDownload gets what it found. What a site measures is in the fields with its name, such as
+// `arrowcloud_popularity` of a publication.
+//
+// Grooverr reads each site with code of its own, so nobody can make or delete one, and a new site
+// comes with a new version of Grooverr. An Admin turns a site on or off, and says which comes first. To get songs from another
+// website, use a link or an upload: see DownloadService.
+//
+// `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+// what the site knows: wait until no site is. After RefreshSite it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+// about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
+// read before stays in the catalogue in both states, and `read_time` says how old it is.
+message Site {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/site"
+    singular: "site"
+    plural: "sites"
+    pattern: "sites/{site_id}"
+  };
+  // The ID is fixed, such as `sites/stepmania-online`, `sites/arrowcloud` or
+  // `sites/itgcontent`. More can be added, and ListSites has all of them.
+  string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When a user last changed it. Not set if nobody has.
+  google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The name of the site.
+  string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // If the site works, and if the catalogue has what it says.
+  State state = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+
+  // If the site works, and if the catalogue has what it says. More values can be added.
+  enum State {
+    // Never used.
+    STATE_UNSPECIFIED = 0;
+    // It works, and the catalogue has all its lists. Also during the daily reading, and if the site is off and the last call went well, or nobody asked it yet.
+    ACTIVE = 1;
+    // It failed, and Grooverr leaves it alone until `retry_time`: `problems` says why. The time gets
+    // longer with each failure.
+    SUSPENDED = 2;
+    // It cannot work until a person corrects something: `problems` says what.
+    FAILED = 3;
+    // Grooverr reads its lists for the first time, or puts them into the catalogue. Until then, packs, levels, tags, events and step
+    // artists are missing there. It ends by itself.
+    CREATING = 4;
+    // Somebody asked to read its lists again. Until that is done, the catalogue has the last ones, which are complete. It ends by itself.
+    UPDATING = 5;
+  }
+
+  // What went wrong in the last call. Empty if nothing did.
+  repeated Problem problems = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "site.problems"
+    message: "`problems` says why if `state` is `SUSPENDED` or `FAILED`"
+    expression: "!(this.state in [2, 3]) || this.problems.size() > 0"
+  };
+  // The address of the site.
+  string page_url = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).string.(web_url) = true
+  ];
+  // Grooverr may ask it. If not, it is left out of searches, and what it said is not in the catalogue.
+  bool enabled = 7 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
+  // What the site gives. It is the same for all users, and changes only with a new version of Grooverr.
+  repeated Provides provides = 8 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).repeated.unique = true
+  ];
+
+  // One kind of thing that a site gives. New values can be added.
+  enum Provides {
+    // Never used.
+    PROVIDES_UNSPECIFIED = 0;
+    // Packs or songs to download: see ReleaseService. Only then does `priority` say where a download comes from.
+    RELEASES = 1;
+    // How many charts a pack has at each level.
+    LEVELS = 3;
+    // The plays of each chart in the last days: see GetPublicationStats.
+    PLAY_COUNTS = 4;
+    // The charts of a pack, which tell what pack a song is from.
+    CHARTS = 5;
+    // Words for a pack, such as `technical`.
+    TAGS = 6;
+    // Events, with their dates.
+    EVENTS = 7;
+    // Who made a pack.
+    STEP_ARTISTS = 8;
+    // People and what they played: see SitePlayerService and SitePlayService.
+    PLAYERS = 9;
+  }
+
+  // When its lists were read: the oldest of them. Not set if none was read yet.
+  google.protobuf.Timestamp read_time = 9 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // When Grooverr asks it again. Only set in the state `SUSPENDED`.
+  google.protobuf.Timestamp retry_time = 10 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "site.retry_time"
+    message: "`retry_time` is set only in the state `SUSPENDED`"
+    expression: "has(this.retry_time) == (this.state == 2)"
+  };
+  // Which site comes first, from 1 to 50: the lowest does. 25 if nobody chose. The catalogue takes each fact from the
+  // first site that knows it, and orders the releases from it.
+  int32 priority = 11 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
+    (buf.validate.field).int32 = {
+      gte: 1
+      lte: 50
+    }
+  ];
+}

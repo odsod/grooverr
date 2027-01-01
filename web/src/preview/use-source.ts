@@ -9,7 +9,7 @@ import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
  * a site can count it as a download.
  */
 export function useSource(path: string | undefined) {
-  const isRelease = path?.startsWith("indexers/") ?? false;
+  const isRelease = path?.startsWith("sites/") ?? false;
   const ofLibrary = { enabled: path !== undefined && !isRelease };
   // The same answer for as long as it plays, or the music would start again. A site is not asked twice for a file that it
   // does not give.

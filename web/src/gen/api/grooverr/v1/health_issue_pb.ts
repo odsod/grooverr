@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/health_issue.proto.
  */
 export const file_grooverr_v1_health_issue: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9oZWFsdGhfaXNzdWUucHJvdG8SC2dyb292ZXJyLnYxIvgCCgtIZWFsdGhJc3N1ZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSwwEKCHJlc291cmNlGAIgASgJQrABik+sARIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxIVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyEhNncm9vdmVyci5kYW5jZS91c2VyEhZncm9vdmVyci5kYW5jZS9pbmRleGVyEh1ncm9vdmVyci5kYW5jZS9pbmRleGVyLXBsYXllchIXZ3Jvb3ZlcnIuZGFuY2UvZG93bmxvYWQaAQMSLQoHcHJvYmxlbRgDIAEoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAzpekk9bChtncm9vdmVyci5kYW5jZS9oZWFsdGgtaXNzdWUSH2hlYWx0aC1pc3N1ZXMve2hlYWx0aF9pc3N1ZV9pZH0aDGhlYWx0aC1pc3N1ZSINaGVhbHRoLWlzc3Vlc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_grooverr_v1_problem]);
+  fileDesc("Ch5ncm9vdmVyci92MS9oZWFsdGhfaXNzdWUucHJvdG8SC2dyb292ZXJyLnYxIvICCgtIZWFsdGhJc3N1ZRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSvQEKCHJlc291cmNlGAIgASgJQqoBik+mARIWZ3Jvb3ZlcnIuZGFuY2UvbGlicmFyeRITZ3Jvb3ZlcnIuZGFuY2UvcGFjaxIVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyEhNncm9vdmVyci5kYW5jZS91c2VyEhNncm9vdmVyci5kYW5jZS9zaXRlEhpncm9vdmVyci5kYW5jZS9zaXRlLXBsYXllchIXZ3Jvb3ZlcnIuZGFuY2UvZG93bmxvYWQaAQMSLQoHcHJvYmxlbRgDIAEoCzIULmdyb292ZXJyLnYxLlByb2JsZW1CBopPAxoBAzpekk9bChtncm9vdmVyci5kYW5jZS9oZWFsdGgtaXNzdWUSH2hlYWx0aC1pc3N1ZXMve2hlYWx0aF9pc3N1ZV9pZH0aDGhlYWx0aC1pc3N1ZSINaGVhbHRoLWlzc3Vlc2IIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_grooverr_v1_problem]);
 
 /**
  * Something that a person must correct, such as a full disk or a site that has changed. If there is none, all is
@@ -24,7 +24,7 @@ export const file_grooverr_v1_health_issue: GenFile = /*@__PURE__*/
  * job. It is the same as the health page of Sonarr. To see only if the server runs, use `/ping`.
  *
  * Nobody makes or deletes one. It is there as long as the problem is, and is gone when the cause is corrected. Most are
- * a copy of what a resource with the state `FAILED` has in its `problems`: a folder, a download, or an indexer
+ * a copy of what a resource with the state `FAILED` has in its `problems`: a folder, a download, or a site
  * that is on. So are the `problems` of a pack, a player, a player of a site or a user. The others are about the server itself, and are only
  * here, such as when the folder of the courses, playlists or players cannot be read.
  *
@@ -34,7 +34,7 @@ export const file_grooverr_v1_health_issue: GenFile = /*@__PURE__*/
  */
 export type HealthIssue = Message<"grooverr.v1.HealthIssue"> & {
   /**
-   * The ID is made from the problem and what has it, such as `indexer-changed-7d1e0c`. It is the same as long as
+   * The ID is made from the problem and what has it, such as `site-changed-7d1e0c`. It is the same as long as
    * the problem is there.
    *
    * @generated from field: string path = 1;
@@ -42,7 +42,7 @@ export type HealthIssue = Message<"grooverr.v1.HealthIssue"> & {
   path: string;
 
   /**
-   * What has the problem, such as `indexers/stepmania-online`. Not set for the server itself, such as when the
+   * What has the problem, such as `sites/stepmania-online`. Not set for the server itself, such as when the
    * folder of the players cannot be read.
    *
    * @generated from field: string resource = 2;

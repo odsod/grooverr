@@ -96,8 +96,8 @@ message Activity {
         "grooverr.dance/user-access",
         "grooverr.dance/api-key",
         "grooverr.dance/session",
-        "grooverr.dance/indexer",
-        "grooverr.dance/indexer-player",
+        "grooverr.dance/site",
+        "grooverr.dance/site-player",
         "grooverr.dance/download"
       ]
     }];

@@ -1,43 +1,43 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-import { type Indexer, Indexer_Provides, Indexer_State, IndexerSchema } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
+import { type Site, Site_Provides, Site_State, SiteSchema } from "@/gen/api/grooverr/v1/site_pb";
 import { SiteLine } from "@/settings/site-line";
 
 const site = {
   displayName: "Step Harbor",
-  siteUrl: "https://example.com/",
+  pageUrl: "https://example.com/",
   enabled: true,
-  state: Indexer_State.ACTIVE,
-  provides: [Indexer_Provides.RELEASES, Indexer_Provides.LEVELS, Indexer_Provides.PLAY_COUNTS],
+  state: Site_State.ACTIVE,
+  provides: [Site_Provides.RELEASES, Site_Provides.LEVELS, Site_Provides.PLAY_COUNTS],
   readTime: timestampFromDate(new Date(2026, 0, 1, 11, 30)),
 };
 const problem = (message: string, reason = Problem_Reason.SITE_DOWN) => [{ message, reason }];
-const sites: Indexer[] = [
-  create(IndexerSchema, { ...site, path: "indexers/a" }),
-  create(IndexerSchema, { ...site, path: "indexers/b", enabled: false }),
-  create(IndexerSchema, { ...site, path: "indexers/f", state: Indexer_State.CREATING, readTime: undefined }),
-  create(IndexerSchema, {
+const sites: Site[] = [
+  create(SiteSchema, { ...site, path: "sites/a" }),
+  create(SiteSchema, { ...site, path: "sites/b", enabled: false }),
+  create(SiteSchema, { ...site, path: "sites/f", state: Site_State.CREATING, readTime: undefined }),
+  create(SiteSchema, {
     ...site,
-    path: "indexers/c",
-    state: Indexer_State.SUSPENDED,
+    path: "sites/c",
+    state: Site_State.SUSPENDED,
     problems: problem("The site does not answer."),
     retryTime: timestampFromDate(new Date(2026, 0, 1, 14, 30)),
   }),
-  create(IndexerSchema, {
+  create(SiteSchema, {
     ...site,
-    path: "indexers/d",
-    state: Indexer_State.FAILED,
+    path: "sites/d",
+    state: Site_State.FAILED,
     problems: problem("The site changed, and this version of Grooverr cannot read it."),
   }),
-  create(IndexerSchema, {
+  create(SiteSchema, {
     ...site,
-    path: "indexers/e",
+    path: "sites/e",
     displayName: "Tide Box",
-    provides: [Indexer_Provides.RELEASES],
-    state: Indexer_State.SUSPENDED,
-    problems: problem("The site refuses programs.", Problem_Reason.INDEXER_BLOCKED),
+    provides: [Site_Provides.RELEASES],
+    state: Site_State.SUSPENDED,
+    problems: problem("The site refuses programs.", Problem_Reason.SITE_BLOCKED),
     retryTime: timestampFromDate(new Date(2026, 0, 2, 14, 10)),
   }),
 ];

@@ -33,7 +33,7 @@ export const file_grooverr_v1_pack: GenFile = /*@__PURE__*/
  * Use it to see what the library has, and to correct what the maker wrote. Grooverr changes the files that the game
  * reads, and keeps each original in `._grooverr` in the pack, so that all can be taken back.
  *
- * Its songs are in ListSongs, with the pack as the parent. A Release is a pack that an indexer offers, and that the
+ * Its songs are in ListSongs, with the pack as the parent. A Release is a pack that a site offers, and that the
  * library may not have.
  *
  * @generated from message grooverr.v1.Pack

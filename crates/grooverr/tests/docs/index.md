@@ -30,11 +30,11 @@ If a guide fits the task, start there: it names the methods.
 A new server needs some minutes until it knows its songs and the sites. Until then, a list can look complete and is not. Look at these once, before you search:
 
 - **The library:** GetLibrary with `library`. In the state `CREATING`, not all songs are in the answers yet.
-- **The sites:** ListIndexers. While one is `CREATING`, Discover lacks what it knows: packs, levels, tags, dates, events and step artists. It ends by itself, so ask again after some seconds.
+- **The sites:** ListSites. While one is `CREATING`, Discover lacks what it knows: packs, levels, tags, dates, events and step artists. It ends by itself, so ask again after some seconds.
 - **What happens now:** ListJobs shows the work in the background, with its progress. It does not say if an answer is complete: the states above do.
-- **What is wrong:** ListHealthIssues says what a person must correct. An indexer that is `SUSPENDED` or `FAILED` is not worth a wait: go on without it, and say so.
+- **What is wrong:** ListHealthIssues says what a person must correct. A site that is `SUSPENDED` or `FAILED` is not worth a wait: go on without it, and say so.
 
-Later, `unreachable` in an answer of ListPublications names the indexers whose part is missing or old. GetIndexer says why in `state`.
+Later, `unreachable` in an answer of ListPublications names the sites whose part is missing or old. GetSite says why in `state`.
 
 ## Report a problem
 
@@ -64,9 +64,6 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [EventService](/docs/EventService): Find the events that people play in, now and before.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
-- [IndexerPlayService](/docs/IndexerPlayService): See what people on sites such as ArrowCloud have been playing.
-- [IndexerPlayerService](/docs/IndexerPlayerService): Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads.
-- [IndexerService](/docs/IndexerService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [JobService](/docs/JobService): See what Grooverr does by itself in the background, and what it did in the last 30 days.
 - [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.
@@ -78,6 +75,9 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [ReleaseService](/docs/ReleaseService): Search the sites for packs and songs that the library does not have yet.
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
+- [SitePlayService](/docs/SitePlayService): See what people on sites such as ArrowCloud have been playing.
+- [SitePlayerService](/docs/SitePlayerService): Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads.
+- [SiteService](/docs/SiteService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, convert old ones, correct their sync, restore them, and delete them.
 - [StepArtistService](/docs/StepArtistService): Find those who make steps.
 - [UserService](/docs/UserService): Manage the people and agents that use Grooverr, and what each one can do.

@@ -22,7 +22,7 @@ export GROOVERR_API_KEY="$(cat ~/.config/grooverr/api-key)"
 
 ## 2. Look at the library
 
-Page: `/docs/GetLibrary,ListIndexers`
+Page: `/docs/GetLibrary,ListSites`
 
 Call `GetLibrary` with `library`:
 
@@ -31,7 +31,7 @@ Call `GetLibrary` with `library`:
 - `songCount` is not 0: there are songs already. Tell the person how many, and ask if they want more.
 - `freeBytes` is the space on the disk. Never plan to use all of it.
 
-Then call `ListIndexers`. **While one has the `state` `CREATING`, do not search.** It is being read, which takes some minutes after the first start, and until then packs have
+Then call `ListSites`. **While one has the `state` `CREATING`, do not search.** It is being read, which takes some minutes after the first start, and until then packs have
 no levels, tags or step artists, or wrong dates. Ask the person your questions in the meantime. If one is `SUSPENDED` or `FAILED`, go on without it, and say so.
 
 ## 3. Ask the person

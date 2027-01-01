@@ -3,7 +3,7 @@ status: accepted
 updated: 2027-01-01
 design:
   - ../adr/0014-chart-preview.md
-  - ../adr/0009-indexers.md
+  - ../adr/0009-sites.md
   - ../adr/0033-places-and-patterns.md
 ---
 
@@ -32,16 +32,16 @@ design:
   - If a song is open in the page with the list, the page opens the new one. So the heart and the plus are for what plays.
   - On another page, the preview still goes through its list.
 - Heart the song, or add it to a playlist or the game, without leaving the preview.
-- It works for songs in the library, and for songs in an indexer that allows it.
+- It works for songs in the library, and for songs on a site that allows it.
 
 ### When something fails
 
-- The indexer cannot give a preview → the song says so, and has no play button.
+- The site cannot give a preview → the song says so, and has no play button.
 - The music cannot be played in this browser → the arrows still scroll, and a message
   says why there is no sound.
 - The chart cannot be read → the reason shows, and the music still plays.
 - There is no other song in that direction → the button says so, and cannot be pressed.
-- The indexer is slow → a message says that the song is loading. The arrows and the music start together.
+- The site is slow → a message says that the song is loading. The arrows and the music start together.
 
 ## Acceptance criteria
 
@@ -51,7 +51,7 @@ design:
    computer and on a phone (target; bench confirms). _Check: bench._
 3. **AC-3** A preview from the library starts within 1 s on a home network (target; bench
    confirms). _Check: bench._
-4. **AC-4** A page with a list of songs from an indexer fetches no preview until a user
+4. **AC-4** A page with a list of songs from a site fetches no preview until a user
    presses play. _Check: system test._
 5. **AC-5** A preview of a song that is not in the library adds nothing to the library.
    _Check: system test._
@@ -64,7 +64,7 @@ design:
 
 ### Covered by other PRDs
 
-- Search in indexers → the [discovery](discovery.md) PRD.
+- Search on sites → the [discovery](discovery.md) PRD.
 
 ### Not planned
 

@@ -6,10 +6,10 @@ import { useMemo } from "react";
 import { LARGEST_PAGE } from "@/api/all-pages";
 import { isReadAgain } from "@/api/from-sites";
 import { change } from "@/api/message";
-import { type Indexer, IndexerSchema } from "@/gen/api/grooverr/v1/indexer_pb";
-import { IndexerService } from "@/gen/api/grooverr/v1/indexer_service_pb";
+import { type Site, SiteSchema } from "@/gen/api/grooverr/v1/site_pb";
+import { SiteService } from "@/gen/api/grooverr/v1/site_service_pb";
 
-export const SITES = ["indexers"];
+export const SITES = ["sites"];
 
 function invalidateFound(queryClient: QueryClient) {
   void queryClient.invalidateQueries({ predicate: isReadAgain });
@@ -17,7 +17,7 @@ function invalidateFound(queryClient: QueryClient) {
 
 function useClient() {
   const transport = useTransport();
-  return useMemo(() => createClient(IndexerService, transport), [transport]);
+  return useMemo(() => createClient(SiteService, transport), [transport]);
 }
 
 /** The sites that Grooverr can ask, the first one first. This reads what the server knows, and asks no site. */
@@ -25,7 +25,7 @@ export function useSites() {
   const client = useClient();
   return useQuery({
     queryKey: SITES,
-    queryFn: async ({ signal }) => (await client.listIndexers({ maxPageSize: LARGEST_PAGE }, { signal })).results,
+    queryFn: async ({ signal }) => (await client.listSites({ maxPageSize: LARGEST_PAGE }, { signal })).results,
   });
 }
 
@@ -36,7 +36,7 @@ export function useLookAgain() {
   const { data: sites = [] } = useSites();
   const { mutate, isPending, error } = useMutation({
     mutationFn: () =>
-      Promise.all(sites.filter(({ enabled }) => enabled).map(({ path }) => client.refreshIndexer({ path }))),
+      Promise.all(sites.filter(({ enabled }) => enabled).map(({ path }) => client.refreshSite({ path }))),
     // Grooverr reads the sites now, and this waits for none of them.
     onSettled: () => invalidateFound(queryClient),
   });
@@ -48,9 +48,9 @@ export function useSiteChanges() {
   const client = useClient();
   const queryClient = useQueryClient();
   /** Shows a change before the server has answered. */
-  const show = async (next: (sites: Indexer[]) => Indexer[]) => {
+  const show = async (next: (sites: Site[]) => Site[]) => {
     await queryClient.cancelQueries({ queryKey: SITES });
-    queryClient.setQueryData<Indexer[]>(SITES, (sites) => sites && next(sites));
+    queryClient.setQueryData<Site[]>(SITES, (sites) => sites && next(sites));
   };
   const onSettled = async () => {
     // What Discover shows comes from the sites that are on, in their order.
@@ -62,17 +62,16 @@ export function useSiteChanges() {
   return {
     turn: useMutation({
       scope,
-      mutationFn: ({ path, enabled }: Pick<Indexer, "path" | "enabled">) =>
-        client.updateIndexer({ path, indexer: { enabled } }),
+      mutationFn: ({ path, enabled }: Pick<Site, "path" | "enabled">) => client.updateSite({ path, site: { enabled } }),
       onMutate: ({ path, enabled }) =>
-        show((sites) => sites.map((site) => (site.path === path ? change(IndexerSchema, site, { enabled }) : site))),
+        show((sites) => sites.map((site) => (site.path === path ? change(SiteSchema, site, { enabled }) : site))),
       onSettled,
     }),
     order: useMutation({
       scope,
-      mutationFn: (sites: Indexer[]) =>
-        client.batchUpdateIndexers({
-          requests: sites.map(({ path }, index) => ({ path, indexer: { priority: index + 1 } })),
+      mutationFn: (sites: Site[]) =>
+        client.batchUpdateSites({
+          requests: sites.map(({ path }, index) => ({ path, site: { priority: index + 1 } })),
         }),
       onMutate: (ordered) =>
         show((sites) => [...ordered, ...sites.filter(({ path }) => !ordered.some((site) => site.path === path))]),
@@ -80,7 +79,7 @@ export function useSiteChanges() {
     }),
     /** This asks the site, once. */
     test: useMutation({
-      mutationFn: (path: string) => client.testIndexer({ path }),
+      mutationFn: (path: string) => client.testSite({ path }),
       onSettled,
     }),
   };

@@ -32,7 +32,7 @@ rules! {
     BatchRemovePlaylistSongsRequest
     BatchRestorePacksRequest
     BatchRestoreSongsRequest
-    BatchUpdateIndexersRequest
+    BatchUpdateSitesRequest
     BatchUpdatePacksRequest
     ConvertPackRequest
     ConvertSongRequest
@@ -65,9 +65,9 @@ rules! {
     GetFavoriteRequest
     GetLibraryRequest
     GetHealthIssueRequest
-    GetIndexerPlayRequest
-    GetIndexerPlayerRequest
-    GetIndexerRequest
+    GetSitePlayRequest
+    GetSitePlayerRequest
+    GetSiteRequest
     GetJobRequest
     GetPackRequest
     GetPlayRequest
@@ -95,9 +95,9 @@ rules! {
     ListEventsRequest
     ListFavoritesRequest
     ListHealthIssuesRequest
-    ListIndexerPlayersRequest
-    ListIndexerPlaysRequest
-    ListIndexersRequest
+    ListSitePlayersRequest
+    ListSitePlaysRequest
+    ListSitesRequest
     ListJobsRequest
     ListPacksRequest
     ListPlaysRequest
@@ -112,18 +112,18 @@ rules! {
     ListStepArtistsRequest
     ListUsersRequest
     OrderSeriesRequest
-    RefreshIndexerPlayerRequest
-    RefreshIndexerRequest
+    RefreshSitePlayerRequest
+    RefreshSiteRequest
     RefreshLibraryRequest
     RemovePlaylistSongRequest
     RestorePackRequest
     RestoreSongRequest
     RenamePlaylistRequest
     RetryDownloadRequest
-    TestIndexerRequest
+    TestSiteRequest
     UpdateCourseRequest
-    UpdateIndexerPlayerRequest
-    UpdateIndexerRequest
+    UpdateSitePlayerRequest
+    UpdateSiteRequest
     UpdatePackRequest
     UpdatePlayerRequest
     UpdatePlaylistRequest

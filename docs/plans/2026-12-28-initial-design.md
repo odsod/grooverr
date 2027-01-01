@@ -32,7 +32,7 @@ design:
 | Upstream         | [ADR-0003](../adr/0003-upstream-formats-first.md), [ADR-0007](../adr/0007-build-on-deadsync.md)                                                                             | Accepted |
 | Rust, code       | [ADR-0011](../adr/0011-rust.md), [ADR-0016](../adr/0016-code-structure.md), [ADR-0017](../adr/0017-feedback-loop.md)                                                        | Accepted |
 | Arr stack        | [ADR-0008](../adr/0008-benchmark-with-the-arr-stack.md)                                                                                                                     | Accepted |
-| Discovery        | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-indexers.md)                                                                                                       | Accepted |
+| Discovery        | [discovery](../prd/discovery.md), [ADR-0009](../adr/0009-sites.md)                                                                                                          | Accepted |
 | 9 ms sync        | [ADR-0010](../adr/0010-sync-correction.md)                                                                                                                                  | Accepted |
 | Users, API       | [ADR-0012](../adr/0012-users-and-rights.md), [ADR-0013](../adr/0013-api.md)                                                                                                 | Accepted |
 | Preview          | [preview](../prd/preview.md), [ADR-0014](../adr/0014-chart-preview.md)                                                                                                      | Accepted |

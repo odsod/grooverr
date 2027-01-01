@@ -87,8 +87,8 @@ async fn each_call_has_a_line_without_secrets() {
 }
 
 #[tokio::test]
-async fn indexers_have_no_cookie_field_in_answers_or_logs() {
-    const SITE: &str = "indexers/stepmania-online";
+async fn sites_have_no_cookie_field_in_answers_or_logs() {
+    const SITE: &str = "sites/stepmania-online";
     let log = Log::default();
     let writer = log.clone();
     let subscriber = tracing_subscriber::fmt()
@@ -103,22 +103,19 @@ async fn indexers_have_no_cookie_field_in_answers_or_logs() {
     .await;
     let folder = tempfile::tempdir().unwrap();
     let mut config = config(folder.path());
-    config.indexer_sites = [("stepmania-online", site.url.clone())].into();
+    config.site_urls = [("stepmania-online", site.url.clone())].into();
     let server = TestServer::with(start(config).await.unwrap(), folder).await;
 
     let release = format!("{SITE}/releases/pack-1");
     let mut answers = Vec::new();
     for (method, request) in [
-        ("GetIndexer", json!({"path": SITE})),
-        ("ListIndexers", json!({})),
+        ("GetSite", json!({"path": SITE})),
+        ("ListSites", json!({})),
         ("ListReleases", json!({"parent": SITE})),
-        ("TestIndexer", json!({"path": SITE})),
+        ("TestSite", json!({"path": SITE})),
         ("GetRelease", json!({"path": release})),
-        ("RefreshIndexer", json!({"path": SITE})),
-        (
-            "UpdateIndexer",
-            json!({"path": SITE, "indexer": {"priority": 1}}),
-        ),
+        ("RefreshSite", json!({"path": SITE})),
+        ("UpdateSite", json!({"path": SITE, "site": {"priority": 1}})),
         ("CreateDownload", json!({"download": {"release": release}})),
         ("ListDownloads", json!({})),
         ("ListHealthIssues", json!({})),
