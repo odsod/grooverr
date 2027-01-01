@@ -3,6 +3,7 @@
 mod access;
 pub mod password;
 
+use anyhow::bail;
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
@@ -200,6 +201,21 @@ pub fn get(conn: &Connection, path: &str) -> Result<User, Error> {
         .query_row(&format!("{SELECT} WHERE user.path = ?"), [path], from_row)
         .optional()?;
     user.ok_or_else(|| error::not_found(path))
+}
+
+/// Checks for a command that there is a user with this name. An error lists the names.
+pub(crate) fn check_name(conn: &Connection, name: &str) -> anyhow::Result<()> {
+    let mut names = conn.prepare("SELECT substr(path, 7) FROM user ORDER BY path")?;
+    let names = names
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<Vec<String>>>()?;
+    if names.is_empty() {
+        bail!("there is no user yet. Make the first one on the page");
+    }
+    if !names.iter().any(|each| each == name) {
+        bail!("there is no user `{name}`. There are: {}", names.join(", "));
+    }
+    Ok(())
 }
 
 /// Makes sure that somebody can still manage the server. Call it after a change of a role, a password or a user: if it

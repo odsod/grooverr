@@ -16,6 +16,7 @@ import { ErrorNotice, Notice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { DelayedInput } from "@/components/ui/delayed-input";
+import { FirstLibrary } from "@/library/first-library";
 import { PackTree } from "@/library/pack-tree";
 import { isSearch, type LibrarySearch, readLibrarySearch } from "@/library/search";
 import { SearchResults } from "@/library/search-results";
@@ -116,14 +117,7 @@ function Library() {
         />
       )}
       {!groups && !error && <Loading />}
-      {library?.length === 0 && (
-        <Notice title="No packs">
-          The library has no packs yet.{" "}
-          <Link to="/settings/library" className="underline">
-            See where it looks.
-          </Link>
-        </Notice>
-      )}
+      {library?.length === 0 && <FirstLibrary />}
       {library && library.length > 0 && count === 0 && (
         <Notice title={`No packs with ${name.toLowerCase()}`}>Choose the other style above.</Notice>
       )}

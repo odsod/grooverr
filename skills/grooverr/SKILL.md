@@ -14,7 +14,7 @@ You need two environment variables:
 - `GROOVERR_URL`: base address of the Grooverr server, without a trailing slash.
 - `GROOVERR_API_KEY`: API key of the user you act for.
 
-If either variable is missing, stop and ask the user to set it. Do not guess the address or call the server without a key.
+If either variable is missing, stop and ask the user to set it, unless they gave you the address, and a guide of the server that you follow says how to make the key. Do not guess the address or call the server without a key.
 
 Never print, echo, or log `GROOVERR_API_KEY`. Pass it directly from the environment in your HTTP request header, and keep it out of error messages and replies.
 

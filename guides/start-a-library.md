@@ -1,0 +1,76 @@
+# Start a library
+
+From an empty library to the first songs that a person likes, in one conversation.
+
+## 1. Get a key
+
+If `GROOVERR_API_KEY` is set, use it. Else make a key with the program of the server, if you are on the same computer. It needs the name that the person logs in with, and a name for you.
+
+Send the key into a file, so that it does not show in your output. Never print it, and never ask the person to paste a key or a password.
+
+```sh
+umask 077 && mkdir -p ~/.config/grooverr
+docker exec grooverr grooverr create-api-key alice "Laptop agent" > ~/.config/grooverr/api-key
+export GROOVERR_API_KEY="$(cat ~/.config/grooverr/api-key)"
+```
+
+- The first `grooverr` is the name of the container. `docker ps` shows it.
+- With systemd, the command is `sudo -u grooverr GROOVERR_CONFIG_DIR=/var/lib/grooverr grooverr create-api-key alice "Laptop agent"`.
+- If you have a file with a key from before, use that one.
+- If there is no user yet, ask the person to open the page and make the first one.
+- If you are on another computer, ask the person to make a key with the role Editor in Settings, under "Account", and to save it in that file.
+
+## 2. Look at the library
+
+Page: `/docs/GetLibrary,ListIndexers`
+
+Call `GetLibrary` with `library`:
+
+- `writable` is not true: nothing can be downloaded. Tell the person, and see the guide "Install Grooverr" (`/docs/guides/install`).
+- `songCount` is not 0: there are songs already. Tell the person how many, and ask if they want more.
+- `freeBytes` is the space on the disk. Never plan to use all of it.
+
+Then call `ListIndexers`. **An indexer that is `enabled` and has no `readTime` is not read yet.** That takes some minutes after the first start, and until then packs have
+no levels, tags or step artists, or wrong dates. `unreachable` in an answer names it too, as if it was down. Ask the person your questions in the meantime, and search when all have one. If one has `problems`, go on without it, and say so.
+
+## 3. Ask the person
+
+Ask these together, in a few words, and nothing that you can look up:
+
+- What do they like to play? Music, artists, or a kind, such as stream or technical. "I do not know" is a good answer: then take what people play most now.
+- At which levels? A person who is new starts at 1 to 4.
+- One pad or two? That is singles or doubles.
+- How much space can the songs use?
+
+## 4. Propose some packs
+
+Page: `/docs/ListPublications,ListPublicationSongs,GetRelease`
+
+Find them as in step 2 of the guide "Find and download songs" (`/docs/guides/find-and-download`).
+
+- **For a kind of music, search for words,** such as `search("eurobeat")`, one call for each word. Tags are about the steps and not about the music. Try a word also with a hyphen: `j-pop`
+  finds more than `jpop`.
+- `chartCount()` counts charts, and one song can have several in the range. It leaves out the packs without known levels, which are most of the less played ones.
+
+- **Propose three to five packs,** and not all that fit. A person can ask for more when they have played these.
+- Only for those that you want to propose, call `GetRelease` with the first of its `releases`, for `sizeBytes`. It is the size of the download, and the songs can need more space when they are unpacked.
+- Show a list with the name, why it fits, how many songs it has, the levels and the size, and the sum of the sizes. Say which sizes are not known.
+- **Keep the sum well below the space that the person gave.**
+
+**Wait for a yes.** Download only the packs that the person agreed to.
+
+If you may not download them yourself, say so, and do not ask for files. Give the person a link to each pack on the page, where they press "Get": `/discover?show=packs&q=` with the name after it.
+
+## 5. Get them
+
+Page: `/docs/BatchCreateDownloads,ListDownloads`
+
+Call `BatchCreateDownloads` once with all of them, and follow them with `ListDownloads`. For one that fails, see step 4 of the guide "Find and download songs" (`/docs/guides/find-and-download`).
+
+## 6. Show what is there
+
+Page: `/docs/ListCharts`
+
+Tell the person which packs came and which did not, and name two or three songs at their level to start with: `ListCharts` has the levels. They can hear them and see their arrows on the page.
+
+The game shows new songs at its next start, or after "Reload Songs/Courses" in its menu. Offer to make a playlist with the first songs: see the guide "Suggest songs" (`/docs/guides/suggest-songs`).

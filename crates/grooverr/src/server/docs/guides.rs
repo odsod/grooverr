@@ -15,6 +15,10 @@ pub struct Guide {
 /// All guides.
 pub const GUIDES: &[Guide] = &[
     Guide {
+        task: "start-a-library",
+        text: include_str!("../../../../../guides/start-a-library.md"),
+    },
+    Guide {
         task: "correct-packs",
         text: include_str!("../../../../../guides/correct-packs.md"),
     },

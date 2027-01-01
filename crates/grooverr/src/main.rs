@@ -8,6 +8,7 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use grooverr::{
+    api_key::create_for_agent,
     server::{config::Config, database::restore, start::start},
     user::password::reset_password,
 };
@@ -18,10 +19,11 @@ use tracing_subscriber::EnvFilter;
 const HELP: &str = "\
 Grooverr manages songs for DeadSync. It is a server with a web page.
 
-  grooverr                         Starts the server
-  grooverr reset-password <user>   Prints a new password for a user who forgot it, and ends their logins. The server can run
-  grooverr restore <copy>          Puts a copy of the database from before an upgrade back. Stop the server first
-  grooverr --help                  Shows this
+  grooverr                                Starts the server
+  grooverr create-api-key <user> <name>   Prints a new key for an agent, such as \"Laptop agent\". The server can run
+  grooverr reset-password <user>          Prints a new password for a user who forgot it, and ends their logins. The server can run
+  grooverr restore <copy>                 Puts a copy of the database from before an upgrade back. Stop the server first
+  grooverr --help                         Shows this
 
 The commands use the same variables as the server, such as `GROOVERR_CONFIG_DIR`. A server that runs has its guides at `/docs`.";
 
@@ -51,6 +53,16 @@ async fn main() -> Result<()> {
         [command, copy] if command == "restore" => {
             restore(&config.config_dir, Path::new(copy))?;
             println!("The copy is in place. Start the Grooverr of its version, or a newer one.");
+            return Ok(());
+        }
+        [command, user, name] if command == "create-api-key" => {
+            let user = user.to_string_lossy();
+            let key = create_for_agent(&config.config_dir, &user, &name.to_string_lossy())?;
+            // Only the key is in the output, so that it can go into a file and nobody sees it.
+            println!("{key}");
+            eprintln!(
+                "This is a key of `{user}`. It is not shown again. `{user}` can delete it in Settings."
+            );
             return Ok(());
         }
         [command, user] if command == "reset-password" => {

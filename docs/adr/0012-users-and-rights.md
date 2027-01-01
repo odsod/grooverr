@@ -101,6 +101,15 @@ date: 2026-12-28
   - A test calls each method that writes, and checks that its activity is in the list.
 - Passwords and keys are stored only as hashes. A key is shown once.
 
+### A key for an agent on the server
+
+- **`grooverr create-api-key <user> <name>` prints a new key,** and works while the server runs, as `reset-password` does. Who can run it can read the database
+  anyway, so it gives nobody more than they had.
+- **Only the key is in its output,** so an agent sends it into a file, and it is in no conversation or log.
+- **The key is an Editor, or has the role of its user if that is lower,** because an agent that builds a library must download. For another role, a person makes
+  the key in Settings.
+- It is not an Activity, because no user did it. The key shows in the list of keys.
+
 ### The cookie of a session
 
 - **CreateSession sets a cookie with a random secret,** and the browser sends it with each call, also for music and
@@ -188,6 +197,15 @@ date: 2026-12-28
 ### Single sign-on
 
 - Useful later. It would replace the password, not the roles.
+
+### A key in the prompt that a person copies
+
+- One step less, also for an agent on another computer. But a prompt stays in the history of the agent and with the provider of its model, and the page would make a key for
+  each person who only looks.
+
+### The agent makes the first user
+
+- It works without the page. But then the agent chooses or hears the password of the Admin.
 
 ## Consequences
 

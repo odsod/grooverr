@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useState } from "react";
 
 import { meQuery } from "@/api/client";
+import { CopyText } from "@/components/copy-text";
 import { Field, textOf } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import { Loading } from "@/components/page";
@@ -100,32 +101,13 @@ function AddKey({ add }: { add: ReturnType<typeof useApiKeys>["add"] }) {
 
 /** The two values that an agent needs. Only here, because the server keeps only a hash of the key. */
 function NewKey({ secret, onDone }: { secret: string; onDone: () => void }) {
-  const [isCopied, setIsCopied] = useState(false);
   const text = `export GROOVERR_URL=${window.location.origin}\nexport GROOVERR_API_KEY=${secret}`;
-  // A browser gives this only to a page with HTTPS. Without it, a person copies the text.
-  const canCopy = window.isSecureContext;
   return (
     <div className={cn(BOX, "grid gap-3 border-primary p-3")}>
       <p>Copy the key now. Grooverr does not show it again.</p>
-      <textarea
-        aria-label="The new key"
-        readOnly
-        rows={2}
-        value={text}
-        onFocus={({ target }) => target.select()}
-        className="w-full resize-none rounded-md border border-input bg-muted p-2 font-mono text-xs break-all outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-      <div className="flex justify-end gap-2">
-        {canCopy && (
-          <Button
-            variant="outline"
-            onClick={() => void navigator.clipboard.writeText(text).then(() => setIsCopied(true))}
-          >
-            {isCopied ? "Copied" : "Copy"}
-          </Button>
-        )}
+      <CopyText name="The new key" rows={2} text={text}>
         <Button onClick={onDone}>Done</Button>
-      </div>
+      </CopyText>
     </div>
   );
 }

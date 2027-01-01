@@ -481,6 +481,7 @@ async fn the_guides_and_skill_need_no_key() {
     let server = TestServer::start().await;
     let nobody = server.nobody();
     for task in [
+        "start-a-library",
         "correct-packs",
         "organize-packs",
         "order-series",

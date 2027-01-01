@@ -1,5 +1,8 @@
 //! `ApiKeyService`: how programs, such as agents, call as a user.
 
+use std::path::Path;
+
+use anyhow::{Result as CommandResult, bail};
 use buffa::Enumeration;
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -8,13 +11,13 @@ use grooverr_proto::v1::{
     ApiKey, ApiKeyService, CreateApiKeyRequest, DeleteApiKeyRequest, GetApiKeyRequest,
     ListApiKeysRequest, ListApiKeysResponse, Role,
 };
-use rusqlite::{Connection, OptionalExtension, Row};
+use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior};
 
 use crate::{
     app::App,
     server::{
         caller::Caller,
-        database::Changes,
+        database::{self, Changes},
         error::{self, Error},
         page::Page,
         row, secret, time,
@@ -24,6 +27,43 @@ use crate::{
 
 /// So that a person, and a tool that looks for secrets, sees what it is.
 const PREFIX: &str = "grv_";
+
+/// Makes a key for an agent on the server, and gives its secret. It can download if its user can. It works while the
+/// server runs.
+///
+/// # Errors
+///
+/// If there is no such user, they have a key with this name, or this program cannot use the database.
+pub fn create_for_agent(config_dir: &Path, user: &str, name: &str) -> CommandResult<String> {
+    if name.trim().is_empty() || name.contains(['\r', '\n']) {
+        bail!("the name of the key must be one line, such as `Laptop agent`");
+    }
+    let mut conn = database::open_beside(config_dir)?;
+    user::check_name(&conn, user)?;
+    let user = format!("users/{user}");
+    let role = match role_of(&conn, &user)? {
+        Role::ADMIN => Role::EDITOR,
+        role => role,
+    };
+    let secret_value = new_secret();
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    // No user did this, so it is not an Activity.
+    let mut changes = Changes::default();
+    write(
+        &tx,
+        &mut changes,
+        &user,
+        name,
+        role,
+        &secret::hash(&secret_value),
+    )?;
+    tx.commit()?;
+    Ok(secret_value)
+}
+
+fn new_secret() -> String {
+    format!("{PREFIX}{}", secret::random())
+}
 
 #[expect(
     refining_impl_trait,
@@ -63,7 +103,7 @@ impl ApiKeyService for App {
         let user = request.parent.expect("required");
         let key = request.api_key.into_option().expect("required");
         let caller = Caller::of(&ctx).clone();
-        let secret_value = format!("{PREFIX}{}", secret::random());
+        let secret_value = new_secret();
         let secret_hash = secret::hash(&secret_value);
         let created = self.db.write(Caller::of(&ctx), move |tx, changes| {
             insert(tx, changes, &caller, &user, &key, &secret_hash)
@@ -138,15 +178,29 @@ fn insert(
         .role
         .and_then(|role| role.as_known())
         .unwrap_or(Role::MEMBER);
-    let user_role = user::get(conn, user)?
-        .role
-        .and_then(|role| role.as_known())
-        .unwrap_or(Role::MEMBER);
-    if role.to_i32() > user_role.to_i32() {
+    if role.to_i32() > role_of(conn, user)?.to_i32() {
         return Err(error::role_too_low(caller.method(), role));
     }
     check_role(caller, role)?;
     let display_name = key.display_name.as_deref().expect("required");
+    write(conn, changes, user, display_name, role, secret_hash)
+}
+
+fn role_of(conn: &Connection, user: &str) -> Result<Role, Error> {
+    let role = user::get(conn, user)?.role;
+    Ok(role
+        .and_then(|role| role.as_known())
+        .unwrap_or(Role::MEMBER))
+}
+
+fn write(
+    conn: &Connection,
+    changes: &mut Changes,
+    user: &str,
+    display_name: &str,
+    role: Role,
+    secret_hash: &str,
+) -> Result<ApiKey, Error> {
     let path = format!("{user}/api-keys/{}", id::from_name(display_name));
     let inserted = conn.execute(
         "INSERT INTO api_key (path, user, display_name, role, secret_hash, create_time) VALUES (?, ?, ?, ?, ?, ?)
