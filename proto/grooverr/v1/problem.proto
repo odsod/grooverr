@@ -56,9 +56,10 @@ message Problem {
   string file = 3 [(buf.validate.field).string.min_len = 1];
   // For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
   string directory = 4 [(buf.validate.field).string.min_len = 1];
+  // With numbers, because the generator of the rules cannot read the names of an enum.
   option (buf.validate.message).cel = {
     id: "problem.reason"
     message: "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none"
-    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.directory) == (this.reason in [2, 11]))"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.directory) == (this.reason in [2, 10]))"
   };
 }
