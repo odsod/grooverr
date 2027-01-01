@@ -15,7 +15,7 @@ import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
-import { useSongKeys } from "@/songs/use-song-keys";
+import { useSongList } from "@/songs/use-song-list";
 
 type LibraryPackProps = {
   pack: Pack;
@@ -75,7 +75,7 @@ export function LibraryPack({ pack, facts, publication, isOpen, onToggle, chart,
 function PackSongs({ pack, chart, onChart }: Pick<LibraryPackProps, "pack" | "chart" | "onChart">) {
   const { data: songs, error, refetch } = usePackSongs(pack.path);
   const { stepsType } = usePlayStyle();
-  useSongKeys(songs ?? [], chart, onChart);
+  useSongList(songs ?? [], chart, onChart);
   if (error)
     return (
       <ErrorNotice

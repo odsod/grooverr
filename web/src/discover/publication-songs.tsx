@@ -15,6 +15,7 @@ import { usePublicationsAt } from "@/discover/use-catalogue";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import { type PublicationSong, PublicationSongSchema } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { usePlayButton } from "@/preview/use-play";
+import { usePreviewList } from "@/preview/use-preview-list";
 
 export type OpenedSong = Pick<Opened, "song" | "onSong" | "onGet">;
 
@@ -24,6 +25,8 @@ type PublicationSongsProps = {
   /** The pack that all of them are in. Not set for songs of many, which then say their pack. */
   publication?: Publication;
   opened: OpenedSong;
+  /** Gets more songs. Not set if there are none to get. */
+  onMore?: (() => void) | undefined;
 };
 
 /** The columns of a wide list. A narrow row has the pack and the levels below the title. */
@@ -33,7 +36,21 @@ const PLAYS = "hidden w-28 shrink-0 text-right tabular-nums @4xl:block";
 const TEMPO = "hidden w-16 shrink-0 text-right tabular-nums @5xl:block";
 
 /** Songs of one pack or of many. */
-export function PublicationSongs({ pages, publication, opened }: PublicationSongsProps) {
+export function PublicationSongs({ pages, publication, opened, onMore }: PublicationSongsProps) {
+  const sources = pages.flat().flatMap((song) => {
+    const source = sourceOf(song);
+    return source === undefined ? [] : [{ source, path: song.path }];
+  });
+  usePreviewList(
+    sources.map(({ source }) => ({ song: source, charts: [] })),
+    {
+      onFollow:
+        opened.song === undefined
+          ? undefined
+          : (next) => opened.onSong(sources.find(({ source }) => source === next.song)?.path),
+      onMore,
+    },
+  );
   return (
     <div className="@container">
       <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @4xl:flex">

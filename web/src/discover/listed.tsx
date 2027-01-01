@@ -41,6 +41,12 @@ export function Listed({ list, isShort = false, empty, children }: ListedProps) 
   );
 }
 
+/** Gets the next page. Not set if there is none, while it comes, or after an error. */
+export function moreOf(list: Omit<ListedProps["list"], "data">): (() => void) | undefined {
+  if (!list.hasNextPage || list.isFetchingNextPage || list.error) return undefined;
+  return () => void list.fetchNextPage();
+}
+
 /** How many there are. Not set until it is known. */
 export function totalOf({ data }: Pick<ListedProps["list"], "data">): number | undefined {
   return data?.pages.at(-1)?.totalSize;

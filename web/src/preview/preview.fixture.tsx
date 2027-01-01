@@ -38,10 +38,16 @@ const lanes = { onLevel: nothing, playback };
 
 export default (
   <div className="grid gap-4">
-    <PreviewBar {...bar} isPlaying arrows>
+    <PreviewBar {...bar} isPlaying arrows moves={{ onNext: nothing, onPrevious: nothing }}>
       <StepGraph steps={singles} seconds={6} playback={playback} />
     </PreviewBar>
-    <PreviewBar {...bar} isPlaying={false} arrows={false} note="This song has no music.">
+    <PreviewBar
+      {...bar}
+      isPlaying={false}
+      arrows={false}
+      moves={{ onNext: nothing, onPrevious: undefined }}
+      note="This song has no music."
+    >
       <StepGraph steps={undefined} seconds={95} playback={playback} />
     </PreviewBar>
     <PreviewBar {...bar} isPlaying arrows wait="Getting the song from its site…">

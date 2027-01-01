@@ -28,7 +28,7 @@ import { useFoundSongs } from "@/library/use-found-songs";
 import type { PackGroup } from "@/library/use-library";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongRow } from "@/songs/song-row";
-import { useSongKeys } from "@/songs/use-song-keys";
+import { useSongList } from "@/songs/use-song-list";
 
 type SearchResultsProps = {
   /** All packs of the chosen style. */
@@ -117,7 +117,7 @@ type AllResultsProps = Pick<SearchResultsProps, "onChange"> & {
 function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
   const page = songs.data?.pages[0];
   const onOpen = (chart: string) => onChange({ chart });
-  useSongKeys(page?.songs ?? [], search.chart, onOpen);
+  useSongList(page?.songs ?? [], search.chart, onOpen);
   if (songs.error) return <ErrorNotice error={songs.error} />;
   if (!page) return <Loading />;
   if (packs.length + page.totalSize === 0)

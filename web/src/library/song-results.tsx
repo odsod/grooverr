@@ -1,10 +1,11 @@
 import { ErrorNotice, Notice } from "@/components/notice";
 import { ListBox, Loading } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { moreOf } from "@/discover/listed";
 import type { SongSearch } from "@/library/search";
 import { useFoundSongs } from "@/library/use-found-songs";
 import { SongRow } from "@/songs/song-row";
-import { useSongKeys } from "@/songs/use-song-keys";
+import { useSongList } from "@/songs/use-song-list";
 
 const SONGS_AT_ONCE = 100;
 
@@ -14,7 +15,7 @@ type SongResultsProps = { search: SongSearch; onOpen: (chart: string) => void };
 export function SongResults({ search, onOpen }: SongResultsProps) {
   const list = useFoundSongs(search, SONGS_AT_ONCE);
   const songs = list.data?.pages.flatMap((page) => page.songs) ?? [];
-  useSongKeys(songs, search.chart, onOpen);
+  useSongList(songs, search.chart, onOpen, moreOf(list));
   if (list.isPending) return <Loading />;
   return (
     <>
