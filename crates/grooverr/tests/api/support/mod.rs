@@ -76,6 +76,7 @@ pub fn config(folder: &Path) -> Config {
         config_dir: folder.join("config"),
         packs_dir: folder.join("packs"),
         courses_dir: folder.join("courses"),
+        game_courses_dirs: Vec::new(),
         playlists_dir: folder.join("playlists"),
         profiles_dir: folder.join("profiles"),
         umask: 0o002,

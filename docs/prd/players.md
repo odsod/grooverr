@@ -37,6 +37,8 @@ design:
 - Heart or unheart a song in the game → Grooverr shows the same after the sync.
 - Finish a song in the game → the score shows in the player's history after the
   sync, with its grade, score, EX score and misses. A play that failed says how far it came.
+- Finish a course in the game → the history shows it with the name of the course. If the game has the courses in another
+  folder than Grooverr, as with Docker or on another machine, the one who set up Grooverr must first say where.
 
 ### Progress
 
@@ -127,6 +129,8 @@ design:
 20. **AC-20** A first reading that is stopped at any point has all plays, each once, after the next start. _Check: system test._
 21. **AC-21** Grooverr asks for no login key of a site, and sends nothing to it about a play. _Check: system test._
 22. **AC-22** A play that only a site has shows when the site received it, and is never shown as danced at that time. _Check: system test and page flow._
+23. **AC-23** A play of a course has its name, also if the game has the courses in another folder or on Windows. After the course is
+    deleted, the play is still there. _Check: system test._
 
 ## Boundaries
 

@@ -188,6 +188,14 @@ CREATE TABLE course (
   update_time TEXT NOT NULL
 ) STRICT;
 
+-- The names under which the games keep the scores of a course: one for each folder of the courses, as a game sees it.
+CREATE TABLE course_hash (
+  hash TEXT NOT NULL PRIMARY KEY,
+  course INTEGER NOT NULL REFERENCES course (id) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX course_hash_course ON course_hash (course);
+
 CREATE TABLE course_entry (
   course INTEGER NOT NULL REFERENCES course (id) ON DELETE CASCADE,
   position INTEGER NOT NULL,

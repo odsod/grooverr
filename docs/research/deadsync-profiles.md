@@ -44,8 +44,9 @@ What the game keeps for each player. Studied 2026-12-28. Overview and version: [
 - Any folder depth. An entry names a song with or without its pack, or picks one: at random, by
   most played, or by title, artist, level and more ([CRS](crs.md)).
 - A course score is kept with the other scores, under `course-` and a hash of the **path** of the
-  file (`course_score_hash`). So the same course on another path has other scores. Not studied:
-  which part of the path is used.
+  file (`course_score_hash`). So the same course on another path has other scores.
+- It is XXH64 of the full path as text, with a fixed seed and the separators of the system. The path starts with the data folder of the game as it is,
+  so links in it are not followed. Read in the source, commit `c0bff877`, and seen in the score of a real game on Linux. Not tried on Windows.
 
 ## Songs that share a chart
 

@@ -42,6 +42,17 @@ and its `Guid` is the identity.
   - Not now: move the play to the right player, or a button in the web page.
 - **No player is deleted in Grooverr.** The scores and login keys would be gone.
 
+### The score of a course
+
+DeadSync keeps it under a hash of the full path of the `.crs` file on its own machine, and not with a name
+([research](../research/deadsync-profiles.md#courses)). In a container or on another machine, that path is not the one of Grooverr.
+
+- **A setting says where the courses are for each game:** `GROOVERR_GAME_COURSES_DIRS` ([ADR-0018](0018-deployment.md#settings)). Grooverr works
+  out the hash of each course in each of these folders, with the function of DeadSync, and so finds the course of a score.
+- The folder of the server always counts too. So there is nothing to set if the game has the same path.
+- Without the folder of a game, its plays have `unresolved_course`, as those of a course that is gone.
+- **Known limit:** a course file with a new name or place loses its old scores, also in the game.
+
 ### Lost edits in favorites
 
 The game can overwrite an edit that Grooverr made while the player was active.
@@ -70,6 +81,10 @@ If the game and Grooverr change a file while they are not connected, a sync tool
 ### Merge the hearts of a conflict copy
 
 - No work for the person. But a tool can keep old copies, and one of them brings back hearts that the player removed since.
+
+### Guess the folder of the courses on the machine of the game
+
+- No setting. But the normal folder has the name of the computer's user in it, and a portable game can be anywhere.
 
 ### Database as the truth, with export to the game
 

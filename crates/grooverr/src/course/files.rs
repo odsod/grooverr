@@ -1,7 +1,7 @@
 //! The files of the courses, and their rows in the index.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -10,7 +10,7 @@ use grooverr_core::{
     course::{parse, song_folders},
     id::from_name_and,
 };
-use grooverr_deadsync::course::banner;
+use grooverr_deadsync::course::{banner, score_hash};
 use grooverr_proto::v1::{Course, Problem, course::entry::Pick};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -124,6 +124,9 @@ struct Read {
 pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
     let root = app.config.courses_dir.clone();
     let folder = root.clone();
+    // A game on this machine, or one with a shared disk, can use the same folder.
+    let mut game_folders = app.config.game_courses_dirs.clone();
+    game_folders.push(root.to_string_lossy().into_owned());
     let read =
         move |conn: &Connection| Ok((known_all(conn, &folder)?, created::list(conn, "courses")?));
     let (known, made) = app.db.read(read).await?;
@@ -141,9 +144,35 @@ pub async fn read_files(app: &App, _: &FilesLock) -> Result<Found, Error> {
         for course in &read.changed {
             save(tx, course)?;
         }
+        save_hashes(tx, &game_folders)?;
         Ok(Found::default())
     };
     app.db.write(&Caller::server(), write).await
+}
+
+/// Writes the names under which the games keep the scores of the courses, if they are other ones than before.
+fn save_hashes(conn: &Connection, game_folders: &[String]) -> Result<(), Error> {
+    let pairs = |sql: &str| -> Result<Vec<(String, i64)>, Error> {
+        let mut rows = conn.prepare_cached(sql)?;
+        let rows = rows.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    };
+    let mut wanted = BTreeMap::new();
+    for (file, course) in pairs("SELECT file, id FROM course")? {
+        for folder in game_folders {
+            wanted.insert(score_hash(folder, &file), course);
+        }
+    }
+    let saved = pairs("SELECT hash, course FROM course_hash")?;
+    if wanted == saved.into_iter().collect() {
+        return Ok(());
+    }
+    conn.execute("DELETE FROM course_hash", [])?;
+    let mut insert = conn.prepare_cached("INSERT INTO course_hash (hash, course) VALUES (?, ?)")?;
+    for (hash, course) in wanted {
+        insert.execute(params![hash, course])?;
+    }
+    Ok(())
 }
 
 /// `made` are the courses that calls made. The index can lack them after an upgrade.

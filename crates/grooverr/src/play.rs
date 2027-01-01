@@ -33,19 +33,22 @@ const SELECT: &str =
     "SELECT play.path, play.type, play.hash, play.play_time, play.receive_time, play.indexers,
     play.score_percent, play.ex_score_percent, play.hard_ex_score_percent, play.grade,
     play.passed, play.fail_offset_seconds, play.music_rate, play.judgments,
-    chart.path AS chart_path, song.path AS song_path, ifnull(song.display_name, play.display_name) AS display_name,
+    chart.path AS chart_path, song.path AS song_path, course.path AS course_path,
+    coalesce(song.display_name, course.display_name, play.display_name) AS display_name,
     chart.steps_type, chart.level";
 
 const FROM: &str = "FROM play
     JOIN player ON player.id = play.player
     LEFT JOIN chart ON play.type = 'CHART' AND chart.path = 'charts/' || play.hash
-    LEFT JOIN song ON song.id = chart.song";
+    LEFT JOIN song ON song.id = chart.song
+    LEFT JOIN course_hash ON play.type = 'COURSE' AND course_hash.hash = play.hash
+    LEFT JOIN course ON course.id = course_hash.course";
 
 // The filter names come from `play.proto`. The numbers of the judgments are in `play.judgments`.
 const FIELDS: &[Field] = &[
     Field {
         name: "display_name",
-        sql: "ifnull(song.display_name, play.display_name)",
+        sql: "coalesce(song.display_name, course.display_name, play.display_name)",
         kind: Kind::Text,
     },
     Field {
@@ -55,7 +58,7 @@ const FIELDS: &[Field] = &[
     },
     Field {
         name: "course",
-        sql: "NULL",
+        sql: "course.path",
         kind: Kind::Path(Some(("course", "path"))),
     },
     Field {
@@ -70,7 +73,7 @@ const FIELDS: &[Field] = &[
     },
     Field {
         name: "unresolved_course",
-        sql: "CASE WHEN play.type = 'COURSE' THEN play.hash END",
+        sql: "CASE WHEN play.type = 'COURSE' AND course.path IS NULL THEN play.hash END",
         kind: Kind::Text,
     },
     Field {
@@ -217,7 +220,7 @@ const ORDERS: &[Order] = &[
     ("receive_time", "play.receive_time"),
     (
         "display_name",
-        "ifnull(song.display_name, play.display_name) COLLATE NOCASE",
+        "coalesce(song.display_name, course.display_name, play.display_name) COLLATE NOCASE",
     ),
     ("level", "chart.level"),
     ("score_percent", "play.score_percent"),
@@ -331,18 +334,17 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
         }),
         _ => None,
     };
-    let unresolved = |hash: &str, course: bool| PlayedParts {
-        played: if course {
-            Played::UnresolvedCourse(hash.to_owned())
-        } else {
-            Played::UnresolvedChart(hash.to_owned())
-        },
+    let course = row.get::<_, Option<String>>("course_path")?;
+    let without_chart = |played| PlayedParts {
+        played,
         song: None,
         steps_type: None,
         level: None,
     };
     let parts = match kind {
-        Type::COURSE => unresolved(&hash, true),
+        Type::COURSE => {
+            without_chart(course.map_or(Played::UnresolvedCourse(hash), Played::Course))
+        }
         Type::CHART => match chart {
             Some(chart) => PlayedParts {
                 played: Played::Chart(chart.chart),
@@ -350,9 +352,9 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
                 steps_type: Some(chart.steps_type),
                 level: Some(chart.level),
             },
-            None => unresolved(&hash, false),
+            None => without_chart(Played::UnresolvedChart(hash)),
         },
-        Type::TYPE_UNSPECIFIED => unresolved(&hash, false),
+        Type::TYPE_UNSPECIFIED => without_chart(Played::UnresolvedChart(hash)),
     };
     let play_time = row::time(row, "play_time")?;
     Ok(Play {

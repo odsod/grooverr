@@ -1,6 +1,8 @@
-//! Course files, as DeadSync finds their images.
+//! Course files, as DeadSync finds their images and names their scores.
 
 use std::path::{Path, PathBuf};
+
+use deadsync_simfile::course_selection::course_score_hash;
 
 /// Finds the banner of a course file, as DeadSync does.
 #[must_use]
@@ -8,8 +10,45 @@ pub fn banner(course_file: &Path, tag: &str) -> Option<PathBuf> {
     rssp::course::resolve_course_banner_path(course_file, tag)
 }
 
+/// The name under which a game keeps the scores of a course, such as `course-72d448c0ec092b36`. It comes from the full path of
+/// the file on the machine of the game, which can be one with Windows.
+///
+/// `folder` is the full path of its courses, and `file` the place of the course in it, with `/`.
+#[must_use]
+pub fn score_hash(folder: &str, file: &str) -> String {
+    let path = if folder.starts_with('/') {
+        format!("{}/{file}", folder.trim_end_matches('/'))
+    } else {
+        format!(
+            r"{}\{}",
+            folder.trim_end_matches('\\'),
+            file.replace('/', r"\")
+        )
+    };
+    course_score_hash(Path::new(&path))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_scores_of_a_course_are_under_its_path_on_the_machine_of_the_game() {
+        // Worked out with another program: XXH64 of the path, with the seed of DeadSync.
+        for (folder, hash) in [
+            (
+                "/home/ann/.local/share/deadsync/courses",
+                "course-72d448c0ec092b36",
+            ),
+            (
+                "/home/ann/.local/share/deadsync/courses/",
+                "course-72d448c0ec092b36",
+            ),
+            (r"C:\Games\DeadSync\courses", "course-17e4fa8b5662cfc3"),
+            ("C:\\Games\\DeadSync\\courses\\", "course-17e4fa8b5662cfc3"),
+        ] {
+            assert_eq!(super::score_hash(folder, "Ours/Long.crs"), hash, "{folder}");
+        }
+    }
+
     use rssp::course::{CourseSong, StepsSpec};
 
     use grooverr_core::course;

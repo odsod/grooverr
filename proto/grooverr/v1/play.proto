@@ -62,8 +62,9 @@ message Play {
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
       (buf.validate.field).string.pattern = "^[0-9a-f]{16}$"
     ];
-    // Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash,
-    // because the game does not save the name.
+    // Set in place of `course` if the library has no such course. The text from the file: `course-` and a hash of the path
+    // that the course has on the machine of the game, because the game does not save the name. If the course is in the
+    // library, the setting `GROOVERR_GAME_COURSES_DIRS` lacks the folder of that game.
     string unresolved_course = 7 [
       (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
       (buf.validate.field).string.pattern = "^course-[0-9a-f]{16}$"
