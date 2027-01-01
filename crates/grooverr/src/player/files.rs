@@ -259,7 +259,7 @@ struct Profiles {
 
 fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
     let folder = profiles.display().to_string();
-    let folders = match list(profiles) {
+    let mut folders = match list(profiles) {
         Err(error) => {
             let problem = problems::storage_failed(&folder, &format!("cannot be read: {error}"));
             return Profiles {
@@ -271,6 +271,8 @@ fn read_all(files: &FilesLock, profiles: &Path, known: &Known) -> Profiles {
         }
         Ok(folders) => folders.unwrap_or_default(),
     };
+    // A sync tool keeps its own files here, such as `.stignore`. What we cannot look at stays, because it can be a player.
+    folders.retain(|folder| !folder.is_file());
     if folders.is_empty() && known.had_some {
         let what = "is gone or empty, but had players before. Is its disk there";
         let problem = problems::storage_failed(&folder, what);
