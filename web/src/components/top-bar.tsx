@@ -9,7 +9,7 @@ import {
   UserIcon,
   UsersIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Logo } from "@/components/logo";
 import { PlaceTabs } from "@/components/places";
@@ -33,14 +33,14 @@ const MODE_NAMES: Record<Mode, string> = { system: "As the system", light: "Ligh
 
 type TopBarProps = {
   user: User;
-  /** How many things a person must correct. */
-  problemCount: number;
+  /** What goes on in all of Grooverr, beside the user (ADR-0049). */
+  signs: ReactNode;
   onHelp: () => void;
   onLogout: () => void;
 };
 
 /** The top of each page: the logo, and what belongs to the person. */
-export function TopBar({ user, problemCount, onHelp, onLogout }: TopBarProps) {
+export function TopBar({ user, signs, onHelp, onLogout }: TopBarProps) {
   const [mode, changeMode] = useState(savedMode);
   const change = (value: string) => {
     const next = MODES.find((known) => known === value) ?? "system";
@@ -59,78 +59,75 @@ export function TopBar({ user, problemCount, onHelp, onLogout }: TopBarProps) {
         </Link>
         <PlaceTabs />
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost">
-            <UserIcon />
-            {user.displayName}
-            {problemCount > 0 && (
-              <span className="size-2 rounded-full bg-destructive">
-                <span className="sr-only">Something is wrong</span>
-              </span>
-            )}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>{ROLE_NAMES[user.role]}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuRadioGroup value={mode} onValueChange={change}>
-            {MODES.map((choice) => (
-              <DropdownMenuRadioItem key={choice} value={choice}>
-                {MODE_NAMES[choice]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link to="/settings/account">
+      <div className="flex items-center gap-1">
+        {signs}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="text-muted-foreground">
               <UserIcon />
-              Account
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/settings/library">
-              <FolderIcon />
-              Library folder
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/settings/sites">
-              <GlobeIcon />
-              Sites
-            </Link>
-          </DropdownMenuItem>
-          {user.role === Role.ADMIN && (
+              <span className="sr-only sm:not-sr-only">{user.displayName}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>{ROLE_NAMES[user.role]}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioGroup value={mode} onValueChange={change}>
+              {MODES.map((choice) => (
+                <DropdownMenuRadioItem key={choice} value={choice}>
+                  {MODE_NAMES[choice]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link to="/settings/people">
-                <UsersIcon />
-                People
+              <Link to="/settings/account">
+                <UserIcon />
+                Account
               </Link>
             </DropdownMenuItem>
-          )}
-          <DropdownMenuItem asChild>
-            <Link to="/settings/activity">
-              <HistoryIcon />
-              Activity
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/settings/health">
-              <HeartPulseIcon />
-              Health
-              {problemCount > 0 && <span className="ml-auto text-destructive tabular-nums">{problemCount}</span>}
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onHelp}>
-            <KeyboardIcon />
-            Shortcuts
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onLogout}>
-            <LogOutIcon />
-            Log out
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <DropdownMenuItem asChild>
+              <Link to="/settings/library">
+                <FolderIcon />
+                Library folder
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/settings/sites">
+                <GlobeIcon />
+                Sites
+              </Link>
+            </DropdownMenuItem>
+            {user.role === Role.ADMIN && (
+              <DropdownMenuItem asChild>
+                <Link to="/settings/people">
+                  <UsersIcon />
+                  People
+                </Link>
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem asChild>
+              <Link to="/settings/activity">
+                <HistoryIcon />
+                Activity
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/settings/health">
+                <HeartPulseIcon />
+                Health
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onHelp}>
+              <KeyboardIcon />
+              Shortcuts
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onLogout}>
+              <LogOutIcon />
+              Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </header>
   );
 }

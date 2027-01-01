@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => {
   page.on("console", (message) => expect(message.text()).not.toContain("Content Security Policy"));
 });
 
-const openMenu = (page: Page) => page.getByRole("banner").getByRole("button").click();
+const openMenu = (page: Page) => page.getByRole("banner").getByRole("button", { name: "alice" }).click();
 
 /** Without the heading. */
 const charts = (page: Page) =>

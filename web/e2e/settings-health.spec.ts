@@ -1,15 +1,15 @@
 import { expect } from "@playwright/test";
 
-import { logIn, test } from "./server.ts";
+import { logIn, PASSWORD, test } from "./server.ts";
 
 const issue = (id: string, resource: string, problem: object) => ({ path: `health-issues/${id}`, resource, problem });
 
-test("all is well, until something must be corrected", async ({ page, grooverr }) => {
+test("AC-40: all is well, until an Admin must correct something", async ({ page, browser, grooverr }) => {
   await grooverr.setUp();
   await page.goto("/settings/health");
   await logIn(page);
   await expect(page.getByText("All is well")).toBeVisible();
-  await expect(page.getByText("Something is wrong")).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Health/ })).toBeHidden();
 
   const results = [
     issue("a", "indexers/etterna-online", { reason: "INDEXER_CHANGED", message: "The site has a new page." }),
@@ -29,10 +29,24 @@ test("all is well, until something must be corrected", async ({ page, grooverr }
     "The game leaves out songs of Deep Pack",
   );
   // Only what must be corrected counts for the sign.
-  await page.getByRole("button", { name: "alice Something is wrong" }).click();
-  await expect(page.getByRole("menuitem", { name: "Health 1" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await list.getByRole("link", { name: "Sites" }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await page.getByRole("button", { name: "Health, 1 to correct" }).click();
+  const panel = page.getByRole("dialog", { name: "Health" });
+  await expect(panel).toContainText("The site has a new page.");
+  await expect(panel).not.toContainText("Deep Pack");
+
+  // A Member cannot correct it.
+  await grooverr.call("UserService/CreateUser", { id: "bob", user: { password: PASSWORD } });
+  const other = await (await browser.newContext()).newPage();
+  const asked = other.waitForResponse("**/grooverr.v1.DownloadService/ListDownloads*");
+  await other.goto(`${grooverr.url}/library`);
+  await logIn(other, "bob");
+  await asked;
+  await expect(other.getByRole("button", { name: "Downloads", exact: true })).toBeVisible();
+  await expect(other.getByRole("button", { name: /^Health/ })).toBeHidden();
+
+  await panel.getByRole("link", { name: "Sites" }).click();
+  await expect(panel).toBeHidden();
   await expect(page.getByRole("heading", { name: "Sites" })).toBeVisible();
 });
 
