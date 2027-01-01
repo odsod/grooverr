@@ -11,6 +11,8 @@ import { playCount } from "@/components/table/play-count";
 import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
+import type { Song } from "@/gen/api/grooverr/v1/song_pb";
+import { isOpened } from "@/songs/open-search";
 import { statColumns } from "@/songs/song-stats";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
 import { firstOf, fits, type SongLine, useOpenSong } from "@/songs/use-open-song";
@@ -117,7 +119,7 @@ export function SongRow({ row, layout }: { row: Row<Features, SongLine>; layout:
   const line = row.original;
   const { charts, open } = line;
   const openSong = useOpenSong(line);
-  const isOpen = charts.some((chart) => chart.path === open);
+  const isOpen = charts.some((chart) => isOpened(open, line.song.path, chart.path));
   const place = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
     if (isOpen) place.current?.scrollIntoView({ block: "nearest" });
@@ -136,9 +138,14 @@ export function SongRow({ row, layout }: { row: Row<Features, SongLine>; layout:
   );
 }
 
+/** A song that cannot be read says why. */
+function whyEmpty({ problems }: Song): string {
+  return problems.map(({ message }) => message).join(" ") || "No steps in this style";
+}
+
 function SongLevels({ line }: { line: SongLine }) {
   const { song, charts, open, onOpen } = line;
-  if (charts.length === 0) return <span className="text-muted-foreground">No steps in this style</span>;
+  if (charts.length === 0) return <span className="text-muted-foreground">{whyEmpty(song)}</span>;
   const levels = charts.flatMap((chart) => {
     const steps = stepsIn(song, chart);
     if (!steps) return [];
@@ -146,8 +153,8 @@ function SongLevels({ line }: { line: SongLine }) {
     const chip = (
       <button
         type="button"
-        aria-current={chart.path === open}
-        onClick={() => onOpen(chart.path)}
+        aria-current={isOpened(open, song.path, chart.path)}
+        onClick={() => onOpen({ chart: chart.path, song: song.path })}
         className={cn(
           "flex w-10 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
           !fits(line, chart) && "opacity-30",

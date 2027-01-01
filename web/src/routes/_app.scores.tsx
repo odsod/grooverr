@@ -15,7 +15,7 @@ import { LevelChart } from "@/scores/level-chart";
 import { PlayTable } from "@/scores/play-table";
 import { findWins } from "@/scores/progress";
 import { useAllPlays } from "@/scores/use-all-plays";
-import { type OpenSearch, readOpenSearch } from "@/songs/open-search";
+import { type Opened, type OpenSearch, readOpenSearch } from "@/songs/open-search";
 
 /** How many rows show at first. */
 const ROWS = 200;
@@ -46,10 +46,10 @@ function ScoresPage() {
 
 /** The plays of a player, the last first, and how many were passed at each level. */
 function Scores({ player }: { player: string }) {
-  const { chart, level, doubles } = Route.useSearch();
+  const { chart, song, level, doubles } = Route.useSearch();
   const navigate = Route.useNavigate();
   const change = (next: ScoresSearch) => void navigate({ search: (old) => ({ ...old, ...next }), replace: true });
-  const open = (next: string | undefined) => change({ chart: next });
+  const open = (next: Opened) => change(next);
 
   const stats = useQuery(PlayerService.method.getPlayerStats, { path: `${player}/stats` });
   const stepsType = doubles ? StepsType.DANCE_DOUBLE : StepsType.DANCE_SINGLE;
@@ -65,7 +65,7 @@ function Scores({ player }: { player: string }) {
       title="Scores"
       note={list.data && counted(plays.length, "play")}
       tools={<PlayerMenu />}
-      details={chart && <OpenChart path={chart} onOpen={open} />}
+      details={chart && <OpenChart path={chart} song={song} onOpen={open} />}
     >
       {error && <ErrorNotice error={error} />}
       {/* The charts scroll away with the list, because both need much room. */}

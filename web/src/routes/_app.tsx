@@ -5,6 +5,7 @@ import { createFileRoute, Outlet, redirect, retainSearchParams, useRouter } from
 import { useCallback, useEffect, useState } from "react";
 
 import { isSignedOut, meQuery, onSessionEnd } from "@/api/client";
+import { ErrorNotice } from "@/components/notice";
 import { PlaceBar } from "@/components/places";
 import { ShortcutList } from "@/components/shortcut-list";
 import { TopBar } from "@/components/top-bar";
@@ -83,6 +84,7 @@ function App() {
         onHelp={() => setHelpIsOpen(true)}
         onLogout={() => logout.mutate({ path: "users/me/sessions/current" })}
       />
+      {logout.error && <ErrorNotice error={logout.error} className="m-3" />}
       <PreviewProvider>
         <PreviewFrame>
           <Outlet />

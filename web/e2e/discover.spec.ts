@@ -180,8 +180,8 @@ test("choose filters, see them as labels, and take one away", async ({ page, gro
   await page.getByRole("button", { name: "Filters" }).click();
   const area = page.getByRole("toolbar", { name: "Filters" });
   await area.getByRole("button", { name: "Level" }).click();
-  await page.getByRole("menuitem", { name: "9", exact: true }).click();
-  await page.getByRole("menuitem", { name: "11", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "9", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "11", exact: true }).click();
   await page.keyboard.press("Escape");
   // All kinds that can use the filter show.
   await expect(tab(page, /^All/)).toHaveAttribute("aria-selected", "true");

@@ -16,7 +16,7 @@ import { type Line, toLines, toSections } from "@/playlists/lines";
 import { PlaylistMenu } from "@/playlists/playlist-menu";
 import { useCanChange } from "@/playlists/use-can-change";
 import { usePlaylist, usePlaylistSongs, useWritePlaylist } from "@/playlists/use-playlists";
-import { readOpenSearch } from "@/songs/open-search";
+import { type Opened, readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch } from "@/songs/play-style";
 import { SongRow, useSongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
@@ -34,9 +34,9 @@ function PlaylistPage() {
 
 /** The songs of a playlist, below its headings, and how to change them. */
 function PlaylistOf({ path }: { path: string }) {
-  const { chart } = Route.useSearch();
+  const opened = Route.useSearch();
   const navigate = Route.useNavigate();
-  const open = (next: string | undefined) => void navigate({ search: { chart: next }, replace: true });
+  const open = (next: Opened) => void navigate({ search: next, replace: true });
 
   const playlist = usePlaylist(path);
   const songs = usePlaylistSongs(path);
@@ -45,11 +45,11 @@ function PlaylistOf({ path }: { path: string }) {
   const entries = sections.flatMap((section) => section.entries);
   const inOrder = entries.flatMap(({ line }) => found.get(line.value ?? "") ?? []);
   const [isEditing, setIsEditing] = useState(false);
-  useSongList(inOrder, chart, open, { hasKeys: !isEditing });
+  useSongList(inOrder, opened, open, { hasKeys: !isEditing });
   // A song can be in the list more than once, but it has one row in the table.
   const { table, layout, menu, measure } = useSongTable({
     songs: songs.data ?? [],
-    open: chart,
+    open: opened,
     onOpen: open,
     withPack: true,
   });
@@ -106,7 +106,7 @@ function PlaylistOf({ path }: { path: string }) {
           )}
         </>
       }
-      details={chart && <OpenChart path={chart} onOpen={open} />}
+      details={opened.chart && <OpenChart path={opened.chart} song={opened.song} onOpen={open} />}
     >
       {error && <ErrorNotice error={error} />}
       {!isReady && !error && <Loading />}

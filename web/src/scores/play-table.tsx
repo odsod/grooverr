@@ -14,6 +14,7 @@ import { type Play, Play_Type, PlaySchema } from "@/gen/api/grooverr/v1/play_pb"
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { gradeText } from "@/scores/grade";
 import { firstRows, type PlayWithWin, type Win } from "@/scores/progress";
+import type { Opened } from "@/songs/open-search";
 
 const STYLES = new Map([
   [StepsType.DANCE_SINGLE, "Singles"],
@@ -166,7 +167,7 @@ type PlayTableProps = {
   count: number;
   /** The path of the open chart. */
   open: string | undefined;
-  onOpen: (chart: string) => void;
+  onOpen: (next: Opened) => void;
 };
 
 /** Plays below their days. A press opens the chart, if the library has it. */
@@ -183,7 +184,7 @@ export function PlayTable({ plays, count, open, onOpen }: PlayTableProps) {
       <TableHeading table={table} layout={layout} menu={menu} />
       {firstRows(plays, count).map(({ day, plays: ofDay, note }) => (
         <TableSection key={day} name={day} note={note}>
-          {ofDay.map(({ play: { path, played } }) => {
+          {ofDay.map(({ play: { path, played, song } }) => {
             const chart = played.case === "chart" ? played.value : undefined;
             return (
               <TableRow
@@ -191,7 +192,7 @@ export function PlayTable({ plays, count, open, onOpen }: PlayTableProps) {
                 row={table.getRow(path)}
                 layout={layout}
                 isOpen={chart !== undefined && chart === open}
-                onPress={chart === undefined ? undefined : () => onOpen(chart)}
+                onPress={chart === undefined ? undefined : () => onOpen({ chart, song })}
                 isFixed
                 className="[content-visibility:auto]"
               />

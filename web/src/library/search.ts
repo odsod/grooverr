@@ -2,6 +2,7 @@ import { quote } from "@/api/filter";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import type { PackGroup } from "@/library/use-library";
 import { type LevelRange, readLevel } from "@/songs/levels";
+import { type OpenSearch, readOpenSearch } from "@/songs/open-search";
 
 const TYPES = ["all", "packs", "songs", "charts"] as const;
 
@@ -40,31 +41,31 @@ const SORTS = FIELDS.flatMap((field) => [field, `-${field}`]);
 export const LOWEST_MOVEMENT = 7;
 
 /** What the address of the library says: what to search for, and what is open. */
-export type LibrarySearch = LevelRange & {
-  q?: string | undefined;
-  /** What a chart must play like, from and to. */
-  likeMin?: number | undefined;
-  likeMax?: number | undefined;
-  bpm?: keyof typeof BPMS | undefined;
-  length?: keyof typeof LENGTHS | undefined;
-  played?: keyof typeof PLAYED | undefined;
-  /** Only those with a heart. */
-  heart?: true | undefined;
-  /** The path of the event that the pack belongs to. */
-  event?: string | undefined;
-  /** What the sites call the pack. */
-  tag?: string | undefined;
-  /** Which type of result shows. It is there in each search, also in one without words. */
-  show?: (typeof TYPES)[number] | undefined;
-  /** The `order_by` of the charts. */
-  sort?: string | undefined;
-  pack?: string | undefined;
-  chart?: string | undefined;
-};
+export type LibrarySearch = LevelRange &
+  OpenSearch & {
+    q?: string | undefined;
+    /** What a chart must play like, from and to. */
+    likeMin?: number | undefined;
+    likeMax?: number | undefined;
+    bpm?: keyof typeof BPMS | undefined;
+    length?: keyof typeof LENGTHS | undefined;
+    played?: keyof typeof PLAYED | undefined;
+    /** Only those with a heart. */
+    heart?: true | undefined;
+    /** The path of the event that the pack belongs to. */
+    event?: string | undefined;
+    /** What the sites call the pack. */
+    tag?: string | undefined;
+    /** Which type of result shows. It is there in each search, also in one without words. */
+    show?: (typeof TYPES)[number] | undefined;
+    /** The `order_by` of the charts. */
+    sort?: string | undefined;
+    pack?: string | undefined;
+  };
 
 /** Reads the address. What makes no sense in it is left out. */
 export function readLibrarySearch(search: Record<string, unknown>): LibrarySearch {
-  const { q, event, tag, pack, chart } = search;
+  const { q, event, tag, pack } = search;
   const bpm = keyOf(BPMS, search.bpm);
   const length = keyOf(LENGTHS, search.length);
   const played = keyOf(PLAYED, search.played);
@@ -90,7 +91,7 @@ export function readLibrarySearch(search: Record<string, unknown>): LibrarySearc
     ...(show && { show }),
     ...(sort && { sort }),
     ...(typeof pack === "string" && { pack }),
-    ...(typeof chart === "string" && { chart }),
+    ...readOpenSearch(search),
   };
 }
 
@@ -171,6 +172,28 @@ export const NO_FILTERS = {
   event: undefined,
   tag: undefined,
 } satisfies LibrarySearch;
+
+/** What a search asks for, in words, and the change that takes each of it away. */
+export function labelsOf(search: LibrarySearch, eventName: (path: string) => string) {
+  const { q, min, max, likeMin, likeMax, bpm, length, played, heart, event, tag } = search;
+  const labels: { text: string | undefined | false; without: LibrarySearch }[] = [
+    { text: q, without: { q: undefined } },
+    { text: rangeText("Level", min, max), without: { min: undefined, max: undefined } },
+    { text: rangeText("Plays like", likeMin, likeMax), without: { likeMin: undefined, likeMax: undefined } },
+    { text: bpm && BPMS[bpm].name, without: { bpm: undefined } },
+    { text: length && LENGTHS[length].name, without: { length: undefined } },
+    { text: played && (played === "yes" ? "Played" : "Not played"), without: { played: undefined } },
+    { text: heart && "Hearts", without: { heart: undefined } },
+    { text: event && eventName(event), without: { event: undefined } },
+    { text: tag, without: { tag: undefined } },
+  ];
+  return labels.flatMap(({ text, without }) => (text ? [{ text, without }] : []));
+}
+
+function rangeText(name: string, min: number | undefined, max: number | undefined): string | undefined {
+  if (min === undefined && max === undefined) return undefined;
+  return `${name} ${min === max ? min : [min ?? "0", max ?? ""].join("–")}`;
+}
 
 /** If it has a filter that is about songs and charts, so that no pack fits. */
 export function hasSongFilter(search: LibrarySearch): boolean {

@@ -4,12 +4,13 @@ import { Link } from "@tanstack/react-router";
 import { CompassIcon } from "lucide-react";
 
 import { FEW, Few } from "@/components/few";
-import { ErrorNotice, Notice } from "@/components/notice";
+import { ErrorNotice } from "@/components/notice";
 import { ListBox, Loading } from "@/components/page";
 import { ResultTabs } from "@/components/result-tabs";
 import { Button } from "@/components/ui/button";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
 import { ChartResults } from "@/library/chart-results";
+import { NothingFits } from "@/library/nothing-fits";
 import { PackList, PackTree } from "@/library/pack-tree";
 import {
   chartFilter,
@@ -24,6 +25,7 @@ import { SearchFilters } from "@/library/search-filters";
 import { SongResults } from "@/library/song-results";
 import { useFoundSongs } from "@/library/use-found-songs";
 import type { PackGroup } from "@/library/use-library";
+import { CLOSED } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
@@ -40,8 +42,9 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
   const { show = "all", q, event, tag } = asked;
   const { stepsType } = usePlayStyle();
   const isOfPacks = hasPackFilter(asked);
-  // Without words and without a filter for packs, all would fit.
-  const found = (q === undefined && !isOfPacks) || hasSongFilter(asked) ? [] : findPacks(groups, asked);
+  // Without words and without a filter for packs, all fit. That says something only in their own tab.
+  const isAll = q === undefined && !isOfPacks;
+  const found = (isAll && show !== "packs") || hasSongFilter(asked) ? [] : findPacks(groups, asked);
   const search: SongSearch = {
     ...asked,
     packs: isOfPacks
@@ -61,7 +64,6 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
     { type: "songs", name: "Songs", total: songs.data?.pages[0]?.totalSize },
     { type: "charts", name: "Charts", total: charts.data?.totalSize },
   ] as const;
-  const onOpen = (chart: string) => onChange({ chart });
   return (
     <>
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-6">
@@ -69,7 +71,7 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
         <SearchFilters
           packs={groups.flatMap((group) => group.packs)}
           search={asked}
-          onChange={(next) => onChange({ ...next, chart: undefined })}
+          onChange={(next) => onChange({ ...next, ...CLOSED })}
         />
       </div>
       {/* A new search starts at the top of its list. */}
@@ -82,16 +84,19 @@ export function SearchResults({ groups, search: asked, onChange }: SearchResults
           onChange={onChange}
         />
       )}
-      {show === "songs" && <SongResults key={songFilter(search, stepsType)} search={search} onOpen={onOpen} />}
+      {show === "songs" && (
+        <SongResults key={songFilter(search, stepsType)} search={search} onChange={onChange} onOpen={onChange} />
+      )}
       {show === "charts" && (
         <ChartResults
           key={chartFilter(search, stepsType)}
           search={search}
-          onOpen={onOpen}
+          onChange={onChange}
+          onOpen={onChange}
           onSort={(sort) => onChange({ sort })}
         />
       )}
-      {show === "packs" && packs.length === 0 && <Notice title="No packs">No pack or series fits the search.</Notice>}
+      {show === "packs" && packs.length === 0 && <NothingFits title="No packs" search={asked} onChange={onChange} />}
       {show === "packs" && packs.length > 0 && <PackTree groups={found} open={search} onChange={onChange} />}
       {search.q !== undefined && (
         <Button asChild variant="ghost" className="shrink-0 self-start text-primary">
@@ -114,19 +119,18 @@ type AllResultsProps = Pick<SearchResultsProps, "onChange"> & {
 /** The first few packs and songs. The charts have only their own tab, because here they would be the same songs again. */
 function AllResults({ packs, songs, search, onChange }: AllResultsProps) {
   const page = songs.data?.pages[0];
-  const onOpen = (chart: string) => onChange({ chart });
-  useSongList(page?.songs ?? [], search.chart, onOpen);
+  useSongList(page?.songs ?? [], search, onChange);
   if (songs.error) return <ErrorNotice error={songs.error} />;
   if (!page) return <Loading />;
   if (packs.length + page.totalSize === 0)
-    return <Notice title="Nothing found">No pack or song fits the search.</Notice>;
+    return <NothingFits title="Nothing found" search={search} onChange={onChange} />;
   return (
     <ListBox>
       <Few name="Packs" total={packs.length} onAll={() => onChange({ show: "packs" })}>
-        <PackList packs={packs.slice(0, FEW)} onOpen={(pack) => onChange({ show: "packs", pack, chart: undefined })} />
+        <PackList packs={packs.slice(0, FEW)} onOpen={(pack) => onChange({ show: "packs", pack, ...CLOSED })} />
       </Few>
       <Few name="Songs" total={page.totalSize} onAll={() => onChange({ show: "songs" })}>
-        <SongTable name="Songs" songs={page.songs} open={search.chart} onOpen={onOpen} withPack levels={search} />
+        <SongTable name="Songs" songs={page.songs} open={search} onOpen={onChange} withPack levels={search} />
       </Few>
     </ListBox>
   );

@@ -19,6 +19,10 @@ export class Playback {
   #state = START;
   /** Without sound: where it was, at which time of the computer. */
   #silent = { position: 0, at: 0 };
+  /** The next song is on its way. */
+  #isWaiting = false;
+  /** Asks again for a song that did not come. Not set if the last one did. */
+  #askAgain: (() => void) | undefined;
 
   constructor() {
     this.#audio.addEventListener("play", () => this.#follow());
@@ -34,24 +38,36 @@ export class Playback {
 
   /** Starts a song. `url` is empty if it has no music. */
   load(url: string, position: number) {
-    this.wait();
+    // A person can press "Pause" while they wait for it.
+    const isPaused = this.#isWaiting && !this.#state.isPlaying;
+    this.stop();
     this.#silent = { position, at: performance.now() };
-    if (url === "") {
-      this.#goSilent("This song has no music.");
-      return;
+    if (url === "") this.#goSilent("This song has no music.");
+    else {
+      this.#audio.src = url;
+      this.#audio.currentTime = position;
+      if (!isPaused) this.#set({ isPlaying: true });
     }
-    this.#audio.src = url;
-    this.#audio.currentTime = position;
-    this.play();
+    if (isPaused) this.pause();
+    else this.play();
   }
 
   /** Until the next song is there. It plays then, so for a person it plays already. */
   wait() {
     this.stop();
+    this.#isWaiting = true;
     this.#set({ isPlaying: true });
   }
 
+  /** It does not come. The next press on "Play" asks again. */
+  fail(askAgain: () => void) {
+    this.stop();
+    this.#askAgain = askAgain;
+  }
+
   stop() {
+    this.#isWaiting = false;
+    this.#askAgain = undefined;
     this.#audio.pause();
     this.#audio.removeAttribute("src");
     this.#audio.load();
@@ -59,6 +75,16 @@ export class Playback {
   }
 
   play() {
+    if (this.#askAgain) {
+      const askAgain = this.#askAgain;
+      this.wait();
+      askAgain();
+      return;
+    }
+    if (this.#isWaiting) {
+      this.#set({ isPlaying: true });
+      return;
+    }
     if (this.#state.noSound !== undefined) {
       this.#silent.at = performance.now();
       this.#set({ isPlaying: true });

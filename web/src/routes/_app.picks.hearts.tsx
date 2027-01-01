@@ -7,7 +7,7 @@ import { ListBox, Loading, Page } from "@/components/page";
 import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { useHeartSongs } from "@/playlists/use-playlists";
-import { readOpenSearch } from "@/songs/open-search";
+import { type Opened, readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
@@ -28,12 +28,12 @@ function HeartsPage() {
 
 /** The songs with a heart of a player. Each shows only the levels that have one. */
 function Hearts({ player }: { player: string }) {
-  const { chart } = Route.useSearch();
+  const opened = Route.useSearch();
   const navigate = Route.useNavigate();
-  const open = (next: string | undefined) => void navigate({ search: { chart: next }, replace: true });
+  const open = (next: Opened) => void navigate({ search: next, replace: true });
   const { name } = usePlayStyle();
   const { data: songs, error } = useHeartSongs(player);
-  useSongList(songs ?? [], chart, open);
+  useSongList(songs ?? [], opened, open);
   return (
     <Page
       from={<Link to="/picks">Picks</Link>}
@@ -45,7 +45,7 @@ function Hearts({ player }: { player: string }) {
           <PlayStyleSwitch />
         </>
       }
-      details={chart && <OpenChart path={chart} onOpen={open} />}
+      details={opened.chart && <OpenChart path={opened.chart} song={opened.song} onOpen={open} />}
     >
       {error && <ErrorNotice error={error} />}
       {!songs && !error && <Loading />}
@@ -54,7 +54,7 @@ function Hearts({ player }: { player: string }) {
       )}
       {songs && songs.length > 0 && (
         <ListBox>
-          <SongTable name="Songs" songs={songs} open={chart} onOpen={open} withPack />
+          <SongTable name="Songs" songs={songs} open={opened} onOpen={open} withPack />
         </ListBox>
       )}
     </Page>

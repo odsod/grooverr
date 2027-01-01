@@ -16,7 +16,7 @@ import { sumUp, toRows } from "@/courses/stages";
 import { useCourse, useCourseCharts, useWriteEntries } from "@/courses/use-courses";
 import type { Course_Entry } from "@/gen/api/grooverr/v1/course_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
-import { readOpenSearch } from "@/songs/open-search";
+import { type Opened, readOpenSearch } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 
 export const Route = createFileRoute("/_app/picks/courses/$course")({
@@ -32,9 +32,9 @@ function CoursePage() {
 
 /** The songs of a course in the order of play, and the rules that pick one in the game. */
 function CourseOf({ path }: { path: string }) {
-  const { chart } = Route.useSearch();
+  const opened = Route.useSearch();
   const navigate = Route.useNavigate();
-  const open = (next: string | undefined) => void navigate({ search: { chart: next }, replace: true });
+  const open = (next: Opened) => void navigate({ search: next, replace: true });
   const { stepsType } = usePlayStyle();
   const course = useCourse(path);
   const charts = useCourseCharts(course.data, stepsType);
@@ -78,7 +78,7 @@ function CourseOf({ path }: { path: string }) {
           )}
         </>
       }
-      details={chart && <OpenChart path={chart} onOpen={open} />}
+      details={opened.chart && <OpenChart path={opened.chart} song={opened.song} onOpen={open} />}
     >
       {error && <ErrorNotice error={error} />}
       {!isReady && !error && <Loading />}
@@ -93,7 +93,7 @@ function CourseOf({ path }: { path: string }) {
             {isEditing ? (
               <EntryEditor entries={entries} rows={rows} charts={charts.data ?? []} onChange={changeEntries} />
             ) : (
-              <StageTable stages={rows} open={chart} onOpen={open} />
+              <StageTable stages={rows} open={opened.chart} onOpen={open} />
             )}
           </ListBox>
         </>

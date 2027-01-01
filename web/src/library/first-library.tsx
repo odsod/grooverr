@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 
 import { meQuery } from "@/api/client";
 import { CopyText } from "@/components/copy-text";
+import { counted } from "@/components/counted";
 import { Notice } from "@/components/notice";
 import { Library_State } from "@/gen/api/grooverr/v1/library_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
@@ -15,6 +16,13 @@ export function FirstLibrary() {
   const problems = library?.problems ?? [];
   // An Editor can download. While Grooverr reads the folder, or cannot, or it is the wrong one, there are perhaps packs.
   const canStart = useIsEditor() && library?.state === Library_State.ACTIVE && problems.length === 0;
+  if (library?.state === Library_State.CREATING)
+    return (
+      <Notice title="Grooverr reads the library">
+        The first packs show here soon.
+        {library.pendingSongCount > 0 && ` ${counted(library.pendingSongCount, "song")} still to read.`}
+      </Notice>
+    );
   return (
     <Notice
       title="No packs"

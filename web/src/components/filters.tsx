@@ -30,7 +30,13 @@ export function Filters({ children, onClear, wraps = false }: FiltersProps) {
     <div
       role="toolbar"
       aria-label="Filters"
-      className={cn("flex items-center gap-2 p-0.5", wraps ? "flex-wrap" : "overflow-x-auto")}
+      className={cn(
+        "flex items-center gap-2 p-0.5",
+        wraps
+          ? "flex-wrap"
+          : // The end fades on a phone, where there is more than fits.
+            "overflow-x-auto max-md:mask-r-from-90% max-md:pr-10",
+      )}
     >
       {children}
       {onClear && (
@@ -192,6 +198,8 @@ export function LevelFilter({ name = "Level", first = 1, min, max, onChange }: L
           {levels.map((level) => (
             <DropdownMenuItem
               key={level}
+              role="menuitemcheckbox"
+              aria-checked={isSet && level >= (min ?? 0) && level <= (max ?? Infinity)}
               // It stays open for the second press.
               onSelect={(event) => {
                 event.preventDefault();

@@ -15,6 +15,7 @@ import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { type Publication, PublicationSchema } from "@/gen/api/grooverr/v1/publication_pb";
 import { PackRelease } from "@/library/pack-release";
 import { songsOfStyle, usePackSongs } from "@/library/use-library";
+import type { Opened, OpenSearch } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 import { SongTable } from "@/songs/song-row";
 import { useSongList } from "@/songs/use-song-list";
@@ -27,14 +28,13 @@ type LibraryPackProps = {
   publication: Publication | undefined;
   isOpen: boolean;
   onToggle: () => void;
-  /** The path of the open chart. */
-  chart: string | undefined;
-  onChart: (chart: string) => void;
+  opened: OpenSearch;
+  onOpen: (next: Opened) => void;
 };
 
 /** A pack of the library, and its songs if it is open. */
 export function LibraryPack(props: LibraryPackProps) {
-  const { pack, row, layout, publication, isOpen, onToggle, chart, onChart } = props;
+  const { pack, row, layout, publication, isOpen, onToggle, opened, onOpen } = props;
   const get = useGet();
   return (
     <PackRow
@@ -70,15 +70,15 @@ export function LibraryPack(props: LibraryPackProps) {
           </PublicationFacts>
         </div>
       )}
-      <PackSongs pack={pack} chart={chart} onChart={onChart} />
+      <PackSongs pack={pack} opened={opened} onOpen={onOpen} />
     </PackRow>
   );
 }
 
-function PackSongs({ pack, chart, onChart }: Pick<LibraryPackProps, "pack" | "chart" | "onChart">) {
+function PackSongs({ pack, opened, onOpen }: Pick<LibraryPackProps, "pack" | "opened" | "onOpen">) {
   const { data: songs, error, refetch } = usePackSongs(pack.path);
   const { stepsType } = usePlayStyle();
-  useSongList(songs ?? [], chart, onChart);
+  useSongList(songs ?? [], opened, onOpen);
   if (error)
     return (
       <ErrorNotice
@@ -93,5 +93,5 @@ function PackSongs({ pack, chart, onChart }: Pick<LibraryPackProps, "pack" | "ch
   // As high as the songs will be, so that nothing jumps when they come.
   if (!songs)
     return <div className="animate-pulse bg-muted" style={{ height: `${songsOfStyle(pack, stepsType) * 3}rem` }} />;
-  return <SongTable name={`Songs of ${pack.displayName}`} songs={songs} open={chart} onOpen={onChart} />;
+  return <SongTable name={`Songs of ${pack.displayName}`} songs={songs} open={opened} onOpen={onOpen} />;
 }

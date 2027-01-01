@@ -5,13 +5,16 @@ import { useCallback, useMemo } from "react";
 
 import { ChartList } from "@/charts/chart-list";
 import { useHearts } from "@/charts/use-hearts";
-import { ErrorNotice, Notice } from "@/components/notice";
+import { ErrorNotice } from "@/components/notice";
 import { Loading } from "@/components/page";
+import { Button } from "@/components/ui/button";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
 import { ChartService } from "@/gen/api/grooverr/v1/chart_service_pb";
-import { chartFilter, type SongSearch } from "@/library/search";
+import { NothingFits } from "@/library/nothing-fits";
+import { chartFilter, type LibrarySearch, type SongSearch } from "@/library/search";
 import { usePreviewList } from "@/preview/use-preview-list";
 import { shortcuts } from "@/shortcuts";
+import type { Opened } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 
 /** Large enough to go far at once, and still an answer of some milliseconds. */
@@ -19,12 +22,13 @@ const PAGE_SIZE = 500;
 
 type ChartResultsProps = {
   search: SongSearch;
-  onOpen: (chart: string) => void;
+  onChange: (change: LibrarySearch) => void;
+  onOpen: (next: Opened) => void;
   onSort: (sort: string) => void;
 };
 
 /** The charts of all packs that fit a search, one row for each, to compare them. */
-export function ChartResults({ search, onOpen, onSort }: ChartResultsProps) {
+export function ChartResults({ search, onChange, onOpen, onSort }: ChartResultsProps) {
   const { stepsType } = usePlayStyle();
   const list = useInfiniteQuery(
     ChartService.method.listCharts,
@@ -56,7 +60,7 @@ export function ChartResults({ search, onOpen, onSort }: ChartResultsProps) {
   const index = charts.findIndex((chart) => chart.path === search.chart);
   const move = (count: number) => {
     const next = charts[Math.min(Math.max(index + count, 0), charts.length - 1)];
-    if (next) onOpen(next.path);
+    if (next) onOpen(openedOf(next));
   };
   useHotkeys([
     { hotkey: shortcuts.next, callback: () => move(1) },
@@ -73,16 +77,28 @@ export function ChartResults({ search, onOpen, onSort }: ChartResultsProps) {
     [charts],
   );
   usePreviewList(listed, {
-    onFollow: search.chart === undefined ? undefined : ({ chart }) => chart !== undefined && onOpen(chart),
+    onFollow:
+      search.chart === undefined ? undefined : ({ chart, song }) => chart !== undefined && onOpen({ chart, song }),
     onMore: canLoad ? more : undefined,
   });
 
   const error = heartError ?? list.error;
   return (
     <>
-      {error && <ErrorNotice error={error} />}
+      {error && (
+        <ErrorNotice
+          error={error}
+          action={
+            list.error && (
+              <Button variant="outline" onClick={() => void (list.data ? fetchNextPage() : list.refetch())}>
+                Try again
+              </Button>
+            )
+          }
+        />
+      )}
       {list.isPending && <Loading />}
-      {list.data && total === 0 && <Notice title="No charts">None fits the search.</Notice>}
+      {list.data && total === 0 && <NothingFits title="No charts" search={search} onChange={onChange} />}
       {total > 0 && (
         <ChartList
           // Another order starts at its top.
@@ -94,10 +110,15 @@ export function ChartResults({ search, onOpen, onSort }: ChartResultsProps) {
           sort={search.sort}
           onSort={onSort}
           onHeart={onHeart}
-          onOpen={({ path }) => onOpen(path)}
+          onOpen={(chart) => onOpen(openedOf(chart))}
           onMore={canLoad ? more : undefined}
         />
       )}
     </>
   );
+}
+
+/** The list shows a chart once, with the level and the name of its first song. */
+function openedOf({ path, steps: [steps] }: Chart): Opened {
+  return { chart: path, song: steps?.song };
 }

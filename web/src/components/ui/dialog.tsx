@@ -1,3 +1,4 @@
+import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import { Dialog as Primitive } from "radix-ui";
@@ -29,7 +30,10 @@ export function DialogContent({ className, title, children, ...props }: DialogCo
             </Button>
           </Primitive.Close>
         </div>
-        {children}
+        {/* No key works on what is behind it. */}
+        <HotkeysProvider scope="dialog" exclusive>
+          {children}
+        </HotkeysProvider>
       </Primitive.Content>
     </Primitive.Portal>
   );

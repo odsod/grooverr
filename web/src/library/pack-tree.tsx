@@ -9,6 +9,7 @@ import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { LibraryPack } from "@/library/pack-row";
 import type { LibrarySearch } from "@/library/search";
 import type { PackGroup } from "@/library/use-library";
+import { CLOSED } from "@/songs/open-search";
 import { usePlayStyle } from "@/songs/play-style";
 
 type PackTreeProps = {
@@ -44,9 +45,9 @@ export function PackTree({ groups, closed = [], onToggle, open, onChange }: Pack
                 layout={layout}
                 publication={publications?.get(pack.path)}
                 isOpen={pack.path === open.pack}
-                onToggle={() => onChange({ pack: pack.path === open.pack ? undefined : pack.path, chart: undefined })}
-                chart={open.chart}
-                onChart={(chart) => onChange({ chart })}
+                onToggle={() => onChange({ pack: pack.path === open.pack ? undefined : pack.path, ...CLOSED })}
+                opened={open}
+                onOpen={onChange}
               />
             ))}
           </TableFold>
@@ -76,8 +77,8 @@ export function PackList({ packs, onOpen }: PackListProps) {
           publication={publications?.get(pack.path)}
           isOpen={false}
           onToggle={() => onOpen(pack.path)}
-          chart={undefined}
-          onChart={() => {}}
+          opened={CLOSED}
+          onOpen={() => {}}
         />
       ))}
     </Table>

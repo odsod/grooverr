@@ -15,6 +15,8 @@ export type Row = {
   min?: number | undefined;
   max?: number | undefined;
   difficulty?: Difficulty | undefined;
+  /** The path of the song, if the library has it. */
+  song?: string | undefined;
   /** Not set for a surprise, and for a song that has no such chart in this style. */
   chart?: Chart | undefined;
 };
@@ -43,6 +45,7 @@ export function toRows(entries: Course_Entry[], charts: Chart[]): Row[] {
           min: level,
           max: level,
           difficulty: steps.difficulty,
+          song: pick.value,
           chart,
         };
       }

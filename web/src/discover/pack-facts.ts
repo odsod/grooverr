@@ -77,7 +77,7 @@ export function usePackFacts() {
       tags: publication?.tags ?? pack.tags,
       songCount: pack.incomplete ? pack.songCount : songsOfStyle(pack, stepsType),
       isIncomplete: pack.incomplete,
-      levels: pack.levels,
+      levels: pack.levels.filter((each) => each.stepsType === stepsType),
       year: facts.year ?? (pack.year || undefined),
       playCount: pack.playCount,
       createTime: pack.createTime,

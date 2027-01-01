@@ -39,20 +39,20 @@ const songs = [
 export default (
   <div className="grid gap-4">
     <ListBox>
-      <SongTable name="Songs" songs={songs} open={undefined} onOpen={() => {}} />
+      <SongTable name="Songs" songs={songs} open={{}} onOpen={() => {}} />
     </ListBox>
     <ListBox>
       <SongTable
         name="Songs of many packs"
         songs={songs}
-        open={chartsOfLong[1]?.path}
+        open={{ chart: chartsOfLong[1]?.path }}
         onOpen={() => {}}
         withPack
         levels={{ min: 7, max: 9 }}
       />
     </ListBox>
     <div className="w-80">
-      <SongTable name="Songs on a phone" songs={songs} open={undefined} onOpen={() => {}} />
+      <SongTable name="Songs on a phone" songs={songs} open={{}} onOpen={() => {}} />
     </div>
   </div>
 );

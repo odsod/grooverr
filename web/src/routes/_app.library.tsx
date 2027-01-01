@@ -23,6 +23,7 @@ import { SearchResults } from "@/library/search-results";
 import { ofStyle, useLibrary } from "@/library/use-library";
 import { useIsEditor } from "@/playlists/use-can-change";
 import { shortcuts } from "@/shortcuts";
+import { CLOSED } from "@/songs/open-search";
 import { PlayStyleSwitch, usePlayStyle } from "@/songs/play-style";
 
 export const Route = createFileRoute("/_app/library")({ validateSearch: readLibrarySearch, component: Library });
@@ -64,7 +65,7 @@ function Library() {
               placeholder="Pack, song, artist or step artist"
               defaultValue={search.q ?? ""}
               // Without words, a search that is open stays open.
-              onChange={(q) => change({ q: q.trim() || undefined, show: search.show ?? "all", chart: undefined })}
+              onChange={(q) => change({ q: q.trim() || undefined, show: search.show ?? "all", ...CLOSED })}
               className="min-w-0 flex-1"
             />
             {isSearching ? (
@@ -79,7 +80,7 @@ function Library() {
               </Button>
             ) : (
               <>
-                <Button variant="outline" onClick={() => change({ show: "all", chart: undefined })}>
+                <Button variant="outline" onClick={() => change({ show: "all", ...CLOSED })}>
                   <SlidersHorizontalIcon />
                   Filters
                 </Button>
@@ -104,7 +105,7 @@ function Library() {
           </search>
         </>
       }
-      details={search.chart && <OpenChart path={search.chart} onOpen={(chart) => change({ chart })} />}
+      details={search.chart && <OpenChart path={search.chart} song={search.song} onOpen={change} />}
     >
       {error && (
         <ErrorNotice
