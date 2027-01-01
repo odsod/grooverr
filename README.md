@@ -37,7 +37,8 @@ To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 - See what a chart is about in the Grooverr Radar: speed, stream, holds, jumps, twist and tricks.
 - Hear a song and see its arrows in the browser.
 - Make playlists and courses, and set hearts. They show in the game.
-- See your scores, and what got better.
+- See your scores, and what got better. Your plays on ArrowCloud show too, if you link your player there.
+- Follow players of ArrowCloud, and find the packs and songs that they play.
 - See what the dance game sites know about the packs that you already have: event, step artists, tags and how much people play them. You do nothing for it,
   and your files stay as they are.
 - Find packs in one catalogue of StepManiaOnline, Etterna Online, ITGdb, the reenigne mirror, Simfile Archive and ddrpad.com: by what people play now,

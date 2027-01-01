@@ -22,7 +22,7 @@ If the person gave a direct archive URL, skip to step 3.
 
 The catalogue has the packs of all sites, once each. A pack there is a publication.
 
-Page: `/docs/ListPublications,ListPublicationSongs,GetPublicationStats,GetReleasePreview,GetIndexer`
+Page: `/docs/ListPublications,ListPublicationSongs,GetPublicationStats,GetReleasePreview,GetIndexer,ListIndexerPlayers,ListIndexerPlays`
 
 For a name:
 
@@ -39,6 +39,9 @@ If the person asks for something good and names nothing, use `ListPublications` 
 - Of an event: `event == "events/..."`. `ListEvents` has the paths.
 - By a step artist: `"step-artists/..." in step_artists`. `ListStepArtists` has the paths, and finds who is popular or still makes packs: sort by `-arrowcloud_weekly_play_count`, `-itgcontent_score` or
   `-latest_publish_time`. Those plays are of whole packs, also of those by many people, so do not say that they are of the charts of one person. For packs with only some songs by them, use `has_songs_by("step-artists/...")`, which asks a site.
+
+- What somebody plays: `played_by("indexers/.../players/...")` in both lists gives the last played first. `ListIndexerPlayers` with `parent: "indexers/-"` has the players that Grooverr reads with
+  `filter: "monitored"`. With `search("...")` it asks the sites, and the person must say who is the right one. To read somebody new, an `Editor` sets `monitored` with `UpdateIndexerPlayer`. The first reading takes some minutes. `ListIndexerPlays` has each play by itself, with its score.
 
 For what you found:
 

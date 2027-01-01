@@ -1,5 +1,6 @@
 ---
-status: active
+status: done
+done: 2027-01-01
 design:
   - ../adr/0046-players-of-sites.md
   - ../adr/0048-one-play-from-several-records.md
@@ -52,11 +53,11 @@ Each step is a commit that works by itself. It also corrects the documents that 
 
 ## Open questions
 
-- **How far apart can the two times be?** The game saves the play when it ends, and ArrowCloud notes when the play arrives. Measure it with at least 5 real plays, two of them on
-  one chart in a row, and one that was sent late.
+- **How far apart can the two times be?** About a second for more than 20 real plays that were sent at once. Two equal plays in a row, a late one and one that was never
+  sent are tested with made-up plays only.
 - **How late can a play be sent by hand?** The game [tries again for about a minute](../research/arrowcloud.md#when-the-game-sends-a-play-again) by itself.
 - **What are the plays without a result?** They seem to be failed plays, and plays at another rate.
-- **Are the judgments of ArrowCloud and of the file always the same?** ArrowCloud has two windows for Fantastic, and the file one count. Compare their sum.
+- **Are the judgments of ArrowCloud and of the file always the same?** They were for all of those real plays.
 - **How many pages a minute is kind to ArrowCloud?** One page of 100 plays is up to 1 MB.
 
 ## Done when
@@ -69,3 +70,5 @@ Each step is a commit that works by itself. It also corrects the documents that 
 - 2027-01-01: Plan written.
 - 2027-01-01: Schema written, for review. No code is generated from it yet.
 - 2027-01-01: Schema accepted. Steps 1 to 5 are built, and tested against a made-up site.
+- 2027-01-01: Steps 6 and 7 are built. The page has no button to delete a play yet, so nothing there says that the copy on the site stays. Left: real plays must confirm the limit of ADR-0048.
+- 2027-01-01: A session of real plays is in the game and on ArrowCloud, and each is one `Play`. Late plays have tests with made-up data.

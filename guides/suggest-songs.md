@@ -11,6 +11,7 @@ First call `ListPlayers`, and take the `path` of the player that the person mean
 Read these before you pick songs:
 
 - `GetPlayerStats` with `/stats` after the path: levels, pass rates, and `topArtists`.
+- Some plays can be only from a site. Those have no `playTime`, and `receiveTime` says when the site got them. Do not say that they were danced then.
 - `ListFavorites` with the player as `parent`: hearts on charts, packs, and series.
 - `ListPlays` with the player as `parent`: recent plays (newest first) or failed charts when the wish is about recent sessions.
 - `ListPlaylists` with `filter: 'player == "players/..." || player == null'`: find the player's `Not for me` list and target playlist (usually `Suggestions`).
