@@ -1,7 +1,5 @@
 //! The database: one SQLite file with one connection that writes and a few that read (ADR-0021, ADR-0026).
 
-mod rename_sites;
-
 use std::{
     collections::HashSet,
     fs::{self, File, OpenOptions, Permissions, TryLockError},
@@ -380,13 +378,8 @@ fn open_writer(file: &Path, migrations: &[M<'_>]) -> Result<Connection> {
         .context("the upgrade failed, and nothing was changed")?;
     if version == newest && !has_newest_tables(&conn, migrations)? {
         copy(&conn, file, version)?;
-        let copy = copy_file(file, version);
-        let renamed = rename_sites::renamed(&copy)?;
-        carry_over(&mut conn, renamed.as_ref().unwrap_or(&copy), migrations)
+        carry_over(&mut conn, &copy_file(file, version), migrations)
             .context("the tables have changed, and the data cannot be carried over")?;
-        if let Some(renamed) = renamed {
-            fs::remove_file(renamed)?;
-        }
     }
     make_index(&mut conn, migrations).context("cannot make the index")?;
     conn.pragma_update(None, "foreign_keys", true)?;

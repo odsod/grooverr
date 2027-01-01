@@ -133,8 +133,7 @@ outputs = []
 run = """
 ! grep --recursive --ignore-case --line-number --binary-files=without-match indexer \
   proto crates web/src web/e2e tools docs guides skills *.md \
-  --exclude-dir=research --exclude-dir=plans --exclude=0002-* --exclude=0008-* --exclude=0051-* \
-  --exclude=rename_sites.rs --exclude=before_sites.sql
+  --exclude-dir=research --exclude-dir=plans --exclude=0002-* --exclude=0008-* --exclude=0051-*
 """
 
 [tasks."check:format"]
