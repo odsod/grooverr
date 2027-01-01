@@ -191,7 +191,7 @@ export function PackRow({ row, layout, isOpen, onToggle, action, children }: Pac
         isOpen={isOpen}
         onPress={onToggle}
         actions={action}
-        className={cn("min-h-14", isOpen && "sticky top-9 z-10 rounded-none bg-accent")}
+        className={cn("min-h-14", isOpen && "sticky top-9 z-10 rounded-none! bg-accent")}
       />
       {isOpen && (
         <tr className="block border-l-4 border-primary">

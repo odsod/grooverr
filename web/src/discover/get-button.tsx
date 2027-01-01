@@ -63,7 +63,6 @@ export function GetButton({ onGet, isIncomplete = false, isInPack = false, ...wa
         aria-label={
           song && !isInPack ? `Get the pack of ${name}` : isIncomplete ? `Get all songs of ${name}` : `Get ${name}`
         }
-        title={canGet ? undefined : "Only an Editor can get something"}
         disabled={!canGet}
         onClick={() => onGet({ release: first })}
       >

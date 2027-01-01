@@ -37,6 +37,7 @@ export function NameForm() {
             required
           />
         </div>
+        {rename.isSuccess && <output className="self-center text-primary">Saved.</output>}
         <Button type="submit" variant="outline" disabled={rename.isPending}>
           Save
         </Button>

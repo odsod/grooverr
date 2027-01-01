@@ -9,13 +9,15 @@ import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { DelayedInput } from "@/components/ui/delayed-input";
 import { DownloadProgress } from "@/discover/download-progress";
+import { InLibrary } from "@/discover/get-button";
 import type { Opened } from "@/discover/publication-list";
 import { Results } from "@/discover/results";
 import { type DiscoverSearch, isLink, readDiscoverSearch } from "@/discover/search";
 import { SongDetails } from "@/discover/song-details";
 import { Reading, Unreachable } from "@/discover/unreachable";
 import { useCatalogue, useCatalogueWatch } from "@/discover/use-catalogue";
-import { useDownloads, useGet, type Wanted } from "@/discover/use-downloads";
+import { useDownloads, useGet, useSending, type Wanted } from "@/discover/use-downloads";
+import { Download_State } from "@/gen/api/grooverr/v1/download_pb";
 import { useIsEditor } from "@/playlists/use-can-change";
 import { useLookAgain, useSites } from "@/settings/use-sites";
 import { shortcuts } from "@/shortcuts";
@@ -46,8 +48,9 @@ function Discover() {
   useCatalogueWatch();
   const canGet = useIsEditor();
   const get = useGet();
+  const sending = useSending();
   const onGet = (wanted: Wanted) => get.mutate(wanted);
-  useDroppedFile((file) => canGet && onGet({ file }));
+  useDroppedFiles((file) => canGet && onGet({ file }));
   const opened: Opened = {
     pack: search.pack,
     onPack: (next) => change({ pack: next, song: undefined }),
@@ -113,6 +116,9 @@ function Discover() {
       {!canGet && <p className="text-muted-foreground">You can look around. Only an Editor can get something.</p>}
       {lookError && <ErrorNotice error={lookError} />}
       {get.error && <ErrorNotice error={get.error} />}
+      {sending.length > 0 && (
+        <output className="animate-pulse text-muted-foreground">Sending {sending.join(", ")}…</output>
+      )}
       {q !== undefined && isLink(q) && <LinkOffer url={q} canGet={canGet} onGet={onGet} />}
       {(q === undefined || !isLink(q)) && (
         <>
@@ -162,11 +168,15 @@ type LinkOfferProps = { url: string; canGet: boolean; onGet: (wanted: Wanted) =>
 function LinkOffer({ url, canGet, onGet }: LinkOfferProps) {
   const { data: downloads = [] } = useDownloads();
   const download = downloads.find(({ content }) => content.case === "url" && content.value === url);
+  const isDone = download?.state === Download_State.SUCCEEDED;
+  const [pack] = download?.packs ?? [];
   return (
     <Notice
       title="Get what is at this link"
       action={
-        download ? (
+        isDone && pack !== undefined ? (
+          <InLibrary name={download.displayName} pack={pack} song={download.song || undefined} />
+        ) : download && !isDone ? (
           <DownloadProgress download={download} />
         ) : (
           <Button disabled={!canGet} onClick={() => onGet({ url })}>
@@ -182,8 +192,8 @@ function LinkOffer({ url, canGet, onGet }: LinkOfferProps) {
   );
 }
 
-/** Takes a file that somebody drops anywhere on the page. */
-function useDroppedFile(onFile: (file: File) => void) {
+/** Takes each file that somebody drops anywhere on the page. */
+function useDroppedFiles(onFile: (file: File) => void) {
   const listener = useRef(onFile);
   useEffect(() => {
     listener.current = onFile;
@@ -193,8 +203,7 @@ function useDroppedFile(onFile: (file: File) => void) {
     const allow = (event: DragEvent) => event.preventDefault();
     const drop = (event: DragEvent) => {
       event.preventDefault();
-      const file = event.dataTransfer?.files[0];
-      if (file) listener.current(file);
+      for (const file of event.dataTransfer?.files ?? []) listener.current(file);
     };
     window.addEventListener("dragover", allow);
     window.addEventListener("drop", drop);

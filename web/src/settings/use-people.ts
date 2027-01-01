@@ -58,11 +58,17 @@ export function usePeopleChanges() {
           id,
           user: { ...(displayName && { displayName }), ...(password && { password }) },
         });
-        const path = await realPlayer(player, user.displayName);
-        await users.updateUserAccess({
-          path: `${user.path}/access`,
-          userAccess: { role, ...(path && { player: path }) },
-        });
+        // The person is there now, also if the rest fails. To add them again would only say that the name is taken.
+        try {
+          const path = await realPlayer(player, user.displayName);
+          await users.updateUserAccess({
+            path: `${user.path}/access`,
+            userAccess: { role, ...(path && { player: path }) },
+          });
+          return { user, accessError: undefined };
+        } catch (accessError) {
+          return { user, accessError };
+        }
       },
       onSettled,
     }),

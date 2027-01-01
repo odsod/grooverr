@@ -33,7 +33,7 @@ export function Logins() {
               <LoginText login={login} />
               <Button
                 variant="outline"
-                aria-label={`Log out ${login.displayName}`}
+                aria-label={`Log out ${nameOf(login)}, ${sinceOf(login)}`}
                 disabled={end.isPending}
                 onClick={() => end.mutate(login.path)}
               >
@@ -52,15 +52,20 @@ export function Logins() {
   );
 }
 
-function LoginText({ login: { displayName, createTime } }: { login: Session }) {
+function nameOf({ displayName }: Session): string {
+  return displayName || "Unknown browser";
+}
+
+function sinceOf({ createTime }: Session): string {
+  if (!createTime) return "";
+  return `since ${timestampDate(createTime).toLocaleString("sv", { dateStyle: "short", timeStyle: "short" })}`;
+}
+
+function LoginText({ login }: { login: Session }) {
   return (
     <div className="min-w-0 flex-1">
-      <p className="truncate font-medium">{displayName || "Unknown browser"}</p>
-      {createTime && (
-        <p className="text-xs text-muted-foreground tabular-nums">
-          Since {timestampDate(createTime).toLocaleString("sv", { dateStyle: "short", timeStyle: "short" })}
-        </p>
-      )}
+      <p className="truncate font-medium">{nameOf(login)}</p>
+      <p className="text-xs text-muted-foreground tabular-nums first-letter:uppercase">{sinceOf(login)}</p>
     </div>
   );
 }

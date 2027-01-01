@@ -16,6 +16,7 @@ test("change the name and the password, which ends all other logins", async ({ p
   await page.getByLabel("Name to show").fill("Alice R");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("button", { name: "Alice R" })).toBeVisible();
+  await expect(page.getByText("Saved.")).toBeVisible();
 
   const phone = await browser.newContext();
   const other = await phone.newPage();
@@ -27,6 +28,8 @@ test("change the name and the password, which ends all other logins", async ({ p
   // The browser, the other one, and the test itself.
   await expect(logins).toHaveCount(3);
   await expect(logins.first()).toContainText("This browser");
+  // Two can have the same name.
+  await expect(logins.getByRole("button", { name: /^Log out .+, since \d/ })).toHaveCount(2);
 
   await page.getByLabel("New password").fill("short");
   await page.getByRole("button", { name: "Change password" }).click();

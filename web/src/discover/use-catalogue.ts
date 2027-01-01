@@ -86,7 +86,7 @@ export function usePublicationsOfLibrary() {
   }).data;
 }
 
-/** How many there are for each filter. */
+/** How many there are for each filter: not set until it is known, and `null` if it cannot be read. */
 export function useCounts(kind: "packs" | "songs", filters: string[]) {
   const transport = useTransport();
   return useQueries({
@@ -101,7 +101,7 @@ export function useCounts(kind: "packs" | "songs", filters: string[]) {
       ...kept,
       select: ({ totalSize }: { totalSize: number }) => totalSize,
     })),
-  }).map(({ data }) => data);
+  }).map(({ data, error }) => (error ? null : data));
 }
 
 /** The packs of the catalogue that have a chart of this song of the library. */

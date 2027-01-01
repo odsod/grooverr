@@ -31,7 +31,15 @@ type PersonLineProps = {
 export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
   const { path, displayName, role, player, problems } = user;
   const [dialog, setDialog] = useState<"password" | "sites" | "delete">();
-  const close = () => setDialog(undefined);
+  const { setRole, setPlayer, setPassword } = changes;
+  // The choice shows at once, and nobody changes it again before it is saved.
+  const newRole = setRole.isPending && setRole.variables.path === path ? setRole.variables.role : role;
+  const newPlayer = setPlayer.isPending && setPlayer.variables.user.path === path ? setPlayer.variables.player : player;
+  const close = () => {
+    setDialog(undefined);
+    // Else the next person would show what was wrong with this one.
+    setPassword.reset();
+  };
   return (
     <li className="grid gap-2 p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -45,15 +53,16 @@ export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
         <div className="order-last grid w-full grid-cols-2 gap-2 sm:order-none sm:w-80">
           <RoleSelect
             label={`Role of ${displayName}`}
-            value={role}
-            disabled={isMe}
-            onChoose={(next) => changes.setRole.mutate({ path, role: next })}
+            value={newRole}
+            disabled={isMe || setRole.isPending}
+            onChoose={(next) => setRole.mutate({ path, role: next })}
           />
           <PlayerSelect
             label={`Player of ${displayName}`}
             players={players}
-            value={player}
-            onChoose={(next) => changes.setPlayer.mutate({ user, player: next })}
+            value={newPlayer}
+            disabled={setPlayer.isPending}
+            onChoose={(next) => setPlayer.mutate({ user, player: next })}
           />
         </div>
         {isMe ? (
@@ -80,7 +89,7 @@ export function PersonLine({ user, players, isMe, changes }: PersonLineProps) {
         </p>
       ))}
       <Dialog open={dialog !== undefined} onOpenChange={close}>
-        {dialog === "password" && <NewPassword user={user} setPassword={changes.setPassword} onDone={close} />}
+        {dialog === "password" && <NewPassword user={user} setPassword={setPassword} onDone={close} />}
         {dialog === "sites" && (
           <DialogContent title={`${displayName} on other sites`}>
             <p className="text-muted-foreground">The plays that the site has show in their scores.</p>

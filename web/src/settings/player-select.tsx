@@ -8,17 +8,19 @@ type PlayerSelectProps = {
   players: Player[];
   /** A path, `NEW_PLAYER`, or empty for nobody. */
   value: string;
+  disabled?: boolean;
   onChoose: (player: string) => void;
 };
 
 /** Who somebody is in the game. */
-export function PlayerSelect({ id, label, players, value, onChoose }: PlayerSelectProps) {
+export function PlayerSelect({ id, label, players, value, disabled, onChoose }: PlayerSelectProps) {
   return (
     <Select
       id={id}
       aria-label={label}
       className="w-full"
       value={value}
+      disabled={disabled}
       onChange={({ target }) => onChoose(target.value)}
     >
       <option value="">Does not dance</option>

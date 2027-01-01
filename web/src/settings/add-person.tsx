@@ -25,7 +25,13 @@ export function AddPerson({ players, add }: { players: Player[]; add: ReturnType
         const [id, displayName, password] = [textOf(data, "id"), textOf(data, "name"), textOf(data, "password")];
         add.mutate(
           { id: id.trim(), displayName: displayName.trim(), password, role, player },
-          { onSuccess: () => form.reset() },
+          {
+            onSuccess: () => {
+              form.reset();
+              setRole(Role.MEMBER);
+              setPlayer(NEW_PLAYER);
+            },
+          },
         );
       }}
     >
@@ -66,6 +72,12 @@ export function AddPerson({ players, add }: { players: Player[]; add: ReturnType
       {add.error && Object.keys(fields).length === 0 && (
         <div className="sm:col-span-2">
           <ErrorNotice error={add.error} />
+        </div>
+      )}
+      {add.data?.accessError !== undefined && (
+        <div className="grid gap-2 sm:col-span-2">
+          <p>{add.data.user.displayName} is added, but not their role and player. Choose them in the list above.</p>
+          <ErrorNotice error={add.data.accessError} />
         </div>
       )}
       <Button type="submit" variant="outline" disabled={add.isPending} className="justify-self-end sm:col-span-2">

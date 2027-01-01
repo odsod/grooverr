@@ -13,6 +13,7 @@ const KINDS: [RegExp, string][] = [
   [/\/api-keys\//, "the key"],
   [/\/sessions\//, "the login on"],
   [/^users\//, "the person"],
+  [/^sites\/[^/]+\/players\//, "the player on a site"],
   [/^sites\//, "the site"],
   [/^downloads\//, "the download of"],
   [/^library$/, "the library"],

@@ -107,7 +107,7 @@ function SortableLine({ item: { id, name, isHeading }, isFixed, remove, children
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        "flex items-center bg-card",
+        "flex items-center bg-card first:rounded-t-lg last:rounded-b-lg",
         isHeading && "border-b bg-secondary text-secondary-foreground",
         isDragging && "relative z-10 shadow-glow",
       )}

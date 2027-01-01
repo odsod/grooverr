@@ -27,6 +27,23 @@ test("the first person makes the first user in one form, and gets to the songs",
   await expect(page.getByText("Admin", { exact: true })).toBeVisible();
 });
 
+test("if the first login fails, the login takes the place of the form for the first user", async ({
+  page,
+  grooverr,
+}) => {
+  const login = "**/grooverr.v1.SessionService/CreateSession";
+  await page.route(login, (route) => route.abort());
+  await page.goto(grooverr.url);
+  // A phone adds a space after a word.
+  await page.getByLabel("Name").fill("alice ");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+  await page.unroute(login);
+  await logIn(page, "alice ");
+  await expect(page).toHaveURL(/\/library$/);
+});
+
 test("a login leads to the page that was asked for", async ({ page, grooverr }) => {
   await grooverr.setUp();
   await page.goto("/library?show=charts&min=9");

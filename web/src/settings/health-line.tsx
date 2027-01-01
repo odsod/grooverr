@@ -1,8 +1,11 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
+import { meQuery } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import type { HealthIssue } from "@/gen/api/grooverr/v1/health_issue_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
+import { useLinks } from "@/players/use-site-players";
 
 type Words = { title: string; help: string };
 
@@ -86,15 +89,26 @@ export function HealthLine({ issue: { resource, problem } }: { issue: HealthIssu
   );
 }
 
+/** Your own player on a site is on the account page, and that of another person is at their name. */
+function PlaceOfPlayer({ sitePlayer }: { sitePlayer: string }) {
+  const { data: me } = useSuspenseQuery(meQuery);
+  const { data: player } = useLinks(me.player);
+  const isMine = player?.sitePlayers.includes(sitePlayer) ?? false;
+  return (
+    <Button asChild variant="outline" className="shrink-0">
+      {isMine ? <Link to="/settings/account">Account</Link> : <Link to="/settings/people">People</Link>}
+    </Button>
+  );
+}
+
 function PlaceOf({ resource }: { resource: string }) {
   const [kind] = resource.split("/");
+  if (resource.includes("/players/")) return <PlaceOfPlayer sitePlayer={resource} />;
   const link =
     kind === "packs" ? (
       <Link to="/library" search={{ pack: resource }}>
         Pack
       </Link>
-    ) : resource.includes("/players/") ? (
-      <Link to="/settings/account">Account</Link>
     ) : kind === "sites" ? (
       <Link to="/settings/sites">Sites</Link>
     ) : kind === "users" ? (

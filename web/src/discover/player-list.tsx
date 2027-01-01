@@ -1,7 +1,9 @@
+import { isFieldSet } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { createColumnHelper } from "@tanstack/react-table";
 import { ExternalLinkIcon, EyeIcon } from "lucide-react";
 
+import { UNKNOWN } from "@/charts/format";
 import { counted } from "@/components/counted";
 import { ErrorNotice } from "@/components/notice";
 import type { Features } from "@/components/table/features";
@@ -10,7 +12,7 @@ import { useColumns } from "@/components/table/use-columns";
 import { Button } from "@/components/ui/button";
 import { dayText } from "@/discover/format";
 import { useSiteNames } from "@/discover/use-catalogue";
-import { type SitePlayer, SitePlayer_State } from "@/gen/api/grooverr/v1/site_player_pb";
+import { type SitePlayer, SitePlayer_State, SitePlayerSchema } from "@/gen/api/grooverr/v1/site_player_pb";
 import { aboutText, stateText } from "@/players/site-player-words";
 import { isReading, useSitePlayer, useSitePlayerChanges } from "@/players/use-site-players";
 import { useIsEditor } from "@/playlists/use-can-change";
@@ -18,6 +20,9 @@ import { useIsEditor } from "@/playlists/use-can-change";
 type PlayerLine = { player: SitePlayer; site: string };
 
 const helper = createColumnHelper<Features, PlayerLine>();
+
+/** Not each site says it. */
+const hasPlayCount = (player: SitePlayer) => isFieldSet(player, SitePlayerSchema.field.playCount);
 
 const lastOf = ({ player: { lastReceiveTime } }: PlayerLine) => (lastReceiveTime ? dayText(lastReceiveTime) : "");
 
@@ -38,10 +43,14 @@ const COLUMNS = helper.columns([
     header: "Site",
     meta: { width: 7, words: ({ site }) => site },
   }),
-  helper.accessor(({ player }) => player.playCount.toLocaleString("en"), {
+  helper.accessor(({ player }) => (hasPlayCount(player) ? player.playCount.toLocaleString("en") : UNKNOWN), {
     id: "play_count",
     header: "Plays",
-    meta: { width: 5, align: "right", words: ({ player }) => counted(player.playCount, "play") },
+    meta: {
+      width: 5,
+      align: "right",
+      words: ({ player }) => (hasPlayCount(player) ? counted(player.playCount, "play") : ""),
+    },
   }),
   helper.accessor(lastOf, {
     id: "last_receive_time",
@@ -57,6 +66,7 @@ const COLUMNS = helper.columns([
 /** Players of the sites. Those that Grooverr reads lead to what they played. */
 export function PlayerList({ players }: { players: SitePlayer[] }) {
   const { watch } = useSitePlayerChanges();
+  const canWatch = useIsEditor();
   const nameOf = useSiteNames();
   const { table, layout, menu, measure } = useColumns({
     kind: "site-players",
@@ -68,6 +78,7 @@ export function PlayerList({ players }: { players: SitePlayer[] }) {
   return (
     <>
       {watch.error && <ErrorNotice error={watch.error} />}
+      {!canWatch && <p className="p-3 text-muted-foreground">Only an Editor can choose who shows here.</p>}
       <Table ref={measure} aria-label="Players">
         <TableHeading table={table} layout={layout} menu={menu} />
         <tbody className="block">
@@ -113,7 +124,6 @@ function PlayerButtons({ player, isSaving, onWatch }: PlayerButtonsProps) {
         className="w-27 px-2 aria-pressed:border-primary aria-pressed:bg-accent"
         aria-label={`Watch ${displayName}`}
         aria-pressed={monitored}
-        title={canWatch ? undefined : "Only an Editor can choose who shows here"}
         disabled={!canWatch || isSaving}
         onClick={() => onWatch(!monitored)}
       >

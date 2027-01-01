@@ -12,13 +12,15 @@ type SiteLineProps = {
   onTurn: (enabled: boolean) => void;
   onTest: () => void;
   isTesting: boolean;
+  /** One is tested at a time, this one or another. */
+  canTest: boolean;
   /** The last test in this visit went well. */
   works: boolean;
 };
 
 /** One site: if Grooverr asks it, and how that goes. */
 export function SiteLine(props: SiteLineProps) {
-  const { site, disabled, onTurn, onTest, isTesting, works } = props;
+  const { site, disabled, onTurn, onTest, isTesting, canTest, works } = props;
   const { displayName, pageUrl, enabled } = site;
   return (
     <div className="grid grid-cols-1 gap-1 py-3 pr-3">
@@ -34,7 +36,7 @@ export function SiteLine(props: SiteLineProps) {
             {pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
           </a>
         </div>
-        <Button variant="outline" disabled={disabled || isTesting} onClick={onTest}>
+        <Button variant="outline" disabled={disabled || !canTest} onClick={onTest}>
           {isTesting ? "Asking" : "Test"}
         </Button>
         <Switch aria-label={displayName} checked={enabled} disabled={disabled} onCheckedChange={onTurn} />

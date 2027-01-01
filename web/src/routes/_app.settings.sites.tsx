@@ -30,6 +30,7 @@ function Sites() {
       disabled={!isAdmin}
       onTurn={(enabled) => turn.mutate({ path: site.path, enabled })}
       onTest={() => test.mutate(site.path)}
+      canTest={!test.isPending}
       isTesting={test.isPending && test.variables === site.path}
       works={test.data?.path === site.path && !isInTrouble(test.data)}
     />

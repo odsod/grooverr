@@ -20,15 +20,16 @@ export function SetupForm() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const id = textOf(form, "name");
+    const id = textOf(form, "name").trim();
     const password = textOf(form, "password");
     try {
       const user = await createUser.mutateAsync({ id, user: { password } });
       await login.mutateAsync({ parent: user.path, session: { password } });
+      router.history.push("/library");
     } catch {
-      return; // The form shows it.
+      // The form shows it. If the user is made already, the login takes the place of this form.
+      await router.invalidate();
     }
-    router.history.push("/library");
   };
   return (
     <Gate title="Welcome">
