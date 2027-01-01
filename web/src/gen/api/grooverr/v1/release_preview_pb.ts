@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/release_preview.proto.
  */
 export const file_grooverr_v1_release_preview: GenFile = /*@__PURE__*/
-  fileDesc("CiFncm9vdmVyci92MS9yZWxlYXNlX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxIvMCCg5SZWxlYXNlUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSIQoJYXVkaW9fdXJsGAIgASgJQg66SAVyAzoBL4pPAxoBAxI1ChVzYW1wbGVfb2Zmc2V0X3NlY29uZHMYAyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNQoVc2FtcGxlX2xlbmd0aF9zZWNvbmRzGAQgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEikKBXN0ZXBzGAUgAygLMhIuZ3Jvb3ZlcnIudjEuU3RlcHNCBopPAxoBAzqOAZJPigEKHmdyb292ZXJyLmRhbmNlL3JlbGVhc2UtcHJldmlldxItc2l0ZXMve3NpdGVfaWR9L3JlbGVhc2VzL3tyZWxlYXNlX2lkfS9wcmV2aWV3Gg9yZWxlYXNlLXByZXZpZXciEHJlbGVhc2UtcHJldmlld3MqFmdyb292ZXJyLmRhbmNlL3JlbGVhc2ViCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
+  fileDesc("CiFncm9vdmVyci92MS9yZWxlYXNlX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxIqwDCg5SZWxlYXNlUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSIQoJYXVkaW9fdXJsGAIgASgJQg66SAVyAzoBL4pPAxoBAxI1ChVzYW1wbGVfb2Zmc2V0X3NlY29uZHMYAyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNQoVc2FtcGxlX2xlbmd0aF9zZWNvbmRzGAQgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEikKBXN0ZXBzGAUgAygLMhIuZ3Jvb3ZlcnIudjEuU3RlcHNCBopPAxoBAxI3Chdza2lwcGVkX3NpbGVuY2Vfc2Vjb25kcxgGIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAzqOAZJPigEKHmdyb292ZXJyLmRhbmNlL3JlbGVhc2UtcHJldmlldxItc2l0ZXMve3NpdGVfaWR9L3JlbGVhc2VzL3tyZWxlYXNlX2lkfS9wcmV2aWV3Gg9yZWxlYXNlLXByZXZpZXciEHJlbGVhc2UtcHJldmlld3MqFmdyb292ZXJyLmRhbmNlL3JlbGVhc2ViCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
 
 /**
  * All that is needed to show and play a song that a site offers, the same as a SongPreview. Each song
@@ -58,6 +58,15 @@ export type ReleasePreview = Message<"grooverr.v1.ReleasePreview"> & {
    * @generated from field: repeated grooverr.v1.Steps steps = 5;
    */
   steps: Steps[];
+
+  /**
+   * How much silence at the start of the music a browser does not play, but the game does. An MP3 can say in its header how
+   * much its encoder added. Add this to the position of the music to get the times of the notes. 0 for other files. Not set
+   * if there is no music, or if it cannot be read.
+   *
+   * @generated from field: double skipped_silence_seconds = 6;
+   */
+  skippedSilenceSeconds: number;
 };
 
 /**

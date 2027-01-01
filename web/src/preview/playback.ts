@@ -1,3 +1,10 @@
+type Music = {
+  /** Empty if the song has no music. */
+  audioUrl: string;
+  sampleOffsetSeconds: number;
+  skippedSilenceSeconds: number;
+};
+
 export type PlaybackState = {
   isPlaying: boolean;
   /** Why there is no sound. The arrows move also then. */
@@ -19,6 +26,8 @@ export class Playback {
   #state = START;
   /** Without sound: where it was, at which time of the computer. */
   #silent = { position: 0, at: 0 };
+  /** The silence at the start that the game plays and the browser does not. The notes count it. */
+  #skipped = 0;
   /** The next song is on its way. */
   #isWaiting = false;
   /** Asks again for a song that did not come. Not set if the last one did. */
@@ -28,7 +37,7 @@ export class Playback {
     this.#audio.addEventListener("play", () => this.#follow());
     this.#audio.addEventListener("pause", () => this.#follow());
     this.#audio.addEventListener("durationchange", () => {
-      if (Number.isFinite(this.#audio.duration)) this.#set({ seconds: this.#audio.duration });
+      if (Number.isFinite(this.#audio.duration)) this.#set({ seconds: this.#audio.duration + this.#skipped });
     });
     this.#audio.addEventListener("error", () => {
       // An empty address is one too, after the preview was closed.
@@ -36,16 +45,17 @@ export class Playback {
     });
   }
 
-  /** Starts a song. `url` is empty if it has no music. */
-  load(url: string, position: number) {
+  /** Starts a song, at its sample. */
+  load({ audioUrl, sampleOffsetSeconds: position, skippedSilenceSeconds }: Music) {
     // A person can press "Pause" while they wait for it.
     const isPaused = this.#isWaiting && !this.#state.isPlaying;
     this.stop();
+    this.#skipped = skippedSilenceSeconds;
     this.#silent = { position, at: performance.now() };
-    if (url === "") this.#goSilent("This song has no music.");
+    if (audioUrl === "") this.#goSilent("This song has no music.");
     else {
-      this.#audio.src = url;
-      this.#audio.currentTime = position;
+      this.#audio.src = audioUrl;
+      this.seek(position);
       if (!isPaused) this.#set({ isPlaying: true });
     }
     if (isPaused) this.pause();
@@ -107,12 +117,12 @@ export class Playback {
 
   seek(position: number) {
     this.#silent = { position, at: performance.now() };
-    if (this.#state.noSound === undefined) this.#audio.currentTime = position;
+    if (this.#state.noSound === undefined) this.#audio.currentTime = Math.max(position - this.#skipped, 0);
   }
 
-  /** Seconds from the start of the music. */
+  /** Seconds from the start of the music, as the game plays it. */
   now(): number {
-    if (this.#state.noSound === undefined) return this.#audio.currentTime;
+    if (this.#state.noSound === undefined) return this.#audio.currentTime + this.#skipped;
     const { position, at } = this.#silent;
     return this.#state.isPlaying ? position + (performance.now() - at) / 1000 : position;
   }

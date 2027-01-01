@@ -18,7 +18,7 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
   const { title, artist, preview, error, isFetching, askAgain } = useSource(previewed?.song);
   const { stepsType: style } = usePlayStyle();
   useEffect(() => {
-    if (preview) playback.load(preview.audioUrl, preview.sampleOffsetSeconds);
+    if (preview) playback.load(preview);
   }, [preview, playback]);
   useEffect(() => {
     if (error) playback.fail(() => void askAgain());

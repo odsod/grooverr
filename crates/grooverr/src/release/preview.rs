@@ -267,11 +267,13 @@ async fn load(
     })
     .await?;
     let steps = song::preview::read_steps(simfile).await?;
+    let file = music.as_ref().map(|music| folder.join(music));
     let preview = ReleasePreview {
         path: Some(format!("{release_path}/preview")),
         audio_url: music.as_ref().map(|_| media::url(release_path, "audio")),
         sample_offset_seconds: sample_start_seconds,
         sample_length_seconds,
+        skipped_silence_seconds: song::preview::read_skipped_silence(file).await?,
         steps,
         ..ReleasePreview::default()
     };

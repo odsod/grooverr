@@ -15,7 +15,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/song_preview.proto.
  */
 export const file_grooverr_v1_song_preview: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxItwCCgtTb25nUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSIQoJYXVkaW9fdXJsGAIgASgJQg66SAVyAzoBL4pPAxoBAxI1ChVzYW1wbGVfb2Zmc2V0X3NlY29uZHMYAyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNQoVc2FtcGxlX2xlbmd0aF9zZWNvbmRzGAQgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEikKBXN0ZXBzGAUgAygLMhIuZ3Jvb3ZlcnIudjEuU3RlcHNCBopPAxoBAzp7kk94Chtncm9vdmVyci5kYW5jZS9zb25nLXByZXZpZXcSJ3BhY2tzL3twYWNrX2lkfS9zb25ncy97c29uZ19pZH0vcHJldmlldxoMc29uZy1wcmV2aWV3Ig1zb25nLXByZXZpZXdzKhNncm9vdmVyci5kYW5jZS9zb25nYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
+  fileDesc("Ch5ncm9vdmVyci92MS9zb25nX3ByZXZpZXcucHJvdG8SC2dyb292ZXJyLnYxIpUDCgtTb25nUHJldmlldxIUCgRwYXRoGAEgASgJQgaKTwMaAQMSIQoJYXVkaW9fdXJsGAIgASgJQg66SAVyAzoBL4pPAxoBAxI1ChVzYW1wbGVfb2Zmc2V0X3NlY29uZHMYAyABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNQoVc2FtcGxlX2xlbmd0aF9zZWNvbmRzGAQgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEikKBXN0ZXBzGAUgAygLMhIuZ3Jvb3ZlcnIudjEuU3RlcHNCBopPAxoBAxI3Chdza2lwcGVkX3NpbGVuY2Vfc2Vjb25kcxgGIAEoAUIWukgNEgtAASkAAAAAAAAAAIpPAxoBAzp7kk94Chtncm9vdmVyci5kYW5jZS9zb25nLXByZXZpZXcSJ3BhY2tzL3twYWNrX2lkfS9zb25ncy97c29uZ19pZH0vcHJldmlldxoMc29uZy1wcmV2aWV3Ig1zb25nLXByZXZpZXdzKhNncm9vdmVyci5kYW5jZS9zb25nYghlZGl0aW9uc3DpBw", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_grooverr_v1_steps]);
 
 /**
  * All that is needed to show and play a song: the music and its steps. A song has
@@ -58,6 +58,15 @@ export type SongPreview = Message<"grooverr.v1.SongPreview"> & {
    * @generated from field: repeated grooverr.v1.Steps steps = 5;
    */
   steps: Steps[];
+
+  /**
+   * How much silence at the start of the music a browser does not play, but the game does. An MP3 can say in its header how
+   * much its encoder added. Add this to the position of the music to get the times of the notes. 0 for other files. Not set
+   * if there is no music, or if it cannot be read.
+   *
+   * @generated from field: double skipped_silence_seconds = 6;
+   */
+  skippedSilenceSeconds: number;
 };
 
 /**

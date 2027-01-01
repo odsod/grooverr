@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use grooverr_deadsync::music::skipped_silence;
 use grooverr_deadsync::preview::read_preview;
 use grooverr_proto::v1::{Problem, SongPreview, Steps, problem::Reason};
 use rusqlite::{Connection, OptionalExtension};
@@ -19,7 +20,7 @@ use crate::{
 struct Found {
     path: String,
     simfile: String,
-    has_music: bool,
+    music: Option<String>,
     sample_offset_seconds: Option<f64>,
     sample_length_seconds: Option<f64>,
 }
@@ -47,11 +48,13 @@ pub async fn get(app: &App, path: String) -> Result<SongPreview, Error> {
         return Err(error::not_found(&path));
     }
     let steps = read_steps(simfile).await?;
+    let music = found.music.map(|music| root.join(music));
     Ok(SongPreview {
         path: Some(path),
-        audio_url: found.has_music.then(|| media::url(&found.path, "audio")),
+        audio_url: music.is_some().then(|| media::url(&found.path, "audio")),
         sample_offset_seconds: found.sample_offset_seconds,
         sample_length_seconds: found.sample_length_seconds,
+        skipped_silence_seconds: read_skipped_silence(music).await?,
         steps,
         ..SongPreview::default()
     })
@@ -70,15 +73,20 @@ pub(crate) async fn read_steps(simfile: PathBuf) -> Result<Vec<Steps>, Error> {
     .await
 }
 
+/// Nothing if there is no music, or if it cannot be read. The steps are of use without it.
+pub(crate) async fn read_skipped_silence(music: Option<PathBuf>) -> Result<Option<f64>, Error> {
+    blocking(move || Ok(music.and_then(|music| skipped_silence(&music)))).await
+}
+
 fn find(conn: &Connection, path: &str) -> Result<Option<Found>, Error> {
-    let sql = "SELECT path, simfile, music IS NOT NULL AS has_music, sample_start_seconds, sample_length_seconds
+    let sql = "SELECT path, simfile, music, sample_start_seconds, sample_length_seconds
         FROM song WHERE path = ?";
     let found = conn
         .query_row(sql, [path], |row| {
             Ok(Found {
                 path: row.get("path")?,
                 simfile: row.get("simfile")?,
-                has_music: row.get("has_music")?,
+                music: row.get("music")?,
                 sample_offset_seconds: row.get("sample_start_seconds")?,
                 sample_length_seconds: row.get("sample_length_seconds")?,
             })

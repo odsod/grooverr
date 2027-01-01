@@ -42,4 +42,14 @@ message ReleasePreview {
   ];
   // The steps of the song that DeadSync can play, the easiest first.
   repeated Steps steps = 5 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // How much silence at the start of the music a browser does not play, but the game does. An MP3 can say in its header how
+  // much its encoder added. Add this to the position of the music to get the times of the notes. 0 for other files. Not set
+  // if there is no music, or if it cannot be read.
+  double skipped_silence_seconds = 6 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (buf.validate.field).double = {
+      gte: 0
+      finite: true
+    }
+  ];
 }

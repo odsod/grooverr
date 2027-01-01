@@ -7,6 +7,7 @@ pub mod course;
 pub mod dwi;
 pub mod favorite;
 pub mod movement;
+pub mod music;
 pub mod preview;
 pub mod profile;
 pub mod scan;
