@@ -54,6 +54,8 @@ design:
 - See what these players played, the last first: who, which song, when and how well → get a song from there.
 - Choose one of these players, or all → with the other filters, such as what the library does not have.
 - Sites page → turn sites on and off, test them, and see their status.
+- Open your account in Settings → the end of the page thanks DeadSync, whose code Grooverr is built from, with a link to buy its author a coffee, and
+  each site that Discover can ask, with a link to it. Each user sees it, and a site that is off is there too.
 
 ### When something fails
 
@@ -115,6 +117,7 @@ design:
     Member. _Check: page flow._
 35. **AC-37** Until the first lists of a site are in the catalogue, the page says that it is being read, and each list names it. So also after it was turned on, and after
     "Look again". A site that fails is named as down in its place. _Check: system test and page flow._
+36. **AC-38** Each user finds DeadSync and all sites in the thanks of their account, and each link opens in a new tab. _Check: page flow._
 
 ## Boundaries
 

@@ -13,6 +13,7 @@ import { Logins } from "@/settings/logins";
 import { NameForm } from "@/settings/name-form";
 import { PasswordForm } from "@/settings/password-form";
 import { BOX, Section } from "@/settings/section";
+import { Thanks } from "@/settings/thanks";
 
 export const Route = createFileRoute("/_app/settings/account")({ component: Account });
 
@@ -28,6 +29,7 @@ function Account() {
           <OnSites />
           <ApiKeys />
           <Logins />
+          <Thanks />
         </div>
       </div>
     </Page>

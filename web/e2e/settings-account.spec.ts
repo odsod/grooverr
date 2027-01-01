@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { logIn, test } from "./server.ts";
+import { logIn, PASSWORD, test } from "./server.ts";
 import { makeUpSites } from "./sites.ts";
 
 const openAccount = async (page: Page) => {
@@ -38,6 +38,39 @@ test("change the name and the password, which ends all other logins", async ({ p
   await other.reload();
   await expect(other.getByLabel("Password")).toBeVisible();
   await phone.close();
+});
+
+test("discovery_ac38 a Member sees whose work Grooverr is made from, also a site that is off", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  await grooverr.call("UserService/CreateUser", { id: "bo", user: { password: PASSWORD } });
+  await grooverr.call("SiteService/UpdateSite", {
+    path: "sites/itgdb",
+    site: { enabled: false },
+    updateMask: "enabled",
+  });
+  const { totalSize } = await grooverr.call("SiteService/ListSites", {});
+  await page.goto("/settings/account");
+  await logIn(page, "bo");
+
+  const thanks = page.getByRole("region", { name: "Thanks" });
+  const links = [
+    { displayName: "DeadSync", pageUrl: "https://www.deadsync.dance" },
+    { displayName: "Buy its author a coffee", pageUrl: "https://www.buymeacoffee.com/PerfectTaste" },
+    { displayName: "ArrowCloud", pageUrl: "https://arrowcloud.dance/" },
+    { displayName: "ITGdb", pageUrl: "https://itgdb.net/" },
+  ];
+  for (const { displayName, pageUrl } of links) {
+    const link = thanks.getByRole("link", { name: displayName, exact: true });
+    await expect(link).toHaveAttribute("href", pageUrl);
+    await expect(link).toHaveAttribute("target", "_blank");
+  }
+  // The two of DeadSync, and one for each site.
+  await expect(thanks.getByRole("link")).toHaveCount(2 + Number(totalSize));
+  await thanks.scrollIntoViewIfNeeded();
+  await expect(thanks).toBeInViewport();
 });
 
 test("make a key for an agent, use it, and delete it", async ({ page, grooverr }) => {
