@@ -17,7 +17,8 @@ import "grooverr/v1/rules.proto";
 // comes with a new version of Grooverr. An Admin turns an indexer on or off, and says which comes first. To get songs from another
 // site, use a link or an upload: see DownloadService.
 //
-// `state` says if the site works. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
+// `state` says if the site works. After the first start, and after it was turned on, it is `CREATING` for some minutes, and the catalogue lacks
+// what the site knows: wait until no indexer is. After RefreshIndexer it is `UPDATING`, and the catalogue keeps the last lists until the new ones are there. After a failure it is `SUSPENDED`, and Grooverr tries again by itself. If a site blocks programs, that is after
 // about a day. If it is `FAILED`, the site has changed: a new start of the server asks it again, because a new version may read it. What Grooverr
 // read before stays in the catalogue in both states, and `read_time` says how old it is.
 message Indexer {
@@ -34,20 +35,25 @@ message Indexer {
   google.protobuf.Timestamp update_time = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The name of the site.
   string display_name = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // How the last call to the site went.
+  // If the site works, and if the catalogue has what it says.
   State state = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
-  // How the last call to the site went.
+  // If the site works, and if the catalogue has what it says. More values can be added.
   enum State {
     // Never used.
     STATE_UNSPECIFIED = 0;
-    // It works, or was not asked yet.
+    // It works, and the catalogue has all its lists. Also during the daily reading, and if the indexer is off and the last call went well, or nobody asked it yet.
     ACTIVE = 1;
     // It failed, and Grooverr leaves it alone until `retry_time`: `problems` says why. The time gets
     // longer with each failure.
     SUSPENDED = 2;
     // It cannot work until a person corrects something: `problems` says what.
     FAILED = 3;
+    // Grooverr reads its lists for the first time, or puts them into the catalogue. Until then, packs, levels, tags, events and step
+    // artists are missing there. It ends by itself.
+    CREATING = 4;
+    // Somebody asked to read its lists again. Until that is done, the catalogue has the last ones, which are complete. It ends by itself.
+    UPDATING = 5;
   }
 
   // What went wrong in the last call. Empty if nothing did.

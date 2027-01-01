@@ -17,6 +17,7 @@ const problem = (message: string, reason = Problem_Reason.SITE_DOWN) => [{ messa
 const sites: Indexer[] = [
   create(IndexerSchema, { ...site, path: "indexers/a" }),
   create(IndexerSchema, { ...site, path: "indexers/b", enabled: false }),
+  create(IndexerSchema, { ...site, path: "indexers/f", state: Indexer_State.CREATING, readTime: undefined }),
   create(IndexerSchema, {
     ...site,
     path: "indexers/c",
@@ -51,7 +52,7 @@ export default (
         disabled={index === 1}
         onTurn={nothing}
         onTest={nothing}
-        isTesting={index === 2}
+        isTesting={index === 3}
         works={index === 0}
       />
     ))}

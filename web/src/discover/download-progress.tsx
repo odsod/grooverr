@@ -11,9 +11,10 @@ import { siteOf, sizeText } from "@/discover/format";
 import { useRelease, useSiteNames } from "@/discover/use-catalogue";
 import { useRetry, type Wanted } from "@/discover/use-downloads";
 import { type Download, Download_State } from "@/gen/api/grooverr/v1/download_pb";
-import { type Indexer, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import type { Indexer } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Problem_Reason } from "@/gen/api/grooverr/v1/problem_pb";
 import { useCanChange } from "@/playlists/use-can-change";
+import { isInTrouble } from "@/settings/site-words";
 import { useSites } from "@/settings/use-sites";
 
 const WORDS: Record<Download_State, string> = {
@@ -41,7 +42,7 @@ export function DownloadProgress({ download, releases = [], onGet }: DownloadPro
   const site = useSites().data?.find((each) => each.path === siteOf(release));
   const isBlocked = problems.some(({ reason }) => reason === Problem_Reason.INDEXER_BLOCKED);
   // Later the site can answer again, and then it is worth another try.
-  if (state === Download_State.FAILED && isBlocked && site && site.state !== Indexer_State.ACTIVE)
+  if (state === Download_State.FAILED && isBlocked && site && isInTrouble(site))
     return <OtherWays download={download} site={site} releases={releases} onGet={canGet ? onGet : undefined} />;
   if (state === Download_State.FAILED) {
     return (

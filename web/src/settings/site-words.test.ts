@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 
 import { Indexer_Provides, Indexer_State, IndexerSchema } from "@/gen/api/grooverr/v1/indexer_pb";
 import { Problem_Reason, ProblemSchema } from "@/gen/api/grooverr/v1/problem_pb";
-import { dayWord, givesText, siteTrouble } from "@/settings/site-words";
+import { dayWord, givesText, isInTrouble, siteTrouble } from "@/settings/site-words";
 
 const now = new Date(2026, 11, 30, 18, 0);
 const siteWith = (reason: Problem_Reason, message: string) =>
@@ -31,6 +31,11 @@ test("a site in trouble says why, how old its list is, and when it is asked agai
   expect(siteTrouble(create(IndexerSchema, { displayName: "Step Harbor", state: Indexer_State.ACTIVE }), now)).toBe(
     "Grooverr gets nothing from Step Harbor now.",
   );
+});
+
+test("a site that is read for the first time is not in trouble", () => {
+  expect(isInTrouble({ state: Indexer_State.CREATING })).toBe(false);
+  expect(isInTrouble({ state: Indexer_State.FAILED })).toBe(true);
 });
 
 test("what a site gives is a sentence", () => {

@@ -30,12 +30,18 @@ use crate::{
     },
 };
 
-const SELECT: &str = "SELECT indexer.path, indexer.enabled, indexer.state, indexer.problems,
+/// The table has how the last call went. An indexer that works is `CREATING` until the catalogue has all its lists,
+/// and `UPDATING` until it has those that somebody asked for.
+const SELECT: &str = "SELECT indexer.path, indexer.enabled, indexer.problems,
+    CASE WHEN indexer.state <> 'ACTIVE' OR NOT indexer.enabled OR catalogue_site.indexer IS NULL THEN indexer.state
+        WHEN catalogue_site.read_time IS NULL THEN 'CREATING'
+        WHEN catalogue_site.read_time <= indexer.refresh_time THEN 'UPDATING'
+        ELSE indexer.state END AS state,
     indexer.retry_time, indexer.update_time, indexer.priority,
     (SELECT MIN(site_answer.read_time) FROM site_answer
         WHERE site_answer.source = indexer.path
           AND site_answer.query IN ('all-packs', 'newest', 'sheet')) AS read_time
-    FROM indexer";
+    FROM indexer LEFT JOIN catalogue_site ON catalogue_site.indexer = indexer.path";
 
 /// As in the table, and as in Sonarr.
 const DEFAULT_PRIORITY: i32 = 25;
@@ -237,7 +243,9 @@ pub(crate) async fn ask<T>(
 /// Makes the row of each indexer that this version knows, and keeps the rows that are there. What is left of a site that Grooverr had
 /// before goes away.
 /// One whose site has changed is asked again, because this can be a version that reads the new site.
-pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
+///
+/// With `catalogue`, Grooverr reads the sites in the background.
+pub(crate) fn ensure(conn: &Connection, catalogue: bool) -> Result<(), Error> {
     let known: Vec<String> = indexers()
         .map(|info| format!("indexers/{}", info.id))
         .collect();
@@ -246,6 +254,7 @@ pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
         ("site_answer", "source"),
         ("indexer_player", "path"),
         ("indexer", "path"),
+        ("catalogue_site", "indexer"),
     ] {
         let sql = format!(
             "DELETE FROM {table} WHERE {column} LIKE 'indexers/%'
@@ -258,8 +267,15 @@ pub(crate) fn ensure(conn: &Connection) -> Result<(), Error> {
         conn.execute(
             "INSERT INTO indexer (path, enabled, state) VALUES (?, 1, 'ACTIVE')
                 ON CONFLICT(path) DO NOTHING",
-            [path],
+            [&path],
         )?;
+        if catalogue {
+            let sql = "INSERT INTO catalogue_site (indexer) VALUES (?) ON CONFLICT DO NOTHING";
+            conn.execute(sql, [path])?;
+        }
+    }
+    if !catalogue {
+        conn.execute("DELETE FROM catalogue_site", [])?;
     }
     let sql = "UPDATE indexer SET state = ?, problems = '[]' WHERE state = ?";
     conn.execute(sql, [row::name(State::ACTIVE), row::name(State::FAILED)])?;

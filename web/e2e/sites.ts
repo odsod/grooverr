@@ -304,6 +304,11 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
   };
   /** Those that Grooverr has not come to yet. */
   let reading: string[] = [];
+  /** Without a pack, it is the first reading. */
+  const stateOf = (site: string) => {
+    if (!reading.includes(site)) return "ACTIVE";
+    return packs.length === 0 ? "CREATING" : "UPDATING";
+  };
   const asked: Record<string, string[]> = {};
   const on = (method: string, handler: (route: Route, request: Json) => unknown) =>
     page.route(`**/grooverr.v1.${method}`, async (route) => {
@@ -323,7 +328,7 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
       ...site,
       enabled: !off.includes(site.path),
       readTime: yesterday.toISOString(),
-      ...(down.includes(site.path) ? trouble(blocked.includes(site.path)) : { state: "ACTIVE" }),
+      ...(down.includes(site.path) ? trouble(blocked.includes(site.path)) : { state: stateOf(site.path) }),
     }));
     return answer({ ...answered, results })(route);
   });
@@ -538,6 +543,10 @@ export async function makeUpSites(page: Page, { call }: Grooverr) {
     /** As at the first start, before Grooverr has read a site. */
     forgetAll: () => {
       packs = [];
+      reading = [SMO];
+    },
+    /** Somebody asked to look again, and the site takes long. */
+    readSlowly: () => {
       reading = [SMO];
     },
     haveRead: () => {

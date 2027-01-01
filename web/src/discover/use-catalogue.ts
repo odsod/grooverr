@@ -8,13 +8,14 @@ import { quote } from "@/api/filter";
 import { isCatalogue, isReadAgain } from "@/api/from-sites";
 import { ANYBODY, type Names } from "@/discover/search";
 import { EventService } from "@/gen/api/grooverr/v1/event_service_pb";
-import { Indexer_Provides, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
+import { Indexer_Provides } from "@/gen/api/grooverr/v1/indexer_pb";
 import { PublicationService } from "@/gen/api/grooverr/v1/publication_service_pb";
 import { PublicationSongService } from "@/gen/api/grooverr/v1/publication_song_service_pb";
 import { ReleaseService } from "@/gen/api/grooverr/v1/release_service_pb";
 import { SongService } from "@/gen/api/grooverr/v1/song_service_pb";
 import { StepArtistService } from "@/gen/api/grooverr/v1/step_artist_service_pb";
 import { isReading as isPlayerRead, useSitePlayers } from "@/players/use-site-players";
+import { isInTrouble } from "@/settings/site-words";
 import { SITES, useSites } from "@/settings/use-sites";
 
 /** The catalogue changes once a day, and a list that somebody reads must not move. */
@@ -196,13 +197,13 @@ function idOf(path: string): string {
   return path.slice(path.indexOf("/") + 1);
 }
 
-/** Which sites Grooverr has not read yet, and which are `down`, so that what they said before shows. */
+/** Which sites Grooverr reads now, and which are `down`, so that what they said before shows. */
 export function useCatalogue() {
   const { data: sites = [] } = useSites();
   const { data } = useQuery(PublicationService.method.listPublications, { maxPageSize: 1 }, kept);
   const behind = sites.filter(({ enabled, path }) => enabled && data?.unreachable.includes(path));
-  const reading = behind.filter(({ state }) => state === Indexer_State.ACTIVE).map(({ path }) => path);
-  const down = behind.filter(({ state }) => state !== Indexer_State.ACTIVE).map(({ path }) => path);
+  const reading = behind.filter((site) => !isInTrouble(site)).map(({ path }) => path);
+  const down = behind.filter(isInTrouble).map(({ path }) => path);
   const isEmpty = data?.totalSize === 0;
   // A site without files brings no pack, and one that is down brings none now.
   const canFill =

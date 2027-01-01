@@ -221,9 +221,29 @@ func updateRequest(_ context.Context, w check.ResponseWriter, _ check.Request, m
 	return nil
 }
 
-// LINK_NAME checks that a reference ends in the name of its resource, or in `resource` if it can be of many types, and that a text with such a name is a reference.
+// showsPath says if the comment of the field has a path of the resource, such as `packs/my-pack`. The path of a resource itself and a filter can show one,
+// and a parent says what its children are.
+func showsPath(f protoreflect.FieldDescriptor, r *aep.ResourceDescriptor) bool {
+	if f.Name() == "path" || f.Name() == "filter" || len(info(f).GetResourceReferenceChildType()) > 0 {
+		return false
+	}
+	return slices.ContainsFunc(r.GetPattern(), func(pattern string) bool {
+		collection, _, isCollection := strings.Cut(pattern, "/")
+		return isCollection && strings.Contains(leading(f), "`"+collection+"/")
+	})
+}
+
+// LINK_NAME checks that a reference ends in the name of its resource, or in `resource` if it can be of many types, and that a text with such a name, one called
+// `unreachable`, and one whose comment shows a path are references.
 func linkName(_ context.Context, w check.ResponseWriter, req check.Request, f protoreflect.FieldDescriptor) error {
 	refs := info(f).GetResourceReference()
+	// AEP-217 gives this name, and it can have paths of many types.
+	if f.Name() == "unreachable" {
+		if len(refs) == 0 {
+			w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add a `resource_reference` to `unreachable`"))
+		}
+		return nil
+	}
 	if len(refs) == 0 {
 		if f.Kind() != protoreflect.StringKind || f.ContainingMessage().IsMapEntry() || strings.HasPrefix(string(f.Name()), "unresolved_") {
 			return nil
@@ -231,6 +251,12 @@ func linkName(_ context.Context, w check.ResponseWriter, req check.Request, f pr
 		for m := range topMessages(req) {
 			if r := resourceOpt(m); r != nil && (endsIn(f, r.GetSingular()) || endsIn(f, r.GetPlural())) {
 				w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add `resource_reference = \"%s\"` to `%s`, or give it another name if it is not a path", r.GetType(), f.Name()))
+				return nil
+			}
+		}
+		for m := range topMessages(req) {
+			if showsPath(f, resourceOpt(m)) {
+				w.AddAnnotation(check.WithDescriptor(f), check.WithMessagef("add a `resource_reference` to `%s`, because its comment shows a path", f.Name()))
 				return nil
 			}
 		}

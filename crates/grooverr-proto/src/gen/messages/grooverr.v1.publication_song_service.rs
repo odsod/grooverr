@@ -586,8 +586,9 @@ pub struct ListPublicationSongsResponse {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub total_size: ::core::option::Option<i32>,
-    /// The indexers that failed, such as `indexers/stepmania-online`. What they said before is still here. GetIndexer says why. More kinds
-    /// of paths can be added.
+    /// The indexers whose part is missing here or old, such as `indexers/stepmania-online`. What they said before is still here. The `state` in GetIndexer
+    /// says why: `SUSPENDED` and `FAILED` are down. `CREATING` is read for the first time, and `UPDATING` is read again because somebody asked, so ask again
+    /// after some seconds. More kinds of paths can be added.
     ///
     /// Field 4: `unreachable`
     #[serde(

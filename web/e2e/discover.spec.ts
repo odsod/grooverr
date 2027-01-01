@@ -598,6 +598,16 @@ test("look again, and see which site does not answer", async ({ page, grooverr }
   await expect(page.getByText("as it was on 1 Mar 2026")).toBeVisible();
 });
 
+test("look again shows which site is being read, until it is done", async ({ page, grooverr }) => {
+  const sites = await openDiscover(page, grooverr);
+  sites.readSlowly();
+  await page.getByRole("button", { name: "Look again" }).click();
+  await expect(page.getByText("Grooverr reads StepManiaOnline now.")).toBeVisible();
+  await expect(pack(page, "Lantern Nights")).toBeVisible();
+  sites.haveRead();
+  await expect(page.getByText("Grooverr reads StepManiaOnline now.")).toBeHidden({ timeout: 10_000 });
+});
+
 test("at the first start, the packs show by themselves when a site is read", async ({ page, grooverr }) => {
   await grooverr.setUp();
   const sites = await makeUpSites(page, grooverr);
@@ -605,6 +615,7 @@ test("at the first start, the packs show by themselves when a site is read", asy
   await page.goto("/discover");
   await logIn(page);
   await expect(page.getByText("Grooverr reads the sites now")).toBeVisible();
+  await expect(page.getByText(/does not answer|gets nothing from/)).toBeHidden();
   sites.haveRead();
   await expect(pack(page, "Lantern Nights")).toBeVisible({ timeout: 10_000 });
 });

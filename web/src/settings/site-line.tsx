@@ -3,7 +3,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { type Indexer, Indexer_State } from "@/gen/api/grooverr/v1/indexer_pb";
-import { dayWord, givesText, siteTrouble } from "@/settings/site-words";
+import { dayWord, givesText, isInTrouble, siteTrouble } from "@/settings/site-words";
 
 type SiteLineProps = {
   site: Indexer;
@@ -45,8 +45,13 @@ export function SiteLine(props: SiteLineProps) {
   );
 }
 
+function listText({ state, readTime }: Indexer): string {
+  if (state === Indexer_State.CREATING) return "Grooverr reads its list now.";
+  return readTime ? `Its list is from ${dayWord(timestampDate(readTime))}.` : "Its list is not read yet.";
+}
+
 function SiteState({ site, works }: Pick<SiteLineProps, "site" | "works">) {
-  if (site.state !== Indexer_State.ACTIVE)
+  if (isInTrouble(site))
     return (
       <p role="alert" className="wrap-anywhere text-destructive">
         {siteTrouble(site)}
@@ -54,7 +59,7 @@ function SiteState({ site, works }: Pick<SiteLineProps, "site" | "works">) {
     );
   return (
     <p className="text-muted-foreground">
-      {site.readTime ? `Its list is from ${dayWord(timestampDate(site.readTime))}.` : "Its list is not read yet."}
+      {listText(site)}
       {/* `ACTIVE` is also a site that nobody asked yet, so only a test says that it works. */}
       {works && <output className="text-primary"> It works.</output>}
     </p>

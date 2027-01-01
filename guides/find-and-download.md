@@ -47,7 +47,10 @@ For what you found:
 
 - If `pack` is set, the library has it. Call `GetPack` to see if `incomplete` is true. If `song` is set on a song, the library has that song.
 - A field that is not set is not known. It is not zero.
-- Check `unreachable`: if an indexer failed, call `GetIndexer` to see why and tell the person. What it said before is still in the results. If the catalogue is empty, the sites are not read yet: call `RefreshIndexer`, or try again after some minutes.
+- Check `unreachable`: what these indexers know is missing or old here. Call `GetIndexer` and look at `state`:
+  - `CREATING`: it is read for the first time. Ask again after some seconds, before you say that there is nothing.
+  - `UPDATING`: it is read again because somebody asked. The results are those of the last reading. Wait only if the person wants what is new.
+  - `SUSPENDED` or `FAILED`: it is down. Tell the person why, and go on. What it said before is still in the results.
 - To see the songs of a pack without downloading it, call `ListPublicationSongs` with the publication as `parent`.
 - What people play now: `ListPublicationSongs` with `parent: "publications/-"`, `order_by: "-arrowcloud_weekly_play_count"` and `filter: "!repeat"`, so that a song in several packs is
   there once. Add a level, such as `min_level <= 11 && max_level >= 9`.

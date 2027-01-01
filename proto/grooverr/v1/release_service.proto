@@ -108,7 +108,10 @@ message ListReleasesResponse {
   int32 total_size = 3 [(buf.validate.field).int32.gte = 0];
   // The indexers that failed, such as `indexers/stepmania-online`. GetIndexer says why. More kinds of paths
   // can be added.
-  repeated string unreachable = 4 [(buf.validate.field).repeated.unique = true];
+  repeated string unreachable = 4 [
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
+    (buf.validate.field).repeated.unique = true
+  ];
 }
 
 // The request of GetReleasePreview.

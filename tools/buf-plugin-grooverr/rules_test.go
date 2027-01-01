@@ -1090,6 +1090,56 @@ message Issue {
 		line: 2,
 	},
 	{
+		id: "GROOVERR_LINK_NAME",
+		good: `
+message ListReleasesResponse {
+  repeated string unreachable = 1 [(aep.api.field_info).resource_reference = "grooverr.dance/indexer"];
+}
+`,
+		bad: `
+message ListReleasesResponse {
+  repeated string unreachable = 1;
+}
+`,
+		want: "add a `resource_reference` to `unreachable`",
+		line: 2,
+	},
+	{
+		id: "GROOVERR_LINK_NAME",
+		good: `
+message Pack {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/pack"
+    singular: "pack"
+    plural: "packs"
+    pattern: "packs/{pack_id}"
+  };
+  // Such as ` + "`packs/my-pack`" + `.
+  string path = 1;
+  // Such as ` + "`pack == \"packs/my-pack\"` or `packs/-`" + `.
+  string filter = 2;
+  // Such as ` + "`packs/-`" + `.
+  string parent = 3 [(aep.api.field_info).resource_reference_child_type = "grooverr.dance/song"];
+  // The name, such as ` + "`My Pack`" + `.
+  string source = 4;
+}
+`,
+		bad: `
+message Pack {
+  option (aep.api.resource) = {
+    type: "grooverr.dance/pack"
+    singular: "pack"
+    plural: "packs"
+    pattern: "packs/{pack_id}"
+  };
+  // Where it comes from, such as ` + "`packs/my-pack`" + `.
+  string source = 1;
+}
+`,
+		want: "add a `resource_reference` to `source`, because its comment shows a path",
+		line: 9,
+	},
+	{
 		id: "GROOVERR_UNRESOLVED",
 		good: `
 message Score {

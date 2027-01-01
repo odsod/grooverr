@@ -113,6 +113,8 @@ design:
 33. **AC-35** A play of a song that the library does not have, but the catalogue does, leads to a download of it. _Check: system test and page flow._
 34. **AC-36** A download that was started in Discover shows its progress in the top bar of Library, and one that failed shows there as a red dot for an Editor and not for a
     Member. _Check: page flow._
+35. **AC-37** Until the first lists of a site are in the catalogue, the page says that it is being read, and each list names it. So also after it was turned on, and after
+    "Look again". A site that fails is named as down in its place. _Check: system test and page flow._
 
 ## Boundaries
 

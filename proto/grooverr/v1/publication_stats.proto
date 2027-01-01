@@ -57,6 +57,7 @@ message PublicationStats {
   // The indexers that failed, such as `indexers/arrowcloud`. Their numbers are missing. GetIndexer says why.
   repeated string unreachable = 3 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
     (buf.validate.field).repeated.unique = true
   ];
 }

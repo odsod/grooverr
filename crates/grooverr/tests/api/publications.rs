@@ -555,14 +555,9 @@ async fn discovery_ac12_a_site_that_is_down_keeps_its_packs_and_is_named() {
             .unwrap();
         })
         .await;
-    let answer = server
-        .member()
-        .call("ListPublications", json!({}))
-        .await
-        .unwrap();
+    server.until(|| async { names_site(&server).await }).await;
+    let answer = server.call("ListPublications", json!({})).await;
     assert_eq!(result_names(&answer), ["Old Pack"]);
-    let unreachable = answer["unreachable"].as_array().unwrap();
-    assert!(unreachable.iter().any(|path| path == SMO), "{answer}");
 
     server
         .admin()
@@ -573,6 +568,92 @@ async fn discovery_ac12_a_site_that_is_down_keeps_its_packs_and_is_named() {
         .await
         .unwrap();
     wait_for_count(&server, "ListPublications", json!({}), 0).await;
+}
+
+/// If `ListPublications` says that the part of the site is missing or old.
+async fn names_site(server: &TestServer) -> bool {
+    let answer = server.call("ListPublications", json!({})).await;
+    has_site(&answer)
+}
+
+fn has_site(answer: &serde_json::Value) -> bool {
+    answer["unreachable"]
+        .as_array()
+        .is_some_and(|paths| paths.iter().any(|path| path == SMO))
+}
+
+async fn site_state(server: &TestServer) -> serde_json::Value {
+    server.call("GetIndexer", json!({"path": SMO})).await["state"].clone()
+}
+
+#[tokio::test]
+async fn discovery_ac37_a_site_is_named_as_being_read_until_its_packs_are_in_the_catalogue() {
+    let reply = smo::handler(SiteData {
+        pack_list: smo::pack_list(&[(1, "Slow Pack", 1, 1000, "null")]),
+        details: smo::details(&[smo::detail_row(1, "Slow Pack", 1, 1000, 2026, 12, 1)]),
+        ..SiteData::default()
+    });
+    let smo = FakeSite::start(move |path| reply(path).slow(2, Duration::from_millis(300))).await;
+    let server = smo_server(&smo).await;
+    assert_eq!(site_state(&server).await, "CREATING");
+    assert!(names_site(&server).await);
+
+    // At no moment does an answer without the pack look complete.
+    let songs = json!({"parent": "publications/-"});
+    let done = || async {
+        let of_songs = server.call("ListPublicationSongs", songs.clone()).await;
+        let answer = server.call("ListPublications", json!({})).await;
+        let is_read = !has_site(&answer);
+        assert!(has_site(&of_songs) || is_read, "{of_songs}");
+        if is_read {
+            assert_eq!(result_names(&answer), ["Slow Pack"]);
+            assert_eq!(site_state(&server).await, "ACTIVE");
+        }
+        is_read
+    };
+    server.until(done).await;
+
+    // One that is off is not waited for. One that is on again is, until its packs are back.
+    let turn = async |enabled: bool| {
+        let request = json!({"path": SMO, "indexer": {"enabled": enabled}});
+        server.admin().call("UpdateIndexer", request).await.unwrap()
+    };
+    assert_eq!(turn(false).await["state"], "ACTIVE");
+    wait_for_count(&server, "ListPublications", json!({}), 0).await;
+    assert!(!names_site(&server).await);
+    assert_eq!(turn(true).await["state"], "CREATING");
+    server.until(done).await;
+
+    // The daily reading is not named, because the last lists are complete.
+    let database = rusqlite::Connection::open(server.folder().join("config/grooverr.db")).unwrap();
+    database
+        .execute(
+            "UPDATE catalogue_site SET read_time = '2026-01-01T00:00:00Z'",
+            [],
+        )
+        .unwrap();
+    assert!(!names_site(&server).await);
+    assert_eq!(site_state(&server).await, "ACTIVE");
+
+    // To look again leaves the packs there, and says that newer ones can come.
+    let refresh = json!({"path": SMO});
+    let indexer = server.call("RefreshIndexer", refresh).await;
+    assert_eq!(indexer["state"], "UPDATING", "{indexer}");
+    let answer = server.call("ListPublications", json!({})).await;
+    assert!(has_site(&answer), "{answer}");
+    assert_eq!(result_names(&answer), ["Slow Pack"]);
+    server.until(done).await;
+}
+
+#[tokio::test]
+async fn discovery_ac37_a_site_that_fails_before_it_was_read_is_named_as_down() {
+    let smo = FakeSite::start(|_| Reply::status(500)).await;
+    let server = smo_server(&smo).await;
+    server
+        .until(|| async { site_state(&server).await == "SUSPENDED" })
+        .await;
+    let answer = server.call("ListPublications", json!({})).await;
+    assert!(has_site(&answer), "{answer}");
 }
 
 #[tokio::test]

@@ -51,7 +51,7 @@ pub(crate) fn rebuild(conn: &Connection) -> Result<(), Error> {
     let joined = join::join_with(&sites, &sheet, &names);
     replace(conn, &joined, &events, &step_artists, &sites)?;
     step_artist::link_credits(conn)?;
-    Ok(())
+    unreachable::save_read_times(conn)
 }
 
 /// How long the plays of a pack are good. What is popular changes slowly, and each reading is large.
