@@ -51,6 +51,19 @@ test("AC-27: Discover opens on all kinds, and shows only the events that are act
   await expect(rows(page)).toHaveText(["Lantern Nights", "Lantern Cup Extras"]);
 });
 
+test("AC-29: open the packs of a kind with one press", async ({ page, grooverr }) => {
+  await openDiscover(page, grooverr, "");
+  const kinds = page.getByRole("navigation", { name: "Kinds of packs" });
+  await kinds.getByRole("link", { name: "technical" }).click();
+  await expect(tab(page, /^Packs/)).toHaveAttribute("aria-selected", "true");
+  await expect(label(page, "technical")).toBeVisible();
+  await expect(rows(page)).toHaveText(["Lantern Nights"]);
+  await expect(page.getByText("A pack or song is left out if no site knows this about it.")).toBeVisible();
+  await expect(kinds).toBeHidden();
+  await page.goBack();
+  await expect(kinds).toBeVisible();
+});
+
 test("AC-26: a song of several packs is in the list of all songs once, and names its other packs", async ({
   page,
   grooverr,

@@ -23,6 +23,20 @@ export const SIZES = {
   large: { name: "30 songs and up", filter: "song_count >= 30" },
 };
 
+/** The words that most packs have. The API has no list of all of them. */
+export const TAGS = [
+  "all-around",
+  "compilation",
+  "double",
+  "fun",
+  "mods",
+  "single",
+  "speed",
+  "stream",
+  "technical",
+  "tournament",
+];
+
 /** What the address of Discover says: the tab, the words, the filters, the order, and what is open. */
 export type DiscoverSearch = LevelRange & {
   /** Not set is all. */

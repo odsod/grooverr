@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-30
+updated: 2027-01-01
 design:
   - ../adr/0009-indexers.md
   - ../adr/0042-numbers-of-sites.md
@@ -24,6 +24,8 @@ design:
 
 - Open Discover without a search → the events that are active, then the packs, songs and step artists that people play most. Each list has all that there is. The songs are those that people play most this week, each
   once, whatever pack they are in.
+- Press a kind of pack there, such as technical, stream or double → all packs that a site says are of this kind, those that people play most first. The words
+  come from the sites, so a pack that no site sorts is not there, and the page says so.
 - Where a site says it, a popular pack shows its plays and players of this week, how the players changed from week to week, and its popularity. Where a site does not, nothing takes that place.
 - Search → results from all enabled indexers in one list. Each result shows its
   indexer, size, number of songs if known, and whether the library has it.
@@ -91,6 +93,7 @@ design:
 24. **AC-26** A song that is in several packs can show once, and names its other packs. _Check: system test and page flow._
 25. **AC-27** Discover opens on "All", with only the active events as cards. _Check: page flow._
 26. **AC-28** A download with only songs in an old format → those that can be converted can be played, and the others say why. _Check: system test._
+27. **AC-29** One press on a kind of pack where Discover opens shows only packs of that kind, and the back button goes back. _Check: page flow._
 
 ## Boundaries
 
