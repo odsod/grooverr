@@ -1,4 +1,4 @@
-//! One worker for each site. It reads one list at a time.
+//! Reads what is due of an indexer, one list at a time (ADR-0028).
 
 use std::{collections::HashMap, time::Duration};
 
@@ -41,36 +41,47 @@ pub(crate) fn lists(info: &Info) -> Vec<&'static str> {
     lists
 }
 
-/// Reads one due list, or waits until the next is due or the site can be asked again.
+/// Reads all that is due, one list after the other, and gives back when something is due again.
+///
+/// It ends early, and without an error, when the site cannot be asked now or the server stops.
+///
+/// # Errors
+///
+/// If the database cannot be used, or there is a fault of ours.
 pub(crate) async fn run(app: &App, path: &str) -> Result<Option<Duration>, Error> {
-    let (since, cache, catalogue) = (
-        time::before_now(app.config.site_cache),
-        app.config.site_cache,
-        app.config.catalogue,
-    );
-    let wanted = path.to_owned();
-    let reading = match app
-        .db
-        .read(move |conn| plan(conn, &wanted, &since, cache, catalogue))
-        .await?
-    {
-        Plan::Wait(wait) => return Ok(wait),
-        Plan::Reading(reading) => reading,
-    };
-    let done = tokio::select! {
-        () = app.signals.stop.cancelled() => return Ok(None),
-        done = read(app, path, reading) => done,
-    };
-    match done {
-        // After a failure, the state of the indexer says how long to wait.
-        Ok(()) | Err(FetchError::Site(_)) => {}
+    loop {
+        let reading = match look(app, path).await? {
+            Plan::Wait(wait) => return Ok(wait),
+            Plan::Reading(reading) => reading,
+        };
+        tokio::select! {
+            () = app.signals.stop.cancelled() => return Ok(None),
+            done = read_one(app, path, reading) => done?,
+        }
+    }
+}
+
+/// Looks again at what is due. So what somebody asked for meanwhile gets its turn.
+async fn look(app: &App, path: &str) -> Result<Plan, Error> {
+    let (cache, catalogue) = (app.config.site_cache, app.config.catalogue);
+    let since = time::before_now(cache);
+    let path = path.to_owned();
+    app.db
+        .read(move |conn| plan(conn, &path, &since, cache, catalogue))
+        .await
+}
+
+/// Reads one list. If the site fails, the state of the indexer says so, and how long to wait.
+async fn read_one(app: &App, path: &str, reading: Reading) -> Result<(), Error> {
+    match read(app, path, reading).await {
+        Ok(()) | Err(FetchError::Site(_)) => Ok(()),
         Err(FetchError::NotFound) => {
             let gone = Failure::Changed("The site no longer has one of its lists.".to_owned());
             indexer::record(app, path, Some(&gone)).await?;
+            Ok(())
         }
-        Err(FetchError::Fault(error)) => return Err(error),
+        Err(FetchError::Fault(error)) => Err(error),
     }
-    Ok(Some(Duration::ZERO))
 }
 
 fn plan(

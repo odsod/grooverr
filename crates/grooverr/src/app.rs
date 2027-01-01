@@ -259,7 +259,7 @@ impl App {
                 let path = path.clone();
                 async move {
                     grooverr_indexers::site_worker(async move {
-                        publication::site::run(&app, &path).await
+                        publication::refresh_indexer::run(&app, &path).await
                     })
                     .await
                 }
