@@ -51,26 +51,8 @@
   --difficulty-edit: #c3ccd6;
   --difficulty-foreground: #0b0f14;
 
-  /*
-   * The arrows of a preview, on the dark ground of the game in both modes. The number is the part of the beat: 4 is on the
-   * beat, 8 is half of one.
-   */
+  /* The dark ground of the game behind the arrows of a preview, in both modes. */
   --lanes: #0a1018;
-  --note-4: #f4452f;
-  --note-8: #3a7bff;
-  --note-12: #a24bf0;
-  --note-16: #35d04a;
-  --note-24: #f06ac0;
-  --note-32: #f5d020;
-  --note-48: #35d5e0;
-  --note-64: #ff9a2e;
-  --note-192: #a9b4c0;
-  --note-line: #ffffff;
-  --note-target: #44566a;
-  --note-lit: #e8f4ff;
-  --note-hold: #2f9e5bcc;
-  --note-roll: #c08a1ecc;
-  --note-mine: #d8303c;
 
   /* The frame: the grid behind the page, and the light around what is selected. */
   --grid: light-dark(#0f84c41c, #1c8fd01c);

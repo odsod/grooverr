@@ -33,6 +33,11 @@ pub struct StepsView<'a> {
         'a,
         super::super::__buffa::view::steps::NoteView<'a>,
     >,
+    /// When each beat is, from the start of the music: beat 0 first, then 1, and so on to the first one after the last note. For what moves
+    /// with the music, such as the arrows of the game. Beats that the game jumps over in a warp have the time of its end.
+    ///
+    /// Field 7: `beat_offsets_seconds`
+    pub beat_offsets_seconds: ::buffa::RepeatedView<'a, f64>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for StepsView<'a> {
@@ -124,6 +129,25 @@ impl<'a> ::buffa::MessageView<'a> for StepsView<'a> {
                         )?,
                     );
             }
+            7u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let payload = ::buffa::types::borrow_bytes(&mut cur)?;
+                    ::buffa::types::extend_packed_double(
+                        payload,
+                        view.beat_offsets_seconds.as_mut_vec(),
+                    )?;
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Fixed64 {
+                    view.beat_offsets_seconds
+                        .push(::buffa::types::decode_double(&mut cur)?);
+                } else {
+                    return Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -156,6 +180,7 @@ impl<'a> ::buffa::MessageView<'a> for StepsView<'a> {
                 .iter()
                 .map(|v| v.to_owned_from_source(__buffa_src))
                 .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
+            beat_offsets_seconds: self.beat_offsets_seconds.to_vec(),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -190,6 +215,11 @@ impl<'a> ::buffa::ViewEncode<'a> for StepsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if !self.beat_offsets_seconds.is_empty() {
+            let payload: u64 = self.beat_offsets_seconds.len() as u64
+                * ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -223,6 +253,14 @@ impl<'a> ::buffa::ViewEncode<'a> for StepsView<'a> {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if !self.beat_offsets_seconds.is_empty() {
+            let payload: u64 = self.beat_offsets_seconds.len() as u64
+                * ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            ::buffa::types::put_len_delimited_header(7u32, payload, buf);
+            for &v in &self.beat_offsets_seconds {
+                ::buffa::types::encode_double(v, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -266,6 +304,13 @@ impl<'__a> ::serde::Serialize for StepsView<'__a> {
         }
         if !self.notes.is_empty() {
             __map.serialize_entry("notes", &*self.notes)?;
+        }
+        if !self.beat_offsets_seconds.is_empty() {
+            __map
+                .serialize_entry(
+                    "beatOffsetsSeconds",
+                    &::buffa::json_helpers::RepeatedJson(&self.beat_offsets_seconds),
+                )?;
         }
         __map.end()
     }
@@ -402,6 +447,14 @@ impl StepsOwnedView {
         &self,
     ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::steps::NoteView<'_>> {
         &self.0.reborrow().notes
+    }
+    /// When each beat is, from the start of the music: beat 0 first, then 1, and so on to the first one after the last note. For what moves
+    /// with the music, such as the arrows of the game. Beats that the game jumps over in a warp have the time of its end.
+    ///
+    /// Field 7: `beat_offsets_seconds`
+    #[must_use]
+    pub fn beat_offsets_seconds(&self) -> &::buffa::RepeatedView<'_, f64> {
+        &self.0.reborrow().beat_offsets_seconds
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<StepsView<'static>>> for StepsOwnedView {

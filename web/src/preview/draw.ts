@@ -1,11 +1,54 @@
 import { type Steps, type Steps_Note, Steps_Note_Type } from "@/gen/api/grooverr/v1/steps_pb";
-import { directions, firstFrom, isStep } from "@/preview/notes";
+import sheetUrl from "@/preview/cel/cel.webp";
+import { beatAt, directions, firstFrom, isStep } from "@/preview/notes";
 
-/** An arrow that points down, in a square from -1 to 1. */
-const ARROW = new Path2D("M0 .86 .86 0 .56 -.3 .22 .04V-.86H-.22V.04L-.56 -.3-.86 0Z");
-const NO_DIRECTION = new Path2D("M-.7 -.7H.7V.7H-.7Z");
-/** How long a target is lit after a step, in seconds. */
-const LIT = 0.12;
+/** All images of the noteskin, from `tools/cel.py`, which has the same numbers. Its arrows point down. */
+const SHEET = new Image();
+SHEET.src = sheetUrl;
+/** The size of an arrow in the sheet, and how many are side by side. */
+const CELL = 160;
+const WIDTH = 16;
+/** The pictures of an arrow while its color flows through it once, which takes two beats. */
+const FRAMES = 32;
+/** The same for the light in a mine, four times in each beat. */
+const MINE_FRAMES = 8;
+/** The place of each image: first the arrows, color by color, and then a new row for each group. */
+const MINE = 12 * WIDTH;
+const SQUARE = 13 * WIDTH;
+const ARROW_TARGET = {
+  bright: 14 * WIDTH,
+  frames: 4,
+  dark: 14 * WIDTH + 4,
+  flash: 14 * WIDTH + 5,
+  held: 14 * WIDTH + 6,
+};
+const LIFT = 14 * WIDTH + 7;
+/** For a pad whose arrows we do not know. */
+const SQUARE_TARGET = {
+  bright: 14 * WIDTH + 8,
+  frames: 1,
+  dark: 14 * WIDTH + 9,
+  flash: 14 * WIDTH + 10,
+  held: 14 * WIDTH + 10,
+};
+/** The holds and rolls, each before and while a player is on it, below all others and an empty row. */
+const LONG = { top: 16 * CELL, width: 64, body: 256, cap: 32 };
+/** The part of a lane that an arrow fills, and how much larger the image of a flash is. */
+const FILLED = 64 / 70;
+const FLASH_SIZE = 106 / 70;
+/** The color of each rhythm. The others have that of the triplets, as in the game. */
+const COLORS = new Map([
+  [4, 0],
+  [8, 1],
+  [16, 3],
+  [32, 4],
+  [64, 5],
+]);
+const TRIPLETS = 2;
+/** How long the flash after a step is, in seconds. */
+const FLASH = 0.15;
+/** A person can ask for it in the settings of their device. Then only the arrows go up. */
+const CALM = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 type Scene = {
   steps: Steps;
@@ -26,16 +69,17 @@ export function lanePainter(canvas: HTMLCanvasElement, steps: Steps) {
     0,
   );
   let size: Size = { width: 0, height: 0, scale: 0 };
-  let sprites = new Sprites(canvas, steps, 0);
+  let sprites = new Sprites(steps, 0);
 
   return ({ now, speed }: Omit<Scene, "steps">) => {
-    if (!context) return;
+    if (!context || !SHEET.complete) return;
     const next = { width: canvas.clientWidth, height: canvas.clientHeight, scale: window.devicePixelRatio };
     if (next.width !== size.width || next.height !== size.height || next.scale !== size.scale) {
       size = next;
       canvas.width = Math.round(size.width * size.scale);
       canvas.height = Math.round(size.height * size.scale);
-      sprites = new Sprites(canvas, steps, Math.min(size.width / steps.columnCount, 72) * size.scale);
+      context.imageSmoothingQuality = "high";
+      sprites = new Sprites(steps, Math.min(size.width / steps.columnCount, 72) * size.scale);
     }
     context.clearRect(0, 0, canvas.width, canvas.height);
     paint(context, sprites, longest, { steps, now, speed });
@@ -53,19 +97,17 @@ function paint(context: CanvasRenderingContext2D, sprites: Sprites, longest: num
   const y = (seconds: number) => target + (seconds - now) * perSecond;
 
   // A note is over when it has left at the top, and a long one can have started long before.
-  const past = longest + Math.max(LIT, (target + size) / perSecond);
+  const past = longest + Math.max(FLASH, (target + size) / perSecond);
   const from = firstFrom(steps.notes, now - past);
   const to = firstFrom(steps.notes, now + (height + size - target) / perSecond);
   const notes = steps.notes.slice(from, to);
+  const beat = CALM.matches ? undefined : beatAt(steps.beatOffsetsSeconds, now);
 
-  const lit = new Set(
-    notes
-      .filter((note) => isStep(note) && note.startOffsetSeconds <= now)
-      .filter((note) => now < Math.max(note.startOffsetSeconds + LIT, note.endOffsetSeconds))
-      .map((note) => note.column),
-  );
   for (let column = 0; column < steps.columnCount; column += 1) {
-    sprites.draw(context, column, lit.has(column) ? "lit" : "target", x(column), target);
+    const { bright, frames, dark } = sprites.hasArrow(column) ? ARROW_TARGET : SQUARE_TARGET;
+    const place = { x: x(column), y: target, turn: sprites.turn(column) };
+    sprites.draw(context, dark, place);
+    sprites.draw(context, bright + wrapped(Math.floor(beat ?? 0), frames), { ...place, alpha: lightOf(beat) });
   }
 
   // The last first, so that the next step is on top.
@@ -76,85 +118,129 @@ function paint(context: CanvasRenderingContext2D, sprites: Sprites, longest: num
     const goesPast = !isStep(note);
     if (!goesPast && (isLong ? end : start) < now) continue;
     const top = goesPast ? y(start) : Math.max(y(start), target);
-    context.globalAlpha = note.fake ? 0.35 : 1;
+    const alpha = note.fake ? 0.35 : 1;
     if (isLong) {
-      context.fillStyle = sprites.ink(type === Steps_Note_Type.HOLD ? "hold" : "roll");
-      context.beginPath();
-      const round = size / 9;
-      context.roundRect(x(column) - size * 0.26, top, size * 0.52, Math.max(y(end) - top, 0), [0, 0, round, round]);
-      context.fill();
+      const kind = (type === Steps_Note_Type.HOLD ? 0 : 2) + (start <= now ? 1 : 0);
+      context.globalAlpha = alpha;
+      sprites.drawLong(context, kind, x(column), top, Math.max(y(end), top));
     }
-    sprites.draw(context, column, lookOf(note), x(column), top);
-    context.globalAlpha = 1;
+    const hasArrow = sprites.hasArrow(column);
+    // A mine goes round once in each beat.
+    const turn = type === Steps_Note_Type.MINE ? -360 * (beat ?? 0) : sprites.turn(column);
+    sprites.draw(context, imageOf(note, hasArrow, beat ?? 0), { x: x(column), y: top, turn, alpha });
+  }
+
+  for (const note of notes) {
+    const { column, startOffsetSeconds: start, endOffsetSeconds: end } = note;
+    if (!isStep(note) || start > now) continue;
+    const { flash, held } = sprites.hasArrow(column) ? ARROW_TARGET : SQUARE_TARGET;
+    const place = { x: x(column), y: target, turn: sprites.turn(column), size: FLASH_SIZE };
+    if (now < end) sprites.draw(context, held, place);
+    const gone = (now - start) / FLASH;
+    if (gone < 1) sprites.draw(context, flash, { ...place, alpha: 1 - gone ** 2 });
   }
 }
 
-/** `lift-16` is a lift on a sixteenth, and `16` a step there. */
-function lookOf({ type, quantization }: Steps_Note): string {
-  if (type === Steps_Note_Type.MINE) return "mine";
-  return type === Steps_Note_Type.LIFT ? `lift-${quantization}` : String(quantization);
+/** How bright the targets are: full at the start of each beat, and then a little darker. Not set if nothing may pulse. */
+function lightOf(beat: number | undefined): number {
+  if (beat === undefined) return 0.55;
+  return 1 - 0.45 * Math.min(Math.max(wrapped(beat, 1) * 4 - 1, 0), 1);
 }
 
-/** Each kind of arrow, drawn once at one size. To copy a picture is much cheaper than to draw a shape. */
+function imageOf({ type, quantization }: Steps_Note, hasArrow: boolean, beat: number): number {
+  if (type === Steps_Note_Type.MINE) return MINE + Math.floor(wrapped(beat * 4, 1) * MINE_FRAMES);
+  const color = COLORS.get(quantization) ?? TRIPLETS;
+  if (!hasArrow) return SQUARE + color;
+  return type === Steps_Note_Type.LIFT ? LIFT : color * FRAMES + Math.floor(wrapped(beat / 2, 1) * FRAMES);
+}
+
+/** From 0 to the length, also for what is before 0. */
+function wrapped(value: number, length: number): number {
+  return ((value % length) + length) % length;
+}
+
+type Place = {
+  /** The middle, in real pixels. */
+  x: number;
+  y: number;
+  /** In degrees. */
+  turn: number;
+  /** In lanes. */
+  size?: number;
+  alpha?: number;
+};
+
+/** Draws the images of the sheet at the size of the lanes. */
 class Sprites {
   /** Of one lane, in real pixels. */
   readonly size: number;
-  readonly #style: CSSStyleDeclaration;
   readonly #turns: (number | undefined)[];
-  readonly #inks = new Map<string, string>();
-  readonly #sprites = new Map<string, OffscreenCanvas>();
+  readonly #longs = new Map<number, OffscreenCanvas>();
 
-  constructor(canvas: HTMLCanvasElement, steps: Steps, size: number) {
+  constructor(steps: Steps, size: number) {
     this.size = size;
-    this.#style = getComputedStyle(canvas);
     this.#turns = directions(steps);
   }
 
-  ink(name: string): string {
-    return kept(this.#inks, name, () => this.#style.getPropertyValue(`--note-${name}`));
+  /** If we know where the arrow of a column points. Else it is a square. */
+  hasArrow(column: number): boolean {
+    return this.#turns[column] !== undefined;
   }
 
-  draw(context: CanvasRenderingContext2D, column: number, look: string, x: number, y: number) {
-    const turn = look === "mine" ? 0 : this.#turns[column];
-    const sprite = kept(this.#sprites, `${look} ${turn}`, () => this.#make(look, turn));
-    context.drawImage(sprite, x - sprite.width / 2, y - sprite.height / 2);
+  turn(column: number): number {
+    return this.#turns[column] ?? 0;
   }
 
-  #make(look: string, turn: number | undefined): OffscreenCanvas {
-    const edge = Math.ceil(this.size);
-    const sprite = new OffscreenCanvas(edge, edge);
-    const context = sprite.getContext("2d");
-    if (!context) return sprite;
-    context.translate(edge / 2, edge / 2);
-    context.rotate(((turn ?? 0) * Math.PI) / 180);
-    context.scale(this.size * 0.46, this.size * 0.46);
-    context.lineWidth = 0.12;
-    context.lineJoin = "round";
-    if (look === "mine") {
-      for (const [radius, ink] of [
-        [0.6, "mine"],
-        [0.26, "line"],
-      ] as const) {
-        context.beginPath();
-        context.arc(0, 0, radius, 0, 2 * Math.PI);
-        context.fillStyle = this.ink(ink);
-        context.fill();
-      }
-      return sprite;
+  draw(context: CanvasRenderingContext2D, image: number, { x, y, turn, size = 1, alpha = 1 }: Place) {
+    const edge = this.size * size;
+    const angle = (turn * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    context.globalAlpha = alpha;
+    context.setTransform(cos, sin, -sin, cos, x, y);
+    const [left, top] = [(image % WIDTH) * CELL, Math.floor(image / WIDTH) * CELL];
+    context.drawImage(SHEET, left, top, CELL, CELL, -edge / 2, -edge / 2, edge, edge);
+    context.resetTransform();
+  }
+
+  /** A hold or a roll, from its arrow to its end. Its cap comes after the end. */
+  drawLong(context: CanvasRenderingContext2D, kind: number, x: number, top: number, end: number) {
+    const width = Math.round(this.size * FILLED);
+    const body = Math.round((width * LONG.body) / LONG.width);
+    const cap = Math.round((width * LONG.cap) / LONG.width);
+    const sprite = kept(this.#longs, kind, () =>
+      spriteOf(width, body + cap, (on) => {
+        const left = kind * CELL;
+        on.drawImage(SHEET, left, LONG.top, LONG.width, LONG.body, 0, 0, width, body);
+        on.drawImage(SHEET, left, LONG.top + LONG.body, LONG.width, LONG.cap, 0, body, width, cap);
+      }),
+    );
+    // Whole pixels, or the joints of a long body show.
+    const left = Math.round(x - width / 2);
+    const bottom = Math.round(end);
+    context.drawImage(sprite, 0, body, width, cap, left, bottom, width, cap);
+    for (let low = bottom; low > top; low -= body) {
+      const height = Math.min(body, Math.ceil(low - top));
+      context.drawImage(sprite, 0, body - height, width, height, left, low - height, width, height);
     }
-    const shape = turn === undefined ? NO_DIRECTION : ARROW;
-    const lift = look.startsWith("lift-") ? look.slice("lift-".length) : undefined;
-    context.fillStyle = this.ink(lift === undefined ? look : "line");
-    context.fill(shape);
-    if (look === "lit" || look === "target") return sprite;
-    context.strokeStyle = this.ink(lift ?? "line");
-    context.stroke(shape);
-    return sprite;
   }
 }
 
+function spriteOf(
+  width: number,
+  height: number,
+  draw: (on: OffscreenCanvasRenderingContext2D) => void,
+): OffscreenCanvas {
+  const sprite = new OffscreenCanvas(width, height);
+  const context = sprite.getContext("2d");
+  if (context) {
+    context.imageSmoothingQuality = "high";
+    draw(context);
+  }
+  return sprite;
+}
+
 /** What the map has for the key. If it has nothing, `make` makes it. */
-function kept<Value>(map: Map<string, Value>, key: string, make: () => Value): Value {
+function kept<Key, Value>(map: Map<Key, Value>, key: Key, make: () => Value): Value {
   const found = map.get(key);
   if (found !== undefined) return found;
   const made = make();

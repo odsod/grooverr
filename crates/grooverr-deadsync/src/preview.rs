@@ -92,7 +92,9 @@ fn chart_steps(mut chart: SerializableChartData) -> Steps {
     let lanes = step_type_lanes(&chart.chart_type);
     let column_count = i32::try_from(lanes).unwrap_or(i32::MAX);
     let path = format!("charts/{}", chart.short_hash);
-    let timed = timed_notes(&timing(&mut chart), &chart.parsed_notes, lanes);
+    let timing = timing(&mut chart);
+    let timed = timed_notes(&timing, &chart.parsed_notes, lanes);
+    let beats = beat_times(&timing, &chart.parsed_notes);
     Steps {
         chart: Some(path),
         steps_type: Some(steps_type.into()),
@@ -100,6 +102,7 @@ fn chart_steps(mut chart: SerializableChartData) -> Steps {
         level: Some(level),
         column_count: Some(column_count),
         notes: timed,
+        beat_offsets_seconds: beats,
         ..Steps::default()
     }
 }
@@ -150,6 +153,21 @@ fn timed_notes(timing: &TimingData, notes: &[CachedParsedNote], lanes: usize) ->
         left.total_cmp(&right)
     });
     timed
+}
+
+/// The time of each beat, up to the first one after the last note.
+fn beat_times(timing: &TimingData, notes: &[CachedParsedNote]) -> Vec<f64> {
+    let last = notes
+        .iter()
+        .flat_map(|note| [Some(note.row_index), note.tail_row_index])
+        .flatten()
+        .filter_map(|row| timing.get_beat_for_row(usize::try_from(row).ok()?))
+        .fold(0.0, f32::max);
+    (0..=u16::MAX)
+        .map(f32::from)
+        .take_while(|beat| *beat <= last + 1.0)
+        .map(|beat| seconds(timing.get_time_for_beat_ns(beat)))
+        .collect()
 }
 
 fn note_type(note: CachedNoteType) -> note::Type {

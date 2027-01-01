@@ -27,6 +27,7 @@ function madeUpSteps(chart: string, columnCount: number): Steps {
     difficulty: Difficulty.HARD,
     level: 9,
     columnCount,
+    beatOffsetsSeconds: Array.from({ length: 12 }, (_, beat) => beat / 2),
     notes: Array.from({ length: 40 }, (_, index) => step(index)),
   });
 }

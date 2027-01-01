@@ -60,6 +60,17 @@ pub struct Steps {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub notes: ::buffa::alloc::vec::Vec<steps::Note>,
+    /// When each beat is, from the start of the music: beat 0 first, then 1, and so on to the first one after the last note. For what moves
+    /// with the music, such as the arrows of the game. Beats that the game jumps over in a warp have the time of its end.
+    ///
+    /// Field 7: `beat_offsets_seconds`
+    #[serde(
+        rename = "beatOffsetsSeconds",
+        alias = "beat_offsets_seconds",
+        with = "::buffa::json_helpers::proto_seq",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+    )]
+    pub beat_offsets_seconds: ::buffa::alloc::vec::Vec<f64>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -73,6 +84,7 @@ impl ::core::fmt::Debug for Steps {
             .field("level", &self.level)
             .field("column_count", &self.column_count)
             .field("notes", &self.notes)
+            .field("beat_offsets_seconds", &self.beat_offsets_seconds)
             .finish()
     }
 }
@@ -226,6 +238,11 @@ impl ::buffa::Message for Steps {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if !self.beat_offsets_seconds.is_empty() {
+            let payload: u64 = self.beat_offsets_seconds.len() as u64
+                * ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            size += 1u64 + ::buffa::encoding::varint_len(payload) as u64 + payload;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -258,6 +275,14 @@ impl ::buffa::Message for Steps {
                 buf,
             );
             v.write_to(__cache, buf);
+        }
+        if !self.beat_offsets_seconds.is_empty() {
+            let payload: u64 = self.beat_offsets_seconds.len() as u64
+                * ::buffa::types::FIXED64_ENCODED_LEN as u64;
+            ::buffa::types::put_len_delimited_header(7u32, payload, buf);
+            for &v in &self.beat_offsets_seconds {
+                ::buffa::types::encode_double(v, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -330,6 +355,45 @@ impl ::buffa::Message for Steps {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.notes.push(elem);
             }
+            7u32 => {
+                if tag.wire_type() == ::buffa::encoding::WireType::LengthDelimited {
+                    let len = ::buffa::encoding::decode_varint(buf)?;
+                    let len = usize::try_from(len)
+                        .map_err(|_| ::buffa::DecodeError::MessageTooLarge)?;
+                    if buf.remaining() < len {
+                        return ::core::result::Result::Err(
+                            ::buffa::DecodeError::UnexpectedEof,
+                        );
+                    }
+                    if buf.chunk().len() >= len {
+                        ::buffa::types::extend_packed_double(
+                            &buf.chunk()[..len],
+                            &mut self.beat_offsets_seconds,
+                        )?;
+                        buf.advance(len);
+                    } else {
+                        self.beat_offsets_seconds.reserve(len / 8usize);
+                        let mut limited = buf.take(len);
+                        while limited.has_remaining() {
+                            self.beat_offsets_seconds
+                                .push(::buffa::types::decode_double(&mut limited)?);
+                        }
+                        let leftover = limited.remaining();
+                        if leftover > 0 {
+                            limited.advance(leftover);
+                        }
+                    }
+                } else if tag.wire_type() == ::buffa::encoding::WireType::Fixed64 {
+                    self.beat_offsets_seconds.push(::buffa::types::decode_double(buf)?);
+                } else {
+                    return ::core::result::Result::Err(
+                        ::buffa::encoding::wire_type_mismatch(
+                            tag,
+                            ::buffa::encoding::WireType::LengthDelimited,
+                        ),
+                    );
+                }
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -344,6 +408,7 @@ impl ::buffa::Message for Steps {
         self.level = ::core::option::Option::None;
         self.column_count = ::core::option::Option::None;
         self.notes.clear();
+        self.beat_offsets_seconds.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

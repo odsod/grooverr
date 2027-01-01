@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 
 import { Steps_Note_Type, Steps_NoteSchema } from "@/gen/api/grooverr/v1/steps_pb";
 import { clapTimes } from "@/preview/clap";
-import { density, directions, endOf, firstFrom } from "@/preview/notes";
+import { beatAt, density, directions, endOf, firstFrom } from "@/preview/notes";
 
 const note = (startOffsetSeconds: number, more = {}) =>
   create(Steps_NoteSchema, { type: Steps_Note_Type.TAP, startOffsetSeconds, ...more });
@@ -24,6 +24,15 @@ test("the graph counts what a player steps on, inside the music", () => {
 test("the first note from a time on is found, also before all and after all", () => {
   const notes = [note(-1), note(0), note(2), note(2), note(5)];
   expect([-9, 0, 1, 2, 5, 6].map((seconds) => firstFrom(notes, seconds))).toEqual([0, 1, 2, 2, 4, 5]);
+});
+
+test("the beat follows the tempo, past a warp, and goes on before and after", () => {
+  // 120 BPM, a stop in beat 2, and a warp from beat 4 to 5.
+  const beats = [0, 0.5, 1, 2.5, 3, 3, 3.25];
+  expect([-0.25, 0, 0.25, 1.75, 3, 3.125, 3.5].map((seconds) => beatAt(beats, seconds))).toEqual([
+    -0.5, 0, 0.5, 2.5, 5, 5.5, 7,
+  ]);
+  expect(beatAt([], 3)).toBe(0);
 });
 
 test("a clap is for what a player steps on, once for a jump", () => {

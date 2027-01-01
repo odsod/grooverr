@@ -21,6 +21,20 @@ export function firstFrom(notes: Steps_Note[], seconds: number): number {
   return low;
 }
 
+/** The beat at a time, with its fraction. Before the first and after the last, the tempo goes on. */
+export function beatAt(beats: number[], seconds: number): number {
+  const place = Math.max(
+    Math.min(
+      beats.findLastIndex((beat) => beat <= seconds),
+      beats.length - 2,
+    ),
+    0,
+  );
+  const from = beats[place] ?? 0;
+  const length = (beats[place + 1] ?? from) - from;
+  return length > 0 ? place + (seconds - from) / length : place;
+}
+
 /** When the last arrow ends. */
 export function endOf(notes: Steps_Note[]): number {
   return notes.reduce((end, note) => Math.max(end, note.startOffsetSeconds, note.endOffsetSeconds), 0);

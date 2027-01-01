@@ -78,4 +78,7 @@ message Steps {
     message: "the `column` of each note must be lower than `column_count`"
     expression: "this.notes.all(n, n.column < this.column_count)"
   };
+  // When each beat is, from the start of the music: beat 0 first, then 1, and so on to the first one after the last note. For what moves
+  // with the music, such as the arrows of the game. Beats that the game jumps over in a warp have the time of its end.
+  repeated double beat_offsets_seconds = 7 [(buf.validate.field).repeated.items.double.finite = true];
 }
