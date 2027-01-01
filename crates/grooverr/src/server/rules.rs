@@ -65,6 +65,8 @@ rules! {
     GetFavoriteRequest
     GetLibraryRequest
     GetHealthIssueRequest
+    GetIndexerPlayRequest
+    GetIndexerPlayerRequest
     GetIndexerRequest
     GetPackRequest
     GetPlayRequest
@@ -92,6 +94,8 @@ rules! {
     ListEventsRequest
     ListFavoritesRequest
     ListHealthIssuesRequest
+    ListIndexerPlayersRequest
+    ListIndexerPlaysRequest
     ListIndexersRequest
     ListPacksRequest
     ListPlaysRequest
@@ -106,6 +110,7 @@ rules! {
     ListStepArtistsRequest
     ListUsersRequest
     OrderSeriesRequest
+    RefreshIndexerPlayerRequest
     RefreshIndexerRequest
     RefreshLibraryRequest
     RemovePlaylistSongRequest
@@ -115,6 +120,7 @@ rules! {
     RetryDownloadRequest
     TestIndexerRequest
     UpdateCourseRequest
+    UpdateIndexerPlayerRequest
     UpdateIndexerRequest
     UpdatePackRequest
     UpdatePlayerRequest

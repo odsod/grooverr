@@ -1,7 +1,9 @@
-//! `PlayService`: plays of charts and courses. The truth is in the local score files of each profile, which only the game
-//! writes (ADR-0005).
+//! `PlayService`: plays of charts and courses.
+//!
+//! They are made from the local score files of each profile, which only the game writes (ADR-0005), and from the plays on the sites that a player is linked to (ADR-0048).
 
 mod files;
+mod records;
 
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
@@ -13,6 +15,7 @@ use grooverr_proto::v1::{
 use rusqlite::{Connection, OptionalExtension, Row};
 
 pub use self::files::read_files;
+pub(crate) use self::records::run;
 use crate::{
     app::App,
     player,
@@ -26,10 +29,11 @@ use crate::{
     },
 };
 
-const SELECT: &str = "SELECT play.path, play.type, play.hash, play.play_time,
+const SELECT: &str =
+    "SELECT play.path, play.type, play.hash, play.play_time, play.receive_time, play.indexers,
     play.score_percent, play.ex_score_percent, play.hard_ex_score_percent, play.grade,
     play.passed, play.fail_offset_seconds, play.music_rate, play.judgments,
-    chart.path AS chart_path, song.path AS song_path, song.display_name AS display_name,
+    chart.path AS chart_path, song.path AS song_path, ifnull(song.display_name, play.display_name) AS display_name,
     chart.steps_type, chart.level";
 
 const FROM: &str = "FROM play
@@ -41,7 +45,7 @@ const FROM: &str = "FROM play
 const FIELDS: &[Field] = &[
     Field {
         name: "display_name",
-        sql: "song.display_name",
+        sql: "ifnull(song.display_name, play.display_name)",
         kind: Kind::Text,
     },
     Field {
@@ -120,6 +124,21 @@ const FIELDS: &[Field] = &[
         kind: Kind::Time,
     },
     Field {
+        name: "receive_time",
+        sql: "play.receive_time",
+        kind: Kind::Time,
+    },
+    Field {
+        name: "from_game",
+        sql: "(play.play_time IS NOT NULL)",
+        kind: Kind::Flag,
+    },
+    Field {
+        name: "indexers",
+        sql: "play.indexers",
+        kind: Kind::Texts,
+    },
+    Field {
         name: "judgments.fantastic_count",
         sql: "play.judgments ->> '$.fantasticCount'",
         kind: Kind::Number,
@@ -195,7 +214,11 @@ const TABLE: Table = Table {
 
 const ORDERS: &[Order] = &[
     ("play_time", "play.play_time"),
-    ("display_name", "song.display_name COLLATE NOCASE"),
+    ("receive_time", "play.receive_time"),
+    (
+        "display_name",
+        "ifnull(song.display_name, play.display_name) COLLATE NOCASE",
+    ),
     ("level", "chart.level"),
     ("score_percent", "play.score_percent"),
     ("ex_score_percent", "play.ex_score_percent"),
@@ -245,12 +268,20 @@ impl PlayService for App {
         let read = move |conn: &Connection| {
             let play = get(conn, &wanted)?;
             let (player, id) = wanted.split_once("/plays/").expect("a player");
-            Ok((player::folder(conn, player)?.folder, id.to_owned(), play))
+            let profile = player::folder(conn, player)?.folder;
+            Ok((profile, player.to_owned(), id.to_owned(), play))
         };
-        let (profile, id, play) = self.db.read(read).await?;
-        blocking(move || files::delete(&files, &profile, &id)).await?;
+        let (profile, player, id, play) = self.db.read(read).await?;
+        if play.from_game == Some(true) {
+            blocking(move || files::delete(&files, &profile, &id)).await?;
+        }
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            tx.execute("DELETE FROM play WHERE path = ?", [&path])?;
+            let sql = "SELECT hash FROM play WHERE path = ?";
+            let hash: String = tx.query_row(sql, [&path], |row| row.get(0))?;
+            records::remember_deleted(tx, &player, &hash, &play)?;
+            let sql = "DELETE FROM score_file WHERE (player, hash, play_time) IN (SELECT player, hash, play_time FROM play WHERE path = ?)";
+            tx.execute(sql, [&path])?;
+            records::settle_chart(tx, &player, &hash)?;
             changes.delete(&path, play.display_name.as_deref().unwrap_or_default());
             Ok(())
         });
@@ -323,15 +354,10 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
         },
         Type::TYPE_UNSPECIFIED => unresolved(&hash, false),
     };
-    let chart_resolved = matches!(parts.played, Played::Chart(_));
-    let display_name = if chart_resolved {
-        row.get("display_name")?
-    } else {
-        None
-    };
+    let play_time = row::time(row, "play_time")?;
     Ok(Play {
         path: row.get("path")?,
-        display_name,
+        display_name: row.get("display_name")?,
         r#type: Some(kind.into()),
         song: parts.song,
         steps_type: parts.steps_type,
@@ -340,11 +366,14 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
         ex_score_percent: row.get("ex_score_percent")?,
         hard_ex_score_percent: row.get("hard_ex_score_percent")?,
         grade: row::value::<Grade>(row, "grade")?,
-        passed: Some(row.get::<_, bool>("passed")?),
+        passed: row.get("passed")?,
         fail_offset_seconds: row.get("fail_offset_seconds")?,
         judgments: row::json::<Judgments>(row, "judgments")?.into(),
         music_rate: row.get("music_rate")?,
-        play_time: row::time(row, "play_time")?.into(),
+        from_game: Some(play_time.is_some()),
+        play_time: play_time.into(),
+        receive_time: row::time(row, "receive_time")?.into(),
+        indexers: row::json(row, "indexers")?.unwrap_or_default(),
         played: Some(parts.played),
         ..Play::default()
     })
@@ -382,7 +411,11 @@ fn list(
     where_sql.push_str(&condition.sql);
     values.extend(condition.values);
     let count = format!("SELECT count(*) {FROM} WHERE {where_sql}");
-    let order = filter::order(Some(order_by), "-play_time", ORDERS, "", "play.path");
+    let order = if order_by.trim().is_empty() {
+        "ifnull(play.play_time, play.receive_time) DESC, play.path".to_owned()
+    } else {
+        filter::order(Some(order_by), "", ORDERS, "", "play.path")
+    };
     let limit = page.limit();
     let sql = format!("{SELECT} {FROM} WHERE {where_sql} ORDER BY {order} {limit}");
     let found = page.read(conn, &count, &sql, &values, from_row)?;

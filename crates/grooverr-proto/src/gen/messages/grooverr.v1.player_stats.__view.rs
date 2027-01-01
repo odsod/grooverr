@@ -29,7 +29,7 @@ pub struct PlayerStatsView<'a> {
     ///
     /// Field 4: `favorite_song_count`
     pub favorite_song_count: ::core::option::Option<i32>,
-    /// The last play.
+    /// The last play. If only a site has it, when the site received it.
     ///
     /// Field 5: `last_play_time`
     pub last_play_time: ::buffa::MessageFieldView<
@@ -410,7 +410,7 @@ impl PlayerStatsOwnedView {
     pub fn favorite_song_count(&self) -> ::core::option::Option<i32> {
         self.0.reborrow().favorite_song_count
     }
-    /// The last play.
+    /// The last play. If only a site has it, when the site received it.
     ///
     /// Field 5: `last_play_time`
     #[must_use]
@@ -480,7 +480,7 @@ pub mod player_stats {
         ///
         /// Field 5: `median_score_percent`
         pub median_score_percent: ::core::option::Option<f64>,
-        /// The last play at this level.
+        /// The last play at this level. If only a site has it, when the site received it.
         ///
         /// Field 6: `last_play_time`
         pub last_play_time: ::buffa::MessageFieldView<
@@ -878,7 +878,7 @@ pub mod player_stats {
         pub fn median_score_percent(&self) -> ::core::option::Option<f64> {
             self.0.reborrow().median_score_percent
         }
-        /// The last play at this level.
+        /// The last play at this level. If only a site has it, when the site received it.
         ///
         /// Field 6: `last_play_time`
         #[must_use]

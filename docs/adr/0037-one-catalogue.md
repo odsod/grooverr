@@ -129,7 +129,8 @@ Sonarr gets the identity, the facts and the full list from one database. Here th
   answer that its full list already gets, and is not asked again. The songs of a pack are read only when its `updatedAt` is not the one that
   was saved. Each pack is saved as `charts:<id>`, with its `updatedAt` and, for each song, only its title, artist and charts. A pack that the list no longer has loses its
   answer.
-- The table is made again with the publications.
+- The table is made again with the publications. So is a second one, with the songs of the catalogue that have each chart. It uses the same join as ListPublicationSongs, so both say the
+  same path. A play of a site finds its song there ([ADR-0046](0046-players-of-sites.md#the-catalogue)).
 - **The API has no new field for it.** `Song` comes before `Publication` in the order of resources (ADR-0022). A client asks with a filter:
   `ListPublications` has `has_song("packs/.../songs/...")`, and `ListSongs` has `in_publication("publications/...")`.
 - Without an order, `has_song()` gives the oldest `publish_time` first, because that is most likely the original pack. A date that no site

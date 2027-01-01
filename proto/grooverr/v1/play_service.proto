@@ -22,7 +22,9 @@ service PlayService {
   }
   // Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
   // The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
-  // closed, because a game that runs can still show the old best score. What the game sent to a site stays there.
+  // closed, because a game that runs can still show the old best score.
+  //
+  // What a site has stays there, but Grooverr does not show that play again, also if the site gets it later.
   rpc DeletePlay(DeletePlayRequest) returns (google.protobuf.Empty) {
     option (access).by_owner = {
       own: MEMBER
@@ -67,8 +69,9 @@ message ListPlaysRequest {
   // - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
   //   of `judgments`, such as `judgments.miss_count`. With `==`, `!=`, `<`,
   //   `<=`, `>` and `>=`.
-  // - Time: `play_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-  // - True or false: `passed`.
+  // - Time: `play_time`, `receive_time`. `null` finds those that are not set. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+  // - True or false: `passed`, `from_game`.
+  // - List of paths: `indexers`. With `in` and `size()`.
   //
   // Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
   // supported.
@@ -79,14 +82,18 @@ message ListPlaysRequest {
   // - Plays of charts that the library does not have: `unresolved_chart != null`
   // - Passed without a miss: `passed && judgments.miss_count == 0`
   // - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
+  // - Plays that only a site has: `!from_game`
+  // - Since a day, also those that only a site has: `play_time >= timestamp("2026-12-01T00:00:00Z") ||
+  //   play_time == null && receive_time >= timestamp("2026-12-01T00:00:00Z")`
   string filter = 4 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL];
-  // Fields to sort by, such as `-score_percent`. By `-play_time` if not set.
+  // Fields to sort by, such as `-score_percent`. What is not known comes last. If not set, the last play first: by `play_time`, or by `receive_time` where that is
+  // not set.
   string order_by = 5 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OPTIONAL,
     (buf.validate.field).cel = {
       id: "order_by"
-      message: "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`"
-      expression: "this.matches('^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)?$')"
+      message: "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `receive_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`"
+      expression: "this.matches('^(-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent))*)?$')"
     }
   ];
 }

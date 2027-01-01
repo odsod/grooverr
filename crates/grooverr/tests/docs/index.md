@@ -53,6 +53,8 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [EventService](/docs/EventService): Find the events that people play in, now and before.
 - [FavoriteService](/docs/FavoriteService): Read, set and clear the hearts of a player on charts, packs and series.
 - [HealthIssueService](/docs/HealthIssueService): See what is wrong on the server, and what a person must correct.
+- [IndexerPlayService](/docs/IndexerPlayService): See what people on sites such as ArrowCloud have been playing.
+- [IndexerPlayerService](/docs/IndexerPlayerService): Find people on sites such as ArrowCloud, and choose whose plays Grooverr reads.
 - [IndexerService](/docs/IndexerService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.

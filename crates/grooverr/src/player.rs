@@ -1,6 +1,7 @@
 //! `PlayerService`: the profiles of the game. The truth is in `profile.ini` (ADR-0005).
 
 mod files;
+mod links;
 mod stats;
 
 use std::path::PathBuf;
@@ -26,7 +27,10 @@ use crate::{
     },
 };
 
-const SELECT: &str = "SELECT player.*, created.create_time FROM player LEFT JOIN created ON created.path = player.path";
+const SELECT: &str = "SELECT player.*, created.create_time,
+    (SELECT json_group_array(indexer_player ORDER BY indexer) FROM player_link WHERE player_link.player = player.path)
+        AS indexer_players
+    FROM player LEFT JOIN created ON created.path = player.path";
 
 #[expect(
     refining_impl_trait,
@@ -69,6 +73,7 @@ impl PlayerService for App {
         let player = request.to_owned_message().player;
         let player = player.into_option().expect("required");
         let name = name_of(&player)?;
+        let links = links::fetch(self, &player.indexer_players).await?;
         let lock = self.files.lock().await;
         let wanted = name.clone();
         self.db
@@ -84,11 +89,14 @@ impl PlayerService for App {
             files::save(tx, &made)?;
             let path = made.player.path.as_deref().expect("a profile has a `Guid`");
             created::set(tx, path)?;
+            links::save(tx, path, &links)?;
             let player = get(tx, path)?;
             changes.create(path, player.display_name.as_deref().unwrap_or_default());
             Ok(player)
         });
-        Response::ok(created.await?)
+        let created = created.await?;
+        links::wake(self, &created);
+        Response::ok(created)
     }
 
     async fn update_player(
@@ -103,6 +111,11 @@ impl PlayerService for App {
         let has = |name| fields.iter().any(|field| field == name);
         let name = has("display_name").then(|| name_of(&new)).transpose()?;
         let initials = has("initials").then_some(new.initials);
+        let links = if has("indexer_players") {
+            Some(links::fetch(self, &new.indexer_players).await?)
+        } else {
+            None
+        };
 
         let lock = self.files.lock().await;
         let wanted = name.clone();
@@ -126,6 +139,10 @@ impl PlayerService for App {
             for edit in &edits {
                 files::insert_edit(tx, path, edit)?;
             }
+            let linked = match &links {
+                Some(links) => links::save(tx, path, links)?,
+                None => false,
+            };
             let fields = edits.iter().map(|edit| {
                 let field = if edit.is_name {
                     "display_name"
@@ -134,12 +151,15 @@ impl PlayerService for App {
                 };
                 field.to_owned()
             });
+            let fields = fields.chain(linked.then(|| "indexer_players".to_owned()));
             let player = get(tx, path)?;
             let name = player.display_name.as_deref().unwrap_or_default();
             changes.update(path, name, fields.collect());
             Ok(player)
         });
-        Response::ok(updated.await?)
+        let updated = updated.await?;
+        links::wake(self, &updated);
+        Response::ok(updated)
     }
 }
 
@@ -151,6 +171,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Player> {
         display_name: row.get("display_name")?,
         problems: row::problems(row)?,
         initials: row.get("initials")?,
+        indexer_players: row::json(row, "indexer_players")?.unwrap_or_default(),
         ..Player::default()
     })
 }

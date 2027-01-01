@@ -71,8 +71,11 @@ same thing: the plays of one person on one site.
 
 - **The worker of the site reads its players too** ([ADR-0028](0028-background-work.md)), one page at a time, with the same wait after a failure. An indexer that is off reads nobody.
 - **Each player is read once a day,** after RefreshIndexerPlayer, and when somebody chooses them.
-- **The newest plays come first.** So the first page is useful at once, and a daily reading stops at the first play that it knows.
-- **The first reading goes on where it stopped,** also after a new start. Only when it has reached the oldest play can a daily reading stop early.
+- **The newest plays come first.** So the first page is useful at once.
+- **A reading goes back to the end of the last complete one,** and not to the first play that it knows. A reading that stopped halfway has saved new plays, and older ones are still
+  missing behind them.
+- **The next page is saved,** so each reading goes on where it stopped, also after a new start. New plays move the others down, so a page can have some twice, and none are left out.
+- **It works without the catalogue too** ([ADR-0018](0018-deployment.md)): a home that wants no catalogue can still have its plays.
 - **The number of plays that the site says is the check.** If it differs from what we have, something was deleted there, and all is read again, at most once a week.
 - **The state is that of the player of the site:** `CREATING` until all was read once, `UPDATING`, `ACTIVE`, or `FAILED` if the site does not have them any more. That the site is down is a fact of the
   indexer.

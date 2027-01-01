@@ -253,12 +253,12 @@ CREATE TABLE playlist_entry (
 
 CREATE INDEX playlist_entry_song ON playlist_entry (pack_folder, song_folder);
 
-CREATE TABLE play (
+-- What the score files say. The plays are made from them and from the plays on sites (ADR-0048).
+CREATE TABLE score_file (
   id INTEGER PRIMARY KEY,
-  path TEXT NOT NULL UNIQUE,
   player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
   type TEXT NOT NULL,
-  -- The hash of the chart or course. It can be missing.
+  -- The hash of the chart or course.
   hash TEXT NOT NULL,
   play_time TEXT NOT NULL,
   score_percent REAL,
@@ -271,6 +271,44 @@ CREATE TABLE play (
   judgments TEXT,
   UNIQUE (player, hash, play_time)
 ) STRICT;
+
+-- The charts and courses whose plays must be made again, because a record of them changed.
+CREATE TABLE changed_chart (
+  -- The path of the player, who can be missing.
+  player TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  PRIMARY KEY (player, hash)
+) STRICT, WITHOUT ROWID;
+
+-- One dance each, made from all records of it.
+CREATE TABLE play (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  -- The hash of the chart or course. It can be missing.
+  hash TEXT NOT NULL,
+  -- From the file. Not set if only a site has the play.
+  play_time TEXT,
+  -- From the sites. Not set if only the game has it.
+  receive_time TEXT,
+  -- The paths of the sites that have it, as a JSON list, by their priority.
+  indexers TEXT NOT NULL,
+  -- The title that a site says, for a song that the library does not have.
+  display_name TEXT,
+  score_percent REAL,
+  ex_score_percent REAL,
+  hard_ex_score_percent REAL,
+  grade TEXT,
+  -- Not set if the site does not say.
+  passed INTEGER,
+  fail_offset_seconds REAL,
+  music_rate REAL,
+  judgments TEXT,
+  CHECK (play_time IS NOT NULL OR receive_time IS NOT NULL)
+) STRICT;
+
+CREATE INDEX play_player ON play (player, hash);
 
 CREATE INDEX play_hash ON play (hash);
 
@@ -338,3 +376,15 @@ CREATE TABLE chart_publication (
 ) STRICT, WITHOUT ROWID;
 
 CREATE INDEX chart_publication_publication ON chart_publication (publication);
+
+-- The songs of the catalogue that have each chart, by the same join as ListPublicationSongs (ADR-0037).
+CREATE TABLE chart_publication_song (
+  hash TEXT NOT NULL,
+  -- Of a `PublicationSong`.
+  path TEXT NOT NULL,
+  -- If its pack is the most played one of those with this chart.
+  most_played INTEGER NOT NULL,
+  PRIMARY KEY (hash, path)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX chart_publication_song_path ON chart_publication_song (path);

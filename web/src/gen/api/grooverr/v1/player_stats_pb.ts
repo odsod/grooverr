@@ -60,7 +60,7 @@ export type PlayerStats = Message<"grooverr.v1.PlayerStats"> & {
   favoriteSongCount: number;
 
   /**
-   * The last play.
+   * The last play. If only a site has it, when the site received it.
    *
    * @generated from field: google.protobuf.Timestamp last_play_time = 5;
    */
@@ -116,7 +116,7 @@ export type PlayerStats_Level = Message<"grooverr.v1.PlayerStats.Level"> & {
   medianScorePercent: number;
 
   /**
-   * The last play at this level.
+   * The last play at this level. If only a site has it, when the site received it.
    *
    * @generated from field: google.protobuf.Timestamp last_play_time = 6;
    */

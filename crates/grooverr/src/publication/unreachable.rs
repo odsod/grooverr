@@ -1,15 +1,11 @@
-//! The background worker that joins the saved answers into the catalogue (ADR-0037, ADR-0038).
-
-use std::time::Duration;
+//! Which sites could not be read lately (ADR-0037).
 
 use grooverr_indexers::indexers;
 use rusqlite::{Connection, params};
-use tokio::time::sleep;
 
-use crate::app::App;
-use crate::server::{caller::Caller, error::Error};
+use crate::server::error::Error;
 
-use super::{rebuild, site::lists};
+use super::site::lists;
 pub(crate) fn unreachable(conn: &Connection, since: &str) -> Result<Vec<String>, Error> {
     let mut found = Vec::new();
     for info in indexers() {
@@ -36,14 +32,4 @@ pub(crate) fn unreachable(conn: &Connection, since: &str) -> Result<Vec<String>,
     }
     found.sort();
     Ok(found)
-}
-
-/// Joins the saved answers, then pauses so many new answers make few joins.
-pub(crate) async fn run(app: &App) -> Result<Option<Duration>, Error> {
-    app.db.write(&Caller::server(), |tx, _| rebuild(tx)).await?;
-    tokio::select! {
-        () = app.signals.stop.cancelled() => {}
-        () = sleep(app.config.join_pause) => {}
-    }
-    Ok(None)
 }

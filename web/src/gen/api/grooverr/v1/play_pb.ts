@@ -17,10 +17,11 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/play.proto.
  */
 export const file_grooverr_v1_play: GenFile = /*@__PURE__*/
-  fileDesc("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c2VgIGluIHRoZWlyIHBsYWNlGqABdGhpcy50eXBlID09IDAgfHwgKChoYXModGhpcy5jaGFydCkgfHwgaGFzKHRoaXMudW5yZXNvbHZlZF9jaGFydCkpID09ICh0aGlzLnR5cGUgPT0gMSkgJiYgKGhhcyh0aGlzLmNvdXJzZSkgfHwgaGFzKHRoaXMudW5yZXNvbHZlZF9jb3Vyc2UpKSA9PSAodGhpcy50eXBlID09IDIpKRqpAQoKcGxheS5jaGFydBJFYHNvbmdgLCBgc3RlcHNfdHlwZWAgYW5kIGBsZXZlbGAgYXJlIHNldCBpZiBgY2hhcnRgIGlzLCBhbmQgb25seSB0aGVuGlRbaGFzKHRoaXMuc29uZyksIGhhcyh0aGlzLnN0ZXBzX3R5cGUpLCBoYXModGhpcy5sZXZlbCldLmFsbCh4LCB4ID09IGhhcyh0aGlzLmNoYXJ0KSkaeQoJcGxheS5mYWlsEjxgZmFpbF9vZmZzZXRfc2Vjb25kc2AgaXMgb25seSBmb3IgYSBwbGF5IHRoYXQgd2FzIG5vdCBwYXNzZWQaLiF0aGlzLnBhc3NlZCB8fCAhaGFzKHRoaXMuZmFpbF9vZmZzZXRfc2Vjb25kcymST14KE2dyb292ZXJyLmRhbmNlL3BsYXkSI3BsYXllcnMve3BsYXllcl9pZH0vcGxheXMve3BsYXlfaWR9GgRwbGF5IgVwbGF5cyoVZ3Jvb3ZlcnIuZGFuY2UvcGxheWVyQg8KBnBsYXllZBIFukgCCAFiCGVkaXRpb25zcOkH", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_steps_type]);
+  fileDesc("ChZncm9vdmVyci92MS9wbGF5LnByb3RvEgtncm9vdmVyci52MSKxFgoEUGxheRIUCgRwYXRoGAEgASgJQgaKTwMaAQMSHAoMZGlzcGxheV9uYW1lGAIgASgJQgaKTwMaAQMSLAoEdHlwZRgDIAEoDjIWLmdyb292ZXJyLnYxLlBsYXkuVHlwZUIGik8DGgEDEi0KBWNoYXJ0GAQgASgJQhyKTxkSFGdyb292ZXJyLmRhbmNlL2NoYXJ0GgEDSAASLwoGY291cnNlGAUgASgJQh2KTxoSFWdyb292ZXJyLmRhbmNlL2NvdXJzZRoBA0gAEjcKEHVucmVzb2x2ZWRfY2hhcnQYBiABKAlCG7pIEnIQMg5eWzAtOWEtZl17MTZ9JIpPAxoBA0gAEj8KEXVucmVzb2x2ZWRfY291cnNlGAcgASgJQiK6SBlyFzIVXmNvdXJzZS1bMC05YS1mXXsxNn0kik8DGgEDSAASKQoEc29uZxgIIAEoCUIbik8YEhNncm9vdmVyci5kYW5jZS9zb25nGgEDEjIKCnN0ZXBzX3R5cGUYCSABKA4yFi5ncm9vdmVyci52MS5TdGVwc1R5cGVCBopPAxoBAxIcCgVsZXZlbBgKIAEoBUINukgEGgIoAIpPAxoBAxI2Cg1zY29yZV9wZXJjZW50GAsgASgBQh+6SBYSFEABGQAAAAAAAFlAKQAAAAAAAAAAik8DGgEDEjkKEGV4X3Njb3JlX3BlcmNlbnQYDCABKAFCH7pIFhIUQAEZAAAAAAAAWUApAAAAAAAAAACKTwMaAQMSPgoVaGFyZF9leF9zY29yZV9wZXJjZW50GA0gASgBQh+6SBYSFEABGQAAAAAAAFlAKQAAAAAAAAAAik8DGgEDEi4KBWdyYWRlGA4gASgOMhcuZ3Jvb3ZlcnIudjEuUGxheS5HcmFkZUIGik8DGgEDEhYKBnBhc3NlZBgPIAEoCEIGik8DGgEDEjMKE2ZhaWxfb2Zmc2V0X3NlY29uZHMYECABKAFCFrpIDRILQAEpAAAAAAAAAACKTwMaAQMSNgoJanVkZ21lbnRzGBEgASgLMhsuZ3Jvb3ZlcnIudjEuUGxheS5KdWRnbWVudHNCBopPAxoBAxIqCgptdXNpY19yYXRlGBIgASgBQha6SA0SC0ABIQAAAAAAAAAAik8DGgEDEjUKCXBsYXlfdGltZRgTIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBopPAxoBAxIZCglmcm9tX2dhbWUYFCABKAhCBopPAxoBAxI4CghpbmRleGVycxgVIAMoCUImukgFkgECGAGKTxsSFmdyb292ZXJyLmRhbmNlL2luZGV4ZXIaAQMSOAoMcmVjZWl2ZV90aW1lGBYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGik8DGgEDGqoDCglKdWRnbWVudHMSIAoPZmFudGFzdGljX2NvdW50GAEgASgFQge6SAQaAigAEiAKD2V4Y2VsbGVudF9jb3VudBgCIAEoBUIHukgEGgIoABIcCgtncmVhdF9jb3VudBgDIAEoBUIHukgEGgIoABIdCgxkZWNlbnRfY291bnQYBCABKAVCB7pIBBoCKAASHgoNd2F5X29mZl9jb3VudBgFIAEoBUIHukgEGgIoABIbCgptaXNzX2NvdW50GAYgASgFQge6SAQaAigAEiAKD2hlbGRfaG9sZF9jb3VudBgHIAEoBUIHukgEGgIoABIbCgpob2xkX2NvdW50GAggASgFQge6SAQaAigAEiAKD2hlbGRfcm9sbF9jb3VudBgJIAEoBUIHukgEGgIoABIbCgpyb2xsX2NvdW50GAogASgFQge6SAQaAigAEiMKEmF2b2lkZWRfbWluZV9jb3VudBgLIAEoBUIHukgEGgIoABIbCgptaW5lX2NvdW50GAwgASgFQge6SAQaAigAEh8KDmhpdF9oYW5kX2NvdW50GA0gASgFQge6SAQaAigAIjMKBFR5cGUSFAoQVFlQRV9VTlNQRUNJRklFRBAAEgkKBUNIQVJUEAESCgoGQ09VUlNFEAIigQIKBUdyYWRlEhUKEUdSQURFX1VOU1BFQ0lGSUVEEAASCQoFUVVJTlQQARIKCgZUSUVSMDEQAhIKCgZUSUVSMDIQAxIKCgZUSUVSMDMQBBIKCgZUSUVSMDQQBRIKCgZUSUVSMDUQBhIKCgZUSUVSMDYQBxIKCgZUSUVSMDcQCBIKCgZUSUVSMDgQCRIKCgZUSUVSMDkQChIKCgZUSUVSMTAQCxIKCgZUSUVSMTEQDBIKCgZUSUVSMTIQDRIKCgZUSUVSMTMQDhIKCgZUSUVSMTQQDxIKCgZUSUVSMTUQEBIKCgZUSUVSMTYQERIKCgZUSUVSMTcQEhIKCgZGQUlMRUQQEzqeCLpIuQcamwIKCXBsYXkudHlwZRJrYENIQVJUYCBoYXMgYSBgY2hhcnRgLCBhbmQgYENPVVJTRWAgYSBgY291cnNlYCwgb3IgYHVucmVzb2x2ZWRfY2hhcnRgIG9yIGB1bnJlc29sdmVkX2NvdXJzZWAgaW4gdGhlaXIgcGxhY2UaoAF0aGlzLnR5cGUgPT0gMCB8fCAoKGhhcyh0aGlzLmNoYXJ0KSB8fCBoYXModGhpcy51bnJlc29sdmVkX2NoYXJ0KSkgPT0gKHRoaXMudHlwZSA9PSAxKSAmJiAoaGFzKHRoaXMuY291cnNlKSB8fCBoYXModGhpcy51bnJlc29sdmVkX2NvdXJzZSkpID09ICh0aGlzLnR5cGUgPT0gMikpGqkBCgpwbGF5LmNoYXJ0EkVgc29uZ2AsIGBzdGVwc190eXBlYCBhbmQgYGxldmVsYCBhcmUgc2V0IGlmIGBjaGFydGAgaXMsIGFuZCBvbmx5IHRoZW4aVFtoYXModGhpcy5zb25nKSwgaGFzKHRoaXMuc3RlcHNfdHlwZSksIGhhcyh0aGlzLmxldmVsKV0uYWxsKHgsIHggPT0gaGFzKHRoaXMuY2hhcnQpKRp5CglwbGF5LmZhaWwSPGBmYWlsX29mZnNldF9zZWNvbmRzYCBpcyBvbmx5IGZvciBhIHBsYXkgdGhhdCB3YXMgbm90IHBhc3NlZBouIXRoaXMucGFzc2VkIHx8ICFoYXModGhpcy5mYWlsX29mZnNldF9zZWNvbmRzKRqKAQoNcGxheS5pbmRleGVycxI7YSBwbGF5IGlzIGZyb20gdGhlIGdhbWUsIG9yIGZyb20gYXQgbGVhc3Qgb25lIG9mIGBpbmRleGVyc2AaPHRoaXMudHlwZSA9PSAwIHx8IHRoaXMuZnJvbV9nYW1lIHx8IHRoaXMuaW5kZXhlcnMuc2l6ZSgpID4gMBrkAQoKcGxheS50aW1lcxJlYHBsYXlfdGltZWAgaXMgc2V0IGlmIHRoZSBwbGF5IGlzIGBmcm9tX2dhbWVgLCBhbmQgYHJlY2VpdmVfdGltZWAgaWYgaXQgaGFzIGBpbmRleGVyc2AsIGFuZCBvbmx5IHRoZW4ab3RoaXMudHlwZSA9PSAwIHx8IGhhcyh0aGlzLnBsYXlfdGltZSkgPT0gdGhpcy5mcm9tX2dhbWUgJiYgaGFzKHRoaXMucmVjZWl2ZV90aW1lKSA9PSAodGhpcy5pbmRleGVycy5zaXplKCkgPiAwKZJPXgoTZ3Jvb3ZlcnIuZGFuY2UvcGxheRIjcGxheWVycy97cGxheWVyX2lkfS9wbGF5cy97cGxheV9pZH0aBHBsYXkiBXBsYXlzKhVncm9vdmVyci5kYW5jZS9wbGF5ZXJCDwoGcGxheWVkEgW6SAIIAWIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_aep_api_resource, file_buf_validate_validate, file_google_protobuf_timestamp, file_grooverr_v1_steps_type]);
 
 /**
- * One play of a chart or a course by a player, passed or failed. The game writes it, and Grooverr only reads it.
+ * One play of a chart or a course by a player, passed or failed. It is from a file of the game, from sites such as ArrowCloud, or both: a play that
+ * the game also sent to a site is one Play. Grooverr only reads it. A play that a site lists without a result is not here.
  *
  * Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
  * short, read their PlayerStats.
@@ -33,14 +34,15 @@ export const file_grooverr_v1_play: GenFile = /*@__PURE__*/
 export type Play = Message<"grooverr.v1.Play"> & {
   /**
    * The ID is the date of the play in UTC and a hash of what was played and when, such as
-   * `2026-12-28-c86adc`.
+   * `2026-12-28-83d347baf304`. The time is `play_time`, or else `receive_time`. So if a site
+   * has the play before the file of the game is here, the ID changes once, when the file comes.
    *
    * @generated from field: string path = 1;
    */
   path: string;
 
   /**
-   * The title of the song or course. Not set if it is unresolved.
+   * The title of the song or course. If the library does not have it, the title that a site says. Not set if none does.
    *
    * @generated from field: string display_name = 2;
    */
@@ -158,25 +160,47 @@ export type Play = Message<"grooverr.v1.Play"> & {
   failOffsetSeconds: number;
 
   /**
-   * How each step was judged. Not set if the game did not save it.
+   * How each step was judged. Not set if neither the game nor a site has it.
    *
    * @generated from field: grooverr.v1.Play.Judgments judgments = 17;
    */
   judgments?: Play_Judgments | undefined;
 
   /**
-   * The speed of the music. 1 is normal.
+   * The speed of the music. 1 is normal. Not set if only a site has the play, and it does not say.
    *
    * @generated from field: double music_rate = 18;
    */
   musicRate: number;
 
   /**
-   * When it was played.
+   * When it was danced. Not set if only a site has it, because a site knows only when it received it: see `receive_time`.
    *
    * @generated from field: google.protobuf.Timestamp play_time = 19;
    */
   playTime?: Timestamp | undefined;
+
+  /**
+   * A file of the game has this play, and all values are from it. If not, they are from the first of `indexers`.
+   *
+   * @generated from field: bool from_game = 20;
+   */
+  fromGame: boolean;
+
+  /**
+   * The sites that have this play, by the `priority` of the indexers. Only those where the player is linked, with `indexer_players`.
+   *
+   * @generated from field: repeated string indexers = 21;
+   */
+  indexers: string[];
+
+  /**
+   * When a site received it: the first of `indexers` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
+   * set if no site has it.
+   *
+   * @generated from field: google.protobuf.Timestamp receive_time = 22;
+   */
+  receiveTime?: Timestamp | undefined;
 };
 
 /**
@@ -277,7 +301,7 @@ export type Play_Judgments = Message<"grooverr.v1.Play.Judgments"> & {
   mineCount: number;
 
   /**
-   * Hands that were hit: three or more arrows at once.
+   * Hands that were hit: three or more arrows at once. Not set if only a site has the play, and it does not say.
    *
    * @generated from field: int32 hit_hand_count = 13;
    */

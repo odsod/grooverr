@@ -233,8 +233,9 @@ pub struct ListPlaysRequest {
     /// - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
     ///   of `judgments`, such as `judgments.miss_count`. With `==`, `!=`, `<`,
     ///   `<=`, `>` and `>=`.
-    /// - Time: `play_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-    /// - True or false: `passed`.
+    /// - Time: `play_time`, `receive_time`. `null` finds those that are not set. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+    /// - True or false: `passed`, `from_game`.
+    /// - List of paths: `indexers`. With `in` and `size()`.
     ///
     /// Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
     /// supported.
@@ -245,11 +246,15 @@ pub struct ListPlaysRequest {
     /// - Plays of charts that the library does not have: `unresolved_chart != null`
     /// - Passed without a miss: `passed && judgments.miss_count == 0`
     /// - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
+    /// - Plays that only a site has: `!from_game`
+    /// - Since a day, also those that only a site has: `play_time \>= timestamp("2026-12-01T00:00:00Z") ||
+    ///   play_time == null && receive_time \>= timestamp("2026-12-01T00:00:00Z")`
     ///
     /// Field 4: `filter`
     #[serde(rename = "filter", skip_serializing_if = "::core::option::Option::is_none")]
     pub filter: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Fields to sort by, such as `-score_percent`. By `-play_time` if not set.
+    /// Fields to sort by, such as `-score_percent`. What is not known comes last. If not set, the last play first: by `play_time`, or by `receive_time` where that is
+    /// not set.
     ///
     /// Field 5: `order_by`
     #[serde(

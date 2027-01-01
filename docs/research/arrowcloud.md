@@ -133,6 +133,7 @@ Method: a few requests without a login, for two players with many plays, and the
 
 - **`/users?search=<text>` finds all whose alias has the text,** with small or capital letters, 25 to a page and at most 100. Each has `id`, `alias`, `country`, `profileImageUrl`,
   `createdAt`, `lastPlayedAt`, and `card` with the number of plays. Without `search` it lists all: 1,056 players.
+- `country` is the name of the country in the list, and `{id, name, code}` with an ISO 3166 code such as `SE` in `/user/<id>`.
 - **The ID of a player is a UUID,** and the source calls it `userId`. The name is the `alias`. It is unique, and a player can change it.
 
 ### The plays of a player
@@ -146,6 +147,7 @@ Method: a few requests without a login, for two players with many plays, and the
 - **A play can have no scores at all.** Of the newest 200 plays of one player, 81 had only the chart and the time. Of the newest 300 of the other, none. By the source, a play that failed, was slower than
   normal, or was played by the game itself gets no score. We did not check which of these it was.
 - Of the 300 plays, 59 had no level and no type of steps. All were at the normal rate, and 26 times the same chart was played again within 5 minutes.
+- **Plays from before the end of August 2026 have no `musicRate`,** in any of their `leaderboards`. So a play without it is at a rate that nobody knows, and not at another one.
 - **`/user/<id>/chart/<hash>/history`** has the plays of one chart. `/v1/retrieve-scores` takes up to 1,000 hashes and gives only the best scores of the player whose key it gets. Without a key
   it answers 401.
 
@@ -164,8 +166,9 @@ Read in the source of DeadSync 0.6.1743.
 - If sending fails, it tries 5 more times by itself, after 2, 4, 8, 16 and 32 seconds. So the last try starts about a minute after the first, and later if each one has to time out. It does this only while the page with the results is open.
 - The player can also try again by hand.
 - **What was not sent is only in memory.** It is gone when the game closes, or when the same player plays the same chart again. So no play is sent days later.
+- **A play that is sent at once arrives about a second after the time in the file.** Checked with a session of more than 20 real plays. The judgments were the same on both sides.
 
 ### Not checked
 
-- If the time of a play in the file of DeadSync and on the site are close, and how close.
+- How late a play that was sent by hand arrives.
 - If a player can delete a play, and what the lists show then.

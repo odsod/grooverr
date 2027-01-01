@@ -8,7 +8,8 @@ import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "grooverr/v1/steps_type.proto";
 
-// One play of a chart or a course by a player, passed or failed. The game writes it, and Grooverr only reads it.
+// One play of a chart or a course by a player, passed or failed. It is from a file of the game, from sites such as ArrowCloud, or both: a play that
+// the game also sent to a site is one Play. Grooverr only reads it. A play that a site lists without a result is not here.
 //
 // Use it to see how somebody gets better, what they played on an evening, or what they fail. For their levels in
 // short, read their PlayerStats.
@@ -24,9 +25,10 @@ message Play {
     parent: "grooverr.dance/player"
   };
   // The ID is the date of the play in UTC and a hash of what was played and when, such as
-  // `2026-12-28-c86adc`.
+  // `2026-12-28-83d347baf304`. The time is `play_time`, or else `receive_time`. So if a site
+  // has the play before the file of the game is here, the ID changes once, when the file comes.
   string path = 1 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
-  // The title of the song or course. Not set if it is unresolved.
+  // The title of the song or course. If the library does not have it, the title that a site says. Not set if none does.
   string display_name = 2 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // What was played.
   Type type = 3 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
@@ -178,7 +180,7 @@ message Play {
     message: "`fail_offset_seconds` is only for a play that was not passed"
     expression: "!this.passed || !has(this.fail_offset_seconds)"
   };
-  // How each step was judged. Not set if the game did not save it.
+  // How each step was judged. Not set if neither the game nor a site has it.
   Judgments judgments = 17 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
 
   // How many steps got each judgment, from the best to the worst. Two arrows at once are one step.
@@ -207,11 +209,11 @@ message Play {
     int32 avoided_mine_count = 11 [(buf.validate.field).int32.gte = 0];
     // All mines of the chart.
     int32 mine_count = 12 [(buf.validate.field).int32.gte = 0];
-    // Hands that were hit: three or more arrows at once.
+    // Hands that were hit: three or more arrows at once. Not set if only a site has the play, and it does not say.
     int32 hit_hand_count = 13 [(buf.validate.field).int32.gte = 0];
   }
 
-  // The speed of the music. 1 is normal.
+  // The speed of the music. 1 is normal. Not set if only a site has the play, and it does not say.
   double music_rate = 18 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).double = {
@@ -219,6 +221,27 @@ message Play {
       finite: true
     }
   ];
-  // When it was played.
+  // When it was danced. Not set if only a site has it, because a site knows only when it received it: see `receive_time`.
   google.protobuf.Timestamp play_time = 19 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // A file of the game has this play, and all values are from it. If not, they are from the first of `indexers`.
+  bool from_game = 20 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  // The sites that have this play, by the `priority` of the indexers. Only those where the player is linked, with `indexer_players`.
+  repeated string indexers = 21 [
+    (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
+    (aep.api.field_info).resource_reference = "grooverr.dance/indexer",
+    (buf.validate.field).repeated.unique = true
+  ];
+  option (buf.validate.message).cel = {
+    id: "play.indexers"
+    message: "a play is from the game, or from at least one of `indexers`"
+    expression: "this.type == 0 || this.from_game || this.indexers.size() > 0"
+  };
+  // When a site received it: the first of `indexers` to do so. It is later than the play: by seconds, or by minutes if the game had to try again. Not
+  // set if no site has it.
+  google.protobuf.Timestamp receive_time = 22 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
+  option (buf.validate.message).cel = {
+    id: "play.times"
+    message: "`play_time` is set if the play is `from_game`, and `receive_time` if it has `indexers`, and only then"
+    expression: "this.type == 0 || has(this.play_time) == this.from_game && has(this.receive_time) == (this.indexers.size() > 0)"
+  };
 }

@@ -793,6 +793,8 @@ pub mod indexer {
         EVENTS = 7i32,
         /// Who made a pack.
         STEP_ARTISTS = 8i32,
+        /// People and what they played: see IndexerPlayerService and IndexerPlayService.
+        PLAYERS = 9i32,
     }
     impl Provides {
         ///Idiomatic alias for [`Self::PROVIDES_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -819,6 +821,9 @@ pub mod indexer {
         ///Idiomatic alias for [`Self::STEP_ARTISTS`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const StepArtists: Self = Self::STEP_ARTISTS;
+        ///Idiomatic alias for [`Self::PLAYERS`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const Players: Self = Self::PLAYERS;
     }
     impl ::core::default::Default for Provides {
         fn default() -> Self {
@@ -922,6 +927,7 @@ pub mod indexer {
                 6i32 => ::core::option::Option::Some(Self::TAGS),
                 7i32 => ::core::option::Option::Some(Self::EVENTS),
                 8i32 => ::core::option::Option::Some(Self::STEP_ARTISTS),
+                9i32 => ::core::option::Option::Some(Self::PLAYERS),
                 _ => ::core::option::Option::None,
             }
         }
@@ -938,6 +944,7 @@ pub mod indexer {
                 Self::TAGS => "TAGS",
                 Self::EVENTS => "EVENTS",
                 Self::STEP_ARTISTS => "STEP_ARTISTS",
+                Self::PLAYERS => "PLAYERS",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -952,6 +959,7 @@ pub mod indexer {
                 "TAGS" => ::core::option::Option::Some(Self::TAGS),
                 "EVENTS" => ::core::option::Option::Some(Self::EVENTS),
                 "STEP_ARTISTS" => ::core::option::Option::Some(Self::STEP_ARTISTS),
+                "PLAYERS" => ::core::option::Option::Some(Self::PLAYERS),
                 _ => ::core::option::Option::None,
             }
         }
@@ -965,6 +973,7 @@ pub mod indexer {
                 Self::TAGS,
                 Self::EVENTS,
                 Self::STEP_ARTISTS,
+                Self::PLAYERS,
             ]
         }
     }

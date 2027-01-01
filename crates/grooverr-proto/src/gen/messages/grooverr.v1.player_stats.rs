@@ -46,7 +46,7 @@ pub struct PlayerStats {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub favorite_song_count: ::core::option::Option<i32>,
-    /// The last play.
+    /// The last play. If only a site has it, when the site received it.
     ///
     /// Field 5: `last_play_time`
     #[serde(
@@ -401,7 +401,7 @@ pub mod player_stats {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub median_score_percent: ::core::option::Option<f64>,
-        /// The last play at this level.
+        /// The last play at this level. If only a site has it, when the site received it.
         ///
         /// Field 6: `last_play_time`
         #[serde(

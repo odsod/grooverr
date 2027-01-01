@@ -305,6 +305,16 @@ fn writes(
             "",
         ),
         (
+            "UpdateIndexerPlayer",
+            json!({"path": "indexers/arrowcloud/players/bob", "indexer_player": {"monitored": true}}),
+            "UPDATE indexers/arrowcloud/players/bob",
+        ),
+        (
+            "RefreshIndexerPlayer",
+            json!({"path": "indexers/arrowcloud/players/bob"}),
+            "",
+        ),
+        (
             "CreateDownload",
             json!({"download": {"url": slow_url}}),
             "CREATE downloads/*",
@@ -512,6 +522,13 @@ async fn every_write_makes_an_activity() {
     let chart = chart[0]["path"].as_str().unwrap();
     let play = server.list("ListPlays", json!({"parent": player})).await;
     let play = play[0]["path"].as_str().unwrap();
+    // The site of the test does not answer, so the player is there already.
+    let known = |tx: &rusqlite::Transaction<'_>, _: &mut _| {
+        let sql = "INSERT INTO indexer_player (path, display_name) VALUES ('indexers/arrowcloud/players/bob', 'Bob')";
+        Ok(tx.execute(sql, [])?)
+    };
+    let caller = grooverr::server::caller::Caller::server();
+    server.running.app.db.write(&caller, known).await.unwrap();
     let writes = writes(&player, song_path, chart, play);
     for (method, request, expected) in &writes {
         let before = activities(&server).await.len();

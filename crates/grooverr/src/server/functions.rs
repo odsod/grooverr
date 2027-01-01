@@ -21,6 +21,17 @@ macro_rules! publication_of_pack {
 }
 pub(crate) use publication_of_pack;
 
+/// The players of sites that a path means, as SQL with one `?`. One with `-` means those that are `monitored`, on sites that are on.
+macro_rules! asked_indexer_players {
+    () => {
+        "(SELECT indexer_player.path FROM (SELECT ? AS path) asked
+            JOIN indexer_player ON indexer_player.path GLOB asked.path
+            WHERE indexer_player.path = asked.path OR (indexer_player.monitored AND EXISTS (
+                SELECT 1 FROM indexer WHERE indexer.enabled AND indexer_player.path GLOB indexer.path || '/players/*')))"
+    };
+}
+pub(crate) use asked_indexer_players;
+
 const fn one(argument: Argument) -> [Option<Argument>; 3] {
     [Some(argument), None, None]
 }
@@ -245,6 +256,28 @@ pub const PUBLICATION: &[Function] = &[
         )),
     },
     Function {
+        name: "played_by",
+        arguments: one(Argument::Path("indexer_player", "path")),
+        sql: concat!(
+            "publication.path IN (SELECT chart_publication.publication FROM indexer_play
+                JOIN chart_publication ON chart_publication.hash = indexer_play.hash
+                WHERE indexer_play.player IN ",
+            asked_indexer_players!(),
+            ")"
+        ),
+        number: false,
+        order: Some((
+            concat!(
+                "(SELECT -max(unixepoch(indexer_play.receive_time, 'subsec')) FROM chart_publication
+                    JOIN indexer_play ON indexer_play.hash = chart_publication.hash
+                    WHERE chart_publication.publication = publication.path AND indexer_play.player IN ",
+                asked_indexer_players!(),
+                ")"
+            ),
+            1,
+        )),
+    },
+    Function {
         name: "has_songs_by",
         arguments: [
             Some(Argument::ExactPath("step_artist", "path")),
@@ -257,6 +290,30 @@ pub const PUBLICATION: &[Function] = &[
         order: None,
     },
 ];
+
+/// `played_by()` of `ListPublicationSongs`. Each `item` is the JSON of a song.
+pub const PLAYED_BY_SONG: Function = Function {
+    name: "played_by",
+    arguments: one(Argument::Path("indexer_player", "path")),
+    sql: concat!(
+        "item.value ->> 'path' IN (SELECT chart_publication_song.path FROM indexer_play
+            JOIN chart_publication_song ON chart_publication_song.hash = indexer_play.hash
+            WHERE indexer_play.player IN ",
+        asked_indexer_players!(),
+        ")"
+    ),
+    number: false,
+    order: Some((
+        concat!(
+            "(SELECT -max(unixepoch(indexer_play.receive_time, 'subsec')) FROM chart_publication_song
+                JOIN indexer_play ON indexer_play.hash = chart_publication_song.hash
+                WHERE chart_publication_song.path = item.value ->> 'path' AND indexer_play.player IN ",
+            asked_indexer_players!(),
+            ")"
+        ),
+        1,
+    )),
+};
 
 /// For `ListPlaylists`.
 pub const PLAYLIST: &[Function] = &[path(

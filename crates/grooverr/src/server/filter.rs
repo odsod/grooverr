@@ -887,7 +887,9 @@ fn position_of(filter: &str, place: usize) -> usize {
         .count()
 }
 
-fn or_any(part: &str) -> &str {
+/// A part of a path, for `GLOB`: `-` means any.
+#[must_use]
+pub fn or_any(part: &str) -> &str {
     if part == "-" { "*" } else { part }
 }
 

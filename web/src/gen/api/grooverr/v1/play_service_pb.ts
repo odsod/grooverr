@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file grooverr/v1/play_service.proto.
  */
 export const file_grooverr_v1_play_service: GenFile = /*@__PURE__*/
-  fileDesc("Ch5ncm9vdmVyci92MS9wbGF5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBsYXlSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGxheRoBAiKEBAoQTGlzdFBsYXlzUmVxdWVzdBIxCgZwYXJlbnQYASABKAlCIbpIA8gBAYpPGBoBAiITZ3Jvb3ZlcnIuZGFuY2UvcGxheRIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARLiAgoIb3JkZXJfYnkYBSABKAlCzwK6SMUCugHBAgoIb3JkZXJfYnkSmAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYHBsYXlfdGltZWAsIGBkaXNwbGF5X25hbWVgLCBgbGV2ZWxgLCBgc2NvcmVfcGVyY2VudGAsIGBleF9zY29yZV9wZXJjZW50YBqZAXRoaXMubWF0Y2hlcygnXigtPyhwbGF5X3RpbWV8ZGlzcGxheV9uYW1lfGxldmVsfHNjb3JlX3BlcmNlbnR8ZXhfc2NvcmVfcGVyY2VudCkoLCAqLT8ocGxheV90aW1lfGRpc3BsYXlfbmFtZXxsZXZlbHxzY29yZV9wZXJjZW50fGV4X3Njb3JlX3BlcmNlbnQpKSopPyQnKYpPAxoBASJ4ChFMaXN0UGxheXNSZXNwb25zZRItCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuUGxheUIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIkQKEURlbGV0ZVBsYXlSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGxheRoBAjL8AQoLUGxheVNlcnZpY2USRAoHR2V0UGxheRIbLmdyb292ZXJyLnYxLkdldFBsYXlSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGxheSIJkAIBirUYAggBElUKCUxpc3RQbGF5cxIdLmdyb292ZXJyLnYxLkxpc3RQbGF5c1JlcXVlc3QaHi5ncm9vdmVyci52MS5MaXN0UGxheXNSZXNwb25zZSIJkAIBirUYAggBElAKCkRlbGV0ZVBsYXkSHi5ncm9vdmVyci52MS5EZWxldGVQbGF5UmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIKirUYBhoECAEQAmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_play]);
+  fileDesc("Ch5ncm9vdmVyci92MS9wbGF5X3NlcnZpY2UucHJvdG8SC2dyb292ZXJyLnYxIkEKDkdldFBsYXlSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGxheRoBAiKuBAoQTGlzdFBsYXlzUmVxdWVzdBIxCgZwYXJlbnQYASABKAlCIbpIA8gBAYpPGBoBAiITZ3Jvb3ZlcnIuZGFuY2UvcGxheRIkCg1tYXhfcGFnZV9zaXplGAIgASgFQg26SAQaAigAik8DGgEBEhoKCnBhZ2VfdG9rZW4YAyABKAlCBopPAxoBARIWCgZmaWx0ZXIYBCABKAlCBopPAxoBARKMAwoIb3JkZXJfYnkYBSABKAlC+QK6SO8CugHrAgoIb3JkZXJfYnkSqAFtdXN0IGJlIG5hbWVzIHdpdGggYCxgIGJldHdlZW4gdGhlbSwgYW5kIGAtYCBiZWZvcmUgb25lIGZvciB0aGUgaGlnaGVzdCBmaXJzdDogYHBsYXlfdGltZWAsIGByZWNlaXZlX3RpbWVgLCBgZGlzcGxheV9uYW1lYCwgYGxldmVsYCwgYHNjb3JlX3BlcmNlbnRgLCBgZXhfc2NvcmVfcGVyY2VudGAaswF0aGlzLm1hdGNoZXMoJ14oLT8ocGxheV90aW1lfHJlY2VpdmVfdGltZXxkaXNwbGF5X25hbWV8bGV2ZWx8c2NvcmVfcGVyY2VudHxleF9zY29yZV9wZXJjZW50KSgsICotPyhwbGF5X3RpbWV8cmVjZWl2ZV90aW1lfGRpc3BsYXlfbmFtZXxsZXZlbHxzY29yZV9wZXJjZW50fGV4X3Njb3JlX3BlcmNlbnQpKSopPyQnKYpPAxoBASJ4ChFMaXN0UGxheXNSZXNwb25zZRItCgdyZXN1bHRzGAEgAygLMhEuZ3Jvb3ZlcnIudjEuUGxheUIJukgGkgEDEOgHEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCRIbCgp0b3RhbF9zaXplGAMgASgFQge6SAQaAigAIkQKEURlbGV0ZVBsYXlSZXF1ZXN0Ei8KBHBhdGgYASABKAlCIbpIA8gBAYpPGBITZ3Jvb3ZlcnIuZGFuY2UvcGxheRoBAjL8AQoLUGxheVNlcnZpY2USRAoHR2V0UGxheRIbLmdyb292ZXJyLnYxLkdldFBsYXlSZXF1ZXN0GhEuZ3Jvb3ZlcnIudjEuUGxheSIJkAIBirUYAggBElUKCUxpc3RQbGF5cxIdLmdyb292ZXJyLnYxLkxpc3RQbGF5c1JlcXVlc3QaHi5ncm9vdmVyci52MS5MaXN0UGxheXNSZXNwb25zZSIJkAIBirUYAggBElAKCkRlbGV0ZVBsYXkSHi5ncm9vdmVyci52MS5EZWxldGVQbGF5UmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIKirUYBhoECAEQAmIIZWRpdGlvbnNw6Qc", [file_aep_api_field_info, file_buf_validate_validate, file_google_protobuf_empty, file_grooverr_v1_access, file_grooverr_v1_play]);
 
 /**
  * The request of GetPlay.
@@ -79,8 +79,9 @@ export type ListPlaysRequest = Message<"grooverr.v1.ListPlaysRequest"> & {
    * - Numbers: `level`, `score_percent`, `ex_score_percent`, `hard_ex_score_percent`, `music_rate`, and all
    *   of `judgments`, such as `judgments.miss_count`. With `==`, `!=`, `<`,
    *   `<=`, `>` and `>=`.
-   * - Time: `play_time`. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
-   * - True or false: `passed`.
+   * - Time: `play_time`, `receive_time`. `null` finds those that are not set. As numbers, with `timestamp("2026-12-01T00:00:00Z")`.
+   * - True or false: `passed`, `from_game`.
+   * - List of paths: `indexers`. With `in` and `size()`.
    *
    * Combine with `&&`, `||`, `!` and `( )`. Anything else is an error that names what is
    * supported.
@@ -91,13 +92,17 @@ export type ListPlaysRequest = Message<"grooverr.v1.ListPlaysRequest"> & {
    * - Plays of charts that the library does not have: `unresolved_chart != null`
    * - Passed without a miss: `passed && judgments.miss_count == 0`
    * - All plays of a chart: `chart == "charts/4084bc61acb512d3"`
+   * - Plays that only a site has: `!from_game`
+   * - Since a day, also those that only a site has: `play_time >= timestamp("2026-12-01T00:00:00Z") ||
+   *   play_time == null && receive_time >= timestamp("2026-12-01T00:00:00Z")`
    *
    * @generated from field: string filter = 4;
    */
   filter: string;
 
   /**
-   * Fields to sort by, such as `-score_percent`. By `-play_time` if not set.
+   * Fields to sort by, such as `-score_percent`. What is not known comes last. If not set, the last play first: by `play_time`, or by `receive_time` where that is
+   * not set.
    *
    * @generated from field: string order_by = 5;
    */
@@ -196,7 +201,9 @@ export const PlayService: GenService<{
   /**
    * Deletes a play, such as one of somebody else who danced with this profile. It cannot be put back, so ask the person first.
    * The game finds its best scores again from the plays that are left, when it loads the profile. Do it while the game is
-   * closed, because a game that runs can still show the old best score. What the game sent to a site stays there.
+   * closed, because a game that runs can still show the old best score.
+   *
+   * What a site has stays there, but Grooverr does not show that play again, also if the site gets it later.
    *
    * @generated from rpc grooverr.v1.PlayService.DeletePlay
    */

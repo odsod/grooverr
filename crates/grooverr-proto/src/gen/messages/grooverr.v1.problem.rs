@@ -351,6 +351,9 @@ pub mod problem {
         /// it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
         /// They set again what they want, and then delete the copy: `file` says which.
         CONFLICT_COPY = 12i32,
+        /// A site does not have this player any more. Do not try again. Tell the person to find the new one with ListIndexerPlayers, or to take this one
+        /// away: from `indexer_players` of a Player, or with `monitored`.
+        INDEXER_PLAYER_MISSING = 13i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -392,6 +395,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::CONFLICT_COPY`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const ConflictCopy: Self = Self::CONFLICT_COPY;
+        ///Idiomatic alias for [`Self::INDEXER_PLAYER_MISSING`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const IndexerPlayerMissing: Self = Self::INDEXER_PLAYER_MISSING;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -500,6 +506,7 @@ pub mod problem {
                 10i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 11i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
                 12i32 => ::core::option::Option::Some(Self::CONFLICT_COPY),
+                13i32 => ::core::option::Option::Some(Self::INDEXER_PLAYER_MISSING),
                 _ => ::core::option::Option::None,
             }
         }
@@ -521,6 +528,7 @@ pub mod problem {
                 Self::SONGS_IGNORED => "SONGS_IGNORED",
                 Self::LINK_UNSUPPORTED => "LINK_UNSUPPORTED",
                 Self::CONFLICT_COPY => "CONFLICT_COPY",
+                Self::INDEXER_PLAYER_MISSING => "INDEXER_PLAYER_MISSING",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -542,6 +550,9 @@ pub mod problem {
                     ::core::option::Option::Some(Self::LINK_UNSUPPORTED)
                 }
                 "CONFLICT_COPY" => ::core::option::Option::Some(Self::CONFLICT_COPY),
+                "INDEXER_PLAYER_MISSING" => {
+                    ::core::option::Option::Some(Self::INDEXER_PLAYER_MISSING)
+                }
                 _ => ::core::option::Option::None,
             }
         }
@@ -560,6 +571,7 @@ pub mod problem {
                 Self::SONGS_IGNORED,
                 Self::LINK_UNSUPPORTED,
                 Self::CONFLICT_COPY,
+                Self::INDEXER_PLAYER_MISSING,
             ]
         }
     }

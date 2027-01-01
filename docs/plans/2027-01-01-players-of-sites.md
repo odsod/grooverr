@@ -1,5 +1,5 @@
 ---
-status: draft
+status: active
 design:
   - ../adr/0046-players-of-sites.md
   - ../adr/0048-one-play-from-several-records.md
@@ -18,40 +18,17 @@ design:
 
 ### Schema
 
-```proto
-// A person on a site, such as ArrowCloud. Not a Player, who has a profile of the game here.
-message IndexerPlayer {
-  string path = 1;                // indexers/arrowcloud/players/{the ID of the site}
-  string display_name = 2;        // The name on the site now
-  State state = 3;                // CREATING, ACTIVE, UPDATING, FAILED. Not set if Grooverr does not read them
-  repeated Problem problems = 4;
-  string site_url = 5;
-  string country = 6;             // Not set if the site does not say
-  int32 play_count = 7;           // As the site counts
-  Timestamp last_play_time = 8;
-  bool monitored = 9;             // The only field that a client writes
-  Timestamp read_time = 10;
-}
-```
-
-| Method                 | Who    | Does                                                                                          |
-| ---------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `GetIndexerPlayer`     | Member | Gets one                                                                                      |
-| `ListIndexerPlayers`   | Member | Those that Grooverr reads, or what the sites find for `search()`. Parent `indexers/-` for all |
-| `UpdateIndexerPlayer`  | Editor | Sets `monitored`                                                                              |
-| `RefreshIndexerPlayer` | Member | Reads new plays now                                                                           |
-
-| Resource                         | Change                                                            |
-| -------------------------------- | ----------------------------------------------------------------- |
-| `Player`                         | `indexer_players`, at most one of each indexer, with UpdatePlayer |
-| `Play`                           | `indexers` and `from_game`, both also in the filter               |
-| `Indexer`                        | `PLAYERS` in `provides`                                           |
-| `Publication`, `PublicationSong` | `played_by()` in the filter                                       |
+- New: [`IndexerPlayer`](../../proto/grooverr/v1/indexer_player.proto) and [its service](../../proto/grooverr/v1/indexer_player_service.proto), with Get, List, Update and Refresh.
+- New: [`IndexerPlay`](../../proto/grooverr/v1/indexer_play.proto) and [its service](../../proto/grooverr/v1/indexer_play_service.proto), with Get and List.
+- `Player` gets `indexer_players`, and `Play` gets `from_game`, `indexers` and `receive_time`.
+- `Indexer.provides` gets `PLAYERS`, and `Problem` the reason `INDEXER_PLAYER_MISSING`.
+- ListPublications and ListPublicationSongs get `played_by()` in the filter.
 
 ### Out
 
 - Any other site. [BoogieStats](../research/boogiestats.md) fits best, and needs the permission of its author first.
-- Scores of monitored players, and an order by how many of them play a song.
+- An order by how many of the monitored players play a song.
+- Judgments and grades in `IndexerPlay`. Its table has them, because a `Play` needs them.
 - A list of players for each user.
 - Plays of courses from a site.
 
@@ -62,9 +39,9 @@ Each step is a commit that works by itself. It also corrects the documents that 
 1. **Schema.** The resource, its service and the fields above. In the same commit: the order and the tables of ADR-0022, and `order` in `buf-plugin-grooverr`, which a test compares.
 2. **Reader.** ArrowCloud finds players by name, and reads the plays of one, page by page. `provides` in ADR-0009.
 3. **Worker and tables.** First reading, daily reading, the check by number, and what happens when nobody chooses a player any more. ADR-0021 and ADR-0028.
-4. **Plays.** One `Play` from several records, and DeletePlay that remembers.
-5. **Catalogue.** `played_by()`. ADR-0037 says that plays are only counted, which is then not the only use.
-6. **Page.** Link in the settings of a player. In Discover a tab for players, with search. ADR-0033.
+4. **Plays.** ADR-0048: one `Play` from several records, and DeletePlay that remembers. The table of the cases there is the list of tests.
+5. **Catalogue.** ListIndexerPlays and `played_by()`. ADR-0037 says that plays are only counted, which is then not the only use.
+6. **Page.** Link in the settings of a player. In Discover a tab for players, with search and what they played last. ADR-0033.
 7. **Guides.** How to link, and that the key stays in the game.
 
 ## Tests
@@ -78,7 +55,7 @@ Each step is a commit that works by itself. It also corrects the documents that 
 - **How far apart can the two times be?** The game saves the play when it ends, and ArrowCloud notes when the play arrives. Measure it with at least 5 real plays, two of them on
   one chart in a row, and one that was sent late.
 - **How late can a play be sent by hand?** The game [tries again for about a minute](../research/arrowcloud.md#when-the-game-sends-a-play-again) by itself.
-- **What are the plays without a score?** They seem to be failed plays, and plays at another rate.
+- **What are the plays without a result?** They seem to be failed plays, and plays at another rate.
 - **Are the judgments of ArrowCloud and of the file always the same?** ArrowCloud has two windows for Fantastic, and the file one count. Compare their sum.
 - **How many pages a minute is kind to ArrowCloud?** One page of 100 plays is up to 1 MB.
 
@@ -90,3 +67,5 @@ Each step is a commit that works by itself. It also corrects the documents that 
 ## Progress log
 
 - 2027-01-01: Plan written.
+- 2027-01-01: Schema written, for review. No code is generated from it yet.
+- 2027-01-01: Schema accepted. Steps 1 to 5 are built, and tested against a made-up site.

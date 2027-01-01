@@ -185,7 +185,7 @@ impl ::protovalidate_buffa::Validate for ListPlaysRequest {
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)?$",
+                                    "^(-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -216,7 +216,7 @@ impl ::protovalidate_buffa::Validate for ListPlaysRequest {
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `receive_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`",
                             ),
                             for_key: false,
                         });
@@ -326,7 +326,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListPlaysRequestView<'_>
                     let re = __RE
                         .get_or_init(|| {
                             ::protovalidate_buffa::regex::Regex::new(
-                                    "^(-?(play_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|display_name|level|score_percent|ex_score_percent))*)?$",
+                                    "^(-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent)(, *-?(play_time|receive_time|display_name|level|score_percent|ex_score_percent))*)?$",
                                 )
                                 .expect("the generator compiled this pattern")
                         });
@@ -357,7 +357,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListPlaysRequestView<'_>
                             },
                             rule_id: ::std::borrow::Cow::Borrowed("order_by"),
                             message: ::std::borrow::Cow::Borrowed(
-                                "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`",
+                                "must be names with `,` between them, and `-` before one for the highest first: `play_time`, `receive_time`, `display_name`, `level`, `score_percent`, `ex_score_percent`",
                             ),
                             for_key: false,
                         });

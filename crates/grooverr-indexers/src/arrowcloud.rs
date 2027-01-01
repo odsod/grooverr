@@ -1,18 +1,23 @@
 //! `ArrowCloud`. It counts what people play, on the same API as DeadSync.
 
+mod players;
+
 use std::{
     collections::{HashMap, HashSet},
     time::SystemTime,
 };
 
 use buffa_types::google::protobuf::Timestamp;
-use grooverr_proto::v1::{Difficulty as DifficultySlot, LevelCount, Publication, StepsType};
+use grooverr_proto::v1::{
+    Difficulty as DifficultySlot, IndexerPlayer, LevelCount, Publication, StepsType,
+};
 use serde::{Deserialize, Serialize};
 
 use async_trait::async_trait;
 
 use crate::{
-    Failure, Http, Indexer, Info, PackList, Provides, SitePack, Want, number, parse_json, timestamp,
+    Failure, Http, Indexer, Info, PackList, PlayerPlays, Provides, SitePack, Want, number,
+    parse_json, timestamp,
 };
 
 pub(crate) const ID: &str = "arrowcloud";
@@ -24,7 +29,12 @@ pub(crate) static INFO: Info = Info {
     display_name: "ArrowCloud",
     site_url: SITE,
     base_url: BASE,
-    provides: &[Provides::LEVELS, Provides::PLAY_COUNTS, Provides::CHARTS],
+    provides: &[
+        Provides::LEVELS,
+        Provides::PLAY_COUNTS,
+        Provides::CHARTS,
+        Provides::PLAYERS,
+    ],
 };
 
 pub(crate) struct ArrowCloud(Http);
@@ -207,6 +217,14 @@ impl Indexer for ArrowCloud {
             end_time: Some(Timestamp::now()),
             charts,
         })
+    }
+
+    async fn find_players(&self, name: &str) -> Result<Vec<IndexerPlayer>, Failure> {
+        players::find(&self.0, name).await
+    }
+
+    async fn player_plays(&self, player_id: &str, page: i32) -> Result<PlayerPlays, Failure> {
+        players::plays(&self.0, player_id, page).await
     }
 }
 

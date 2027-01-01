@@ -52,6 +52,9 @@ message Problem {
     // it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
     // They set again what they want, and then delete the copy: `file` says which.
     CONFLICT_COPY = 12;
+    // A site does not have this player any more. Do not try again. Tell the person to find the new one with ListIndexerPlayers, or to take this one
+    // away: from `indexer_players` of a Player, or with `monitored`.
+    INDEXER_PLAYER_MISSING = 13;
   }
 
   // What is wrong, for a person, with the name of the folder or file.

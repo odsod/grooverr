@@ -68,6 +68,17 @@ pub struct Player {
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     pub initials: ::core::option::Option<::buffa::alloc::string::String>,
+    /// The same person on sites such as ArrowCloud, at most one of each indexer. Their plays there are among the plays of this player. Find them with
+    /// ListIndexerPlayers.
+    ///
+    /// Field 7: `indexer_players`
+    #[serde(
+        rename = "indexerPlayers",
+        alias = "indexer_players",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub indexer_players: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -81,6 +92,7 @@ impl ::core::fmt::Debug for Player {
             .field("display_name", &self.display_name)
             .field("problems", &self.problems)
             .field("initials", &self.initials)
+            .field("indexer_players", &self.indexer_players)
             .finish()
     }
 }
@@ -230,6 +242,9 @@ impl ::buffa::Message for Player {
         if let Some(ref v) = self.initials {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        for v in &self.indexer_players {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -272,6 +287,9 @@ impl ::buffa::Message for Player {
         }
         if let Some(ref v) = self.initials {
             ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        for v in &self.indexer_players {
+            ::buffa::types::put_string_field(7u32, v, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -354,6 +372,17 @@ impl ::buffa::Message for Player {
                     buf,
                 )?;
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.indexer_players.push(__elem);
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -368,6 +397,7 @@ impl ::buffa::Message for Player {
         self.display_name = ::core::option::Option::None;
         self.problems.clear();
         self.initials = ::core::option::Option::None;
+        self.indexer_players.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

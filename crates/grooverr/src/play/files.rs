@@ -6,15 +6,16 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use grooverr_core::id;
 use grooverr_deadsync::score::{
     ReadError, index_file, local_dir, read_score_header, scan_score_files,
 };
 use grooverr_proto::v1::{Play, Problem, play::Type};
 use rusqlite::{Connection, Transaction, params};
 
+use super::records::{play_id, settle};
 use crate::{
     app::App,
+    indexer_player::changed,
     player::Folder,
     server::{
         caller::Caller,
@@ -37,20 +38,19 @@ struct PlayKey {
     played_at_ms: i64,
 }
 
-/// One play row from the index.
-struct PlayRow {
+/// A score file that the index has.
+struct FileRow {
+    id: i64,
     /// The path of the player.
     player: String,
     /// The chart hash or course hash.
     hash: String,
     /// The time of the play, as text.
     play_time: String,
-    /// The path of the play in the API.
-    path: String,
 }
 
-/// The path of each play row in the index, by player and play.
-type Known = HashMap<String, HashMap<PlayKey, String>>;
+/// The row of each score file in the index, by player and play.
+type Known = HashMap<String, HashMap<PlayKey, i64>>;
 
 /// A play that a file gave, before it is in the index.
 struct FoundPlay {
@@ -62,7 +62,8 @@ struct FoundPlay {
 
 struct Plan {
     inserts: Vec<FoundPlay>,
-    deletes: Vec<String>,
+    /// The path of the player, the hash, and the row.
+    deletes: Vec<(String, String, i64)>,
     player_problems: Vec<(String, Problem)>,
 }
 
@@ -83,7 +84,9 @@ pub async fn read_files(
     };
     let known = app.db.read(known).await?;
     let plan = blocking(move || Ok(read_all(&players, &known))).await?;
-    let changed = !plan.inserts.is_empty() || !plan.deletes.is_empty();
+    // Also what a link or a profile that came back has marked.
+    let marked = app.db.read(|conn| changed::next(conn, 1)).await?;
+    let changed = !plan.inserts.is_empty() || !plan.deletes.is_empty() || !marked.is_empty();
     let inserts = plan.inserts;
     let deletes = plan.deletes;
     let player_problems = plan.player_problems;
@@ -91,49 +94,51 @@ pub async fn read_files(
         return Ok(Found { player_problems });
     }
     let write = move |tx: &Transaction<'_>, _: &mut Changes| {
-        for path in &deletes {
-            tx.execute("DELETE FROM play WHERE path = ?", [path])?;
+        for (player, hash, row) in &deletes {
+            tx.execute("DELETE FROM score_file WHERE id = ?", [row])?;
+            changed::chart(tx, player, hash)?;
         }
         for found in &inserts {
             insert(tx, found)?;
+            changed::chart(tx, &found.player.path, &found.hash)?;
         }
-        Ok(())
+        settle(tx)
     };
     app.db.write(&Caller::server(), write).await?;
     Ok(Found { player_problems })
 }
 
-/// The plays that the index has.
+/// The score files that the index has.
 ///
 /// # Errors
 ///
 /// If the database cannot be read.
 fn known(conn: &Connection) -> Result<Known, Error> {
     let mut known = Known::new();
-    let sql = "SELECT player.path, play.hash, play.play_time, play.path
-        FROM play
-            JOIN player ON player.id = play.player";
+    let sql = "SELECT score_file.id, player.path AS player, score_file.hash, score_file.play_time
+        FROM score_file
+            JOIN player ON player.id = score_file.player";
     let mut statement = conn.prepare_cached(sql)?;
-    let plays = statement.query_map([], |row| {
-        Ok(PlayRow {
-            player: row.get(0)?,
-            hash: row.get(1)?,
-            play_time: row.get(2)?,
-            path: row.get(3)?,
+    let files = statement.query_map([], |row| {
+        Ok(FileRow {
+            id: row.get("id")?,
+            player: row.get("player")?,
+            hash: row.get("hash")?,
+            play_time: row.get("play_time")?,
         })
     })?;
-    for play in plays {
-        let play = play?;
-        let time = play
+    for file in files {
+        let file = file?;
+        let time = file
             .play_time
             .parse::<jiff::Timestamp>()
             .map_err(|error| error::internal(&error))?;
         let played_at_ms = time.as_millisecond();
         let key = PlayKey {
-            hash: play.hash,
+            hash: file.hash,
             played_at_ms,
         };
-        known.entry(play.player).or_default().insert(key, play.path);
+        known.entry(file.player).or_default().insert(key, file.id);
     }
     Ok(known)
 }
@@ -186,16 +191,17 @@ fn read_all(players: &[Folder], known: &Known) -> Plan {
                 }
             }
         }
-        for (key, path) in existing.into_iter().flatten() {
+        for (key, &row) in existing.into_iter().flatten() {
             if !seen.contains_key(key) {
-                plan.deletes.push(path.clone());
+                let player = player.path.clone();
+                plan.deletes.push((player, key.hash.clone(), row));
             }
         }
     }
     plan
 }
 
-/// Writes one play into the index.
+/// Writes what one score file says into the index.
 fn insert(conn: &Connection, found: &FoundPlay) -> Result<(), Error> {
     let play = &found.play;
     let kind = play
@@ -206,11 +212,6 @@ fn insert(conn: &Connection, found: &FoundPlay) -> Result<(), Error> {
     let time = jiff::Timestamp::from_millisecond(found.played_at_ms)
         .map_err(|error| error::internal(&error))?;
     let play_time = time::text(time);
-    let path = format!(
-        "{}/plays/{}",
-        found.player.path,
-        play_id(&found.hash, found.played_at_ms)
-    );
     let grade = play
         .grade
         .as_ref()
@@ -222,12 +223,11 @@ fn insert(conn: &Connection, found: &FoundPlay) -> Result<(), Error> {
         .map(serde_json::to_string)
         .transpose()
         .map_err(|error| error::internal(&error))?;
-    let sql = "INSERT INTO play
-        (path, player, type, hash, play_time, score_percent, ex_score_percent,
+    let sql = "INSERT INTO score_file
+        (player, type, hash, play_time, score_percent, ex_score_percent,
             hard_ex_score_percent, grade, passed, fail_offset_seconds, music_rate, judgments)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     conn.prepare_cached(sql)?.execute(params![
-        path,
         found.player.id,
         row::name(kind),
         found.hash,
@@ -265,13 +265,4 @@ pub fn delete(files: &FilesLock, profile: &Path, id: &str) -> Result<(), Error> 
         }
     }
     Ok(())
-}
-
-/// The ID of a play: its date in UTC and a hash of what was played and when.
-fn play_id(hash: &str, played_at_ms: i64) -> String {
-    let time =
-        jiff::Timestamp::from_millisecond(played_at_ms).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
-    let date = time.to_zoned_datetime(jiff::tz::TimeZone::UTC).date();
-    let digest = id::sha256(format!("{hash}\0{played_at_ms}").as_bytes());
-    format!("{date}-{}", &digest[..6])
 }

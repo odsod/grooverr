@@ -227,5 +227,6 @@ type Sync =
 /** The cause of a problem. The comment says how to recover. New values can be added. What each means: /docs/ProblemReason. */
 type ProblemReason =
   | "INVALID_FILE" | "STORAGE_FAILED" | "SITE_DOWN" | "INDEXER_BLOCKED" | "INDEXER_CHANGED" | "ARCHIVE_REFUSED"
-  | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED" | "CONFLICT_COPY";
+  | "PLAYER_MISSING" | "UNEXPECTED" | "NOT_IN_ARCHIVE" | "SONGS_IGNORED" | "LINK_UNSUPPORTED" | "CONFLICT_COPY"
+  | "INDEXER_PLAYER_MISSING";
 ```

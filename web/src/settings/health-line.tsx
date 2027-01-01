@@ -50,6 +50,10 @@ const WORDS: Record<Problem_Reason, Words> = {
     title: "A file was changed in two places",
     help: "Set again what is missing, and then delete the copy.",
   },
+  [Problem_Reason.INDEXER_PLAYER_MISSING]: {
+    title: "A player is not on the site any more",
+    help: "Link the new one, or take this one away.",
+  },
 };
 
 /** One thing that is wrong, what to do, and the way there. */

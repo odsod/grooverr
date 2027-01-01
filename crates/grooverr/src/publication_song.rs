@@ -1,7 +1,10 @@
 //! `PublicationSongService`: the songs of the catalogue, joined at each read from the saved answers of all sites that are on
 //! (ADR-0037).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    time::Duration,
+};
 
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_core::{
@@ -14,8 +17,9 @@ use grooverr_proto::v1::{
     PublicationSong, PublicationSongService, Release, indexer::State as IndexerState,
     release::Type as ReleaseType,
 };
-use rusqlite::Connection;
+use rusqlite::{Connection, Transaction, params};
 use serde::Serialize;
+use tokio::time::sleep;
 
 use crate::{
     app::App,
@@ -24,8 +28,10 @@ use crate::{
     release,
     server::{
         caller::Caller,
+        database::Changes,
         error::{self, Error},
         filter::{self, Argument, Condition, Field, Function, Kind, Order, Table},
+        functions::PLAYED_BY_SONG,
         list,
         page::Page,
         time,
@@ -43,16 +49,19 @@ const MAX_LEVEL: &str = "json_extract(item.value, '$.maxLevel')";
 const ARROWCLOUD_WEEKLY_PLAY_COUNT: &str = "item.value ->> 'arrowcloudWeeklyPlayCount'";
 const STEP_ARTISTS: &str = "COALESCE(json_extract(item.value, '$.stepArtists'), '[]')";
 
-const FUNCTIONS: &[Function] = &[Function {
-    name: "search",
-    arguments: [Some(Argument::Folded), None, None],
-    sql: "has_words(json_extract(item.value, '$.search'), ?)",
-    number: false,
-    order: Some((
-        "CASE WHEN json_extract(item.value, '$.title') = ? THEN 0 WHEN instr(json_extract(item.value, '$.search'), ?) > 0 THEN 1 ELSE 2 END",
-        2,
-    )),
-}];
+const FUNCTIONS: &[Function] = &[
+    Function {
+        name: "search",
+        arguments: [Some(Argument::Folded), None, None],
+        sql: "has_words(json_extract(item.value, '$.search'), ?)",
+        number: false,
+        order: Some((
+            "CASE WHEN json_extract(item.value, '$.title') = ? THEN 0 WHEN instr(json_extract(item.value, '$.search'), ?) > 0 THEN 1 ELSE 2 END",
+            2,
+        )),
+    },
+    PLAYED_BY_SONG,
+];
 
 const fn field(name: &'static str, sql: &'static str, kind: Kind) -> Field {
     Field { name, sql, kind }
@@ -648,13 +657,19 @@ fn song_releases(offers: &[SongOffer]) -> Vec<String> {
     releases
 }
 
+/// A song of the catalogue, with the hashes of its charts.
+struct Joined {
+    song: PublicationSong,
+    charts: BTreeSet<String>,
+}
+
 fn join(
     sites: &[SiteData],
     catalogue: &Catalogue,
     names: &HashMap<String, String>,
     shared: &SharedCharts,
     library: &mut release::Library<'_>,
-) -> Result<Vec<PublicationSong>, Error> {
+) -> Result<Vec<Joined>, Error> {
     let mut builders = Vec::<SongBuilder>::new();
     let mut by_publication = HashMap::<String, Vec<usize>>::new();
     for (index, site) in sites.iter().enumerate() {
@@ -705,13 +720,12 @@ fn join(
             .map(|&index| &catalogue.rows[index])
             .and_then(|row| row.pack.as_deref())
             .map(ToOwned::to_owned);
-        songs.extend(build_song(
-            &builder,
-            path,
-            pack.as_deref(),
-            &context,
-            library,
-        )?);
+        if let Some(song) = build_song(&builder, path, pack.as_deref(), &context, library)? {
+            let offers = builder.offers.into_iter();
+            let charts = offers.flat_map(|offer| offer.charts).map(|(hash, _)| hash);
+            let charts = charts.collect();
+            songs.push(Joined { song, charts });
+        }
     }
     Ok(songs)
 }
@@ -727,10 +741,7 @@ fn level_range(steps: &[grooverr_proto::v1::release::Steps]) -> Option<(i32, i32
     }))
 }
 
-fn published_songs(
-    conn: &Connection,
-    rows: Vec<SongPublication>,
-) -> Result<Vec<PublicationSong>, Error> {
+fn published_songs(conn: &Connection, rows: Vec<SongPublication>) -> Result<Vec<Joined>, Error> {
     let catalogue = Catalogue::new(rows);
     let mut sites = load_sites(conn)?;
     let releases = catalogue.all_releases();
@@ -752,8 +763,59 @@ fn get(conn: &Connection, path: &str) -> Result<PublicationSong, Error> {
     }
     published_songs(conn, rows)?
         .into_iter()
+        .map(|joined| joined.song)
         .find(|song| song.path.as_deref() == Some(path))
         .ok_or_else(|| error::not_found(path))
+}
+
+/// The worker of the catalogue: joins the saved answers, then pauses so many new answers make few joins.
+pub(crate) async fn run(app: &App) -> Result<Option<Duration>, Error> {
+    let join = |tx: &Transaction<'_>, _: &mut Changes| {
+        publication::rebuild(tx)?;
+        save_charts(tx)
+    };
+    app.db.write(&Caller::server(), join).await?;
+    tokio::select! {
+        () = app.signals.stop.cancelled() => {}
+        () = sleep(app.config.join_pause) => {}
+    }
+    Ok(None)
+}
+
+/// Saves which songs have each chart, so that a play of a site finds its song.
+///
+/// # Errors
+///
+/// If the database cannot be used.
+fn save_charts(conn: &Connection) -> Result<(), Error> {
+    conn.execute("DELETE FROM chart_publication_song", [])?;
+    let catalogue = Catalogue::new(publication::song_publications(conn, None)?);
+    let mut sites = load_sites(conn)?;
+    add_all_packs(conn, &mut sites)?;
+    let names = load_step_artist_names(conn)?;
+    let shared = load_shared_charts(conn)?;
+    let mut library = release::Library::new(conn)?;
+    let songs = join(&sites, &catalogue, &names, &shared, &mut library)?;
+    let sql = "INSERT INTO chart_publication_song (hash, path, most_played) VALUES (?, ?, FALSE)";
+    let mut insert = conn.prepare_cached(sql)?;
+    for Joined { song, charts } in &songs {
+        for hash in charts {
+            insert.execute(params![hash, song.path])?;
+        }
+    }
+    let sql = "UPDATE chart_publication_song SET most_played = TRUE
+        WHERE (hash, path) IN (
+            SELECT hash, song FROM (
+                SELECT found.hash, found.path AS song, row_number() OVER (
+                    PARTITION BY found.hash
+                    ORDER BY publication.value ->> 'arrowcloudWeeklyPlayCount' DESC NULLS LAST, found.path
+                ) AS place
+                FROM chart_publication_song found
+                    JOIN publication ON publication.path = substr(found.path, 1, instr(found.path, '/songs/') - 1)
+            ) WHERE place = 1
+        )";
+    conn.execute(sql, [])?;
+    Ok(())
 }
 
 fn enabled_release_targets(conn: &Connection) -> Result<Vec<String>, Error> {
@@ -792,7 +854,7 @@ fn list(
     unreachable.dedup();
     let items = songs
         .into_iter()
-        .map(|song| {
+        .map(|Joined { song, .. }| {
             let row = song
                 .path
                 .as_deref()

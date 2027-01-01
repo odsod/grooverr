@@ -12,6 +12,7 @@ const PROVIDES: Record<Indexer_Provides, string> = {
   [Indexer_Provides.TAGS]: "tags",
   [Indexer_Provides.EVENTS]: "events",
   [Indexer_Provides.STEP_ARTISTS]: "step artists",
+  [Indexer_Provides.PLAYERS]: "players",
 };
 
 /** Such as `downloads, levels and tags`. */

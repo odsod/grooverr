@@ -521,6 +521,45 @@ impl ::protovalidate_buffa::Validate for Play {
                 }
             }
         }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(
+                self.indexers.len(),
+            );
+            let dup = self.indexers.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(21i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("indexers")), field_type :
+                                Some(::protovalidate_buffa::FieldType::String), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
         match &self.played {
             Some(__buffa::oneof::play::Played::UnresolvedChart(v)) => {
                 #[allow(
@@ -742,6 +781,46 @@ impl ::protovalidate_buffa::Validate for Play {
                         rule_id: ::std::borrow::Cow::Borrowed("play.fail"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`fail_offset_seconds` is only for a play that was not passed",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
+            if !(((((self
+                .r#type
+                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
+                == (0i64 as i64)) || (self.from_game.unwrap_or(false)))
+                || ((((&self.indexers)).len() as i64) > (0i64 as i64))))
+            {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.indexers"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "a play is from the game, or from at least one of `indexers`",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
+            if !((((self
+                .r#type
+                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
+                == (0i64 as i64))
+                || (((self.play_time.is_set()) == (self.from_game.unwrap_or(false)))
+                    && ((self.receive_time.is_set())
+                        == ((((&self.indexers)).len() as i64) > (0i64 as i64))))))
+            {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.times"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "`play_time` is set if the play is `from_game`, and `receive_time` if it has `indexers`, and only then",
                         ),
                         for_key: false,
                     });
@@ -1272,6 +1351,45 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                 }
             }
         }
+        {
+            let mut seen = ::std::collections::HashSet::with_capacity(
+                self.indexers.len(),
+            );
+            let dup = self.indexers.iter().any(|item| { !seen.insert(item) });
+            if dup {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(21i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("indexers")), field_type :
+                                Some(::protovalidate_buffa::FieldType::String), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule: ::protovalidate_buffa::FieldPath {
+                            elements: ::std::vec![
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(18i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("repeated")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Message), key_type :
+                                None, value_type : None, subscript : None, },
+                                ::protovalidate_buffa::FieldPathElement { field_number :
+                                Some(3i32), field_name :
+                                Some(::std::borrow::Cow::Borrowed("unique")), field_type :
+                                Some(::protovalidate_buffa::FieldType::Bool), key_type :
+                                None, value_type : None, subscript : None, },
+                            ],
+                        },
+                        rule_id: ::std::borrow::Cow::Borrowed("repeated.unique"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "repeated value must contain unique items",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
         match &self.played {
             Some(__buffa::view::oneof::play::Played::UnresolvedChart(v)) => {
                 #[allow(
@@ -1495,6 +1613,46 @@ impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
                         rule_id: ::std::borrow::Cow::Borrowed("play.fail"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`fail_offset_seconds` is only for a play that was not passed",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
+            if !(((((self
+                .r#type
+                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
+                == (0i64 as i64)) || (self.from_game.unwrap_or(false)))
+                || ((((&self.indexers)).len() as i64) > (0i64 as i64))))
+            {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.indexers"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "a play is from the game, or from at least one of `indexers`",
+                        ),
+                        for_key: false,
+                    });
+            }
+        }
+        {
+            if !((((self
+                .r#type
+                .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
+                == (0i64 as i64))
+                || (((self.play_time.is_set()) == (self.from_game.unwrap_or(false)))
+                    && ((self.receive_time.is_set())
+                        == ((((&self.indexers)).len() as i64) > (0i64 as i64))))))
+            {
+                violations
+                    .push(::protovalidate_buffa::Violation {
+                        field: ::protovalidate_buffa::FieldPath::default(),
+                        rule: ::protovalidate_buffa::FieldPath::default(),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.times"),
+                        message: ::std::borrow::Cow::Borrowed(
+                            "`play_time` is set if the play is `from_game`, and `receive_time` if it has `indexers`, and only then",
                         ),
                         for_key: false,
                     });

@@ -8,10 +8,11 @@ use anyhow::{Context, Result};
 use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
-    EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt,
-    LibraryServiceExt, Pack, PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt,
-    PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt,
-    SessionServiceExt, Song, SongServiceExt, StepArtistServiceExt, UserServiceExt,
+    EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, IndexerPlayServiceExt,
+    IndexerPlayerServiceExt, IndexerServiceExt, LibraryServiceExt, Pack, PackServiceExt,
+    PlayServiceExt, PlayerServiceExt, PlaylistServiceExt, PublicationServiceExt,
+    PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt, SessionServiceExt, Song,
+    SongServiceExt, StepArtistServiceExt, UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
@@ -19,7 +20,7 @@ use tokio::{sync::Mutex, task::JoinHandle};
 use crate::{
     chart, course, download, favorite, indexer, library,
     pack::{self, originals::Planned},
-    play, player, playlist, publication, release, series,
+    play, player, playlist, publication, publication_song, release, series,
     server::{
         caller::Caller,
         config::Config,
@@ -162,6 +163,8 @@ impl App {
         router = HealthIssueServiceExt::register(Arc::clone(&app), router);
         router = LibraryServiceExt::register(Arc::clone(&app), router);
         router = IndexerServiceExt::register(Arc::clone(&app), router);
+        router = IndexerPlayServiceExt::register(Arc::clone(&app), router);
+        router = IndexerPlayerServiceExt::register(Arc::clone(&app), router);
         router = PackServiceExt::register(Arc::clone(&app), router);
         router = PlayerServiceExt::register(Arc::clone(&app), router);
         router = PlaylistServiceExt::register(Arc::clone(&app), router);
@@ -234,33 +237,35 @@ impl App {
             Ok(Some(app.config.small_folders_every))
         };
         let downloads = |app: Self| async move { download::worker::run(&app).await };
-        let catalogue = |app: Self| async move { publication::run(&app).await };
+        let catalogue = |app: Self| async move { publication_song::run(&app).await };
+        let plays = |app: Self| async move { play::run(&app).await };
         let signals = &self.signals;
         let mut workers = vec![
             self.start_worker("refresh", &signals.refresh, refresh),
             self.start_worker("folder changes", &signals.folder_change, quiet),
             self.start_worker("small folders", &signals.small_folders, small),
             self.start_worker("downloads", &signals.downloads, downloads),
+            self.start_worker("plays", &signals.plays, plays),
         ];
         if self.config.catalogue {
             workers.push(self.start_worker("catalogue", &signals.catalogue, catalogue));
-            for info in grooverr_indexers::indexers() {
-                if self.indexers.site(info.id).is_err() {
-                    continue;
+        }
+        for info in grooverr_indexers::indexers() {
+            if self.indexers.site(info.id).is_err() {
+                continue;
+            }
+            let path = format!("indexers/{}", info.id);
+            let work = move |app: Self| {
+                let path = path.clone();
+                async move {
+                    grooverr_indexers::site_worker(async move {
+                        publication::site::run(&app, &path).await
+                    })
+                    .await
                 }
-                let path = format!("indexers/{}", info.id);
-                let work = move |app: Self| {
-                    let path = path.clone();
-                    async move {
-                        grooverr_indexers::site_worker(async move {
-                            publication::site::run(&app, &path).await
-                        })
-                        .await
-                    }
-                };
-                if let Some(signal) = signals.sites.get(info.id) {
-                    workers.push(self.start_worker(info.id, signal, work));
-                }
+            };
+            if let Some(signal) = signals.sites.get(info.id) {
+                workers.push(self.start_worker(info.id, signal, work));
             }
         }
         workers

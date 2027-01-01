@@ -68,6 +68,90 @@ CREATE TABLE site_answer (
   PRIMARY KEY (source, query)
 ) STRICT, WITHOUT ROWID;
 
+-- A player of a site that somebody chose: with `monitored`, or as a link of a player here (ADR-0046). Nobody else has a row.
+CREATE TABLE indexer_player (
+  -- Such as `indexers/arrowcloud/players/{id}`, with the ID of the site.
+  path TEXT NOT NULL PRIMARY KEY,
+  -- What the site says.
+  display_name TEXT,
+  site_url TEXT,
+  region_code TEXT,
+  play_count INTEGER,
+  last_receive_time TEXT,
+  monitored INTEGER NOT NULL DEFAULT 0,
+  problems TEXT NOT NULL DEFAULT '[]',
+  update_time TEXT,
+  refresh_time TEXT,
+  -- When the last reading started, and when one was last complete.
+  start_time TEXT,
+  read_time TEXT,
+  full_read_time TEXT,
+  -- The last play of the last complete reading. The next one goes back to it.
+  read_until TEXT,
+  -- Not set if no reading is going on.
+  next_page INTEGER,
+  -- If the reading goes back to the oldest play.
+  full INTEGER NOT NULL DEFAULT 1,
+  -- How many readings have started.
+  reading INTEGER NOT NULL DEFAULT 0
+) STRICT, WITHOUT ROWID;
+
+-- Who a player here is on a site, at most one for each indexer.
+CREATE TABLE player_link (
+  -- The player can be gone for some time, so this is not a reference.
+  player TEXT NOT NULL,
+  indexer TEXT NOT NULL,
+  indexer_player TEXT NOT NULL REFERENCES indexer_player (path) ON DELETE CASCADE,
+  PRIMARY KEY (player, indexer)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX player_link_indexer_player ON player_link (indexer_player);
+
+-- What a site recorded of its players. A play without a result has no score and no judgments.
+CREATE TABLE indexer_play (
+  player TEXT NOT NULL REFERENCES indexer_player (path) ON DELETE CASCADE,
+  -- The ID of the site.
+  id TEXT NOT NULL,
+  -- The last reading that saw it.
+  reading INTEGER NOT NULL,
+  hash TEXT NOT NULL,
+  receive_time TEXT NOT NULL,
+  display_name TEXT,
+  artist TEXT,
+  steps_type TEXT,
+  level INTEGER,
+  score_percent REAL,
+  ex_score_percent REAL,
+  hard_ex_score_percent REAL,
+  grade TEXT,
+  passed INTEGER,
+  music_rate REAL,
+  -- The JSON of `Play.Judgments`.
+  judgments TEXT,
+  PRIMARY KEY (player, id)
+) STRICT, WITHOUT ROWID;
+
+CREATE INDEX indexer_play_receive_time ON indexer_play (player, receive_time);
+CREATE INDEX indexer_play_hash ON indexer_play (hash, player);
+
+-- What DeletePlay remembers, so that the copy on a site stays away (ADR-0048).
+CREATE TABLE deleted_play (
+  id INTEGER PRIMARY KEY,
+  -- The path of the player.
+  player TEXT NOT NULL,
+  type TEXT NOT NULL,
+  -- The hash of the chart or course.
+  hash TEXT NOT NULL,
+  -- The times that the play had.
+  play_time TEXT,
+  receive_time TEXT,
+  music_rate REAL,
+  judgments TEXT,
+  delete_time TEXT NOT NULL
+) STRICT;
+
+CREATE INDEX deleted_play_chart ON deleted_play (player, hash);
+
 CREATE TABLE download (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   path TEXT NOT NULL GENERATED ALWAYS AS ('downloads/' || id) STORED UNIQUE,

@@ -14,7 +14,7 @@ const LEVELS: &str = "WITH resolved AS (
             chart.level AS level,
             play.passed AS passed,
             play.score_percent AS percent,
-            play.play_time AS play_time
+            ifnull(play.play_time, play.receive_time) AS play_time
         FROM play
             JOIN chart ON play.type = 'CHART' AND chart.path = 'charts/' || play.hash
         WHERE play.player = ?1
@@ -95,7 +95,7 @@ const TOP_ARTISTS: &str = "WITH liked AS (
     ORDER BY count DESC, artist COLLATE NOCASE, artist
     LIMIT 10";
 
-const LAST_PLAY: &str = "SELECT max(play_time) AS last_play_time
+const LAST_PLAY: &str = "SELECT max(ifnull(play_time, receive_time)) AS last_play_time
     FROM play
     WHERE player = ?1";
 

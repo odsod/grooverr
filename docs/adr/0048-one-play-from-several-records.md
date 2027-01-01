@@ -36,14 +36,16 @@ date: 2027-01-01
 All of this must be so:
 
 1. **The player is the same:** the site is one that this player is linked to.
-2. **The chart and the music rate are the same.**
+2. **The chart and the music rate are the same.** A rate that a site does not say is no difference: ArrowCloud
+   [has none for older plays](../research/arrowcloud.md).
 3. **The judgments are the same.** A site can split Fantastic into two, so their sum counts. Percentages are not compared, because each side rounds in its own way.
 4. **The times fit.** A site receives a play after it was danced, and not later than a limit. Before it, only as much as two clocks can differ. Two sites must have received it within the limit of each
    other.
 
 - **A record of a site without judgments matches nothing,** and makes no `Play`. It stays an `IndexerPlay`.
 - **The limit is 10 minutes after the dance, and 2 minutes before it.** The game tries again by itself for about a minute, and a person can do it by hand while the results show. The
-  numbers are in the code, and real plays must still confirm them.
+  numbers are in the code. Real plays that were sent at once arrive in [about a second](../research/arrowcloud.md#when-the-game-sends-a-play-again). Late ones were only
+  tested with made-up plays. If the limit is too short, such a play shows twice, and a user can delete one.
 
 ### One to one
 
@@ -62,10 +64,11 @@ All of this must be so:
 | Any of these, deleted | No play     |                |             |            |                         |
 
 - **The file wins,** because it says the most. Between sites, the `priority` of the indexer decides. Values are never mixed.
+- **The title is the one thing that comes from elsewhere.** The library has it for its songs. For others it is what a site says, because years of plays without a title help nobody.
 
 ### The ID
 
-- **It is made from the chart and the time:** `play_time`, or else `receive_time`. So a file always gives the same ID, also after the database is lost.
+- **It is made from the chart and the time:** `play_time`, or else `receive_time`. If a site received two plays of a chart in the same millisecond, the second one also has the ID of the site in it. So a file always gives the same ID, also after the database is lost.
 - **So an ID can change once:** when a site was read before the file came. Only the path changes: there is never a second play.
 
 ```mermaid
@@ -84,6 +87,9 @@ sequenceDiagram
 
 - **Again for each chart whose records changed:** a file came or went, a site was read, a link was made or taken away, or a play was deleted. It looks at all records of the player on that chart.
 - **No decision is saved, only the records.** So the order in which they came makes no difference, and a better rule corrects old plays too.
+- **Who changes a record only marks the chart,** in the same transaction. A [worker](0028-background-work.md) makes the plays again. A player comes before a play in the
+  [order](0022-api-schema.md#order), so a link cannot do it itself. A change of files and DeletePlay do it at once.
+- **A change of `priority` does not do it yet.** Only one site has players, so it makes no difference. The second one needs it.
 
 ### A deleted play
 

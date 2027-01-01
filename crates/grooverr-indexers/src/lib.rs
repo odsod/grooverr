@@ -25,7 +25,7 @@ use buffa_types::google::protobuf::Timestamp;
 use bytes::Bytes;
 use governor::{DefaultKeyedRateLimiter, Quota};
 pub use grooverr_proto::v1::indexer::Provides;
-use grooverr_proto::v1::{LevelCount, Publication, Release, StepArtist};
+use grooverr_proto::v1::{IndexerPlayer, LevelCount, Play, Publication, Release, StepArtist};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use scraper::{ElementRef, Selector};
 use serde::{Deserialize, Serialize};
@@ -95,10 +95,42 @@ pub trait Indexer: Send + Sync {
     async fn credit(&self, _name: &str) -> Result<Vec<String>, Failure> {
         Err(Failure::NotFound)
     }
+    /// Finds players by a part of their name.
+    async fn find_players(&self, _name: &str) -> Result<Vec<IndexerPlayer>, Failure> {
+        Err(Failure::NotFound)
+    }
+    /// Reads a player and a page of their plays, the last received first. The first page is 1.
+    async fn player_plays(&self, _player_id: &str, _page: i32) -> Result<PlayerPlays, Failure> {
+        Err(Failure::NotFound)
+    }
     /// Reads the spreadsheet of events, tags and step artists.
     async fn sheet(&self) -> Result<Sheet, Failure> {
         Err(Failure::NotFound)
     }
+}
+
+/// A player of a site, and a page of their plays.
+#[derive(Debug, Clone)]
+pub struct PlayerPlays {
+    /// What the site says of the player.
+    pub player: IndexerPlayer,
+    /// The plays of the page, the last received first.
+    pub plays: Vec<SitePlay>,
+    /// If there is a page after this one.
+    pub has_next_page: bool,
+}
+
+/// A play that a site recorded.
+#[derive(Debug, Clone)]
+pub struct SitePlay {
+    /// Its ID at the site.
+    pub id: String,
+    /// The hash of the chart.
+    pub hash: String,
+    /// The artist of the song. Not set if the site does not say.
+    pub artist: Option<String>,
+    /// All else that the site says. It has no path, because it belongs to no player here.
+    pub play: Play,
 }
 
 /// The HTTP client for one site.
@@ -929,7 +961,12 @@ mod tests {
         let arrowcloud = info("arrowcloud").unwrap();
         assert_eq!(
             arrowcloud.provides,
-            [Provides::LEVELS, Provides::PLAY_COUNTS, Provides::CHARTS,]
+            [
+                Provides::LEVELS,
+                Provides::PLAY_COUNTS,
+                Provides::CHARTS,
+                Provides::PLAYERS
+            ]
         );
         let itg_packs = info("itg-packs").unwrap();
         assert_eq!(
