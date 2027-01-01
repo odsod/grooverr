@@ -207,8 +207,11 @@ test("make a course from a playlist, add a level to it, and delete it", async ({
   await expect(dialog.getByText("1 song, at random.")).toBeVisible();
   await dialog.getByRole("button", { name: "Make the course" }).click();
   await expect(page.getByRole("heading", { name: "Friday" })).toBeVisible();
-  const songs = page.getByRole("list", { name: "Songs" }).getByRole("listitem");
-  await expect(songs).toHaveText([/Paper Comet.*Hard 10/]);
+  const songs = page
+    .getByRole("table", { name: "Songs" })
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell") });
+  await expect(songs).toHaveText([/Hard 10.*Paper Comet/]);
 
   await page.goto("/picks/hearts");
   await page.getByRole("button", { name: "Neon Harbor" }).click();
@@ -307,11 +310,12 @@ test("change the order, the levels, the songs and the lives of a course", async 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect.poll(saved).toContain("Paper Comet");
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("list", { name: "Songs" }).getByRole("listitem")).toHaveText([
-    /Neon Harbor/,
-    /Paper Comet/,
-    /Any song.*6-9/,
-  ]);
+  await expect(
+    page
+      .getByRole("table", { name: "Songs" })
+      .getByRole("row")
+      .filter({ has: page.getByRole("cell") }),
+  ).toHaveText([/Neon Harbor/, /Paper Comet/, /6-9.*Any song/]);
 
   const setLives = async (choice: string) => {
     await page.getByRole("button", { name: "More" }).click();

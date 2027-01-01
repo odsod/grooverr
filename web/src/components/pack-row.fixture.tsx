@@ -2,14 +2,13 @@ import { create } from "@bufbuild/protobuf";
 import { CompassIcon, DownloadIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { type PackFacts, type PackNumber, PackRow, usePackTable } from "@/components/pack-row";
+import { type PackFacts, PackRow, usePackTable } from "@/components/pack-row";
 import { Table, TableHeading } from "@/components/table/table";
 import { Button } from "@/components/ui/button";
 import { LevelCountSchema } from "@/gen/api/grooverr/v1/level_count_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 
 const nothing = () => {};
-const NUMBERS: PackNumber[] = ["plays", "players"];
 const levels = [3, 6, 9, 10, 12].map((level, index) =>
   create(LevelCountSchema, { stepsType: StepsType.DANCE_SINGLE, level, chartCount: 2 + index * 3 }),
 );
@@ -60,7 +59,7 @@ type ListProps = {
 
 function List({ packs, hasPictures = false, open, actionOf = () => get }: ListProps) {
   const lines = packs.map((facts) => ({ path: facts.name, facts, picture: "", levels: { min: 9, max: 11 } }));
-  const { table, layout, menu, measure } = usePackTable({ lines, numbers: NUMBERS, hasPictures });
+  const { table, layout, menu, measure } = usePackTable({ lines, missing: hasPictures ? [] : ["banner_url"] });
   return (
     <Table ref={measure} aria-label="Packs" className="rounded-lg border bg-card text-card-foreground">
       <TableHeading table={table} layout={layout} menu={menu} expands />

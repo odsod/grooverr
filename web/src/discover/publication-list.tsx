@@ -1,4 +1,4 @@
-import { type PackNumber, PackRow, usePackTable } from "@/components/pack-row";
+import { PackRow, usePackTable } from "@/components/pack-row";
 import { Table, TableHeading } from "@/components/table/table";
 import { GetButton } from "@/discover/get-button";
 import { useIncompletePacks, usePackFacts } from "@/discover/pack-facts";
@@ -20,13 +20,14 @@ type PublicationListProps = {
   publications: Publication[];
   /** The levels that a person looks for. */
   levels: LevelRange;
-  numbers: PackNumber[];
+  /** The IDs of the columns whose site is off. */
+  missing: string[];
   orderBy: string | undefined;
   opened: Opened;
 };
 
 /** Packs of all sites that open to their songs, as in the library. */
-export function PublicationList({ publications, levels, numbers, orderBy, opened }: PublicationListProps) {
+export function PublicationList({ publications, levels, missing, orderBy, opened }: PublicationListProps) {
   const { ofPublication } = usePackFacts();
   const incomplete = useIncompletePacks();
   const ownOf = ({ pack }: Publication) => incomplete.find(({ path }) => path === pack);
@@ -35,7 +36,7 @@ export function PublicationList({ publications, levels, numbers, orderBy, opened
     facts: ofPublication(publication, ownOf(publication)),
     levels,
   }));
-  const { table, layout, menu, measure } = usePackTable({ lines, numbers, orderBy });
+  const { table, layout, menu, measure } = usePackTable({ lines, missing: ["banner_url", ...missing], orderBy });
   return (
     <Table ref={measure} aria-label="Packs">
       <TableHeading table={table} layout={layout} menu={menu} expands />

@@ -58,13 +58,15 @@ date: 2027-01-01
 - **The order of the columns is also their importance.** If there is no room for all, those at the end go first. So a person decides with one
   control what a narrow page shows.
 - **What does not fit goes to the line below the name,** as a few words, such as "24 songs · 180 BPM". The line is cut at the edge.
+  What a person presses there, such as the link to a pack, or needs to see as it is, such as levels, stays so below the name.
 - The room of the list decides, and not the window. Nothing scrolls sideways.
 
 ### The choice of a person
 
 - **A menu in the heading** has all columns in their order. Each can be shown, hidden and moved, with the mouse, a finger or the keyboard.
   A column that is on but has no room says so. "Set back" gives the columns of Grooverr again. The menu is there on a phone too.
-- **One choice for each kind of row:** packs, songs, charts, plays, events, step artists. So a pack looks the same in Library and in Discover.
+- **One choice for each kind of row:** packs, songs, songs in Discover, charts, plays, events, step artists, songs of a course. So a pack looks the same
+  in Library and in Discover. A song in Discover is a kind of its own, because a site knows other facts about it.
 - **The browser keeps it,** as it keeps the closed series.
 - **It keeps only what the person changed.** So a better default still reaches those who changed something else, and a new column shows in its
   usual place.

@@ -33,7 +33,7 @@ declare module "@tanstack/react-table" {
     isName?: true;
     /** A few words for the line below the name, if the column has no room. Those of the name always show. Empty if nobody knows. */
     words?: (row: TData) => string;
-    /** Only of the name: more below it, such as links. */
+    /** More below the name, such as links: of the name always, and of another column if it has no room. */
     below?: (row: TData) => ReactNode;
   }
 }

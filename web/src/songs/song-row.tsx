@@ -4,11 +4,11 @@ import { useEffect, useRef } from "react";
 
 import { formatBpm, formatLength, known } from "@/charts/format";
 import { LevelChip } from "@/components/level-chip";
+import { LEVEL_CLASS, LevelPlaces, LEVELS_WIDTH } from "@/components/level-places";
 import type { Features } from "@/components/table/features";
 import { Table, TableHeading, TableRow } from "@/components/table/table";
 import { type TableLayout, useColumns } from "@/components/table/use-columns";
 import type { Chart } from "@/gen/api/grooverr/v1/chart_pb";
-import { Difficulty } from "@/gen/api/grooverr/v1/difficulty_pb";
 import { type SongWithCharts, stepsIn } from "@/songs/songs";
 import { useOpenDifficulty } from "@/songs/use-open-difficulty";
 
@@ -59,7 +59,7 @@ const COLUMNS = helper.columns([
     id: "levels",
     header: "Levels",
     enableHiding: false,
-    meta: { width: 10.5 },
+    meta: { width: LEVELS_WIDTH },
     cell: ({ row }) => <SongLevels line={row.original} />,
   }),
   helper.accessor(bpm, {
@@ -143,44 +143,31 @@ function firstOf(line: SongLine): Chart | undefined {
   return line.charts.find((chart) => fits(line, chart)) ?? line.charts[0];
 }
 
-/** Each difficulty has its own place, so that a person can read down one. A song can have many edits, so they go below. */
-const PLACES: Record<Difficulty, string> = {
-  [Difficulty.DIFFICULTY_UNSPECIFIED]: "",
-  [Difficulty.BEGINNER]: "col-start-1",
-  [Difficulty.EASY]: "col-start-2",
-  [Difficulty.MEDIUM]: "col-start-3",
-  [Difficulty.HARD]: "col-start-4",
-  [Difficulty.CHALLENGE]: "col-start-5",
-  [Difficulty.EDIT]: "",
-};
-
 function SongLevels({ line }: { line: SongLine }) {
   const { song, charts, open, onOpen } = line;
   if (charts.length === 0) return <span className="text-muted-foreground">No steps in this style</span>;
-  const buttonsOf = (isEdit: boolean) =>
-    charts.map((chart) => {
-      const steps = stepsIn(song, chart);
-      if (!steps || (steps.difficulty === Difficulty.EDIT) !== isEdit) return null;
-      return (
-        <button
-          key={chart.path}
-          type="button"
-          aria-current={chart.path === open}
-          onClick={() => onOpen(chart.path)}
-          className={cn(
-            "flex w-10 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            PLACES[steps.difficulty],
-            !fits(line, chart) && "opacity-30",
-          )}
-        >
-          <LevelChip difficulty={steps.difficulty} level={steps.level} className="w-10 text-base" />
-        </button>
-      );
-    });
+  const levels = charts.flatMap((chart) => {
+    const steps = stepsIn(song, chart);
+    if (!steps) return [];
+    const { difficulty, level } = steps;
+    const chip = (
+      <button
+        type="button"
+        aria-current={chart.path === open}
+        onClick={() => onOpen(chart.path)}
+        className={cn(
+          "flex w-10 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          !fits(line, chart) && "opacity-30",
+        )}
+      >
+        <LevelChip difficulty={difficulty} level={level} className={LEVEL_CLASS} />
+      </button>
+    );
+    return { key: chart.path, difficulty, chip };
+  });
   return (
     <div className="relative">
-      <div className="grid grid-flow-row-dense grid-cols-[repeat(5,2rem)]">{buttonsOf(false)}</div>
-      <div className="grid grid-cols-[repeat(5,2rem)]">{buttonsOf(true)}</div>
+      <LevelPlaces levels={levels} />
     </div>
   );
 }

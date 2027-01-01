@@ -24,7 +24,7 @@ type SongDetailsProps = { path: string; onGet: (wanted: Wanted) => void; onClose
 export function SongDetails({ path, onGet, onClose }: SongDetailsProps) {
   const { data: song, error } = usePublicationSong(path);
   const { data: publication } = usePublication(packOf(path));
-  const others = usePublicationsAt(song?.otherPublications ?? []);
+  const others = usePublicationsAt([song?.otherPublications ?? []]);
   // The page of the song on the first site, which can also say more about its steps.
   const { data: release } = useRelease(song?.releases[0]);
   const names = useNames();

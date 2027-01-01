@@ -35,14 +35,18 @@ test("the plays of a player, and those of one level", async ({ page, grooverr })
   await logIn(page);
   await page.getByRole("link", { name: "Scores" }).click();
   await expect(page.getByText("2 plays")).toBeVisible();
-  await expect(page.getByRole("region", { name: "2026-12-02" })).toContainText("Failed");
-  await expect(page.getByRole("region", { name: "2026-12-01" })).toContainText("95.50 %");
-  await expect(page.getByRole("region", { name: "2026-12-01" })).toContainText("1 of 1 passed");
+  await expect(page.getByRole("rowgroup", { name: "2026-12-02" })).toContainText("Failed");
+  await expect(page.getByRole("rowgroup", { name: "2026-12-01" })).toContainText("95.50 %");
+  await expect(page.getByRole("rowgroup", { name: "2026-12-01" })).toContainText("1 of 1 passed");
 
   await page.getByRole("button", { name: "Singles, Level 9: 1 of 1 passed" }).click();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "2026-12-02" })).toBeHidden();
-  await page.getByRole("button", { name: /Neon Harbor.*95.50/ }).click();
+  await expect(page.getByRole("rowgroup", { name: "2026-12-02" })).toBeHidden();
+  await page
+    .getByRole("row")
+    .filter({ hasText: /Neon Harbor.*95.50/ })
+    .getByRole("button", { name: "Neon Harbor" })
+    .click();
   await expect(page.getByRole("region", { name: "Neon Harbor" })).toBeVisible();
   await page.reload();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
@@ -51,7 +55,11 @@ test("the plays of a player, and those of one level", async ({ page, grooverr })
 
   await page.getByRole("button", { name: "Doubles, Level 6: 0 of 1 passed" }).click();
   await expect(page.getByText("1 play", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Neon Harbor.*Failed/ }).click();
+  await page
+    .getByRole("row")
+    .filter({ hasText: /Neon Harbor.*Failed/ })
+    .getByRole("button", { name: "Neon Harbor" })
+    .click();
   // The panel has the levels in doubles, and not those in singles.
   const levels = page.getByRole("region", { name: "Neon Harbor" }).getByRole("button", { name: /^(Easy|Hard) / });
   await expect(levels).toHaveText(["Hard 6"]);
@@ -73,9 +81,9 @@ test("AC-11, AC-12: each level has a line, and the first pass at a higher level 
   await expect(singles.getByRole("list", { name: "Level 9" })).toHaveText(
     "Level 9, 2026-12-02: 96 %, first pass at this level",
   );
-  await expect(page.getByRole("region", { name: "2026-12-02" })).toContainText("First pass at level 9");
-  await expect(page.getByRole("region", { name: "2026-12-02" })).toContainText("1 new level");
-  await expect(page.getByRole("region", { name: "2026-12-01" })).not.toContainText("First pass");
+  await expect(page.getByRole("rowgroup", { name: "2026-12-02" })).toContainText("First pass at level 9");
+  await expect(page.getByRole("rowgroup", { name: "2026-12-02" })).toContainText("1 new level");
+  await expect(page.getByRole("rowgroup", { name: "2026-12-01" })).not.toContainText("First pass");
 });
 
 test("a player without a play", async ({ page, grooverr }) => {

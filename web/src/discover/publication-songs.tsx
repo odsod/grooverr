@@ -1,17 +1,19 @@
 import { isFieldSet } from "@bufbuild/protobuf";
-import { cn } from "cn";
+import { createColumnHelper } from "@tanstack/react-table";
 import { PauseIcon, PlayIcon } from "lucide-react";
 
-import { bpmText } from "@/charts/format";
+import { bpmText, lengthText } from "@/charts/format";
 import { counted } from "@/components/counted";
 import { PacksLink } from "@/components/pack-row";
-import { OPEN, ROW } from "@/components/row";
+import type { Features } from "@/components/table/features";
+import { Table, TableHeading, TableRow } from "@/components/table/table";
+import { useColumns } from "@/components/table/use-columns";
 import { Button } from "@/components/ui/button";
 import { packOf } from "@/discover/format";
 import { GetButton } from "@/discover/get-button";
 import type { Opened } from "@/discover/publication-list";
 import { SongLevels } from "@/discover/song-levels";
-import { usePublicationsAt } from "@/discover/use-catalogue";
+import { useNames, usePublicationsAt } from "@/discover/use-catalogue";
 import type { Publication } from "@/gen/api/grooverr/v1/publication_pb";
 import { type PublicationSong, PublicationSongSchema } from "@/gen/api/grooverr/v1/publication_song_pb";
 import { usePlayButton } from "@/preview/use-play";
@@ -19,24 +21,100 @@ import { usePreviewList } from "@/preview/use-preview-list";
 
 export type OpenedSong = Pick<Opened, "song" | "onSong" | "onGet">;
 
+type SongLine = {
+  song: PublicationSong;
+  /** Not set while it is read. */
+  publication: Publication | undefined;
+  artists: string;
+};
+
+const helper = createColumnHelper<Features, SongLine>();
+
+const passesOf = ({ song }: SongLine) =>
+  isFieldSet(song, PublicationSongSchema.field.arrowcloudWeeklyPlayCount) ? song.arrowcloudWeeklyPlayCount : undefined;
+const bpmOf = ({ song }: SongLine) => (isFieldSet(song, PublicationSongSchema.field.minBpm) ? bpmText(song) : "");
+const lengthOf = ({ song }: SongLine) =>
+  isFieldSet(song, PublicationSongSchema.field.lengthSeconds) ? lengthText(song.lengthSeconds) : "";
+
+const COLUMNS = helper.columns([
+  helper.display({
+    id: "play",
+    header: "",
+    enableHiding: false,
+    meta: { width: 2.25 },
+    cell: ({ row }) => <PlayButton song={row.original.song} />,
+  }),
+  helper.accessor(({ song }) => song.displayName, {
+    id: "display_name",
+    header: "Song",
+    enableHiding: false,
+    meta: { width: 12, isName: true, words: ({ song }) => song.artist },
+  }),
+  helper.accessor(({ publication }) => publication?.displayName ?? "", {
+    id: "publication",
+    header: "Pack",
+    meta: { width: 11, below: ({ publication }) => <PackOf publication={publication} /> },
+    cell: ({ row }) => <PackOf publication={row.original.publication} />,
+  }),
+  helper.display({
+    id: "levels",
+    header: "Levels",
+    meta: {
+      width: 11,
+      below: ({ song }) => (
+        <span className="basis-full">
+          <SongLevels song={song} />
+        </span>
+      ),
+    },
+    cell: ({ row }) => <SongLevels song={row.original.song} hasPlaces />,
+  }),
+  helper.accessor((line) => passesOf(line)?.toLocaleString("en") ?? "", {
+    id: "arrowcloud_weekly_play_count",
+    header: "Passed this week",
+    meta: {
+      width: 7,
+      align: "right",
+      words: (line) => {
+        const passes = passesOf(line);
+        return passes ? `passed ${counted(passes, "time")} this week` : "";
+      },
+    },
+  }),
+  helper.accessor(bpmOf, {
+    id: "max_bpm",
+    header: "BPM",
+    meta: { width: 5, align: "right", words: (line) => bpmOf(line) && `${bpmOf(line)} BPM` },
+  }),
+  helper.accessor(lengthOf, {
+    id: "length_seconds",
+    header: "Length",
+    meta: { width: 4, align: "right", isExtra: true, words: lengthOf },
+  }),
+  helper.accessor("artists", {
+    id: "step_artists",
+    header: "Step artists",
+    meta: { width: 9, isExtra: true, words: ({ artists }) => artists },
+    cell: ({ getValue }) => <span className="block truncate">{getValue()}</span>,
+  }),
+]);
+
 type PublicationSongsProps = {
   /** Page by page, as they came. */
   pages: PublicationSong[][];
   /** The pack that all of them are in. Not set for songs of many, which then say their pack. */
   publication?: Publication;
+  /** The IDs of the columns whose site is off. */
+  missing?: string[];
+  /** The `order_by` of the list. */
+  orderBy?: string | undefined;
   opened: OpenedSong;
   /** Gets more songs. Not set if there are none to get. */
   onMore?: (() => void) | undefined;
 };
 
-/** The columns of a wide list. A narrow row has the pack and the levels below the title. */
-const PACK = "relative hidden w-44 shrink-0 @4xl:block";
-const LEVELS = "order-last basis-full @4xl:order-none @4xl:w-56 @4xl:shrink-0 @4xl:basis-auto";
-const PLAYS = "hidden w-28 shrink-0 text-right tabular-nums @4xl:block";
-const TEMPO = "hidden w-16 shrink-0 text-right tabular-nums @5xl:block";
-
 /** Songs of one pack or of many. */
-export function PublicationSongs({ pages, publication, opened, onMore }: PublicationSongsProps) {
+export function PublicationSongs({ pages, publication, missing = [], orderBy, opened, onMore }: PublicationSongsProps) {
   const sources = pages.flat().flatMap((song) => {
     const source = sourceOf(song);
     return source === undefined ? [] : [{ source, path: song.path }];
@@ -51,91 +129,54 @@ export function PublicationSongs({ pages, publication, opened, onMore }: Publica
       onMore,
     },
   );
+  const names = useNames();
+  // One call for each page, so that the next page does not read all packs again.
+  const packs = usePublicationsAt(publication ? [] : pages.map((songs) => songs.map(({ path }) => packOf(path))));
+  const publicationOf = (song: PublicationSong) => publication ?? packs.find(({ path }) => path === packOf(song.path));
+  const { table, layout, menu, measure } = useColumns({
+    kind: "publication-songs",
+    columns: COLUMNS,
+    missing: publication ? ["publication", ...missing] : missing,
+    rows: pages.flat().map((song) => ({
+      song,
+      publication: publicationOf(song),
+      artists: song.stepArtists.map(names.artist).join(", "),
+    })),
+    getRowId: ({ song }) => song.path,
+    actions: 8,
+    orderBy,
+  });
   return (
-    <div className="@container">
-      <div aria-hidden className="hidden h-7 items-center gap-3 border-b px-3 text-xs text-muted-foreground @4xl:flex">
-        <span className="w-9" />
-        <span className="flex-1">Title</span>
-        {!publication && <span className={PACK}>Pack</span>}
-        <span className={LEVELS}>Levels</span>
-        <span className={PLAYS}>Passed this week</span>
-        <span className={TEMPO}>BPM</span>
-        <span className="w-32" />
-      </div>
-      <ul aria-label="Songs">
-        {pages.map((songs, index) => (
-          <SongPage key={index} songs={songs} publication={publication} opened={opened} />
-        ))}
-      </ul>
-    </div>
+    <Table ref={measure} aria-label="Songs">
+      <TableHeading table={table} layout={layout} menu={menu} />
+      <tbody className="block">
+        {table.getRowModel().rows.map((row) => {
+          const { song, publication: pack } = row.original;
+          return (
+            <TableRow
+              key={row.id}
+              row={row}
+              layout={layout}
+              isOpen={row.id === opened.song}
+              onPress={() => opened.onSong(row.id)}
+              actions={
+                <GetButton song={song} publication={pack} isInPack={publication !== undefined} onGet={opened.onGet} />
+              }
+            />
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }
 
-type SongPageProps = {
-  songs: PublicationSong[];
-  publication: Publication | undefined;
-  opened: OpenedSong;
-};
-
-/** One page of songs, which reads the packs of all of them at once. */
-function SongPage({ songs, publication, opened }: SongPageProps) {
-  const packs = usePublicationsAt(publication ? [] : songs.map(({ path }) => packOf(path)));
-  return songs.map((song) => (
-    <SongLine
-      key={song.path}
-      song={song}
-      publication={publication ?? packs.find(({ path }) => path === packOf(song.path))}
-      withPack={publication === undefined}
-      opened={opened}
-    />
-  ));
-}
-
-type SongLineProps = {
-  song: PublicationSong;
-  /** Not set while it is read. */
-  publication: Publication | undefined;
-  withPack: boolean;
-  opened: OpenedSong;
-};
-
-function SongLine({ song, publication, withPack, opened }: SongLineProps) {
-  const isCounted = isFieldSet(song, PublicationSongSchema.field.arrowcloudWeeklyPlayCount);
-  const pack = publication && (
-    <span className="line-clamp-2" title={publication.displayName}>
-      <PacksLink search={{ q: publication.displayName, pack: publication.path }}>{publication.displayName}</PacksLink>
+function PackOf({ publication }: { publication: Publication | undefined }) {
+  if (!publication) return null;
+  const { displayName, path } = publication;
+  return (
+    <span className="relative line-clamp-2" title={displayName}>
+      <PacksLink search={{ q: displayName, pack: path }}>{displayName}</PacksLink>
     </span>
-  );
-  return (
-    <li className={cn(ROW, "flex-wrap @4xl:flex-nowrap")}>
-      <PlayButton song={song} />
-      <div className="min-w-36 flex-1">
-        <button
-          type="button"
-          aria-current={song.path === opened.song}
-          onClick={() => opened.onSong(song.path)}
-          className={cn(OPEN, "block w-full")}
-        >
-          <span className="block truncate font-medium">{song.displayName}</span>
-          <span className="block truncate text-xs text-muted-foreground">{song.artist}</span>
-        </button>
-        <span className="block text-xs text-muted-foreground tabular-nums @4xl:hidden">
-          {withPack && <span className="relative">{pack}</span>}
-          {isCounted &&
-            song.arrowcloudWeeklyPlayCount > 0 &&
-            ` passed ${counted(song.arrowcloudWeeklyPlayCount, "time")} this week`}
-        </span>
-      </div>
-      {withPack && <span className={PACK}>{pack}</span>}
-      <span className={LEVELS}>
-        <SongLevels song={song} />
-      </span>
-      <span className={PLAYS}>{isCounted && song.arrowcloudWeeklyPlayCount.toLocaleString("en")}</span>
-      <span className={TEMPO}>{isFieldSet(song, PublicationSongSchema.field.minBpm) && bpmText(song)}</span>
-      <span className="relative">
-        <GetButton song={song} publication={publication} isInPack={!withPack} onGet={opened.onGet} />
-      </span>
-    </li>
   );
 }
 

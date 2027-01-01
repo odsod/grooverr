@@ -1,12 +1,14 @@
+import { Link } from "@tanstack/react-router";
 import { FlexRender, type ReactTable, type Row, type RowData } from "@tanstack/react-table";
 import { cn } from "cn";
 import { ChevronRightIcon } from "lucide-react";
-import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
+import { type ComponentProps, type CSSProperties, Fragment, type ReactNode, type Ref } from "react";
 
 import { OPEN } from "@/components/row";
 import { ColumnMenu, type ColumnMenuProps } from "@/components/table/column-menu";
 import type { Features } from "@/components/table/features";
 import type { TableLayout } from "@/components/table/use-columns";
+import type { DiscoverSearch } from "@/discover/search";
 
 /**
  * Around the heading and the rows. The `ref` of the first one is `measure` of `useColumns`. Its parts are blocks, and the rows
@@ -96,9 +98,11 @@ export function TableHeading<T extends RowData>({ table, layout, menu, expands, 
 type TableRowProps<T extends RowData> = {
   row: Row<Features, T>;
   layout: TableLayout;
-  isOpen: boolean;
+  isOpen?: boolean;
   /** A press anywhere on the row. Not set if there is nothing to open. */
-  onPress: (() => void) | undefined;
+  onPress?: (() => void) | undefined;
+  /** In the place of `onPress`: the packs in Discover that the row leads to. */
+  link?: DiscoverSearch;
   /** It opens below itself, and not in a panel. */
   expands?: boolean;
   /** Nothing wraps: the name and the line below it are cut, so that the rows are as high as each other. */
@@ -112,8 +116,20 @@ type TableRowProps<T extends RowData> = {
 
 /** One row, with its cells in line with the heading. */
 export function TableRow<T extends RowData>(props: TableRowProps<T>) {
-  const { row, layout, isOpen, onPress, expands = false, isFixed = false, actions, className, style, ref } = props;
-  const words = wordsOf(row, layout.withoutRoom);
+  const {
+    row,
+    layout,
+    isOpen = false,
+    onPress,
+    link,
+    expands = false,
+    isFixed = false,
+    actions,
+    className,
+    style,
+    ref,
+  } = props;
+  const { words, below } = belowName(row, layout.withoutRoom);
   return (
     <tr
       ref={ref}
@@ -143,16 +159,9 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
               <FlexRender cell={cell} />
             </td>
           );
-        const below = meta.below?.(row.original);
         return (
           <td key={cell.id} className={cn(place.className, !isFixed && "min-w-36")}>
-            <button
-              type="button"
-              disabled={!onPress}
-              aria-expanded={expands ? isOpen : undefined}
-              onClick={onPress}
-              className={cn(OPEN, "block w-full disabled:cursor-default")}
-            >
+            <Press link={link} aria-expanded={expands ? isOpen : undefined} onClick={onPress}>
               {/* Many names in a series start the same, so a phone shows two lines. */}
               <span
                 className={cn(
@@ -163,8 +172,8 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
               >
                 <FlexRender cell={cell} />
               </span>
-            </button>
-            {(below !== undefined || words !== "") && (
+            </Press>
+            {(below.length > 0 || words !== "") && (
               <div
                 className={cn(
                   "flex items-center gap-x-1.5 gap-y-1 overflow-hidden text-xs text-muted-foreground",
@@ -172,7 +181,9 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
                   !isFixed && layout.isNarrow && "flex-wrap",
                 )}
               >
-                {below}
+                {below.map(({ id, node }) => (
+                  <Fragment key={id}>{node}</Fragment>
+                ))}
                 {words !== "" && (
                   <span className={cn("tabular-nums", layout.isNarrow && !isFixed ? "line-clamp-2" : "truncate")}>
                     {words}
@@ -195,14 +206,42 @@ export function TableRow<T extends RowData>(props: TableRowProps<T>) {
   );
 }
 
-/** What the line below the name says: the words of the name, and then of each column without room. */
-function wordsOf<T extends RowData>(row: Row<Features, T>, withoutRoom: string[]): string {
-  const cells = row.getAllCellsByColumnId();
-  const metas = row.getAllCells().map(({ column }) => column.columnDef.meta);
-  const ofName = metas.find((meta) => meta?.isName)?.words?.(row.original) ?? "";
-  // A line ends between two facts, and not in one.
-  const others = withoutRoom.map((id) =>
-    (cells[id]?.column.columnDef.meta?.words?.(row.original) ?? "").replaceAll(" ", "\u00A0"),
+type PressProps = Pick<ComponentProps<"button">, "onClick" | "aria-expanded" | "children"> & {
+  link: DiscoverSearch | undefined;
+};
+
+/** It covers the whole row. */
+function Press({ link, children, ...props }: PressProps) {
+  if (link)
+    return (
+      <Link to="/discover" search={{ show: "packs", ...link }} className={cn(OPEN, "block")}>
+        {children}
+      </Link>
+    );
+  return (
+    <button
+      type="button"
+      disabled={!props.onClick}
+      className={cn(OPEN, "block w-full disabled:cursor-default")}
+      {...props}
+    >
+      {children}
+    </button>
   );
-  return [ofName, ...others].filter(Boolean).join(" · ");
+}
+
+/** What is below the name: that of the name itself, and then that of each column without room. */
+function belowName<T extends RowData>(row: Row<Features, T>, withoutRoom: string[]) {
+  const cells = row.getAllCellsByColumnId();
+  const name = row.getAllCells().find(({ column }) => column.columnDef.meta?.isName)?.column;
+  const columns = [name, ...withoutRoom.map((id) => cells[id]?.column)].filter((column) => column !== undefined);
+  // A line ends between two facts, and not in one.
+  const words = columns.map((column) => {
+    const text = column.columnDef.meta?.words?.(row.original) ?? "";
+    return column === name ? text : text.replaceAll(" ", "\u00A0");
+  });
+  const below = columns
+    .map((column) => ({ id: column.id, node: column.columnDef.meta?.below?.(row.original) }))
+    .filter(({ node }) => Boolean(node));
+  return { words: words.filter(Boolean).join(" · "), below };
 }

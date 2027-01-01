@@ -3,7 +3,7 @@ const GAP = 0.75;
 const ENDS = 1.5;
 
 /** In rem. With less than this for all other columns together, such as on a phone, none of them shows. */
-const LEAST = 6;
+const LEAST = 5;
 
 type Wanted = { id: string; width: number; stays: boolean };
 

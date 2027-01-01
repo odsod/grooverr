@@ -5,7 +5,7 @@ import {
   kindsOf,
   labelsOf,
   leavesOutUnknown,
-  numbersOf,
+  missingOf,
   orderOf,
   ordersOf,
   readDiscoverSearch,
@@ -82,10 +82,10 @@ test("nobody can sort by the number of a site that is off", () => {
   expect(orderOf("artists", {}, [ARROWCLOUD, "indexers/itgcontent"]).value).toBe("packs");
 });
 
-test("a list of packs has only the numbers of sites that are on", () => {
-  expect(numbersOf([])).toEqual(["plays", "players", "popularity", "etternaPlays"]);
-  expect(numbersOf([ARROWCLOUD])).toEqual(["etternaPlays"]);
-  expect(numbersOf([ARROWCLOUD, "indexers/etterna-online"])).toEqual([]);
+test("a list has no column for a number of a site that is off", () => {
+  expect(missingOf("packs", [])).toEqual([]);
+  expect(missingOf("packs", ["indexers/etterna-online"])).toEqual(["etterna_online_play_count"]);
+  expect(missingOf("artists", [ARROWCLOUD])).toEqual(["arrowcloud_weekly_play_count"]);
 });
 
 test("an address with nonsense is an address without it", () => {

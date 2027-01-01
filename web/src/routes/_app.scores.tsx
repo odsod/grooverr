@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 
 import { OpenChart } from "@/charts/open-chart";
 import { counted } from "@/components/counted";
-import { ListSection } from "@/components/list-section";
 import { ErrorNotice, Notice } from "@/components/notice";
 import { Loading, Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -13,8 +12,8 @@ import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { NoPlayer } from "@/players/no-player";
 import { PlayerMenu, useChosenPlayer } from "@/players/player-menu";
 import { LevelChart } from "@/scores/level-chart";
-import { byDay, findWins, sumUp } from "@/scores/progress";
-import { ScoreColumns, ScoreRow } from "@/scores/score-row";
+import { findWins } from "@/scores/progress";
+import { ScoreTable } from "@/scores/score-table";
 import { useAllScores } from "@/scores/use-all-scores";
 import { type OpenSearch, readOpenSearch } from "@/songs/open-search";
 
@@ -86,15 +85,8 @@ function Scores({ player }: { player: string }) {
           <Notice title="No plays yet">A play shows here soon after the game has saved it.</Notice>
         )}
         {plays.length > 0 && (
-          <div className="@container overflow-clip rounded-lg border bg-card text-card-foreground">
-            <ScoreColumns />
-            {byDay(plays.slice(0, count)).map(({ day, plays: ofDay }) => (
-              <ListSection key={day} name={day} note={sumUp(ofDay)}>
-                {ofDay.map((play) => (
-                  <ScoreRow key={play.score.path} {...play} open={chart} onOpen={open} />
-                ))}
-              </ListSection>
-            ))}
+          <div className="overflow-clip rounded-lg border bg-card text-card-foreground">
+            <ScoreTable plays={plays.slice(0, count)} open={chart} onOpen={open} />
             {plays.length > count && (
               <Button variant="ghost" className="my-1 w-full" onClick={() => setCount(count + ROWS)}>
                 Show more

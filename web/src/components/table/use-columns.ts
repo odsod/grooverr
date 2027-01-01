@@ -10,8 +10,6 @@ import { toOrderBy, toSorting } from "@/components/table/order-by";
 /** In rem, for the button of the menu, if the rows have no buttons at their end. */
 const MENU = 1.75;
 
-const NONE: string[] = [];
-
 type ColumnsOptions<T extends RowData> = {
   /** Which rows these are, such as `packs`. Each kind has one choice of columns, in all places that show it. */
   kind: string;
@@ -42,13 +40,15 @@ export type TableLayout = {
 
 /** A table with the columns that a person wants and that have room. `measure` is the `ref` of its `Table`. */
 export function useColumns<T extends RowData>(options: ColumnsOptions<T>) {
-  const { kind, columns, missing = NONE, rows, getRowId, orderBy, onOrderBy } = options;
+  const { kind, columns, missing = [], rows, getRowId, orderBy, onOrderBy } = options;
   const { room, measure } = useRoom();
   const { choice, setChoice } = useChoice(kind);
   const sorting = useMemo(() => toSorting(orderBy), [orderBy]);
   const sortedBy = sorting[0]?.id;
 
+  const without = missing.join();
   const { order, lines, isNarrow, actions, withoutRoom, columnVisibility } = useMemo(() => {
+    const gone = without.split(",");
     const all = columns
       .map(({ id = "", header, enableHiding = true, meta }) => ({
         id,
@@ -57,7 +57,7 @@ export function useColumns<T extends RowData>(options: ColumnsOptions<T>) {
         stays: !enableHiding,
         isOnAtFirst: !meta?.isExtra,
       }))
-      .filter(({ id }) => !missing.includes(id));
+      .filter(({ id }) => !gone.includes(id));
     const places = orderOf(movableOf(columns), choice);
     const optional = all.filter(({ stays }) => !stays).toSorted((a, b) => places.indexOf(a.id) - places.indexOf(b.id));
     const isOn = ({ id, isOnAtFirst }: { id: string; isOnAtFirst: boolean }) =>
@@ -81,7 +81,7 @@ export function useColumns<T extends RowData>(options: ColumnsOptions<T>) {
       withoutRoom: found.withoutRoom,
       columnVisibility: Object.fromEntries(columns.map(({ id = "" }) => [id, shown.has(id)])),
     };
-  }, [columns, missing, choice, room, options.actions, sortedBy]);
+  }, [columns, without, choice, room, options.actions, sortedBy]);
 
   const table = useTable({
     features,

@@ -1,5 +1,4 @@
 import { quote } from "@/api/filter";
-import type { PackNumber } from "@/components/pack-row";
 import { keyOf } from "@/library/search";
 import { HIGHEST_LEVEL, type LevelRange, readLevel } from "@/songs/levels";
 
@@ -233,8 +232,6 @@ export type Order = {
   orderBy?: string;
   /** The site that has the number. While it is off, nobody can sort by it. */
   site?: string;
-  /** The number of a pack that the order goes by. */
-  number?: PackNumber;
 };
 
 const ARROWCLOUD = "indexers/arrowcloud";
@@ -243,7 +240,6 @@ const MOST_PLAYED: Order = {
   name: "Most played",
   orderBy: "-arrowcloud_weekly_play_count",
   site: ARROWCLOUD,
-  number: "plays",
 };
 const BY_NAME: Order = { value: "name", name: "Name", orderBy: "display_name" };
 const MOST_PACKS: Order = { value: "packs", name: "Number of packs", orderBy: "-publication_count" };
@@ -258,21 +254,18 @@ const ORDERS: Record<Kind, Order[]> = {
       name: "Most players",
       orderBy: "-arrowcloud_weekly_player_count",
       site: ARROWCLOUD,
-      number: "players",
     },
     {
       value: "popularity",
       name: "Popularity on ArrowCloud",
       orderBy: "-arrowcloud_popularity",
       site: ARROWCLOUD,
-      number: "popularity",
     },
     {
       value: "etterna",
       name: "Most played on Etterna Online",
       orderBy: "-etterna_online_play_count",
       site: "indexers/etterna-online",
-      number: "etternaPlays",
     },
     { value: "newest", name: "Newest", orderBy: "-publish_time" },
     BY_NAME,
@@ -300,7 +293,9 @@ export function orderOf(kind: Kind, search: DiscoverSearch, off: string[]): Orde
   return orders.find(({ value }) => value === search.order) ?? orders[0] ?? BY_NAME;
 }
 
-/** The numbers of packs that there are: those of sites that are on. */
-export function numbersOf(off: string[]): PackNumber[] {
-  return ordersOf("packs", {}, off).flatMap(({ number }) => number ?? []);
+/** The fields of sites that are off. No list has a column for them. */
+export function missingOf(kind: Kind, off: string[]): string[] {
+  return ORDERS[kind].flatMap(({ site, orderBy }) =>
+    site !== undefined && off.includes(site) && orderBy !== undefined ? orderBy.replace("-", "") : [],
+  );
 }

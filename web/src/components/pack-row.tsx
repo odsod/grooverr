@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { createColumnHelper, type Row } from "@tanstack/react-table";
 import { cn } from "cn";
-import { Fragment, type ReactNode, useEffect, useMemo, useRef } from "react";
+import { Fragment, type ReactNode, useEffect, useRef } from "react";
 
 import { counted } from "@/components/counted";
 import { LevelBars, levelsText } from "@/components/level-bars";
@@ -36,7 +36,7 @@ const NUMBERS = {
     text: (value: number) => `${counted(value, "play")} on Etterna`,
   },
 };
-export type PackNumber = keyof typeof NUMBERS;
+type PackNumber = keyof typeof NUMBERS;
 /** With the number of each week, oldest first, if the site has it. */
 type PackNumbers = Partial<Record<PackNumber, { value: number; byWeek?: number[] }>>;
 
@@ -136,23 +136,14 @@ const COLUMNS = helper.columns([
 
 type PackTableOptions = {
   lines: PackLine[];
-  /** The numbers that there are: those of sites that are on. */
-  numbers: PackNumber[];
-  hasPictures?: boolean;
+  /** The IDs of the columns that this place does not have. */
+  missing: string[];
   /** The `order_by` of the list. */
   orderBy?: string | undefined;
 };
 
 /** The table of packs, the same in Library and in all of Discover. */
-export function usePackTable({ lines, numbers, hasPictures = false, orderBy }: PackTableOptions) {
-  const there = numbers.join();
-  const missing = useMemo(
-    () => [
-      ...(hasPictures ? [] : ["banner_url"]),
-      ...Object.entries(NUMBERS).flatMap(([number, { id }]) => (there.split(",").includes(number) ? [] : [id])),
-    ],
-    [there, hasPictures],
-  );
+export function usePackTable({ lines, missing, orderBy }: PackTableOptions) {
   return useColumns({
     kind: "packs",
     columns: COLUMNS,

@@ -3,7 +3,7 @@ import { TableFold } from "@/components/fold";
 import { usePackTable } from "@/components/pack-row";
 import { ListBox } from "@/components/page";
 import { Table, TableHeading } from "@/components/table/table";
-import { LIBRARY_NUMBERS, usePackFacts } from "@/discover/pack-facts";
+import { MISSING_IN_LIBRARY, usePackFacts } from "@/discover/pack-facts";
 import { usePublicationsOfLibrary } from "@/discover/use-catalogue";
 import type { Pack } from "@/gen/api/grooverr/v1/pack_pb";
 import { LibraryPack } from "@/library/pack-row";
@@ -94,5 +94,5 @@ function useLibraryPacks(packs: Pack[]) {
     facts: ofPack(pack, publications?.get(pack.path), stepsType),
     picture: pack.bannerUrl,
   }));
-  return { publications, ...usePackTable({ lines, numbers: LIBRARY_NUMBERS, hasPictures: true }) };
+  return { publications, ...usePackTable({ lines, missing: MISSING_IN_LIBRARY }) };
 }
