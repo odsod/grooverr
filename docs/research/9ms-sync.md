@@ -171,5 +171,6 @@ confidence of 0.8. The last three columns are of the clear ones.
 - **Songs with MP3 spread much more.** It can be the songs or the measurement: nobody knows their true sync.
   The project of `null-or-die` has an [open report](https://github.com/pnn64/null-or-die/issues/3) that its results for MP3 are off, perhaps because each decoder counts the start of the
   file differently. We decode as DeadSync does, and the median is near 0, so there is no fixed error here. A single MP3 is still weak evidence.
+  [Issue #199](https://github.com/odsod/grooverr/issues/199) follows it up.
 - **Time:** about 0.35 s of one core for each song, decoding included. So 10 000 songs take about an hour, if the disk is fast enough.
 - **Some files cannot be decoded:** 16 of 281 songs of the packs that say `NULL`, mostly with "linear playback end granule". If DeadSync plays them was not checked.

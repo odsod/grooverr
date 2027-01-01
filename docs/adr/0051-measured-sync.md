@@ -57,6 +57,8 @@ Supersedes [ADR-0010](0010-sync-correction.md).
 - **One chart for each song:** the first one with steps.
 - **Its state says what the numbers mean:** in sync from -4 to 4 ms, else out of sync, and uncertain with a confidence below 0.8. These are the limits of `null-or-die`. Only the
   server knows them, so the page, a filter and an agent all say the same.
+- **An MP3 that measures as out of sync is uncertain,** also with a high confidence. The values of MP3 spread much more than those of Ogg, and nobody knows yet why
+  ([research](../research/9ms-sync.md#real-songs)). So no MP3 is corrected unless a person chooses it.
 - **A song that cannot be measured says why,** in its measurement. Nothing is wrong with the song in the game, so it is not in the `problems` of the song.
 - **Music of more than 30 minutes is not measured,** because all of it is in memory meanwhile.
 - **A file that cannot be read now, such as on a disk that is gone, is no result.** The next round tries it again.

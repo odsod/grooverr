@@ -219,7 +219,7 @@ fn measurement(
         }
     };
     SyncMeasurement {
-        state: Some(state(bias_seconds, confidence).into()),
+        state: Some(state(bias_seconds, confidence, is_mp3(file)).into()),
         offset_seconds: Some(to_milliseconds(todo.offset_seconds - bias_seconds)),
         bias_seconds: Some(bias_seconds),
         confidence: Some(confidence),
@@ -227,11 +227,19 @@ fn measurement(
     }
 }
 
-fn state(bias_seconds: f64, confidence: f64) -> State {
+/// The measured values of MP3 files spread too much to suggest a change (ADR-0051).
+fn is_mp3(music: &Path) -> bool {
+    let extension = music.extension();
+    extension.is_some_and(|extension| extension.eq_ignore_ascii_case("mp3"))
+}
+
+fn state(bias_seconds: f64, confidence: f64, is_mp3: bool) -> State {
     if confidence < CLEAR {
         State::UNCERTAIN
     } else if bias_seconds.abs() <= IN_SYNC_SECONDS {
         State::IN_SYNC
+    } else if is_mp3 {
+        State::UNCERTAIN
     } else {
         State::OUT_OF_SYNC
     }
@@ -248,11 +256,19 @@ mod tests {
 
     #[test]
     fn four_milliseconds_are_in_sync() {
-        assert_eq!(state(0.004, 0.8), State::IN_SYNC);
-        assert_eq!(state(-0.004, 1.0), State::IN_SYNC);
-        assert_eq!(state(0.0042, 1.0), State::OUT_OF_SYNC);
-        assert_eq!(state(-0.0042, 1.0), State::OUT_OF_SYNC);
-        assert_eq!(state(0.0, 0.79), State::UNCERTAIN);
+        assert_eq!(state(0.004, 0.8, false), State::IN_SYNC);
+        assert_eq!(state(-0.004, 1.0, false), State::IN_SYNC);
+        assert_eq!(state(0.0042, 1.0, false), State::OUT_OF_SYNC);
+        assert_eq!(state(-0.0042, 1.0, false), State::OUT_OF_SYNC);
+        assert_eq!(state(0.0, 0.79, false), State::UNCERTAIN);
+    }
+
+    #[test]
+    fn an_mp3_is_never_surely_out_of_sync() {
+        assert!(is_mp3(Path::new("Pack/Song/music.MP3")));
+        assert!(!is_mp3(Path::new("Pack/mp3/music.ogg")));
+        assert_eq!(state(0.009, 1.0, true), State::UNCERTAIN);
+        assert_eq!(state(0.001, 1.0, true), State::IN_SYNC);
     }
 
     #[test]

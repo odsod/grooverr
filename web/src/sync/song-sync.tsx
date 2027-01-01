@@ -104,7 +104,7 @@ export function SongSyncCard({ song, pack, onSet, onRestore }: SongSyncCardProps
       </div>
       <SongRuler song={song} withWords />
       {state === "unsure" && (
-        <p className="text-xs text-muted-foreground">The beat is not clear. Listen to it yourself.</p>
+        <p className="text-xs text-muted-foreground">This is only a guess. Listen to it yourself.</p>
       )}
       {(state === "in" || state === "off") && (
         <p className="text-xs text-muted-foreground">Estimated from the music.</p>

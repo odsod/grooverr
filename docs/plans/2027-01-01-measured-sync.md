@@ -31,7 +31,7 @@ Issues: [#46](https://github.com/odsod/grooverr/issues/46), and the sync part of
 
 ## Open questions
 
-- Is the spread of songs with MP3 in the songs, or in the measurement? A song that DeadSync and a person agree on would tell.
+- Is the spread of songs with MP3 in the songs, or in the measurement? [#199](https://github.com/odsod/grooverr/issues/199) finds out. Until then, such a song is uncertain and not out of sync.
 - Does DeadSync play the music files that its decoder refuses here?
 
 ## Done when

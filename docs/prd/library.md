@@ -106,6 +106,7 @@ The page speaks of the arrows and the music, so that it is clear to a player who
   the arrows move, before it is set.
 - A pack says how many of its songs are out of sync. If its songs are right, but the pack does not say NULL, it says that they are late in ITGmania.
 - Filter songs by "Out of sync", "In sync" or "Not sure" → only those are in the list.
+- An MP3 measures as out of sync → it says "Not sure", because such values are often wrong. "Fix sync" on a pack names it, and changes it only if the person ticks it.
 - Songs are being measured → the sign in the top bar and the page "Background work" say how many are done.
 - "Fix sync" on a pack → the songs that are out of sync, each with a tick. Agree → these songs get the measured offset, or none, and the pack says NULL. The other songs are
   behind one press.

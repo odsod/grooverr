@@ -354,7 +354,8 @@ export enum Song_SyncMeasurement_State {
   OUT_OF_SYNC = 2,
 
   /**
-   * The `confidence` is below 0.8, so nobody can tell from the numbers. A person must listen.
+   * The numbers are not sure enough, so a person must listen. The `confidence` is below 0.8, or the music is an MP3 that measures as out of
+   * sync: those are often wrong.
    *
    * @generated from enum value: UNCERTAIN = 3;
    */
