@@ -14,6 +14,7 @@ pub mod health_issue;
 pub mod indexer;
 pub mod indexer_play;
 pub mod indexer_player;
+pub mod job;
 pub mod library;
 pub mod pack;
 pub mod play;

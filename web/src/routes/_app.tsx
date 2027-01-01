@@ -15,6 +15,7 @@ import { SessionService } from "@/gen/api/grooverr/v1/session_service_pb";
 import { PreviewFrame } from "@/preview/preview-frame";
 import { PreviewProvider } from "@/preview/use-preview";
 import { HealthSign } from "@/settings/health-sign";
+import { JobsSign } from "@/settings/jobs-sign";
 import { useLibraryWatch } from "@/settings/use-library-state";
 import { shortcuts } from "@/shortcuts";
 import { type PlayStyle, readPlayStyle } from "@/songs/play-style";
@@ -73,6 +74,7 @@ function App() {
         user={me}
         signs={
           <>
+            <JobsSign />
             <DownloadsSign />
             {/* Who cannot correct it needs no sign. */}
             {me.role === Role.ADMIN && <HealthSign />}

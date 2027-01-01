@@ -25,7 +25,8 @@ service JobService {
 
 // The request of GetJob.
 message GetJobRequest {
-  // The job. A job that ends and has changed nothing is `NOT_FOUND` from then on.
+  // The job. One that ends and is not kept is `NOT_FOUND` from then on: it changed nothing, or failed as the one before it, which
+  // then has a later `end_time`.
   string path = 1 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_REQUIRED,
     (aep.api.field_info).resource_reference = "grooverr.dance/job",

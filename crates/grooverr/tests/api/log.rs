@@ -122,6 +122,7 @@ async fn indexers_have_no_cookie_field_in_answers_or_logs() {
         ("CreateDownload", json!({"download": {"release": release}})),
         ("ListDownloads", json!({})),
         ("ListHealthIssues", json!({})),
+        ("ListJobs", json!({})),
         ("ListActivities", json!({})),
     ] {
         let answer = server.admin().call(method, request).await;

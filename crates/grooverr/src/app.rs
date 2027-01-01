@@ -9,18 +9,18 @@ use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
     EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, IndexerPlayServiceExt,
-    IndexerPlayerServiceExt, IndexerServiceExt, LibraryServiceExt, Pack, PackServiceExt,
-    PlayServiceExt, PlayerServiceExt, PlaylistServiceExt, PublicationServiceExt,
+    IndexerPlayerServiceExt, IndexerServiceExt, JobServiceExt, LibraryServiceExt, Pack,
+    PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt, PublicationServiceExt,
     PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt, SessionServiceExt, Song,
-    SongServiceExt, StepArtistServiceExt, UserServiceExt,
+    SongServiceExt, StepArtistServiceExt, UserServiceExt, job::Type,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
 
 use crate::{
-    chart, course, download, favorite, indexer, library,
+    chart, course, download, favorite, indexer, job, library,
     pack::{self, originals::Planned},
-    play, player, playlist, publication, publication_song, release, series,
+    play, player, playlist, publication_song, release, series,
     server::{
         caller::Caller,
         config::Config,
@@ -29,7 +29,6 @@ use crate::{
         files::Files,
         media::MediaFile,
         schema::Schema,
-        time,
         work::{Signal, Signals, blocking, start_worker},
     },
     song, step_artist,
@@ -161,6 +160,7 @@ impl App {
         router = EventServiceExt::register(Arc::clone(&app), router);
         router = FavoriteServiceExt::register(Arc::clone(&app), router);
         router = HealthIssueServiceExt::register(Arc::clone(&app), router);
+        router = JobServiceExt::register(Arc::clone(&app), router);
         router = LibraryServiceExt::register(Arc::clone(&app), router);
         router = IndexerServiceExt::register(Arc::clone(&app), router);
         router = IndexerPlayServiceExt::register(Arc::clone(&app), router);
@@ -212,6 +212,9 @@ impl App {
         self.add_indexers().await?;
         self.read_small_folders().await?;
         download::clean::clean(self, true).await?;
+        self.db
+            .write(&Caller::server(), |tx, _| job::run::stop_old(tx))
+            .await?;
         Ok(())
     }
 
@@ -222,10 +225,10 @@ impl App {
         let refresh = move |app: Self| {
             let watched = Arc::clone(&watched);
             async move {
-                library::refresh::run(&app).await?;
+                let next = job::run::run(&app, Type::LIBRARY_REFRESH, library::PATH).await?;
                 let mut watched = watched.lock().await;
                 *watched = library::watch::watch(&app, watched.take()).await;
-                Ok(Some(time::until_night()))
+                Ok(next)
             }
         };
         let quiet = |app: Self| async move {
@@ -259,7 +262,7 @@ impl App {
                 let path = path.clone();
                 async move {
                     grooverr_indexers::site_worker(async move {
-                        publication::refresh_indexer::run(&app, &path).await
+                        job::run::run(&app, Type::INDEXER_REFRESH, &path).await
                     })
                     .await
                 }

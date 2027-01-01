@@ -27,6 +27,8 @@ const FULL_EVERY: Duration = Duration::from_hours(7 * 24);
 pub(crate) struct NextPage {
     path: String,
     page: i32,
+    /// Somebody asked for it, with `RefreshIndexerPlayer`.
+    pub(crate) requested: bool,
 }
 
 /// The next page of a player of this site. First come those whose reading starts, because their first page has what is new.
@@ -35,7 +37,8 @@ pub(crate) fn due(
     indexer: &str,
     since: &str,
 ) -> Result<Option<NextPage>, Error> {
-    let sql = "SELECT path, ifnull(next_page, 1) AS page FROM indexer_player
+    let sql = "SELECT path, ifnull(next_page, 1) AS page,
+            ifnull(refresh_time > ifnull(start_time, ''), 0) AS requested FROM indexer_player
         WHERE path GLOB ?1 || '/players/*'
           AND (next_page IS NOT NULL OR start_time IS NULL OR start_time <= ?2 OR refresh_time > start_time)
         ORDER BY page > 1, start_time, path LIMIT 1";
@@ -43,6 +46,7 @@ pub(crate) fn due(
         Ok(NextPage {
             path: row.get(0)?,
             page: row.get(1)?,
+            requested: row.get(2)?,
         })
     });
     Ok(due.optional()?)
@@ -56,7 +60,7 @@ pub(crate) fn oldest(conn: &Connection, indexer: &str) -> Result<Option<String>,
 
 /// Reads a page, and saves it.
 pub(crate) async fn read(app: &App, next: NextPage) -> Result<(), FetchError> {
-    let NextPage { path, page } = next;
+    let NextPage { path, page, .. } = next;
     let (indexer, id) = parts(&path).ok_or(FetchError::NotFound)?;
     let asked = indexer::ask(app, indexer, async |info| {
         app.indexers.site(info.id)?.player_plays(id, page).await

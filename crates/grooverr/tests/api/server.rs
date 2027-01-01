@@ -5,7 +5,7 @@ use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
 use connectrpc::CodecFormat;
 use grooverr::{
     library::refresh,
-    server::{config::Config, start::start},
+    server::{config::Config, start::start, work::Progress},
 };
 use reqwest::header::{AUTHORIZATION, COOKIE, ORIGIN};
 use rusqlite::{Connection, types::Value};
@@ -480,7 +480,9 @@ async fn a_new_index_has_the_same_and_changes_nothing_lasting() {
         .unwrap();
     drop(conn);
     let running = start(config(folder.path())).await.unwrap();
-    refresh::run(&running.app).await.unwrap();
+    refresh::run(&running.app, &Progress::default())
+        .await
+        .unwrap();
     running.app.read_small_folders().await.unwrap();
     assert_eq!(all(&member.at(&running)).await, before);
     running.stop().await.unwrap();

@@ -21,6 +21,7 @@ import { Route as AppPicksHeartsRouteImport } from './routes/_app.picks.hearts'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app.settings.account'
 import { Route as AppSettingsActivityRouteImport } from './routes/_app.settings.activity'
 import { Route as AppSettingsHealthRouteImport } from './routes/_app.settings.health'
+import { Route as AppSettingsJobsRouteImport } from './routes/_app.settings.jobs'
 import { Route as AppSettingsLibraryRouteImport } from './routes/_app.settings.library'
 import { Route as AppSettingsPeopleRouteImport } from './routes/_app.settings.people'
 import { Route as AppSettingsSitesRouteImport } from './routes/_app.settings.sites'
@@ -86,6 +87,11 @@ const AppSettingsHealthRoute = AppSettingsHealthRouteImport.update({
   path: '/settings/health',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsJobsRoute = AppSettingsJobsRouteImport.update({
+  id: '/settings/jobs',
+  path: '/settings/jobs',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsLibraryRoute = AppSettingsLibraryRouteImport.update({
   id: '/settings/library',
   path: '/settings/library',
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/health': typeof AppSettingsHealthRoute
+  '/settings/jobs': typeof AppSettingsJobsRoute
   '/settings/library': typeof AppSettingsLibraryRoute
   '/settings/people': typeof AppSettingsPeopleRoute
   '/settings/sites': typeof AppSettingsSitesRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/health': typeof AppSettingsHealthRoute
+  '/settings/jobs': typeof AppSettingsJobsRoute
   '/settings/library': typeof AppSettingsLibraryRoute
   '/settings/people': typeof AppSettingsPeopleRoute
   '/settings/sites': typeof AppSettingsSitesRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/activity': typeof AppSettingsActivityRoute
   '/_app/settings/health': typeof AppSettingsHealthRoute
+  '/_app/settings/jobs': typeof AppSettingsJobsRoute
   '/_app/settings/library': typeof AppSettingsLibraryRoute
   '/_app/settings/people': typeof AppSettingsPeopleRoute
   '/_app/settings/sites': typeof AppSettingsSitesRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/activity'
     | '/settings/health'
+    | '/settings/jobs'
     | '/settings/library'
     | '/settings/people'
     | '/settings/sites'
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/activity'
     | '/settings/health'
+    | '/settings/jobs'
     | '/settings/library'
     | '/settings/people'
     | '/settings/sites'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/_app/settings/account'
     | '/_app/settings/activity'
     | '/_app/settings/health'
+    | '/_app/settings/jobs'
     | '/_app/settings/library'
     | '/_app/settings/people'
     | '/_app/settings/sites'
@@ -319,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsHealthRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/jobs': {
+      id: '/_app/settings/jobs'
+      path: '/settings/jobs'
+      fullPath: '/settings/jobs'
+      preLoaderRoute: typeof AppSettingsJobsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/library': {
       id: '/_app/settings/library'
       path: '/settings/library'
@@ -366,6 +385,7 @@ interface AppRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsActivityRoute: typeof AppSettingsActivityRoute
   AppSettingsHealthRoute: typeof AppSettingsHealthRoute
+  AppSettingsJobsRoute: typeof AppSettingsJobsRoute
   AppSettingsLibraryRoute: typeof AppSettingsLibraryRoute
   AppSettingsPeopleRoute: typeof AppSettingsPeopleRoute
   AppSettingsSitesRoute: typeof AppSettingsSitesRoute
@@ -383,6 +403,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsActivityRoute: AppSettingsActivityRoute,
   AppSettingsHealthRoute: AppSettingsHealthRoute,
+  AppSettingsJobsRoute: AppSettingsJobsRoute,
   AppSettingsLibraryRoute: AppSettingsLibraryRoute,
   AppSettingsPeopleRoute: AppSettingsPeopleRoute,
   AppSettingsSitesRoute: AppSettingsSitesRoute,

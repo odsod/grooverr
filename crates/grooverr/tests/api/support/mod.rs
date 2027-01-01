@@ -21,6 +21,7 @@ use connectrpc::CodecFormat;
 use grooverr::server::{
     config::Config,
     start::{Running, start},
+    work::Progress,
 };
 use protovalidate_buffa::Validate;
 use reqwest::header::{
@@ -180,7 +181,7 @@ impl TestServer {
 
     /// Reads the library now, and waits until that is done.
     pub async fn refresh(&self) {
-        grooverr::library::refresh::run(&self.running.app)
+        grooverr::library::refresh::run(&self.running.app, &Progress::default())
             .await
             .unwrap();
     }

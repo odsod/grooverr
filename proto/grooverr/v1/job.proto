@@ -14,14 +14,15 @@ import "grooverr/v1/problem.proto";
 // A job has one beginning, one end and one result: Grooverr began to work on one resource, and went on until nothing was
 // left to do, it failed, or the server stopped.
 //
-// It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshLibrary or RefreshIndexer.
+// It is a log, and not a queue. Nobody makes, stops or deletes one. To start work, call RefreshLibrary,
+// RefreshIndexer or RefreshIndexerPlayer.
 // To know if the library or an indexer is right, look at its own `state`, because a job only says what was done.
 //
 // Not all work is here, so that the list stays short:
 // - Work that changed nothing leaves no job, unless somebody asked for it, or the one before it has `FAILED`.
 // - Work that fails again for the same reason is the same job, with a later `end_time`.
 // - A download is not a job, because it has its own list: see ListDownloads.
-// - What is read all the time, such as playlists and scores, is not a job. If that fails, ListHealthIssues has it.
+// - What is read all the time, such as playlists and plays of the game, is not a job. If that fails, ListHealthIssues has it.
 //
 // Each is kept for 30 days.
 message Job {
@@ -44,7 +45,7 @@ message Job {
     TYPE_UNSPECIFIED = 0;
     // Looks for new, changed and deleted songs in the library, and reads them. `resource` is the library.
     LIBRARY_REFRESH = 1;
-    // Reads all lists of an indexer that are due, such as its packs and what people play. `resource` is the indexer.
+    // Reads all lists of an indexer that are due, such as its packs, and what the chosen players of it played. `resource` is the indexer.
     INDEXER_REFRESH = 2;
   }
 
@@ -88,7 +89,7 @@ message Job {
       "grooverr.dance/indexer"
     ]
   }];
-  // Somebody asked for it, with RefreshLibrary or RefreshIndexer. ListActivities says who. If not, Grooverr began by itself,
+  // Somebody asked for it, with RefreshLibrary, RefreshIndexer or RefreshIndexerPlayer. ListActivities says who. If not, Grooverr began by itself,
   // such as after a change of a file, or once a day.
   bool requested = 8 [(aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY];
   // The progress: how many songs of the library, or lists of an indexer, are read.

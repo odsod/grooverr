@@ -62,7 +62,7 @@ date: 2026-12-28
 ### A table of jobs, as in crates.io
 
 - It fits work that has an order and an end. Ours is to compare again, and a job from yesterday says nothing about today. The
-  downloads have such a table already.
+  downloads have such a table already. What was done is in a log, which no worker reads ([ADR-0050](0050-jobs.md)).
 
 ### A library for actors or schedules
 

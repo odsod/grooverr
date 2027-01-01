@@ -68,6 +68,7 @@ rules! {
     GetIndexerPlayRequest
     GetIndexerPlayerRequest
     GetIndexerRequest
+    GetJobRequest
     GetPackRequest
     GetPlayRequest
     GetPlayerRequest
@@ -97,6 +98,7 @@ rules! {
     ListIndexerPlayersRequest
     ListIndexerPlaysRequest
     ListIndexersRequest
+    ListJobsRequest
     ListPacksRequest
     ListPlaysRequest
     ListPlayersRequest

@@ -32,8 +32,12 @@ use crate::{
     pack::originals::plan_convert_new,
     publication, release,
     server::{
-        caller::Caller, database::Changes, error::Error, files::check_writable, problems, row,
-        time, unpack, work::blocking,
+        caller::Caller,
+        database::Changes,
+        error::Error,
+        files::check_writable,
+        problems, row, time, unpack,
+        work::{Progress, blocking},
     },
 };
 
@@ -223,7 +227,7 @@ async fn fail(app: &App, id: i64, problem: Problem) -> Result<(), Error> {
 async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     // Before that, nobody knows if the pack is there already.
     if !app.db.read(library::is_read).await? {
-        library::refresh::run(app).await?;
+        library::refresh::run(app, &Progress::default()).await?;
     }
     check(app)?;
     let id = claimed.id;
@@ -273,7 +277,7 @@ async fn work(app: &App, claimed: Claimed) -> Result<(), Halt> {
     // A stop before this is no harm: the next start finds the songs in their place, and records where they are from.
     record(app, &committed, origin).await?;
     drop(files);
-    library::refresh::run(app).await?;
+    library::refresh::run(app, &Progress::default()).await?;
     check(app)?;
     must_be_in_library(app, &committed).await?;
     succeed(app, id, committed).await

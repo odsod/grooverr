@@ -83,6 +83,9 @@ pub enum Kind {
     Message,
 }
 
+/// The only path without a `/`, because there is one library.
+const LIBRARY: &str = "library";
+
 /// A question with arguments. Its SQL has one `?` for each argument, and should have the form `x IN (SELECT ...)`: with
 /// `EXISTS`, SQLite can choose a slow way.
 #[derive(Debug)]
@@ -834,9 +837,10 @@ impl Compiler<'_> {
             self.replaced
                 .push((start as usize..=end as usize, real.clone()));
         }
-        // What has no `/` is a name, such as `ITG`, and a client must hear that a path is needed.
+        // Else, what has no `/` is a name, such as `ITG`, and a client must hear that a path is needed.
         let is_plain = |letter: char| letter.is_ascii_alphanumeric() || "-_./".contains(letter);
-        if !real.contains('/') || !real.chars().all(is_plain) {
+        let has_form = real == LIBRARY || real.contains('/');
+        if !has_form || !real.chars().all(is_plain) {
             return Err(self.wrong(
                 expression,
                 "This is no path, such as `packs/itl-online-2024-e29c1c`.",

@@ -8,7 +8,7 @@ use std::{
 use deadsync_judge::ScoreFile;
 use grooverr::{
     library::refresh,
-    server::{config::Config, start::start},
+    server::{config::Config, start::start, work::Progress},
 };
 use serde_json::{Value as Json, json};
 
@@ -186,7 +186,9 @@ async fn players_ac5_favorites_scores_rebuilt() {
     let user = json!({"id": "admin", "user": {"password": PASSWORD}});
     nobody.call("CreateUser", user).await.unwrap();
     let admin = nobody.log_in("users/admin", PASSWORD).await.at(&running);
-    refresh::run(&running.app).await.unwrap();
+    refresh::run(&running.app, &Progress::default())
+        .await
+        .unwrap();
     running.app.read_small_folders().await.unwrap();
     for (method, expected) in [("ListFavorites", &favorite), ("ListPlays", &play)] {
         let answer = admin

@@ -15,11 +15,12 @@ date: 2027-01-01
 
 **Beside the user are signs for what goes on in all of Grooverr. Each is a gray icon, and a press opens a panel with more.**
 
-| Sign          | Shows                   | Is there                                          | Its panel has                                                            |
-| ------------- | ----------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
-| **Downloads** | How many are at work    | Always, because it also takes a zip file          | The list, with progress, stop, clear and retry, and the choice of a file |
-|               | A red dot if one failed | For those who can correct it: Editors and Admins  |                                                                          |
-| **Health**    | A red dot               | Only for an Admin, and only if something is wrong | What is wrong, what to do, and the way there                             |
+| Sign                | Shows                   | Is there                                                                   | Its panel has                                                            |
+| ------------------- | ----------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Downloads**       | How many are at work    | Always, because it also takes a zip file                                   | The list, with progress, stop, clear and retry, and the choice of a file |
+|                     | A red dot if one failed | For those who can correct it: Editors and Admins                           |                                                                          |
+| **Background work** | Nothing more            | Only while Grooverr reads the library or a site ([ADR-0050](0050-jobs.md)) | What goes on, what was done before, and the way to all of it             |
+| **Health**          | A red dot               | Only for an Admin, and only if something is wrong                          | What is wrong, what to do, and the way there                             |
 
 ### Rules for a sign
 

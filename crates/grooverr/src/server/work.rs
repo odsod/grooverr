@@ -3,9 +3,13 @@
 use std::{collections::HashMap, panic::AssertUnwindSafe, sync::Arc, time::Duration};
 
 use futures_util::FutureExt;
-use grooverr_proto::v1::problem::Reason;
+use grooverr_proto::v1::{Problem, problem::Reason};
 use rusqlite::Transaction;
-use tokio::{sync::Notify, task::JoinHandle, time::sleep};
+use tokio::{
+    sync::{Notify, watch},
+    task::JoinHandle,
+    time::sleep,
+};
 use tokio_util::sync::CancellationToken;
 
 use crate::server::{
@@ -80,6 +84,88 @@ impl Signal {
     pub async fn woken(&self) {
         self.0.notified().await;
     }
+}
+
+/// How far a round of work is. The work reports it, and does not know if somebody listens.
+#[derive(Debug, Default)]
+pub struct Progress(watch::Sender<Done>);
+
+/// What a round has done until now.
+#[derive(Debug, Clone, Default)]
+pub struct Done {
+    /// There is something to do. Before that, the round only looked.
+    pub started: bool,
+    /// Somebody asked for it.
+    pub requested: bool,
+    /// How many are done.
+    pub count: usize,
+    /// How many there are to do, if it is known.
+    pub total: Option<usize>,
+}
+
+impl Progress {
+    /// There is something to do.
+    pub fn start(&self, requested: bool) {
+        self.0.send_modify(|done| {
+            done.started = true;
+            done.requested |= requested;
+        });
+    }
+
+    /// Now it is known how many there are to do.
+    pub fn set_total(&self, total: usize) {
+        self.0.send_modify(|done| done.total = Some(total));
+    }
+
+    /// So many more are done.
+    pub fn add(&self, count: usize) {
+        self.0.send_modify(|done| done.count += count);
+    }
+
+    /// What is done now.
+    #[must_use]
+    pub fn done(&self) -> Done {
+        self.0.borrow().clone()
+    }
+
+    /// Tells of each change from now on.
+    #[must_use]
+    pub fn listen(&self) -> watch::Receiver<Done> {
+        self.0.subscribe()
+    }
+}
+
+/// What came of a round of work.
+#[derive(Debug)]
+pub struct Outcome {
+    /// How it ended.
+    pub end: End,
+    /// What it did to the songs of the library, if it reads them.
+    pub songs: Option<Songs>,
+    /// When there is something to do again, without a signal.
+    pub next: Option<Duration>,
+}
+
+/// How a round of work ended.
+#[derive(Debug)]
+pub enum End {
+    /// Nothing is left to do.
+    Done,
+    /// It could not be done, or not all of it.
+    Failed(Vec<Problem>),
+    /// The server stops. The next start goes on with what is left.
+    Stopped,
+}
+
+/// How many songs of the library a round found new, changed or gone.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Songs {
+    /// They came into the library.
+    pub new: usize,
+    /// They had other files before.
+    pub changed: usize,
+    /// They are gone.
+    pub deleted: usize,
 }
 
 /// Runs slow work with files or SQL on a thread for it, and not on one that answers calls.

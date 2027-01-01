@@ -22,6 +22,8 @@ include!("grooverr.v1.indexer_play_service.rs");
 include!("grooverr.v1.indexer_player.rs");
 include!("grooverr.v1.indexer_player_service.rs");
 include!("grooverr.v1.indexer_service.rs");
+include!("grooverr.v1.job.rs");
+include!("grooverr.v1.job_service.rs");
 include!("grooverr.v1.level_count.rs");
 include!("grooverr.v1.library.rs");
 include!("grooverr.v1.library_service.rs");
