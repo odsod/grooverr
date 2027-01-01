@@ -72,6 +72,10 @@ If you like Grooverr, [buy the author of DeadSync a coffee](https://www.buymeaco
 
 Thank you to [ArrowCloud](https://arrowcloud.dance) for an open API to track scores and popularity. It is how Discover knows what people play now.
 
+Thank you also to the other sites that Discover asks: [ddrpad.com](https://ddrpad.com/pages/stepmania), [Etterna Online](https://etternaonline.com),
+[ITG Packs](https://docs.google.com/spreadsheets/d/1F1IURV1UAYiICTLhAOKIJfwUN1iG12ZOufHZuDKiP48/edit), [itgcontent.net](https://itgcontent.net), [ITGdb](https://itgdb.net), [reenigne mirror](http://mirror.reenigne.net/simfiles/),
+[Simfile Archive](https://simfilearchive.dev) and [StepManiaOnline](https://stepmaniaonline.net). If you like them, support them too.
+
 ## State
 
 An upgrade can lose users, keys and settings when the database changes. Songs, playlists, hearts and scores are files of the game,
