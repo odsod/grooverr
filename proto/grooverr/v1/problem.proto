@@ -48,18 +48,22 @@ message Problem {
     // The link has no file, its host is not supported, or the host sent a web page instead of an archive. Do not try
     // again. Open the link in a browser, get the file, and upload it.
     LINK_UNSUPPORTED = 11;
+    // A file sync tool, such as Syncthing, kept two versions of a file of a player or of a playlist, because both sides changed
+    // it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
+    // They set again what they want, and then delete the copy: `file` says which.
+    CONFLICT_COPY = 12;
   }
 
   // What is wrong, for a person, with the name of the folder or file.
   string message = 2;
-  // For `INVALID_FILE`: the full path of the file on the server.
+  // For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server.
   string file = 3 [(buf.validate.field).string.min_len = 1];
   // For `STORAGE_FAILED` and `SONGS_IGNORED`: the full path of the directory on the server.
   string directory = 4 [(buf.validate.field).string.min_len = 1];
   // With numbers, because the generator of the rules cannot read the names of an enum.
   option (buf.validate.message).cel = {
     id: "problem.reason"
-    message: "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none"
-    expression: "this.reason == 0 || (has(this.file) == (this.reason == 1) && has(this.directory) == (this.reason in [2, 10]))"
+    message: "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none"
+    expression: "this.reason == 0 || (has(this.file) == (this.reason in [1, 12]) && has(this.directory) == (this.reason in [2, 10]))"
   };
 }

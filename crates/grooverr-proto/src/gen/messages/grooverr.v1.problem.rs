@@ -23,7 +23,7 @@ pub struct Problem {
     /// Field 2: `message`
     #[serde(rename = "message", skip_serializing_if = "::core::option::Option::is_none")]
     pub message: ::core::option::Option<::buffa::alloc::string::String>,
-    /// For `INVALID_FILE`: the full path of the file on the server.
+    /// For `INVALID_FILE` and `CONFLICT_COPY`: the full path of the file on the server.
     ///
     /// Field 3: `file`
     #[serde(rename = "file", skip_serializing_if = "::core::option::Option::is_none")]
@@ -347,6 +347,10 @@ pub mod problem {
         /// The link has no file, its host is not supported, or the host sent a web page instead of an archive. Do not try
         /// again. Open the link in a browser, get the file, and upload it.
         LINK_UNSUPPORTED = 11i32,
+        /// A file sync tool, such as Syncthing, kept two versions of a file of a player or of a playlist, because both sides changed
+        /// it. Grooverr and the game use the one with the normal name. Tell the person what is only in the copy: `message` says it.
+        /// They set again what they want, and then delete the copy: `file` says which.
+        CONFLICT_COPY = 12i32,
     }
     impl Reason {
         ///Idiomatic alias for [`Self::REASON_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -385,6 +389,9 @@ pub mod problem {
         ///Idiomatic alias for [`Self::LINK_UNSUPPORTED`]; `Debug` prints the variant name.
         #[allow(non_upper_case_globals)]
         pub const LinkUnsupported: Self = Self::LINK_UNSUPPORTED;
+        ///Idiomatic alias for [`Self::CONFLICT_COPY`]; `Debug` prints the variant name.
+        #[allow(non_upper_case_globals)]
+        pub const ConflictCopy: Self = Self::CONFLICT_COPY;
     }
     impl ::core::default::Default for Reason {
         fn default() -> Self {
@@ -492,6 +499,7 @@ pub mod problem {
                 9i32 => ::core::option::Option::Some(Self::NOT_IN_ARCHIVE),
                 10i32 => ::core::option::Option::Some(Self::SONGS_IGNORED),
                 11i32 => ::core::option::Option::Some(Self::LINK_UNSUPPORTED),
+                12i32 => ::core::option::Option::Some(Self::CONFLICT_COPY),
                 _ => ::core::option::Option::None,
             }
         }
@@ -512,6 +520,7 @@ pub mod problem {
                 Self::NOT_IN_ARCHIVE => "NOT_IN_ARCHIVE",
                 Self::SONGS_IGNORED => "SONGS_IGNORED",
                 Self::LINK_UNSUPPORTED => "LINK_UNSUPPORTED",
+                Self::CONFLICT_COPY => "CONFLICT_COPY",
             }
         }
         fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -532,6 +541,7 @@ pub mod problem {
                 "LINK_UNSUPPORTED" => {
                     ::core::option::Option::Some(Self::LINK_UNSUPPORTED)
                 }
+                "CONFLICT_COPY" => ::core::option::Option::Some(Self::CONFLICT_COPY),
                 _ => ::core::option::Option::None,
             }
         }
@@ -549,6 +559,7 @@ pub mod problem {
                 Self::NOT_IN_ARCHIVE,
                 Self::SONGS_IGNORED,
                 Self::LINK_UNSUPPORTED,
+                Self::CONFLICT_COPY,
             ]
         }
     }

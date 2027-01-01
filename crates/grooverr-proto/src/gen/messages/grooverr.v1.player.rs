@@ -50,7 +50,7 @@ pub struct Player {
     )]
     pub display_name: ::core::option::Option<::buffa::alloc::string::String>,
     /// What is wrong: `INVALID_FILE` for each file of the profile that cannot be read, such as the hearts or a score. What is
-    /// in it is then missing in answers, also in PlayerStats. Empty if all is well.
+    /// in it is then missing in answers, also in PlayerStats. `CONFLICT_COPY` for each copy that a file sync tool made. Empty if all is well.
     ///
     /// Field 5: `problems`
     #[serde(

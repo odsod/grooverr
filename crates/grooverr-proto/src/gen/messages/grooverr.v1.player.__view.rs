@@ -30,7 +30,7 @@ pub struct PlayerView<'a> {
     /// Field 4: `display_name`
     pub display_name: ::core::option::Option<&'a str>,
     /// What is wrong: `INVALID_FILE` for each file of the profile that cannot be read, such as the hearts or a score. What is
-    /// in it is then missing in answers, also in PlayerStats. Empty if all is well.
+    /// in it is then missing in answers, also in PlayerStats. `CONFLICT_COPY` for each copy that a file sync tool made. Empty if all is well.
     ///
     /// Field 5: `problems`
     pub problems: ::buffa::RepeatedView<
@@ -458,7 +458,7 @@ impl PlayerOwnedView {
         self.0.reborrow().display_name
     }
     /// What is wrong: `INVALID_FILE` for each file of the profile that cannot be read, such as the hearts or a score. What is
-    /// in it is then missing in answers, also in PlayerStats. Empty if all is well.
+    /// in it is then missing in answers, also in PlayerStats. `CONFLICT_COPY` for each copy that a file sync tool made. Empty if all is well.
     ///
     /// Field 5: `problems`
     #[must_use]

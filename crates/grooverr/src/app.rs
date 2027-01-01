@@ -285,6 +285,7 @@ impl App {
         found.add(playlist::read_files(self, &files, players).await?);
         found.add(course::read_files(self, &files).await?);
         found.add(favorite::read_files(self, &files, players).await?);
+        found.add(favorite::read_conflict_copies(self, players).await?);
         found.add(score::read_files(self, &files, players).await?);
         let players_there = players.is_some();
         let save = move |tx: &Transaction<'_>, _: &mut _| {

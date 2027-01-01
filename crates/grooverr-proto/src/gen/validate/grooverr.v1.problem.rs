@@ -117,10 +117,17 @@ impl ::protovalidate_buffa::Validate for Problem {
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (0i64 as i64))
                 || (((self.file.is_some())
-                    == ((self
-                        .reason
-                        .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                        == (1i64 as i64)))
+                    == ([(1i64 as i64), (12i64 as i64)].as_slice())
+                        .iter()
+                        .any(|__x| {
+                            (*__x)
+                                == ((self
+                                    .reason
+                                    .map_or(
+                                        0i64,
+                                        ::protovalidate_buffa::cel::CelScalar::cel_int,
+                                    )))
+                        }))
                     && ((self.directory.is_some())
                         == ([(2i64 as i64), (10i64 as i64)].as_slice())
                             .iter()
@@ -140,7 +147,7 @@ impl ::protovalidate_buffa::Validate for Problem {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none",
+                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });
@@ -267,10 +274,17 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (0i64 as i64))
                 || (((self.file.is_some())
-                    == ((self
-                        .reason
-                        .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
-                        == (1i64 as i64)))
+                    == ([(1i64 as i64), (12i64 as i64)].as_slice())
+                        .iter()
+                        .any(|__x| {
+                            (*__x)
+                                == ((self
+                                    .reason
+                                    .map_or(
+                                        0i64,
+                                        ::protovalidate_buffa::cel::CelScalar::cel_int,
+                                    )))
+                        }))
                     && ((self.directory.is_some())
                         == ([(2i64 as i64), (10i64 as i64)].as_slice())
                             .iter()
@@ -290,7 +304,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ProblemView<'_> {
                         rule: ::protovalidate_buffa::FieldPath::default(),
                         rule_id: ::std::borrow::Cow::Borrowed("problem.reason"),
                         message: ::std::borrow::Cow::Borrowed(
-                            "`INVALID_FILE` has a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none",
+                            "`INVALID_FILE` and `CONFLICT_COPY` have a `file`, `STORAGE_FAILED` and `SONGS_IGNORED` have a `directory`, and others have none",
                         ),
                         for_key: false,
                     });

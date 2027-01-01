@@ -11,7 +11,7 @@ use grooverr_deadsync::{
     series::split,
 };
 use grooverr_proto::v1::{Problem, favorite::Type};
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 
 use super::{Change, path_of};
 use crate::{
@@ -22,7 +22,7 @@ use crate::{
         created,
         database::Changes,
         error::{self, Error},
-        files::{FilesLock, check_writable},
+        files::{FilesLock, check_writable, conflict_copies},
         problems, row,
         small_files::Found,
         work::blocking,
@@ -30,6 +30,9 @@ use crate::{
 };
 
 const KINDS: &[Type] = &[Type::CHART, Type::PACK, Type::SERIES];
+
+/// The most names in the message of a conflict copy.
+const MAX_NAMES: usize = 20;
 
 /// The text of each series in a file, by its name. The number of its place is only in the files (ADR-0034), so the index and our
 /// edits have the name.
@@ -338,6 +341,134 @@ pub async fn read_files(
     };
     app.db.write(&Caller::server(), write).await?;
     Ok(Found { player_problems })
+}
+
+/// A conflict copy of a file with hearts.
+struct HeartCopy {
+    /// The path of the player.
+    player: String,
+    /// The kind of heart.
+    kind: Type,
+    /// The copy.
+    file: PathBuf,
+    /// The chart hashes, pack names or series names with a heart only in the copy, or why it cannot be read.
+    only_here: Result<BTreeSet<String>, String>,
+}
+
+/// Finds the conflict copies of the favorite files, and says which hearts are only there. The hearts must be up to date before.
+///
+/// Without `players`, their folder is gone, and there is nothing to find.
+///
+/// # Errors
+///
+/// If the database cannot be read.
+pub async fn read_conflict_copies(app: &App, players: Option<&[Folder]>) -> Result<Found, Error> {
+    let players = players.unwrap_or_default().to_vec();
+    let (copies, mut player_problems) = blocking(move || Ok(find_copies(&players))).await?;
+    if !copies.is_empty() {
+        let describe = move |conn: &Connection| {
+            let describe = |copy: HeartCopy| {
+                let what = match &copy.only_here {
+                    Ok(targets) => only_in_copy(conn, copy.kind, targets)?,
+                    Err(why) => format!("It cannot be read: {why}."),
+                };
+                Ok((copy.player, problems::conflict_copy(&copy.file, &what)))
+            };
+            copies
+                .into_iter()
+                .map(describe)
+                .collect::<Result<Vec<_>, Error>>()
+        };
+        player_problems.extend(app.db.read(describe).await?);
+    }
+    Ok(Found { player_problems })
+}
+
+fn find_copies(players: &[Folder]) -> (Vec<HeartCopy>, Vec<(String, Problem)>) {
+    let mut copies = Vec::new();
+    let mut wrong = Vec::new();
+    for player in players {
+        for &kind in KINDS {
+            let files = match conflict_copies(&player.folder, file_name(kind)) {
+                Ok(files) => files,
+                Err(error) => {
+                    let folder = player.folder.display().to_string();
+                    let what = format!("cannot be read: {error}");
+                    wrong.push((
+                        player.path.clone(),
+                        problems::storage_failed(&folder, &what),
+                    ));
+                    break;
+                }
+            };
+            for file in files {
+                let only_here = only_here(&player.folder, kind, &file);
+                copies.push(HeartCopy {
+                    player: player.path.clone(),
+                    kind,
+                    file,
+                    only_here: only_here.map_err(|error| error.to_string()),
+                });
+            }
+        }
+    }
+    (copies, wrong)
+}
+
+fn only_here(folder: &Path, kind: Type, copy: &Path) -> io::Result<BTreeSet<String>> {
+    let copy = parse_favorites(kind, &fs::read_to_string(copy)?);
+    let now = SeriesTexts::targets(kind, &read_favorite(folder, kind)?);
+    Ok(&SeriesTexts::targets(kind, &copy) - &now)
+}
+
+/// Says which hearts are only in a copy, in words of a person. The file has only the hash of a chart.
+fn only_in_copy(
+    conn: &Connection,
+    kind: Type,
+    targets: &BTreeSet<String>,
+) -> Result<String, Error> {
+    if targets.is_empty() {
+        return Ok("It has no heart that is missing, so it can be deleted.".to_owned());
+    }
+    let mut names = BTreeSet::new();
+    let mut unknown = 0;
+    for target in targets {
+        let name = match kind {
+            Type::CHART => chart_name(conn, target)?,
+            _ => Some(format!("`{target}`")),
+        };
+        match name {
+            Some(name) => _ = names.insert(name),
+            None => unknown += 1,
+        }
+    }
+    let more = names.len().saturating_sub(MAX_NAMES);
+    let mut parts = names.into_iter().take(MAX_NAMES).collect::<Vec<_>>();
+    if more > 0 {
+        parts.push(format!("{more} more"));
+    }
+    if unknown > 0 {
+        let charts = if unknown == 1 { "chart" } else { "charts" };
+        parts.push(format!("{unknown} {charts} not in the library"));
+    }
+    Ok(format!(
+        "Only the copy has a heart on: {}.",
+        parts.join(", ")
+    ))
+}
+
+/// Such as `Song` (Hard). Nothing if the library does not have the chart.
+fn chart_name(conn: &Connection, hash: &str) -> Result<Option<String>, Error> {
+    let sql = "SELECT ifnull(song.display_name, song.folder_name),
+            substr(steps.difficulty, 1, 1) || lower(substr(steps.difficulty, 2))
+        FROM chart JOIN song ON song.id = chart.song
+            JOIN steps ON steps.song = song.id AND steps.chart = chart.id
+        WHERE chart.path = 'charts/' || ? ORDER BY steps.position LIMIT 1";
+    let name = conn.prepare_cached(sql)?.query_row([hash], |row| {
+        let (song, difficulty) = (row.get::<_, String>(0)?, row.get::<_, String>(1)?);
+        Ok(format!("`{song}` ({difficulty})"))
+    });
+    Ok(name.optional()?)
 }
 
 /// The hearts of the players, and their unfinished edits from the index.

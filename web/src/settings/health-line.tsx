@@ -46,6 +46,10 @@ const WORDS: Record<Problem_Reason, Words> = {
     title: "A link does not give a file",
     help: "Open the link in a browser, get the file, and upload it.",
   },
+  [Problem_Reason.CONFLICT_COPY]: {
+    title: "A file was changed in two places",
+    help: "Set again what is missing, and then delete the copy.",
+  },
 };
 
 /** One thing that is wrong, what to do, and the way there. */
