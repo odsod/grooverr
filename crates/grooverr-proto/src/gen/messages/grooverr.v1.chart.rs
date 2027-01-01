@@ -1190,6 +1190,17 @@ pub mod chart {
             skip_serializing_if = "::core::option::Option::is_none"
         )]
         pub stream_measure_count: ::core::option::Option<i32>,
+        /// Measures of stream by time: those of `stream_measure_count`, and those with at least 8 steps in one second or less, as
+        /// at 240 beats per minute and above. A fast song has its runs in eighths, so `stream_measure_count` does not see them.
+        ///
+        /// Field 29: `timed_stream_measure_count`
+        #[serde(
+            rename = "timedStreamMeasureCount",
+            alias = "timed_stream_measure_count",
+            with = "::buffa::json_helpers::opt_int32",
+            skip_serializing_if = "::core::option::Option::is_none"
+        )]
+        pub timed_stream_measure_count: ::core::option::Option<i32>,
         /// The streams and the breaks between them, in measures, such as `16 (4) 32`: 16 of stream, a break of 4, and
         /// 32 of stream.
         ///
@@ -1374,6 +1385,7 @@ pub mod chart {
                 .field("peak_notes_per_second", &self.peak_notes_per_second)
                 .field("measure_count", &self.measure_count)
                 .field("stream_measure_count", &self.stream_measure_count)
+                .field("timed_stream_measure_count", &self.timed_stream_measure_count)
                 .field("stream_breakdown", &self.stream_breakdown)
                 .field("matrix_rating", &self.matrix_rating)
                 .field("patterns", &self.patterns)
@@ -1483,6 +1495,13 @@ pub mod chart {
         ///Sets [`Self::stream_measure_count`] to `Some(value)`, consuming and returning `self`.
         pub fn with_stream_measure_count(mut self, value: i32) -> Self {
             self.stream_measure_count = Some(value);
+            self
+        }
+        #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+        #[inline]
+        ///Sets [`Self::timed_stream_measure_count`] to `Some(value)`, consuming and returning `self`.
+        pub fn with_timed_stream_measure_count(mut self, value: i32) -> Self {
+            self.timed_stream_measure_count = Some(value);
             self
         }
         #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -1757,6 +1776,9 @@ pub mod chart {
             if self.movement_rating.is_some() {
                 size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
             }
+            if let Some(v) = self.timed_stream_measure_count {
+                size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -1855,6 +1877,9 @@ pub mod chart {
             }
             if let Some(v) = self.movement_rating {
                 ::buffa::types::put_double_field(28u32, v, buf);
+            }
+            if let Some(v) = self.timed_stream_measure_count {
+                ::buffa::types::put_int32_field(29u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -2126,6 +2151,15 @@ pub mod chart {
                         ::buffa::types::decode_double(buf)?,
                     );
                 }
+                29u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    self.timed_stream_measure_count = ::core::option::Option::Some(
+                        ::buffa::types::decode_int32(buf)?,
+                    );
+                }
                 _ => {
                     self.__buffa_unknown_fields
                         .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -2162,6 +2196,7 @@ pub mod chart {
             self.hand_share = ::core::option::Option::None;
             self.jump_share = ::core::option::Option::None;
             self.movement_rating = ::core::option::Option::None;
+            self.timed_stream_measure_count = ::core::option::Option::None;
             self.__buffa_unknown_fields.clear();
         }
     }

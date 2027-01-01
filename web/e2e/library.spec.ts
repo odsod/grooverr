@@ -1,6 +1,6 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { logIn, test } from "./server.ts";
+import { type Grooverr, logIn, test } from "./server.ts";
 import { makeUpSites } from "./sites.ts";
 
 test.use({
@@ -157,11 +157,11 @@ test("the table of charts sorts by a column, and turns the order around", async 
 });
 
 /** A minute of these arrows, eight in a second. */
-const songOf = (title: string, rows: string[]) => {
+const songOf = (title: string, rows: string[], stepsType = "dance-single") => {
   const measure = Array.from({ length: 16 }, (_, index) => rows[index % rows.length]).join("\n");
   const arrows = Array.from({ length: 30 }, () => measure).join("\n,\n");
   const header = `#TITLE:${title};\n#ARTIST:Oda North;\n#OFFSET:0;\n#BPMS:0=120;\n#STOPS:;\n`;
-  return Buffer.from(`${header}#NOTES:\ndance-single:\n:\nHard:\n11:\n0,0,0,0,0:\n${arrows}\n;\n`);
+  return Buffer.from(`${header}#NOTES:\n${stepsType}:\n:\nHard:\n11:\n0,0,0,0,0:\n${arrows}\n;\n`);
 };
 
 // AC-22, AC-23 and AC-24 of the library.
@@ -190,6 +190,7 @@ test("see what charts play like, and find them by it", async ({ page, grooverr, 
     await rows.getByRole("button", { name: song }).first().click();
     const details = page.getByRole("region", { name: song });
     const more = details.getByRole("button", { name: "More" });
+    await expect(details).toBeVisible();
     if (await more.isVisible()) await more.click();
     return details.locator("div", { has: page.locator("dt", { hasText: "Plays like" }) }).last();
   };
@@ -215,6 +216,102 @@ test("see what charts play like, and find them by it", async ({ page, grooverr, 
   await page.getByRole("button", { name: "Doubles" }).click();
   await expect(filters.getByRole("button", { name: "Plays like" })).toBeHidden();
   await expect(page).not.toHaveURL(/likeM/);
+});
+
+/** Opens a chart by its address, because the list has only singles and doubles. */
+async function openChart(page: Page, grooverr: Grooverr, song: string, stepsType = "DANCE_SINGLE") {
+  const filter = `search("${song}") && steps_type == "${stepsType}"`;
+  const { results } = await grooverr.call("ChartService/ListCharts", { filter });
+  const [chart]: { path: string }[] = JSON.parse(JSON.stringify(results));
+  await page.goto(`/library?chart=${encodeURIComponent(chart?.path ?? "no chart")}`);
+  const details = page.getByRole("region", { name: song });
+  const more = details.getByRole("button", { name: "More" });
+  await expect(details).toBeVisible();
+  if (await more.isVisible()) await more.click();
+  return details;
+}
+
+test("AC-30, AC-31, AC-32: the radar shows what a chart is about, and what is not known", async ({
+  page,
+  grooverr,
+}) => {
+  await grooverr.setUp();
+  await grooverr.addFiles({
+    "packs/10 Late Pack/Stream/song.sm": songOf("Stream", ["1000", "0100", "0010", "0001"]),
+    // The game cannot play the second chart, so nobody has counted it.
+    "packs/10 Late Pack/Pump/song.sm": Buffer.concat([
+      songOf("Pump", ["10000", "01000", "00100", "00011"], "pump-single"),
+      Buffer.from("#NOTES:\ntechno-single8:\n:\nHard:\n11:\n0,0,0,0,0:\n10000000\n01000000\n00100000\n00010000\n;\n"),
+    ]),
+  });
+  const count = async () => (await grooverr.call("SongService/ListSongs", { parent: "packs/-" })).totalSize;
+  await expect.poll(count, { timeout: 15_000 }).toBe(6);
+  await page.goto("/library");
+  await logIn(page);
+  await expect(page).toHaveURL(/\/library/);
+  await expect(page.getByRole("status")).toBeVisible();
+
+  const stream = await openChart(page, grooverr, "Stream");
+  const axes = stream.getByLabel("Grooverr Radar").locator("div");
+  const texts = ["Speed\n8.0/s", "Stream\n100%", "Holds\n0%", "Jumps\n0%", "Twist\n0%", "Tricks\n0%"];
+  await expect(axes).toHaveText(texts, { useInnerText: true });
+  const drawing = stream.getByTestId("radar");
+  await expect(drawing).toBeVisible();
+  // The second point is Stream, on the edge, and the third is Holds, on the inner ring without a dot.
+  await expect(drawing.locator("polygon").last()).toHaveAttribute("points", /^0\.0,-55\.0 86\.6,-50\.0 8\.7,5\.0 /);
+  await expect(drawing.locator('circle[cx^="8.6"][cy^="5"]')).toHaveCount(0);
+
+  const pump = await openChart(page, grooverr, "Pump", "PUMP_SINGLE");
+  await expect(pump.getByText("not known", { exact: true })).toHaveCount(2);
+  await expect(pump.getByLabel("Grooverr Radar").locator("div").nth(4)).toContainText("not known");
+  await expect(pump.getByLabel("Grooverr Radar").locator("div").nth(5)).toContainText("not known");
+  await expect(pump.getByTestId("radar").locator("polyline")).toHaveCount(1);
+
+  const techno = await openChart(page, grooverr, "Pump", "TECHNO_SINGLE8");
+  await expect(techno.getByText("The steps of this chart are not counted.")).toBeVisible();
+  await expect(techno.getByTestId("radar")).toHaveCount(0);
+});
+
+test("AC-34: a popup explains each axis, by mouse, touch and keyboard", async ({ page, grooverr, isMobile }) => {
+  await grooverr.setUp();
+  await page.goto("/library");
+  await logIn(page);
+  await expect(page.getByRole("status")).toBeVisible();
+  const details = await openChart(page, grooverr, "Neon Harbor");
+  const popup = page.getByRole("dialog");
+  const axis = (name: string) => details.getByRole("button", { name, exact: true });
+  const all = { Speed: "fastest", Stream: "16 steps", Holds: "held", Jumps: "at once", Twist: "cross", Tricks: "feet" };
+  for (const [name, words] of Object.entries(all)) {
+    if (isMobile) await axis(name).tap();
+    else await axis(name).hover();
+    await expect(popup).toHaveCount(1);
+    await expect(popup).toContainText(words);
+    await expect(popup).toContainText(/ in /);
+    // The popup can be over the next name. A press beside it closes it.
+    if (isMobile) await page.touchscreen.tap(2, 2);
+  }
+  if (isMobile) await axis("Speed").tap();
+  await expect(popup).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await expect(details).toBeVisible();
+  if (isMobile) return;
+
+  // A press keeps what the mouse has opened.
+  await axis("Jumps").hover();
+  await axis("Jumps").click();
+  await page.mouse.move(0, 0);
+  await expect(popup).toContainText("at once");
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+
+  await axis("Holds").focus();
+  await page.keyboard.press("Enter");
+  await expect(popup).toContainText("held");
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await expect(axis("Holds")).toBeFocused();
+  await expect(details).toBeVisible();
 });
 
 test.describe("a library without packs", () => {

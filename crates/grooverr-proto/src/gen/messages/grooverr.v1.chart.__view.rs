@@ -1215,6 +1215,11 @@ pub mod chart {
         ///
         /// Field 12: `stream_measure_count`
         pub stream_measure_count: ::core::option::Option<i32>,
+        /// Measures of stream by time: those of `stream_measure_count`, and those with at least 8 steps in one second or less, as
+        /// at 240 beats per minute and above. A fast song has its runs in eighths, so `stream_measure_count` does not see them.
+        ///
+        /// Field 29: `timed_stream_measure_count`
+        pub timed_stream_measure_count: ::core::option::Option<i32>,
         /// The streams and the breaks between them, in measures, such as `16 (4) 32`: 16 of stream, a break of 4, and
         /// 32 of stream.
         ///
@@ -1408,6 +1413,15 @@ pub mod chart {
                         ::buffa::types::decode_int32(&mut cur)?,
                     );
                 }
+                29u32 => {
+                    ::buffa::encoding::check_wire_type(
+                        tag,
+                        ::buffa::encoding::WireType::Varint,
+                    )?;
+                    view.timed_stream_measure_count = Some(
+                        ::buffa::types::decode_int32(&mut cur)?,
+                    );
+                }
                 13u32 => {
                     ::buffa::encoding::check_wire_type(
                         tag,
@@ -1594,6 +1608,7 @@ pub mod chart {
                 peak_notes_per_second: self.peak_notes_per_second,
                 measure_count: self.measure_count,
                 stream_measure_count: self.stream_measure_count,
+                timed_stream_measure_count: self.timed_stream_measure_count,
                 stream_breakdown: self.stream_breakdown.map(|s| s.to_string()),
                 matrix_rating: self.matrix_rating,
                 patterns: match self.patterns.as_option() {
@@ -1718,6 +1733,9 @@ pub mod chart {
             if self.movement_rating.is_some() {
                 size += 2u64 + ::buffa::types::FIXED64_ENCODED_LEN as u64;
             }
+            if let Some(v) = self.timed_stream_measure_count {
+                size += 2u64 + ::buffa::types::int32_encoded_len(v) as u64;
+            }
             size += self.__buffa_unknown_fields.encoded_len() as u64;
             ::buffa::saturate_size(size)
         }
@@ -1817,6 +1835,9 @@ pub mod chart {
             }
             if let Some(v) = self.movement_rating {
                 ::buffa::types::put_double_field(28u32, v, buf);
+            }
+            if let Some(v) = self.timed_stream_measure_count {
+                ::buffa::types::put_int32_field(29u32, v, buf);
             }
             self.__buffa_unknown_fields.write_to(buf);
         }
@@ -1920,6 +1941,13 @@ pub mod chart {
                 __map
                     .serialize_entry(
                         "streamMeasureCount",
+                        &::buffa::json_helpers::ProtoJson(&__v),
+                    )?;
+            }
+            if let ::core::option::Option::Some(__v) = self.timed_stream_measure_count {
+                __map
+                    .serialize_entry(
+                        "timedStreamMeasureCount",
                         &::buffa::json_helpers::ProtoJson(&__v),
                     )?;
             }
@@ -2203,6 +2231,14 @@ pub mod chart {
         #[must_use]
         pub fn stream_measure_count(&self) -> ::core::option::Option<i32> {
             self.0.reborrow().stream_measure_count
+        }
+        /// Measures of stream by time: those of `stream_measure_count`, and those with at least 8 steps in one second or less, as
+        /// at 240 beats per minute and above. A fast song has its runs in eighths, so `stream_measure_count` does not see them.
+        ///
+        /// Field 29: `timed_stream_measure_count`
+        #[must_use]
+        pub fn timed_stream_measure_count(&self) -> ::core::option::Option<i32> {
+            self.0.reborrow().timed_stream_measure_count
         }
         /// The streams and the breaks between them, in measures, such as `16 (4) 32`: 16 of stream, a break of 4, and
         /// 32 of stream.

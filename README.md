@@ -8,7 +8,7 @@
 Grooverr is a self-hosted server for your simfile library. Think Jellyfin and Sonarr, but for DeadSync and ITGmania. It is built from parts of
 [DeadSync](https://github.com/pnn64/deadsync).
 
-![The library, with a song that plays and its arrows](docs/screenshots/library.png)
+![The library, with a song that plays, its arrows, and the radar of its chart](docs/screenshots/library.png)
 
 ## Try it
 
@@ -34,6 +34,7 @@ To remove it: `docker rm --force grooverr && docker volume rm grooverr`.
 
 - Search your packs by song, artist, step artist, level or BPM.
 - Find the charts that you have never played.
+- See what a chart is about in the Grooverr Radar: speed, stream, holds, jumps, twist and tricks.
 - Hear a song and see its arrows in the browser.
 - Make playlists and courses, and set hearts. They show in the game.
 - See your scores, and what got better.

@@ -101,6 +101,11 @@ pub const STATS: &[Field] = &[
         kind: Kind::Number,
     },
     Field {
+        name: "stats.timed_stream_measure_count",
+        sql: "chart.stats ->> '$.timedStreamMeasureCount'",
+        kind: Kind::Number,
+    },
+    Field {
         name: "stats.matrix_rating",
         sql: "chart.stats ->> '$.matrixRating'",
         kind: Kind::Number,
