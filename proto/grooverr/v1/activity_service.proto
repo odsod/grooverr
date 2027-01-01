@@ -13,7 +13,7 @@ import "grooverr/v1/activity.proto";
 // keys and logins only the user themselves. An Admin sees all.
 //
 // Calls that only read, or that failed, are not here. Neither is what no call did: for that, see ListDownloads and
-// ListScores.
+// ListPlays.
 service ActivityService {
   // Gets an activity, with all that it changed.
   rpc GetActivity(GetActivityRequest) returns (Activity) {

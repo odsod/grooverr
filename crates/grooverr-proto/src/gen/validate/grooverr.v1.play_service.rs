@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for GetScoreRequest {
+impl ::protovalidate_buffa::Validate for GetPlayRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -51,7 +51,7 @@ impl ::protovalidate_buffa::Validate for GetScoreRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::GetScoreRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::GetPlayRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -94,7 +94,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::GetScoreRequestView<'_> 
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListScoresRequest {
+impl ::protovalidate_buffa::Validate for ListPlaysRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -235,7 +235,7 @@ impl ::protovalidate_buffa::Validate for ListScoresRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListScoresRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::ListPlaysRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -376,7 +376,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListScoresRequestView<'_
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for ListScoresResponse {
+impl ::protovalidate_buffa::Validate for ListPlaysResponse {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -519,7 +519,7 @@ impl ::protovalidate_buffa::Validate for ListScoresResponse {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ListScoresResponseView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::ListPlaysResponseView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -662,7 +662,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ListScoresResponseView<'
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for DeleteScoreRequest {
+impl ::protovalidate_buffa::Validate for DeletePlayRequest {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -705,7 +705,7 @@ impl ::protovalidate_buffa::Validate for DeleteScoreRequest {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::DeleteScoreRequestView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::DeletePlayRequestView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {

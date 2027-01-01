@@ -56,12 +56,12 @@ Found a bug, a call or page that is hard to use, or something that is missing? F
 - [IndexerService](/docs/IndexerService): Set up the sites that the catalogue is made from: turn them on, say which comes first, and test them.
 - [LibraryService](/docs/LibraryService): See if the library can be read, and look for new songs now.
 - [PackService](/docs/PackService): Find the packs of the library, correct their name, series, sort title, year, banner or sync, convert old songs, restore them, and delete them.
+- [PlayService](/docs/PlayService): See what players have played, when, and how well.
 - [PlayerService](/docs/PlayerService): Find the people who dance, and what each one dances and likes.
 - [PlaylistService](/docs/PlaylistService): Make and change lists of songs, to suggest songs to a player or to choose what a game has.
 - [PublicationService](/docs/PublicationService): Find packs to get, from all sites at once.
 - [PublicationSongService](/docs/PublicationSongService): Find songs to get, in one pack or in all.
 - [ReleaseService](/docs/ReleaseService): Search the sites for packs and songs that the library does not have yet.
-- [ScoreService](/docs/ScoreService): See what players have played, when, and how well.
 - [SeriesService](/docs/SeriesService): Find packs that belong together, such as the yearly packs of one maker, and put them in an order for the game.
 - [SessionService](/docs/SessionService): Log in and out in a browser, which a program with an API key does not need.
 - [SongService](/docs/SongService): Find the songs of the library by title, artist or what uses them, convert old ones, correct their sync, restore them, and delete them.

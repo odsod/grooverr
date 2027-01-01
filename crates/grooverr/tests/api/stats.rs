@@ -118,17 +118,17 @@ async fn player_stats_show_levels_and_tastes() {
             (&json!(passes), &json!(median))
         );
     }
-    let scores = server
-        .list("ListScores", json!({"parent": "players/me"}))
+    let plays = server
+        .list("ListPlays", json!({"parent": "players/me"}))
         .await;
-    let failed = scores
+    let failed = plays
         .iter()
-        .find(|score| score["scorePercent"] == json!(50.0))
+        .find(|play| play["scorePercent"] == json!(50.0))
         .unwrap();
     assert_eq!(levels[1]["lastPlayTime"], failed["playTime"]);
-    let course = scores
+    let course = plays
         .iter()
-        .find(|score| score["type"] == json!("COURSE"))
+        .find(|play| play["type"] == json!("COURSE"))
         .unwrap();
     assert_eq!(stats["lastPlayTime"], course["playTime"]);
     assert_eq!(stats["favoriteSongCount"], 2);

@@ -145,7 +145,7 @@ export const ListActivitiesResponseSchema: GenMessage<ListActivitiesResponse> = 
  * keys and logins only the user themselves. An Admin sees all.
  *
  * Calls that only read, or that failed, are not here. Neither is what no call did: for that, see ListDownloads and
- * ListScores.
+ * ListPlays.
  *
  * @generated from service grooverr.v1.ActivityService
  */

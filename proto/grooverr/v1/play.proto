@@ -14,13 +14,13 @@ import "grooverr/v1/steps_type.proto";
 // short, read their PlayerStats.
 //
 // It counts for the chart, so it is the same in all songs that have these steps. If the chart leaves the library,
-// the score stays, with `unresolved_chart`.
-message Score {
+// the play stays, with `unresolved_chart`.
+message Play {
   option (aep.api.resource) = {
-    type: "grooverr.dance/score"
-    singular: "score"
-    plural: "scores"
-    pattern: "players/{player_id}/scores/{score_id}"
+    type: "grooverr.dance/play"
+    singular: "play"
+    plural: "plays"
+    pattern: "players/{player_id}/plays/{play_id}"
     parent: "grooverr.dance/player"
   };
   // The ID is the date of the play in UTC and a hash of what was played and when, such as
@@ -68,7 +68,7 @@ message Score {
     ];
   }
   option (buf.validate.message).cel = {
-    id: "score.type"
+    id: "play.type"
     message: "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place"
     expression: "this.type == 0 || ((has(this.chart) || has(this.unresolved_chart)) == (this.type == 1) && (has(this.course) || has(this.unresolved_course)) == (this.type == 2))"
   };
@@ -85,7 +85,7 @@ message Score {
     (buf.validate.field).int32.gte = 0
   ];
   option (buf.validate.message).cel = {
-    id: "score.chart"
+    id: "play.chart"
     message: "`song`, `steps_type` and `level` are set if `chart` is, and only then"
     expression: "[has(this.song), has(this.steps_type), has(this.level)].all(x, x == has(this.chart))"
   };
@@ -174,7 +174,7 @@ message Score {
     }
   ];
   option (buf.validate.message).cel = {
-    id: "score.fail"
+    id: "play.fail"
     message: "`fail_offset_seconds` is only for a play that was not passed"
     expression: "!this.passed || !has(this.fail_offset_seconds)"
   };

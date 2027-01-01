@@ -1,25 +1,25 @@
-///Shorthand for `OwnedView<GetScoreRequestView<'static>>`.
-pub type OwnedGetScoreRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::GetScoreRequestView<'static>,
+///Shorthand for `OwnedView<GetPlayRequestView<'static>>`.
+pub type OwnedGetPlayRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::GetPlayRequestView<'static>,
 >;
-///Shorthand for `OwnedView<ScoreView<'static>>`.
-pub type OwnedScoreView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ScoreView<'static>,
+///Shorthand for `OwnedView<PlayView<'static>>`.
+pub type OwnedPlayView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::PlayView<'static>,
 >;
-///Shorthand for `OwnedView<ListScoresRequestView<'static>>`.
-pub type OwnedListScoresRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListScoresRequestView<'static>,
+///Shorthand for `OwnedView<ListPlaysRequestView<'static>>`.
+pub type OwnedListPlaysRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::ListPlaysRequestView<'static>,
 >;
-///Shorthand for `OwnedView<ListScoresResponseView<'static>>`.
-pub type OwnedListScoresResponseView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListScoresResponseView<'static>,
+///Shorthand for `OwnedView<ListPlaysResponseView<'static>>`.
+pub type OwnedListPlaysResponseView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::ListPlaysResponseView<'static>,
 >;
-///Shorthand for `OwnedView<DeleteScoreRequestView<'static>>`.
-pub type OwnedDeleteScoreRequestView = ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::DeleteScoreRequestView<'static>,
+///Shorthand for `OwnedView<DeletePlayRequestView<'static>>`.
+pub type OwnedDeletePlayRequestView = ::buffa::view::OwnedView<
+    crate::messages::grooverr::v1::__buffa::view::DeletePlayRequestView<'static>,
 >;
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Score>
-for crate::messages::grooverr::v1::__buffa::view::ScoreView<'_> {
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Play>
+for crate::messages::grooverr::v1::__buffa::view::PlayView<'_> {
     fn encode(
         &self,
         codec: ::connectrpc::CodecFormat,
@@ -27,9 +27,9 @@ for crate::messages::grooverr::v1::__buffa::view::ScoreView<'_> {
         ::connectrpc::__codegen::encode_view_body(self, codec)
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Score>
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::Play>
 for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ScoreView<'static>,
+    crate::messages::grooverr::v1::__buffa::view::PlayView<'static>,
 > {
     fn encode(
         &self,
@@ -52,8 +52,8 @@ for ::buffa::view::OwnedView<
         )
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListScoresResponse>
-for crate::messages::grooverr::v1::__buffa::view::ListScoresResponseView<'_> {
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListPlaysResponse>
+for crate::messages::grooverr::v1::__buffa::view::ListPlaysResponseView<'_> {
     fn encode(
         &self,
         codec: ::connectrpc::CodecFormat,
@@ -61,9 +61,9 @@ for crate::messages::grooverr::v1::__buffa::view::ListScoresResponseView<'_> {
         ::connectrpc::__codegen::encode_view_body(self, codec)
     }
 }
-impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListScoresResponse>
+impl ::connectrpc::Encodable<crate::messages::grooverr::v1::ListPlaysResponse>
 for ::buffa::view::OwnedView<
-    crate::messages::grooverr::v1::__buffa::view::ListScoresResponseView<'static>,
+    crate::messages::grooverr::v1::__buffa::view::ListPlaysResponseView<'static>,
 > {
     fn encode(
         &self,
@@ -87,22 +87,22 @@ for ::buffa::view::OwnedView<
     }
 }
 /// Full service name for this service.
-pub const SCORE_SERVICE_SERVICE_NAME: &str = "grooverr.v1.ScoreService";
-/// Static [`Spec`](::connectrpc::Spec) for the `GetScore` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SCORE_SERVICE_GET_SCORE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.ScoreService/GetScore",
+pub const PLAY_SERVICE_SERVICE_NAME: &str = "grooverr.v1.PlayService";
+/// Static [`Spec`](::connectrpc::Spec) for the `GetPlay` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PLAY_SERVICE_GET_PLAY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.PlayService/GetPlay",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Static [`Spec`](::connectrpc::Spec) for the `ListScores` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SCORE_SERVICE_LIST_SCORES_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.ScoreService/ListScores",
+/// Static [`Spec`](::connectrpc::Spec) for the `ListPlays` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PLAY_SERVICE_LIST_PLAYS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.PlayService/ListPlays",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::NoSideEffects);
-/// Static [`Spec`](::connectrpc::Spec) for the `DeleteScore` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
-pub const SCORE_SERVICE_DELETE_SCORE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
-        "/grooverr.v1.ScoreService/DeleteScore",
+/// Static [`Spec`](::connectrpc::Spec) for the `DeletePlay` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const PLAY_SERVICE_DELETE_PLAY_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/grooverr.v1.PlayService/DeletePlay",
         ::connectrpc::StreamType::Unary,
     )
     .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
@@ -156,8 +156,8 @@ pub const SCORE_SERVICE_DELETE_SCORE_SPEC: ::connectrpc::Spec = ::connectrpc::Sp
 /// [`PreEncoded`](::connectrpc::PreEncoded) — see its `# Streaming
 /// example` doc.
 #[allow(clippy::type_complexity)]
-pub trait ScoreService: ::std::marker::Send + ::std::marker::Sync + 'static {
-    /// Gets a score.
+pub trait PlayService: ::std::marker::Send + ::std::marker::Sync + 'static {
+    /// Gets a play.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -166,17 +166,17 @@ pub trait ScoreService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn get_score<'a>(
+    fn get_play<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::GetScoreRequest,
+            crate::messages::grooverr::v1::GetPlayRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::Score,
+                crate::messages::grooverr::v1::Play,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -189,17 +189,17 @@ pub trait ScoreService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn list_scores<'a>(
+    fn list_plays<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::ListScoresRequest,
+            crate::messages::grooverr::v1::ListPlaysRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
             impl ::connectrpc::Encodable<
-                crate::messages::grooverr::v1::ListScoresResponse,
+                crate::messages::grooverr::v1::ListPlaysResponse,
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
@@ -214,12 +214,12 @@ pub trait ScoreService: ::std::marker::Send + ::std::marker::Sync + 'static {
     /// (zero-copy). The response cannot borrow from `request` — use
     /// `.to_owned_message()` (or copy the specific fields) for anything
     /// returned, stored, or moved into `tokio::spawn`.
-    fn delete_score<'a>(
+    fn delete_play<'a>(
         &'a self,
         ctx: ::connectrpc::RequestContext,
         request: ::connectrpc::ServiceRequest<
             '_,
-            crate::messages::grooverr::v1::DeleteScoreRequest,
+            crate::messages::grooverr::v1::DeletePlayRequest,
         >,
     ) -> impl ::std::future::Future<
         Output = ::connectrpc::ServiceResult<
@@ -244,7 +244,7 @@ pub trait ScoreService: ::std::marker::Send + ::std::marker::Sync + 'static {
 /// let service = Arc::new(MyServiceImpl);
 /// let router = service.register(Router::new());
 /// ```
-pub trait ScoreServiceExt: ScoreService {
+pub trait PlayServiceExt: PlayService {
     /// Register this service implementation with a Router.
     ///
     /// Takes ownership of the `Arc<Self>` and returns a new Router with
@@ -254,21 +254,21 @@ pub trait ScoreServiceExt: ScoreService {
         router: ::connectrpc::Router,
     ) -> ::connectrpc::Router;
 }
-impl<S: ScoreService> ScoreServiceExt for S {
+impl<S: PlayService> PlayServiceExt for S {
     fn register(
         self: ::std::sync::Arc<Self>,
         router: ::connectrpc::Router,
     ) -> ::connectrpc::Router {
         router
             .route_view_idempotent(
-                SCORE_SERVICE_SERVICE_NAME,
-                "GetScore",
+                PLAY_SERVICE_SERVICE_NAME,
+                "GetPlay",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::GetScoreRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::GetPlayRequestView<
                                 'static,
                             >,
                         >,
@@ -277,25 +277,25 @@ impl<S: ScoreService> ScoreServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::GetScoreRequest,
+                                crate::messages::grooverr::v1::GetPlayRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.get_score(ctx, sreq)
+                            svc.get_play(ctx, sreq)
                                 .await?
-                                .encode::<crate::messages::grooverr::v1::Score>(format)
+                                .encode::<crate::messages::grooverr::v1::Play>(format)
                         }
                     })
                 },
             )
-            .with_spec(SCORE_SERVICE_GET_SCORE_SPEC)
+            .with_spec(PLAY_SERVICE_GET_PLAY_SPEC)
             .route_view_idempotent(
-                SCORE_SERVICE_SERVICE_NAME,
-                "ListScores",
+                PLAY_SERVICE_SERVICE_NAME,
+                "ListPlays",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::ListScoresRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::ListPlaysRequestView<
                                 'static,
                             >,
                         >,
@@ -304,27 +304,27 @@ impl<S: ScoreService> ScoreServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::ListScoresRequest,
+                                crate::messages::grooverr::v1::ListPlaysRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.list_scores(ctx, sreq)
+                            svc.list_plays(ctx, sreq)
                                 .await?
                                 .encode::<
-                                    crate::messages::grooverr::v1::ListScoresResponse,
+                                    crate::messages::grooverr::v1::ListPlaysResponse,
                                 >(format)
                         }
                     })
                 },
             )
-            .with_spec(SCORE_SERVICE_LIST_SCORES_SPEC)
+            .with_spec(PLAY_SERVICE_LIST_PLAYS_SPEC)
             .route_view(
-                SCORE_SERVICE_SERVICE_NAME,
-                "DeleteScore",
+                PLAY_SERVICE_SERVICE_NAME,
+                "DeletePlay",
                 {
                     let svc = ::std::sync::Arc::clone(&self);
                     ::connectrpc::view_handler_fn(move |
                         ctx,
                         req: ::buffa::view::OwnedView<
-                            crate::messages::grooverr::v1::__buffa::view::DeleteScoreRequestView<
+                            crate::messages::grooverr::v1::__buffa::view::DeletePlayRequestView<
                                 'static,
                             >,
                         >,
@@ -333,28 +333,28 @@ impl<S: ScoreService> ScoreServiceExt for S {
                         let svc = ::std::sync::Arc::clone(&svc);
                         async move {
                             let sreq = ::connectrpc::ServiceRequest::<
-                                crate::messages::grooverr::v1::DeleteScoreRequest,
+                                crate::messages::grooverr::v1::DeletePlayRequest,
                             >::from_parts(req.reborrow(), req.bytes());
-                            svc.delete_score(ctx, sreq)
+                            svc.delete_play(ctx, sreq)
                                 .await?
                                 .encode::<::buffa_types::google::protobuf::Empty>(format)
                         }
                     })
                 },
             )
-            .with_spec(SCORE_SERVICE_DELETE_SCORE_SPEC)
+            .with_spec(PLAY_SERVICE_DELETE_PLAY_SPEC)
     }
 }
 /// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
 #[doc(hidden)]
-pub struct ScoreServiceRegisterMarker;
-impl<S: ScoreService> ::connectrpc::ServiceRegister<ScoreServiceRegisterMarker>
+pub struct PlayServiceRegisterMarker;
+impl<S: PlayService> ::connectrpc::ServiceRegister<PlayServiceRegisterMarker>
 for ::std::sync::Arc<S> {
     fn register_service(self, router: ::connectrpc::Router) -> ::connectrpc::Router {
-        <S as ScoreServiceExt>::register(self, router)
+        <S as PlayServiceExt>::register(self, router)
     }
 }
-/// Monomorphic dispatcher for `ScoreService`.
+/// Monomorphic dispatcher for `PlayService`.
 ///
 /// Unlike `.register(Router)` which type-erases each method into an `Arc<dyn ErasedHandler>` stored in a `HashMap`, this struct dispatches via a compile-time `match` on method name: no vtable, no hash lookup.
 ///
@@ -363,14 +363,14 @@ for ::std::sync::Arc<S> {
 /// ```rust,ignore
 /// use connectrpc::ConnectRpcService;
 ///
-/// let server = ScoreServiceServer::new(MyImpl);
+/// let server = PlayServiceServer::new(MyImpl);
 /// let service = ConnectRpcService::new(server);
 /// // hand `service` to axum/hyper as a fallback_service
 /// ```
-pub struct ScoreServiceServer<T> {
+pub struct PlayServiceServer<T> {
     inner: ::std::sync::Arc<T>,
 }
-impl<T: ScoreService> ScoreServiceServer<T> {
+impl<T: PlayService> PlayServiceServer<T> {
     /// Wrap a service implementation in a monomorphic dispatcher.
     pub fn new(service: T) -> Self {
         Self {
@@ -382,37 +382,37 @@ impl<T: ScoreService> ScoreServiceServer<T> {
         Self { inner }
     }
 }
-impl<T> ::std::clone::Clone for ScoreServiceServer<T> {
+impl<T> ::std::clone::Clone for PlayServiceServer<T> {
     fn clone(&self) -> Self {
         Self {
             inner: ::std::sync::Arc::clone(&self.inner),
         }
     }
 }
-impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
+impl<T: PlayService> ::connectrpc::Dispatcher for PlayServiceServer<T> {
     #[inline]
     fn lookup(
         &self,
         path: &str,
     ) -> ::std::option::Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
-        let method = path.strip_prefix("grooverr.v1.ScoreService/")?;
+        let method = path.strip_prefix("grooverr.v1.PlayService/")?;
         match method {
-            "GetScore" => {
+            "GetPlay" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
-                        .with_spec(SCORE_SERVICE_GET_SCORE_SPEC),
+                        .with_spec(PLAY_SERVICE_GET_PLAY_SPEC),
                 )
             }
-            "ListScores" => {
+            "ListPlays" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(true)
-                        .with_spec(SCORE_SERVICE_LIST_SCORES_SPEC),
+                        .with_spec(PLAY_SERVICE_LIST_PLAYS_SPEC),
                 )
             }
-            "DeleteScore" => {
+            "DeletePlay" => {
                 ::std::option::Option::Some(
                     ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
-                        .with_spec(SCORE_SERVICE_DELETE_SCORE_SPEC),
+                        .with_spec(PLAY_SERVICE_DELETE_PLAY_SPEC),
                 )
             }
             _ => ::std::option::Option::None,
@@ -426,69 +426,69 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.ScoreService/") else {
+            .strip_prefix("grooverr.v1.PlayService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &request, &format);
         match method {
-            "GetScore" => {
+            "GetPlay" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::GetScoreRequest,
+                        crate::messages::grooverr::v1::GetPlayRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::GetScoreRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::GetPlayRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::GetScoreRequest,
+                        crate::messages::grooverr::v1::GetPlayRequest,
                     >::from_parts(&req, &body);
-                    svc.get_score(ctx, req)
+                    svc.get_play(ctx, req)
                         .await?
-                        .encode::<crate::messages::grooverr::v1::Score>(format)
+                        .encode::<crate::messages::grooverr::v1::Play>(format)
                 })
             }
-            "ListScores" => {
+            "ListPlays" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::ListScoresRequest,
+                        crate::messages::grooverr::v1::ListPlaysRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::ListScoresRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::ListPlaysRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::ListScoresRequest,
+                        crate::messages::grooverr::v1::ListPlaysRequest,
                     >::from_parts(&req, &body);
-                    svc.list_scores(ctx, req)
+                    svc.list_plays(ctx, req)
                         .await?
                         .encode::<
-                            crate::messages::grooverr::v1::ListScoresResponse,
+                            crate::messages::grooverr::v1::ListPlaysResponse,
                         >(format)
                 })
             }
-            "DeleteScore" => {
+            "DeletePlay" => {
                 let svc = ::std::sync::Arc::clone(&self.inner);
                 ::std::boxed::Box::pin(async move {
                     let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
-                        crate::messages::grooverr::v1::DeleteScoreRequest,
+                        crate::messages::grooverr::v1::DeletePlayRequest,
                     >(request.encoded()?, format)?;
-                    let req: crate::messages::grooverr::v1::__buffa::view::DeleteScoreRequestView<
+                    let req: crate::messages::grooverr::v1::__buffa::view::DeletePlayRequestView<
                         '_,
                     > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
                         &body,
                         ctx.decode_options(),
                     )?;
                     let req = ::connectrpc::ServiceRequest::<
-                        crate::messages::grooverr::v1::DeleteScoreRequest,
+                        crate::messages::grooverr::v1::DeletePlayRequest,
                     >::from_parts(&req, &body);
-                    svc.delete_score(ctx, req)
+                    svc.delete_play(ctx, req)
                         .await?
                         .encode::<::buffa_types::google::protobuf::Empty>(format)
                 })
@@ -504,7 +504,7 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.ScoreService/") else {
+            .strip_prefix("grooverr.v1.PlayService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &request, &format);
@@ -520,7 +520,7 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.ScoreService/") else {
+            .strip_prefix("grooverr.v1.PlayService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -536,7 +536,7 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
         format: ::connectrpc::CodecFormat,
     ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
         let ::std::option::Option::Some(method) = path
-            .strip_prefix("grooverr.v1.ScoreService/") else {
+            .strip_prefix("grooverr.v1.PlayService/") else {
             return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
         };
         let _ = (&ctx, &requests, &format);
@@ -566,8 +566,8 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
 /// let conn = Http2Connection::connect_plaintext(uri.clone()).await?.shared(1024);
 /// let config = ClientConfig::new(uri).with_protocol(Protocol::Grpc);
 ///
-/// let client = ScoreServiceClient::new(conn, config);
-/// let response = client.get_score(request).await?;
+/// let client = PlayServiceClient::new(conn, config);
+/// let response = client.get_play(request).await?;
 /// ```
 ///
 /// # Example (Connect / HTTP/1.1 or ALPN)
@@ -578,8 +578,8 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
 /// let http = HttpClient::plaintext();  // cleartext http:// only
 /// let config = ClientConfig::new("http://localhost:8080".parse()?);
 ///
-/// let client = ScoreServiceClient::new(http, config);
-/// let response = client.get_score(request).await?;
+/// let client = PlayServiceClient::new(http, config);
+/// let response = client.get_play(request).await?;
 /// ```
 ///
 /// # Working with the response
@@ -589,7 +589,7 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
 /// message, so field access is zero-copy:
 ///
 /// ```rust,ignore
-/// let resp = client.get_score(request).await?;
+/// let resp = client.get_play(request).await?;
 /// let name: &str = resp.view().name;  // borrow into the response buffer
 /// ```
 ///
@@ -597,7 +597,7 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
 /// [`into_owned()`](::connectrpc::client::UnaryResponse::into_owned):
 ///
 /// ```rust,ignore
-/// let owned = client.get_score(request).await?.into_owned();
+/// let owned = client.get_play(request).await?.into_owned();
 /// ```
 ///
 /// [`into_view()`](::connectrpc::client::UnaryResponse::into_view) keeps the
@@ -607,11 +607,11 @@ impl<T: ScoreService> ::connectrpc::Dispatcher for ScoreServiceServer<T> {
 /// `.message().await` — read fields zero-copy through the generated accessor
 /// methods (`msg.name()`) or `.view()`, or convert with `.to_owned_message()`.
 #[derive(Clone)]
-pub struct ScoreServiceClient<T> {
+pub struct PlayServiceClient<T> {
     transport: T,
     config: ::connectrpc::client::ClientConfig,
 }
-impl<T> ScoreServiceClient<T>
+impl<T> PlayServiceClient<T>
 where
     T: ::connectrpc::client::ClientTransport,
     <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::convert::Into<
@@ -632,33 +632,30 @@ where
     pub fn config_mut(&mut self) -> &mut ::connectrpc::client::ClientConfig {
         &mut self.config
     }
-    /// Call the GetScore RPC. Sends a request to /grooverr.v1.ScoreService/GetScore.
-    pub async fn get_score(
+    /// Call the GetPlay RPC. Sends a request to /grooverr.v1.PlayService/GetPlay.
+    pub async fn get_play(
         &self,
-        request: crate::messages::grooverr::v1::GetScoreRequest,
+        request: crate::messages::grooverr::v1::GetPlayRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ScoreView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::PlayView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.get_score_with_options(
-                request,
-                ::connectrpc::client::CallOptions::default(),
-            )
+        self.get_play_with_options(request, ::connectrpc::client::CallOptions::default())
             .await
     }
-    /// Call the GetScore RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn get_score_with_options(
+    /// Call the GetPlay RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn get_play_with_options(
         &self,
-        request: crate::messages::grooverr::v1::GetScoreRequest,
+        request: crate::messages::grooverr::v1::GetPlayRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ScoreView<'static>,
+                crate::messages::grooverr::v1::__buffa::view::PlayView<'static>,
             >,
         >,
         ::connectrpc::ConnectError,
@@ -666,42 +663,41 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SCORE_SERVICE_GET_SCORE_SPEC
-                    .with_origin(::connectrpc::SpecOrigin::Client),
+                PLAY_SERVICE_GET_PLAY_SPEC.with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the ListScores RPC. Sends a request to /grooverr.v1.ScoreService/ListScores.
-    pub async fn list_scores(
+    /// Call the ListPlays RPC. Sends a request to /grooverr.v1.PlayService/ListPlays.
+    pub async fn list_plays(
         &self,
-        request: crate::messages::grooverr::v1::ListScoresRequest,
+        request: crate::messages::grooverr::v1::ListPlaysRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ListScoresResponseView<
+                crate::messages::grooverr::v1::__buffa::view::ListPlaysResponseView<
                     'static,
                 >,
             >,
         >,
         ::connectrpc::ConnectError,
     > {
-        self.list_scores_with_options(
+        self.list_plays_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the ListScores RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn list_scores_with_options(
+    /// Call the ListPlays RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn list_plays_with_options(
         &self,
-        request: crate::messages::grooverr::v1::ListScoresRequest,
+        request: crate::messages::grooverr::v1::ListPlaysRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
-                crate::messages::grooverr::v1::__buffa::view::ListScoresResponseView<
+                crate::messages::grooverr::v1::__buffa::view::ListPlaysResponseView<
                     'static,
                 >,
             >,
@@ -711,17 +707,17 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SCORE_SERVICE_LIST_SCORES_SPEC
+                PLAY_SERVICE_LIST_PLAYS_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,
             )
             .await
     }
-    /// Call the DeleteScore RPC. Sends a request to /grooverr.v1.ScoreService/DeleteScore.
-    pub async fn delete_score(
+    /// Call the DeletePlay RPC. Sends a request to /grooverr.v1.PlayService/DeletePlay.
+    pub async fn delete_play(
         &self,
-        request: crate::messages::grooverr::v1::DeleteScoreRequest,
+        request: crate::messages::grooverr::v1::DeletePlayRequest,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
             ::buffa::view::OwnedView<
@@ -730,16 +726,16 @@ where
         >,
         ::connectrpc::ConnectError,
     > {
-        self.delete_score_with_options(
+        self.delete_play_with_options(
                 request,
                 ::connectrpc::client::CallOptions::default(),
             )
             .await
     }
-    /// Call the DeleteScore RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
-    pub async fn delete_score_with_options(
+    /// Call the DeletePlay RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn delete_play_with_options(
         &self,
-        request: crate::messages::grooverr::v1::DeleteScoreRequest,
+        request: crate::messages::grooverr::v1::DeletePlayRequest,
         options: ::connectrpc::client::CallOptions,
     ) -> ::std::result::Result<
         ::connectrpc::client::UnaryResponse<
@@ -752,7 +748,7 @@ where
         ::connectrpc::client::call_unary(
                 &self.transport,
                 &self.config,
-                SCORE_SERVICE_DELETE_SCORE_SPEC
+                PLAY_SERVICE_DELETE_PLAY_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

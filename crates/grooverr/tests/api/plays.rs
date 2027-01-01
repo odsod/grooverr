@@ -1,4 +1,4 @@
-//! Scores, the files that the game writes, and what a player did.
+//! Plays, the files that the game writes, and what a player did.
 
 use std::{
     fs,
@@ -82,12 +82,12 @@ async fn players_ac4_score_files_unchanged() {
     let before = fs::read(&file).unwrap();
     let time = fs::metadata(&file).unwrap().modified().unwrap();
     server.read_small_folders().await;
-    let scores = server
-        .list("ListScores", json!({"parent": "players/me"}))
+    let plays = server
+        .list("ListPlays", json!({"parent": "players/me"}))
         .await;
-    assert_eq!(scores.len(), 1);
+    assert_eq!(plays.len(), 1);
     server
-        .call("GetScore", json!({"path": scores[0]["path"]}))
+        .call("GetPlay", json!({"path": plays[0]["path"]}))
         .await;
     server
         .call("GetPlayerStats", json!({"path": "players/me/stats"}))
@@ -119,13 +119,13 @@ async fn players_ac13_a_deleted_play_is_gone_in_the_game() {
     server.read_small_folders().await;
     let list = async || {
         let mine = json!({"parent": setup.player, "order_by": "-score_percent"});
-        server.list("ListScores", mine).await
+        server.list("ListPlays", mine).await
     };
     let wrong = list().await.remove(0);
     let delete = json!({"path": wrong["path"]});
     server
         .member()
-        .call("DeleteScore", delete.clone())
+        .call("DeletePlay", delete.clone())
         .await
         .unwrap();
     assert_eq!((files[0].exists(), files[1].exists()), (false, true));
@@ -134,7 +134,7 @@ async fn players_ac13_a_deleted_play_is_gone_in_the_game() {
     let left = list().await;
     assert_eq!(left.len(), 1);
     assert_ne!(left[0]["path"], wrong["path"]);
-    let again = server.member().call("DeleteScore", delete).await;
+    let again = server.member().call("DeletePlay", delete).await;
     assert_eq!(again.unwrap_err().status, 404);
 }
 
@@ -146,12 +146,12 @@ async fn only_an_editor_deletes_a_play_of_somebody_else() {
     let file = deadsync_judge::write_score(&folder, "0123456789abcdef", &ScoreFile::default());
     let file = file.unwrap();
     server.read_small_folders().await;
-    let play = server.list("ListScores", json!({"parent": bob})).await;
+    let play = server.list("ListPlays", json!({"parent": bob})).await;
     let delete = json!({"path": play[0]["path"]});
-    let refused = server.member().call("DeleteScore", delete.clone()).await;
+    let refused = server.member().call("DeletePlay", delete.clone()).await;
     assert_eq!(refused.unwrap_err().reason, "ROLE_TOO_LOW");
     assert!(file.exists());
-    server.editor().call("DeleteScore", delete).await.unwrap();
+    server.editor().call("DeletePlay", delete).await.unwrap();
     assert!(!file.exists());
 }
 
@@ -171,8 +171,8 @@ async fn players_ac5_favorites_scores_rebuilt() {
         .list("ListFavorites", json!({"parent": "players/me"}))
         .await[0]["path"]
         .clone();
-    let score = server
-        .list("ListScores", json!({"parent": "players/me"}))
+    let play = server
+        .list("ListPlays", json!({"parent": "players/me"}))
         .await[0]["path"]
         .clone();
 
@@ -185,7 +185,7 @@ async fn players_ac5_favorites_scores_rebuilt() {
     let admin = nobody.log_in("users/admin", PASSWORD).await.at(&running);
     refresh::run(&running.app).await.unwrap();
     running.app.read_small_folders().await.unwrap();
-    for (method, expected) in [("ListFavorites", &favorite), ("ListScores", &score)] {
+    for (method, expected) in [("ListFavorites", &favorite), ("ListPlays", &play)] {
         let answer = admin
             .call(method, json!({"parent": setup.player}))
             .await
@@ -198,18 +198,18 @@ async fn players_ac5_favorites_scores_rebuilt() {
 }
 
 #[tokio::test]
-async fn scores_show_what_the_file_says() {
+async fn plays_show_what_the_file_says() {
     let setup = with_song().await;
     let server = &setup.server;
     let course = "course-0123456789abcdef";
     let hash = hash_of(&json!({"path": setup.chart})).to_owned();
     let bad = write_fixture(&setup.folder, &hash, 1_767_225_600_000);
     server.read_small_folders().await;
-    let scores = server
-        .list("ListScores", json!({"parent": "players/me"}))
+    let plays = server
+        .list("ListPlays", json!({"parent": "players/me"}))
         .await;
-    assert_eq!(scores.len(), 3);
-    let find = |key: &str, value: Json| scores.iter().find(|score| score[key] == value).unwrap();
+    assert_eq!(plays.len(), 3);
+    let find = |key: &str, value: Json| plays.iter().find(|play| play[key] == value).unwrap();
     let passing = find("scorePercent", json!(95.5));
     let judgments = json!({
         "fantasticCount": 100,
@@ -237,19 +237,19 @@ async fn scores_show_what_the_file_says() {
     assert_eq!(failed["passed"], false);
     assert_eq!(failed["grade"], "FAILED");
     assert_eq!(failed["failOffsetSeconds"], 12.5);
-    let course_score = find("type", json!("COURSE"));
-    assert_eq!(course_score["unresolvedCourse"], course);
-    assert!(course_score.get("displayName").is_none() && course_score.get("song").is_none());
-    assert!(course_score.get("level").is_none());
+    let course_play = find("type", json!("COURSE"));
+    assert_eq!(course_play["unresolvedCourse"], course);
+    assert!(course_play.get("displayName").is_none() && course_play.get("song").is_none());
+    assert!(course_play.get("level").is_none());
     let list = |filter: &str| {
         server.list(
-            "ListScores",
+            "ListPlays",
             json!({"parent": "players/me", "filter": filter}),
         )
     };
     assert_eq!(
         list("unresolved_course != null").await.first(),
-        Some(course_score)
+        Some(course_play)
     );
     let filter = "judgments.miss_count == 3 && music_rate >= 1.5";
     assert_eq!(list(filter).await.first(), Some(passing));

@@ -24,7 +24,7 @@ pub(crate) static INFO: Info = Info {
     display_name: "ArrowCloud",
     site_url: SITE,
     base_url: BASE,
-    provides: &[Provides::LEVELS, Provides::PLAYS, Provides::CHARTS],
+    provides: &[Provides::LEVELS, Provides::PLAY_COUNTS, Provides::CHARTS],
 };
 
 pub(crate) struct ArrowCloud(Http);

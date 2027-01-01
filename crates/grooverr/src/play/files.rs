@@ -10,7 +10,7 @@ use grooverr_core::id;
 use grooverr_deadsync::score::{
     ReadError, index_file, local_dir, read_score_header, scan_score_files,
 };
-use grooverr_proto::v1::{Problem, Score, score::Type};
+use grooverr_proto::v1::{Play, Problem, play::Type};
 use rusqlite::{Connection, Transaction, params};
 
 use crate::{
@@ -28,7 +28,7 @@ use crate::{
     },
 };
 
-/// One play of a score, by hash and time.
+/// What a play is known by: what was played, and when.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct PlayKey {
     /// The chart hash or course hash.
@@ -37,36 +37,36 @@ struct PlayKey {
     played_at_ms: i64,
 }
 
-/// One score row from the index.
-struct ScoreRow {
+/// One play row from the index.
+struct PlayRow {
     /// The path of the player.
     player: String,
     /// The chart hash or course hash.
     hash: String,
     /// The time of the play, as text.
     play_time: String,
-    /// The path of the score in the API.
+    /// The path of the play in the API.
     path: String,
 }
 
-/// The path of each score row in the index, by player and play.
+/// The path of each play row in the index, by player and play.
 type Known = HashMap<String, HashMap<PlayKey, String>>;
 
-/// A score that a file gave, before it is in the index.
-struct FoundScore {
+/// A play that a file gave, before it is in the index.
+struct FoundPlay {
     player: Folder,
     hash: String,
     played_at_ms: i64,
-    score: Score,
+    play: Play,
 }
 
 struct Plan {
-    inserts: Vec<FoundScore>,
+    inserts: Vec<FoundPlay>,
     deletes: Vec<String>,
     player_problems: Vec<(String, Problem)>,
 }
 
-/// Reads the score files of all players and writes the new and gone scores into the index. Score files are never written.
+/// Reads the score files of all players and writes the new and gone plays into the index. Score files are never written.
 ///
 /// Without `players`, their folder is gone. Then nothing changes.
 ///
@@ -92,7 +92,7 @@ pub async fn read_files(
     }
     let write = move |tx: &Transaction<'_>, _: &mut Changes| {
         for path in &deletes {
-            tx.execute("DELETE FROM score WHERE path = ?", [path])?;
+            tx.execute("DELETE FROM play WHERE path = ?", [path])?;
         }
         for found in &inserts {
             insert(tx, found)?;
@@ -103,40 +103,37 @@ pub async fn read_files(
     Ok(Found { player_problems })
 }
 
-/// The scores that the index has.
+/// The plays that the index has.
 ///
 /// # Errors
 ///
 /// If the database cannot be read.
 fn known(conn: &Connection) -> Result<Known, Error> {
     let mut known = Known::new();
-    let sql = "SELECT player.path, score.hash, score.play_time, score.path
-        FROM score
-            JOIN player ON player.id = score.player";
+    let sql = "SELECT player.path, play.hash, play.play_time, play.path
+        FROM play
+            JOIN player ON player.id = play.player";
     let mut statement = conn.prepare_cached(sql)?;
-    let scores = statement.query_map([], |row| {
-        Ok(ScoreRow {
+    let plays = statement.query_map([], |row| {
+        Ok(PlayRow {
             player: row.get(0)?,
             hash: row.get(1)?,
             play_time: row.get(2)?,
             path: row.get(3)?,
         })
     })?;
-    for score in scores {
-        let score = score?;
-        let time = score
+    for play in plays {
+        let play = play?;
+        let time = play
             .play_time
             .parse::<jiff::Timestamp>()
             .map_err(|error| error::internal(&error))?;
         let played_at_ms = time.as_millisecond();
         let key = PlayKey {
-            hash: score.hash,
+            hash: play.hash,
             played_at_ms,
         };
-        known
-            .entry(score.player)
-            .or_default()
-            .insert(key, score.path);
+        known.entry(play.player).or_default().insert(key, play.path);
     }
     Ok(known)
 }
@@ -171,11 +168,11 @@ fn read_all(players: &[Folder], known: &Known) -> Plan {
                 continue;
             }
             match read_score_header(path, &key.hash, key.played_at_ms) {
-                Ok(score) => plan.inserts.push(FoundScore {
+                Ok(read) => plan.inserts.push(FoundPlay {
                     player: player.clone(),
                     hash: key.hash.clone(),
                     played_at_ms: key.played_at_ms,
-                    score,
+                    play: read,
                 }),
                 Err(error) => {
                     let what = match &error {
@@ -198,10 +195,10 @@ fn read_all(players: &[Folder], known: &Known) -> Plan {
     plan
 }
 
-/// Writes one score into the index.
-fn insert(conn: &Connection, found: &FoundScore) -> Result<(), Error> {
-    let score = &found.score;
-    let kind = score
+/// Writes one play into the index.
+fn insert(conn: &Connection, found: &FoundPlay) -> Result<(), Error> {
+    let play = &found.play;
+    let kind = play
         .r#type
         .as_ref()
         .and_then(buffa::EnumValue::as_known)
@@ -210,22 +207,22 @@ fn insert(conn: &Connection, found: &FoundScore) -> Result<(), Error> {
         .map_err(|error| error::internal(&error))?;
     let play_time = time::text(time);
     let path = format!(
-        "{}/scores/{}",
+        "{}/plays/{}",
         found.player.path,
-        score_id(&found.hash, found.played_at_ms)
+        play_id(&found.hash, found.played_at_ms)
     );
-    let grade = score
+    let grade = play
         .grade
         .as_ref()
         .and_then(buffa::EnumValue::as_known)
         .map(row::name);
-    let judgments = score
+    let judgments = play
         .judgments
         .as_option()
         .map(serde_json::to_string)
         .transpose()
         .map_err(|error| error::internal(&error))?;
-    let sql = "INSERT INTO score
+    let sql = "INSERT INTO play
         (path, player, type, hash, play_time, score_percent, ex_score_percent,
             hard_ex_score_percent, grade, passed, fail_offset_seconds, music_rate, judgments)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -235,13 +232,13 @@ fn insert(conn: &Connection, found: &FoundScore) -> Result<(), Error> {
         row::name(kind),
         found.hash,
         play_time,
-        score.score_percent,
-        score.ex_score_percent,
-        score.hard_ex_score_percent,
+        play.score_percent,
+        play.ex_score_percent,
+        play.hard_ex_score_percent,
         grade,
-        score.passed.unwrap_or(false),
-        score.fail_offset_seconds,
-        score.music_rate,
+        play.passed.unwrap_or(false),
+        play.fail_offset_seconds,
+        play.music_rate,
         judgments,
     ])?;
     Ok(())
@@ -257,7 +254,7 @@ pub fn delete(files: &FilesLock, profile: &Path, id: &str) -> Result<(), Error> 
     let scan = scan_score_files(&dir).map_err(|error| error::storage_failed(&dir, &error))?;
     let plays = scan
         .into_iter()
-        .filter(|(hash, played_at_ms, _)| score_id(hash, *played_at_ms) == id)
+        .filter(|(hash, played_at_ms, _)| play_id(hash, *played_at_ms) == id)
         .map(|(_, _, file)| file);
     for file in std::iter::once(index_file(profile)).chain(plays) {
         match files.delete(&file) {
@@ -270,8 +267,8 @@ pub fn delete(files: &FilesLock, profile: &Path, id: &str) -> Result<(), Error> 
     Ok(())
 }
 
-/// The ID of a score: its date in UTC and a hash of what was played and when.
-fn score_id(hash: &str, played_at_ms: i64) -> String {
+/// The ID of a play: its date in UTC and a hash of what was played and when.
+fn play_id(hash: &str, played_at_ms: i64) -> String {
     let time =
         jiff::Timestamp::from_millisecond(played_at_ms).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
     let date = time.to_zoned_datetime(jiff::tz::TimeZone::UTC).date();

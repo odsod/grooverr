@@ -9,10 +9,9 @@ use connectrpc::Router;
 use grooverr_proto::v1::{
     ActivityServiceExt, ApiKeyServiceExt, ChartServiceExt, CourseServiceExt, DownloadServiceExt,
     EventServiceExt, FavoriteServiceExt, HealthIssueServiceExt, IndexerServiceExt,
-    LibraryServiceExt, Pack, PackServiceExt, PlayerServiceExt, PlaylistServiceExt,
-    PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, ScoreServiceExt,
-    SeriesServiceExt, SessionServiceExt, Song, SongServiceExt, StepArtistServiceExt,
-    UserServiceExt,
+    LibraryServiceExt, Pack, PackServiceExt, PlayServiceExt, PlayerServiceExt, PlaylistServiceExt,
+    PublicationServiceExt, PublicationSongServiceExt, ReleaseServiceExt, SeriesServiceExt,
+    SessionServiceExt, Song, SongServiceExt, StepArtistServiceExt, UserServiceExt,
 };
 use rusqlite::{Connection, Transaction};
 use tokio::{sync::Mutex, task::JoinHandle};
@@ -20,7 +19,7 @@ use tokio::{sync::Mutex, task::JoinHandle};
 use crate::{
     chart, course, download, favorite, indexer, library,
     pack::{self, originals::Planned},
-    player, playlist, publication, release, score, series,
+    play, player, playlist, publication, release, series,
     server::{
         caller::Caller,
         config::Config,
@@ -169,7 +168,7 @@ impl App {
         router = PublicationServiceExt::register(Arc::clone(&app), router);
         router = PublicationSongServiceExt::register(Arc::clone(&app), router);
         router = ReleaseServiceExt::register(Arc::clone(&app), router);
-        router = ScoreServiceExt::register(Arc::clone(&app), router);
+        router = PlayServiceExt::register(Arc::clone(&app), router);
         router = SeriesServiceExt::register(Arc::clone(&app), router);
         router = SessionServiceExt::register(Arc::clone(&app), router);
         router = SongServiceExt::register(Arc::clone(&app), router);
@@ -286,7 +285,7 @@ impl App {
         found.add(course::read_files(self, &files).await?);
         found.add(favorite::read_files(self, &files, players).await?);
         found.add(favorite::read_conflict_copies(self, players).await?);
-        found.add(score::read_files(self, &files, players).await?);
+        found.add(play::read_files(self, &files, players).await?);
         let players_there = players.is_some();
         let save = move |tx: &Transaction<'_>, _: &mut _| {
             if players_there {

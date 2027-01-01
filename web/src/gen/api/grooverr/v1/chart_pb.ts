@@ -111,7 +111,7 @@ export type Chart = Message<"grooverr.v1.Chart"> & {
 
   /**
    * How often it was played, by all players of this server together, in any song that has it. Also plays that were not
-   * passed. The plays of a course do not count. To see who played it, use ListScores.
+   * passed. The plays of a course do not count. To see who played it, use ListPlays.
    *
    * @generated from field: int32 play_count = 12;
    */

@@ -60,7 +60,7 @@ const MODULES: &[&str] = &[
     "player",
     "favorite",
     "playlist",
-    "score",
+    "play",
     "user",
     "api_key",
     "session",

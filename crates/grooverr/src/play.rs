@@ -1,4 +1,4 @@
-//! `ScoreService`: plays of charts and courses. The truth is in the local score files of each profile, which only the game
+//! `PlayService`: plays of charts and courses. The truth is in the local score files of each profile, which only the game
 //! writes (ADR-0005).
 
 mod files;
@@ -6,9 +6,9 @@ mod files;
 use buffa_types::google::protobuf::Empty;
 use connectrpc::{RequestContext, Response, ServiceRequest, ServiceResult};
 use grooverr_proto::v1::{
-    DeleteScoreRequest, GetScoreRequest, ListScoresRequest, ListScoresResponse, Score,
-    ScoreService, StepsType,
-    score::{Grade, Judgments, Played, Type},
+    DeletePlayRequest, GetPlayRequest, ListPlaysRequest, ListPlaysResponse, Play, PlayService,
+    StepsType,
+    play::{Grade, Judgments, Played, Type},
 };
 use rusqlite::{Connection, OptionalExtension, Row};
 
@@ -26,18 +26,18 @@ use crate::{
     },
 };
 
-const SELECT: &str = "SELECT score.path, score.type, score.hash, score.play_time,
-    score.score_percent, score.ex_score_percent, score.hard_ex_score_percent, score.grade,
-    score.passed, score.fail_offset_seconds, score.music_rate, score.judgments,
+const SELECT: &str = "SELECT play.path, play.type, play.hash, play.play_time,
+    play.score_percent, play.ex_score_percent, play.hard_ex_score_percent, play.grade,
+    play.passed, play.fail_offset_seconds, play.music_rate, play.judgments,
     chart.path AS chart_path, song.path AS song_path, song.display_name AS display_name,
     chart.steps_type, chart.level";
 
-const FROM: &str = "FROM score
-    JOIN player ON player.id = score.player
-    LEFT JOIN chart ON score.type = 'CHART' AND chart.path = 'charts/' || score.hash
+const FROM: &str = "FROM play
+    JOIN player ON player.id = play.player
+    LEFT JOIN chart ON play.type = 'CHART' AND chart.path = 'charts/' || play.hash
     LEFT JOIN song ON song.id = chart.song";
 
-// The filter names come from `score.proto`. The numbers of the judgments are in `score.judgments`.
+// The filter names come from `play.proto`. The numbers of the judgments are in `play.judgments`.
 const FIELDS: &[Field] = &[
     Field {
         name: "display_name",
@@ -61,17 +61,17 @@ const FIELDS: &[Field] = &[
     },
     Field {
         name: "unresolved_chart",
-        sql: "CASE WHEN score.type = 'CHART' AND chart.path IS NULL THEN score.hash END",
+        sql: "CASE WHEN play.type = 'CHART' AND chart.path IS NULL THEN play.hash END",
         kind: Kind::Text,
     },
     Field {
         name: "unresolved_course",
-        sql: "CASE WHEN score.type = 'COURSE' THEN score.hash END",
+        sql: "CASE WHEN play.type = 'COURSE' THEN play.hash END",
         kind: Kind::Text,
     },
     Field {
         name: "type",
-        sql: "score.type",
+        sql: "play.type",
         kind: Kind::Name(filter::names::<Type>),
     },
     Field {
@@ -81,12 +81,12 @@ const FIELDS: &[Field] = &[
     },
     Field {
         name: "grade",
-        sql: "score.grade",
+        sql: "play.grade",
         kind: Kind::Name(filter::names::<Grade>),
     },
     Field {
         name: "passed",
-        sql: "score.passed",
+        sql: "play.passed",
         kind: Kind::Flag,
     },
     Field {
@@ -96,97 +96,97 @@ const FIELDS: &[Field] = &[
     },
     Field {
         name: "score_percent",
-        sql: "score.score_percent",
+        sql: "play.score_percent",
         kind: Kind::Number,
     },
     Field {
         name: "ex_score_percent",
-        sql: "score.ex_score_percent",
+        sql: "play.ex_score_percent",
         kind: Kind::Number,
     },
     Field {
         name: "hard_ex_score_percent",
-        sql: "score.hard_ex_score_percent",
+        sql: "play.hard_ex_score_percent",
         kind: Kind::Number,
     },
     Field {
         name: "music_rate",
-        sql: "score.music_rate",
+        sql: "play.music_rate",
         kind: Kind::Number,
     },
     Field {
         name: "play_time",
-        sql: "score.play_time",
+        sql: "play.play_time",
         kind: Kind::Time,
     },
     Field {
         name: "judgments.fantastic_count",
-        sql: "score.judgments ->> '$.fantasticCount'",
+        sql: "play.judgments ->> '$.fantasticCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.excellent_count",
-        sql: "score.judgments ->> '$.excellentCount'",
+        sql: "play.judgments ->> '$.excellentCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.great_count",
-        sql: "score.judgments ->> '$.greatCount'",
+        sql: "play.judgments ->> '$.greatCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.decent_count",
-        sql: "score.judgments ->> '$.decentCount'",
+        sql: "play.judgments ->> '$.decentCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.way_off_count",
-        sql: "score.judgments ->> '$.wayOffCount'",
+        sql: "play.judgments ->> '$.wayOffCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.miss_count",
-        sql: "score.judgments ->> '$.missCount'",
+        sql: "play.judgments ->> '$.missCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.held_hold_count",
-        sql: "score.judgments ->> '$.heldHoldCount'",
+        sql: "play.judgments ->> '$.heldHoldCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.hold_count",
-        sql: "score.judgments ->> '$.holdCount'",
+        sql: "play.judgments ->> '$.holdCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.held_roll_count",
-        sql: "score.judgments ->> '$.heldRollCount'",
+        sql: "play.judgments ->> '$.heldRollCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.roll_count",
-        sql: "score.judgments ->> '$.rollCount'",
+        sql: "play.judgments ->> '$.rollCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.avoided_mine_count",
-        sql: "score.judgments ->> '$.avoidedMineCount'",
+        sql: "play.judgments ->> '$.avoidedMineCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.mine_count",
-        sql: "score.judgments ->> '$.mineCount'",
+        sql: "play.judgments ->> '$.mineCount'",
         kind: Kind::Number,
     },
     Field {
         name: "judgments.hit_hand_count",
-        sql: "score.judgments ->> '$.hitHandCount'",
+        sql: "play.judgments ->> '$.hitHandCount'",
         kind: Kind::Number,
     },
 ];
 
-/// What a filter for scores supports.
+/// What a filter for plays supports.
 const TABLE: Table = Table {
     fields: FIELDS,
     functions: &[],
@@ -194,32 +194,32 @@ const TABLE: Table = Table {
 };
 
 const ORDERS: &[Order] = &[
-    ("play_time", "score.play_time"),
+    ("play_time", "play.play_time"),
     ("display_name", "song.display_name COLLATE NOCASE"),
     ("level", "chart.level"),
-    ("score_percent", "score.score_percent"),
-    ("ex_score_percent", "score.ex_score_percent"),
+    ("score_percent", "play.score_percent"),
+    ("ex_score_percent", "play.ex_score_percent"),
 ];
 
 #[expect(
     refining_impl_trait,
     reason = "a method answers with its message, and nobody needs another type"
 )]
-impl ScoreService for App {
-    async fn get_score(
+impl PlayService for App {
+    async fn get_play(
         &self,
         _: RequestContext,
-        request: ServiceRequest<'_, GetScoreRequest>,
-    ) -> ServiceResult<Score> {
+        request: ServiceRequest<'_, GetPlayRequest>,
+    ) -> ServiceResult<Play> {
         let path = request.to_owned_message().path.expect("required");
         Response::ok(self.db.read(move |conn| get(conn, &path)).await?)
     }
 
-    async fn list_scores(
+    async fn list_plays(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, ListScoresRequest>,
-    ) -> ServiceResult<ListScoresResponse> {
+        request: ServiceRequest<'_, ListPlaysRequest>,
+    ) -> ServiceResult<ListPlaysResponse> {
         let request = request.to_owned_message();
         let caller = Caller::of(&ctx).clone();
         let parent = request.parent.expect("required");
@@ -234,24 +234,24 @@ impl ScoreService for App {
         Response::ok(self.db.read(read).await?)
     }
 
-    async fn delete_score(
+    async fn delete_play(
         &self,
         ctx: RequestContext,
-        request: ServiceRequest<'_, DeleteScoreRequest>,
+        request: ServiceRequest<'_, DeletePlayRequest>,
     ) -> ServiceResult<Empty> {
         let path = request.to_owned_message().path.expect("required");
         let files = self.files.lock().await;
         let wanted = path.clone();
         let read = move |conn: &Connection| {
-            let score = get(conn, &wanted)?;
-            let (player, id) = wanted.split_once("/scores/").expect("a player");
-            Ok((player::folder(conn, player)?.folder, id.to_owned(), score))
+            let play = get(conn, &wanted)?;
+            let (player, id) = wanted.split_once("/plays/").expect("a player");
+            Ok((player::folder(conn, player)?.folder, id.to_owned(), play))
         };
-        let (profile, id, score) = self.db.read(read).await?;
+        let (profile, id, play) = self.db.read(read).await?;
         blocking(move || files::delete(&files, &profile, &id)).await?;
         let deleted = self.db.write(Caller::of(&ctx), move |tx, changes| {
-            tx.execute("DELETE FROM score WHERE path = ?", [&path])?;
-            changes.delete(&path, score.display_name.as_deref().unwrap_or_default());
+            tx.execute("DELETE FROM play WHERE path = ?", [&path])?;
+            changes.delete(&path, play.display_name.as_deref().unwrap_or_default());
             Ok(())
         });
         deleted.await?;
@@ -259,7 +259,7 @@ impl ScoreService for App {
     }
 }
 
-/// The chart of a score, when the library has it.
+/// The chart of a play, when the library has it.
 struct ChartInfo {
     /// The path of the chart.
     chart: String,
@@ -271,7 +271,7 @@ struct ChartInfo {
     level: i32,
 }
 
-/// What a score is on, and the song fields that come with it.
+/// What a play is on, and the song fields that come with it.
 struct PlayedParts {
     /// The chart or course that was played.
     played: Played,
@@ -283,8 +283,8 @@ struct PlayedParts {
     level: Option<i32>,
 }
 
-/// One score as the API sends it.
-fn from_row(row: &Row<'_>) -> rusqlite::Result<Score> {
+/// One play as the API sends it.
+fn from_row(row: &Row<'_>) -> rusqlite::Result<Play> {
     let kind = row::known::<Type>(row, "type")?;
     let hash: String = row.get("hash")?;
     let chart_path = row.get::<_, Option<String>>("chart_path")?;
@@ -329,7 +329,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Score> {
     } else {
         None
     };
-    Ok(Score {
+    Ok(Play {
         path: row.get("path")?,
         display_name,
         r#type: Some(kind.into()),
@@ -346,19 +346,19 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Score> {
         music_rate: row.get("music_rate")?,
         play_time: row::time(row, "play_time")?.into(),
         played: Some(parts.played),
-        ..Score::default()
+        ..Play::default()
     })
 }
 
-/// Reads one score.
+/// Reads one play.
 ///
 /// # Errors
 ///
 /// `NOT_FOUND`.
-pub fn get(conn: &Connection, path: &str) -> Result<Score, Error> {
-    let sql = format!("{SELECT} {FROM} WHERE score.path = ?");
-    let score = conn.query_row(&sql, [path], from_row).optional()?;
-    score.ok_or_else(|| error::not_found(path))
+pub fn get(conn: &Connection, path: &str) -> Result<Play, Error> {
+    let sql = format!("{SELECT} {FROM} WHERE play.path = ?");
+    let play = conn.query_row(&sql, [path], from_row).optional()?;
+    play.ok_or_else(|| error::not_found(path))
 }
 
 fn list(
@@ -368,7 +368,7 @@ fn list(
     filter: &str,
     order_by: &str,
     page: &Page,
-) -> Result<ListScoresResponse, Error> {
+) -> Result<ListPlaysResponse, Error> {
     if parent != "players/-" {
         player::get(conn, parent)?;
     }
@@ -382,14 +382,14 @@ fn list(
     where_sql.push_str(&condition.sql);
     values.extend(condition.values);
     let count = format!("SELECT count(*) {FROM} WHERE {where_sql}");
-    let order = filter::order(Some(order_by), "-play_time", ORDERS, "", "score.path");
+    let order = filter::order(Some(order_by), "-play_time", ORDERS, "", "play.path");
     let limit = page.limit();
     let sql = format!("{SELECT} {FROM} WHERE {where_sql} ORDER BY {order} {limit}");
     let found = page.read(conn, &count, &sql, &values, from_row)?;
-    Ok(ListScoresResponse {
+    Ok(ListPlaysResponse {
         results: found.results,
         next_page_token: found.next_token,
         total_size: found.total_size,
-        ..ListScoresResponse::default()
+        ..ListPlaysResponse::default()
     })
 }

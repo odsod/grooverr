@@ -105,12 +105,12 @@ pub const SONG: &[Function] = &[
             JOIN steps ON steps.chart = chart.id JOIN song liked ON liked.id = steps.song
             WHERE player.path GLOB ?)",
     ),
-    // Not all copies: a score belongs to a chart (ADR-0020), and a copy can lack that one.
+    // Not all copies: a play belongs to a chart (ADR-0020), and a copy can lack that one.
     path(
         "played_by",
         "player",
-        "song.id IN (SELECT steps.song FROM player JOIN score ON score.player = player.id
-            JOIN chart ON chart.path = 'charts/' || score.hash JOIN steps ON steps.chart = chart.id
+        "song.id IN (SELECT steps.song FROM player JOIN play ON play.player = player.id
+            JOIN chart ON chart.path = 'charts/' || play.hash JOIN steps ON steps.chart = chart.id
             WHERE player.path GLOB ?)",
     ),
 ];
@@ -145,7 +145,7 @@ pub const CHART: &[Function] = &[
     path(
         "played_by",
         "player",
-        "chart.path IN (SELECT 'charts/' || score.hash FROM player JOIN score ON score.player = player.id
+        "chart.path IN (SELECT 'charts/' || play.hash FROM player JOIN play ON play.player = player.id
             WHERE player.path GLOB ?)",
     ),
     path(

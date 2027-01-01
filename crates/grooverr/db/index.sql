@@ -2,7 +2,7 @@
 -- filled again (ADR-0026).
 --
 -- A `path` is the full path of the API. The `id` is only for joins, and is another one after the index is made again.
--- `problems`, `chart.stats`, `course.levels` and `score.judgments` are JSON of our messages. Files are relative to the
+-- `problems`, `chart.stats`, `course.levels` and `play.judgments` are JSON of our messages. Files are relative to the
 -- directory of the library, or to that of the courses.
 
 -- What is wrong with the server itself. Whoever finds it sets it, and clears it when it is gone.
@@ -123,7 +123,7 @@ CREATE INDEX song_folder_name ON song (folder_name COLLATE NOCASE, pack_folder C
 CREATE TABLE chart (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
-  -- Its first steps, those with the lowest level. Lists, favorites and scores show these. `chart::settle` writes them. This is
+  -- Its first steps, those with the lowest level. Lists, favorites and plays show these. `chart::settle` writes them. This is
   -- no reference, because the song can go while others have the chart.
   song INTEGER NOT NULL,
   level INTEGER NOT NULL,
@@ -253,7 +253,7 @@ CREATE TABLE playlist_entry (
 
 CREATE INDEX playlist_entry_song ON playlist_entry (pack_folder, song_folder);
 
-CREATE TABLE score (
+CREATE TABLE play (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
   player INTEGER NOT NULL REFERENCES player (id) ON DELETE CASCADE,
@@ -272,7 +272,7 @@ CREATE TABLE score (
   UNIQUE (player, hash, play_time)
 ) STRICT;
 
-CREATE INDEX score_hash ON score (hash);
+CREATE INDEX play_hash ON play (hash);
 
 -- An event, joined from the spreadsheet and our corrections (ADR-0038). It is made again from the saved answers.
 CREATE TABLE event (

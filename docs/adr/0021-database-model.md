@@ -35,12 +35,12 @@ date: 2026-12-28
 | `favorite`       | A heart                      | `player`, `type`, `target`    | Type is chart, pack or series. The target is its hash or name                                                                                                                                                   |
 | `playlist`       | A playlist                   | `owner`, `name`               | The owner is a player or everybody                                                                                                                                                                              |
 | `playlist_entry` | A line of a playlist         | `owner`, `name`, `position`   | Section, or pack and song                                                                                                                                                                                       |
-| `score`          | A play                       | `player`, `hash`, `played_at` | Type, hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                                                                        |
+| `play`           | A play                       | `player`, `hash`, `played_at` | Type, hash of the chart or course, score, EX and hard EX score, grade, passed or failed, rate, judgments                                                                                                        |
 | `song_text`      | A song, for full text search |                               | Titles and artists in both spellings, pack, and the credit, description and chart name of the steps                                                                                                             |
 
 - A series has no table. It is the `series` of its packs, its counts are theirs added up, and its place is their lowest
   number.
-- `steps` has an index on `chart`. It connects hearts, scores and copies.
+- `steps` has an index on `chart`. It connects hearts, plays and copies.
 - The key of `steps` has the position and not the chart, because a song can contain the same chart
   twice ([research](../research/chart-hash.md#duplicates-in-a-real-library)).
 - Each index table with a resource of the API also has its ID ([ADR-0022](0022-api-schema.md#ids)), with an

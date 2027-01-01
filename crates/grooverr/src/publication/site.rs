@@ -106,7 +106,8 @@ fn plan(conn: &Connection, path: &str, since: &str, cache: Duration) -> Result<P
         }
     }
     if info.gives(Provides::CHARTS)
-        && let Some(reading) = super::pack_due(conn, path, info.gives(Provides::PLAYS), cache)?
+        && let Some(reading) =
+            super::pack_due(conn, path, info.gives(Provides::PLAY_COUNTS), cache)?
     {
         return Ok(Plan::Reading(reading));
     }

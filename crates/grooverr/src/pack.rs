@@ -39,7 +39,7 @@ use crate::{
 const SONG_COUNT: &str = "(SELECT count(*) FROM song WHERE song.pack = pack.id)";
 
 /// By all players together. A play of a course counts only for the course.
-const PLAY_COUNT: &str = "(SELECT count(*) FROM score WHERE score.type = 'CHART' AND score.hash IN (SELECT substr(chart.path, length('charts/') + 1)
+const PLAY_COUNT: &str = "(SELECT count(*) FROM play WHERE play.type = 'CHART' AND play.hash IN (SELECT substr(chart.path, length('charts/') + 1)
     FROM song JOIN steps ON steps.song = song.id JOIN chart ON chart.id = steps.chart WHERE song.pack = pack.id))";
 
 const CORRECTED: &str =

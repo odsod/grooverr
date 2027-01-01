@@ -929,7 +929,7 @@ mod tests {
         let arrowcloud = info("arrowcloud").unwrap();
         assert_eq!(
             arrowcloud.provides,
-            [Provides::LEVELS, Provides::PLAYS, Provides::CHARTS,]
+            [Provides::LEVELS, Provides::PLAY_COUNTS, Provides::CHARTS,]
         );
         let itg_packs = info("itg-packs").unwrap();
         assert_eq!(

@@ -10,7 +10,7 @@ const site = {
   siteUrl: "https://example.com/",
   enabled: true,
   state: Indexer_State.ACTIVE,
-  provides: [Indexer_Provides.RELEASES, Indexer_Provides.LEVELS, Indexer_Provides.PLAYS],
+  provides: [Indexer_Provides.RELEASES, Indexer_Provides.LEVELS, Indexer_Provides.PLAY_COUNTS],
   readTime: timestampFromDate(new Date(2026, 0, 1, 11, 30)),
 };
 const problem = (message: string, reason = Problem_Reason.SITE_DOWN) => [{ message, reason }];

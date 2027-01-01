@@ -4,15 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { allPages, LARGEST_PAGE } from "@/api/all-pages";
-import { ScoreService } from "@/gen/api/grooverr/v1/score_service_pb";
+import { PlayService } from "@/gen/api/grooverr/v1/play_service_pb";
 
 /** All plays of a player, the last first. A person plays some hundreds in a year. */
-export function useAllScores(player: string) {
+export function useAllPlays(player: string) {
   const transport = useTransport();
-  const client = useMemo(() => createClient(ScoreService, transport), [transport]);
+  const client = useMemo(() => createClient(PlayService, transport), [transport]);
   return useQuery({
-    queryKey: ["scores", player],
+    queryKey: ["plays", player],
     queryFn: ({ signal }) =>
-      allPages((pageToken) => client.listScores({ parent: player, maxPageSize: LARGEST_PAGE, pageToken }, { signal })),
+      allPages((pageToken) => client.listPlays({ parent: player, maxPageSize: LARGEST_PAGE, pageToken }, { signal })),
   });
 }

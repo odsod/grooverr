@@ -4,7 +4,7 @@ import { cn } from "cn";
 import type { PlayerStats_Level } from "@/gen/api/grooverr/v1/player_stats_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { LevelTrends, NewLevelDot } from "@/scores/level-trends";
-import { type Play, trendsOf } from "@/scores/progress";
+import { type PlayWithWin, trendsOf } from "@/scores/progress";
 
 /** The levels of one kind of steps, because a level means something else in doubles. */
 const KINDS = [
@@ -19,7 +19,7 @@ type LevelChartProps = {
   /** Not set for all plays. */
   onChoose: (level: PlayerStats_Level | undefined) => void;
   /** All plays, also those of other levels. Not set while they load. */
-  plays: Play[] | undefined;
+  plays: PlayWithWin[] | undefined;
 };
 
 /**

@@ -42,7 +42,7 @@ custom method only where none fits.** No call stands without a resource.
 | Player         | `players/{id}`, `players/me`          | Get, List, Create, Update                       |                                                                                             |
 | Favorite       | `players/{id}/favorites/{id}`         | Get, List, Create, Delete, both also in a batch |                                                                                             |
 | Playlist       | `playlists/{id}`                      | Get, List, Create, Update, Delete               | RenamePlaylist. AddPlaylistSong and RemovePlaylistSong, both also in a batch                |
-| Score          | `players/{id}/scores/{id}`            | Get, List, Delete                               |                                                                                             |
+| Play           | `players/{id}/plays/{id}`             | Get, List, Delete                               |                                                                                             |
 | PlayerStats    | `players/{id}/stats`                  | Get                                             |                                                                                             |
 | User           | `users/{id}`, `users/me`              | Get, List, Create, Update, Delete               |                                                                                             |
 | UserAccess     | `users/{id}/access`                   | Get, Update                                     |                                                                                             |
@@ -61,7 +61,7 @@ custom method only where none fits.** No call stands without a resource.
 **The resources have an order, and each one refers only to those before it.** So each can be
 understood, built and tested without what comes later.
 
-`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Player → Favorite → Playlist → Score → PlayerStats → User → UserAccess → ApiKey → Session → Indexer → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → Download → HealthIssue → Activity`
+`Event → StepArtist → Series → Pack → Song → Chart → SongPreview → Course → Library → Player → Favorite → Playlist → Play → PlayerStats → User → UserAccess → ApiKey → Session → Indexer → Release → ReleasePreview → Publication → PublicationSong → PublicationStats → Download → HealthIssue → Activity`
 
 - `mise run check` finds a link in the other direction.
 - **To refer** is to have a path of the other, or a fact about it. So a song does not say who likes it, or on which playlists it is.
@@ -82,12 +82,12 @@ understood, built and tested without what comes later.
 | Which charts does this song have? | ListCharts, with the filter `in_song()`                 |
 | Who has a heart on this song?     | ListFavorites for `players/-`, with a filter on `chart` |
 | Which playlists have this song?   | ListPlaylists, with the filter `has_song()`             |
-| Who has played this chart?        | ListScores for `players/-`, with a filter on `chart`    |
+| Who has played this chart?        | ListPlays for `players/-`, with a filter on `chart`     |
 | Which download brought this pack? | ListDownloads, with the filter `"packs/..." in packs`   |
 | Who changed this pack last?       | ListActivities, with a filter on `changes`              |
 
 - **The one exception is a filter.** Charts that a player has not played would otherwise need all charts
-  and all scores. So a filter can ask with a function, such as `played_by("players/me")`. The answer
+  and all plays. So a filter can ask with a function, such as `played_by("players/me")`. The answer
   has nothing of it, and the messages stay free of later resources.
 
 AEP-121 forbids circles only for fields that a client writes. We are stricter, because a field that
@@ -120,7 +120,7 @@ guess or look up where a call is.
 | Pack, Song                                      | Name of the folder, and hash                                                   | `get-lucky-c86adc`       |
 | Series, Playlist                                | Name, and hash                                                                 | `not-for-me-d81123`      |
 | Course                                          | Name of the file, and hash of its path                                         | `weekend-25014b`         |
-| Score                                           | Date in UTC, and hash of what and when                                         | `2026-12-28-c86adc`      |
+| Play                                            | Date in UTC, and hash of what and when                                         | `2026-12-28-c86adc`      |
 | Favorite                                        | `chart-`, `pack-` or `series-`, and its ID                                     | `chart-4084bc61acb512d3` |
 | Chart                                           | The chart hash of GrooveStats                                                  | `4084bc61acb512d3`       |
 | Player                                          | The `Guid` of the game                                                         |                          |
@@ -181,7 +181,7 @@ How an ID is made from a name:
 
 These have none:
 
-- **DeletePack, DeleteSong and DeleteScore.** Deleted files cannot be put back, so a batch that fails in the middle could not keep its promise.
+- **DeletePack, DeleteSong and DeletePlay.** Deleted files cannot be put back, so a batch that fails in the middle could not keep its promise.
 - **Get** (AEP-231). A list with a `filter` gives whole resources, so nobody calls Get for each.
 - **RetryDownload, TestIndexer and RefreshIndexer.** Each is about one site or file that fails by itself, so there is no all or nothing.
 - **ConvertPack and ConvertSong.** A pack is the batch of its songs, and it converts what it can, so there is no all or nothing.
@@ -205,7 +205,7 @@ has no method here has a reason:
 
 | Not possible            | Because                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| Change a score          | The game writes them. A changed score is not a score                                                 |
+| Change a play           | The game writes them. A changed play is not a play                                                   |
 | Steps, titles and audio | They are the work of the maker. Only the sync can be corrected ([ADR-0010](0010-sync-correction.md)) |
 | Charts                  | They are the content of songs                                                                        |
 | Delete a player         | The scores and login keys would be gone ([ADR-0005](0005-player-data.md))                            |
@@ -213,11 +213,17 @@ has no method here has a reason:
 
 - **A course is edited like a playlist,** with the `etag` that was read. A new rule is checked before it is saved,
   because the game ignores mistakes in it ([research](../research/crs.md#mistakes-that-give-no-error)).
-- **A course keeps its file name when its name changes.** Its scores belong to the path of the file.
+- **A course keeps its file name when its name changes.** Its plays belong to the path of the file.
 - **A correction of a pack is in its files,** and `corrected` says that there is an original to go back to
   ([ADR-0004](0004-original-files.md)). The series is written as a name, because it exists only as long as a pack names it. The number for its
   place is not a part of it ([ADR-0034](0034-order-of-the-series.md)).
 - **To replace a bad song** is to delete it and to download it again.
+
+### Plays and scores
+
+- **A Play is one time that somebody danced a chart or a course,** passed or failed. A score is a percentage that is worked out from it, so a play has several: ITG, EX and hard EX.
+- [ArrowCloud](../research/play-and-score.md) uses the two words in the same way. DeadSync calls its files scores, and so do we when we mean the files.
+- The place in the web page is called Scores, because that is what people look for.
 
 ### Songs and charts
 
@@ -225,13 +231,13 @@ DeadSync uses both, and so do we:
 
 | Works with  | Because                                                          |
 | ----------- | ---------------------------------------------------------------- |
-| **A chart** | Hearts and scores: they are about steps, on every copy           |
+| **A chart** | Hearts and plays: they are about steps, on every copy            |
 | **A song**  | Files, playlists, courses and sync: the game reads whole folders |
 
-- **A client searches charts to find something to play.** Level, hearts and scores are of a chart. "Not
+- **A client searches charts to find something to play.** Level, hearts and plays are of a chart. "Not
   played, at level 5 to 8" cannot be asked about songs: a song with one played chart would be left out.
 - **A chart is its content.** The path has the hash of the steps, so the same steps are one chart, with the
-  same path on each server. A heart or score points at it with a path, or is unresolved if
+  same path on each server. A heart or play points at it with a path, or is unresolved if
   the library does not have it.
 - **A song is a folder,** and its path is its place. It has no identity from its content: of 856 pairs of
   copies, 347 do not have the same charts, and 95 differ in sync
@@ -247,7 +253,7 @@ DeadSync uses both, and so do we:
     schema only says if there is Lua or an attack.
   - What follows from other fields: the radar values, the full-combo lamp, and the density of notes.
   - What is rare: a song file of its own for one chart, and `#SELECTABLE`, which DeadSync does not use.
-  - The replay of a score: large, and only for the game.
+  - The replay of a play: large, and only for the game.
   - Of a player: weight, birth year, calories and heart rate, which are private, and the options, which the game changes
     ([ADR-0005](0005-player-data.md)).
 - **The text about a step artist stays as it is.** Simfiles have no fixed place for it: it can be in the credit, the
@@ -272,8 +278,8 @@ DeadSync uses both, and so do we:
   these tags ourselves.
 - **Lost edits:** to write a playlist, a client must send the `etag` that it read. If the list has
   changed since then, the call fails.
-- **Level and taste:** PlayerStats has them, so that nobody must read all scores to choose songs. It is not in Player,
-  because it is calculated from scores and hearts, and changes with each play.
+- **Level and taste:** PlayerStats has them, so that nobody must read all plays to choose songs. It is not in Player,
+  because it is calculated from plays and hearts, and changes with each play.
 - **Search in indexers** is ListReleases with the parent `indexers/-`. The answer names indexers that failed in
   `unreachable` (AEP-217), and GetIndexer says why. The ID of a release is that of the indexer, so it can be looked up
   later. Discover searches the catalogue ([ADR-0037](0037-one-catalogue.md)).
@@ -345,7 +351,7 @@ DeadSync uses both, and so do we:
 
 ### One service for each subdomain
 
-- Four services show the parts of Grooverr. But a caller must know that a score belongs to Players, the
+- Four services show the parts of Grooverr. But a caller must know that a play belongs to Players, the
   files get long, and health issues fit nowhere.
 
 ### Packs that are not downloaded yet, in place of releases
@@ -377,7 +383,7 @@ DeadSync uses both, and so do we:
 ### A chart as a child of its song
 
 - `packs/{id}/songs/{id}/charts/{id}` has one level and one credit, and says which file it is. But the
-  same steps then have several paths, so hearts and scores need the hash as a second way to name a chart.
+  same steps then have several paths, so hearts and plays need the hash as a second way to name a chart.
 
 ### Songs that belong to several packs
 

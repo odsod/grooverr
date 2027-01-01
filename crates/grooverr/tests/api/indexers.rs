@@ -145,7 +145,7 @@ async fn indexers_are_fixed_and_sorted() {
             "indexers/arrowcloud",
             "ArrowCloud",
             "https://arrowcloud.dance/",
-            &["LEVELS", "PLAYS", "CHARTS"][..],
+            &["LEVELS", "PLAY_COUNTS", "CHARTS"][..],
         ),
         (
             ETTERNA,

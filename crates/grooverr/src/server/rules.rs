@@ -51,8 +51,8 @@ rules! {
     DeleteDownloadRequest
     DeleteFavoriteRequest
     DeletePackRequest
+    DeletePlayRequest
     DeletePlaylistRequest
-    DeleteScoreRequest
     DeleteSessionRequest
     DeleteSongRequest
     DeleteUserRequest
@@ -67,6 +67,7 @@ rules! {
     GetHealthIssueRequest
     GetIndexerRequest
     GetPackRequest
+    GetPlayRequest
     GetPlayerRequest
     GetPublicationRequest
     GetPublicationSongRequest
@@ -75,7 +76,6 @@ rules! {
     GetPlaylistRequest
     GetReleasePreviewRequest
     GetReleaseRequest
-    GetScoreRequest
     GetSeriesRequest
     GetSessionRequest
     GetSongPreviewRequest
@@ -94,12 +94,12 @@ rules! {
     ListHealthIssuesRequest
     ListIndexersRequest
     ListPacksRequest
+    ListPlaysRequest
     ListPlayersRequest
     ListPublicationsRequest
     ListPublicationSongsRequest
     ListPlaylistsRequest
     ListReleasesRequest
-    ListScoresRequest
     ListSeriesRequest
     ListSessionsRequest
     ListSongsRequest

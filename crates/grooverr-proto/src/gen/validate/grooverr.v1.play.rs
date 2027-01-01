@@ -8,7 +8,7 @@ use super::*;
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for Score {
+impl ::protovalidate_buffa::Validate for Play {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -522,7 +522,7 @@ impl ::protovalidate_buffa::Validate for Score {
             }
         }
         match &self.played {
-            Some(__buffa::oneof::score::Played::UnresolvedChart(v)) => {
+            Some(__buffa::oneof::play::Played::UnresolvedChart(v)) => {
                 #[allow(
                     unused_imports,
                     reason = "closed enums need the Enumeration trait"
@@ -580,7 +580,7 @@ impl ::protovalidate_buffa::Validate for Score {
                     }
                 }
             }
-            Some(__buffa::oneof::score::Played::UnresolvedCourse(v)) => {
+            Some(__buffa::oneof::play::Played::UnresolvedCourse(v)) => {
                 #[allow(
                     unused_imports,
                     reason = "closed enums need the Enumeration trait"
@@ -668,22 +668,22 @@ impl ::protovalidate_buffa::Validate for Score {
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (0i64 as i64))
                 || (((matches!(
-                    & self.played, Some(__buffa::oneof::score::Played::Chart(_))
+                    & self.played, Some(__buffa::oneof::play::Played::Chart(_))
                 )
                     || matches!(
                         & self.played,
-                        Some(__buffa::oneof::score::Played::UnresolvedChart(_))
+                        Some(__buffa::oneof::play::Played::UnresolvedChart(_))
                     ))
                     == ((self
                         .r#type
                         .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                         == (1i64 as i64)))
                     && ((matches!(
-                        & self.played, Some(__buffa::oneof::score::Played::Course(_))
+                        & self.played, Some(__buffa::oneof::play::Played::Course(_))
                     )
                         || matches!(
                             & self.played,
-                            Some(__buffa::oneof::score::Played::UnresolvedCourse(_))
+                            Some(__buffa::oneof::play::Played::UnresolvedCourse(_))
                         ))
                         == ((self
                             .r#type
@@ -696,7 +696,7 @@ impl ::protovalidate_buffa::Validate for Score {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("score.type"),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.type"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place",
                         ),
@@ -715,7 +715,7 @@ impl ::protovalidate_buffa::Validate for Score {
                 .all(|__cel_iter_x| {
                     ((*__cel_iter_x)
                         == matches!(
-                            & self.played, Some(__buffa::oneof::score::Played::Chart(_))
+                            & self.played, Some(__buffa::oneof::play::Played::Chart(_))
                         ))
                 })))
             {
@@ -723,7 +723,7 @@ impl ::protovalidate_buffa::Validate for Score {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("score.chart"),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.chart"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`song`, `steps_type` and `level` are set if `chart` is, and only then",
                         ),
@@ -739,7 +739,7 @@ impl ::protovalidate_buffa::Validate for Score {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("score.fail"),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.fail"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`fail_offset_seconds` is only for a play that was not passed",
                         ),
@@ -759,7 +759,7 @@ impl ::protovalidate_buffa::Validate for Score {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::PlayView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -1273,7 +1273,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
             }
         }
         match &self.played {
-            Some(__buffa::view::oneof::score::Played::UnresolvedChart(v)) => {
+            Some(__buffa::view::oneof::play::Played::UnresolvedChart(v)) => {
                 #[allow(
                     unused_imports,
                     reason = "closed enums need the Enumeration trait"
@@ -1331,7 +1331,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                     }
                 }
             }
-            Some(__buffa::view::oneof::score::Played::UnresolvedCourse(v)) => {
+            Some(__buffa::view::oneof::play::Played::UnresolvedCourse(v)) => {
                 #[allow(
                     unused_imports,
                     reason = "closed enums need the Enumeration trait"
@@ -1419,11 +1419,11 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                 .map_or(0i64, ::protovalidate_buffa::cel::CelScalar::cel_int))
                 == (0i64 as i64))
                 || (((matches!(
-                    & self.played, Some(__buffa::view::oneof::score::Played::Chart(_))
+                    & self.played, Some(__buffa::view::oneof::play::Played::Chart(_))
                 )
                     || matches!(
                         & self.played,
-                        Some(__buffa::view::oneof::score::Played::UnresolvedChart(_))
+                        Some(__buffa::view::oneof::play::Played::UnresolvedChart(_))
                     ))
                     == ((self
                         .r#type
@@ -1431,11 +1431,11 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                         == (1i64 as i64)))
                     && ((matches!(
                         & self.played,
-                        Some(__buffa::view::oneof::score::Played::Course(_))
+                        Some(__buffa::view::oneof::play::Played::Course(_))
                     )
                         || matches!(
                             & self.played,
-                            Some(__buffa::view::oneof::score::Played::UnresolvedCourse(_))
+                            Some(__buffa::view::oneof::play::Played::UnresolvedCourse(_))
                         ))
                         == ((self
                             .r#type
@@ -1448,7 +1448,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("score.type"),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.type"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`CHART` has a `chart`, and `COURSE` a `course`, or `unresolved_chart` or `unresolved_course` in their place",
                         ),
@@ -1468,7 +1468,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                     ((*__cel_iter_x)
                         == matches!(
                             & self.played,
-                            Some(__buffa::view::oneof::score::Played::Chart(_))
+                            Some(__buffa::view::oneof::play::Played::Chart(_))
                         ))
                 })))
             {
@@ -1476,7 +1476,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("score.chart"),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.chart"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`song`, `steps_type` and `level` are set if `chart` is, and only then",
                         ),
@@ -1492,7 +1492,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
                     .push(::protovalidate_buffa::Violation {
                         field: ::protovalidate_buffa::FieldPath::default(),
                         rule: ::protovalidate_buffa::FieldPath::default(),
-                        rule_id: ::std::borrow::Cow::Borrowed("score.fail"),
+                        rule_id: ::std::borrow::Cow::Borrowed("play.fail"),
                         message: ::std::borrow::Cow::Borrowed(
                             "`fail_offset_seconds` is only for a play that was not passed",
                         ),
@@ -1512,7 +1512,7 @@ impl ::protovalidate_buffa::Validate for __buffa::view::ScoreView<'_> {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for score::Judgments {
+impl ::protovalidate_buffa::Validate for play::Judgments {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {
@@ -2127,7 +2127,7 @@ impl ::protovalidate_buffa::Validate for score::Judgments {
     unreachable_patterns,
     reason = "protovalidate-buffa generated validators — codegen emits uniform scaffolding regardless of which rules apply"
 )]
-impl ::protovalidate_buffa::Validate for __buffa::view::score::JudgmentsView<'_> {
+impl ::protovalidate_buffa::Validate for __buffa::view::play::JudgmentsView<'_> {
     fn validate(
         &self,
     ) -> ::core::result::Result<(), ::protovalidate_buffa::ValidationError> {

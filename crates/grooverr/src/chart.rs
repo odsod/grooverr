@@ -24,7 +24,7 @@ use crate::{
 const FROM: &str = "FROM chart JOIN song ON song.id = chart.song";
 
 /// By all players together. A play of a course counts only for the course.
-const PLAY_COUNT: &str = "(SELECT count(*) FROM score WHERE score.type = 'CHART' AND score.hash = substr(chart.path, length('charts/') + 1))";
+const PLAY_COUNT: &str = "(SELECT count(*) FROM play WHERE play.type = 'CHART' AND play.hash = substr(chart.path, length('charts/') + 1))";
 
 const STEP_ARTISTS: &str = "COALESCE((SELECT json_group_array(step_artist) FROM (
     SELECT DISTINCT link.step_artist FROM credit_step_artist link

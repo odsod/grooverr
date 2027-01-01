@@ -4,7 +4,7 @@ From the wish of a person to songs on a playlist, with a reason.
 
 ## 1. Pick the player and read their taste
 
-Page: `/docs/ListPlayers,GetPlayerStats,ListFavorites,ListScores,ListPlaylists`
+Page: `/docs/ListPlayers,GetPlayerStats,ListFavorites,ListPlays,ListPlaylists`
 
 First call `ListPlayers`, and take the `path` of the player that the person means. Ask if it is unclear. Use that path in all calls below.
 
@@ -12,7 +12,7 @@ Read these before you pick songs:
 
 - `GetPlayerStats` with `/stats` after the path: levels, pass rates, and `topArtists`.
 - `ListFavorites` with the player as `parent`: hearts on charts, packs, and series.
-- `ListScores` with the player as `parent`: recent plays (newest first) or failed charts when the wish is about recent sessions.
+- `ListPlays` with the player as `parent`: recent plays (newest first) or failed charts when the wish is about recent sessions.
 - `ListPlaylists` with `filter: 'player == "players/..." || player == null'`: find the player's `Not for me` list and target playlist (usually `Suggestions`).
 
 ## 2. Find candidates in one filter

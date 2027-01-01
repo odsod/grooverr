@@ -17,7 +17,7 @@ flowchart TB
   end
   subgraph players["PLAYERS: what someone likes and plays"]
     direction LR
-    player["Player"] ~~~ favorite["Favorite"] ~~~ playlist["Playlist"] ~~~ score["Score"]
+    player["Player"] ~~~ favorite["Favorite"] ~~~ playlist["Playlist"] ~~~ play["Play"]
   end
   subgraph library["LIBRARY: what we have"]
     direction LR
@@ -29,7 +29,7 @@ flowchart TB
   discovery -- "asked for by a user" --> access
   classDef files fill:#dbeafe,stroke:#2563eb,color:#111
   classDef db fill:#fef3c7,stroke:#d97706,color:#111
-  class series,pack,song,steps,chart,course,player,favorite,playlist,score files
+  class series,pack,song,steps,chart,course,player,favorite,playlist,play files
   class indexer,release,publication,download,origin,user,apikey,session,activity db
 ```
 
@@ -79,27 +79,27 @@ erDiagram
   PLAYER["Player"]
   FAVORITE["Favorite"]
   PLAYLIST["Playlist"]
-  SCORE["Score"]
+  PLAY["Play"]
   CHART["Chart (Library)"]
   PACK["Pack or series (Library)"]
   COURSE["Course (Library)"]
   SONG["Song (Library)"]
   PLAYER ||--o{ FAVORITE : has
   PLAYER |o--o{ PLAYLIST : has
-  PLAYER ||--o{ SCORE : has
+  PLAYER ||--o{ PLAY : has
   FAVORITE }o--o{ CHART : "marks"
   FAVORITE }o--o| PACK : "or marks"
-  SCORE }o--o{ CHART : "is a play of"
-  SCORE }o--o| COURSE : "or a play of"
+  PLAY }o--o{ CHART : "is a play of"
+  PLAY }o--o| COURSE : "or a play of"
   PLAYLIST }o--o{ SONG : "lists in order"
 ```
 
-| Entity       | Is                                                                | Identity                          | Home  |
-| ------------ | ----------------------------------------------------------------- | --------------------------------- | ----- |
-| **Player**   | A DeadSync profile                                                | `Guid`                            | Files |
-| **Favorite** | A heart on a chart, a pack or a series                            | Player, and chart, pack or series | Files |
-| **Playlist** | Songs in order, in sections. Belongs to a player, or to everybody | Player or everybody, and name     | Files |
-| **Score**    | One play of a chart or a course, passed or failed                 | Player, chart or course, and time | Files |
+| Entity       | Is                                                                                   | Identity                          | Home  |
+| ------------ | ------------------------------------------------------------------------------------ | --------------------------------- | ----- |
+| **Player**   | A DeadSync profile                                                                   | `Guid`                            | Files |
+| **Favorite** | A heart on a chart, a pack or a series                                               | Player, and chart, pack or series | Files |
+| **Playlist** | Songs in order, in sections. Belongs to a player, or to everybody                    | Player or everybody, and name     | Files |
+| **Play**     | One time that a player danced a chart or a course, passed or failed, with its scores | Player, chart or course, and time | Files |
 
 ## Discovery
 

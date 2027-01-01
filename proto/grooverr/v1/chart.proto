@@ -246,7 +246,7 @@ message Chart {
     expression: "this.steps_type == 2 || !has(this.stats.movement_rating)"
   };
   // How often it was played, by all players of this server together, in any song that has it. Also plays that were not
-  // passed. The plays of a course do not count. To see who played it, use ListScores.
+  // passed. The plays of a course do not count. To see who played it, use ListPlays.
   int32 play_count = 12 [
     (aep.api.field_info).field_behavior = FIELD_BEHAVIOR_OUTPUT_ONLY,
     (buf.validate.field).int32.gte = 0

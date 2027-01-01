@@ -2,13 +2,13 @@ import { create } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { expect, test } from "vitest";
 
-import { type Score, ScoreSchema } from "@/gen/api/grooverr/v1/score_pb";
+import { type Play, PlaySchema } from "@/gen/api/grooverr/v1/play_pb";
 import { StepsType } from "@/gen/api/grooverr/v1/steps_type_pb";
 import { byDay, findWins, sumUp, trendsOf } from "@/scores/progress";
 
 /** A play of one chart. Without `percent` it failed. */
-function play(day: number, hour: number, percent?: number, musicRate = 1): Score {
-  return create(ScoreSchema, {
+function play(day: number, hour: number, percent?: number, musicRate = 1): Play {
+  return create(PlaySchema, {
     played: { case: "chart", value: "charts/a" },
     playTime: timestampFromDate(new Date(2026, 11, day, hour)),
     passed: percent !== undefined,
@@ -18,20 +18,14 @@ function play(day: number, hour: number, percent?: number, musicRate = 1): Score
 }
 
 /** A play of a chart of its own, as somebody plays who looks for new songs. */
-function playAt(
-  level: number,
-  day: number,
-  percent?: number,
-  stepsType = StepsType.DANCE_DOUBLE,
-  musicRate = 1,
-): Score {
-  const score = play(day, 12, percent, musicRate);
-  return Object.assign(score, { level, stepsType, played: { case: "chart", value: `charts/${level}-${day}` } });
+function playAt(level: number, day: number, percent?: number, stepsType = StepsType.DANCE_DOUBLE, musicRate = 1): Play {
+  const made = play(day, 12, percent, musicRate);
+  return Object.assign(made, { level, stepsType, played: { case: "chart", value: `charts/${level}-${day}` } });
 }
 
 /** Written from the first play to the last, as they happened. The page has the last one first. */
-function winsOf(...scores: Score[]) {
-  return findWins(scores.toReversed()).toReversed();
+function winsOf(...plays: Play[]) {
+  return findWins(plays.toReversed()).toReversed();
 }
 
 test("a first pass needs a failed play before it, and a best needs a pass", () => {
@@ -84,7 +78,7 @@ test("a new level is the first pass above all levels before, apart for singles a
 });
 
 test("each level has a trend with the middle score of each day with a pass", () => {
-  const scores = [
+  const plays = [
     playAt(6, 5, 90),
     playAt(5, 4, 90),
     playAt(5, 4, 70),
@@ -94,7 +88,7 @@ test("each level has a trend with the middle score of each day with a pass", () 
     playAt(5, 2, 80),
     playAt(9, 2, 99, StepsType.DANCE_SINGLE),
   ];
-  expect(trendsOf(findWins(scores), StepsType.DANCE_DOUBLE)).toEqual([
+  expect(trendsOf(findWins(plays), StepsType.DANCE_DOUBLE)).toEqual([
     {
       level: 5,
       points: [
