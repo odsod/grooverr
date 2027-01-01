@@ -32,11 +32,26 @@ pub(crate) struct Plan {
     /// The folders above the songs: `Songs`, the folder of the pack, both or none.
     above: Vec<String>,
     has_pack_folder: bool,
+    /// Without a pack folder, files beside the songs are those of the pack, such as its banner. Only a release says that it is one.
+    has_release: bool,
 }
 
 impl Plan {
     pub(crate) fn has_pack_folder(&self) -> bool {
         self.has_pack_folder
+    }
+
+    /// If an entry is a part of the pack or the song. All beside them is left out, such as a readme or a theme.
+    fn takes(&self, parts: &Parts<'_>, is_dir: bool) -> bool {
+        if !parts.is_in(&self.above) {
+            return false;
+        }
+        if self.has_pack_folder {
+            return true;
+        }
+        let is_loose = !is_dir && parts.len == self.above.len() + 1;
+        let first = parts.iter().nth(self.above.len()).unwrap_or_default();
+        is_loose && self.has_release || !is_loose && self.songs.iter().any(|song| song == first)
     }
 }
 
@@ -175,105 +190,78 @@ fn read_entries(
     Ok(entries)
 }
 
+/// The songs are the folders with a simfile that are nearest to the top (ADR-0040).
 fn plan_from(entries: &[Entry], pack_name: Option<&str>) -> Result<Plan, Failure> {
-    let mut above: Option<Vec<&str>> = None;
-    let mut songs = Vec::new();
-    let mut song_set = HashSet::new();
-    let mut has_pack_folder = false;
+    let mut simfiles = Vec::new();
     for entry in entries.iter().filter(|entry| !entry.is_dir) {
         let parts = portable_parts(&entry.name)?;
-        if !is_simfile(parts.iter().next_back().unwrap_or_default()) {
-            continue;
-        }
-        let parts = parts.iter().collect::<Vec<_>>();
-        let has_outer = parts.len() > 2 && parts[0].eq_ignore_ascii_case("Songs");
-        has_pack_folder = match parts.len() - usize::from(has_outer) {
-            2 => false,
-            3 => true,
-            _ => {
-                return Err(refused(format!(
-                    "The simfile `{}` is not in X/ or P/X/.",
-                    entry.name
-                )));
-            }
-        };
-        let (folders, song) = (&parts[..parts.len() - 2], parts[parts.len() - 2]);
-        match &above {
-            Some(known) if known.len() != folders.len() => {
-                return Err(refused("The archive has simfiles at different depths."));
-            }
-            Some(known) if known != folders => {
-                return Err(refused("The archive has more than one top-level folder."));
-            }
-            _ => above = Some(folders.to_vec()),
-        }
-        if song_set.insert(song.to_owned()) {
-            songs.push(song.to_owned());
+        if is_simfile(parts.iter().next_back().unwrap_or_default()) {
+            simfiles.push(parts);
         }
     }
-    let Some(above) = above else {
+    let Some(first) = simfiles.iter().min_by_key(|parts| parts.depth()) else {
         return Err(refused("The archive has no .sm, .ssc or .dwi simfile."));
     };
-    if !has_pack_folder && pack_name.is_none() && songs.len() > 1 {
-        return Err(refused("The archive has more than one top-level folder."));
+    let depth = first.depth();
+    let has_pack_folder = match depth {
+        2 => false,
+        3 => true,
+        1 => {
+            return Err(refused(format!(
+                "The simfile `{}` is in no folder.",
+                first.name
+            )));
+        }
+        _ => {
+            return Err(refused(format!(
+                "The songs are too deep in the archive, such as `{}`. They must be in the folder of their pack, and that one at the top.",
+                first.name
+            )));
+        }
+    };
+    let above = first.iter().take(first.len - 2).map(str::to_owned);
+    let mut plan = Plan {
+        pack_folder: String::new(),
+        songs: Vec::new(),
+        above: above.collect::<Vec<_>>(),
+        has_pack_folder,
+        has_release: pack_name.is_some(),
+    };
+    let mut known = HashSet::new();
+    for parts in simfiles.iter().filter(|parts| parts.depth() == depth) {
+        let song = parts.iter().nth(parts.len - 2).unwrap_or_default();
+        if parts.is_in(&plan.above) && parts.len == plan.above.len() + 2 && known.insert(song) {
+            plan.songs.push(song.to_owned());
+        }
     }
-    let pack_folder = match pack_name {
+    // Deeper ones are only files, such as old copies. But one that is left out is perhaps a song that somebody wants.
+    if let Some(other) = simfiles.iter().find(|parts| !plan.takes(parts, false)) {
+        return Err(refused(format!(
+            "The archive has more than one pack: `{}` and `{}`. Upload each as its own archive.",
+            first.name, other.name
+        )));
+    }
+    if !has_pack_folder && pack_name.is_none() && plan.songs.len() > 1 {
+        return Err(refused(
+            "The archive has several songs and no folder of a pack, so nothing says which pack they are.",
+        ));
+    }
+    plan.pack_folder = match pack_name {
         Some(name) => folder_name(name),
-        None if has_pack_folder => folder_name(above[above.len() - 1]),
+        None if has_pack_folder => folder_name(&plan.above[plan.above.len() - 1]),
         None => "Singles".to_owned(),
     };
-    let above = above.into_iter().map(str::to_owned).collect::<Vec<_>>();
     let mut output_files = HashSet::new();
-    for entry in entries {
+    for entry in entries.iter().filter(|entry| !entry.is_dir) {
         let parts = portable_parts(&entry.name)?;
-        if !is_below(&parts, entry.is_dir, &above)? {
-            continue;
-        }
-        if !has_pack_folder {
-            let first = parts.iter().nth(above.len()).unwrap_or_default();
-            let is_loose = parts.len == above.len() + 1 && !entry.is_dir;
-            if is_loose && pack_name.is_none() {
-                return Err(refused(outside(&entry.name)));
-            }
-            if !is_loose && !song_set.contains(first) {
-                return Err(refused(format!(
-                    "`{}` is not in a song folder.",
-                    entry.name
-                )));
-            }
-        }
-        if !entry.is_dir && !output_files.insert(parts.output_key(above.len())) {
+        if plan.takes(&parts, false) && !output_files.insert(parts.output_key(plan.above.len())) {
             return Err(refused(format!(
                 "`{}` has the same path as another entry, also ignoring capitals.",
                 entry.name
             )));
         }
     }
-    Ok(Plan {
-        pack_folder,
-        songs,
-        above,
-        has_pack_folder,
-    })
-}
-
-/// If an entry is below the folders above the songs, and so is unpacked. These folders themselves and loose files beside
-/// them are not. Anything else beside them is refused.
-fn is_below(parts: &Parts<'_>, is_dir: bool, above: &[String]) -> Result<bool, Failure> {
-    let folders = parts.len - usize::from(!is_dir);
-    if parts
-        .iter()
-        .zip(above)
-        .take(folders)
-        .any(|(part, folder)| part != folder)
-    {
-        return Err(refused(outside(parts.name)));
-    }
-    Ok(parts.len > above.len())
-}
-
-fn outside(name: &str) -> String {
-    format!("`{name}` is outside the top-level folder.")
+    Ok(plan)
 }
 
 /// Writes the contents of an archive into `out`. After each entry it looks at `stop`, and `false` means that
@@ -301,7 +289,7 @@ pub(crate) fn extract(
         }
         let parts = portable_parts(&name)?;
         let is_dir = entry.is_dir() || name.ends_with('\\');
-        if !is_below(&parts, is_dir, &plan.above)? {
+        if !plan.takes(&parts, is_dir) {
             continue;
         }
         let output = parts.output_path(out, plan.above.len());
@@ -396,6 +384,21 @@ struct Parts<'a> {
 impl<'a> Parts<'a> {
     fn iter(&self) -> impl DoubleEndedIterator<Item = &'a str> + Clone + use<'a> {
         self.name.split(['/', '\\']).filter(|part| !part.is_empty())
+    }
+
+    /// How many folders and files deep a file is, without an outer `Songs`.
+    fn depth(&self) -> usize {
+        let first = self.iter().next().unwrap_or_default();
+        self.len - usize::from(self.len > 2 && first.eq_ignore_ascii_case("Songs"))
+    }
+
+    /// If it is somewhere below these folders.
+    fn is_in(&self, folders: &[String]) -> bool {
+        self.len > folders.len()
+            && self
+                .iter()
+                .zip(folders)
+                .all(|(part, folder)| part == folder)
     }
 
     fn output_key(&self, skip: usize) -> String {
